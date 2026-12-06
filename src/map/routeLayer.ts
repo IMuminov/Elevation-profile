@@ -67,12 +67,8 @@ export function setRoutes(map: MlMap, routes: Route[], activeIndex: number): voi
 
 export function fitRoute(map: MlMap, route: Route): void {
   if (route.coordinates.length < 2) return;
-  const panel = document.querySelector('.route-panel')?.getBoundingClientRect();
-  const narrow = window.innerWidth < 700;
   map.fitBounds(bbox(route.coordinates), {
-    padding: narrow
-      ? { top: (panel?.bottom ?? 0) + 20, bottom: 40, left: 20, right: 20 }
-      : { top: 60, bottom: 60, left: (panel?.right ?? 0) + 30, right: 70 },
+    padding: 24,
     duration: 900,
     maxZoom: 14,
   });

@@ -3,6 +3,7 @@ import type { LiveController } from '../live/controller';
 import type { Store } from '../state/store';
 import { M_PER_MI, formatElevation } from '../util/units';
 import { h } from './dom';
+import { icon } from './icons';
 
 const SAFETY_KEY = 'ep:safety-ack';
 const METRIC_PRESETS_KM = [10, 25, 50, 100];
@@ -61,14 +62,21 @@ export function createLiveControls(store: Store, live: LiveController): HTMLElem
   const startBtn = h(
     'button',
     { type: 'button', class: 'pp-btn primary', onclick: () => withSafety(() => live.startGps()) },
-    '▶ Start live (GPS)',
+    icon('play'),
+    ' Start live (GPS)',
   );
   const simBtn = h(
     'button',
     { type: 'button', class: 'pp-btn', onclick: () => withSafety(() => live.startSim()) },
-    '🚚 Simulate',
+    icon('truck'),
+    ' Simulate',
   );
-  const stopBtn = h('button', { type: 'button', class: 'pp-btn', onclick: () => live.stop() }, '■ Stop');
+  const stopBtn = h(
+    'button',
+    { type: 'button', class: 'pp-btn', onclick: () => live.stop() },
+    icon('stop'),
+    ' Stop',
+  );
 
   const speedSel = h(
     'select',

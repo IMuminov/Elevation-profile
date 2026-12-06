@@ -1,4 +1,5 @@
 import { ORS_URL } from '../config';
+import type { Vehicle } from '../state/store';
 import type { LngLat, Route } from '../types';
 import { HttpError, fetchResponse } from '../util/http';
 import { RoutingError, type RouteOptions, type RoutingProvider } from './types';
@@ -11,7 +12,11 @@ interface OrsResponse {
   features?: OrsFeature[];
 }
 
-export function buildOrsBody(waypoints: LngLat[], alternatives: boolean): Record<string, unknown> {
+export function buildOrsBody(
+  waypoints: LngLat[],
+  alternatives: boolean,
+  vehicle?: Vehicle,
+): Record<string, unknown> {
   const body: Record<string, unknown> = {
     coordinates: waypoints,
     instructions: false,
@@ -21,6 +26,12 @@ export function buildOrsBody(waypoints: LngLat[], alternatives: boolean): Record
   if (alternatives && waypoints.length === 2) {
     body.alternative_routes = { target_count: 2, weight_factor: 1.4, share_factor: 0.6 };
   }
+  const restrictions: Record<string, number> = {};
+  if (vehicle?.height) restrictions.height = vehicle.height;
+  if (vehicle?.weight) restrictions.weight = vehicle.weight;
+  if (vehicle?.length) restrictions.length = vehicle.length;
+  if (vehicle?.width) restrictions.width = vehicle.width;
+  if (Object.keys(restrictions).length > 0) body.options = { profile_params: { restrictions } };
   return body;
 }
 
@@ -34,7 +45,7 @@ export function parseOrs(data: OrsResponse): Route[] {
   }));
 }
 
-export function orsProvider(apiKey: string): RoutingProvider {
+export function orsProvider(apiKey: string, vehicle?: Vehicle): RoutingProvider {
   const url = `${ORS_URL}/v2/directions/driving-hgv/geojson`;
   const call = async (
     waypoints: LngLat[],
@@ -44,7 +55,7 @@ export function orsProvider(apiKey: string): RoutingProvider {
     const res = await fetchResponse(url, {
       method: 'POST',
       headers: { Authorization: apiKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify(buildOrsBody(waypoints, alternatives)),
+      body: JSON.stringify(buildOrsBody(waypoints, alternatives, vehicle)),
       signal,
       timeoutMs: 30000,
     });

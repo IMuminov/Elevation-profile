@@ -10,8 +10,8 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --c-bg: #14181d;
-    --c-fg: #e8ebef;
-    --c-panel: #1f252c;
+    --c-fg: #e8eaed;
+    --c-panel: #1e2328;
     --shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
   }
 }

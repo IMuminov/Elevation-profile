@@ -109,9 +109,8 @@ export function mountProfileSync(map: MlMap, store: Store): ProfileSync {
       const i1 = Math.max(i0 + 1, indexAtDistance(ds, seg.endD));
       const slice = pts.slice(i0, i1 + 1);
       if (slice.length < 2) return;
-      const panel = document.querySelector('.profile-panel')?.getBoundingClientRect();
       map.fitBounds(bbox(slice), {
-        padding: { top: 80, bottom: (panel?.height ?? 0) + 40, left: 40, right: 70 },
+        padding: 40,
         maxZoom: 13,
         duration: 800,
       });

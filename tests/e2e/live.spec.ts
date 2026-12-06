@@ -32,7 +32,7 @@ test('simulator drives the route and the ahead panel updates', async ({ page }) 
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await setup(page);
-  await page.getByRole('button', { name: '🚚 Simulate' }).click();
+  await page.getByRole('button', { name: 'Simulate' }).click();
   await page.getByRole('button', { name: 'I understand' }).click();
   await page.getByLabel('Simulation speed').selectOption('60');
   await expect(page.locator('.ahead-card').first()).toContainText('ft', { timeout: 15_000 });
@@ -55,7 +55,7 @@ test('simulator drives the route and the ahead panel updates', async ({ page }) 
   await page.getByLabel('Detour').uncheck();
   await expect(page.locator('.ahead-banner')).toBeHidden({ timeout: 15_000 });
 
-  await page.getByRole('button', { name: '■ Stop' }).click();
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
   expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('off');
   expect(await page.evaluate(() => window.__store!.get().progress)).toBeNull();
   expect(errors).toEqual([]);
@@ -70,7 +70,7 @@ test('GPS: snaps to the route, then reports off-route after 3 far fixes', async 
   await context.setGeolocation(at(0.3));
   await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1'));
   await setup(page);
-  await page.getByRole('button', { name: '▶ Start live (GPS)' }).click();
+  await page.getByRole('button', { name: 'Start live (GPS)' }).click();
   await expect
     .poll(() => page.evaluate(() => window.__store!.get().progress !== null), { timeout: 20_000 })
     .toBe(true);
