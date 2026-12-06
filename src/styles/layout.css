@@ -1,1 +1,182 @@
-/* Layout: responsive shell, panels, bottom sheet (filled in from phase 07). */
+/* Layout: phone = top card + bottom sheet; desktop (>= 768px) = side panel + docked chart. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.side-panel {
+  position: absolute;
+  z-index: 7;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  left: 8px;
+  right: 64px;
+  max-height: 55vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.side-panel > * {
+  pointer-events: auto;
+}
+.route-panel,
+.side-extra > * {
+  position: static;
+  width: auto;
+  max-height: none;
+  overflow: visible;
+}
+.side-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.side-extra > * {
+  background: var(--c-panel);
+  color: var(--c-fg);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 8px 12px;
+  margin: 0;
+}
+.side-extra > [hidden] {
+  display: none;
+}
+
+.rp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rp-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rp-collapse-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+.route-panel.collapsed > :not(.rp-head) {
+  display: none;
+}
+.rp-empty {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.offline-banner {
+  position: absolute;
+  left: 50%;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: #424242;
+  color: #fff;
+  font-size: 13px;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+/* ---- profile panel: phone bottom sheet ---- */
+.profile-panel.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px 16px 0 0;
+  padding: 0 12px env(safe-area-inset-bottom, 0px);
+  max-width: none;
+  will-change: transform;
+}
+.sheet-handle {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+.sheet-grip {
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(127, 127, 127, 0.6);
+}
+.profile-panel.sheet .pp-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.profile-panel.sheet .pp-collapse {
+  display: none;
+}
+.profile-panel.dock .sheet-handle {
+  display: none;
+}
+
+/* ---- desktop ---- */
+@media (min-width: 768px) {
+  .side-panel {
+    top: 10px;
+    left: 10px;
+    right: auto;
+    width: 380px;
+    max-height: calc(100% - 20px);
+    bottom: auto;
+  }
+  .rp-collapse-btn {
+    display: none;
+  }
+  .profile-panel.dock {
+    position: absolute;
+    left: var(--side-w, 400px);
+    right: 10px;
+    bottom: 10px;
+    max-width: none;
+    margin: 0;
+  }
+  .legend {
+    left: var(--side-w, 10px);
+  }
+  .maplibregl-ctrl-bottom-left {
+    margin-left: var(--side-w, 0px);
+  }
+}
+@media (max-width: 767px) {
+  .legend {
+    bottom: calc(var(--profile-h, 0px) + 8px);
+    left: 8px;
+  }
+  .pp-chart {
+    height: 180px;
+  }
+}
+@media (min-width: 768px) and (max-height: 800px) {
+  .pp-chart {
+    height: 170px;
+  }
+}

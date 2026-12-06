@@ -243,6 +243,26 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     });
   }
 
+  let kbX: number | null = null;
+  el.addEventListener('keydown', (e) => {
+    if (!u || !profile) return;
+    if (e.key === 'Enter') {
+      const p = u.cursor.idx != null ? profile.points[u.cursor.idx] : undefined;
+      if (p) {
+        e.preventDefault();
+        opts.onSelect?.(p.d);
+      }
+      return;
+    }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const min = u.scales.x?.min ?? 0;
+    const max = u.scales.x?.max ?? 0;
+    const step = (max - min) * (e.shiftKey ? 0.1 : 0.01) * (e.key === 'ArrowLeft' ? -1 : 1);
+    kbX = Math.min(max, Math.max(min, (kbX ?? (min + max) / 2) + step));
+    u.setCursor({ left: u.valToPos(kbX, 'x'), top: 10 });
+  });
+
   const ro = new ResizeObserver(() => {
     if (!u) return;
     const w = el.clientWidth;

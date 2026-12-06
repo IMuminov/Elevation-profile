@@ -62,7 +62,7 @@ test('profile panel, chart, hover sync and window controls (mocked network)', as
   await page.getByRole('button', { name: 'Show next 10 mi' }).click();
   await expect.poll(() => page.evaluate(() => window.__chart!.u!.scales.x!.max!)).toBeCloseTo(10, 0);
   expect(fullMax).toBeGreaterThan(100);
-  await page.getByRole('button', { name: 'Show whole route' }).click();
+  await page.getByRole('button', { name: 'Full route' }).click();
   await expect.poll(() => page.evaluate(() => window.__chart!.u!.scales.x!.max!)).toBeCloseTo(fullMax, 0);
 
   // units switch re-renders in km

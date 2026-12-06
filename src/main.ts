@@ -16,6 +16,7 @@ import { createLiveControls } from './ui/liveControls';
 import { startProfileController } from './profile/controller';
 import { startRoutingController } from './routing/controller';
 import { mountProfileSync } from './map/profileSync';
+import { mountLayout } from './ui/layout';
 import { mountProfilePanel } from './ui/profilePanel';
 import { mountRoutePanel } from './ui/routePanel';
 import { createSettingsDialog } from './ui/settingsDialog';
@@ -34,7 +35,16 @@ declare global {
 
 const store = createStore({ ...defaultState(), ...loadSettings() });
 store.subscribe(
-  ['units', 'routingProvider', 'orsApiKey', 'terrain', 'lookaheadMeters', 'alertsEnabled'],
+  [
+    'units',
+    'routingProvider',
+    'orsApiKey',
+    'terrain',
+    'lookaheadMeters',
+    'alertsEnabled',
+    'smoothing',
+    'vehicle',
+  ],
   (s) => saveSettings(s),
 );
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
@@ -51,10 +61,10 @@ createMap(qs('#map'), store)
     mountMarkers(map, store);
     mountRouteLayer(map, store);
     const controller = startRoutingController(store);
-    startProfileController(store);
+    const profileCtl = startProfileController(store);
     const sync = mountProfileSync(map, store);
     const settings = createSettingsDialog(store);
-    mountRoutePanel(qs('#ui-root'), {
+    const routePanel = mountRoutePanel(qs('#ui-root'), {
       store,
       map,
       openSettings: () => settings.open(),
@@ -63,13 +73,15 @@ createMap(qs('#map'), store)
     mountLiveLayer(map, store, qs('#ui-root'));
     const live = startLiveController(store);
     window.__live = live;
-    mountProfilePanel(qs('#ui-root'), {
+    const profilePanel = mountProfilePanel(qs('#ui-root'), {
       liveControls: createLiveControls(store, live),
       ahead: createAheadPanel(store),
       store,
       sync,
       retry: () => store.set({ routes: [...store.get().routes] }),
+      cancel: () => profileCtl.cancel(),
     });
+    mountLayout(qs('#ui-root'), routePanel, profilePanel, map, store);
   })
   .catch((err: unknown) => {
     console.error(err);

@@ -20,6 +20,7 @@ export interface ProfilePanelDeps {
   store: Store;
   sync: ProfileSync;
   retry(): void;
+  cancel?(): void;
   liveControls?: HTMLElement;
   ahead?: HTMLElement;
 }
@@ -32,7 +33,25 @@ declare global {
   }
 }
 
-export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): HTMLElement {
+export interface ProfilePanelHandle {
+  root: HTMLElement;
+  body: HTMLElement;
+  parts: {
+    header: HTMLElement;
+    status: HTMLElement;
+    ahead: HTMLElement | null;
+    live: HTMLElement | null;
+    tiles: HTMLElement;
+    controls: HTMLElement;
+    summaryP: HTMLElement;
+    chartEl: HTMLElement;
+    overview: HTMLElement;
+    legend: HTMLElement;
+    steepDetails: HTMLElement;
+  };
+}
+
+export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): ProfilePanelHandle {
   const { store, sync } = deps;
 
   const title = h('div', { class: 'pp-title' });
@@ -47,7 +66,15 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   const status = h('div', { class: 'pp-status', 'aria-live': 'polite' });
   const tiles = h('div', { class: 'pp-tiles' });
   const controls = h('div', { class: 'pp-controls', role: 'group', 'aria-label': 'Chart window' });
-  const chartEl = h('div', { class: 'pp-chart' });
+  const summaryP = h('p', { class: 'sr-only', id: 'chart-summary' });
+  const chartEl = h('div', {
+    class: 'pp-chart',
+    tabindex: '0',
+    role: 'group',
+    'aria-label':
+      'Elevation chart. Use left and right arrow keys to move along the route, Enter to show the point on the map.',
+    'aria-describedby': 'chart-summary',
+  });
   const legend = h(
     'div',
     { class: 'pp-legend', 'aria-label': 'Grade colours' },
@@ -70,6 +97,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     deps.liveControls ?? null,
     tiles,
     controls,
+    summaryP,
     chartEl,
     legend,
     steepDetails,
@@ -124,7 +152,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   const renderControls = () => {
     const u = store.get().units === 'imperial' ? 'mi' : 'km';
     controls.replaceChildren(
-      btn('Full', 'Show whole route', () => chart.resetWindow()),
+      btn('Full', 'Full route', () => chart.resetWindow()),
       btn(`Next 10 ${u}`, `Show next 10 ${u}`, () => nextWindow(10)),
       btn(`Next 50 ${u}`, `Show next 50 ${u}`, () => nextWindow(50)),
       btn(`Next 100 ${u}`, `Show next 100 ${u}`, () => nextWindow(100)),
@@ -225,13 +253,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     return `${short(sl.start?.label)} → ${short(sl.end?.label)}`;
   };
 
-  const measure = () => {
-    document.documentElement.style.setProperty(
-      '--profile-h',
-      root.hidden ? '0px' : `${Math.ceil(root.offsetHeight)}px`,
-    );
-  };
-  new ResizeObserver(measure).observe(root);
+  const measure = () => window.dispatchEvent(new Event('ep:layout'));
 
   const render = () => {
     const s = store.get();
@@ -257,6 +279,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     if (st === 'loading') {
       status.append(
         h('div', null, `Loading elevation… ${Math.round(s.profileProgress * 100)}%`),
+        h('button', { type: 'button', class: 'pp-btn', onclick: () => deps.cancel?.() }, 'Cancel'),
         h('progress', {
           max: '100',
           value: String(Math.round(s.profileProgress * 100)),
@@ -277,6 +300,8 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
         chart.setProfile(profile, s.units);
         overview.setProfile(profile);
       }
+      const st2 = s.profile.stats;
+      summaryP.textContent = `Elevation profile, ${formatDistance(st2.totalDistance, s.units)} long. Total climb ${formatElevation(st2.ascent, s.units)}, total descent ${formatElevation(st2.descent, s.units)}. Highest point ${formatElevation(st2.maxElev, s.units)} at ${formatDistance(st2.maxElevAt, s.units)}; lowest ${formatElevation(st2.minElev, s.units)}. ${s.profile.steepSections.length} steep sections.`;
       renderTiles(s.profile, s.units);
       renderSteep(s.profile, s.units);
     } else if (st !== 'ready') {
@@ -319,5 +344,21 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     }
   });
   render();
-  return root;
+  return {
+    root,
+    body,
+    parts: {
+      header,
+      status,
+      ahead: deps.ahead ?? null,
+      live: deps.liveControls ?? null,
+      tiles,
+      controls,
+      summaryP,
+      chartEl,
+      overview: overview.el,
+      legend,
+      steepDetails,
+    },
+  };
 }

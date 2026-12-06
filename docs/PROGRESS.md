@@ -77,7 +77,14 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] PHASE COMPLETE
 
 ## Phase 07 — Layout & UX polish
-- [ ] PHASE COMPLETE
+- [x] 7.1 layout shell + bottom sheet
+- [x] 7.2 visual polish, icons, dark mode
+- [x] 7.3 units everywhere
+- [x] 7.4 full settings dialog
+- [x] 7.5 accessibility (aria-live, chart keyboard, axe)
+- [x] 7.6 offline banner / error states
+- [x] 7.7 layout e2e + screenshots
+- [x] PHASE COMPLETE
 
 ## Phase 08 — Persistence, sharing, GPX, PWA
 - [ ] PHASE COMPLETE

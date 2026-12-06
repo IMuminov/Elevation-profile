@@ -1,4 +1,6 @@
 import type { Store } from '../state/store';
+import { announce } from '../ui/announce';
+import { formatDistance, formatDuration } from '../util/units';
 import { toast } from '../ui/toast';
 import { debounce } from '../util/debounce';
 import { getRouter } from './index';
@@ -36,6 +38,9 @@ export function startRoutingController(store: Store): { reroute(): void } {
       if (mine !== seq) return;
       if (routes.length === 0) throw new RoutingError('NO_ROUTE', 'No route found');
       store.set({ routes, activeRouteIndex: 0, routeStatus: 'ready' });
+      const r0 = routes[0]!;
+      const u = store.get().units;
+      announce(`Route found: ${formatDistance(r0.distance, u)}, ${formatDuration(r0.duration)}`);
     } catch (err) {
       if (mine !== seq || c.signal.aborted) return;
       store.set({ routeStatus: 'error', routes: [] });
@@ -46,6 +51,6 @@ export function startRoutingController(store: Store): { reroute(): void } {
   };
 
   const debounced = debounce(() => void run(), 400);
-  store.subscribe(['waypoints', 'routingProvider', 'orsApiKey'], debounced);
+  store.subscribe(['waypoints', 'routingProvider', 'orsApiKey', 'vehicle'], debounced);
   return { reroute: () => void run() };
 }

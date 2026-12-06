@@ -31,6 +31,9 @@ test('search two places and get a route with alternatives', async ({ page }) => 
   expect(hasRoute).toBe(true);
   await expect(page.locator('.wp-marker')).toHaveCount(2);
 
+  const toggle = page.getByRole('button', { name: 'Collapse route planner' });
+  if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) === 'false')
+    await toggle.click();
   await routes.nth(1).click();
   await expect(routes.nth(1)).toHaveAttribute('aria-pressed', 'true');
   expect(errors).toEqual([]);

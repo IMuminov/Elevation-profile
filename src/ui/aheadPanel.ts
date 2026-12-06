@@ -1,5 +1,5 @@
 import { ALERT_DISTANCE_M, MIN_ETA_SPEED_MPS, MIN_MOVING_MPS } from '../config';
-import { gradeColor } from '../profile/grades';
+import { gradeClass, gradeColor } from '../profile/grades';
 import type { Store } from '../state/store';
 import { makeWaypoint, setSlot } from '../state/waypoints';
 import { throttle } from '../util/debounce';
@@ -57,7 +57,13 @@ export function createAheadPanel(store: Store): HTMLElement {
       h('strong', { class: 'ahead-big' }, formatElevation(la.currentElevation, u)),
       h(
         'span',
-        { style: { color: gradeColor(la.currentGrade), fontWeight: '700' } },
+        {
+          class: 'grade-pill',
+          style: {
+            background: gradeColor(la.currentGrade),
+            color: [0, 4].includes(gradeClass(la.currentGrade)) ? '#fff' : '#1b1f24',
+          },
+        },
         `${la.currentGrade >= 0 ? '▲' : '▼'} ${formatGrade(Math.abs(la.currentGrade)).replace('+', '')}`,
       ),
       h('small', null, `${formatDistance(remaining, u)} to go${eta ? ` · ETA ${eta}` : ''}`),

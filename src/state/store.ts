@@ -4,6 +4,16 @@ import type { GeoFix, LngLat, Profile, Route, RouteProgress, Waypoint } from '..
 
 export type { LngLat };
 
+export type Smoothing = 'low' | 'medium' | 'high';
+
+/** Vehicle dimensions for ORS HGV, SI units (metres / tonnes); null = unset. */
+export interface Vehicle {
+  height: number | null;
+  weight: number | null;
+  length: number | null;
+  width: number | null;
+}
+
 export interface WaypointSlots {
   start: Waypoint | null;
   via: Array<Waypoint | null>;
@@ -36,6 +46,9 @@ export interface AppState {
   lastFixAt: number | null;
   speedMps: number | null;
   alertsEnabled: boolean;
+  smoothing: Smoothing;
+  vehicle: Vehicle;
+  online: boolean;
   liveMode: 'off' | 'gps' | 'sim';
   followMode: boolean;
   lookaheadMeters: number;
@@ -55,6 +68,8 @@ const PERSISTED_KEYS = [
   'terrain',
   'lookaheadMeters',
   'alertsEnabled',
+  'smoothing',
+  'vehicle',
 ] as const;
 export type PersistedSettings = Pick<AppState, (typeof PERSISTED_KEYS)[number]>;
 
@@ -85,6 +100,9 @@ export function defaultState(): AppState {
     lastFixAt: null,
     speedMps: null,
     alertsEnabled: false,
+    smoothing: 'medium',
+    vehicle: { height: null, weight: null, length: null, width: null },
+    online: true,
     liveMode: 'off',
     followMode: false,
     lookaheadMeters: 16093,
@@ -135,6 +153,19 @@ export function loadSettings(): Partial<PersistedSettings> {
       out.routingProvider = src.routingProvider;
     }
     if (typeof src.orsApiKey === 'string' || src.orsApiKey === null) out.orsApiKey = src.orsApiKey;
+    if (src.smoothing === 'low' || src.smoothing === 'medium' || src.smoothing === 'high') {
+      out.smoothing = src.smoothing;
+    }
+    if (typeof src.vehicle === 'object' && src.vehicle !== null) {
+      const v = src.vehicle as Record<string, unknown>;
+      const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : null);
+      out.vehicle = {
+        height: num(v.height),
+        weight: num(v.weight),
+        length: num(v.length),
+        width: num(v.width),
+      };
+    }
     if (typeof src.alertsEnabled === 'boolean') out.alertsEnabled = src.alertsEnabled;
     if (typeof src.lookaheadMeters === 'number' && src.lookaheadMeters > 0) {
       out.lookaheadMeters = src.lookaheadMeters;

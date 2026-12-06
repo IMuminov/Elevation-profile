@@ -14,6 +14,7 @@ import {
 import type { LngLat } from '../types';
 import { formatDistance, formatDuration } from '../util/units';
 import { h } from './dom';
+import { icon } from './icons';
 import { createSearchBox, type SearchBox } from './searchBox';
 import { toast } from './toast';
 
@@ -22,6 +23,12 @@ export interface RoutePanelDeps {
   map: MlMap;
   openSettings(): void;
   reroute(): void;
+}
+
+let root_collapse: (c: boolean) => void = () => {};
+
+export function setRoutePanelCollapsed(c: boolean): void {
+  root_collapse(c);
 }
 
 export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTMLElement {
@@ -121,6 +128,12 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     }
     syncValues(slots);
     addStop.disabled = slots.via.length >= MAX_VIA;
+    const short = (l?: string) => (l ? (l.split(',')[0] ?? l) : '…');
+    titleEl.textContent =
+      slots.start && slots.end
+        ? `${short(slots.start.label)} → ${short(slots.end.label)}`
+        : 'US Elevation Profile';
+    emptyEl.hidden = !!(slots.start && slots.end);
     routeBtn.disabled = !(slots.start && slots.end);
   };
 
@@ -166,7 +179,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
       title: 'Settings',
       onclick: () => deps.openSettings(),
     },
-    '⚙︎',
+    icon('settings'),
   );
 
   const renderSummary = () => {
@@ -196,14 +209,40 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     }
   };
 
+  const titleEl = h('span', null, 'US Elevation Profile');
+  const collapseBtn = h(
+    'button',
+    {
+      type: 'button',
+      class: 'rp-collapse-btn',
+      'aria-expanded': 'true',
+      'aria-label': 'Collapse route planner',
+    },
+    '▾',
+  );
+  const emptyEl = h(
+    'p',
+    { class: 'rp-empty' },
+    'Choose a start and destination to see the elevation profile.',
+  );
+  const setCollapsed = (c: boolean) => {
+    root.classList.toggle('collapsed', c);
+    collapseBtn.setAttribute('aria-expanded', String(!c));
+    collapseBtn.textContent = c ? '▴' : '▾';
+    window.dispatchEvent(new Event('ep:layout'));
+  };
+  collapseBtn.addEventListener('click', () => setCollapsed(!root.classList.contains('collapsed')));
+  root_collapse = setCollapsed;
+
   const root = h(
     'section',
     { class: 'route-panel', 'aria-label': 'Route planner' },
-    h('h1', { class: 'rp-title' }, 'US Elevation Profile'),
+    h('div', { class: 'rp-head' }, h('h1', { class: 'rp-title' }, titleEl), collapseBtn),
     boxesEl,
     h('div', { class: 'rp-actions' }, addStop, swap, routeBtn, settingsBtn),
     h('div', { class: 'rp-actions' }, provider),
     summaryEl,
+    emptyEl,
   );
   parent.append(root);
   renderSlots();

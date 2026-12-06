@@ -1,8 +1,13 @@
 import type { Store } from '../state/store';
+import { announce } from '../ui/announce';
+import { formatElevation } from '../util/units';
 import { toast } from '../ui/toast';
 import { buildProfile } from './buildProfile';
 
-export function startProfileController(store: Store, build: typeof buildProfile = buildProfile): void {
+export function startProfileController(
+  store: Store,
+  build: typeof buildProfile = buildProfile,
+): { cancel(): void } {
   let ctl: AbortController | null = null;
   let seq = 0;
   const run = async () => {
@@ -18,12 +23,14 @@ export function startProfileController(store: Store, build: typeof buildProfile 
     try {
       const profile = await build(route, {
         signal: c.signal,
+        smoothing: store.get().smoothing,
         onProgress: (f) => {
           if (mine === seq) store.set({ profileProgress: f });
         },
       });
       if (mine !== seq) return;
       store.set({ profile, profileStatus: 'ready', profileProgress: 1 });
+      announce(`Profile ready: total climb ${formatElevation(profile.stats.ascent, store.get().units)}`);
     } catch (err) {
       if (mine !== seq || c.signal.aborted) return;
       console.warn('profile failed', err);
@@ -36,5 +43,12 @@ export function startProfileController(store: Store, build: typeof buildProfile 
       );
     }
   };
-  store.subscribe(['routes', 'activeRouteIndex'], () => void run());
+  store.subscribe(['routes', 'activeRouteIndex', 'smoothing'], () => void run());
+  return {
+    cancel: () => {
+      ctl?.abort();
+      seq++;
+      store.set({ profileStatus: 'idle', profileProgress: 0 });
+    },
+  };
 }
