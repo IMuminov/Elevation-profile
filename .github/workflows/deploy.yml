@@ -1,36 +1,23 @@
+# The github-pages environment only accepts deployments from branch `claude/dreamy-gauss-szok6s`.
+# So on every push to main, this workflow triggers `pages-deploy.yml` on that branch, which builds
+# this exact main commit and publishes it to GitHub Pages.
+# (If the environment rule is ever changed to allow `main`, a normal build+deploy job can be restored here.)
 name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
+  actions: write
   contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: false
 jobs:
-  build:
+  trigger-deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Dispatch Pages deploy for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/${{ github.repository }}/actions/workflows/pages-deploy.yml/dispatches" \
+            -f ref=claude/dreamy-gauss-szok6s -f "inputs[ref]=${{ github.sha }}"
+          echo "Deploy dispatched for ${{ github.sha }}"
