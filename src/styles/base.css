@@ -1,0 +1,38 @@
+:root {
+  --c-primary: #1565c0;
+  --c-bg: #f5f6f8;
+  --c-fg: #1b1f24;
+  --c-panel: #ffffff;
+  --radius: 10px;
+  --shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-bg: #14181d;
+    --c-fg: #e8ebef;
+    --c-panel: #1f252c;
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  }
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+body {
+  font-family: var(--font);
+  color: var(--c-fg);
+  background: var(--c-bg);
+  overflow: hidden;
+}
+#map {
+  position: absolute;
+  inset: 0;
+}

@@ -1,43 +1,39 @@
 # US Elevation Profile
 
-A web app (static, deployable to GitHub Pages) with:
+A static web app showing a 3D elevation-tinted map of the US, driving routes (car or truck), an interactive
+elevation profile, and live GPS tracking with a "what's ahead" look-ahead.
 
-- **3D elevation map of the US** — pinch/zoom/tilt, real 3D terrain, hillshade, and colors that change with elevation.
-- **Route elevation profile** — pick a start and destination (car via OSRM, or truck via OpenRouteService HGV), and get an
-  interactive chart colored by grade, linked to the map.
-- **Live location** — GPS snapped to the route, with a "What's ahead" panel showing upcoming climbs, descents, and steep-grade warnings.
+Live: https://imuminov.github.io/Elevation-profile/
 
-> Status: **planning complete, implementation not started.** See `docs/PLAN.md` for the full spec.
+## Features (planned / in progress)
 
-## How this repo is built (phase workflow)
+- 3D terrain, hillshade and hypsometric tint (MapLibre GL)
+- Search + map-tap waypoints, OSRM / OpenRouteService (HGV) routing
+- Elevation profile colored by grade, synced with the map
+- Live location snapped to route, climbs/descents ahead, steep-grade warnings
+- URL sharing, GPX import/export, installable PWA
 
-| File | Purpose |
-|---|---|
-| `docs/PLAN.md` | Full technical spec: architecture, data sources, algorithms, UI, tests, deploy |
-| `CLAUDE.md` | Rules every coding agent follows in this repo |
-| `phases/00…09-*.md` | One detailed prompt per phase |
-| `scripts/run-phases.sh` | Runs each phase with Claude Code (Sonnet), checks it, retries fixes, then commits |
-| `docs/PROGRESS.md` / `docs/DECISIONS.md` | Phase checklist / log of decisions and deviations |
+## Development
 
-### Option A — automatic (headless)
-```bash
-npm i -g @anthropic-ai/claude-code      # if not installed; then sign in once with `claude`
-scripts/run-phases.sh --list            # status
-scripts/run-phases.sh --only 0          # run one phase (recommended: go one at a time and look at the result)
-scripts/run-phases.sh                   # or run all remaining phases in order
-scripts/run-phases.sh --push            # push after each phase
-MODEL=claude-sonnet-5-5 E2E=1 scripts/run-phases.sh --from 3 --to 5
+```
+npm ci
+npm run dev        # http://localhost:5173
+npm run check      # lint + typecheck + unit tests + build
+npm run e2e -- --trace off
 ```
 
-### Option C — fully automatic from chat (no computer needed)
-Paste the prompt in `AUTOPILOT.md` into a new Claude Code session (Sonnet). It starts or resumes automatically and builds all remaining phases.
+## Deployment
 
-### Option B — interactive (e.g. Claude Code on the web with Sonnet selected)
-Start a session on this repo and say:
-> Read CLAUDE.md and docs/PLAN.md, then implement phases/00-scaffold.md completely. Run `npm run check` until it passes, update docs/PROGRESS.md, and commit.
+GitHub Actions builds and deploys `dist/` to GitHub Pages on every push to `main`. One-time setup:
+**Settings → Pages → Build and deployment → Source: GitHub Actions**.
+Cloudflare Pages also works: build command `npm run build`, output `dist`, Node 22 (Vite `base` is `./`).
 
-Repeat for 01, 02, … (or run `scripts/run-phases.sh --print N` to get the exact prompt).
+## Data sources & attribution
 
-## Deploy (GitHub Pages)
-Phase 00 adds `.github/workflows/deploy.yml`. One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-Every push to `main` deploys to `https://imuminov.github.io/Elevation-profile/`.
+OpenFreeMap / © OpenStreetMap contributors · AWS Terrain Tiles (Mapzen; USGS 3DEP, SRTM, GMTED, ETOPO1) ·
+Photon by komoot (geocoding) · OSRM demo server (routing) · OpenRouteService (truck routing, user-supplied key).
+
+## Phase workflow
+
+The project is built in phases (`phases/NN-*.md`, tracked in `docs/PROGRESS.md`); `scripts/run-phases.sh` runs
+them headlessly in a terminal. Rules for contributors/agents are in `CLAUDE.md`; the spec is `docs/PLAN.md`.
