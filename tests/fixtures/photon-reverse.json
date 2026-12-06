@@ -1,0 +1,24 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_key": "highway",
+        "osm_value": "residential",
+        "type": "house",
+        "name": null,
+        "housenumber": "12",
+        "street": "Broad Street",
+        "city": "Newark",
+        "state": "New Jersey",
+        "postcode": "07102",
+        "countrycode": "US"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-74.1724, 40.7357]
+      }
+    }
+  ]
+}

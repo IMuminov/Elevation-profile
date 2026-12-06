@@ -1,0 +1,53 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_key": "place",
+        "osm_value": "city",
+        "type": "city",
+        "name": "Newark",
+        "state": "New Jersey",
+        "country": "United States",
+        "countrycode": "US"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-74.1723667, 40.735657]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_key": "place",
+        "osm_value": "city",
+        "type": "city",
+        "name": "Newark",
+        "state": "Delaware",
+        "country": "United States",
+        "countrycode": "US"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-75.7496572, 39.6837226]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_key": "place",
+        "osm_value": "city",
+        "type": "city",
+        "name": "Newark",
+        "state": "Ontario",
+        "country": "Canada",
+        "countrycode": "CA"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-80.5, 43.1]
+      }
+    }
+  ]
+}

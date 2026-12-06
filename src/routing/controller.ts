@@ -1,0 +1,51 @@
+import type { Store } from '../state/store';
+import { toast } from '../ui/toast';
+import { debounce } from '../util/debounce';
+import { getRouter } from './index';
+import { RoutingError } from './types';
+
+const OSRM_MIN_INTERVAL_MS = 1100;
+
+export function startRoutingController(store: Store): { reroute(): void } {
+  let ctl: AbortController | null = null;
+  let lastOsrmAt = 0;
+  let seq = 0;
+
+  const run = async () => {
+    const s = store.get();
+    ctl?.abort();
+    if (s.waypoints.length < 2) {
+      store.set({ routes: [], routeStatus: 'idle', activeRouteIndex: 0 });
+      return;
+    }
+    const mine = ++seq;
+    const c = (ctl = new AbortController());
+    store.set({ routeStatus: 'loading' });
+    try {
+      const router = getRouter(s);
+      if (router.id === 'osrm') {
+        const wait = lastOsrmAt + OSRM_MIN_INTERVAL_MS - Date.now();
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+        if (c.signal.aborted) return;
+        lastOsrmAt = Date.now();
+      }
+      const routes = await router.route(
+        s.waypoints.map((w) => w.lngLat),
+        { alternatives: true, signal: c.signal },
+      );
+      if (mine !== seq) return;
+      if (routes.length === 0) throw new RoutingError('NO_ROUTE', 'No route found');
+      store.set({ routes, activeRouteIndex: 0, routeStatus: 'ready' });
+    } catch (err) {
+      if (mine !== seq || c.signal.aborted) return;
+      store.set({ routeStatus: 'error', routes: [] });
+      if (err instanceof RoutingError) toast(err.userMessage, { type: 'error' });
+      else toast('Routing failed — check your connection and try again', { type: 'error' });
+      console.warn('routing failed', err);
+    }
+  };
+
+  const debounced = debounce(() => void run(), 400);
+  store.subscribe(['waypoints', 'routingProvider', 'orsApiKey'], debounced);
+  return { reroute: () => void run() };
+}

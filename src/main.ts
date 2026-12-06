@@ -7,8 +7,13 @@ import { createMap } from './map/createMap';
 import { mountInspectPopup } from './map/inspectPopup';
 import { mountLegend } from './map/legend';
 import { TerrainControl } from './map/terrainControls';
+import { mountMarkers } from './map/markers';
+import { mountRouteLayer } from './map/routeLayer';
+import { startRoutingController } from './routing/controller';
+import { mountRoutePanel } from './ui/routePanel';
+import { createSettingsDialog } from './ui/settingsDialog';
 import { createStore, defaultState, loadSettings, saveSettings } from './state/store';
-import { h, qs } from './ui/dom';
+import { qs } from './ui/dom';
 import { toast } from './ui/toast';
 
 declare global {
@@ -28,14 +33,22 @@ if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
   window.__sample = sampleElevation;
 }
 
-qs('#ui-root').append(h('div', { class: 'app-badge' }, 'US Elevation Profile'));
-
 createMap(qs('#map'), store)
   .then((map) => {
     window.__map = map;
     map.addControl(new TerrainControl(store), 'top-right');
     mountLegend(map, store, qs('#ui-root'));
     mountInspectPopup(map);
+    mountMarkers(map, store);
+    mountRouteLayer(map, store);
+    const controller = startRoutingController(store);
+    const settings = createSettingsDialog(store);
+    mountRoutePanel(qs('#ui-root'), {
+      store,
+      map,
+      openSettings: () => settings.open(),
+      reroute: () => controller.reroute(),
+    });
   })
   .catch((err: unknown) => {
     console.error(err);
