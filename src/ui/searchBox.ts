@@ -1,6 +1,7 @@
 import { formatCoords, parseCoordinateQuery, searchPlaces, type Place } from '../geocode/photon';
 import type { LngLat } from '../types';
 import { debounce } from '../util/debounce';
+import { addRecent, loadRecent } from '../state/recent';
 import { h } from './dom';
 import { toast } from './toast';
 
@@ -68,6 +69,7 @@ export function createSearchBox(opts: SearchBoxOptions): SearchBox {
   const choose = (p: Place) => {
     input.value = p.label;
     close();
+    addRecent(p);
     opts.onSelect(p);
   };
 
@@ -147,6 +149,9 @@ export function createSearchBox(opts: SearchBoxOptions): SearchBox {
         choose(p);
       }
     } else if (e.key === 'Escape') close();
+  });
+  input.addEventListener('focus', () => {
+    if (input.value.trim() === '') render(loadRecent());
   });
   input.addEventListener('blur', () => setTimeout(close, 120));
 

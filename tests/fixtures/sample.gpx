@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">
+<trk><name>Test Ride</name><trkseg>
+<trkpt lat="39.7392" lon="-104.9903"><ele>1609</ele></trkpt>
+<trkpt lat="39.7500" lon="-105.1000"><ele>1700</ele></trkpt>
+<trkpt lat="39.7600" lon="-105.2000"><ele>1900</ele></trkpt>
+<trkpt lat="39.7700" lon="-105.3000"><ele>2100</ele></trkpt>
+</trkseg></trk>
+</gpx>
