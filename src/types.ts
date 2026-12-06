@@ -27,6 +27,7 @@ export interface Profile {
   climbs: Segment[]; // significant climbs
   descents: Segment[]; // significant descents
   steepSections: Segment[]; // |grade| over threshold for min length
+  missingFraction?: number; // 0..1 share of samples with no DEM data (filled by interpolation)
 }
 export interface ProfileStats {
   totalDistance: number;

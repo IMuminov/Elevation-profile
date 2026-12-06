@@ -1,5 +1,4 @@
 import { toGpx } from '../io/gpx';
-import { importGpxFile } from '../io/importGpx';
 import { holdGpxWaypoints } from '../routing/gpxGuard';
 import { currentShareUrl } from '../state/persist';
 import type { Store } from '../state/store';
@@ -50,7 +49,7 @@ export function createRouteTools(store: Store): HTMLElement {
   file.addEventListener('change', () => {
     const f = file.files?.[0];
     file.value = '';
-    if (f) void importGpxFile(store, f);
+    if (f) void import('../io/importGpx').then((m) => m.importGpxFile(store, f));
   });
   const btn = (text: string, onclick: () => void) =>
     h('button', { type: 'button', class: 'rp-btn', onclick }, text);

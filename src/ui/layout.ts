@@ -135,6 +135,10 @@ export function mountLayout(
       setRoutePanelCollapsed(true);
     }
     if (!has) sheetShown = false;
+    if (s.routeStatus === 'error') {
+      setRoutePanelCollapsed(false);
+      sheetShown = false;
+    }
   });
   store.subscribe(['liveMode'], (s) => {
     if (!mq.matches && s.liveMode !== 'off') sheet.setSnap('half');

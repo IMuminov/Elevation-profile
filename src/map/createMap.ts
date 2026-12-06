@@ -45,7 +45,25 @@ export async function createMap(container: HTMLElement, store: Store): Promise<m
   const scale = new maplibregl.ScaleControl({ unit: store.get().units });
   map.addControl(scale, 'bottom-left');
   store.subscribe(['units'], (s) => scale.setUnit(s.units));
-  map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+  const attribution = (provider: 'osrm' | 'ors-hgv') =>
+    `Search: <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon by komoot</a> · Routing: ${
+      provider === 'ors-hgv'
+        ? '<a href="https://openrouteservice.org" target="_blank" rel="noopener">OpenRouteService</a>'
+        : '<a href="https://project-osrm.org" target="_blank" rel="noopener">OSRM</a>'
+    }`;
+  let attrCtl = new maplibregl.AttributionControl({
+    compact: true,
+    customAttribution: attribution(store.get().routingProvider),
+  });
+  map.addControl(attrCtl, 'bottom-right');
+  store.subscribe(['routingProvider'], (s) => {
+    map.removeControl(attrCtl);
+    attrCtl = new maplibregl.AttributionControl({
+      compact: true,
+      customAttribution: attribution(s.routingProvider),
+    });
+    map.addControl(attrCtl, 'bottom-right');
+  });
 
   let terrainErrorShown = false;
   map.on('error', (e) => {

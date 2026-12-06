@@ -95,4 +95,10 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] PHASE COMPLETE
 
 ## Phase 09 — Hardening & release
-- [ ] PHASE COMPLETE
+- [x] 9.1 review pass
+- [x] 9.2 performance (partial, see DECISIONS)
+- [x] 9.3 robustness e2e
+- [x] 9.4 docs (QA.md, README, attribution)
+- [x] 9.5 Lighthouse
+- [x] 9.6 release 1.0.0
+- [x] PHASE COMPLETE
