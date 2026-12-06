@@ -23,7 +23,15 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] PHASE COMPLETE
 
 ## Phase 02 — Elevation sampling library
-- [ ] PHASE COMPLETE
+- [x] 2.1 terrarium decode
+- [x] 2.2 tileMath
+- [x] 2.3 tileCache (LRU, dedupe, semaphore, NaN tiles)
+- [x] 2.4 sampler (bilinear, sampleMany, chooseDemZoom)
+- [x] 2.5 decodeImage
+- [x] 2.6 Legend uses sampler; click-to-inspect popup; `window.__sample` in dev/`?debug`
+- [x] 2.7 Unit tests
+- [x] 2.8 @network sanity test run with real tiles
+- [x] PHASE COMPLETE
 
 ## Phase 03 — Geocoding & routing
 - [ ] PHASE COMPLETE
