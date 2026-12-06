@@ -45,3 +45,111 @@
 .toast-success {
   background: #2e7d32;
 }
+.terrain-ctrl {
+  background: var(--c-panel);
+  color: var(--c-fg);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  position: relative;
+}
+.terrain-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.terrain-btn[aria-pressed='true'] {
+  background: var(--c-primary);
+  color: #fff;
+  border-radius: 6px;
+}
+.terrain-popover {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 8px);
+  width: 210px;
+  padding: 10px 12px;
+  background: var(--c-panel);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+.terrain-popover[hidden] {
+  display: none;
+}
+.terrain-popover label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.terrain-popover label.row {
+  flex-direction: row;
+  align-items: center;
+  min-height: 32px;
+}
+.legend {
+  position: absolute;
+  left: 10px;
+  bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  background: var(--c-panel);
+  color: var(--c-fg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  min-width: 96px;
+}
+.legend-toggle {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  padding: 0 12px;
+  cursor: pointer;
+}
+.legend-body {
+  padding: 0 12px 10px;
+}
+.legend-body[hidden] {
+  display: none;
+}
+.legend-scale {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  height: 140px;
+}
+.legend-bar {
+  width: 14px;
+  border-radius: 3px;
+  flex: none;
+}
+.legend-labels {
+  position: relative;
+  flex: 1;
+  min-width: 70px;
+}
+.legend-labels span {
+  position: absolute;
+  left: 0;
+  transform: translateY(50%);
+  white-space: nowrap;
+}
+.legend-cursor {
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
