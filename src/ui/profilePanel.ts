@@ -1,0 +1,286 @@
+import { GRADE_CLASSES } from '../config';
+import { clampWindow } from '../chart/chartMath';
+import { createOverview } from '../chart/overview';
+import { createProfileChart, type ProfileChart } from '../chart/profileChart';
+import type { ProfileSync } from '../map/profileSync';
+import type { Store } from '../state/store';
+import type { Profile, Segment } from '../types';
+import {
+  M_PER_MI,
+  formatDistance,
+  formatDuration,
+  formatElevation,
+  formatGrade,
+  toDisplayDistance,
+  type Units,
+} from '../util/units';
+import { h } from './dom';
+
+export interface ProfilePanelDeps {
+  store: Store;
+  sync: ProfileSync;
+  retry(): void;
+}
+
+const GRADE_LABELS = ['< 2 %', '2–4 %', '4–6 %', '6–8 %', '≥ 8 %'];
+
+declare global {
+  interface Window {
+    __chart?: ProfileChart;
+  }
+}
+
+export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): HTMLElement {
+  const { store, sync } = deps;
+
+  const title = h('div', { class: 'pp-title' });
+  const sub = h('div', { class: 'pp-sub' });
+  const collapse = h(
+    'button',
+    { type: 'button', class: 'pp-collapse', 'aria-expanded': 'true', 'aria-label': 'Collapse profile' },
+    '▾',
+  );
+  const header = h('div', { class: 'pp-header' }, h('div', { class: 'pp-head-text' }, title, sub), collapse);
+
+  const status = h('div', { class: 'pp-status', 'aria-live': 'polite' });
+  const tiles = h('div', { class: 'pp-tiles' });
+  const controls = h('div', { class: 'pp-controls', role: 'group', 'aria-label': 'Chart window' });
+  const chartEl = h('div', { class: 'pp-chart' });
+  const legend = h(
+    'div',
+    { class: 'pp-legend', 'aria-label': 'Grade colours' },
+    ...GRADE_CLASSES.map((c, i) =>
+      h('span', { class: 'pp-chip' }, h('i', { style: { background: c.color } }), GRADE_LABELS[i]),
+    ),
+  );
+  const steepList = h('div', { class: 'pp-steep-list' });
+  const steepDetails = h(
+    'details',
+    { class: 'pp-steep' },
+    h('summary', null, 'Steep grades on this route'),
+    steepList,
+  );
+  const body = h('div', { class: 'pp-body' }, status, tiles, controls, chartEl, legend, steepDetails);
+
+  const root = h(
+    'section',
+    { class: 'profile-panel', hidden: true, 'aria-label': 'Elevation profile' },
+    header,
+    body,
+  );
+  parent.append(root);
+
+  let profile: Profile | null = null;
+
+  const chart = createProfileChart(chartEl, {
+    onHover: (d) => store.set({ hoverDistance: d }),
+    onSelect: (d) => sync.flyToDistance(d),
+    onWindowChange: (s, e) => overview.setWindow(s, e),
+  });
+  const overview = createOverview((s, e) => chart.setWindow(s, e));
+  body.insertBefore(overview.el, legend);
+  window.__chart = chart;
+
+  collapse.addEventListener('click', () => {
+    const open = body.hidden;
+    body.hidden = !open;
+    collapse.setAttribute('aria-expanded', String(open));
+    collapse.textContent = open ? '▾' : '▴';
+    measure();
+  });
+
+  // ---- window controls -------------------------------------------------------------------------
+  const total = () => profile?.stats.totalDistance ?? 0;
+  const unitM = () => (store.get().units === 'imperial' ? M_PER_MI : 1000);
+  const setWin = (s: number, e: number) => {
+    const [a, b] = clampWindow(s, e, total());
+    chart.setWindow(a, b);
+  };
+  const nextWindow = (n: number) => {
+    const [ws] = chart.getWindow();
+    const from = store.get().progress?.distanceAlong ?? ws;
+    setWin(from, from + n * unitM());
+  };
+  const btn = (label: string, aria: string, onclick: () => void) =>
+    h('button', { type: 'button', class: 'pp-btn', 'aria-label': aria, onclick }, label);
+  const renderControls = () => {
+    const u = store.get().units === 'imperial' ? 'mi' : 'km';
+    controls.replaceChildren(
+      btn('Full', 'Show whole route', () => chart.resetWindow()),
+      btn(`Next 10 ${u}`, `Show next 10 ${u}`, () => nextWindow(10)),
+      btn(`Next 50 ${u}`, `Show next 50 ${u}`, () => nextWindow(50)),
+      btn(`Next 100 ${u}`, `Show next 100 ${u}`, () => nextWindow(100)),
+      btn('◀', 'Pan back', () => {
+        const [s, e] = chart.getWindow();
+        const w = e - s;
+        setWin(s - w / 2, e - w / 2);
+      }),
+      btn('▶', 'Pan forward', () => {
+        const [s, e] = chart.getWindow();
+        const w = e - s;
+        setWin(s + w / 2, e + w / 2);
+      }),
+      btn('−', 'Zoom out', () => {
+        const [s, e] = chart.getWindow();
+        const c = (s + e) / 2;
+        setWin(c - (e - s), c + (e - s));
+      }),
+      btn('+', 'Zoom in', () => {
+        const [s, e] = chart.getWindow();
+        const c = (s + e) / 2;
+        setWin(c - (e - s) / 4, c + (e - s) / 4);
+      }),
+    );
+  };
+
+  // ---- stats + steep list ----------------------------------------------------------------------
+  const tile = (label: string, value: string, extra?: string, onclick?: () => void) => {
+    const inner = [
+      h('span', { class: 'pp-tile-label' }, label),
+      h('strong', null, value),
+      extra ? h('small', null, extra) : null,
+    ];
+    return onclick
+      ? h('button', { type: 'button', class: 'pp-tile', onclick }, ...inner)
+      : h('div', { class: 'pp-tile' }, ...inner);
+  };
+  const focusAt = (d: number) => {
+    store.set({ hoverDistance: d });
+    sync.flyToDistance(d);
+  };
+  const mileText = (d: number, units: Units) =>
+    `${units === 'imperial' ? 'mi' : 'km'} ${toDisplayDistance(d, units).toFixed(0)}`;
+
+  const renderTiles = (p: Profile, units: Units) => {
+    const s = p.stats;
+    const steep =
+      Math.abs(s.maxGrade) >= Math.abs(s.minGrade)
+        ? { g: s.maxGrade, at: s.maxGradeAt }
+        : { g: s.minGrade, at: s.minGradeAt };
+    tiles.replaceChildren(
+      tile('Distance', formatDistance(s.totalDistance, units)),
+      tile('Climb ▲', formatElevation(s.ascent, units)),
+      tile('Descent ▼', formatElevation(s.descent, units)),
+      tile('Highest', formatElevation(s.maxElev, units), mileText(s.maxElevAt, units), () =>
+        focusAt(s.maxElevAt),
+      ),
+      tile('Lowest', formatElevation(s.minElev, units), mileText(s.minElevAt, units), () =>
+        focusAt(s.minElevAt),
+      ),
+      tile(
+        'Max grade',
+        `${steep.g >= 0 ? '▲' : '▼'} ${formatGrade(Math.abs(steep.g)).replace('+', '')}`,
+        mileText(steep.at, units),
+        () => focusAt(steep.at),
+      ),
+    );
+  };
+
+  const showSection = (seg: Segment) => {
+    const w = (seg.endD - seg.startD) * 0.25;
+    setWin(seg.startD - w, seg.endD + w);
+    sync.fitSection(seg);
+  };
+  const renderSteep = (p: Profile, units: Units) => {
+    steepDetails.querySelector('summary')!.textContent =
+      `Steep grades on this route (${p.steepSections.length})`;
+    if (p.steepSections.length === 0) {
+      steepList.replaceChildren(h('p', { class: 'pp-none' }, 'No sustained steep grades found.'));
+      return;
+    }
+    steepList.replaceChildren(
+      ...p.steepSections.map((s) => {
+        const up = s.avgGrade >= 0;
+        return h(
+          'button',
+          { type: 'button', class: 'pp-steep-item', onclick: () => showSection(s) },
+          `${up ? '▲' : '▼'} ${Math.abs(s.avgGrade).toFixed(1)} % for ${formatDistance(s.endD - s.startD, units)} near ${mileText(s.startD, units)} (${formatElevation(s.startE, units)} → ${formatElevation(s.endE, units)})`,
+        );
+      }),
+    );
+  };
+
+  // ---- state rendering ---------------------------------------------------------------------------
+  const routeTitle = () => {
+    const sl = store.get().slots;
+    const short = (l?: string) => (l ? l.split(',').slice(0, 2).join(',').trim() : '…');
+    return `${short(sl.start?.label)} → ${short(sl.end?.label)}`;
+  };
+
+  const measure = () => {
+    document.documentElement.style.setProperty(
+      '--profile-h',
+      root.hidden ? '0px' : `${Math.ceil(root.offsetHeight)}px`,
+    );
+  };
+  new ResizeObserver(measure).observe(root);
+
+  const render = () => {
+    const s = store.get();
+    const route = s.routes[s.activeRouteIndex];
+    const visible = s.profileStatus !== 'idle' || s.routeStatus === 'loading';
+    root.hidden = !visible || (!route && s.profileStatus === 'idle');
+    if (root.hidden) {
+      measure();
+      return;
+    }
+    title.textContent = routeTitle();
+    sub.textContent = route
+      ? `${formatDistance(route.distance, s.units)} · ${formatDuration(route.duration)}`
+      : '';
+    const st = s.profileStatus;
+    status.replaceChildren();
+    chartEl.hidden = st !== 'ready';
+    overview.el.hidden = st !== 'ready';
+    controls.hidden = st !== 'ready';
+    legend.hidden = st !== 'ready';
+    steepDetails.hidden = st !== 'ready';
+    tiles.hidden = st !== 'ready';
+    if (st === 'loading') {
+      status.append(
+        h('div', null, `Loading elevation… ${Math.round(s.profileProgress * 100)}%`),
+        h('progress', {
+          max: '100',
+          value: String(Math.round(s.profileProgress * 100)),
+          class: 'pp-progress',
+        }),
+      );
+    } else if (st === 'error') {
+      status.append(
+        h('div', { class: 'pp-error' }, 'Could not build the elevation profile.'),
+        h('button', { type: 'button', class: 'pp-btn', onclick: () => deps.retry() }, 'Retry'),
+      );
+    }
+    if (st === 'ready' && s.profile) {
+      if (s.profile !== profile) {
+        profile = s.profile;
+        renderControls();
+        // chart needs a laid-out container: build after unhiding
+        chart.setProfile(profile, s.units);
+        overview.setProfile(profile);
+      }
+      renderTiles(s.profile, s.units);
+      renderSteep(s.profile, s.units);
+    } else if (st !== 'ready') {
+      profile = null;
+    }
+    measure();
+  };
+
+  store.subscribe(
+    ['profile', 'profileStatus', 'profileProgress', 'routes', 'activeRouteIndex', 'routeStatus', 'slots'],
+    render,
+  );
+  store.subscribe(['units'], () => {
+    const s = store.get();
+    if (!s.profile) return;
+    renderControls();
+    chart.setProfile(s.profile, s.units);
+    overview.setProfile(s.profile);
+    render();
+  });
+  store.subscribe(['hoverDistance'], (s) => chart.setHover(s.hoverDistance));
+  store.subscribe(['progress'], (s) => chart.setPosition(s.progress?.distanceAlong ?? null));
+  render();
+  return root;
+}

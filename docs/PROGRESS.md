@@ -57,7 +57,13 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] PHASE COMPLETE
 
 ## Phase 05 — Profile chart & map sync
-- [ ] PHASE COMPLETE
+- [x] 5.1 gradePaint (grade fill w/ decimation, steep bands, position marker)
+- [x] 5.2 profileChart (uPlot, tooltip, touch scrubbing, click/dblclick, window API)
+- [x] 5.3 Window controls + overview strip
+- [x] 5.4 Profile panel (stats tiles, legend, steep list, loading/error/retry)
+- [x] 5.5 Map sync (grade-gradient route, hover point, map→chart hover, click→flyTo)
+- [x] 5.6 Unit + e2e tests (screenshots checked on desktop & Pixel 7)
+- [x] PHASE COMPLETE
 
 ## Phase 06 — Live location & look-ahead
 - [ ] PHASE COMPLETE
