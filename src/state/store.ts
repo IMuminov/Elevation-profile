@@ -27,6 +27,7 @@ export interface AppState {
   activeRouteIndex: number;
   profileStatus: 'idle' | 'loading' | 'ready' | 'error';
   profile: Profile | null;
+  profileProgress: number;
   hoverDistance: number | null;
   position: GeoFix | null;
   progress: RouteProgress | null;
@@ -64,6 +65,7 @@ export function defaultState(): AppState {
     activeRouteIndex: 0,
     profileStatus: 'idle',
     profile: null,
+    profileProgress: 0,
     hoverDistance: null,
     position: null,
     progress: null,

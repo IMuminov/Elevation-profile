@@ -2,7 +2,7 @@ import type { Feature, FeatureCollection, LineString } from 'geojson';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import type { Store } from '../state/store';
 import type { LngLat, Route } from '../types';
-import { bboxOf } from '../util/geo';
+import { bbox } from '../util/geo';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
@@ -69,7 +69,7 @@ export function fitRoute(map: MlMap, route: Route): void {
   if (route.coordinates.length < 2) return;
   const panel = document.querySelector('.route-panel')?.getBoundingClientRect();
   const narrow = window.innerWidth < 700;
-  map.fitBounds(bboxOf(route.coordinates), {
+  map.fitBounds(bbox(route.coordinates), {
     padding: narrow
       ? { top: (panel?.bottom ?? 0) + 20, bottom: 40, left: 20, right: 20 }
       : { top: 60, bottom: 60, left: (panel?.right ?? 0) + 30, right: 70 },

@@ -46,7 +46,15 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] PHASE COMPLETE
 
 ## Phase 04 — Profile computation
-- [ ] PHASE COMPLETE
+- [x] 4.1 geo.ts
+- [x] 4.2 polyline.ts (resample, nearest point, distance lookup)
+- [x] 4.3 filters (fillNaN, median3, movingAverage, despike, presets)
+- [x] 4.4 grades (computeGrades, classes, steep sections)
+- [x] 4.5 stats (hysteresis ascent/descent, climbs/descents, windowStats)
+- [x] 4.6 buildProfile (+ perf test)
+- [x] 4.7 Profile controller + `profileProgress` + temporary summary text in route panel
+- [x] 4.8 Unit tests (coverage of src/profile ≥ 96 %), e2e (mocked) + @network real run
+- [x] PHASE COMPLETE
 
 ## Phase 05 — Profile chart & map sync
 - [ ] PHASE COMPLETE

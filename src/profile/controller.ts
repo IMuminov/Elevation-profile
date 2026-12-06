@@ -1,0 +1,40 @@
+import type { Store } from '../state/store';
+import { toast } from '../ui/toast';
+import { buildProfile } from './buildProfile';
+
+export function startProfileController(store: Store, build: typeof buildProfile = buildProfile): void {
+  let ctl: AbortController | null = null;
+  let seq = 0;
+  const run = async () => {
+    ctl?.abort();
+    const route = store.get().routes[store.get().activeRouteIndex];
+    if (!route) {
+      store.set({ profile: null, profileStatus: 'idle', profileProgress: 0 });
+      return;
+    }
+    const mine = ++seq;
+    const c = (ctl = new AbortController());
+    store.set({ profileStatus: 'loading', profileProgress: 0, profile: null });
+    try {
+      const profile = await build(route, {
+        signal: c.signal,
+        onProgress: (f) => {
+          if (mine === seq) store.set({ profileProgress: f });
+        },
+      });
+      if (mine !== seq) return;
+      store.set({ profile, profileStatus: 'ready', profileProgress: 1 });
+    } catch (err) {
+      if (mine !== seq || c.signal.aborted) return;
+      console.warn('profile failed', err);
+      store.set({ profileStatus: 'error', profile: null });
+      toast(
+        err instanceof Error && /No elevation data/.test(err.message)
+          ? err.message
+          : 'Could not load elevation data for this route',
+        { type: 'error' },
+      );
+    }
+  };
+  store.subscribe(['routes', 'activeRouteIndex'], () => void run());
+}
