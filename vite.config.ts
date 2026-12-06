@@ -1,4 +1,6 @@
 import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+import { BASEMAP_CACHE, DEM_CACHE } from './src/config';
 
 export default defineConfig({
   base: './',
@@ -16,4 +18,56 @@ export default defineConfig({
     },
   },
   server: { host: true },
+  plugins: [
+    VitePWA({
+      registerType: 'prompt',
+      injectRegister: false,
+      manifest: {
+        name: 'US Elevation Profile',
+        short_name: 'Elevation',
+        description: 'Driving routes with an interactive elevation profile and live look-ahead.',
+        theme_color: '#1565c0',
+        background_color: '#ffffff',
+        display: 'standalone',
+        start_url: './',
+        scope: './',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,mjs}'],
+        globIgnores: ['**/*.map'],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        navigateFallback: 'index.html',
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/s3\.amazonaws\.com\/elevation-tiles-prod\/terrarium\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: DEM_CACHE.name,
+              expiration: { maxEntries: DEM_CACHE.maxEntries, maxAgeSeconds: DEM_CACHE.maxAgeSeconds },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/tiles\.openfreemap\.org\//,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: BASEMAP_CACHE.name,
+              expiration: { maxEntries: BASEMAP_CACHE.maxEntries },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern:
+              /^https:\/\/(photon\.komoot\.io|router\.project-osrm\.org|api\.openrouteservice\.org)\//,
+            handler: 'NetworkOnly',
+          },
+        ],
+      },
+    }),
+  ],
 });

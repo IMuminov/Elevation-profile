@@ -87,7 +87,12 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] PHASE COMPLETE
 
 ## Phase 08 — Persistence, sharing, GPX, PWA
-- [ ] PHASE COMPLETE
+- [x] 8.1 URL state + share
+- [x] 8.2 last route + recent searches
+- [x] 8.3 GPX import/export
+- [x] 8.4 PWA (manifest, SW, update toast)
+- [ ] 8.5 offline route save (deferred, see DECISIONS)
+- [x] PHASE COMPLETE
 
 ## Phase 09 — Hardening & release
 - [ ] PHASE COMPLETE

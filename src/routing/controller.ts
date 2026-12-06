@@ -3,6 +3,7 @@ import { announce } from '../ui/announce';
 import { formatDistance, formatDuration } from '../util/units';
 import { toast } from '../ui/toast';
 import { debounce } from '../util/debounce';
+import { isGpxHeld } from './gpxGuard';
 import { getRouter } from './index';
 import { RoutingError } from './types';
 
@@ -15,6 +16,7 @@ export function startRoutingController(store: Store): { reroute(): void } {
 
   const run = async () => {
     const s = store.get();
+    if (isGpxHeld(s.waypoints)) return;
     ctl?.abort();
     if (s.waypoints.length < 2) {
       store.set({ routes: [], routeStatus: 'idle', activeRouteIndex: 0 });

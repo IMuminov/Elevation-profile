@@ -20,6 +20,8 @@ import { mountLayout } from './ui/layout';
 import { mountProfilePanel } from './ui/profilePanel';
 import { mountRoutePanel } from './ui/routePanel';
 import { createSettingsDialog } from './ui/settingsDialog';
+import { registerServiceWorker } from './pwa';
+import { startPersistence } from './state/persist';
 import { createStore, defaultState, loadSettings, saveSettings } from './state/store';
 import { qs } from './ui/dom';
 import { toast } from './ui/toast';
@@ -52,6 +54,8 @@ if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
   window.__sample = sampleElevation;
 }
 
+registerServiceWorker();
+
 createMap(qs('#map'), store)
   .then((map) => {
     window.__map = map;
@@ -82,6 +86,7 @@ createMap(qs('#map'), store)
       cancel: () => profileCtl.cancel(),
     });
     mountLayout(qs('#ui-root'), routePanel, profilePanel, map, store);
+    startPersistence(store);
   })
   .catch((err: unknown) => {
     console.error(err);

@@ -15,6 +15,7 @@ import type { LngLat } from '../types';
 import { formatDistance, formatDuration } from '../util/units';
 import { h } from './dom';
 import { icon } from './icons';
+import { createRouteTools } from './routeTools';
 import { createSearchBox, type SearchBox } from './searchBox';
 import { toast } from './toast';
 
@@ -197,11 +198,15 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
               'aria-pressed': String(i === s.activeRouteIndex),
               onclick: () => store.set({ activeRouteIndex: i }),
             },
-            h('strong', null, `${formatDistance(r.distance, s.units)} · ${formatDuration(r.duration)}`),
+            h(
+              'strong',
+              null,
+              `${formatDistance(r.distance, s.units)} · ${r.duration > 0 ? formatDuration(r.duration) : '—'}`,
+            ),
             h(
               'span',
               null,
-              `${r.provider === 'ors-hgv' ? 'Truck' : 'Car'}${r.summary ? ` · ${r.summary}` : ''}`,
+              `${r.provider === 'ors-hgv' ? 'Truck' : r.provider === 'gpx' ? 'GPX' : 'Car'}${r.summary ? ` · ${r.summary}` : ''}`,
             ),
           ),
         );
@@ -241,6 +246,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     boxesEl,
     h('div', { class: 'rp-actions' }, addStop, swap, routeBtn, settingsBtn),
     h('div', { class: 'rp-actions' }, provider),
+    createRouteTools(store),
     summaryEl,
     emptyEl,
   );

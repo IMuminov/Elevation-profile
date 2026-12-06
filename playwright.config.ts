@@ -12,7 +12,7 @@ export default defineConfig({
     reuseExistingServer: true,
     timeout: 180_000,
   },
-  use: { baseURL: 'http://localhost:4173', trace: 'off' },
+  use: { baseURL: 'http://localhost:4173', trace: 'off', serviceWorkers: 'block' },
   projects: [
     { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'], launchOptions } },
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'], launchOptions } },

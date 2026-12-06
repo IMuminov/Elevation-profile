@@ -51,3 +51,15 @@ export const SIM_SPEED_MPS = 26.8224; // 60 mph
 export const MIN_MOVING_MPS = 2;
 export const MIN_ETA_SPEED_MPS = 5;
 export const SPEED_EMA_ALPHA = 0.3;
+
+/** Persistence (PLAN §10) */
+export const LAST_ROUTE_KEY = 'ep:last-route:v1';
+export const RECENT_KEY = 'ep:recent:v1';
+export const RECENT_MAX = 8;
+export const URL_UPDATE_DEBOUNCE_MS = 500;
+export const REVERSE_GEOCODE_INTERVAL_MS = 1100;
+export const GPX_MAX_BYTES = 20 * 1024 * 1024;
+
+/** PWA runtime caching (PLAN §10) */
+export const DEM_CACHE = { name: 'dem-tiles', maxEntries: 2000, maxAgeSeconds: 30 * 24 * 3600 };
+export const BASEMAP_CACHE = { name: 'basemap', maxEntries: 3000 };
