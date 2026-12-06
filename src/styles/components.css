@@ -153,3 +153,25 @@
   margin-top: 8px;
   font-variant-numeric: tabular-nums;
 }
+.inspect-popup {
+  color: #1b1f24;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.inspect-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.inspect-actions button {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--c-primary);
+  background: #fff;
+  color: var(--c-primary);
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}

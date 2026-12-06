@@ -1,6 +1,8 @@
 import type { Map as MlMap } from 'maplibre-gl';
 import type { Store } from '../state/store';
 import { h } from '../ui/dom';
+import { sampleElevation } from '../elevation/sampler';
+import { tileCache } from '../elevation/tileCache';
 import { throttle } from '../util/debounce';
 import { formatElevation } from '../util/units';
 import { RAMP_MAX, RAMP_MIN, rampToCssGradient } from './colorRamp';
@@ -59,12 +61,18 @@ export function mountLegend(
   };
   store.subscribe(['units'], () => setCursorElevation(lastM));
 
+  let ctl: AbortController | null = null;
   const probe = (lng: number, lat: number) => {
-    const t = store.get().terrain;
-    if (!t.enabled3d) return setCursorElevation(null);
-    const raw = map.queryTerrainElevation([lng, lat]);
-    // MapLibre's queryTerrainElevation returns the exaggerated height (verified in DECISIONS.md).
-    setCursorElevation(raw === null || raw === undefined ? null : raw / t.exaggeration);
+    ctl?.abort();
+    ctl = new AbortController();
+    const z = Math.max(8, Math.min(13, Math.round(map.getZoom())));
+    readout.textContent = 'Cursor: …';
+    sampleElevation([lng, lat], z, tileCache, ctl.signal).then(
+      (m) => setCursorElevation(Number.isNaN(m) ? null : m),
+      (err: unknown) => {
+        if (!(err instanceof DOMException && err.name === 'AbortError')) setCursorElevation(null);
+      },
+    );
   };
   const isTouch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   if (isTouch) map.on('click', (e) => probe(e.lngLat.lng, e.lngLat.lat));
