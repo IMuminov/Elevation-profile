@@ -1,0 +1,32 @@
+export type Units = 'imperial' | 'metric';
+export const M_PER_FT = 0.3048;
+export const M_PER_MI = 1609.344;
+
+const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
+export function toDisplayElevation(m: number, units: Units): number {
+  return units === 'imperial' ? m / M_PER_FT : m;
+}
+
+export function toDisplayDistance(m: number, units: Units): number {
+  return units === 'imperial' ? m / M_PER_MI : m / 1000;
+}
+
+export function fromDisplayDistance(v: number, units: Units): number {
+  return units === 'imperial' ? v * M_PER_MI : v * 1000;
+}
+
+export function formatElevation(m: number, units: Units): string {
+  return `${nf0.format(Math.round(toDisplayElevation(m, units)))} ${units === 'imperial' ? 'ft' : 'm'}`;
+}
+
+export function formatDistance(m: number, units: Units): string {
+  const v = toDisplayDistance(m, units);
+  const text = Math.abs(v) < 100 ? v.toFixed(1) : nf0.format(Math.round(v));
+  return `${text} ${units === 'imperial' ? 'mi' : 'km'}`;
+}
+
+export function formatGrade(pct: number): string {
+  const r = Math.round(pct * 10) / 10;
+  return `${r >= 0 ? '+' : '-'}${Math.abs(r).toFixed(1)} %`;
+}

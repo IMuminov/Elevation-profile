@@ -3,7 +3,14 @@
 Tick each box when done. The phase runner reads the `## Phase NN` headings and the `- [x] PHASE COMPLETE` line.
 
 ## Phase 00 — Scaffold & CI/CD
-- [ ] PHASE COMPLETE
+- [x] 0.1 Scaffold (Vite + TS, deps pinned)
+- [x] 0.2 Config files (tsconfig, vite, vitest, eslint, prettier, playwright)
+- [x] 0.3 npm scripts
+- [x] 0.4 App shell, store, dom/toast/units/http/debounce utils
+- [x] 0.5 Tests (units, store, http, e2e smoke)
+- [x] 0.6 CI + deploy workflows
+- [x] 0.7 README
+- [x] PHASE COMPLETE
 
 ## Phase 01 — 3D terrain map
 - [ ] PHASE COMPLETE
