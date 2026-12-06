@@ -12,7 +12,7 @@ import {
   swapSlots,
 } from '../state/waypoints';
 import type { LngLat } from '../types';
-import { formatDistance, formatDuration, formatElevation } from '../util/units';
+import { formatDistance, formatDuration } from '../util/units';
 import { h } from './dom';
 import { createSearchBox, type SearchBox } from './searchBox';
 import { toast } from './toast';
@@ -196,17 +196,6 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     }
   };
 
-  const profileEl = h('div', { class: 'rp-profile', 'aria-live': 'polite' });
-  const renderProfile = () => {
-    const s = store.get();
-    if (s.profileStatus === 'loading') {
-      profileEl.textContent = `Loading elevation… ${Math.round(s.profileProgress * 100)}%`;
-    } else if (s.profile) {
-      const st = s.profile.stats;
-      profileEl.textContent = `Climb ▲ ${formatElevation(st.ascent, s.units)} · Descent ▼ ${formatElevation(st.descent, s.units)} · Max ${formatElevation(st.maxElev, s.units)}`;
-    } else profileEl.textContent = '';
-  };
-
   const root = h(
     'section',
     { class: 'route-panel', 'aria-label': 'Route planner' },
@@ -215,14 +204,11 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     h('div', { class: 'rp-actions' }, addStop, swap, routeBtn, settingsBtn),
     h('div', { class: 'rp-actions' }, provider),
     summaryEl,
-    profileEl,
   );
   parent.append(root);
   renderSlots();
   renderSummary();
   store.subscribe(['slots'], renderSlots);
-  renderProfile();
-  store.subscribe(['profile', 'profileStatus', 'profileProgress', 'units'], renderProfile);
   store.subscribe(['routes', 'routeStatus', 'activeRouteIndex', 'units'], renderSummary);
 
   window.addEventListener('ep:set-waypoint', (e) => {

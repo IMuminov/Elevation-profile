@@ -1,0 +1,58 @@
+import type { ProfilePoint } from '../types';
+import { indexAtDistance } from '../util/polyline';
+
+/** Inclusive index range [i0, i1] of xs covering [min, max] (one extra point each side when available). */
+export function visibleRange(xs: ArrayLike<number>, min: number, max: number): [number, number] {
+  const n = xs.length;
+  if (n === 0) return [0, -1];
+  const lowerBound = (v: number) => {
+    let lo = 0;
+    let hi = n;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (xs[mid]! < v) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  const i0 = Math.max(0, lowerBound(min) - 1);
+  const i1 = Math.min(n - 1, lowerBound(max));
+  return [i0, Math.max(i0, i1)];
+}
+
+/** Elevation interpolated at distance d (meters). */
+export function elevationAt(points: ProfilePoint[], d: number): number {
+  if (points.length === 0) return NaN;
+  const i = indexAtDistance(
+    points.map((p) => p.d),
+    d,
+  );
+  const a = points[i]!;
+  const b = points[i + 1];
+  if (!b || b.d <= a.d) return a.e;
+  const t = Math.max(0, Math.min(1, (d - a.d) / (b.d - a.d)));
+  return a.e + (b.e - a.e) * t;
+}
+
+/** Elevation change (m) over the next `meters` from distance d, clamped to the route end. */
+export function gainOverNext(points: ProfilePoint[], d: number, meters: number): number {
+  const last = points.at(-1);
+  if (!last) return 0;
+  const end = Math.min(last.d, d + meters);
+  return elevationAt(points, end) - elevationAt(points, d);
+}
+
+/** Clamp a window [start,end] into [0,total], preserving width when possible. */
+export function clampWindow(start: number, end: number, total: number): [number, number] {
+  const width = Math.min(Math.max(end - start, 1), total);
+  let s = start;
+  if (s < 0) s = 0;
+  if (s + width > total) s = total - width;
+  return [Math.max(0, s), Math.max(0, s) + width];
+}
+
+/** Y range (display units) for a visible slice with padding. */
+export function paddedRange(min: number, max: number): [number, number] {
+  const span = Math.max(max - min, 1);
+  return [min - span * 0.05, max + span * 0.1];
+}

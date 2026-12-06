@@ -11,6 +11,8 @@ import { mountMarkers } from './map/markers';
 import { mountRouteLayer } from './map/routeLayer';
 import { startProfileController } from './profile/controller';
 import { startRoutingController } from './routing/controller';
+import { mountProfileSync } from './map/profileSync';
+import { mountProfilePanel } from './ui/profilePanel';
 import { mountRoutePanel } from './ui/routePanel';
 import { createSettingsDialog } from './ui/settingsDialog';
 import { createStore, defaultState, loadSettings, saveSettings } from './state/store';
@@ -44,12 +46,18 @@ createMap(qs('#map'), store)
     mountRouteLayer(map, store);
     const controller = startRoutingController(store);
     startProfileController(store);
+    const sync = mountProfileSync(map, store);
     const settings = createSettingsDialog(store);
     mountRoutePanel(qs('#ui-root'), {
       store,
       map,
       openSettings: () => settings.open(),
       reroute: () => controller.reroute(),
+    });
+    mountProfilePanel(qs('#ui-root'), {
+      store,
+      sync,
+      retry: () => store.set({ routes: [...store.get().routes] }),
     });
   })
   .catch((err: unknown) => {

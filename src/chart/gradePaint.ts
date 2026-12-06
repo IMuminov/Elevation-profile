@@ -1,0 +1,130 @@
+import type uPlot from 'uplot';
+import { GRADE_CLASSES } from '../config';
+import { gradeClass } from '../profile/grades';
+import type { Segment } from '../types';
+import { visibleRange } from './chartMath';
+
+export interface FillOptions {
+  /** Display-unit x before which the plot is dimmed ("already driven"). */
+  dimBeforeX?: number | null;
+}
+
+export function drawGradeFill(
+  u: uPlot,
+  xs: ArrayLike<number>,
+  ys: ArrayLike<number>,
+  grades: ArrayLike<number>,
+  opts: FillOptions = {},
+): void {
+  const { ctx, bbox } = u;
+  const xMin = u.scales.x?.min;
+  const xMax = u.scales.x?.max;
+  if (xMin == null || xMax == null || xs.length < 2) return;
+  const [i0, i1] = visibleRange(xs, xMin, xMax);
+  const bottom = bbox.top + bbox.height;
+  const dpr = devicePixelRatio || 1;
+  const paths = GRADE_CLASSES.map(() => new Path2D());
+  const line = new Path2D();
+
+  let startPx = u.valToPos(xs[i0]!, 'x', true);
+  let startPy = u.valToPos(ys[i0]!, 'y', true);
+  let curCls = gradeClass((grades[i0]! + grades[Math.min(i0 + 1, i1)]!) / 2);
+  line.moveTo(startPx, startPy);
+  let lastLinePx = startPx;
+  for (let i = i0 + 1; i <= i1; i++) {
+    const px = u.valToPos(xs[i]!, 'x', true);
+    const py = u.valToPos(ys[i]!, 'y', true);
+    const nextCls = i < i1 ? gradeClass((grades[i]! + grades[i + 1]!) / 2) : curCls;
+    const classChange = nextCls !== curCls;
+    if (px - lastLinePx >= 0.5 || i === i1) {
+      line.lineTo(px, py);
+      lastLinePx = px;
+    }
+    // decimate: only emit a polygon when ≥1 px wide, at a class change, or at the end
+    if (px - startPx >= 1 || classChange || i === i1) {
+      const p = paths[curCls]!;
+      p.moveTo(startPx, startPy);
+      p.lineTo(px, py);
+      p.lineTo(px, bottom);
+      p.lineTo(startPx, bottom);
+      p.closePath();
+      startPx = px;
+      startPy = py;
+      curCls = nextCls;
+    }
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(bbox.left, bbox.top, bbox.width, bbox.height);
+  ctx.clip();
+  GRADE_CLASSES.forEach((c, k) => {
+    ctx.fillStyle = c.color;
+    ctx.fill(paths[k]!);
+  });
+  ctx.strokeStyle = '#37474f';
+  ctx.lineWidth = 1.5 * dpr;
+  ctx.lineJoin = 'round';
+  ctx.stroke(line);
+  if (opts.dimBeforeX != null) {
+    const x = u.valToPos(opts.dimBeforeX, 'x', true);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(
+      bbox.left,
+      bbox.top,
+      Math.max(0, Math.min(x, bbox.left + bbox.width) - bbox.left),
+      bbox.height,
+    );
+  }
+  ctx.restore();
+}
+
+export function drawSteepBands(
+  u: uPlot,
+  sections: Segment[],
+  toDisplayDistance: (m: number) => number,
+): void {
+  const { ctx, bbox } = u;
+  const dpr = devicePixelRatio || 1;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(bbox.left, bbox.top, bbox.width, bbox.height);
+  ctx.clip();
+  ctx.font = `${11 * dpr}px system-ui, sans-serif`;
+  ctx.textBaseline = 'top';
+  for (const s of sections) {
+    const x0 = u.valToPos(toDisplayDistance(s.startD), 'x', true);
+    const x1 = u.valToPos(toDisplayDistance(s.endD), 'x', true);
+    if (x1 < bbox.left || x0 > bbox.left + bbox.width) continue;
+    ctx.fillStyle = 'rgba(198,40,40,0.18)';
+    ctx.fillRect(x0, bbox.top, Math.max(1, x1 - x0), bbox.height);
+    if (x1 - x0 >= 30 * dpr) {
+      ctx.fillStyle = '#b71c1c';
+      ctx.fillText(`${Math.abs(s.avgGrade).toFixed(1)} %`, x0 + 3 * dpr, bbox.top + 3 * dpr);
+    }
+  }
+  ctx.restore();
+}
+
+export function drawPositionMarker(u: uPlot, x: number, y: number): void {
+  const { ctx, bbox } = u;
+  const dpr = devicePixelRatio || 1;
+  const px = u.valToPos(x, 'x', true);
+  const py = u.valToPos(y, 'y', true);
+  if (px < bbox.left || px > bbox.left + bbox.width) return;
+  ctx.save();
+  ctx.strokeStyle = '#1565c0';
+  ctx.lineWidth = 2 * dpr;
+  ctx.beginPath();
+  ctx.moveTo(px, bbox.top);
+  ctx.lineTo(px, bbox.top + bbox.height);
+  ctx.stroke();
+  ctx.fillStyle = '#1565c0';
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2.5 * dpr;
+  ctx.beginPath();
+  ctx.arc(px, py, 6 * dpr, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}

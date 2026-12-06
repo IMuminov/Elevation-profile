@@ -1,23 +1,77 @@
 import { expect, test } from '@playwright/test';
 import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
 
-test('profile is computed for the active route (mocked network)', async ({ page }) => {
-  await mockMapNetwork(page);
-  await mockGeocodeAndRoute(page);
-  await page.goto('/?debug');
-  await page.waitForFunction(() => window.__map?.isStyleLoaded());
+async function setRoute(page: import('@playwright/test').Page) {
   await page.evaluate(() => {
     const s = window.__store!;
     const wp = (id: string, lngLat: [number, number], label: string) => ({ id, lngLat, label });
-    const start = wp('a', [-74.1724, 40.7357], 'Newark');
-    const end = wp('b', [-87.9065, 43.035], 'Milwaukee');
+    const start = wp('a', [-74.1724, 40.7357], 'Newark, New Jersey');
+    const end = wp('b', [-87.9065, 43.035], 'Milwaukee, Wisconsin');
     s.set({ slots: { start, via: [], end }, waypoints: [start, end] });
   });
-  await expect(page.locator('.rp-profile')).toContainText('Climb', { timeout: 30_000 });
-  const st = await page.evaluate(() => window.__store!.get().profile!.stats);
-  // flat 300 m fixture tiles → no climbing, elevation 300 m everywhere
-  expect(st.maxElev).toBeCloseTo(300, 0);
-  expect(st.ascent).toBeLessThan(1);
+}
+
+test('profile panel, chart, hover sync and window controls (mocked network)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await mockMapNetwork(page);
+  await page.route('**/elevation-tiles-prod/terrarium/**', (r) =>
+    r.fulfill({
+      path: 'tests/fixtures/tiles/terrarium-ramp.png',
+      contentType: 'image/png',
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  );
+  await mockGeocodeAndRoute(page);
+  await page.goto('/?debug');
+  await page.waitForFunction(() => window.__map?.isStyleLoaded());
+  await setRoute(page);
+
+  const panel = page.locator('.profile-panel');
+  await expect(panel).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.pp-tile').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.pp-tile')).toHaveCount(6);
+  await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('mi');
+  await expect(page.locator('.pp-chart canvas')).toBeVisible();
+  await expect(page.locator('.pp-chip')).toHaveCount(5);
+
+  // route line uses the grade gradient
+  const gradient = await page.evaluate(() => window.__map?.getPaintProperty('route-line', 'line-gradient'));
+  expect(Array.isArray(gradient)).toBe(true);
+
+  // hover on chart → store + hover-point feature
+  const over = page.locator('.pp-chart .u-over');
+  const box = (await over.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height / 2);
+  await page.mouse.move(box.x + box.width * 0.45, box.y + box.height / 2);
+  await expect.poll(() => page.evaluate(() => window.__store!.get().hoverDistance)).not.toBeNull();
+  await expect(page.locator('.chart-tip')).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => window.__map!.querySourceFeatures('hover-point').length), {
+      timeout: 10_000,
+    })
+    .toBeGreaterThan(0);
+  await page.mouse.move(5, 5);
+  await expect.poll(() => page.evaluate(() => window.__store!.get().hoverDistance)).toBeNull();
+
+  // window controls change the x scale
+  const fullMax = await page.evaluate(() => window.__chart!.u!.scales.x!.max!);
+  await page.getByRole('button', { name: 'Show next 10 mi' }).click();
+  await expect.poll(() => page.evaluate(() => window.__chart!.u!.scales.x!.max!)).toBeCloseTo(10, 0);
+  expect(fullMax).toBeGreaterThan(100);
+  await page.getByRole('button', { name: 'Show whole route' }).click();
+  await expect.poll(() => page.evaluate(() => window.__chart!.u!.scales.x!.max!)).toBeCloseTo(fullMax, 0);
+
+  // units switch re-renders in km
+  await page.evaluate(() => window.__store!.set({ units: 'metric' }));
+  await expect(page.getByRole('button', { name: 'Show next 10 km' })).toBeVisible();
+  await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('km');
+
+  await page.screenshot({ path: 'test-results/profile-panel.png' });
+  expect(errors).toEqual([]);
 });
 
 test('@network Newark → Milwaukee profile (real OSRM + tiles)', async ({ page }) => {
