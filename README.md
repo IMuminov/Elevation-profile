@@ -29,6 +29,9 @@ scripts/run-phases.sh --push            # push after each phase
 MODEL=claude-sonnet-5-5 E2E=1 scripts/run-phases.sh --from 3 --to 5
 ```
 
+### Option C — fully automatic from chat (no computer needed)
+Paste the prompt in `AUTOPILOT.md` into a new Claude Code session (Sonnet). It starts or resumes automatically and builds all remaining phases.
+
 ### Option B — interactive (e.g. Claude Code on the web with Sonnet selected)
 Start a session on this repo and say:
 > Read CLAUDE.md and docs/PLAN.md, then implement phases/00-scaffold.md completely. Run `npm run check` until it passes, update docs/PROGRESS.md, and commit.
