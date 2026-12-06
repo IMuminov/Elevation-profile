@@ -66,7 +66,15 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] PHASE COMPLETE
 
 ## Phase 06 — Live location & look-ahead
-- [ ] PHASE COMPLETE
+- [x] 6.1 tracker (windowed search, locus-aware monotonic preference, off-route counter)
+- [x] 6.2 lookahead
+- [x] 6.3 geolocation wrapper
+- [x] 6.4 simulator (multiplier, detour, jitter)
+- [x] 6.5 live controller (speed EMA, ETA, wake lock, alerts)
+- [x] 6.6 map "you" layers, accuracy circle, follow mode + re-center
+- [x] 6.7 live controls, ahead panel, off-route banner, safety dialog, alerts setting
+- [x] 6.8 Unit + e2e tests (simulator, GPS, off-route)
+- [x] PHASE COMPLETE
 
 ## Phase 07 — Layout & UX polish
 - [ ] PHASE COMPLETE

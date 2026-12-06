@@ -23,6 +23,7 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
     show.textContent = hidden ? 'Hide' : 'Show';
   });
 
+  const alerts = h('input', { type: 'checkbox', id: 'alerts-on' });
   const dlg = h(
     'dialog',
     { class: 'settings-dialog', 'aria-labelledby': 'settings-title' },
@@ -45,6 +46,12 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
         h('small', null, 'Stored only in this browser (localStorage). Needed for truck routing.'),
       ),
       h(
+        'label',
+        { class: 'dlg-radio', for: 'alerts-on' },
+        alerts,
+        ' Voice & vibration alerts for steep grades ahead',
+      ),
+      h(
         'div',
         { class: 'dlg-actions' },
         h('button', { type: 'submit', value: 'cancel', class: 'dlg-btn' }, 'Cancel'),
@@ -57,7 +64,7 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
     if (dlg.returnValue !== 'save') return;
     const units = u2.input.checked ? 'metric' : 'imperial';
     const routingProvider = p2.input.checked ? 'ors-hgv' : 'osrm';
-    store.set({ units, routingProvider, orsApiKey: key.value.trim() || null });
+    store.set({ units, routingProvider, orsApiKey: key.value.trim() || null, alertsEnabled: alerts.checked });
   });
   document.body.append(dlg);
 
@@ -70,6 +77,7 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
       p1.input.checked = s.routingProvider === 'osrm';
       p2.input.checked = s.routingProvider === 'ors-hgv';
       key.value = s.orsApiKey ?? '';
+      alerts.checked = s.alertsEnabled;
       key.type = 'password';
       show.textContent = 'Show';
       dlg.returnValue = '';

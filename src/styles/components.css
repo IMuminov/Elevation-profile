@@ -611,3 +611,108 @@ button.pp-tile {
 .u-over {
   touch-action: pan-y;
 }
+.live-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0;
+}
+.live-sim {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.live-detour {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 4px;
+}
+.pp-btn.primary {
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+  color: #fff;
+  font-weight: 600;
+}
+.pp-btn.chip[aria-pressed='true'] {
+  background: rgba(21, 101, 192, 0.2);
+  border-color: var(--c-primary);
+}
+.live-chips {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.live-badge {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.live-badge.stale {
+  color: #c62828;
+  font-weight: 700;
+  opacity: 1;
+}
+.ahead {
+  margin: 6px 0;
+}
+.ahead-banner {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  background: #fff3e0;
+  color: #bf360c;
+  font-weight: 700;
+}
+.ahead-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+}
+.ahead-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 2px solid rgba(127, 127, 127, 0.35);
+  border-radius: 10px;
+}
+.ahead-card.steep.near {
+  border-color: #c62828;
+  background: rgba(198, 40, 40, 0.1);
+}
+.ahead-label {
+  font-size: 12px;
+  opacity: 0.7;
+}
+.ahead-big {
+  font-size: 28px;
+  line-height: 1.1;
+}
+.ahead-med {
+  font-size: 17px;
+}
+.ahead-wait {
+  padding: 8px;
+  opacity: 0.7;
+}
+.recenter-btn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--c-primary);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
