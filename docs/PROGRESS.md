@@ -34,7 +34,16 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] PHASE COMPLETE
 
 ## Phase 03 — Geocoding & routing
-- [ ] PHASE COMPLETE
+- [x] 3.1 Fixtures (photon, osrm, ors)
+- [x] 3.2 Photon geocoder + coordinate parsing
+- [x] 3.3 Routing providers (OSRM, ORS HGV) + error mapping
+- [x] 3.4 Search box (combobox, debounce, abort, keyboard)
+- [x] 3.5 Route panel (stops, swap, provider, summaries, use my location, ep:set-waypoint)
+- [x] 3.6 Settings dialog (units, provider, ORS key)
+- [x] 3.7 Markers (draggable, pick-on-map) + route layers (alts clickable, fit bounds)
+- [x] 3.8 Routing controller (abort, OSRM 1 req/s)
+- [x] 3.9 Unit + e2e tests
+- [x] PHASE COMPLETE
 
 ## Phase 04 — Profile computation
 - [ ] PHASE COMPLETE

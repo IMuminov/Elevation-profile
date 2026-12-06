@@ -30,3 +30,10 @@ export function formatGrade(pct: number): string {
   const r = Math.round(pct * 10) / 10;
   return `${r >= 0 ? '+' : '-'}${Math.abs(r).toFixed(1)} %`;
 }
+
+export function formatDuration(seconds: number): string {
+  const totalMin = Math.max(0, Math.round(seconds / 60));
+  const hh = Math.floor(totalMin / 60);
+  const mm = totalMin % 60;
+  return hh > 0 ? `${hh} h ${String(mm).padStart(2, '0')} m` : `${mm} m`;
+}

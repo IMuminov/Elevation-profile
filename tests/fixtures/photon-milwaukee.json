@@ -1,0 +1,37 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_key": "place",
+        "osm_value": "city",
+        "type": "city",
+        "name": "Milwaukee",
+        "state": "Wisconsin",
+        "country": "United States",
+        "countrycode": "US"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-87.9064736, 43.0349931]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_key": "place",
+        "osm_value": "city",
+        "type": "city",
+        "name": "Milwaukee",
+        "state": "Oregon",
+        "country": "United States",
+        "countrycode": "US"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-122.6, 45.4]
+      }
+    }
+  ]
+}

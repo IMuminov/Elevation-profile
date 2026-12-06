@@ -3,11 +3,24 @@ import type { GeoFix, LngLat, Profile, Route, RouteProgress, Waypoint } from '..
 
 export type { LngLat };
 
+export interface WaypointSlots {
+  start: Waypoint | null;
+  via: Array<Waypoint | null>;
+  end: Waypoint | null;
+}
+
+export interface PickTarget {
+  role: 'start' | 'via' | 'end';
+  index: number;
+}
+
 export interface AppState {
   units: 'imperial' | 'metric';
   routingProvider: 'osrm' | 'ors-hgv';
   orsApiKey: string | null;
   terrain: { enabled3d: boolean; exaggeration: number; tintOpacity: number; hillshade: boolean };
+  slots: WaypointSlots;
+  pickTarget: PickTarget | null;
   waypoints: Waypoint[];
   routeStatus: 'idle' | 'loading' | 'ready' | 'error';
   routes: Route[];
@@ -43,6 +56,8 @@ export function defaultState(): AppState {
       tintOpacity: DEFAULT_TINT_OPACITY,
       hillshade: true,
     },
+    slots: { start: null, via: [], end: null },
+    pickTarget: null,
     waypoints: [],
     routeStatus: 'idle',
     routes: [],

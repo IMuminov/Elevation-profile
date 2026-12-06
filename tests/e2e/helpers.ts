@@ -1,0 +1,49 @@
+import { readFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+
+export const fixture = (name: string): string => readFileSync(`tests/fixtures/${name}`, 'utf8');
+
+export async function mockMapNetwork(page: Page): Promise<void> {
+  await page.route('**/tiles.openfreemap.org/styles/**', (r) =>
+    r.fulfill({
+      json: {
+        version: 8,
+        sources: {},
+        layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#ddd' } }],
+      },
+    }),
+  );
+  await page.route('**/elevation-tiles-prod/terrarium/**', (r) =>
+    r.fulfill({
+      path: 'tests/fixtures/tiles/terrarium-flat-300m.png',
+      contentType: 'image/png',
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  );
+}
+
+export async function mockGeocodeAndRoute(page: Page): Promise<void> {
+  await page.route('**/photon.komoot.io/api/**', (r) => {
+    const q = new URL(r.request().url()).searchParams.get('q') ?? '';
+    const body = /milw/i.test(q) ? fixture('photon-milwaukee.json') : fixture('photon-newark.json');
+    return r.fulfill({
+      body,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+    });
+  });
+  await page.route('**/photon.komoot.io/reverse**', (r) =>
+    r.fulfill({
+      body: fixture('photon-reverse.json'),
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  );
+  await page.route('**/router.project-osrm.org/**', (r) =>
+    r.fulfill({
+      body: fixture('osrm-route-2alts.json'),
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  );
+}
