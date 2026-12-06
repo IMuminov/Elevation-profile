@@ -36,3 +36,11 @@ body {
   position: absolute;
   inset: 0;
 }
+html,
+body {
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+#map {
+  touch-action: none;
+}

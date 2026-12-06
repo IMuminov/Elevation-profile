@@ -13,7 +13,14 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] PHASE COMPLETE
 
 ## Phase 01 — 3D terrain map
-- [ ] PHASE COMPLETE
+- [x] 1.1 Color ramp + tests
+- [x] 1.2 createMap (basemap fetch w/ fallback, controls, error toasts)
+- [x] 1.3 Terrain layers (color-relief + hillshade + dimmed landcover, sky, terrain)
+- [x] 1.4 Terrain controls (3D toggle, exaggeration, tint, hillshade)
+- [x] 1.5 Legend with cursor elevation readout
+- [x] 1.6 main.ts wiring, `window.__store`/`__map` via dev or `?debug`
+- [x] 1.7 E2E (mocked) + @network Colorado screenshot verified visually
+- [x] PHASE COMPLETE
 
 ## Phase 02 — Elevation sampling library
 - [ ] PHASE COMPLETE
