@@ -1,4 +1,4 @@
-import { GRADE_CLASSES } from '../config';
+import { FOLLOW_PAUSE_MS, GRADE_CLASSES } from '../config';
 import { clampWindow } from '../chart/chartMath';
 import { createOverview } from '../chart/overview';
 import { createProfileChart, type ProfileChart } from '../chart/profileChart';
@@ -20,6 +20,8 @@ export interface ProfilePanelDeps {
   store: Store;
   sync: ProfileSync;
   retry(): void;
+  liveControls?: HTMLElement;
+  ahead?: HTMLElement;
 }
 
 const GRADE_LABELS = ['< 2 %', '2–4 %', '4–6 %', '6–8 %', '≥ 8 %'];
@@ -60,7 +62,18 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     h('summary', null, 'Steep grades on this route'),
     steepList,
   );
-  const body = h('div', { class: 'pp-body' }, status, tiles, controls, chartEl, legend, steepDetails);
+  const body = h(
+    'div',
+    { class: 'pp-body' },
+    status,
+    deps.ahead ?? null,
+    deps.liveControls ?? null,
+    tiles,
+    controls,
+    chartEl,
+    legend,
+    steepDetails,
+  );
 
   const root = h(
     'section',
@@ -72,10 +85,15 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
 
   let profile: Profile | null = null;
 
+  let autoSetting = false;
+  let userZoomAt = 0;
   const chart = createProfileChart(chartEl, {
     onHover: (d) => store.set({ hoverDistance: d }),
     onSelect: (d) => sync.flyToDistance(d),
-    onWindowChange: (s, e) => overview.setWindow(s, e),
+    onWindowChange: (s, e) => {
+      overview.setWindow(s, e);
+      if (!autoSetting) userZoomAt = Date.now();
+    },
   });
   const overview = createOverview((s, e) => chart.setWindow(s, e));
   body.insertBefore(overview.el, legend);
@@ -280,7 +298,26 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     render();
   });
   store.subscribe(['hoverDistance'], (s) => chart.setHover(s.hoverDistance));
-  store.subscribe(['progress'], (s) => chart.setPosition(s.progress?.distanceAlong ?? null));
+  store.subscribe(['progress'], (s) => {
+    const d = s.progress?.distanceAlong ?? null;
+    chart.setPosition(d);
+    if (d != null && s.followMode && Date.now() - userZoomAt > FOLLOW_PAUSE_MS && profile) {
+      const W = s.lookaheadMeters;
+      const [a, b] = clampWindow(d - 0.1 * W, d + W, total());
+      autoSetting = true;
+      try {
+        chart.setWindow(a, b);
+      } finally {
+        autoSetting = false;
+      }
+    }
+  });
+  store.subscribe(['liveMode'], (s) => {
+    if (s.liveMode === 'off') {
+      chart.setPosition(null);
+      userZoomAt = 0;
+    }
+  });
   render();
   return root;
 }

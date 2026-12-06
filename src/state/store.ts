@@ -1,4 +1,5 @@
 import { DEFAULT_EXAGGERATION, DEFAULT_TINT_OPACITY } from '../config';
+import type { Lookahead } from '../live/lookahead';
 import type { GeoFix, LngLat, Profile, Route, RouteProgress, Waypoint } from '../types';
 
 export type { LngLat };
@@ -31,6 +32,10 @@ export interface AppState {
   hoverDistance: number | null;
   position: GeoFix | null;
   progress: RouteProgress | null;
+  lookahead: Lookahead | null;
+  lastFixAt: number | null;
+  speedMps: number | null;
+  alertsEnabled: boolean;
   liveMode: 'off' | 'gps' | 'sim';
   followMode: boolean;
   lookaheadMeters: number;
@@ -43,7 +48,14 @@ export interface Store {
 }
 
 export const SETTINGS_KEY = 'ep:settings:v1';
-const PERSISTED_KEYS = ['units', 'routingProvider', 'orsApiKey', 'terrain', 'lookaheadMeters'] as const;
+const PERSISTED_KEYS = [
+  'units',
+  'routingProvider',
+  'orsApiKey',
+  'terrain',
+  'lookaheadMeters',
+  'alertsEnabled',
+] as const;
 export type PersistedSettings = Pick<AppState, (typeof PERSISTED_KEYS)[number]>;
 
 export function defaultState(): AppState {
@@ -69,6 +81,10 @@ export function defaultState(): AppState {
     hoverDistance: null,
     position: null,
     progress: null,
+    lookahead: null,
+    lastFixAt: null,
+    speedMps: null,
+    alertsEnabled: false,
     liveMode: 'off',
     followMode: false,
     lookaheadMeters: 16093,
@@ -119,6 +135,7 @@ export function loadSettings(): Partial<PersistedSettings> {
       out.routingProvider = src.routingProvider;
     }
     if (typeof src.orsApiKey === 'string' || src.orsApiKey === null) out.orsApiKey = src.orsApiKey;
+    if (typeof src.alertsEnabled === 'boolean') out.alertsEnabled = src.alertsEnabled;
     if (typeof src.lookaheadMeters === 'number' && src.lookaheadMeters > 0) {
       out.lookaheadMeters = src.lookaheadMeters;
     }

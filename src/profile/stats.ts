@@ -58,6 +58,8 @@ export interface ClimbRules {
   maxDip: number;
 }
 
+const PEAK_EPS = 0.05; // metres; ignore float noise on plateaus so a climb ends where it stops rising
+
 const DEFAULT_RULES: ClimbRules = {
   minGain: CLIMB_MIN_GAIN_M,
   minAvgGrade: CLIMB_MIN_AVG_GRADE,
@@ -92,13 +94,13 @@ export function findClimbs(
   for (let i = 1; i < n; i++) {
     const v = e[i]!;
     if (p === s) {
-      if (v < e[s]!) {
+      if (v <= e[s]!) {
         s = i;
         p = i;
-      } else if (v > e[p]!) p = i;
+      } else if (v > e[p]! + PEAK_EPS) p = i;
       continue;
     }
-    if (v >= e[p]!) p = i;
+    if (v > e[p]! + PEAK_EPS) p = i;
     else if (e[p]! - v > maxDip) {
       close(s, p);
       s = i;

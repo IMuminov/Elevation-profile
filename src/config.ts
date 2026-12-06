@@ -37,3 +37,17 @@ export const GRADE_CLASSES = [
   { max: 8, color: '#f57c00', label: 'steep' },
   { max: Infinity, color: '#c62828', label: 'very steep' },
 ];
+
+// Live tracking (phase 6)
+export const TRACKER_WINDOW_BACK = 50;
+export const TRACKER_WINDOW_FWD = 400;
+export const TRACKER_FULL_SCAN_M = 1000;
+export const TRACKER_PREFER_AHEAD_M = 30;
+export const TRACKER_BEHIND_TOLERANCE_M = 30;
+export const GPS_STALE_MS = 15000;
+export const FOLLOW_PAUSE_MS = 10000;
+export const ALERT_DISTANCE_M = 3218.688; // 2 mi
+export const SIM_SPEED_MPS = 26.8224; // 60 mph
+export const MIN_MOVING_MPS = 2;
+export const MIN_ETA_SPEED_MPS = 5;
+export const SPEED_EMA_ALPHA = 0.3;

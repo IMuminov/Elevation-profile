@@ -9,6 +9,10 @@ import { mountLegend } from './map/legend';
 import { TerrainControl } from './map/terrainControls';
 import { mountMarkers } from './map/markers';
 import { mountRouteLayer } from './map/routeLayer';
+import { startLiveController } from './live/controller';
+import { mountLiveLayer } from './map/liveLayer';
+import { createAheadPanel } from './ui/aheadPanel';
+import { createLiveControls } from './ui/liveControls';
 import { startProfileController } from './profile/controller';
 import { startRoutingController } from './routing/controller';
 import { mountProfileSync } from './map/profileSync';
@@ -24,12 +28,14 @@ declare global {
     __store?: ReturnType<typeof createStore>;
     __map?: import('maplibre-gl').Map;
     __sample?: typeof sampleElevation;
+    __live?: import('./live/controller').LiveController;
   }
 }
 
 const store = createStore({ ...defaultState(), ...loadSettings() });
-store.subscribe(['units', 'routingProvider', 'orsApiKey', 'terrain', 'lookaheadMeters'], (s) =>
-  saveSettings(s),
+store.subscribe(
+  ['units', 'routingProvider', 'orsApiKey', 'terrain', 'lookaheadMeters', 'alertsEnabled'],
+  (s) => saveSettings(s),
 );
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
   window.__store = store;
@@ -54,7 +60,12 @@ createMap(qs('#map'), store)
       openSettings: () => settings.open(),
       reroute: () => controller.reroute(),
     });
+    mountLiveLayer(map, store, qs('#ui-root'));
+    const live = startLiveController(store);
+    window.__live = live;
     mountProfilePanel(qs('#ui-root'), {
+      liveControls: createLiveControls(store, live),
+      ahead: createAheadPanel(store),
       store,
       sync,
       retry: () => store.set({ routes: [...store.get().routes] }),
