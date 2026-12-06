@@ -406,3 +406,10 @@
   margin: 0;
   font-size: 16px;
 }
+.rp-profile {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.rp-profile:empty {
+  display: none;
+}

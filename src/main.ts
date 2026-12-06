@@ -9,6 +9,7 @@ import { mountLegend } from './map/legend';
 import { TerrainControl } from './map/terrainControls';
 import { mountMarkers } from './map/markers';
 import { mountRouteLayer } from './map/routeLayer';
+import { startProfileController } from './profile/controller';
 import { startRoutingController } from './routing/controller';
 import { mountRoutePanel } from './ui/routePanel';
 import { createSettingsDialog } from './ui/settingsDialog';
@@ -42,6 +43,7 @@ createMap(qs('#map'), store)
     mountMarkers(map, store);
     mountRouteLayer(map, store);
     const controller = startRoutingController(store);
+    startProfileController(store);
     const settings = createSettingsDialog(store);
     mountRoutePanel(qs('#ui-root'), {
       store,
