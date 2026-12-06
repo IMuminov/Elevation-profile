@@ -19,7 +19,6 @@ import { mountProfileSync } from './map/profileSync';
 import { mountLayout } from './ui/layout';
 import { mountProfilePanel } from './ui/profilePanel';
 import { mountRoutePanel } from './ui/routePanel';
-import { createSettingsDialog } from './ui/settingsDialog';
 import { registerServiceWorker } from './pwa';
 import { startPersistence } from './state/persist';
 import { createStore, defaultState, loadSettings, saveSettings } from './state/store';
@@ -67,11 +66,15 @@ createMap(qs('#map'), store)
     const controller = startRoutingController(store);
     const profileCtl = startProfileController(store);
     const sync = mountProfileSync(map, store);
-    const settings = createSettingsDialog(store);
+    let settings: Promise<{ open(): void }> | null = null;
+    const openSettings = () => {
+      settings ??= import('./ui/settingsDialog').then((m) => m.createSettingsDialog(store));
+      void settings.then((d) => d.open());
+    };
     const routePanel = mountRoutePanel(qs('#ui-root'), {
       store,
       map,
-      openSettings: () => settings.open(),
+      openSettings,
       reroute: () => controller.reroute(),
     });
     mountLiveLayer(map, store, qs('#ui-root'));

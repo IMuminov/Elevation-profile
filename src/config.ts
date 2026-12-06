@@ -63,3 +63,6 @@ export const GPX_MAX_BYTES = 20 * 1024 * 1024;
 /** PWA runtime caching (PLAN §10) */
 export const DEM_CACHE = { name: 'dem-tiles', maxEntries: 2000, maxAgeSeconds: 30 * 24 * 3600 };
 export const BASEMAP_CACHE = { name: 'basemap', maxEntries: 3000 };
+
+/** Warn when more than this share of a route has no elevation data. */
+export const MISSING_DATA_WARN_FRACTION = 0.05;

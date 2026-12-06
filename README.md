@@ -3,15 +3,32 @@
 A static web app showing a 3D elevation-tinted map of the US, driving routes (car or truck), an interactive
 elevation profile, and live GPS tracking with a "what's ahead" look-ahead.
 
-Live: https://imuminov.github.io/Elevation-profile/
+**Live:** https://imuminov.github.io/Elevation-profile/
 
-## Features (planned / in progress)
+| Desktop | Phone |
+|---|---|
+| ![Desktop](docs/img/desktop.png) | ![Phone](docs/img/mobile.png) |
 
-- 3D terrain, hillshade and hypsometric tint (MapLibre GL)
-- Search + map-tap waypoints, OSRM / OpenRouteService (HGV) routing
-- Elevation profile colored by grade, synced with the map
-- Live location snapped to route, climbs/descents ahead, steep-grade warnings
-- URL sharing, GPX import/export, installable PWA
+(Screenshots use mocked fixture terrain tiles.)
+
+## Features
+
+- 3D terrain, hillshade and hypsometric tint (MapLibre GL, Terrarium DEM tiles)
+- Search (Photon), tap-on-map waypoints, up to 3 stops, OSRM car routing and OpenRouteService truck (HGV) routing
+- Elevation profile (uPlot) colored by grade, synced with the map; climb/descent/max-grade stats, steep-section list
+- Live GPS position snapped to the route, "What's ahead" (net climb, next steep grade), optional steep alerts, simulator
+- Shareable links, GPX import/export, remembered last route and recent searches
+- Imperial / metric everywhere, dark mode, keyboard/screen-reader support, installable PWA with tile caching
+
+## How to use
+
+1. **Search** a start and destination (or tap the 🗺 button, then the map; or type `lat, lng`). Pick an alternative route.
+2. **Truck routing:** Settings → paste a free [OpenRouteService](https://openrouteservice.org/dev/#/signup) API key
+   (stored only in your browser), choose "Truck", and enter vehicle dimensions.
+3. **Profile:** hover/drag the chart to move the map marker; use the window buttons to zoom to the next 10/50/100 miles.
+4. **Live mode:** "Start live (GPS)" (HTTPS or localhost only) or "Simulate" to preview the look-ahead. Don't use the app
+   while driving — have a passenger operate it.
+5. **Share / GPX:** "Share" copies a link that restores the route; "Import GPX" / "Export GPX" in the route panel.
 
 ## Development
 
@@ -19,8 +36,11 @@ Live: https://imuminov.github.io/Elevation-profile/
 npm ci
 npm run dev        # http://localhost:5173
 npm run check      # lint + typecheck + unit tests + build
-npm run e2e -- --trace off
+npm run e2e -- --trace off   # Playwright (mocked network)
 ```
+
+See `CLAUDE.md` for conventions, `docs/PLAN.md` for the specification, `docs/DECISIONS.md` for deviations and
+`docs/QA.md` for the manual checklist.
 
 ## Deployment
 
@@ -30,10 +50,14 @@ Cloudflare Pages also works: build command `npm run build`, output `dist`, Node 
 
 ## Data sources & attribution
 
-OpenFreeMap / © OpenStreetMap contributors · AWS Terrain Tiles (Mapzen; USGS 3DEP, SRTM, GMTED, ETOPO1) ·
-Photon by komoot (geocoding) · OSRM demo server (routing) · OpenRouteService (truck routing, user-supplied key).
+- Basemap: © OpenStreetMap contributors, OpenFreeMap
+- Terrain: Mapzen/AWS Terrain Tiles (USGS 3DEP, SRTM, GMTED, ETOPO1)
+- Search: Photon by komoot; Routing: OSRM demo server / OpenRouteService
 
-## Phase workflow
+## Known limitations
 
-The project is built in phases (`phases/NN-*.md`, tracked in `docs/PROGRESS.md`); `scripts/run-phases.sh` runs
-them headlessly in a terminal. Rules for contributors/agents are in `CLAUDE.md`; the spec is `docs/PLAN.md`.
+- OSRM's public demo server is rate-limited and uses conservative car speeds; truck routing needs your own ORS key.
+- Elevation comes from ~10–30 m DEM tiles: bridges, tunnels and sharp cuts are smoothed, so grades are approximate.
+- GPS tracking works only while the page is open (browsers suspend background pages); the wake lock helps.
+- US coverage only (search is restricted to the US).
+- "Save route for offline" corridor prefetch is not implemented; tiles are cached as you view them.

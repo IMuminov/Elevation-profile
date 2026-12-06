@@ -1,3 +1,4 @@
+import { MISSING_DATA_WARN_FRACTION } from '../config';
 import type { Store } from '../state/store';
 import { announce } from '../ui/announce';
 import { formatElevation } from '../util/units';
@@ -30,6 +31,12 @@ export function startProfileController(
       });
       if (mine !== seq) return;
       store.set({ profile, profileStatus: 'ready', profileProgress: 1 });
+      if ((profile.missingFraction ?? 0) > MISSING_DATA_WARN_FRACTION) {
+        toast(
+          `Elevation data missing for ${Math.round((profile.missingFraction ?? 0) * 100)} % of the route`,
+          { type: 'error' },
+        );
+      }
       announce(`Profile ready: total climb ${formatElevation(profile.stats.ascent, store.get().units)}`);
     } catch (err) {
       if (mine !== seq || c.signal.aborted) return;

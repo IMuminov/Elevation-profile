@@ -54,6 +54,7 @@ export async function buildProfile(route: Route, opts: BuildProfileOptions = {})
     climbs: findClimbs(d, e, {}, grade),
     descents: findDescents(d, e, {}, grade),
     steepSections: findSteepSections(d, grade, e),
+    missingFraction: raw.length ? raw.filter((v) => Number.isNaN(v)).length / raw.length : 0,
   };
   onProgress?.(1);
   return profile;
