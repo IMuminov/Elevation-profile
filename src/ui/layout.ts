@@ -79,6 +79,8 @@ export function mountLayout(
   const statsToggle = h('button', { type: 'button', class: 'pp-btn', 'aria-expanded': 'true' }, 'Hide statistics');
   const stats = h('section', { class: 'dashboard-stats', hidden: true, 'aria-label': 'Driving statistics' },
     h('div', { class: 'dashboard-stats-header' }, statsToggle), statsBody);
+  const liveDock = h('div', { class: 'dashboard-live-dock', hidden: true });
+  uiRoot.append(liveDock);
   uiRoot.append(stats);
   statsBody.classList.add('stats-compact');
   moreStats.addEventListener('click', () => {
@@ -113,6 +115,7 @@ export function mountLayout(
     app.classList.toggle('dashboard-stats-collapsed', statsBody.hidden === true);
     stats.hidden = !dashboard;
     picker.hidden = !dashboard;
+    liveDock.hidden = !dashboard;
     if (dashboard) {
       sideExtra.hidden = true;
       document.documentElement.style.setProperty('--profile-h', '0px');
@@ -165,7 +168,8 @@ export function mountLayout(
     sheet.enable(!desktop);
     if (desktop) {
       if (tablet.matches) {
-        body.replaceChildren(...dockOnly);
+        body.replaceChildren(...dockOnly.filter((el) => el !== parts.live));
+        if (parts.live) liveDock.replaceChildren(parts.live);
         const details = h('div', { class: 'stats-secondary' }, ...[parts.tiles, parts.steepDetails].filter((el): el is HTMLElement => el !== null));
         statsBody.replaceChildren(...[parts.ahead, moreStats, details].filter((el): el is HTMLElement => el !== null));
         sideExtra.replaceChildren();
