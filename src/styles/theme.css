@@ -938,31 +938,32 @@ a:focus-visible {
 .dashboard[data-layout="split"].dashboard-profile-collapsed #map { right: 0; }
 .dashboard[data-layout="split"].dashboard-profile-collapsed .profile-panel.dock { bottom: auto; height: 64px; }
 
-/* Amber low-light theme. Keep map grade colors semantically distinct. */
+/* Sandstone warm-light theme. */
 :root {
-  color-scheme: dark;
-  --c-bg: #12110e;
-  --c-panel: #211e17;
-  --c-glass: rgba(33,30,23,.97);
-  --c-fg: #f3dba5;
-  --c-muted: #c6b58e;
-  --c-primary: #e6b85b;
-  --c-primary-hover: #f3cf83;
-  --c-primary-soft: rgba(230,184,91,.16);
-  --c-field: #302a20;
-  --c-field-hover: #413725;
-  --c-border: #514633;
+  color-scheme: light;
+  --c-bg: #f7f2e7;
+  --c-panel: #ebe4d6;
+  --c-glass: rgba(235,228,214,.97);
+  --c-fg: #30291e;
+  --c-muted: #64594b;
+  --c-primary: #205d83;
+  --c-primary-hover: #174765;
+  --c-primary-soft: rgba(32,93,131,.12);
+  --c-field: #f7f2e7;
+  --c-field-hover: #e2d9c8;
+  --c-border: #c9bda9;
+  --shadow: 0 2px 12px rgba(48,41,30,.14);
+  --shadow-sm: 0 1px 4px rgba(48,41,30,.12);
 }
-.rp-btn.primary, .pp-btn.primary, .dlg-btn.primary, .recenter-btn { color: #211a0d; }
+.rp-btn.primary, .pp-btn.primary, .dlg-btn.primary, .recenter-btn { color: #fff; }
 .profile-panel, .pp-chart, .pp-body, .essential-value, .inspect-popup { color: var(--c-fg); }
 .chart-tip, .maplibregl-popup-content, .maplibregl-ctrl-attrib, .maplibregl-ctrl-scale {
   background: var(--c-panel); color: var(--c-fg);
 }
 .maplibregl-ctrl-attrib a { color: var(--c-muted); }
-.maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(.85) sepia(.35); }
-.maplibregl-canvas { filter: brightness(.65) saturate(.7) sepia(.18); }
+.maplibregl-canvas { filter: saturate(.85) sepia(.12); }
 .inspect-actions button { background: var(--c-field); }
-.pp-error, .dlg-error, .live-badge.stale { color: #ff9d70; }
-.ahead-banner { background: #49301f; color: #ffbf92; }
+.pp-error, .dlg-error, .live-badge.stale { color: #a34120; }
+.ahead-banner { background: #f4ddc3; color: #873514; }
 .essential-label { color: var(--c-muted); }
 .essential-value { color: var(--c-fg); }
