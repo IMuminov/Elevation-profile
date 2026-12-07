@@ -101,13 +101,17 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
 
   const follow = (force = false) => {
     const s = store.get();
-    if (!s.progress || s.liveMode === 'off') return;
+    if (!s.position || s.liveMode === 'off') return;
     if (!force && (!s.followMode || Date.now() < pausedUntil)) return;
     const starting = initialFollow;
     initialFollow = false;
+    const center = s.progress && !s.progress.offRoute ? s.progress.snapped : s.position.lngLat;
+    if (starting) {
+      // Complete initial zoom immediately so subsequent GPS updates cannot interrupt it.
+      map.jumpTo({ center, zoom: 16, bearing: heading() ?? map.getBearing(), pitch: s.terrain.enabled3d ? 60 : 0 });
+    }
     map.easeTo({
-      ...(starting ? { zoom: 16 } : {}),
-      center: s.progress.offRoute && s.position ? s.position.lngLat : s.progress.snapped,
+      center,
       bearing: heading() ?? map.getBearing(),
       pitch: s.terrain.enabled3d ? 60 : 0,
       // Keep the vehicle below center to show more of the road ahead.
@@ -187,7 +191,7 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
     frame = requestAnimationFrame(animate);
   };
   store.subscribe(['position', 'progress', 'liveMode'], update);
-  store.subscribe(['progress'], () => follow());
+  store.subscribe(['position', 'progress'], () => follow());
 
   map.on('movestart', (e) => {
     if ((e as { originalEvent?: unknown }).originalEvent && store.get().liveMode !== 'off') {
