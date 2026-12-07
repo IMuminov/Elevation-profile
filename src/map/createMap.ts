@@ -42,7 +42,14 @@ export async function createMap(container: HTMLElement, store: Store): Promise<m
     pixelRatio: Math.min(window.devicePixelRatio, 2),
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showCompass: true }), 'top-right');
-  map.addControl(new maplibregl.FullscreenControl(), 'top-right');
+  map.addControl(new maplibregl.FullscreenControl({ container: document.getElementById('app') ?? container.parentElement ?? container }), 'top-right');
+  // Fullscreen the entire dashboard, not just the map canvas.
+  const resizeDashboard = () => requestAnimationFrame(() => {
+    map.resize();
+    window.dispatchEvent(new Event('ep:layout'));
+  });
+  document.addEventListener('fullscreenchange', resizeDashboard);
+  document.addEventListener('webkitfullscreenchange', resizeDashboard);
   const scale = new maplibregl.ScaleControl({ unit: store.get().units });
   map.addControl(scale, 'bottom-left');
   store.subscribe(['units'], (s) => scale.setUnit(s.units));
