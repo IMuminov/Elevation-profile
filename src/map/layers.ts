@@ -1,5 +1,10 @@
-import type { FillLayerSpecification, Map as MlMap, SourceSpecification } from 'maplibre-gl';
-import { TERRARIUM_URL } from '../config';
+import type {
+  ExpressionSpecification,
+  FillLayerSpecification,
+  Map as MlMap,
+  SourceSpecification,
+} from 'maplibre-gl';
+import { HILLSHADE_ZOOM_STOPS, TERRARIUM_URL, TINT_ZOOM_FADE } from '../config';
 import type { AppState } from '../state/store';
 import { colorReliefExpression } from './colorRamp';
 
@@ -16,6 +21,18 @@ function demSource(): SourceSpecification {
     encoding: 'terrarium',
     attribution: DEM_ATTRIBUTION,
   };
+}
+
+/** Tint opacity that fades toward high zoom so basemap detail (streets, buildings, trails) shows through. */
+function tintOpacity(base: number): ExpressionSpecification {
+  const stops = TINT_ZOOM_FADE.flatMap(([z, f]) => [z, base * f]);
+  return ['interpolate', ['linear'], ['zoom'], ...stops] as ExpressionSpecification;
+}
+
+/** Relief shading grows stronger as you zoom in, so small ridges and gullies stand out. */
+function hillshadeStrength(): ExpressionSpecification {
+  const stops = HILLSHADE_ZOOM_STOPS.flatMap(([z, e]) => [z, e]);
+  return ['interpolate', ['linear'], ['zoom'], ...stops] as ExpressionSpecification;
 }
 
 export const DEM_SOURCES = ['dem-terrain', 'dem-hillshade', 'dem-relief'] as const;
@@ -58,7 +75,10 @@ export function addTerrainLayers(map: MlMap, t: TerrainSettings): void {
         id: 'elevation-tint',
         type: 'color-relief',
         source: 'dem-relief',
-        paint: { 'color-relief-color': colorReliefExpression(), 'color-relief-opacity': t.tintOpacity },
+        paint: {
+          'color-relief-color': colorReliefExpression(),
+          'color-relief-opacity': tintOpacity(t.tintOpacity),
+        },
       },
       before,
     );
@@ -70,7 +90,7 @@ export function addTerrainLayers(map: MlMap, t: TerrainSettings): void {
         type: 'hillshade',
         source: 'dem-hillshade',
         paint: {
-          'hillshade-exaggeration': 0.5,
+          'hillshade-exaggeration': hillshadeStrength(),
           'hillshade-shadow-color': '#473B24',
           'hillshade-highlight-color': '#FFFFFF',
           'hillshade-illumination-anchor': 'map',
@@ -85,7 +105,7 @@ export function addTerrainLayers(map: MlMap, t: TerrainSettings): void {
 
 export function applyTerrainSettings(map: MlMap, t: TerrainSettings): void {
   if (map.getLayer('elevation-tint'))
-    map.setPaintProperty('elevation-tint', 'color-relief-opacity', t.tintOpacity);
+    map.setPaintProperty('elevation-tint', 'color-relief-opacity', tintOpacity(t.tintOpacity));
   if (map.getLayer('hillshade'))
     map.setLayoutProperty('hillshade', 'visibility', t.hillshade ? 'visible' : 'none');
   if (t.enabled3d) {

@@ -73,3 +73,32 @@ export const MISSING_DATA_WARN_FRACTION = 0.05;
 /** Map long-press (tap and hold) to inspect a point. */
 export const LONG_PRESS_MS = 600;
 export const LONG_PRESS_MOVE_TOLERANCE_PX = 10;
+
+/** Map detail that increases with zoom. */
+export const CONTOUR_MIN_ZOOM = 11;
+/** zoom → [minor, major] contour interval, in feet (imperial) or meters (metric). */
+export const CONTOUR_THRESHOLDS_FT: Record<number, [number, number]> = {
+  11: [200, 1000],
+  12: [100, 500],
+  13: [40, 200],
+  14: [20, 100],
+  15: [10, 50],
+};
+export const CONTOUR_THRESHOLDS_M: Record<number, [number, number]> = {
+  11: [50, 250],
+  12: [25, 100],
+  13: [10, 50],
+  14: [5, 25],
+  15: [5, 25],
+};
+/** Hillshade strength ramps up with zoom: [zoom, exaggeration] stops. */
+export const HILLSHADE_ZOOM_STOPS: Array<[number, number]> = [
+  [5, 0.35],
+  [10, 0.5],
+  [14, 0.75],
+];
+/** Tint fades at high zoom (factor × user tint opacity) so streets, buildings and trails show through. */
+export const TINT_ZOOM_FADE: Array<[number, number]> = [
+  [12, 1],
+  [16, 0.45],
+];
