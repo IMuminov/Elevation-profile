@@ -1,7 +1,7 @@
 import { GPS_STALE_MS, LOOKAHEAD_PRESETS_MI } from '../config';
 import type { LiveController } from '../live/controller';
 import type { Store } from '../state/store';
-import { M_PER_MI, formatElevation } from '../util/units';
+import { M_PER_MI } from '../util/units';
 import { h } from './dom';
 import { icon } from './icons';
 
@@ -133,11 +133,13 @@ export function createLiveControls(store: Store, live: LiveController): HTMLElem
     const s = store.get();
     if (s.liveMode !== 'gps' || !s.position) {
       badge.textContent = '';
+      badge.hidden = true;
       badge.className = 'live-badge';
       return;
     }
     const stale = s.lastFixAt != null && Date.now() - s.lastFixAt > GPS_STALE_MS;
-    badge.textContent = stale ? 'No GPS fix' : `GPS ±${formatElevation(s.position.accuracy, s.units)}`;
+    badge.textContent = stale ? 'No GPS fix' : '';
+    badge.hidden = !stale;
     badge.className = `live-badge${stale ? ' stale' : ''}`;
   }
   setInterval(updateBadge, 1000);
