@@ -106,7 +106,9 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
       center: s.progress.offRoute && s.position ? s.position.lngLat : s.progress.snapped,
       bearing: heading() ?? map.getBearing(),
       pitch: s.terrain.enabled3d ? 60 : 0,
-      zoom: 12.5,
+      // Keep the vehicle below center to show more of the road ahead.
+      offset: [0, map.getContainer().clientHeight * 0.25],
+      // Preserve the user's selected zoom on every GPS update.
       duration: 900,
     });
   };
