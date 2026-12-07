@@ -109,8 +109,8 @@ export function mountLayout(
     const desktop = mq.matches;
     const dashboard = tablet.matches && !root.hidden;
     app.classList.toggle('dashboard', dashboard);
-    app.classList.toggle('dashboard-profile-collapsed', body.hidden);
-    app.classList.toggle('dashboard-stats-collapsed', statsBody.hidden);
+    app.classList.toggle('dashboard-profile-collapsed', body.hidden === true);
+    app.classList.toggle('dashboard-stats-collapsed', statsBody.hidden === true);
     stats.hidden = !dashboard;
     picker.hidden = !dashboard;
     if (dashboard) {
