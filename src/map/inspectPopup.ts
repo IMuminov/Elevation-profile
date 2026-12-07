@@ -2,6 +2,7 @@ import * as maplibregl from 'maplibre-gl';
 import { sampleElevation } from '../elevation/sampler';
 import { tileCache } from '../elevation/tileCache';
 import type { LngLat } from '../types';
+import { LONG_PRESS_CLICK_GUARD_MS } from '../config';
 import { h } from '../ui/dom';
 import { onMapLongPress } from './longPress';
 import { formatElevation } from '../util/units';
@@ -17,8 +18,22 @@ export const pickMode = { active: false };
 
 export function mountInspectPopup(map: maplibregl.Map): void {
   let popup: maplibregl.Popup | null = null;
+  // Releasing a long press is followed by a click (and, on touch, emulated mouse events) that must not
+  // close the popup it just opened; any later tap on the map does close it.
+  let held = false;
+  let releasedAt = -Infinity;
+  const release = () => {
+    if (held) releasedAt = performance.now();
+    held = false;
+  };
+  map.on('mouseup', release);
+  map.on('touchend', release);
+  map.on('click', () => {
+    if (performance.now() - releasedAt > LONG_PRESS_CLICK_GUARD_MS) popup?.remove();
+  });
   onMapLongPress(map, (e) => {
     if (pickMode.active) return;
+    held = true;
     const lngLat: LngLat = [e.lngLat.lng, e.lngLat.lat];
     popup?.remove();
     const elev = h('div', { class: 'inspect-elev' }, 'Elevation: …');
@@ -40,7 +55,7 @@ export function mountInspectPopup(map: maplibregl.Map): void {
         h('button', { type: 'button', onclick: () => emit('end') }, 'Route to here'),
       ),
     );
-    popup = new maplibregl.Popup({ closeButton: true, maxWidth: '260px' })
+    popup = new maplibregl.Popup({ closeButton: true, closeOnClick: false, maxWidth: '260px' })
       .setLngLat(e.lngLat)
       .setDOMContent(body)
       .addTo(map);
