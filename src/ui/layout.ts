@@ -60,12 +60,13 @@ export function mountLayout(
   const tablet = window.matchMedia('(min-width: 900px)');
   const app = map.getContainer().parentElement!;
   const layoutSelect = h('select', { class: 'rp-select', 'aria-label': 'Dashboard layout' },
+    h('option', { value: 'split' }, 'Map left / elevation right'),
     h('option', { value: 'navigation' }, 'Navigation first'),
     h('option', { value: 'vertical' }, 'Vertical split'),
     h('option', { value: 'immersive' }, 'Immersive'));
-  let savedLayout = 'vertical';
+  let savedLayout = 'split';
   try { savedLayout = localStorage.getItem('ep:dashboard-layout') ?? savedLayout; } catch { /* ignore */ }
-  layoutSelect.value = ['navigation', 'vertical', 'immersive'].includes(savedLayout) ? savedLayout : 'vertical';
+  layoutSelect.value = ['split', 'navigation', 'vertical', 'immersive'].includes(savedLayout) ? savedLayout : 'split';
   app.dataset.layout = layoutSelect.value;
   const picker = h('label', { class: 'dashboard-layout-picker', hidden: true }, 'Layout', layoutSelect);
   uiRoot.append(picker);
