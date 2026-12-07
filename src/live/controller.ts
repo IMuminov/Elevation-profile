@@ -1,4 +1,4 @@
-import { ALERT_DISTANCE_M, SPEED_EMA_ALPHA } from '../config';
+import { ALERT_DISTANCE_M } from '../config';
 import type { Store } from '../state/store';
 import type { GeoFix } from '../types';
 import { haversine } from '../util/geo';
@@ -21,22 +21,29 @@ export function startLiveController(store: Store): LiveController {
   let stopSource: (() => void) | null = null;
   let sim: Simulator | null = null;
   let releaseWake: (() => void) | null = null;
-  let prev: { fix: GeoFix; at: number } | null = null;
+  let fixes: GeoFix[] = [];
   let speed: number | null = null;
   const alerted = new Set<number>();
   let multiplier = 1;
   let detouring = false;
 
   const speedFrom = (fix: GeoFix): number | null => {
-    let inst: number | null = null;
-    if (fix.speed != null && fix.speed >= 0) inst = fix.speed;
-    else if (prev) {
-      const dt = (fix.timestamp - prev.fix.timestamp) / 1000;
-      if (dt > 0.2) inst = haversine(prev.fix.lngLat, fix.lngLat) / dt;
-    }
-    prev = { fix, at: fix.timestamp };
-    if (inst == null) return speed;
-    speed = speed == null ? inst : speed + SPEED_EMA_ALPHA * (inst - speed);
+    const last = fixes[fixes.length - 1];
+    if (last && fix.timestamp <= last.timestamp) return speed;
+    if (last && fix.timestamp - last.timestamp > 15000) { fixes = []; speed = null; }
+    if (fix.accuracy > 50) return speed;
+    fixes.push(fix);
+    while (fixes.length > 2 && fix.timestamp - fixes[1]!.timestamp >= 6000) fixes.shift();
+    const first = fixes[0]!;
+    const dt = (fix.timestamp - first.timestamp) / 1000;
+    if (dt < 2) return speed;
+    const distance = haversine(first.lngLat, fix.lngLat);
+    const inst = distance < Math.max(5, (first.accuracy + fix.accuracy) * 0.5) ? 0 : distance / dt;
+    if (inst > 55) { fixes.pop(); return speed; }
+    const step = last ? (fix.timestamp - last.timestamp) / 1000 : dt;
+    const alpha = 1 - Math.exp(-step / 2.5);
+    speed = speed == null ? inst : speed + alpha * (inst - speed);
+    if (inst === 0 && speed < 0.5) speed = 0;
     return speed;
   };
 
@@ -94,7 +101,7 @@ export function startLiveController(store: Store): LiveController {
   function begin(mode: 'gps' | 'sim') {
     stop();
     tracker = createTrackerState();
-    prev = null;
+    fixes = [];
     speed = null;
     alerted.clear();
     store.set({ liveMode: mode, followMode: true, position: null, progress: null, lookahead: null });
