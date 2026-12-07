@@ -75,10 +75,18 @@ export function mountLayout(
     schedulePadding();
   });
   const statsBody = h('div', { class: 'dashboard-stats-body' });
+  const moreStats = h('button', { type: 'button', class: 'pp-btn', 'aria-expanded': 'false' }, 'More statistics');
   const statsToggle = h('button', { type: 'button', class: 'pp-btn', 'aria-expanded': 'true' }, 'Hide statistics');
   const stats = h('section', { class: 'dashboard-stats', hidden: true, 'aria-label': 'Driving statistics' },
     h('div', { class: 'dashboard-stats-header' }, statsToggle), statsBody);
   uiRoot.append(stats);
+  statsBody.classList.add('stats-compact');
+  moreStats.addEventListener('click', () => {
+    const compact = statsBody.classList.toggle('stats-compact');
+    moreStats.textContent = compact ? 'More statistics' : 'Fewer statistics';
+    moreStats.setAttribute('aria-expanded', String(!compact));
+    schedulePadding();
+  });
   statsToggle.addEventListener('click', () => {
     statsBody.hidden = !statsBody.hidden;
     statsToggle.textContent = statsBody.hidden ? 'Show statistics' : 'Hide statistics';
@@ -155,7 +163,8 @@ export function mountLayout(
     if (desktop) {
       if (tablet.matches) {
         body.replaceChildren(...dockOnly.filter((el) => el !== parts.live));
-        statsBody.replaceChildren(...[parts.live, ...extras].filter((el): el is HTMLElement => el !== null));
+        const details = h('div', { class: 'stats-secondary' }, ...[parts.tiles, parts.steepDetails].filter((el): el is HTMLElement => el !== null));
+        statsBody.replaceChildren(...[parts.live, parts.ahead, moreStats, details].filter((el): el is HTMLElement => el !== null));
         sideExtra.replaceChildren();
       } else {
         body.replaceChildren(...dockOnly);
