@@ -3,6 +3,7 @@ import { sampleElevation } from '../elevation/sampler';
 import { tileCache } from '../elevation/tileCache';
 import type { LngLat } from '../types';
 import { h } from '../ui/dom';
+import { onMapLongPress } from './longPress';
 import { formatElevation } from '../util/units';
 
 export type WaypointRole = 'start' | 'end';
@@ -16,7 +17,7 @@ export const pickMode = { active: false };
 
 export function mountInspectPopup(map: maplibregl.Map): void {
   let popup: maplibregl.Popup | null = null;
-  map.on('click', (e) => {
+  onMapLongPress(map, (e) => {
     if (pickMode.active) return;
     const lngLat: LngLat = [e.lngLat.lng, e.lngLat.lat];
     popup?.remove();

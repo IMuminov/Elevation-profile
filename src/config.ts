@@ -66,3 +66,7 @@ export const BASEMAP_CACHE = { name: 'basemap', maxEntries: 3000 };
 
 /** Warn when more than this share of a route has no elevation data. */
 export const MISSING_DATA_WARN_FRACTION = 0.05;
+
+/** Map long-press (tap and hold) to inspect a point. */
+export const LONG_PRESS_MS = 600;
+export const LONG_PRESS_MOVE_TOLERANCE_PX = 10;

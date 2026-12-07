@@ -6,6 +6,7 @@ import { tileCache } from '../elevation/tileCache';
 import { throttle } from '../util/debounce';
 import { formatElevation } from '../util/units';
 import { RAMP_MAX, RAMP_MIN, rampToCssGradient } from './colorRamp';
+import { onMapLongPress } from './longPress';
 
 const COLLAPSE_KEY = 'ep:legend:collapsed';
 const TICKS_M = [0, 1000, 2000, 3000, 4000];
@@ -75,7 +76,7 @@ export function mountLegend(
     );
   };
   const isTouch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-  if (isTouch) map.on('click', (e) => probe(e.lngLat.lng, e.lngLat.lat));
+  if (isTouch) onMapLongPress(map, (e) => probe(e.lngLat.lng, e.lngLat.lat));
   else
     map.on(
       'mousemove',
