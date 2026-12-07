@@ -8,7 +8,6 @@ import type { Profile, Segment } from '../types';
 import {
   M_PER_MI,
   formatDistance,
-  formatDuration,
   formatElevation,
   formatGrade,
   toDisplayDistance,
@@ -155,17 +154,6 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
       btn('Full', 'Full route', () => chart.resetWindow()),
       btn(`Next 10 ${u}`, `Show next 10 ${u}`, () => nextWindow(10)),
       btn(`Next 50 ${u}`, `Show next 50 ${u}`, () => nextWindow(50)),
-      btn(`Next 100 ${u}`, `Show next 100 ${u}`, () => nextWindow(100)),
-      btn('◀', 'Pan back', () => {
-        const [s, e] = chart.getWindow();
-        const w = e - s;
-        setWin(s - w / 2, e - w / 2);
-      }),
-      btn('▶', 'Pan forward', () => {
-        const [s, e] = chart.getWindow();
-        const w = e - s;
-        setWin(s + w / 2, e + w / 2);
-      }),
       btn('−', 'Zoom out', () => {
         const [s, e] = chart.getWindow();
         const c = (s + e) / 2;
@@ -247,11 +235,6 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   };
 
   // ---- state rendering ---------------------------------------------------------------------------
-  const routeTitle = () => {
-    const sl = store.get().slots;
-    const short = (l?: string) => (l ? l.split(',').slice(0, 2).join(',').trim() : '…');
-    return `${short(sl.start?.label)} → ${short(sl.end?.label)}`;
-  };
 
   const measure = () => window.dispatchEvent(new Event('ep:layout'));
 
@@ -264,10 +247,8 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
       measure();
       return;
     }
-    title.textContent = routeTitle();
-    sub.textContent = route
-      ? `${formatDistance(route.distance, s.units)} · ${formatDuration(route.duration)}`
-      : '';
+    title.textContent = 'Elevation profile';
+    sub.textContent = '';
     const st = s.profileStatus;
     status.replaceChildren();
     chartEl.hidden = st !== 'ready';
