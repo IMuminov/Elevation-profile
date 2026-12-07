@@ -1,3 +1,4 @@
+import { gainOverNext } from '../chart/chartMath';
 import { ALERT_DISTANCE_M, MIN_ETA_SPEED_MPS, MIN_MOVING_MPS } from '../config';
 import { gradeClass, gradeColor } from '../profile/grades';
 import type { Store } from '../state/store';
@@ -12,7 +13,7 @@ const signed = (m: number, units: 'imperial' | 'metric') =>
 export function createAheadPanel(store: Store): HTMLElement {
   const banner = h('div', { class: 'ahead-banner', role: 'alert', hidden: true });
   const cards = h('div', { class: 'ahead-cards' });
-  const labels = ['Current elevation', 'Current grade', 'Current speed', 'Local time', 'Remaining distance', 'Next steep grade'];
+  const labels = ['Distance left', 'Elevation', 'Current grade', 'Next 3 sec Δ', 'Next steep grade', 'Distance to steep'];
   const values = labels.map(() => h('strong', { class: 'essential-value' }, '—'));
   const essential = h('div', { class: 'essential-stats' }, labels.map((label, i) =>
     h('div', { class: 'essential-tile' }, h('span', { class: 'essential-label' }, label), values[i]!)));
@@ -26,13 +27,17 @@ export function createAheadPanel(store: Store): HTMLElement {
     const fresh = s.position && Date.now() - s.position.timestamp < 15000;
     const speed = active && fresh ? s.speedMps : null;
     const remaining = active && p && s.profile ? Math.max(0, s.profile.stats.totalDistance - p.distanceAlong) : null;
+    const prediction = speed != null && Number.isFinite(speed) && p && !p.offRoute && s.profile
+      ? gainOverNext(s.profile.points, p.distanceAlong, Math.max(0, speed) * 3)
+      : null;
+    const valid = active && fresh && p && !p.offRoute && la;
     const texts = [
-      active && la ? formatElevation(la.currentElevation, u) : '—',
-      active && la ? formatGrade(la.currentGrade) : '—',
-      speed == null ? '—' : Math.round(speed * (u === 'imperial' ? 2.236936 : 3.6)) + (u === 'imperial' ? ' mph' : ' km/h'),
-      new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
       remaining == null ? '—' : toDisplayDistance(remaining, u).toFixed(2) + (u === 'imperial' ? ' mi' : ' km'),
-      active && la ? (la.nextSteep ? formatGrade(la.nextSteep.avgGrade) : 'None') : '—',
+      valid && la ? formatElevation(la.currentElevation, u) : '—',
+      valid && la ? formatGrade(la.currentGrade) : '—',
+      prediction == null || !Number.isFinite(prediction) ? '—' : signed(prediction, u),
+      valid && la ? (la.nextSteep ? formatGrade(la.nextSteep.avgGrade) : 'None') : '—',
+      valid && la?.nextSteep ? (la.insideSteep ? 'Now' : formatDistance(Math.max(0, la.distanceToNextSteep ?? 0), u)) : '—',
     ];
     values.forEach((el, i) => { if (el.textContent !== texts[i]) el.textContent = texts[i]!; });
   };
