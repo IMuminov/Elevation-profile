@@ -28,6 +28,8 @@ export function startLiveController(store: Store): LiveController {
   let detouring = false;
 
   const speedFrom = (fix: GeoFix): number | null => {
+    // Simulation time can be accelerated independently of vehicle speed.
+    if (store.get().liveMode === 'sim' && fix.speed != null) return (speed = fix.speed);
     const last = fixes[fixes.length - 1];
     if (last && fix.timestamp <= last.timestamp) return speed;
     if (last && fix.timestamp - last.timestamp > 15000) { fixes = []; speed = null; }
@@ -37,7 +39,10 @@ export function startLiveController(store: Store): LiveController {
     const first = fixes[0]!;
     const dt = (fix.timestamp - first.timestamp) / 1000;
     if (dt < 2) return speed;
-    const distance = haversine(first.lngLat, fix.lngLat);
+    let distance = 0;
+    // Use a midpoint to reduce underestimation on curved roads without summing every noisy fix.
+    const mid = fixes[Math.floor(fixes.length / 2)]!;
+    distance = haversine(first.lngLat, mid.lngLat) + haversine(mid.lngLat, fix.lngLat);
     const inst = distance < Math.max(5, (first.accuracy + fix.accuracy) * 0.5) ? 0 : distance / dt;
     if (inst > 55) { fixes.pop(); return speed; }
     const step = last ? (fix.timestamp - last.timestamp) / 1000 : dt;
