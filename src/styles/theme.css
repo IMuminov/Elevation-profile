@@ -896,3 +896,15 @@ a:focus-visible {
 .dashboard .dashboard-stats-body > .pp-btn { width: 100%; margin: 8px 0; min-height: 44px; }
 .dashboard .stats-compact .ahead-card { min-width: 0; }
 .dashboard .stats-compact .ahead-med { overflow-wrap: anywhere; }
+
+/* Large, equal-size glanceable live metrics. */
+.essential-stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.essential-tile { min-width: 0; min-height: 88px; padding: 10px 8px; border-radius: 10px; background: var(--c-field); border: 1px solid var(--c-border); display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+.essential-label { font-size: 14px; font-weight: 600; color: var(--c-muted); }
+.essential-value { font-size: clamp(21px,2.2vw,36px); font-weight: 750; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; overflow-wrap: anywhere; }
+.dashboard .stats-compact .ahead-cards { display: none; }
+.dashboard .dashboard-stats-body { flex: 1; }
+.dashboard[data-layout="immersive"] .essential-stats { grid-template-columns: repeat(6,minmax(0,1fr)); }
+.dashboard[data-layout="immersive"] .essential-tile { min-height: 72px; }
+.dashboard[data-layout="immersive"] .essential-value { font-size: clamp(19px,2vw,30px); }
+.dashboard .dashboard-stats-body > .pp-btn { margin-top: 12px; }
