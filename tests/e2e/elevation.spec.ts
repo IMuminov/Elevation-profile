@@ -19,7 +19,7 @@ test('@network sampler matches known elevations', async ({ page }) => {
   }
 });
 
-test('click opens inspect popup (mocked tiles)', async ({ page }) => {
+test('tap does nothing; tap-and-hold opens inspect popup (mocked tiles)', async ({ page }) => {
   await page.route('**/tiles.openfreemap.org/styles/**', (r) =>
     r.fulfill({
       json: {
@@ -39,7 +39,18 @@ test('click opens inspect popup (mocked tiles)', async ({ page }) => {
   await page.goto('/?debug');
   await page.waitForFunction(() => window.__map?.isStyleLoaded());
   const box = await page.locator('#map').boundingBox();
-  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  const cx = box!.x + box!.width / 2;
+  const cy = box!.y + box!.height / 2;
+  // A plain tap must not open anything.
+  await page.mouse.click(cx, cy);
+  await page.waitForTimeout(900);
+  await expect(page.locator('.inspect-popup')).toHaveCount(0);
+  // Press and hold opens the popup, and it stays open after release.
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.waitForTimeout(800);
+  await page.mouse.up();
+  await page.waitForTimeout(300);
   await expect(page.locator('.inspect-popup')).toBeVisible();
   await expect(page.locator('.inspect-elev')).toContainText('984 ft / 300 m', { timeout: 10_000 });
   await expect(page.getByRole('button', { name: 'Route from here' })).toBeVisible();
