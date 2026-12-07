@@ -887,3 +887,12 @@ a:focus-visible {
 #app.dashboard.dashboard-stats-collapsed:not([data-layout="vertical"]) { --dash-left: 0px; }
 #app.dashboard[data-layout="vertical"].dashboard-profile-collapsed.dashboard-stats-collapsed { --dash-left: 0px; }
 .dashboard[data-layout="vertical"] .maplibregl-ctrl-top-right { top: 64px; }
+
+/* Essential driving information first; keep advanced data one tap away. */
+.dashboard .stats-compact .stats-secondary,
+.dashboard .stats-compact .ahead-card:nth-child(2),
+.dashboard .stats-compact .ahead-card:nth-child(4) { display: none; }
+.dashboard .stats-compact .ahead-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dashboard .dashboard-stats-body > .pp-btn { width: 100%; margin: 8px 0; min-height: 44px; }
+.dashboard .stats-compact .ahead-card { min-width: 0; }
+.dashboard .stats-compact .ahead-med { overflow-wrap: anywhere; }
