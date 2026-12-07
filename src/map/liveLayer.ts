@@ -76,6 +76,7 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
   });
 
   let pausedUntil = 0;
+  let initialFollow = true;
   const recenterBtn = h(
     'button',
     { type: 'button', class: 'recenter-btn', hidden: true, 'aria-label': 'Re-center on my position' },
@@ -102,7 +103,10 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
     const s = store.get();
     if (!s.progress || s.liveMode === 'off') return;
     if (!force && (!s.followMode || Date.now() < pausedUntil)) return;
+    const starting = initialFollow;
+    initialFollow = false;
     map.easeTo({
+      ...(starting ? { zoom: 16 } : {}),
       center: s.progress.offRoute && s.position ? s.position.lngLat : s.progress.snapped,
       bearing: heading() ?? map.getBearing(),
       pitch: s.terrain.enabled3d ? 60 : 0,
@@ -154,5 +158,10 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
     refreshBtn();
     follow(true);
   });
-  store.subscribe(['liveMode'], refreshBtn);
+  store.subscribe(['liveMode'], () => {
+    initialFollow = true;
+    pausedUntil = 0;
+    refreshBtn();
+    follow();
+  });
 }
