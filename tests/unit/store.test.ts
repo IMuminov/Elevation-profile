@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_EXAGGERATION } from '../../src/config';
 import { SETTINGS_KEY, createStore, defaultState, loadSettings, saveSettings } from '../../src/state/store';
 
 describe('store', () => {
@@ -37,6 +38,16 @@ describe('store', () => {
     expect(loaded.units).toBe('metric');
     expect(loaded.orsApiKey).toBe('abc');
     expect(loaded.terrain?.exaggeration).toBe(s.terrain.exaggeration);
+  });
+
+  it('resets exaggeration saved before the 50x default, keeps newer values', () => {
+    const terrain = { enabled3d: true, exaggeration: 1.5, tintOpacity: 0.5, hillshade: true };
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ terrain }));
+    expect(loadSettings().terrain?.exaggeration).toBe(DEFAULT_EXAGGERATION);
+    const s = defaultState();
+    s.terrain.exaggeration = 12;
+    saveSettings(s);
+    expect(loadSettings().terrain?.exaggeration).toBe(12);
   });
 
   it('tolerates corrupt storage', () => {

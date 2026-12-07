@@ -8,7 +8,12 @@ export const US_BOUNDS: [[number, number], [number, number]] = [
   [-66.9, 49.4],
 ];
 export const SEARCH_BBOX = [-179.2, 18.9, -66.9, 71.4] as const;
-export const DEFAULT_EXAGGERATION = 1.5;
+export const DEFAULT_EXAGGERATION = 50;
+export const EXAGGERATION_MIN = 1;
+export const EXAGGERATION_MAX = 100;
+export const EXAGGERATION_STEP = 1;
+/** Bumped when the default exaggeration changes so stored values from the old 1–3× range reset. */
+export const EXAGGERATION_SCHEMA = 2;
 export const DEFAULT_TINT_OPACITY = 0.55;
 export const TILE_CACHE_MAX = 300;
 export const TILE_FETCH_CONCURRENCY = 8;
@@ -72,3 +77,5 @@ export const LONG_PRESS_MS = 600;
 export const LONG_PRESS_MOVE_TOLERANCE_PX = 10;
 /** After a long press fires, the release click within this window is ignored. */
 export const LONG_PRESS_CLICK_SUPPRESS_MS = 400;
+/** Elevation legend tick marks, in display units. */
+export const LEGEND_TICKS = { imperial: [0, 5000, 10000], metric: [0, 2000, 4000] } as const;

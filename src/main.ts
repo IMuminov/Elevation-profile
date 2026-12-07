@@ -2,6 +2,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles/base.css';
 import './styles/layout.css';
 import './styles/components.css';
+import './styles/theme.css';
 import { sampleElevation } from './elevation/sampler';
 import { createMap } from './map/createMap';
 import { mountInspectPopup } from './map/inspectPopup';

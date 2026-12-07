@@ -28,7 +28,7 @@ test('map, legend and 3D toggle work with mocked network', async ({ page }) => {
   await btn.click();
   await expect(btn).toHaveAttribute('aria-pressed', 'true');
   await page.evaluate(() => window.__store?.set({ units: 'metric' }));
-  await expect(page.locator('.legend-labels')).toContainText('1,000 m');
+  await expect(page.locator('.legend-labels')).toContainText('4,000');
   expect(errors).toEqual([]);
 });
 

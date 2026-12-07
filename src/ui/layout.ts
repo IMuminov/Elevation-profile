@@ -71,6 +71,8 @@ export function mountLayout(
   const applyPadding = () => {
     padRaf = 0;
     const desktop = mq.matches;
+    // route-only extras (look-ahead, stat tiles, steep list) are meaningless without a profile
+    sideExtra.hidden = !desktop || root.hidden;
     const spRect = sidePanel.getBoundingClientRect();
     const profileHidden = root.hidden;
     const bottom = profileHidden
@@ -78,10 +80,17 @@ export function mountLayout(
       : desktop
         ? Math.ceil(root.offsetHeight) + 10
         : Math.ceil(sheet.visibleHeight());
-    const left = desktop ? Math.ceil(spRect.right) + 10 : 0;
+    // collapsed route card + no profile: only the visible children of the side panel count
+    let right = spRect.left;
+    for (const c of Array.from(sidePanel.children)) {
+      const r = c.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) right = Math.max(right, r.right);
+    }
+    const left = desktop ? Math.ceil(right) + 10 : 0;
     const top = desktop ? 0 : Math.ceil(spRect.bottom);
     document.documentElement.style.setProperty('--profile-h', `${bottom}px`);
-    document.documentElement.style.setProperty('--side-w', `${left}px`);
+    // the legend follows --side-w only while the profile dock sits beside the side panel
+    document.documentElement.style.setProperty('--side-w', `${profileHidden && desktop ? 10 : left}px`);
     try {
       map.setPadding({ top, bottom, left, right: 0 });
     } catch {
@@ -100,7 +109,7 @@ export function mountLayout(
     if (desktop) {
       body.replaceChildren(...dockOnly);
       sideExtra.replaceChildren(...extras);
-      sideExtra.hidden = false;
+      sideExtra.hidden = root.hidden;
       body.hidden = false;
     } else {
       body.replaceChildren(...canonical);

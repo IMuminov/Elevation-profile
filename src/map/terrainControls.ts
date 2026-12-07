@@ -1,11 +1,14 @@
 import type { IControl, Map as MlMap } from 'maplibre-gl';
 import type { Store } from '../state/store';
+import { EXAGGERATION_MAX, EXAGGERATION_MIN, EXAGGERATION_STEP } from '../config';
 import { h } from '../ui/dom';
+import { icon } from '../ui/icons';
 import { applyTerrainSettings } from './layers';
 
 export class TerrainControl implements IControl {
   private container: HTMLElement | null = null;
   private unsub: (() => void) | null = null;
+  private offDoc: (() => void) | null = null;
 
   constructor(private readonly store: Store) {}
 
@@ -39,9 +42,9 @@ export class TerrainControl implements IControl {
 
     const exag = h('input', {
       type: 'range',
-      min: '1',
-      max: '3',
-      step: '0.1',
+      min: String(EXAGGERATION_MIN),
+      max: String(EXAGGERATION_MAX),
+      step: String(EXAGGERATION_STEP),
       value: String(t0.exaggeration),
       id: 'terrain-exag',
     });
@@ -59,17 +62,32 @@ export class TerrainControl implements IControl {
     shade.checked = t0.hillshade;
     shade.addEventListener('change', () => update({ hillshade: shade.checked }));
 
+    const exagVal = h('output', { class: 'tp-val', for: 'terrain-exag' });
+    const tintVal = h('output', { class: 'tp-val', for: 'terrain-tint' });
+    const showVals = (t: ReturnType<Store['get']>['terrain']) => {
+      exagVal.textContent = `${Math.round(t.exaggeration)}×`;
+      tintVal.textContent = `${Math.round(t.tintOpacity * 100)}%`;
+    };
+    showVals(t0);
+
     const popover = h(
       'div',
       { class: 'terrain-popover', hidden: true },
-      h('label', { for: 'terrain-exag' }, 'Exaggeration', exag),
-      h('label', { for: 'terrain-tint' }, 'Color tint', tint),
-      h('label', { for: 'terrain-shade', class: 'row' }, shade, ' Hillshade'),
+      h('div', { class: 'tp-title' }, 'Terrain'),
+      h('label', { for: 'terrain-exag' }, h('span', { class: 'tp-row' }, 'Exaggeration', exagVal), exag),
+      h('label', { for: 'terrain-tint' }, h('span', { class: 'tp-row' }, 'Color tint', tintVal), tint),
+      h('label', { for: 'terrain-shade', class: 'row' }, shade, 'Hillshade'),
     );
     const btnCfg = h(
       'button',
-      { type: 'button', class: 'terrain-btn', 'aria-expanded': 'false', title: 'Terrain settings' },
-      '⚙︎ Terrain',
+      {
+        type: 'button',
+        class: 'terrain-btn',
+        'aria-expanded': 'false',
+        'aria-label': 'Terrain options',
+        title: 'Terrain options',
+      },
+      icon('layers', 18),
     );
     btnCfg.addEventListener('click', () => {
       const open = popover.hidden;
@@ -77,9 +95,20 @@ export class TerrainControl implements IControl {
       btnCfg.setAttribute('aria-expanded', String(open));
     });
 
-    this.container = h('div', { class: 'maplibregl-ctrl terrain-ctrl' }, btn3d, btnCfg, popover);
+    const onDocDown = (e: PointerEvent) => {
+      if (!popover.hidden && this.container && !this.container.contains(e.target as Node)) {
+        popover.hidden = true;
+        btnCfg.setAttribute('aria-expanded', 'false');
+      }
+    };
+    document.addEventListener('pointerdown', onDocDown);
+    this.offDoc = () => document.removeEventListener('pointerdown', onDocDown);
+
+    this.container = h('div', { class: 'maplibregl-ctrl maplibregl-ctrl-group terrain-ctrl' }, btn3d, btnCfg, popover);
     this.unsub = store.subscribe(['terrain'], (s) => {
       btn3d.setAttribute('aria-pressed', String(s.terrain.enabled3d));
+      exag.value = String(s.terrain.exaggeration);
+      showVals(s.terrain);
       applyTerrainSettings(map, s.terrain);
     });
     return this.container;
@@ -87,6 +116,7 @@ export class TerrainControl implements IControl {
 
   onRemove(): void {
     this.unsub?.();
+    this.offDoc?.();
     this.container?.remove();
   }
 }

@@ -1,18 +1,36 @@
-/** Inline SVG icons (no icon font). Each returns a fresh decorative element. */
-const PATHS = {
+/** Inline SVG icons (no icon font), 24×24 stroke style. Each returns a fresh decorative element. */
+const SHAPES = {
   settings:
-    'M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zm8.4 4.3-1.9-.3a6.9 6.9 0 0 0-.6-1.4l1.1-1.6-1.4-1.4-1.6 1.1a6.9 6.9 0 0 0-1.4-.6L14.3 6h-2l-.3 1.9a6.9 6.9 0 0 0-1.4.6L9 7.4 7.6 8.8l1.1 1.6c-.3.4-.5.9-.6 1.4l-1.9.3v2l1.9.3c.1.5.3 1 .6 1.4l-1.1 1.6 1.4 1.4 1.6-1.1c.4.3.9.5 1.4.6l.3 1.9h2l.3-1.9c.5-.1 1-.3 1.4-.6l1.6 1.1 1.4-1.4-1.1-1.6c.3-.4.5-.9.6-1.4l1.9-.3z',
-  play: 'M8 5v14l11-7z',
-  stop: 'M6 6h12v12H6z',
-  truck: 'M3 6h11v9H3zm11 3h4l3 3v3h-7zM7 17.5a1.5 1.5 0 1 0 .01 0zm10 0a1.5 1.5 0 1 0 .01 0z',
+    '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/>',
+  truck:
+    '<path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  locate:
+    '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+  pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  swap: '<path d="M7 4v16M7 4 3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/>',
+  share:
+    '<path d="M12 3v12M12 3 8 7M12 3l4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+  upload: '<path d="M12 15V4M12 4 8 8M12 4l4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+  download: '<path d="M12 4v11M12 15l-4-4M12 15l4-4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  chevronUp: '<path d="m6 15 6-6 6 6"/>',
+  mountain: '<path d="m3 20 6.5-11 4 6.5 2.5-4L21 20z"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+  route:
+    '<circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.8"/>',
 } as const;
 
-export type IconName = keyof typeof PATHS;
+export type IconName = keyof typeof SHAPES;
 
-export function icon(name: IconName): HTMLElement {
+export function icon(name: IconName, size = 16): HTMLElement {
   const span = document.createElement('span');
   span.className = 'icon';
   span.setAttribute('aria-hidden', 'true');
-  span.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" focusable="false"><path d="${PATHS[name]}"/></svg>`;
+  span.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">${SHAPES[name]}</svg>`;
   return span;
 }
