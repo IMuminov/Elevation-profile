@@ -974,3 +974,27 @@ a:focus-visible {
 .dashboard[data-layout="split"] .essential-value { font-size: clamp(22px, 2.7vw, 36px); }
 .dashboard[data-layout="split"] .pp-sub:empty { display: none; }
 .dashboard[data-layout="split"] .ahead-banner { position: fixed; bottom: calc(max(86.4px, 12dvh) + env(safe-area-inset-bottom, 0px)); left: 8px; max-width: 48%; z-index: 15; }
+
+/* Explicit night mode, independent of system appearance. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-bg: #101419;
+  --c-panel: #1c242e;
+  --c-glass: rgba(28,36,46,.97);
+  --c-fg: #e4ebf3;
+  --c-muted: #a9b7c8;
+  --c-primary: #65b4ff;
+  --c-primary-hover: #91caff;
+  --c-primary-soft: rgba(101,180,255,.18);
+  --c-field: #25313e;
+  --c-field-hover: #354456;
+  --c-border: #455366;
+  --shadow: 0 2px 12px rgba(0,0,0,.4);
+  --shadow-sm: 0 1px 4px rgba(0,0,0,.3);
+}
+:root[data-theme="dark"] .maplibregl-canvas { filter: brightness(.55) saturate(.75); }
+:root[data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
+:root[data-theme="dark"] :is(.rp-btn.primary,.pp-btn.primary,.dlg-btn.primary,.recenter-btn) { color: #101419; }
+:root[data-theme="dark"] :is(.pp-error,.dlg-error,.live-badge.stale) { color: #ffb36b; }
+:root[data-theme="dark"] .ahead-banner { background: #49301f; color: #ffbf92; }
+.terrain-ctrl .theme-toggle { font-size: 22px; }
