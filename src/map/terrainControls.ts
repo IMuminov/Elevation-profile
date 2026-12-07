@@ -104,7 +104,24 @@ export class TerrainControl implements IControl {
     document.addEventListener('pointerdown', onDocDown);
     this.offDoc = () => document.removeEventListener('pointerdown', onDocDown);
 
-    this.container = h('div', { class: 'maplibregl-ctrl maplibregl-ctrl-group terrain-ctrl' }, btn3d, btnCfg, popover);
+    const root = document.documentElement;
+    try { root.dataset.theme = localStorage.getItem('ep:theme') === 'dark' ? 'dark' : 'light'; } catch { root.dataset.theme = 'light'; }
+    const themeBtn = h('button', { type: 'button', class: 'terrain-btn theme-toggle' });
+    const refreshTheme = () => {
+      const dark = root.dataset.theme === 'dark';
+      themeBtn.textContent = dark ? '☀' : '☾';
+      themeBtn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+      themeBtn.setAttribute('aria-label', themeBtn.title);
+      themeBtn.setAttribute('aria-pressed', String(dark));
+    };
+    refreshTheme();
+    themeBtn.addEventListener('click', () => {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('ep:theme', root.dataset.theme); } catch { /* ignore */ }
+      refreshTheme();
+      window.dispatchEvent(new Event('ep:theme'));
+    });
+    this.container = h('div', { class: 'maplibregl-ctrl maplibregl-ctrl-group terrain-ctrl' }, btn3d, btnCfg, themeBtn, popover);
     this.unsub = store.subscribe(['terrain'], (s) => {
       btn3d.setAttribute('aria-pressed', String(s.terrain.enabled3d));
       exag.value = String(s.terrain.exaggeration);
