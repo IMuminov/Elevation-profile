@@ -59,22 +59,7 @@ export function mountLayout(
   const mq = window.matchMedia(DESKTOP_QUERY);
   const tablet = window.matchMedia('(min-width: 900px)');
   const app = map.getContainer().parentElement!;
-  const layoutSelect = h('select', { class: 'rp-select', 'aria-label': 'Dashboard layout' },
-    h('option', { value: 'split' }, 'Map left / elevation right'),
-    h('option', { value: 'navigation' }, 'Navigation first'),
-    h('option', { value: 'vertical' }, 'Vertical split'),
-    h('option', { value: 'immersive' }, 'Immersive'));
-  let savedLayout = 'split';
-  try { savedLayout = localStorage.getItem('ep:dashboard-layout') ?? savedLayout; } catch { /* ignore */ }
-  layoutSelect.value = ['split', 'navigation', 'vertical', 'immersive'].includes(savedLayout) ? savedLayout : 'split';
-  app.dataset.layout = layoutSelect.value;
-  const picker = h('label', { class: 'dashboard-layout-picker', hidden: true }, 'Layout', layoutSelect);
-  uiRoot.append(picker);
-  layoutSelect.addEventListener('change', () => {
-    app.dataset.layout = layoutSelect.value;
-    try { localStorage.setItem('ep:dashboard-layout', layoutSelect.value); } catch { /* ignore */ }
-    schedulePadding();
-  });
+  app.dataset.layout = 'split';
   const statsBody = h('div', { class: 'dashboard-stats-body' });
   const moreStats = h('button', { type: 'button', class: 'pp-btn', 'aria-expanded': 'false' }, 'More statistics');
   const statsToggle = h('button', { type: 'button', class: 'pp-btn', 'aria-expanded': 'true' }, 'Hide statistics');
@@ -113,15 +98,13 @@ export function mountLayout(
     app.classList.toggle('dashboard-profile-collapsed', body.hidden === true);
     app.classList.toggle('dashboard-stats-collapsed', statsBody.hidden === true);
     stats.hidden = !dashboard;
-    picker.hidden = !dashboard;
     if (dashboard) {
       sideExtra.hidden = true;
       document.documentElement.style.setProperty('--profile-h', '0px');
       document.documentElement.style.setProperty('--side-w', '0px');
       map.resize();
-      const immersive = layoutSelect.value === 'immersive';
-      const top = immersive ? Math.ceil(stats.getBoundingClientRect().bottom - app.getBoundingClientRect().top) : 0;
-      const bottom = immersive ? Math.ceil(app.getBoundingClientRect().bottom - root.getBoundingClientRect().top) : 0;
+      const top = 0;
+      const bottom = 0;
       const padding = map.getPadding();
       if (padding.top !== top || padding.bottom !== bottom || padding.left !== 0 || padding.right !== 0) {
         map.setPadding({ top, bottom, left: 0, right: 0 });
