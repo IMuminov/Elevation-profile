@@ -3,7 +3,7 @@ import { gradeClass, gradeColor } from '../profile/grades';
 import type { Store } from '../state/store';
 import { makeWaypoint, setSlot } from '../state/waypoints';
 import { throttle } from '../util/debounce';
-import { formatDistance, formatDuration, formatElevation, formatGrade } from '../util/units';
+import { formatDistance, formatDuration, formatElevation, formatGrade, toDisplayDistance } from '../util/units';
 import { h } from './dom';
 
 const signed = (m: number, units: 'imperial' | 'metric') =>
@@ -12,10 +12,36 @@ const signed = (m: number, units: 'imperial' | 'metric') =>
 export function createAheadPanel(store: Store): HTMLElement {
   const banner = h('div', { class: 'ahead-banner', role: 'alert', hidden: true });
   const cards = h('div', { class: 'ahead-cards' });
-  const root = h('div', { class: 'ahead', hidden: true, 'aria-label': "What's ahead" }, banner, cards);
+  const labels = ['Current elevation', 'Current grade', 'Current speed', 'Local time', 'Remaining distance', 'Next steep grade'];
+  const values = labels.map(() => h('strong', { class: 'essential-value' }, '—'));
+  const essential = h('div', { class: 'essential-stats' }, labels.map((label, i) =>
+    h('div', { class: 'essential-tile' }, h('span', { class: 'essential-label' }, label), values[i]!)));
+  const root = h('div', { class: 'ahead', hidden: true, 'aria-label': "What's ahead" }, banner, essential, cards);
+  const updateEssential = () => {
+    const s = store.get();
+    const la = s.lookahead;
+    const p = s.progress;
+    const u = s.units;
+    const active = s.liveMode !== 'off';
+    const fresh = s.position && Date.now() - s.position.timestamp < 15000;
+    const speed = active && fresh ? s.speedMps : null;
+    const remaining = active && p && s.profile ? Math.max(0, s.profile.stats.totalDistance - p.distanceAlong) : null;
+    const texts = [
+      active && la ? formatElevation(la.currentElevation, u) : '—',
+      active && la ? formatGrade(la.currentGrade) : '—',
+      speed == null ? '—' : Math.round(speed * (u === 'imperial' ? 2.236936 : 3.6)) + (u === 'imperial' ? ' mph' : ' km/h'),
+      new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+      remaining == null ? '—' : toDisplayDistance(remaining, u).toFixed(2) + (u === 'imperial' ? ' mi' : ' km'),
+      active && la ? (la.nextSteep ? formatGrade(la.nextSteep.avgGrade) : 'None') : '—',
+    ];
+    values.forEach((el, i) => { if (el.textContent !== texts[i]) el.textContent = texts[i]!; });
+  };
+  window.setInterval(updateEssential, 1000);
+  updateEssential();
 
   const render = () => {
     const s = store.get();
+    updateEssential();
     const la = s.lookahead;
     const prog = s.progress;
     root.hidden = s.liveMode === 'off';
