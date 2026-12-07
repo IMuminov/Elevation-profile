@@ -838,3 +838,52 @@ a:focus-visible {
 .dashboard .pp-btn, .dashboard .pp-collapse { min-height: 44px; min-width: 44px; }
 .dashboard .maplibregl-ctrl-bottom-left { margin-left: 0; }
 .dashboard .maplibregl-ctrl-bottom-right, .dashboard .maplibregl-ctrl-bottom-left { margin-bottom: 0; }
+
+/* Switchable large-screen layouts. */
+.dashboard-layout-picker {
+  position: absolute; z-index: 12; top: calc(8px + env(safe-area-inset-top, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  display: flex; align-items: center; gap: 8px; padding: 4px 8px;
+  background: var(--c-panel); color: var(--c-fg); border: 1px solid var(--c-border);
+  border-radius: 10px; box-shadow: var(--shadow-sm); font-weight: 600;
+}
+.dashboard-layout-picker select { min-height: 44px; font-size: 16px; }
+#app.dashboard[data-layout="navigation"] { --dash-top: 25%; --dash-left: clamp(250px, 25%, 350px); }
+.dashboard .pp-header { padding-right: 240px; }
+#app.dashboard[data-layout="vertical"] { --dash-left: 43%; --dash-top: 46%; }
+.dashboard[data-layout="vertical"] #map { top: 0; }
+.dashboard[data-layout="vertical"] .profile-panel.dock { right: auto; width: var(--dash-left); }
+.dashboard[data-layout="vertical"] .pp-header { padding-right: 0; }
+.dashboard[data-layout="vertical"] .side-panel { top: 66px; max-height: calc(100% - 80px); }
+#app.dashboard[data-layout="vertical"].dashboard-stats-collapsed:not(.dashboard-profile-collapsed) { --dash-left: 43%; }
+.dashboard[data-layout="vertical"].dashboard-stats-collapsed .profile-panel.dock { height: calc(100% - 64px); }
+.dashboard[data-layout="vertical"].dashboard-stats-collapsed .dashboard-stats { top: auto; bottom: var(--dash-bottom); }
+.dashboard[data-layout="vertical"].dashboard-profile-collapsed.dashboard-stats-collapsed .profile-panel.dock { width: min(420px, 45%); height: var(--dash-top); }
+.dashboard[data-layout="vertical"].dashboard-profile-collapsed.dashboard-stats-collapsed .dashboard-stats { top: 70px; bottom: auto; }
+.dashboard[data-layout="immersive"] #map { inset: 0; }
+.dashboard[data-layout="immersive"] .profile-panel.dock {
+  inset: auto 12px calc(12px + var(--dash-bottom)) 12px; height: 27%;
+  border-radius: 14px; box-shadow: var(--shadow); padding: 8px 12px;
+}
+.dashboard[data-layout="immersive"] .pp-header { padding-right: 0; }
+.dashboard[data-layout="immersive"].dashboard-profile-collapsed .profile-panel.dock { height: 60px; }
+.dashboard[data-layout="immersive"] .dashboard-stats {
+  top: calc(64px + env(safe-area-inset-top, 0px)); left: 12px; right: 70px;
+  width: auto; bottom: auto; max-height: 32%; border-radius: 14px; box-shadow: var(--shadow);
+}
+.dashboard[data-layout="immersive"] .dashboard-stats-header { min-height: 44px; }
+.dashboard[data-layout="immersive"] .ahead-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dashboard[data-layout="immersive"] .pp-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.dashboard[data-layout="immersive"].dashboard-stats-collapsed .dashboard-stats { right: auto; }
+.dashboard[data-layout="immersive"] .side-panel { top: 8px; left: 12px; max-height: 45%; z-index: 11; }
+.dashboard[data-layout="immersive"] .legend { left: 16px; bottom: calc(28% + 20px); }
+.dashboard[data-layout="immersive"] .recenter-btn { bottom: calc(28% + 20px); }
+.dashboard[data-layout="immersive"].dashboard-profile-collapsed .legend,
+.dashboard[data-layout="immersive"].dashboard-profile-collapsed .recenter-btn { bottom: calc(80px + var(--dash-bottom)); }
+.dashboard[data-layout="immersive"] .maplibregl-ctrl-top-right { top: 64px; }
+.dashboard[data-layout="immersive"] .maplibregl-ctrl-bottom-left,
+.dashboard[data-layout="immersive"] .maplibregl-ctrl-bottom-right { margin-bottom: 0; z-index: 10; }
+#app.dashboard.dashboard-profile-collapsed { --dash-top: calc(64px + env(safe-area-inset-top, 0px)); }
+#app.dashboard.dashboard-stats-collapsed:not([data-layout="vertical"]) { --dash-left: 0px; }
+#app.dashboard[data-layout="vertical"].dashboard-profile-collapsed.dashboard-stats-collapsed { --dash-left: 0px; }
+.dashboard[data-layout="vertical"] .maplibregl-ctrl-top-right { top: 64px; }
