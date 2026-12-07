@@ -62,13 +62,13 @@ export function drawGradeFill(
     ctx.fillStyle = c.color;
     ctx.fill(paths[k]!);
   });
-  ctx.strokeStyle = '#f3dba5';
+  ctx.strokeStyle = '#30291e';
   ctx.lineWidth = 1.5 * dpr;
   ctx.lineJoin = 'round';
   ctx.stroke(line);
   if (opts.dimBeforeX != null) {
     const x = u.valToPos(opts.dimBeforeX, 'x', true);
-    ctx.fillStyle = 'rgba(18,17,14,0.55)';
+    ctx.fillStyle = 'rgba(247,242,231,0.55)';
     ctx.fillRect(
       bbox.left,
       bbox.top,
@@ -99,7 +99,7 @@ export function drawSteepBands(
     ctx.fillStyle = 'rgba(198,40,40,0.18)';
     ctx.fillRect(x0, bbox.top, Math.max(1, x1 - x0), bbox.height);
     if (x1 - x0 >= 30 * dpr) {
-      ctx.fillStyle = '#ffb38b';
+      ctx.fillStyle = '#873514';
       ctx.fillText(`${Math.abs(s.avgGrade).toFixed(1)} %`, x0 + 3 * dpr, bbox.top + 3 * dpr);
     }
   }
@@ -113,13 +113,13 @@ export function drawPositionMarker(u: uPlot, x: number, y: number): void {
   const py = u.valToPos(y, 'y', true);
   if (px < bbox.left || px > bbox.left + bbox.width) return;
   ctx.save();
-  ctx.strokeStyle = '#e6b85b';
+  ctx.strokeStyle = '#205d83';
   ctx.lineWidth = 2 * dpr;
   ctx.beginPath();
   ctx.moveTo(px, bbox.top);
   ctx.lineTo(px, bbox.top + bbox.height);
   ctx.stroke();
-  ctx.fillStyle = '#e6b85b';
+  ctx.fillStyle = '#205d83';
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 2.5 * dpr;
   ctx.beginPath();
