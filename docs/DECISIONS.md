@@ -47,3 +47,4 @@ Format: `YYYY-MM-DD · Phase NN · Decision — Reason`
 - 2026-12-06 · Phase 09 · uPlot/chart modules are NOT lazy-loaded (chart is created synchronously by the profile panel; the saving is ≈ 20 kB gzip). Settings dialog and GPX importer are lazy-loaded via dynamic `import()`.
 - 2026-12-06 · Phase 09 · Added `Profile.missingFraction` and a toast when > 5 % of samples have no DEM data. On a routing error the mobile route card re-expands so inputs are reachable. CPU-throttled FPS measurement and 3-long-route cache-eviction e2e were not added (eviction is covered by tileCache unit tests; TILE_CACHE_MAX bounds memory).
 - 2026-12-06 · Phase 09 · README screenshots use mocked fixture tiles (the sandbox cannot reach live tile servers), so terrain looks synthetic.
+- 2026-12-07 · post-release · Terrain exaggeration slider range raised from 1.0–3.0 (PLAN §5) to 1–10 at user request (relief was not dramatic enough). Limits now in `src/config.ts` (`EXAGGERATION_MIN/MAX/STEP`).
