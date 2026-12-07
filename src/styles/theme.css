@@ -908,3 +908,32 @@ a:focus-visible {
 .dashboard[data-layout="immersive"] .essential-tile { min-height: 72px; }
 .dashboard[data-layout="immersive"] .essential-value { font-size: clamp(19px,2vw,30px); }
 .dashboard .dashboard-stats-body > .pp-btn { margin-top: 12px; }
+
+/* Landscape split dashboard: map left, profile right, six metrics below. */
+#app.dashboard[data-layout="split"] { --split-bar: max(72px, 10%); }
+#app.dashboard[data-layout="split"].dashboard-stats-collapsed { --split-bar: 44px; }
+.dashboard[data-layout="split"] #map { inset: 0 50% calc(var(--split-bar) + var(--dash-bottom)) 0; }
+.dashboard[data-layout="split"] .profile-panel.dock {
+  inset: 0 0 calc(var(--split-bar) + var(--dash-bottom)) 50%;
+  width: auto; height: auto; border-left: 1px solid var(--c-border);
+}
+.dashboard[data-layout="split"] .pp-header { padding-right: 0; }
+.dashboard[data-layout="split"] .dashboard-layout-picker { top: auto; bottom: calc(var(--split-bar) + var(--dash-bottom) + 8px); }
+.dashboard[data-layout="split"] .dashboard-stats {
+  inset: auto 0 var(--dash-bottom) 0; width: 100%; height: var(--split-bar);
+  padding: 0; border-top: 1px solid var(--c-border); border-right: 0;
+}
+.dashboard[data-layout="split"] .dashboard-stats-header { min-height: 0; position: absolute; right: 0; top: 0; z-index: 1; }
+.dashboard[data-layout="split"] .dashboard-stats-header::before { display: none; }
+.dashboard[data-layout="split"] .dashboard-stats-header .pp-btn { min-height: 24px; font-size: 10px; padding: 2px 5px; }
+.dashboard[data-layout="split"] .dashboard-stats-body { padding: 0; }
+.dashboard[data-layout="split"] .essential-stats { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 0; }
+.dashboard[data-layout="split"] .essential-tile { min-height: 0; height: max(72px, 10dvh); border-radius: 0; padding: 4px; justify-content: center; }
+.dashboard[data-layout="split"] .essential-tile:nth-child(3) { border-right: 2px solid var(--c-fg); }
+.dashboard[data-layout="split"] .essential-label { font-size: 12px; }
+.dashboard[data-layout="split"] .essential-value { font-size: clamp(16px,2vw,28px); }
+.dashboard[data-layout="split"] .side-panel { top: 8px; left: 8px; width: min(340px, 42%); max-height: 75%; }
+.dashboard[data-layout="split"] .legend { left: 8px; bottom: calc(var(--split-bar) + 40px); }
+.dashboard[data-layout="split"] .recenter-btn { right: calc(50% + 12px); bottom: calc(var(--split-bar) + 48px); }
+.dashboard[data-layout="split"].dashboard-profile-collapsed #map { right: 0; }
+.dashboard[data-layout="split"].dashboard-profile-collapsed .profile-panel.dock { bottom: auto; height: 64px; }
