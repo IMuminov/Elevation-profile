@@ -29,6 +29,8 @@ async function setup(page: Page) {
 }
 
 test('simulator drives the route and the ahead panel updates', async ({ page }) => {
+  // the follow camera over 50x terrain renders at a few fps with headless software WebGL
+  test.slow();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await setup(page);

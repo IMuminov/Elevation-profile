@@ -47,3 +47,12 @@ export async function mockGeocodeAndRoute(page: Page): Promise<void> {
     }),
   );
 }
+
+/** Press and hold on the map (long press opens the inspect popup; a plain tap does nothing). */
+export async function longPressMap(page: Page, fx = 0.5, fy = 0.5): Promise<void> {
+  const box = await page.locator('#map').boundingBox();
+  await page.mouse.move(box!.x + box!.width * fx, box!.y + box!.height * fy);
+  await page.mouse.down();
+  await page.waitForTimeout(900);
+  await page.mouse.up();
+}
