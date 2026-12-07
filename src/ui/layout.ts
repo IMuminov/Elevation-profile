@@ -57,6 +57,19 @@ export function mountLayout(
   const extras = [parts.ahead, parts.tiles, parts.steepDetails].filter((x): x is HTMLElement => x !== null);
 
   const mq = window.matchMedia(DESKTOP_QUERY);
+  const tablet = window.matchMedia('(min-width: 900px)');
+  const app = map.getContainer().parentElement!;
+  const statsBody = h('div', { class: 'dashboard-stats-body' });
+  const statsToggle = h('button', { type: 'button', class: 'pp-btn', 'aria-expanded': 'true' }, 'Hide statistics');
+  const stats = h('section', { class: 'dashboard-stats', hidden: true, 'aria-label': 'Driving statistics' },
+    h('div', { class: 'dashboard-stats-header' }, statsToggle), statsBody);
+  uiRoot.append(stats);
+  statsToggle.addEventListener('click', () => {
+    statsBody.hidden = !statsBody.hidden;
+    statsToggle.textContent = statsBody.hidden ? 'Show statistics' : 'Hide statistics';
+    statsToggle.setAttribute('aria-expanded', String(!statsBody.hidden));
+    schedulePadding();
+  });
   const sheet = createBottomSheet(
     root,
     body,
@@ -71,6 +84,20 @@ export function mountLayout(
   const applyPadding = () => {
     padRaf = 0;
     const desktop = mq.matches;
+    const dashboard = tablet.matches && !root.hidden;
+    app.classList.toggle('dashboard', dashboard);
+    app.classList.toggle('dashboard-profile-collapsed', body.hidden);
+    app.classList.toggle('dashboard-stats-collapsed', statsBody.hidden);
+    stats.hidden = !dashboard;
+    if (dashboard) {
+      sideExtra.hidden = true;
+      document.documentElement.style.setProperty('--profile-h', '0px');
+      document.documentElement.style.setProperty('--side-w', '0px');
+      map.resize();
+      map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+      return;
+    }
+    map.resize();
     // route-only extras (look-ahead, stat tiles, steep list) are meaningless without a profile
     sideExtra.hidden = !desktop || root.hidden;
     const spRect = sidePanel.getBoundingClientRect();
@@ -107,8 +134,14 @@ export function mountLayout(
     root.classList.toggle('sheet', !desktop);
     sheet.enable(!desktop);
     if (desktop) {
-      body.replaceChildren(...dockOnly);
-      sideExtra.replaceChildren(...extras);
+      if (tablet.matches) {
+        body.replaceChildren(...dockOnly.filter((el) => el !== parts.live));
+        statsBody.replaceChildren(...[parts.live, ...extras].filter((el): el is HTMLElement => el !== null));
+        sideExtra.replaceChildren();
+      } else {
+        body.replaceChildren(...dockOnly);
+        sideExtra.replaceChildren(...extras);
+      }
       sideExtra.hidden = root.hidden;
       body.hidden = false;
     } else {
@@ -120,11 +153,13 @@ export function mountLayout(
     schedulePadding();
   };
   mq.addEventListener('change', arrange);
+  tablet.addEventListener('change', arrange);
   arrange();
 
   const ro = new ResizeObserver(schedulePadding);
   ro.observe(sidePanel);
   ro.observe(root);
+  ro.observe(map.getContainer());
   window.addEventListener('resize', () => {
     sheet.layout();
     schedulePadding();
@@ -151,6 +186,7 @@ export function mountLayout(
   });
   store.subscribe(['liveMode'], (s) => {
     if (!mq.matches && s.liveMode !== 'off') sheet.setSnap('half');
+    if (tablet.matches && s.liveMode !== 'off') setRoutePanelCollapsed(true);
   });
 
   // offline banner
