@@ -70,3 +70,5 @@ export const MISSING_DATA_WARN_FRACTION = 0.05;
 /** Map long-press (tap and hold) to inspect a point. */
 export const LONG_PRESS_MS = 600;
 export const LONG_PRESS_MOVE_TOLERANCE_PX = 10;
+/** After a long press fires, the release click within this window is ignored. */
+export const LONG_PRESS_CLICK_SUPPRESS_MS = 400;
