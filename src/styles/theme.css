@@ -908,3 +908,16 @@ a:focus-visible {
 .dashboard[data-layout="immersive"] .essential-tile { min-height: 72px; }
 .dashboard[data-layout="immersive"] .essential-value { font-size: clamp(19px,2vw,30px); }
 .dashboard .dashboard-stats-body > .pp-btn { margin-top: 12px; }
+
+/* Keep live controls reachable independently of collapsible panels. */
+.dashboard .dashboard-live-dock {
+  position: absolute; z-index: 12; right: 60px;
+  top: calc(66px + env(safe-area-inset-top, 0px));
+  max-width: min(440px, 48%); padding: 6px 10px;
+  background: var(--c-panel); border-radius: 10px; box-shadow: var(--shadow-sm);
+}
+.dashboard[data-layout="navigation"] .dashboard-live-dock { top: calc(var(--dash-top) + 8px); }
+.dashboard[data-layout="immersive"] .dashboard-live-dock { top: auto; bottom: calc(28% + 20px); }
+.dashboard[data-layout="immersive"].dashboard-profile-collapsed .dashboard-live-dock { bottom: 80px; }
+.dashboard .essential-tile { overflow: hidden; }
+.dashboard .essential-value { overflow-wrap: normal; font-size: clamp(18px, 2vw, 32px); }
