@@ -131,7 +131,7 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
       axes: [
         {
           label: `Distance (${distLabel()})`,
-          stroke: '#30291e',
+          stroke: () => getComputedStyle(document.documentElement).getPropertyValue('--c-fg').trim(),
           grid: { show: false },
           ticks: { stroke: 'rgba(100,89,75,.65)' },
           size: 44,
@@ -139,7 +139,7 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
         },
         {
           label: `Elevation (${units === 'imperial' ? 'ft' : 'm'})`,
-          stroke: '#30291e',
+          stroke: () => getComputedStyle(document.documentElement).getPropertyValue('--c-fg').trim(),
           grid: { stroke: 'rgba(100,89,75,.25)', width: 1 },
           ticks: { stroke: 'rgba(100,89,75,.65)' },
           size: 62,
@@ -270,6 +270,8 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     if (w > 0 && hgt > 0) u.setSize({ width: w, height: hgt });
   });
   ro.observe(el);
+  const refreshTheme = () => u?.redraw(true, true);
+  window.addEventListener('ep:theme', refreshTheme);
 
   function setWindow(startM: number, endM: number): void {
     if (!u) return;
@@ -328,6 +330,7 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     },
     destroy() {
       ro.disconnect();
+      window.removeEventListener('ep:theme', refreshTheme);
       u?.destroy();
       u = null;
       el.replaceChildren();
