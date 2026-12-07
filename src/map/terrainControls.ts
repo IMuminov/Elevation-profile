@@ -1,3 +1,4 @@
+import { EXAGGERATION_MAX, EXAGGERATION_MIN, EXAGGERATION_STEP } from '../config';
 import type { IControl, Map as MlMap } from 'maplibre-gl';
 import type { Store } from '../state/store';
 import { h } from '../ui/dom';
@@ -39,9 +40,9 @@ export class TerrainControl implements IControl {
 
     const exag = h('input', {
       type: 'range',
-      min: '1',
-      max: '3',
-      step: '0.1',
+      min: String(EXAGGERATION_MIN),
+      max: String(EXAGGERATION_MAX),
+      step: String(EXAGGERATION_STEP),
       value: String(t0.exaggeration),
       id: 'terrain-exag',
     });

@@ -9,6 +9,9 @@ export const US_BOUNDS: [[number, number], [number, number]] = [
 ];
 export const SEARCH_BBOX = [-179.2, 18.9, -66.9, 71.4] as const;
 export const DEFAULT_EXAGGERATION = 1.5;
+export const EXAGGERATION_MIN = 1;
+export const EXAGGERATION_MAX = 10;
+export const EXAGGERATION_STEP = 0.1;
 export const DEFAULT_TINT_OPACITY = 0.55;
 export const TILE_CACHE_MAX = 300;
 export const TILE_FETCH_CONCURRENCY = 8;
