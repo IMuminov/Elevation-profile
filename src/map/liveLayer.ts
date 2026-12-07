@@ -75,9 +75,9 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
     layout: {
       'icon-image': 'me-truck',
       // Approximate physical scale at street zoom, with a readable minimum and compact maximum.
-      'icon-size': ['interpolate', ['exponential', 2], ['zoom'], 10, 0.28, 15, 0.28, 16, 0.35, 17, 0.7, 18, 1.0, 22, 1.0],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 0, 0.85, 16, 0.95, 18, 1.15, 22, 1.15],
       'icon-rotate': ['case', ['>=', ['get', 'heading'], 0], ['get', 'heading'], 0],
-      'icon-pitch-alignment': 'map',
+      'icon-pitch-alignment': 'viewport',
       'icon-rotation-alignment': 'map',
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
