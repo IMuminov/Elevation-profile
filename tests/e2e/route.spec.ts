@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { longPressMap, mockGeocodeAndRoute, mockMapNetwork } from './helpers';
 
 test('search two places and get a route with alternatives', async ({ page }) => {
   const errors: string[] = [];
@@ -44,11 +44,7 @@ test('inspect popup sets a waypoint via event and swap works', async ({ page }) 
   await mockGeocodeAndRoute(page);
   await page.goto('/?debug');
   await page.waitForFunction(() => window.__map?.isStyleLoaded());
-  const box = await page.locator('#map').boundingBox();
-  await page.mouse.move(box!.x + box!.width * 0.6, box!.y + box!.height * 0.6);
-  await page.mouse.down();
-  await page.waitForTimeout(800); // tap-and-hold opens the inspect popup
-  await page.mouse.up();
+  await longPressMap(page, 0.6, 0.6);
   await page.getByRole('button', { name: 'Route from here' }).click();
   await expect(page.getByPlaceholder('Start (address, place, or lat, lng)')).toHaveValue(/Broad Street/);
   await page.getByRole('button', { name: /Swap/ }).click();

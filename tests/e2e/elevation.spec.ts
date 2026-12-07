@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { longPressMap } from './helpers';
 
 const cases: Array<[string, [number, number], number, number]> = [
   ['Denver', [-104.9903, 39.7392], 1609, 30],
@@ -19,7 +20,7 @@ test('@network sampler matches known elevations', async ({ page }) => {
   }
 });
 
-test('tap does nothing; tap-and-hold opens inspect popup (mocked tiles)', async ({ page }) => {
+test('tap does nothing; press and hold opens inspect popup (mocked tiles)', async ({ page }) => {
   await page.route('**/tiles.openfreemap.org/styles/**', (r) =>
     r.fulfill({
       json: {
@@ -39,18 +40,10 @@ test('tap does nothing; tap-and-hold opens inspect popup (mocked tiles)', async 
   await page.goto('/?debug');
   await page.waitForFunction(() => window.__map?.isStyleLoaded());
   const box = await page.locator('#map').boundingBox();
-  const cx = box!.x + box!.width / 2;
-  const cy = box!.y + box!.height / 2;
-  // A plain tap must not open anything.
-  await page.mouse.click(cx, cy);
-  await page.waitForTimeout(900);
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.waitForTimeout(1000);
   await expect(page.locator('.inspect-popup')).toHaveCount(0);
-  // Press and hold opens the popup, and it stays open after release.
-  await page.mouse.move(cx, cy);
-  await page.mouse.down();
-  await page.waitForTimeout(800);
-  await page.mouse.up();
-  await page.waitForTimeout(300);
+  await longPressMap(page);
   await expect(page.locator('.inspect-popup')).toBeVisible();
   await expect(page.locator('.inspect-elev')).toContainText('984 ft / 300 m', { timeout: 10_000 });
   await expect(page.getByRole('button', { name: 'Route from here' })).toBeVisible();

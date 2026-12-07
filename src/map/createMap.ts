@@ -5,6 +5,7 @@ import { BASEMAP_STYLE_URL, US_BOUNDS } from '../config';
 import type { Store } from '../state/store';
 import { toast } from '../ui/toast';
 import { fetchJson } from '../util/http';
+import { mountContours } from './contours';
 import { addTerrainLayers } from './layers';
 
 export function fallbackStyle(): StyleSpecification {
@@ -89,5 +90,10 @@ export async function createMap(container: HTMLElement, store: Store): Promise<m
     else map.once('load', () => resolve());
   });
   addTerrainLayers(map, store.get().terrain);
+  try {
+    mountContours(map, store);
+  } catch (err) {
+    console.warn('Contours unavailable', err);
+  }
   return map;
 }
