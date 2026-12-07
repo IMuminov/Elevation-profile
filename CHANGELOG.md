@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Terrain exaggeration defaults to 50× (slider 1–100×)
+- Modern compact UI: glass cards, SVG icons, collapsible route planner and elevation legend
+
 ## 1.0.0
 - Phase 00: scaffold, CI, GitHub Pages deploy
 - Phase 01: 3D terrain map with elevation tint, hillshade, legend, inspect popup

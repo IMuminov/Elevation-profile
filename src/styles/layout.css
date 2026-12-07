@@ -51,35 +51,6 @@
   display: none;
 }
 
-.rp-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.rp-title {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.rp-collapse-btn {
-  min-width: 44px;
-  min-height: 44px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-size: 18px;
-  cursor: pointer;
-}
-.route-panel.collapsed > :not(.rp-head) {
-  display: none;
-}
-.rp-empty {
-  margin: 0;
-  font-size: 13px;
-  opacity: 0.75;
-}
-
 .offline-banner {
   position: absolute;
   left: 50%;
@@ -144,12 +115,9 @@
     top: 10px;
     left: 10px;
     right: auto;
-    width: 380px;
+    width: 340px;
     max-height: calc(100% - 20px);
     bottom: auto;
-  }
-  .rp-collapse-btn {
-    display: none;
   }
   .profile-panel.dock {
     position: absolute;
@@ -159,18 +127,11 @@
     max-width: none;
     margin: 0;
   }
-  .legend {
-    left: var(--side-w, 10px);
-  }
   .maplibregl-ctrl-bottom-left {
     margin-left: var(--side-w, 0px);
   }
 }
 @media (max-width: 767px) {
-  .legend {
-    bottom: calc(var(--profile-h, 0px) + 8px);
-    left: 8px;
-  }
   .pp-chart {
     height: 180px;
   }

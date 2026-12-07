@@ -26,6 +26,7 @@ export interface RoutePanelDeps {
   reroute(): void;
 }
 
+const COLLAPSE_KEY = 'ep:routepanel:collapsed';
 let root_collapse: (c: boolean) => void = () => {};
 
 export function setRoutePanelCollapsed(c: boolean): void {
@@ -140,13 +141,26 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
 
   const addStop = h(
     'button',
-    { type: 'button', class: 'rp-btn', onclick: () => addViaSlot(store) },
-    '+ Stop',
+    {
+      type: 'button',
+      class: 'rp-btn',
+      title: 'Add a stop',
+      'aria-label': 'Add stop',
+      onclick: () => addViaSlot(store),
+    },
+    icon('plus'),
+    'Stop',
   );
   const swap = h(
     'button',
-    { type: 'button', class: 'rp-btn', onclick: () => commitSlots(store, swapSlots(store.get().slots)) },
-    '⇅ Swap',
+    {
+      type: 'button',
+      class: 'rp-btn',
+      title: 'Swap start and destination',
+      onclick: () => commitSlots(store, swapSlots(store.get().slots)),
+    },
+    icon('swap'),
+    'Swap',
   );
   const routeBtn = h(
     'button',
@@ -155,9 +169,9 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
   );
   const provider = h(
     'select',
-    { 'aria-label': 'Routing profile', class: 'rp-select' },
-    h('option', { value: 'osrm' }, 'Car (OSRM)'),
-    h('option', { value: 'ors-hgv' }, 'Truck (OpenRouteService)'),
+    { 'aria-label': 'Routing profile', class: 'rp-select', title: 'Routing profile' },
+    h('option', { value: 'osrm' }, 'Car'),
+    h('option', { value: 'ors-hgv' }, 'Truck (ORS)'),
   );
   provider.value = store.get().routingProvider;
   provider.addEventListener('change', () => {
@@ -175,7 +189,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     'button',
     {
       type: 'button',
-      class: 'rp-btn',
+      class: 'rp-icon-btn',
       'aria-label': 'Settings',
       title: 'Settings',
       onclick: () => deps.openSettings(),
@@ -219,11 +233,12 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     'button',
     {
       type: 'button',
-      class: 'rp-collapse-btn',
+      class: 'rp-icon-btn rp-collapse-btn',
       'aria-expanded': 'true',
       'aria-label': 'Collapse route planner',
+      title: 'Collapse',
     },
-    '▾',
+    icon('chevronUp', 18),
   );
   const emptyEl = h(
     'p',
@@ -233,24 +248,45 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
   const setCollapsed = (c: boolean) => {
     root.classList.toggle('collapsed', c);
     collapseBtn.setAttribute('aria-expanded', String(!c));
-    collapseBtn.textContent = c ? '▴' : '▾';
+    collapseBtn.title = c ? 'Expand' : 'Collapse';
+    collapseBtn.replaceChildren(icon(c ? 'chevronDown' : 'chevronUp', 18));
     window.dispatchEvent(new Event('ep:layout'));
   };
-  collapseBtn.addEventListener('click', () => setCollapsed(!root.classList.contains('collapsed')));
+  const toggleByUser = () => {
+    const c = !root.classList.contains('collapsed');
+    setCollapsed(c);
+    try {
+      localStorage.setItem(COLLAPSE_KEY, c ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+  };
+  collapseBtn.addEventListener('click', toggleByUser);
   root_collapse = setCollapsed;
 
   const root = h(
     'section',
     { class: 'route-panel', 'aria-label': 'Route planner' },
-    h('div', { class: 'rp-head' }, h('h1', { class: 'rp-title' }, titleEl), collapseBtn),
+    h(
+      'div',
+      { class: 'rp-head' },
+      h('span', { class: 'rp-logo', 'aria-hidden': 'true' }, icon('mountain', 18)),
+      h('h1', { class: 'rp-title', onclick: () => root.classList.contains('collapsed') && toggleByUser() }, titleEl),
+      settingsBtn,
+      collapseBtn,
+    ),
     boxesEl,
-    h('div', { class: 'rp-actions' }, addStop, swap, routeBtn, settingsBtn),
-    h('div', { class: 'rp-actions' }, provider),
+    h('div', { class: 'rp-actions' }, addStop, swap, provider, routeBtn),
     createRouteTools(store),
     summaryEl,
     emptyEl,
   );
   parent.append(root);
+  try {
+    if (localStorage.getItem(COLLAPSE_KEY) === '1') setCollapsed(true);
+  } catch {
+    /* ignore */
+  }
   renderSlots();
   renderSummary();
   store.subscribe(['slots'], renderSlots);
@@ -260,6 +296,9 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     const { role, lngLat } = (e as CustomEvent<SetWaypointDetail>).detail;
     const wp = makeWaypoint(lngLat, formatCoords(lngLat));
     setSlot(store, role, 0, wp);
+    // picking a point from the map means the user is planning: show the fields
+    const sl = store.get().slots;
+    if (!(sl.start && sl.end)) setCollapsed(false);
     void reverseGeocode(lngLat).then((label) => {
       const cur = store.get().slots[role];
       if (cur && cur.id === wp.id) setSlot(store, role, 0, { ...cur, label });

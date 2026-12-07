@@ -4,12 +4,14 @@ import { h } from '../ui/dom';
 import { sampleElevation } from '../elevation/sampler';
 import { tileCache } from '../elevation/tileCache';
 import { throttle } from '../util/debounce';
-import { formatElevation } from '../util/units';
+import { LEGEND_TICKS } from '../config';
+import { icon } from '../ui/icons';
+import { M_PER_FT, formatElevation } from '../util/units';
 import { RAMP_MAX, RAMP_MIN, rampToCssGradient } from './colorRamp';
 import { onMapLongPress } from './longPress';
 
 const COLLAPSE_KEY = 'ep:legend:collapsed';
-const TICKS_M = [0, 1000, 2000, 3000, 4000];
+const nf = new Intl.NumberFormat('en-US');
 
 export function mountLegend(
   map: MlMap,
@@ -23,20 +25,36 @@ export function mountLegend(
     /* ignore */
   }
 
-  const bar = h('div', { class: 'legend-bar', style: { background: rampToCssGradient('to top') } });
+  const gradient = rampToCssGradient('to right');
+  const bar = h('div', { class: 'legend-bar', style: { background: gradient } });
   const labels = h('div', { class: 'legend-labels' });
-  const readout = h('div', { class: 'legend-cursor', 'aria-live': 'off' }, 'Cursor: —');
-  const body = h('div', { class: 'legend-body' }, h('div', { class: 'legend-scale' }, bar, labels), readout);
+  const readoutVal = h('strong', null, '—');
+  const readout = h(
+    'div',
+    { class: 'legend-cursor', 'aria-live': 'off' },
+    h('span', null, window.matchMedia?.('(pointer: coarse)').matches ? 'Hold map' : 'Cursor'),
+    readoutVal,
+  );
+  const body = h('div', { class: 'legend-body' }, bar, labels, readout);
+  const chevron = h('span', { class: 'legend-chev' });
+  const unitEl = h('span', { class: 'legend-unit' });
   const toggle = h(
     'button',
-    { type: 'button', class: 'legend-toggle', 'aria-expanded': String(!collapsed) },
-    'Elevation',
+    { type: 'button', class: 'legend-toggle', 'aria-expanded': String(!collapsed), title: 'Elevation legend' },
+    h('span', { class: 'legend-swatch', style: { background: gradient }, 'aria-hidden': 'true' }),
+    h('span', { class: 'legend-name' }, 'Elevation ', unitEl),
+    chevron,
   );
   const root = h('div', { class: 'legend' }, toggle, body);
-  body.hidden = collapsed;
+  const setOpen = (open: boolean) => {
+    body.hidden = !open;
+    root.classList.toggle('collapsed', !open);
+    toggle.setAttribute('aria-expanded', String(open));
+    chevron.replaceChildren(icon(open ? 'chevronDown' : 'chevronUp', 14));
+  };
+  setOpen(!collapsed);
   toggle.addEventListener('click', () => {
-    body.hidden = !body.hidden;
-    toggle.setAttribute('aria-expanded', String(!body.hidden));
+    setOpen(body.hidden === true);
     try {
       localStorage.setItem(COLLAPSE_KEY, body.hidden ? '1' : '0');
     } catch {
@@ -46,11 +64,15 @@ export function mountLegend(
   parent.append(root);
 
   const renderLabels = () => {
+    const units = store.get().units;
+    const ticks = LEGEND_TICKS[units];
     labels.replaceChildren();
-    for (const m of TICKS_M) {
+    ticks.forEach((v, i) => {
+      const m = units === 'imperial' ? v * M_PER_FT : v;
       const pct = ((m - RAMP_MIN) / (RAMP_MAX - RAMP_MIN)) * 100;
-      labels.append(h('span', { style: { bottom: `${pct}%` } }, formatElevation(m, store.get().units)));
-    }
+      labels.append(h('span', { style: { left: `${pct}%` } }, i === 0 ? '0' : nf.format(v)));
+    });
+    unitEl.textContent = units === 'imperial' ? 'ft' : 'm';
   };
   renderLabels();
   store.subscribe(['units'], renderLabels);
@@ -58,7 +80,7 @@ export function mountLegend(
   let lastM: number | null = null;
   const setCursorElevation = (m: number | null) => {
     lastM = m;
-    readout.textContent = `Cursor: ${m === null ? '—' : formatElevation(m, store.get().units)}`;
+    readoutVal.textContent = m === null ? '—' : formatElevation(m, store.get().units);
   };
   store.subscribe(['units'], () => setCursorElevation(lastM));
 
@@ -67,7 +89,7 @@ export function mountLegend(
     ctl?.abort();
     ctl = new AbortController();
     const z = Math.max(8, Math.min(13, Math.round(map.getZoom())));
-    readout.textContent = 'Cursor: …';
+    readoutVal.textContent = '…';
     sampleElevation([lng, lat], z, tileCache, ctl.signal).then(
       (m) => setCursorElevation(Number.isNaN(m) ? null : m),
       (err: unknown) => {

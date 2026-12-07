@@ -1,4 +1,10 @@
-import { DEFAULT_EXAGGERATION, DEFAULT_TINT_OPACITY } from '../config';
+import {
+  DEFAULT_EXAGGERATION,
+  DEFAULT_TINT_OPACITY,
+  EXAGGERATION_MAX,
+  EXAGGERATION_MIN,
+  EXAGGERATION_SCHEMA,
+} from '../config';
 import type { Lookahead } from '../live/lookahead';
 import type { GeoFix, LngLat, Profile, Route, RouteProgress, Waypoint } from '../types';
 
@@ -176,7 +182,11 @@ export function loadSettings(): Partial<PersistedSettings> {
       const d = defaultState().terrain;
       out.terrain = {
         enabled3d: typeof tt.enabled3d === 'boolean' ? tt.enabled3d : d.enabled3d,
-        exaggeration: typeof tt.exaggeration === 'number' ? tt.exaggeration : d.exaggeration,
+        // values saved before the 50× default (schema < 2) are reset to the new default
+        exaggeration:
+          src.exagSchema === EXAGGERATION_SCHEMA && typeof tt.exaggeration === 'number'
+            ? Math.min(EXAGGERATION_MAX, Math.max(EXAGGERATION_MIN, tt.exaggeration))
+            : d.exaggeration,
         tintOpacity: typeof tt.tintOpacity === 'number' ? tt.tintOpacity : d.tintOpacity,
         hillshade: typeof tt.hillshade === 'boolean' ? tt.hillshade : d.hillshade,
       };
@@ -191,6 +201,7 @@ export function saveSettings(state: AppState): void {
   try {
     const out: Record<string, unknown> = {};
     for (const k of PERSISTED_KEYS) out[k] = state[k];
+    out.exagSchema = EXAGGERATION_SCHEMA;
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(out));
   } catch {
     /* storage unavailable (private mode / quota) — ignore */

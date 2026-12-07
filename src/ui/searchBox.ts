@@ -3,6 +3,7 @@ import type { LngLat } from '../types';
 import { debounce } from '../util/debounce';
 import { addRecent, loadRecent } from '../state/recent';
 import { h } from './dom';
+import { icon, type IconName } from './icons';
 import { toast } from './toast';
 
 export interface SearchBoxOptions {
@@ -45,8 +46,12 @@ export function createSearchBox(opts: SearchBoxOptions): SearchBox {
   let active = -1;
   let ctl: AbortController | null = null;
 
-  const btn = (text: string, title: string, onclick: () => void, cls = '') =>
-    h('button', { type: 'button', class: `sb-btn ${cls}`.trim(), title, 'aria-label': title, onclick }, text);
+  const btn = (name: IconName, title: string, onclick: () => void, cls = '') =>
+    h(
+      'button',
+      { type: 'button', class: `sb-btn ${cls}`.trim(), title, 'aria-label': title, onclick },
+      icon(name),
+    );
 
   const setLoading = (loading: boolean) => root.classList.toggle('loading', loading);
 
@@ -158,9 +163,9 @@ export function createSearchBox(opts: SearchBoxOptions): SearchBox {
   const buttons = h(
     'div',
     { class: 'sb-btns' },
-    opts.onUseMyLocation ? btn('📍', 'Use my location', opts.onUseMyLocation) : null,
-    btn('🗺', 'Pick on map', opts.onPickOnMap),
-    btn('✕', opts.onRemove ? 'Remove stop' : 'Clear', () => {
+    opts.onUseMyLocation ? btn('locate', 'Use my location', opts.onUseMyLocation) : null,
+    btn('pin', 'Pick on map', opts.onPickOnMap),
+    btn('x', opts.onRemove ? 'Remove stop' : 'Clear', () => {
       input.value = '';
       close();
       if (opts.onRemove) opts.onRemove();
@@ -171,7 +176,7 @@ export function createSearchBox(opts: SearchBoxOptions): SearchBox {
     'div',
     { class: `sb sb-${opts.role}` },
     h('label', { for: `${id}-input`, class: 'sb-label' }, opts.label),
-    h('div', { class: 'sb-row' }, input, buttons),
+    h('div', { class: 'sb-row' }, h('span', { class: 'sb-dot', 'aria-hidden': 'true' }), input, buttons),
     list,
   );
   return {

@@ -56,6 +56,13 @@ export async function createMap(container: HTMLElement, store: Store): Promise<m
     customAttribution: attribution(store.get().routingProvider),
   });
   map.addControl(attrCtl, 'bottom-right');
+  // start with the attribution folded into its (i) button so it never covers the legend
+  const foldAttribution = () =>
+    map
+      .getContainer()
+      .querySelector('.maplibregl-ctrl-attrib.maplibregl-compact')
+      ?.classList.remove('maplibregl-compact-show');
+  map.once('load', foldAttribution);
   store.subscribe(['routingProvider'], (s) => {
     map.removeControl(attrCtl);
     attrCtl = new maplibregl.AttributionControl({
@@ -63,6 +70,7 @@ export async function createMap(container: HTMLElement, store: Store): Promise<m
       customAttribution: attribution(s.routingProvider),
     });
     map.addControl(attrCtl, 'bottom-right');
+    foldAttribution();
   });
 
   let terrainErrorShown = false;

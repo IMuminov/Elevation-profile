@@ -3,6 +3,7 @@ import { holdGpxWaypoints } from '../routing/gpxGuard';
 import { currentShareUrl } from '../state/persist';
 import type { Store } from '../state/store';
 import { h } from './dom';
+import { icon, type IconName } from './icons';
 import { toast } from './toast';
 
 async function share(store: Store): Promise<void> {
@@ -51,12 +52,12 @@ export function createRouteTools(store: Store): HTMLElement {
     file.value = '';
     if (f) void import('../io/importGpx').then((m) => m.importGpxFile(store, f));
   });
-  const btn = (text: string, onclick: () => void) =>
-    h('button', { type: 'button', class: 'rp-btn', onclick }, text);
+  const btn = (name: IconName, text: string, onclick: () => void) =>
+    h('button', { type: 'button', class: 'rp-chip', onclick }, icon(name, 14), text);
   const hasRoute = () => store.get().routes.length > 0;
-  const shareBtn = btn('Share', () => void share(store));
-  const exportBtn = btn('Export GPX', () => exportGpx(store));
-  const clearBtn = btn('Clear route', () => {
+  const shareBtn = btn('share', 'Share', () => void share(store));
+  const exportBtn = btn('download', 'Export GPX', () => exportGpx(store));
+  const clearBtn = btn('trash', 'Clear route', () => {
     holdGpxWaypoints(null);
     store.set({
       slots: { start: null, via: [], end: null },
@@ -76,7 +77,7 @@ export function createRouteTools(store: Store): HTMLElement {
     'div',
     { class: 'rp-actions rp-tools' },
     shareBtn,
-    btn('Import GPX', () => file.click()),
+    btn('upload', 'Import GPX', () => file.click()),
     exportBtn,
     clearBtn,
     file,
