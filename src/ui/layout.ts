@@ -121,7 +121,10 @@ export function mountLayout(
       const immersive = layoutSelect.value === 'immersive';
       const top = immersive ? Math.ceil(stats.getBoundingClientRect().bottom - app.getBoundingClientRect().top) : 0;
       const bottom = immersive ? Math.ceil(app.getBoundingClientRect().bottom - root.getBoundingClientRect().top) : 0;
-      map.setPadding({ top, bottom, left: 0, right: 0 });
+      const padding = map.getPadding();
+      if (padding.top !== top || padding.bottom !== bottom || padding.left !== 0 || padding.right !== 0) {
+        map.setPadding({ top, bottom, left: 0, right: 0 });
+      }
       return;
     }
     map.resize();
@@ -162,9 +165,9 @@ export function mountLayout(
     sheet.enable(!desktop);
     if (desktop) {
       if (tablet.matches) {
-        body.replaceChildren(...dockOnly.filter((el) => el !== parts.live));
+        body.replaceChildren(...dockOnly);
         const details = h('div', { class: 'stats-secondary' }, ...[parts.tiles, parts.steepDetails].filter((el): el is HTMLElement => el !== null));
-        statsBody.replaceChildren(...[parts.live, parts.ahead, moreStats, details].filter((el): el is HTMLElement => el !== null));
+        statsBody.replaceChildren(...[parts.ahead, moreStats, details].filter((el): el is HTMLElement => el !== null));
         sideExtra.replaceChildren();
       } else {
         body.replaceChildren(...dockOnly);
