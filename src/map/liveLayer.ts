@@ -7,48 +7,29 @@ import { h } from '../ui/dom';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
-// Lightweight shaded vector sprite, nose pointing north. No external model download.
-function truckImage(): ImageData {
-  const size = 128;
+function arrowImage(): ImageData {
+  const size = 64;
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const ctx = c.getContext('2d')!;
-  const poly = (points: number[][], fill: string) => {
-    ctx.beginPath();
-    points.forEach(([x,y], i) => i ? ctx.lineTo(x!,y!) : ctx.moveTo(x!,y!));
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-  };
-  // 73-foot combination, with a 53-foot box trailer and aerodynamic sleeper.
-  ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  ctx.fillRect(55, 10, 22, 112);
-  for (const y of [24, 40, 99, 108]) {
-    ctx.fillStyle = '#20252b';
-    ctx.fillRect(53, y, 5, 7);
-    ctx.fillRect(70, y, 5, 7);
-  }
-  poly([[56,39],[72,39],[76,44],[76,121],[56,121]], '#64748b');
-  poly([[54,37],[71,37],[71,116],[54,116]], '#e2e8f0');
-  poly([[54,37],[71,37],[76,44],[59,44]], '#f8fafc');
-  poly([[71,37],[76,44],[76,121],[71,116]], '#94a3b8');
-  poly([[54,116],[71,116],[76,121],[59,121]], '#475569');
-  ctx.fillStyle = '#dc2626';
-  ctx.fillRect(55,115,3,3); ctx.fillRect(68,115,3,3);
-  poly([[54,34],[54,17],[57,9],[68,9],[72,17],[72,34]], '#2563eb');
-  poly([[72,17],[76,22],[76,37],[72,34]], '#1e3a8a');
-  poly([[57,9],[68,9],[71,16],[55,16]], '#60a5fa');
-  poly([[55,17],[71,17],[70,22],[56,22]], '#172b42');
-  poly([[55,24],[71,24],[71,34],[55,34]], '#3b82f6');
-  ctx.fillStyle = '#f8fafc';
-  ctx.fillRect(56,10,3,2); ctx.fillRect(66,10,3,2);
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#1565c0';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(size / 2, 4);
+  ctx.lineTo(size - 16, size / 2 + 6);
+  ctx.lineTo(size / 2, size / 2 - 2);
+  ctx.lineTo(16, size / 2 + 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
   return ctx.getImageData(0, 0, size, size);
 }
 
 export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): void {
   map.addSource('me-accuracy', { type: 'geojson', data: EMPTY });
   map.addSource('me', { type: 'geojson', data: EMPTY });
-  map.addImage('me-truck', truckImage(), { pixelRatio: 2 });
+  map.addImage('me-arrow', arrowImage(), { pixelRatio: 2 });
   map.addLayer({
     id: 'me-accuracy',
     type: 'circle',
@@ -69,15 +50,25 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
     },
   });
   map.addLayer({
+    id: 'me',
+    type: 'circle',
+    source: 'me',
+    paint: {
+      'circle-radius': 9,
+      'circle-color': ['case', ['get', 'offRoute'], '#757575', '#1565c0'],
+      'circle-stroke-color': '#ffffff',
+      'circle-stroke-width': 3,
+    },
+  });
+  map.addLayer({
     id: 'me-heading',
     type: 'symbol',
     source: 'me',
+    filter: ['>=', ['get', 'heading'], 0],
     layout: {
-      'icon-image': 'me-truck',
-      // Approximate physical scale at street zoom, with a readable minimum and compact maximum.
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 0, 0.85, 16, 0.95, 18, 1.15, 22, 1.15],
-      'icon-rotate': ['case', ['>=', ['get', 'heading'], 0], ['get', 'heading'], 0],
-      'icon-pitch-alignment': 'viewport',
+      'icon-image': 'me-arrow',
+      'icon-size': 0.5,
+      'icon-rotate': ['get', 'heading'],
       'icon-rotation-alignment': 'map',
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
