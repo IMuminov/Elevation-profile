@@ -117,11 +117,35 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
     });
   };
 
+  // Animate only the displayed position; route progress remains based on real fixes.
+  type VisualFix = { at: [number, number]; heading: number; off: boolean; accuracy: number };
+  let displayed: VisualFix | null = null;
+  let target: VisualFix | null = null;
+  let frame = 0;
+  let lastFix = 0;
+  let lastPaint = 0;
+  const angleDelta = (a: number, b: number) => ((b - a + 540) % 360) - 180;
+  const paint = (v: VisualFix) => {
+    const f: Feature<Point> = {
+      type: 'Feature',
+      properties: { heading: v.heading, offRoute: v.off },
+      geometry: { type: 'Point', coordinates: v.at },
+    };
+    (map.getSource('me') as GeoJSONSource).setData(f);
+    const mpp = 78271.517 * Math.cos(v.at[1] * Math.PI / 180);
+    (map.getSource('me-accuracy') as GeoJSONSource).setData({
+      ...f, properties: { ...f.properties, r0: Math.max(v.accuracy, 1) / mpp },
+    });
+  };
   const update = () => {
     const s = store.get();
     const src = map.getSource('me') as GeoJSONSource;
     const acc = map.getSource('me-accuracy') as GeoJSONSource;
     if (s.liveMode === 'off' || !s.position) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      displayed = target = null;
+      lastFix = 0;
       src.setData(EMPTY);
       acc.setData(EMPTY);
       refreshBtn();
@@ -129,18 +153,38 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
     }
     const off = !s.progress || s.progress.offRoute;
     const at = off ? s.position.lngLat : s.progress!.snapped;
-    const h0 = heading();
-    const f: Feature<Point> = {
-      type: 'Feature',
-      properties: { heading: h0 ?? -1, offRoute: off },
-      geometry: { type: 'Point', coordinates: at },
+    const next: VisualFix = { at: [at[0], at[1]], heading: heading() ?? -1, off, accuracy: s.position.accuracy };
+    if (target && target.at[0] === next.at[0] && target.at[1] === next.at[1] &&
+        target.heading === next.heading && target.off === next.off && target.accuracy === next.accuracy) return;
+    const now = performance.now();
+    const duration = lastFix ? Math.max(250, Math.min(1100, (now - lastFix) * 0.9)) : 900;
+    // Position and progress can arrive in the same tick; don't treat that as a new GPS cadence.
+    if (now - lastFix > 100) lastFix = now;
+    target = next;
+    cancelAnimationFrame(frame);
+    if (!displayed) {
+      displayed = next;
+      paint(next);
+      return;
+    }
+    const from = displayed;
+    const animate = (time: number) => {
+      const t = Math.min(1, Math.max(0, (time - now) / duration));
+      const lng = from.at[0] + angleDelta(from.at[0], next.at[0]) * t;
+      displayed = {
+        ...next,
+        at: [lng, from.at[1] + (next.at[1] - from.at[1]) * t],
+        heading: from.heading < 0 || next.heading < 0 ? next.heading :
+          (from.heading + angleDelta(from.heading, next.heading) * t + 360) % 360,
+      };
+      // Limit GeoJSON worker updates to about 30 fps on mobile Safari.
+      if (time - lastPaint >= 30 || t === 1) {
+        paint(displayed);
+        lastPaint = time;
+      }
+      frame = t < 1 ? requestAnimationFrame(animate) : 0;
     };
-    src.setData(f);
-    const mppZ0 = 78271.517 * Math.cos((at[1] * Math.PI) / 180);
-    acc.setData({
-      ...f,
-      properties: { ...f.properties, r0: Math.max(s.position.accuracy, 1) / mppZ0 },
-    });
+    frame = requestAnimationFrame(animate);
   };
   store.subscribe(['position', 'progress', 'liveMode'], update);
   store.subscribe(['progress'], () => follow());
