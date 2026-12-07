@@ -131,17 +131,17 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
       axes: [
         {
           label: `Distance (${distLabel()})`,
-          stroke: 'currentColor',
+          stroke: '#f3dba5',
           grid: { show: false },
-          ticks: { stroke: 'rgba(127,127,127,.5)' },
+          ticks: { stroke: 'rgba(198,181,142,.65)' },
           size: 44,
           values: (_u, vals) => vals.map((v) => v.toLocaleString(undefined, { maximumFractionDigits: 1 })),
         },
         {
           label: `Elevation (${units === 'imperial' ? 'ft' : 'm'})`,
-          stroke: 'currentColor',
-          grid: { stroke: 'rgba(127,127,127,.25)', width: 1 },
-          ticks: { stroke: 'rgba(127,127,127,.5)' },
+          stroke: '#f3dba5',
+          grid: { stroke: 'rgba(198,181,142,.25)', width: 1 },
+          ticks: { stroke: 'rgba(198,181,142,.65)' },
           size: 62,
           values: (_u, vals) => vals.map((v) => Math.round(v).toLocaleString()),
         },
