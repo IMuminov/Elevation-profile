@@ -59,6 +59,21 @@ export function mountLayout(
   const mq = window.matchMedia(DESKTOP_QUERY);
   const tablet = window.matchMedia('(min-width: 900px)');
   const app = map.getContainer().parentElement!;
+  const layoutSelect = h('select', { class: 'rp-select', 'aria-label': 'Dashboard layout' },
+    h('option', { value: 'navigation' }, 'Navigation first'),
+    h('option', { value: 'vertical' }, 'Vertical split'),
+    h('option', { value: 'immersive' }, 'Immersive'));
+  let savedLayout = 'vertical';
+  try { savedLayout = localStorage.getItem('ep:dashboard-layout') ?? savedLayout; } catch { /* ignore */ }
+  layoutSelect.value = ['navigation', 'vertical', 'immersive'].includes(savedLayout) ? savedLayout : 'vertical';
+  app.dataset.layout = layoutSelect.value;
+  const picker = h('label', { class: 'dashboard-layout-picker', hidden: true }, 'Layout', layoutSelect);
+  uiRoot.append(picker);
+  layoutSelect.addEventListener('change', () => {
+    app.dataset.layout = layoutSelect.value;
+    try { localStorage.setItem('ep:dashboard-layout', layoutSelect.value); } catch { /* ignore */ }
+    schedulePadding();
+  });
   const statsBody = h('div', { class: 'dashboard-stats-body' });
   const statsToggle = h('button', { type: 'button', class: 'pp-btn', 'aria-expanded': 'true' }, 'Hide statistics');
   const stats = h('section', { class: 'dashboard-stats', hidden: true, 'aria-label': 'Driving statistics' },
@@ -89,12 +104,16 @@ export function mountLayout(
     app.classList.toggle('dashboard-profile-collapsed', body.hidden);
     app.classList.toggle('dashboard-stats-collapsed', statsBody.hidden);
     stats.hidden = !dashboard;
+    picker.hidden = !dashboard;
     if (dashboard) {
       sideExtra.hidden = true;
       document.documentElement.style.setProperty('--profile-h', '0px');
       document.documentElement.style.setProperty('--side-w', '0px');
       map.resize();
-      map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+      const immersive = layoutSelect.value === 'immersive';
+      const top = immersive ? Math.ceil(stats.getBoundingClientRect().bottom - app.getBoundingClientRect().top) : 0;
+      const bottom = immersive ? Math.ceil(app.getBoundingClientRect().bottom - root.getBoundingClientRect().top) : 0;
+      map.setPadding({ top, bottom, left: 0, right: 0 });
       return;
     }
     map.resize();
@@ -159,6 +178,7 @@ export function mountLayout(
   const ro = new ResizeObserver(schedulePadding);
   ro.observe(sidePanel);
   ro.observe(root);
+  ro.observe(stats);
   ro.observe(map.getContainer());
   window.addEventListener('resize', () => {
     sheet.layout();
