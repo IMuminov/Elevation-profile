@@ -910,7 +910,7 @@ a:focus-visible {
 .dashboard .dashboard-stats-body > .pp-btn { margin-top: 12px; }
 
 /* Landscape split dashboard: map left, profile right, six metrics below. */
-#app.dashboard[data-layout="split"] { --split-bar: max(72px, 10%); }
+#app.dashboard[data-layout="split"] { --split-bar: max(86.4px, 12%); }
 #app.dashboard[data-layout="split"].dashboard-stats-collapsed { --split-bar: 44px; }
 .dashboard[data-layout="split"] #map { inset: 0 50% calc(var(--split-bar) + var(--dash-bottom)) 0; }
 .dashboard[data-layout="split"] .profile-panel.dock {
@@ -928,7 +928,7 @@ a:focus-visible {
 .dashboard[data-layout="split"] .dashboard-stats-header .pp-btn { min-height: 24px; font-size: 10px; padding: 2px 5px; }
 .dashboard[data-layout="split"] .dashboard-stats-body { padding: 0; }
 .dashboard[data-layout="split"] .essential-stats { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 0; }
-.dashboard[data-layout="split"] .essential-tile { min-height: 0; height: max(72px, 10dvh); border-radius: 0; padding: 4px; justify-content: center; }
+.dashboard[data-layout="split"] .essential-tile { min-height: 0; height: max(86.4px, 12dvh); border-radius: 0; padding: 4px; justify-content: center; }
 .dashboard[data-layout="split"] .essential-tile:nth-child(3) { border-right: 2px solid var(--c-fg); }
 .dashboard[data-layout="split"] .essential-label { font-size: 14px; }
 .dashboard[data-layout="split"] .essential-value { font-size: clamp(20px,2.5vw,34px); }
@@ -967,3 +967,10 @@ a:focus-visible {
 .ahead-banner { background: #f4ddc3; color: #873514; }
 .essential-label { color: var(--c-muted); }
 .essential-value { color: var(--c-fg); }
+
+/* Keep the six primary metrics visible without an overlapping toggle. */
+.dashboard[data-layout="split"] .dashboard-stats-header { display: none; }
+.dashboard[data-layout="split"] .dashboard-stats-body > .ahead { margin: 0; }
+.dashboard[data-layout="split"] .essential-value { font-size: clamp(22px, 2.7vw, 36px); }
+.dashboard[data-layout="split"] .pp-sub:empty { display: none; }
+.dashboard[data-layout="split"] .ahead-banner { position: fixed; bottom: calc(max(86.4px, 12dvh) + env(safe-area-inset-bottom, 0px)); left: 8px; max-width: 48%; z-index: 15; }
