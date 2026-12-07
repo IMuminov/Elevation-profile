@@ -73,6 +73,8 @@ export const MISSING_DATA_WARN_FRACTION = 0.05;
 /** Map long-press (tap and hold) to inspect a point. */
 export const LONG_PRESS_MS = 600;
 export const LONG_PRESS_MOVE_TOLERANCE_PX = 10;
+/** Ignore the click that the browser sends right after a long press is released. */
+export const LONG_PRESS_CLICK_GUARD_MS = 500;
 
 /** Map detail that increases with zoom. */
 export const CONTOUR_MIN_ZOOM = 11;
