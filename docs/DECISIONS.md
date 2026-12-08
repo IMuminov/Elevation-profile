@@ -109,3 +109,6 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 
 ## 2026-12-08 — Search: ZIP codes + Nominatim fallback
 - ZIP / ZIP+4 queries resolve via api.zippopotam.us (Photon indexes postcodes poorly); non-ZIP queries fall back to OSM Nominatim when Photon errors or returns nothing. URLs in `src/config.ts`.
+
+## 2026-12-08 — Workspace layout: map | elevation side by side
+- On workspace widths (≥ 600 px) the elevation chart now sits in a right-hand column beside the map (each takes half the space right of the sidebar), both above the stats strip, instead of docked under the map. Sidebar, strip, phone layout unchanged.

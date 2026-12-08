@@ -56,6 +56,9 @@ test('layout: sheet on mobile, side panel + dock on desktop', async ({ page }, i
     expect(strip.y + strip.height).toBeGreaterThan(vp.height - 2);
     const side = (await page.locator('.side-panel').boundingBox())!;
     expect(dock.x).toBeGreaterThanOrEqual(side.x + side.width - 2);
+    const map = (await page.locator('#map').boundingBox())!;
+    expect(Math.abs(map.x + map.width - dock.x)).toBeLessThan(2); // map on the left, chart on the right
+    expect(Math.abs(map.y + map.height - strip.y)).toBeLessThan(2);
   }
 });
 

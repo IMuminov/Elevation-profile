@@ -425,6 +425,6 @@ test('Split View: the floating sidebar leaves the chart and its drive controls r
   await expect(page.locator('.side-panel')).toBeVisible();
   const side = (await page.locator('.side-panel').boundingBox())!;
   const chart = (await page.locator('.profile-panel').boundingBox())!;
-  expect(side.y + side.height).toBeLessThanOrEqual(chart.y);
+  expect(side.x + side.width).toBeLessThanOrEqual(chart.x);
   await page.getByRole('button', { name: 'Simulate' }).first().click({ trial: true });
 });
