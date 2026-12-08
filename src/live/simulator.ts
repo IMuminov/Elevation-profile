@@ -21,6 +21,8 @@ export interface Simulator {
   setMultiplier(n: number): void;
   detour(on: boolean): void;
   distance(): number;
+  /** Jump to a distance along the route (testing / review screenshots). */
+  seek(d: number): void;
 }
 
 const offsetMeters = (p: LngLat, eastM: number, northM: number): LngLat => [
@@ -77,5 +79,8 @@ export function startSimulator(store: Store, profile: Profile, opts: SimOptions 
       detouring = on;
     },
     distance: () => d,
+    seek: (to) => {
+      d = Math.max(0, Math.min(total, to));
+    },
   };
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile, openTripDetails } from './helpers';
 
 const A: [number, number] = [-74.1724, 40.7357];
 const B: [number, number] = [-87.9065, 43.035];
@@ -15,7 +15,7 @@ async function setup(page: Page) {
   );
   await mockGeocodeAndRoute(page);
   await page.goto('/?debug');
-  await page.waitForFunction(() => window.__map?.isStyleLoaded());
+  await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await page.evaluate(
     ([a, b]) => {
       const s = window.__store!;
@@ -25,7 +25,7 @@ async function setup(page: Page) {
     },
     [A, B],
   );
-  await expect(page.locator('.pp-tile').first()).toBeVisible({ timeout: 30_000 });
+  await waitForProfile(page);
 }
 
 test('simulator drives the route and the ahead panel updates', async ({ page }) => {
@@ -37,6 +37,7 @@ test('simulator drives the route and the ahead panel updates', async ({ page }) 
   await page.getByRole('button', { name: 'Simulate' }).click();
   await page.getByRole('button', { name: 'I understand' }).click();
   await page.getByLabel('Simulation speed').selectOption('60');
+  await openTripDetails(page);
   await expect(page.locator('.ahead-card').first()).toContainText('ft', { timeout: 15_000 });
   const d1 = await page.evaluate(() => window.__store!.get().progress?.distanceAlong ?? 0);
   await expect
@@ -46,9 +47,11 @@ test('simulator drives the route and the ahead panel updates', async ({ page }) 
   expect(st.liveMode).toBe('sim');
   expect(st.progress!.offRoute).toBe(false);
   expect(st.lookahead).not.toBeNull();
+  await openTripDetails(page);
   await expect(page.locator('.ahead-card').nth(2)).toContainText(/steep|No steep/i);
   const hasMe = await page.evaluate(() => window.__map!.getSource('me') != null);
   expect(hasMe).toBe(true);
+  await page.getByRole('button', { name: 'Trip details' }).click(); // close the popover again
 
   // detour → off-route banner
   await page.getByLabel('Detour').check();

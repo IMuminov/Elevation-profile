@@ -3,27 +3,37 @@ import './styles/base.css';
 import './styles/layout.css';
 import './styles/components.css';
 import './styles/theme.css';
+import './styles/workspace.css';
+import './styles/tolls.css';
+import { DEFERRED_EXTRAS_MS } from './config';
 import { sampleElevation } from './elevation/sampler';
-import { createMap } from './map/createMap';
-import { mountInspectPopup } from './map/inspectPopup';
-import { mountLegend } from './map/legend';
-import { TerrainControl } from './map/terrainControls';
-import { mountMarkers } from './map/markers';
-import { mountRouteLayer } from './map/routeLayer';
 import { startLiveController } from './live/controller';
+import { mountContours } from './map/contours';
+import { createMap, type BasemapState } from './map/createMap';
+import { mountInspectPopup } from './map/inspectPopup';
+import { allowTerrain3d } from './map/layers';
+import { mountLegend } from './map/legend';
 import { mountLiveLayer } from './map/liveLayer';
-import { createAheadPanel } from './ui/aheadPanel';
-import { createLiveControls } from './ui/liveControls';
+import { mountMarkers } from './map/markers';
+import { mountProfileSync, type ProfileSync } from './map/profileSync';
+import { mountRouteLayer } from './map/routeLayer';
+import { mountTollLayer } from './map/tollLayer';
+import { TerrainControl } from './map/terrainControls';
 import { startProfileController } from './profile/controller';
-import { startRoutingController } from './routing/controller';
-import { mountProfileSync } from './map/profileSync';
-import { mountLayout } from './ui/layout';
-import { mountProfilePanel } from './ui/profilePanel';
-import { mountRoutePanel } from './ui/routePanel';
 import { registerServiceWorker } from './pwa';
+import { startRoutingController } from './routing/controller';
 import { startPersistence } from './state/persist';
 import { createStore, defaultState, loadSettings, saveSettings } from './state/store';
-import { qs } from './ui/dom';
+import { createAheadPanel } from './ui/aheadPanel';
+import { h, qs } from './ui/dom';
+import { mountLayout } from './ui/layout';
+import { createLiveControls } from './ui/liveControls';
+import { mountProfilePanel } from './ui/profilePanel';
+import { mountRoutePanel } from './ui/routePanel';
+import { createTollPanel } from './ui/tollPanel';
+import { startTollController } from './tolls/controller';
+import { createTollStore } from './tolls/state';
+import { createStatsStrip } from './ui/statsStrip';
 import { toast } from './ui/toast';
 
 declare global {
@@ -35,64 +45,118 @@ declare global {
   }
 }
 
+try {
+  document.documentElement.dataset.theme = localStorage.getItem('ep:theme') === 'dark' ? 'dark' : 'light';
+} catch {
+  document.documentElement.dataset.theme = 'light';
+}
+
 const store = createStore({ ...defaultState(), ...loadSettings() });
 store.subscribe(
-  [
-    'units',
-    'routingProvider',
-    'orsApiKey',
-    'terrain',
-    'lookaheadMeters',
-    'alertsEnabled',
-    'smoothing',
-    'vehicle',
-  ],
+  ['units', 'routingProvider', 'orsApiKey', 'terrain', 'lookaheadMeters', 'alertsEnabled', 'smoothing', 'vehicle'],
   (s) => saveSettings(s),
 );
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
+const debug = import.meta.env.DEV || new URLSearchParams(location.search).has('debug');
+if (debug) {
   window.__store = store;
   window.__sample = sampleElevation;
 }
 
 registerServiceWorker();
 
-createMap(qs('#map'), store)
-  .then((map) => {
-    window.__map = map;
+// ---- 1. planning and driving logic: independent of the map ----------------------------------------------
+const uiRoot = qs('#ui-root');
+const tolls = createTollStore();
+const routing = startRoutingController(store, { onAvoid: (avoid) => tolls.set({ avoid }) });
+startTollController(store, tolls); // tariffs load lazily, only for the area of a route
+const profileCtl = startProfileController(store);
+const live = startLiveController(store);
+window.__live = live;
+
+let mapRef: import('maplibre-gl').Map | null = null;
+let syncRef: ProfileSync | null = null;
+const sync: ProfileSync = {
+  flyToDistance: (d) => syncRef?.flyToDistance(d),
+  fitSection: (seg) => syncRef?.fitSection(seg),
+};
+let settings: Promise<{ open(): void }> | null = null;
+const openSettings = () => {
+  settings ??= import('./ui/settingsDialog').then((m) => m.createSettingsDialog(store));
+  void settings.then((d) => d.open());
+};
+
+const routePanel = mountRoutePanel(uiRoot, {
+  store,
+  getMap: () => mapRef,
+  openSettings,
+  reroute: () => routing.reroute(),
+  extra: createTollPanel(store, tolls),
+});
+const profilePanel = mountProfilePanel(uiRoot, {
+  liveControls: createLiveControls(store, live),
+  store,
+  sync,
+  retry: () => store.set({ routes: [...store.get().routes] }),
+  cancel: () => profileCtl.cancel(),
+});
+const strip = createStatsStrip(store, createAheadPanel(store), profilePanel);
+const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, strip, store, getMap: () => mapRef });
+startPersistence(store);
+
+// ---- 2. the map: starts at once, attaches to the same store when ready ----------------------------------
+const mapStatus = h('div', { class: 'map-status', role: 'status', hidden: true });
+qs('#app').append(mapStatus);
+const showBasemap = (s: BasemapState) => {
+  mapStatus.hidden = s !== 'failed';
+  if (s === 'failed') {
+    mapStatus.replaceChildren(
+      h('span', null, 'Basemap unavailable — terrain, route and planner still work.'),
+      h('button', { type: 'button', class: 'pp-btn', onclick: () => handle?.retryBasemap() }, 'Retry map'),
+    );
+  }
+};
+let handle: ReturnType<typeof createMap> | null = null;
+try {
+  handle = createMap(qs('#map'), store, showBasemap);
+} catch (err) {
+  console.error(err);
+  toast('The map could not start on this device — planning and elevation still work', { type: 'error' });
+}
+
+if (handle) {
+  const { map } = handle;
+  mapRef = map;
+  window.__map = map;
+  void handle.loaded.then(() => {
     map.addControl(new TerrainControl(store), 'top-right');
-    mountLegend(map, store, qs('#ui-root'));
+    mountLegend(map, store, uiRoot);
     mountInspectPopup(map);
     mountMarkers(map, store);
-    mountRouteLayer(map, store);
-    const controller = startRoutingController(store);
-    const profileCtl = startProfileController(store);
-    const sync = mountProfileSync(map, store);
-    let settings: Promise<{ open(): void }> | null = null;
-    const openSettings = () => {
-      settings ??= import('./ui/settingsDialog').then((m) => m.createSettingsDialog(store));
-      void settings.then((d) => d.open());
+    mountRouteLayer(map, store); // draws the latest routes once, then follows the store
+    mountTollLayer(map, store, tolls);
+    syncRef = mountProfileSync(map, store);
+    mountLiveLayer(map, store, uiRoot);
+    layout.mapReady();
+    document.documentElement.dataset.mapReady = '1'; // map interactions are wired (tests wait on this)
+    // optional extras (3D terrain, contours) wait until the route is drawn / the map has settled
+    let extras = false;
+    const startExtras = () => {
+      if (extras) return;
+      extras = true;
+      allowTerrain3d(map, store.get().terrain);
+      try {
+        mountContours(map, store);
+      } catch (err) {
+        console.warn('Contours unavailable', err);
+      }
     };
-    const routePanel = mountRoutePanel(qs('#ui-root'), {
-      store,
-      map,
-      openSettings,
-      reroute: () => controller.reroute(),
+    const maybeExtras = () => {
+      if (extras || store.get().routeStatus === 'loading') return;
+      window.setTimeout(startExtras, DEFERRED_EXTRAS_MS);
+    };
+    map.once('idle', () => {
+      maybeExtras();
+      store.subscribe(['routeStatus'], maybeExtras);
     });
-    mountLiveLayer(map, store, qs('#ui-root'));
-    const live = startLiveController(store);
-    window.__live = live;
-    const profilePanel = mountProfilePanel(qs('#ui-root'), {
-      liveControls: createLiveControls(store, live),
-      ahead: createAheadPanel(store),
-      store,
-      sync,
-      retry: () => store.set({ routes: [...store.get().routes] }),
-      cancel: () => profileCtl.cancel(),
-    });
-    mountLayout(qs('#ui-root'), routePanel, profilePanel, map, store);
-    startPersistence(store);
-  })
-  .catch((err: unknown) => {
-    console.error(err);
-    toast('Failed to start the map', { type: 'error' });
   });
+}

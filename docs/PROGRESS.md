@@ -102,3 +102,13 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] 9.5 Lighthouse
 - [x] 9.6 release 1.0.0
 - [x] PHASE COMPLETE
+
+## iPad driving release (2026-12-08)
+- [x] Baseline screenshots + startup measurements (`docs/review/`)
+- [x] Planner-first startup, single routing request, map retry
+- [x] Workspace layout: sidebar collapse/reopen, persistent stats strip, Split View two-row strip
+- [x] Google Maps-style basemap palette (day/night), route casing
+- [x] Expand elevation / Restore map, chart range menu
+- [x] Grade in 3 sec
+- [x] Exaggeration 1–10× (default 3×) + migration
+- [x] Toll comparison and official tariffs (separate commit): OH/PA/NJ Turnpikes verified, FHWA T-1 inventory (298 facilities), lazy regional files, matcher, cost comparison, toll-avoiding candidate (see docs/TOLLS.md)

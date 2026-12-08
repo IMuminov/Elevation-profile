@@ -1,4 +1,4 @@
-import type { LngLat, Route } from '../types';
+import type { LngLat, Route, TollRun } from '../types';
 import { cumulativeDistances } from '../util/geo';
 import { RoutingError } from './types';
 
@@ -7,8 +7,45 @@ export interface TruckTrip {
     shape: string;
     elevation_interval?: number;
     elevation?: number[];
-    summary: { length: number; time: number };
+    summary: { length: number; time: number; has_toll?: boolean };
+    maneuvers?: TripManeuver[];
   }>;
+}
+
+export interface TripManeuver {
+  begin_shape_index: number;
+  end_shape_index: number;
+  toll?: boolean;
+  street_names?: string[];
+  type?: number;
+  sign?: { exit_number_elements?: Array<{ text: string }> };
+}
+
+const exitNumber = (m?: TripManeuver) => m?.sign?.exit_number_elements?.[0]?.text;
+
+/** Continuous toll-flagged stretches of one leg, as coordinate index ranges offset into the whole route. */
+export function tollRunsOf(maneuvers: TripManeuver[], offset: number): TollRun[] {
+  const runs: TollRun[] = [];
+  let cur: TollRun | null = null;
+  maneuvers.forEach((m, i) => {
+    if (m.toll) {
+      if (cur && m.begin_shape_index + offset <= cur.to) {
+        cur.to = m.end_shape_index + offset;
+        for (const n of m.street_names ?? []) if (!cur.names.includes(n)) cur.names.push(n);
+      } else {
+        cur = { from: m.begin_shape_index + offset, to: m.end_shape_index + offset, names: [...(m.street_names ?? [])] };
+        runs.push(cur);
+      }
+      return;
+    }
+    if (cur && i > 0 && maneuvers[i - 1]!.toll) {
+      // the exit signed where the route leaves the tolled road (on the ramp, or the last tolled maneuver)
+      const ex = exitNumber(m) ?? exitNumber(maneuvers[i - 1]);
+      if (ex) cur.exit = ex;
+      cur = null;
+    }
+  });
+  return runs;
 }
 
 function decodeShape(shape: string): LngLat[] {
@@ -40,7 +77,12 @@ export function parseTrip(trip?: TruckTrip): Route {
   const samples: Array<[number, number]> = [];
   let offset = 0;
   let complete = true;
+  let tollData = true;
+  const runs: TollRun[] = [];
   for (const leg of trip.legs) {
+    const base = route.coordinates.length ? route.coordinates.length - 1 : 0;
+    if (leg.maneuvers) runs.push(...tollRunsOf(leg.maneuvers, base));
+    else tollData = false;
     const coords = decodeShape(leg.shape);
     if (coords.length < 2) throw new Error('Incomplete truck route');
     const length = cumulativeDistances(coords).at(-1)!;
@@ -67,5 +109,6 @@ export function parseTrip(trip?: TruckTrip): Route {
     offset += length;
   }
   if (complete) route.elevations = samples;
+  if (tollData) route.tollRuns = runs;
   return route;
 }

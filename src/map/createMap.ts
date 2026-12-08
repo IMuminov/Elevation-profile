@@ -1,40 +1,35 @@
 import * as maplibregl from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { BASEMAP_STYLE_URL, IDOT_RESTRICTIONS_TILES, US_BOUNDS } from '../config';
+import { BASEMAP_STYLE_URL, IDOT_RESTRICTIONS_TILES, STYLE_TIMEOUT_MS, US_BOUNDS } from '../config';
 import type { Store } from '../state/store';
 import { toast } from '../ui/toast';
 import { fetchJson } from '../util/http';
-import { mountContours } from './contours';
 import { addTerrainLayers } from './layers';
-
-export function fallbackStyle(): StyleSpecification {
-  return {
-    version: 8,
-    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-    sources: {},
-    layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#dfe6e9' } }],
-  };
-}
+import { applyPalette, currentTheme, mergeStyle, paletteStyle, startupStyle } from './style';
 
 // Vite does not auto-resolve MapLibre's worker in production builds; point it at the bundled asset.
 maplibregl.setWorkerUrl(workerUrl);
 
-async function loadStyle(): Promise<StyleSpecification> {
-  try {
-    return await fetchJson<StyleSpecification>(BASEMAP_STYLE_URL, { timeoutMs: 8000 });
-  } catch (err) {
-    console.warn('Basemap style failed', err);
-    toast('Basemap unavailable — showing terrain only', { type: 'error' });
-    return fallbackStyle();
-  }
+export type BasemapState = 'loading' | 'ready' | 'failed';
+
+export interface MapHandle {
+  map: maplibregl.Map;
+  /** Resolves once the start-up style has loaded and the app's terrain layers exist (basemap may still be loading). */
+  loaded: Promise<void>;
+  basemap(): BasemapState;
+  /** Fetch the basemap style again (after a failure) and swap it in without touching the camera or app layers. */
+  retryBasemap(): void;
 }
 
-export async function createMap(container: HTMLElement, store: Store): Promise<maplibregl.Map> {
-  const style = await loadStyle();
+/**
+ * The map is created straight away with a minimal style, so the app's terrain shading and route can render
+ * while the basemap style is still on its way. The basemap is swapped in with `mergeStyle` when it arrives.
+ */
+export function createMap(container: HTMLElement, store: Store, onBasemap: (s: BasemapState) => void): MapHandle {
   const map = new maplibregl.Map({
     container,
-    style,
+    style: startupStyle(currentTheme()),
     bounds: US_BOUNDS,
     fitBoundsOptions: { padding: 20 },
     maxPitch: 85,
@@ -42,12 +37,15 @@ export async function createMap(container: HTMLElement, store: Store): Promise<m
     pixelRatio: Math.min(window.devicePixelRatio, 2),
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showCompass: true }), 'top-right');
-  map.addControl(new maplibregl.FullscreenControl({ container: document.getElementById('app') ?? container.parentElement ?? container }), 'top-right');
-  // Fullscreen the entire dashboard, not just the map canvas.
-  const resizeDashboard = () => requestAnimationFrame(() => {
-    map.resize();
-    window.dispatchEvent(new Event('ep:layout'));
-  });
+  map.addControl(
+    new maplibregl.FullscreenControl({ container: document.getElementById('app') ?? container.parentElement ?? container }),
+    'top-right',
+  );
+  const resizeDashboard = () =>
+    requestAnimationFrame(() => {
+      map.resize();
+      window.dispatchEvent(new Event('ep:layout'));
+    });
   document.addEventListener('fullscreenchange', resizeDashboard);
   document.addEventListener('webkitfullscreenchange', resizeDashboard);
   const scale = new maplibregl.ScaleControl({ unit: store.get().units });
@@ -58,25 +56,15 @@ export async function createMap(container: HTMLElement, store: Store): Promise<m
       provider === 'ors-hgv'
         ? '<a href="https://openrouteservice.org" target="_blank" rel="noopener">OpenRouteService</a>'
         : '<a href="https://valhalla.openstreetmap.de" target="_blank" rel="noopener">Valhalla / FOSSGIS</a>'
-    }`;
-  let attrCtl = new maplibregl.AttributionControl({
-    compact: true,
-    customAttribution: attribution(store.get().routingProvider),
-  });
+    } · Basemap: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>`;
+  let attrCtl = new maplibregl.AttributionControl({ compact: true, customAttribution: attribution(store.get().routingProvider) });
   map.addControl(attrCtl, 'bottom-right');
-  // start with the attribution folded into its (i) button so it never covers the legend
   const foldAttribution = () =>
-    map
-      .getContainer()
-      .querySelector('.maplibregl-ctrl-attrib.maplibregl-compact')
-      ?.classList.remove('maplibregl-compact-show');
+    map.getContainer().querySelector('.maplibregl-ctrl-attrib.maplibregl-compact')?.classList.remove('maplibregl-compact-show');
   map.once('load', foldAttribution);
   store.subscribe(['routingProvider'], (s) => {
     map.removeControl(attrCtl);
-    attrCtl = new maplibregl.AttributionControl({
-      compact: true,
-      customAttribution: attribution(s.routingProvider),
-    });
+    attrCtl = new maplibregl.AttributionControl({ compact: true, customAttribution: attribution(s.routingProvider) });
     map.addControl(attrCtl, 'bottom-right');
     foldAttribution();
   });
@@ -92,21 +80,53 @@ export async function createMap(container: HTMLElement, store: Store): Promise<m
     }
   });
 
-  await new Promise<void>((resolve) => {
-    if (map.loaded() && map.isStyleLoaded()) resolve();
-    else map.once('load', () => resolve());
+  const loaded = new Promise<void>((resolve) => {
+    map.once('load', () => {
+      addTerrainLayers(map, store.get().terrain);
+      map.addSource('idot-restrictions', {
+        type: 'raster',
+        tiles: [IDOT_RESTRICTIONS_TILES],
+        tileSize: 256,
+        bounds: [-91.52, 36.96, -87.49, 42.52],
+        attribution:
+          '<a href="https://www.gettingaroundillinois.com/" target="_blank" rel="noopener">Illinois DOT restrictions</a>',
+      });
+      map.addLayer({ id: 'idot-restrictions', type: 'raster', source: 'idot-restrictions', minzoom: 10 });
+      resolve();
+    });
   });
-  addTerrainLayers(map, store.get().terrain);
-  map.addSource('idot-restrictions', {
-    type: 'raster', tiles: [IDOT_RESTRICTIONS_TILES], tileSize: 256,
-    bounds: [-91.52, 36.96, -87.49, 42.52],
-    attribution: '<a href="https://www.gettingaroundillinois.com/" target="_blank" rel="noopener">Illinois DOT restrictions</a>',
+
+  let state: BasemapState = 'loading';
+  const setState = (s: BasemapState) => {
+    state = s;
+    onBasemap(s);
+  };
+  let attempt = 0;
+  const loadBasemap = async () => {
+    const mine = ++attempt;
+    setState('loading');
+    let style: StyleSpecification;
+    try {
+      style = await fetchJson<StyleSpecification>(BASEMAP_STYLE_URL, { timeoutMs: STYLE_TIMEOUT_MS, retries: 0 });
+    } catch (err) {
+      if (mine !== attempt) return;
+      console.warn('Basemap style failed', err);
+      setState('failed');
+      return;
+    }
+    await loaded;
+    if (mine !== attempt) return;
+    map.setStyle(paletteStyle(style, currentTheme()), { transformStyle: (prev, next) => mergeStyle(prev, next) });
+    map.once('style.load', () => setState('ready'));
+  };
+  void loadBasemap();
+  window.addEventListener('ep:theme', () => {
+    if (!map.isStyleLoaded()) {
+      map.once('idle', () => applyPalette(map, currentTheme()));
+      return;
+    }
+    applyPalette(map, currentTheme());
   });
-  map.addLayer({ id: 'idot-restrictions', type: 'raster', source: 'idot-restrictions', minzoom: 10 });
-  try {
-    mountContours(map, store);
-  } catch (err) {
-    console.warn('Contours unavailable', err);
-  }
-  return map;
+
+  return { map, loaded, basemap: () => state, retryBasemap: () => void loadBasemap() };
 }

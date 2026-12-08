@@ -9,7 +9,7 @@ import { RoutingError, type RoutingProvider } from './types';
 export function truckProvider(vehicle?: Vehicle): RoutingProvider {
   return {
     id: 'valhalla',
-    async route(waypoints, { signal, alternatives }) {
+    async route(waypoints, { signal, alternatives, avoidTolls }) {
       const truck = {
         height: vehicle?.height ?? DRY_VAN.height,
         width: vehicle?.width ?? DRY_VAN.width,
@@ -22,13 +22,16 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
           'json',
           JSON.stringify({
             locations: points.map(([lon, lat]) => ({ lon, lat })),
-            alternates: alternatives && points.length === 2 && haversine(points[0]!, points[1]!) < 50000 ? 1 : 0,
+            // alternates are only offered for two-stop trips; long trips get up to two
+            alternates: alternatives && points.length === 2 ? (haversine(points[0]!, points[1]!) < 50000 ? 1 : 2) : 0,
             costing: 'truck',
-            costing_options: { truck },
+            // `use_tolls` has no effect on this server's truck costing; `exclude_tolls` does (see DECISIONS)
+            costing_options: { truck: avoidTolls ? { ...truck, exclude_tolls: true } : truck },
             units: 'kilometers',
             elevation_interval: 50,
             shape_format: 'polyline6',
-            directions_type: 'none',
+            // maneuvers carry the per-segment toll flags and exit numbers used for toll matching
+            directions_type: 'maneuvers',
           }),
         );
         try {
@@ -37,7 +40,9 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
             retries: 0,
             timeoutMs: 45000,
           });
-          return [parseTrip(data.trip), ...(data.alternates ?? []).map(alt => parseTrip(alt.trip))];
+          const routes = [parseTrip(data.trip), ...(data.alternates ?? []).map((alt) => parseTrip(alt.trip))];
+          for (const r of routes) r.candidate = avoidTolls ? 'avoid-tolls' : 'standard';
+          return routes;
         } catch (err) {
           if (err instanceof HttpError) {
             if (err.status === 400) {
@@ -73,6 +78,7 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
       };
       let offset = 0;
       combined.elevations = [];
+      combined.tollRuns = [];
       for (let i = 1; i < waypoints.length; i++) {
         await new Promise((resolve) => setTimeout(resolve, 1100));
         signal?.throwIfAborted();
@@ -86,6 +92,10 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
             'Truck routes reach different sides of this stop. Choose a stop on a connecting road.',
           );
         }
+        const base = last ? combined.coordinates.length - 1 : 0;
+        if (combined.tollRuns && leg.tollRuns) {
+          for (const r of leg.tollRuns) combined.tollRuns.push({ ...r, from: r.from + base, to: r.to + base });
+        } else delete combined.tollRuns;
         combined.coordinates = combined.coordinates.concat(last ? leg.coordinates.slice(1) : leg.coordinates);
         if (combined.elevations && leg.elevations) {
           for (const [d, e] of leg.elevations) if (!last || d > 0) combined.elevations.push([offset + d, e]);

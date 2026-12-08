@@ -62,6 +62,16 @@ export default defineConfig({
             },
           },
           {
+            // toll tariffs: never precached; a region file is fetched only when a route crosses it, then kept
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/tolls\/[^/]+\.json$/.test(url.pathname),
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'ep-tolls',
+              expiration: { maxEntries: 30 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
             urlPattern:
               /^https:\/\/(photon\.komoot\.io|router\.project-osrm\.org|api\.openrouteservice\.org)\//,
             handler: 'NetworkOnly',

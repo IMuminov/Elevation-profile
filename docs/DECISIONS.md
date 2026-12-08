@@ -56,3 +56,43 @@ Format: `YYYY-MM-DD · Phase NN · Decision — Reason`
 Truck routing now defaults to the key-free FOSSGIS Valhalla service with loaded combination dimensions. Illinois DOT restriction tiles supplement the map for visual review. The router reads OpenStreetMap restrictions independently of those tiles.
 
 Truck routes request the native Valhalla route with leg elevation samples. Profile calculations align those samples with geometry distance on each leg and fall back to terrain tiles when necessary. Grade estimates use the median pairwise slope across a 500 m road-distance window. The route stays blue on the map while the chart displays grade colors.
+
+## 2026-12-08 · iPad driving release (UI/performance)
+- **Planner-first startup.** The map starts with a one-layer start-up style (`src/map/style.ts`) so terrain, the route and the planner never wait for the basemap. The OpenFreeMap style is fetched afterwards (one attempt, `STYLE_TIMEOUT_MS` 20 s) and swapped in with `setStyle(..., { transformStyle: mergeStyle })`, which keeps the app's sources/layers (terrain shading under roads, route under labels, position on top). The routing/profile/live controllers start before the map and draw into it when it is ready. A failed basemap shows "Retry map"; everything else keeps working. Previously an 8 s style timeout plus a retry held the planner for about 17 s.
+- **Single routing request.** The routing controller skips a request whose key (waypoints, provider, vehicle) is in flight or already done. The baseline sent two identical Valhalla requests per route. The search box no longer reopens a stale suggestion list after a choice.
+- **Contours and 3D terrain are deferred** until the first idle after the route is drawn (`DEFERRED_EXTRAS_MS`).
+- **Basemap palette** (Google Maps-inspired, light and night) is applied to the style document before it is set, not through CSS canvas filters, which were removed: they also tinted the route and grade colours. The selected route is `#1a73e8` with a dark casing and a white halo, and alternates are grey. Night mode has its own palette, and the relief raster is off at night.
+- **Layout** (`src/ui/layout.ts`, `src/styles/workspace.css`) replaces the "dashboard" layouts and the layout picker. At ≥ 600 px wide (iPad landscape, portrait and Split View) the screen holds the sidebar, a map over a docked chart, and a persistent stats strip. Below 900 px the sidebar floats over the map. On start of live/simulated driving the sidebar collapses, once, to a route-summary pill. The pill reopens the same DOM, so entries and scroll position are kept, and GPS updates never close it again. The sidebar slides with transform/opacity, and the map box changes once, after the slide, through a ResizeObserver on `#map`. With Reduce Motion the change is instant. Phones keep the bottom sheet, with the strip below it.
+- **Stats strip** (`src/ui/statsStrip.ts`): Miles left · Elevation · Current grade · Grade in 3 sec · Next steep grade · Distance to steep. The two grade cells are larger and use tabular numerals, signed one-decimal values and ▲/▼ indicators with a spoken direction. A container query switches to two rows of three below 760 px. Look-ahead cards, trip tiles and the steep list moved behind one "Trip details" disclosure.
+- **Expand elevation** is app state (`elevationExpanded`, not persisted). In the workspace layout the chart panel grows over the map, whose box, camera and follow mode are untouched; on phones it uses the full sheet snap. Chart range presets, zoom and "Reset chart range" moved into one "Range" menu.
+- **Grade in 3 sec** (`src/live/predictGrade.ts`) replaces the "Next 3 sec Δ elevation" reading. It reads the smoothed grade at snapped distance + speed × 3 s (linear interpolation, `gradeAt`), and shows "—" when stationary, stale, off route, without data or past the route end.
+- **Terrain exaggeration 1–10×, default 3×** (supersedes the 1–100×/50× entries above), with migration in `src/state/migrate.ts`. A stored 1 under schema 2 is treated as the untouched old default because it cannot be told apart from a deliberate 1×. Exaggeration feeds only `setTerrain`, and an e2e test checks that the profile and routes are byte-identical at 1× and 10×.
+- **Simulator `seek(d)`** was added for review screenshots and e2e tests.
+
+## 2026-12-08 · iPad driving release (toll data)
+- **Toll flags from Valhalla maneuvers.** Truck requests now use `directions_type: 'maneuvers'` (was `none`) because only maneuvers carry per-segment `toll` flags, street names and signed exit numbers. The response is larger, but there is still one request per route.
+- **`exclude_tolls`, not `use_tolls`.** On the FOSSGIS server, truck `use_tolls: 0` returned the same tolled route; `exclude_tolls: true` produced toll-free routes. The toll-avoiding candidate uses `exclude_tolls`.
+- **Provider limits.** FOSSGIS Valhalla is a free, donation-run public service with no SLA. Like the other public demo servers, it is treated as allowing at most about one request per second. The app keeps 1.1 s between requests, cancels stale requests, and sends at most one extra (toll-avoiding) request per trip, only for two-stop trips of at least 80 km that have a toll run. `alternates: 2` is used for long two-stop trips (was 0 at ≥ 50 km). No mixed "partial avoidance" route is generated.
+- **Official tariffs only, built offline.** `scripts/tolls/build.mjs` parses:
+  - the PA schedules (PDF) and calculator coordinates;
+  - the Ohio official calculator script, run in a Node `vm`, with its trip logic ported and verified against the calculator;
+  - the NJTA class 2–6 PDFs, parsed with `pdftotext -bbox` word clustering, and the calculator's interchange list;
+  - FHWA T-1 for the nationwide inventory.
+
+  The build writes static versioned JSON files that are loaded lazily per region. No nationwide precache, and no third-party toll API (they need keys, which CLAUDE.md forbids).
+- **Never $0 for unknown.** Unverified facilities, expired rate versions, unidentified flagged stretches and missing interchange pairs have `amount: null`. They make a route "partial", which excludes it from ranking. With one side partial, the comparison shows only a provable bound ("saves at least" / "costs at least … more").
+- **Matching tolerances** live in `src/config.ts`:
+
+  | Setting | Value |
+  | --- | --- |
+  | interchange | 2 km |
+  | ramp absorption | 3 km |
+  | split-ticket merge | 8 km |
+  | unidentified minimum | 1 km |
+  | charge point | 250 m, ±60° |
+  | approach area | 3 km |
+
+  They were tuned on the recorded Youngstown → Jersey City routes (an NJ 139 single-node false positive and the 14B/14C exit choice).
+- **Profile and camera guards.** Adding the toll-avoiding candidate changes `routes` but not the selected route. The profile controller now rebuilds only when the active route object or the smoothing changes, and the map refits only for a new route set, so the added candidate does not re-download elevation or move the camera.
+- See `docs/TOLLS.md` for coverage, the refresh process and limitations.
+- 2026-12-08 · iPad release review · In Split View (and any width below 900 px) the floating sidebar now ends above the docked chart (`bottom: map-bottom`), so Start live / Simulate stay reachable without closing it. This was found while taking the after-screenshots, and an e2e test now covers it.
