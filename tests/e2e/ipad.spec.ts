@@ -15,11 +15,22 @@ interface Mocks {
   /** standard truck-route requests (the toll-avoiding candidate is counted separately) */
   routing: number;
   avoid: number;
+  /** the basemap style has been delivered */
+  styleServed: boolean;
+  /** with a delayed style: deliver it once the minimum delay has also passed */
+  releaseStyle(): void;
 }
+/**
+ * With `styleDelayMs`, the basemap style is held for at least that long AND until the test calls
+ * `releaseStyle()`, so "the user acted during the delay" never depends on how fast the machine types.
+ */
 async function mockAll(page: Page, styleDelayMs = 0): Promise<Mocks> {
-  const m: Mocks = { routing: 0, avoid: 0 };
+  let release: () => void = () => {};
+  const released = new Promise<void>((res) => (release = res));
+  const m: Mocks = { routing: 0, avoid: 0, styleServed: false, releaseStyle: () => release() };
   await page.route('**/tiles.openfreemap.org/styles/**', async (r) => {
-    if (styleDelayMs) await new Promise((res) => setTimeout(res, styleDelayMs));
+    if (styleDelayMs) await Promise.all([new Promise((res) => setTimeout(res, styleDelayMs)), released]);
+    m.styleServed = true;
     await r.fulfill({
       json: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: {} }] },
       headers: cors,
@@ -88,13 +99,15 @@ test('planner works while the basemap style is delayed 8 s: one routing request,
 }) => {
   test.setTimeout(90_000);
   const m = await mockAll(page, 8000);
-  const t0 = Date.now();
   await page.goto('/?debug');
   await pick(page, 0, 'Youngstown');
   await pick(page, 1, 'Jersey City');
   await page.getByRole('button', { name: 'Route', exact: true }).click();
-  expect(Date.now() - t0).toBeLessThan(8000); // everything above happened during the style delay
+  // everything above happened while the basemap style was still held back
+  expect(m.styleServed).toBe(false);
   await waitForProfile(page, 60_000);
+  expect(m.styleServed).toBe(false); // the route and profile did not wait for the basemap either
+  m.releaseStyle();
   await page.waitForFunction(() => window.__map?.isStyleLoaded() && window.__map.getStyle().layers.some((l) => l.id === 'background'), null, {
     timeout: 30_000,
   });
@@ -212,7 +225,10 @@ test('expand elevation while driving: stats keep updating, camera and chart wind
   const left0 = await stat(page, 'left').textContent();
   await expect.poll(() => stat(page, 'left').textContent(), { timeout: 10_000 }).not.toBe(left0);
   expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('sim');
-  // live follow keeps moving the window during the drive; Restore must not reset or rescale it
+  // after the "Next 10 mi" pick, live follow resumes with its own window (look-ahead + 10 % behind);
+  // wait for that before sampling, then Restore must not reset or rescale it
+  const followSpan = await page.evaluate(() => (window.__store!.get().lookaheadMeters * 1.1) / 1609.344);
+  await expect.poll(span, { timeout: 20_000 }).toBeCloseTo(followSpan, 1);
   const span0 = await span();
   await restore.click();
   await expect(expand).toBeVisible();
@@ -239,14 +255,22 @@ test('rotate, narrow, toggle sidebar and theme during a drive: route, progress a
       document.documentElement.dataset.theme = t;
       window.dispatchEvent(new Event('ep:theme'));
     }, theme);
-    await expect.poll(() => along(page), { timeout: 10_000 }).toBeGreaterThan(d0);
+    await expect.poll(() => along(page), { timeout: 20_000 }).toBeGreaterThan(d0);
     await expect(page.locator('.stats-strip')).toBeVisible();
     await expect(stat(page, 'left')).toHaveText(/\d+\.\d mi/);
     const strip = (await page.locator('.stats-strip').boundingBox())!;
     expect(strip.y + strip.height).toBeLessThanOrEqual(vp.height + 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // the route survives the theme/size change in the map's data at once…
+    expect(
+      await page.evaluate(async () => {
+        const src = window.__map!.getSource('route') as unknown as { getData(): Promise<{ geometry?: { coordinates?: unknown[] } }> };
+        return (await src.getData()).geometry?.coordinates?.length ?? 0;
+      }),
+    ).toBeGreaterThan(1);
+    // …and is drawn again once software rendering catches up
     await expect
-      .poll(() => page.evaluate(() => window.__map!.querySourceFeatures('route').length))
+      .poll(() => page.evaluate(() => window.__map!.querySourceFeatures('route').length), { timeout: 30_000 })
       .toBeGreaterThan(0);
     await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
   }

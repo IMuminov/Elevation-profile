@@ -19,6 +19,9 @@ async function setup(page: Page) {
   await page.evaluate(
     ([a, b]) => {
       const s = window.__store!;
+      // 3D terrain is irrelevant here; with software WebGL on a 2-vCPU runner the follow camera over it can
+      // starve the page so badly that a click is never delivered
+      s.set({ terrain: { ...s.get().terrain, enabled3d: false } });
       const start = { id: 'a', lngLat: a as [number, number], label: 'Newark, New Jersey' };
       const end = { id: 'b', lngLat: b as [number, number], label: 'Milwaukee, Wisconsin' };
       s.set({ slots: { start, via: [], end }, waypoints: [start, end] });
@@ -29,7 +32,6 @@ async function setup(page: Page) {
 }
 
 test('simulator drives the route and the ahead panel updates', async ({ page }) => {
-  // the follow camera over 50x terrain renders at a few fps with headless software WebGL
   test.slow();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
