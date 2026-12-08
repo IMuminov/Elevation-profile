@@ -94,7 +94,8 @@
     opacity var(--side-ms, 180ms) ease-out;
 }
 .workspace.side-overlay .side-panel {
-  bottom: calc(var(--strip-h) + 8px);
+  /* floats over the map only: the docked chart's Start live / Simulate stay reachable */
+  bottom: calc(var(--map-bottom) + 8px);
   top: 8px;
   left: 8px;
   width: min(var(--side-w), calc(100% - 72px));

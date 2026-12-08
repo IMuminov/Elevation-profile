@@ -387,3 +387,16 @@ test('toll comparison: a toll-free trip is verified against the tariffs and send
   await expect(page.locator('.toll-best')).toHaveText('Lowest estimated cost among the routes compared');
   expect(avoid + m.avoid).toBe(0);
 });
+
+test('Split View: the floating sidebar leaves the chart and its drive controls reachable', async ({ page }) => {
+  await page.setViewportSize(SPLIT);
+  await mockAll(page);
+  await page.goto('/?debug');
+  await setRoute(page);
+  await expect(page.locator('#app')).toHaveClass(/side-overlay/);
+  await expect(page.locator('.side-panel')).toBeVisible();
+  const side = (await page.locator('.side-panel').boundingBox())!;
+  const chart = (await page.locator('.profile-panel').boundingBox())!;
+  expect(side.y + side.height).toBeLessThanOrEqual(chart.y);
+  await page.getByRole('button', { name: 'Simulate' }).first().click({ trial: true });
+});

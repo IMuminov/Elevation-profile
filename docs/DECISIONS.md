@@ -95,3 +95,4 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
   They were tuned on the recorded Youngstown → Jersey City routes (an NJ 139 single-node false positive and the 14B/14C exit choice).
 - **Profile and camera guards.** Adding the toll-avoiding candidate changes `routes` but not the selected route. The profile controller now rebuilds only when the active route object or the smoothing changes, and the map refits only for a new route set, so the added candidate does not re-download elevation or move the camera.
 - See `docs/TOLLS.md` for coverage, the refresh process and limitations.
+- 2026-12-08 · iPad release review · In Split View (and any width below 900 px) the floating sidebar now ends above the docked chart (`bottom: map-bottom`), so Start live / Simulate stay reachable without closing it. This was found while taking the after-screenshots, and an e2e test now covers it.
