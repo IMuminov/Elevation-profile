@@ -135,3 +135,27 @@ export const WORKSPACE_MIN_WIDTH = 600;
 export const SIDEBAR_DOCK_MIN_WIDTH = 900;
 export const SIDEBAR_WIDTH = 360;
 export const SIDEBAR_TRANSITION_MS = 180;
+
+// ---- tolls (estimated; see docs/TOLLS.md) ----
+/** Static tariff files built by scripts/tolls/build.mjs from official sources. */
+export const TOLL_INDEX_URL = './tolls/index.json';
+/** An interchange counts as passed when the route comes this close to it. */
+export const TOLL_NODE_TOL_M = 2000;
+/** A flagged ramp/approach this short, touching a matched ticket facility, is part of that trip. */
+export const TOLL_RAMP_MAX_M = 3000;
+/** Two uses of the same ticket facility closer than this are one trip (the router sometimes splits them). */
+export const TOLL_MERGE_GAP_M = 8000;
+/** Flagged stretches shorter than this that match no facility are ignored (ramp fragments). */
+export const TOLL_UNCOVERED_MIN_M = 1000;
+/** A charge point (bridge, tunnel, gantry) is crossed when the route passes this close… */
+export const TOLL_POINT_TOL_M = 250;
+/** …heading within this angle of the charged direction. */
+export const TOLL_POINT_BEARING_DEG = 60;
+/** A flagged approach this close to a charge point it does not cross is explained by it (no charge). */
+export const TOLL_AREA_TOL_M = 3000;
+/** Long trips also get a toll-avoiding candidate (one extra, rate-limited request). */
+export const TOLL_AVOID_MIN_M = 80_000;
+/** At most this many route candidates are shown. */
+export const MAX_ROUTE_CANDIDATES = 4;
+/** Defaults for the cost comparison (editable in the Compare tolls panel). */
+export const TOLL_DEFAULTS = { axles: 5, payment: 'ezpass', agency: 'other', dieselPrice: 4.0, mpg: 7.5 } as const;

@@ -12,10 +12,12 @@ test.use({ viewport: LANDSCAPE, hasTouch: true });
 test.skip(({ isMobile }) => isMobile, 'iPad checks run once, in the desktop project with an iPad viewport');
 
 interface Mocks {
+  /** standard truck-route requests (the toll-avoiding candidate is counted separately) */
   routing: number;
+  avoid: number;
 }
 async function mockAll(page: Page, styleDelayMs = 0): Promise<Mocks> {
-  const m: Mocks = { routing: 0 };
+  const m: Mocks = { routing: 0, avoid: 0 };
   await page.route('**/tiles.openfreemap.org/styles/**', async (r) => {
     if (styleDelayMs) await new Promise((res) => setTimeout(res, styleDelayMs));
     await r.fulfill({
@@ -35,12 +37,16 @@ async function mockAll(page: Page, styleDelayMs = 0): Promise<Mocks> {
     });
   });
   await page.route('**/valhalla1.openstreetmap.de/**', (r) => {
-    m.routing++;
     const j = JSON.parse(new URL(r.request().url()).searchParams.get('json') ?? '{}') as {
+      alternates?: number;
       costing_options?: { truck?: { exclude_tolls?: boolean } };
     };
+    if (j.costing_options?.truck?.exclude_tolls) m.avoid++;
+    else m.routing++;
     const f = j.costing_options?.truck?.exclude_tolls ? 'valhalla-yng-jc-notoll.json' : 'valhalla-yng-jc.json';
-    return r.fulfill({ body: fixture(f), contentType: 'application/json', headers: cors });
+    const body = JSON.parse(fixture(f)) as { alternates?: unknown[] };
+    if (!j.alternates) delete body.alternates; // like the server: no alternates unless asked
+    return r.fulfill({ json: body, headers: cors });
   });
   await page.route('**/gis1.dot.illinois.gov/**', (r) => r.fulfill({ status: 204, headers: cors }));
   await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1'));
@@ -97,6 +103,7 @@ test('planner works while the basemap style is delayed 8 s: one routing request,
     .toBeGreaterThan(0);
   await page.waitForTimeout(1500);
   expect(m.routing).toBe(1);
+  expect(m.avoid).toBeLessThanOrEqual(1); // the toll-avoiding candidate, at most once
   const values = await page.locator('.route-panel input[role=combobox]').evaluateAll((els) =>
     els.map((e) => (e as HTMLInputElement).value),
   );
@@ -274,4 +281,109 @@ test('terrain exaggeration 1× ↔ 10× changes only terrain rendering', async (
   expect(b).toBe(a);
   expect(c).toBe(a);
   expect(await page.evaluate(() => window.__store!.get().profileStatus)).toBe('ready');
+});
+
+async function openTolls(page: Page): Promise<void> {
+  await page.locator('.toll-row').click();
+  // a fixed departure inside the verified tariff period (rates depend on the date and time of entry)
+  await page.getByLabel('Departure').fill('2026-12-09T10:00');
+  await page.getByLabel('Departure').dispatchEvent('change');
+}
+
+test('toll comparison: Youngstown OH → Jersey City NJ, official tariffs, per-charge details', async ({ page }) => {
+  test.setTimeout(90_000);
+  const m = await mockAll(page);
+  await page.goto('/?debug');
+  await setRoute(page);
+  const routes = page.locator('.rp-route');
+  await expect(routes).toHaveCount(3, { timeout: 15_000 });
+  const row = page.locator('.toll-row');
+  // the first route reaches Jersey City by the Holland Tunnel approach, which is only charged New York-bound
+  await expect(row).toContainText('Estimated tolls: No tolls', { timeout: 15_000 });
+  // the toll-avoiding request was sent once and found the same road: not listed twice
+  await expect.poll(() => m.avoid).toBe(1);
+  expect(m.routing).toBe(1);
+  await openTolls(page);
+  await expect(page.locator('.toll-body')).toContainText('returned a route already listed');
+  const cands = page.locator('.toll-cand');
+  await expect(cands).toHaveCount(3);
+  await expect(cands.nth(1)).toContainText('$29.49 + 1 unpriced');
+  await expect(cands.nth(1)).toContainText('Pennsylvania Turnpike, New Jersey Turnpike');
+  // the selected route is fully priced (no tolls); route 2 is longer and pays at least $29.49
+  await expect(cands.nth(1)).toContainText(/costs at least \$\d+\.\d\d more/);
+  // an unpriced stretch is never $0, so nothing is ranked
+  await expect(page.locator('.toll-best')).toHaveCount(0);
+  await expect(page.locator('.toll-body')).toContainText('Fewer than two routes are fully priced');
+  // per-charge details of route 2
+  await cands.nth(1).locator('.toll-cand-head').click();
+  await expect(page.locator('.toll-charge')).toHaveCount(3);
+  const pa = page.locator('.toll-charge.toll-ticket', { hasText: 'Pennsylvania Turnpike' });
+  await expect(pa).toContainText('$15.20');
+  await expect(pa).toContainText('(95) →');
+  await expect(pa).toContainText('southbound');
+  await expect(pa).toContainText('E-ZPass');
+  await expect(page.locator('.toll-charge.toll-ticket', { hasText: 'New Jersey Turnpike' })).toContainText('$14.29');
+  await expect(page.locator('.toll-charge.toll-unidentified')).toContainText('Rate unavailable');
+  // the map highlights the charged stretches of the selected route
+  await expect.poll(() => page.evaluate(() => window.__map!.querySourceFeatures('toll-runs').length)).toBeGreaterThan(0);
+  // inputs re-price: 6 axles
+  await page.getByLabel('Axles').selectOption('6');
+  await expect(pa).not.toContainText('$15.20');
+  for (const el of await page.locator('.toll-body :is(button, select, input)').all()) {
+    expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test('toll comparison: a toll-avoiding candidate is added after the first route and ranked honestly', async ({ page }) => {
+  test.setTimeout(90_000);
+  await mockAll(page);
+  // the standard request finds only the PA/NJ Turnpike route
+  await page.route('**/valhalla1.openstreetmap.de/**', (r) => {
+    const j = JSON.parse(new URL(r.request().url()).searchParams.get('json') ?? '{}') as {
+      costing_options?: { truck?: { exclude_tolls?: boolean } };
+    };
+    const avoid = j.costing_options?.truck?.exclude_tolls;
+    const d = JSON.parse(fixture(avoid ? 'valhalla-yng-jc-notoll.json' : 'valhalla-yng-jc.json')) as {
+      trip: unknown;
+      alternates: Array<{ trip: unknown }>;
+    };
+    return r.fulfill({ json: { trip: avoid ? d.alternates[1]!.trip : d.alternates[0]!.trip }, headers: cors });
+  });
+  await page.goto('/?debug');
+  await setRoute(page);
+  const routes = page.locator('.rp-route');
+  await expect(routes).toHaveCount(2, { timeout: 15_000 });
+  await expect(page.locator('.toll-row')).toContainText('$29.49 + 1 unpriced', { timeout: 15_000 });
+  await openTolls(page);
+  const cands = page.locator('.toll-cand');
+  await expect(cands.nth(1)).toContainText('Avoids tolls');
+  await expect(cands.nth(1)).toContainText('No tolls');
+  await expect(cands.nth(0)).toHaveAttribute('aria-current', 'true');
+  // the selected turnpike route has an unpriced stretch, yet the free route is cheaper by at least the known tolls
+  await expect(cands.nth(1)).toContainText(/saves at least \$\d+\.\d\d/);
+  // selecting the candidate keeps the comparison and swaps the selected route
+  await cands.nth(1).locator('.toll-cand-head').click();
+  await expect(cands.nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('.toll-row')).toContainText('Estimated tolls: No tolls');
+  await expect(cands.nth(0)).toContainText(/costs at least \$\d+\.\d\d more/);
+});
+
+test('toll comparison: a toll-free trip is verified against the tariffs and sends no extra request', async ({ page }) => {
+  test.setTimeout(90_000);
+  const m = await mockAll(page);
+  let avoid = 0;
+  await page.route('**/valhalla1.openstreetmap.de/**', (r) => {
+    if (r.request().url().includes('exclude_tolls')) avoid++;
+    return r.fulfill({ body: fixture('valhalla-yng-jc-notoll.json'), contentType: 'application/json', headers: cors });
+  });
+  await page.goto('/?debug');
+  await setRoute(page);
+  await expect(page.locator('.rp-route')).toHaveCount(3, { timeout: 15_000 });
+  await expect(page.locator('.toll-row')).toContainText('Estimated tolls: No tolls', { timeout: 15_000 });
+  await openTolls(page);
+  await expect(page.locator('.toll-kind-free')).toHaveCount(3);
+  await expect(page.locator('.toll-body')).toContainText('No tolled stretch on this route.');
+  // all three are fully priced: the cheapest is named, with the honest wording
+  await expect(page.locator('.toll-best')).toHaveText('Lowest estimated cost among the routes compared');
+  expect(avoid + m.avoid).toBe(0);
 });

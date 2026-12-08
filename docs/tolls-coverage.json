@@ -1,0 +1,2982 @@
+[
+ {
+  "id": 1,
+  "state": "Alabama",
+  "name": "Alabama River Parkway",
+  "authority": "Alinda Roads, LLC",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.72,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 2,
+  "state": "Alabama",
+  "name": "Black Warrior Parkway",
+  "authority": "Alinda Roads, LLC",
+  "part": "TABLE T-1, PART 2",
+  "miles": 4.25,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 3,
+  "state": "Alabama",
+  "name": "Emerald Mountain Expressway",
+  "authority": "Alinda Roads, LLC",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.75,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 4,
+  "state": "Alabama",
+  "name": "Foley Beach Express",
+  "authority": "Alinda Roads, LLC",
+  "part": "TABLE T-1, PART 4",
+  "miles": 8.53,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 5,
+  "state": "Alaska",
+  "name": "Whittier (Anton Anderson Memorial)",
+  "authority": "AK DOT",
+  "part": "TABLE T-1, PART 2",
+  "miles": 2.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 8,
+  "state": "California",
+  "name": "San Francisco-Oakland Bay",
+  "authority": "BATA",
+  "part": "Table T-1, Part 1",
+  "miles": 6.1,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 9,
+  "state": "California",
+  "name": "Carquinez (2 Bridges)",
+  "authority": "BATA",
+  "part": "Table T-1, Part 1",
+  "miles": 1.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 10,
+  "state": "California",
+  "name": "Martinez-Benicia",
+  "authority": "BATA",
+  "part": "Table T-1, Part 1",
+  "miles": 2.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 11,
+  "state": "California",
+  "name": "Richmond-San Rafael",
+  "authority": "BATA",
+  "part": "Table T-1, Part 1",
+  "miles": 4.7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 12,
+  "state": "California",
+  "name": "Antioch (John A. Nedjedly)",
+  "authority": "BATA",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 13,
+  "state": "California",
+  "name": "San Mateo-Hayward",
+  "authority": "BATA",
+  "part": "TABLE T-1, PART 2",
+  "miles": 9.9,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 14,
+  "state": "California",
+  "name": "Dumbarton",
+  "authority": "BATA",
+  "part": "TABLE T-1, PART 2",
+  "miles": 5.9,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 15,
+  "state": "California",
+  "name": "Golden Gate",
+  "authority": "Golden Gate Brdg, Hwy & Trans Dist",
+  "part": "TABLE T-1, PART 2",
+  "miles": 2.3,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 16,
+  "state": "California",
+  "name": "I-15 Value Pricing Project",
+  "authority": "San Diego Assoc of Gov; CA Dept of Trans",
+  "part": "TABLE T-1, PART 3",
+  "miles": 8,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 17,
+  "state": "California",
+  "name": "Seventeen Mile Drive",
+  "authority": "Pebble Beach Company",
+  "part": "TABLE T-1, PART 4",
+  "miles": 10.8,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 18,
+  "state": "California",
+  "name": "Route 91 Express Lanes",
+  "authority": "Orange County Transportation Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 10,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 19,
+  "state": "California",
+  "name": "Eastern Trans. Corridor (Routes 261, 241, & 133)",
+  "authority": "CA Department of Trans; Orange County Trans Corridor Agencies",
+  "part": "TABLE T-1, PART 4",
+  "miles": 24,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 20,
+  "state": "California",
+  "name": "Foothill Trans. Corridor (Route 241)",
+  "authority": "CA Department of Trans; Trans Corridor Agencies",
+  "part": "TABLE T-1, PART 4",
+  "miles": 28,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 21,
+  "state": "California",
+  "name": "San Joaquin Hills Trans Corridor (Route 73)",
+  "authority": "CA Department of Trans; Trans Corridor Agencies",
+  "part": "TABLE T-1, PART 4",
+  "miles": 15,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 23,
+  "state": "California",
+  "name": "Route 125",
+  "authority": "California Transportation Ventures, Inc.",
+  "part": "TABLE T-1, PART 4",
+  "miles": 10,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 297,
+  "state": "California",
+  "name": "I-680 SMART Carpool Lanes",
+  "authority": "Alameda County Congestion Management Agency",
+  "part": "TABLE T-1, PART 3",
+  "miles": 14,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 298,
+  "state": "California",
+  "name": "I-880 / SR 237 Express Connector",
+  "authority": "Santa Clara Valley Transportation Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 313,
+  "state": "California",
+  "name": "I-110 Express Lanes",
+  "authority": "Los Angeles County Metropolitan Transportation Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 11,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 338,
+  "state": "California",
+  "name": "I-10 Express Lanes",
+  "authority": "Los Angeles County Metropolitan Transportation Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 14,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 24,
+  "state": "Colorado",
+  "name": "HOV/Tolled Express Lanes",
+  "authority": "Plenary Roads Denver",
+  "part": "TABLE T-1, PART 3",
+  "miles": 7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 25,
+  "state": "Colorado",
+  "name": "Northwest Parkway",
+  "authority": "Northwest Parkway Public Highway Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 10,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 26,
+  "state": "Colorado",
+  "name": "E-470",
+  "authority": "E-470 Public Highway Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 47,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 299,
+  "state": "Colorado",
+  "name": "Pikes Peak Toll Road",
+  "authority": "City of Colorado Springs operates under a Term Special Use Permit issued by the US Forest Service",
+  "part": "TABLE T-1, PART 4",
+  "miles": 19,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 337,
+  "state": "Colorado",
+  "name": "US 36 Bus Rapid Transit/HOV/Express Lanes",
+  "authority": "Plenary Roads Denver",
+  "part": "TABLE T-1, PART 4",
+  "miles": 11,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 28,
+  "state": "Delaware",
+  "name": "John F. Kennedy Memorial Highway (Delaware Turnpike)",
+  "authority": "DE Dept of Trans",
+  "part": "TABLE T-1, PART 3",
+  "miles": 11.9,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 29,
+  "state": "Delaware",
+  "name": "SR -1",
+  "authority": "DE Dept of Trans",
+  "part": "TABLE T-1, PART 4",
+  "miles": 44.82,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 27,
+  "state": "Delaware - New Jersey",
+  "name": "Delaware Memorial",
+  "authority": "DE River & Bay Authority (DRBA)",
+  "part": "Table T-1, Part 1",
+  "miles": 5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 30,
+  "state": "Florida",
+  "name": "Sunshine Skyway",
+  "authority": "FL Dept of Transportation",
+  "part": "Table T-1, Part 1",
+  "miles": 17.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 31,
+  "state": "Florida",
+  "name": "Card Sound",
+  "authority": "Monroe Cnty",
+  "part": "TABLE T-1, PART 2",
+  "miles": 3.25,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 32,
+  "state": "Florida",
+  "name": "Mid-Bay",
+  "authority": "Mid-Bay Brdg Auth (& FL Dept of Transportation)",
+  "part": "TABLE T-1, PART 2",
+  "miles": 14.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 33,
+  "state": "Florida",
+  "name": "Pinellas Bayway System",
+  "authority": "FL Dept of Trans",
+  "part": "TABLE T-1, PART 2",
+  "miles": 15.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 34,
+  "state": "Florida",
+  "name": "Pensacola Beach Brdg (Bob Sykes)",
+  "authority": "Escambia County BOCC",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.8,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 36,
+  "state": "Florida",
+  "name": "Broad",
+  "authority": "Town of Bay Harbor Islands",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 37,
+  "state": "Florida",
+  "name": "Rickenbacker (SR-913)",
+  "authority": "Miami-Dade County",
+  "part": "TABLE T-1, PART 2",
+  "miles": 3,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 40,
+  "state": "Florida",
+  "name": "Sanibel",
+  "authority": "Lee County",
+  "part": "TABLE T-1, PART 2",
+  "miles": 2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 41,
+  "state": "Florida",
+  "name": "Cape Coral",
+  "authority": "Lee County",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.1,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 42,
+  "state": "Florida",
+  "name": "Midpoint Memorial",
+  "authority": "Lee County",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.25,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 43,
+  "state": "Florida",
+  "name": "Garcon Point",
+  "authority": "Santa Rosa Bay Brdg Auth & FL Dept of Transportation",
+  "part": "TABLE T-1, PART 2",
+  "miles": 3.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 44,
+  "state": "Florida",
+  "name": "Alligator Alley (Everglades Parkway)",
+  "authority": "FL Dept of Transportation",
+  "part": "TABLE T-1, PART 3",
+  "miles": 78,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 45,
+  "state": "Florida",
+  "name": "East-West (Dolphin) Expressway",
+  "authority": "Miami-Dade Expway Auth (MDX)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 13.98,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 46,
+  "state": "Florida",
+  "name": "Florida Turnpike - Mainline",
+  "authority": "FL Turnpike Enterprise",
+  "part": "TABLE T-1, PART 4",
+  "miles": 266,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 47,
+  "state": "Florida",
+  "name": "Beachline East (Central Florida Expressway)",
+  "authority": "FL Turnpike Enterprise",
+  "part": "TABLE T-1, PART 4",
+  "miles": 21.8,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 48,
+  "state": "Florida",
+  "name": "Beachline Expressway",
+  "authority": "Orlando-Orange Cnty Expway Auth (& FL Dept of Trans)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 22.46,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 49,
+  "state": "Florida",
+  "name": "Beachline West",
+  "authority": "FL Turnpike Enterprise",
+  "part": "TABLE T-1, PART 4",
+  "miles": 8.42,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 50,
+  "state": "Florida",
+  "name": "Homestead Extension of Florida Turnpike (HEFT)",
+  "authority": "FL Turnpike Enterprise",
+  "part": "TABLE T-1, PART 4",
+  "miles": 47.9,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 51,
+  "state": "Florida",
+  "name": "South Dade (Don Shula) Expressway",
+  "authority": "Miami-Dade Expway Auth (MDX)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 7.16,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 52,
+  "state": "Florida",
+  "name": "Lee Roy Selmon Crosstown Expressway",
+  "authority": "Tampa-Hillsborough Cnty Expwy Auth (FL Dept of Trans)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 14.17,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 53,
+  "state": "Florida",
+  "name": "Holland East-West Expressway",
+  "authority": "Orlando-Orange Cnty Expway Auth (& FL Dept of Trans)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 22.36,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 54,
+  "state": "Florida",
+  "name": "Sawgrass Expressway (SR 869)",
+  "authority": "FL Turnpike Enterprise",
+  "part": "TABLE T-1, PART 4",
+  "miles": 21.66,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 55,
+  "state": "Florida",
+  "name": "Miami Airport Expressway",
+  "authority": "Miami-Dade Expway Auth (MDX)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 4.07,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 56,
+  "state": "Florida",
+  "name": "Veterans Expressway (SR 589)",
+  "authority": "FL Turnpike Enterprise",
+  "part": "TABLE T-1, PART 4",
+  "miles": 12.22,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 57,
+  "state": "Florida",
+  "name": "Seminole Expressway",
+  "authority": "FL Turnpike Enterprise",
+  "part": "TABLE T-1, PART 4",
+  "miles": 17.45,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 58,
+  "state": "Florida",
+  "name": "Central Florida Greenway (SR-417)",
+  "authority": "Orlando-Orange Cnty Expway Auth",
+  "part": "TABLE T-1, PART 4",
+  "miles": 33.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 59,
+  "state": "Florida",
+  "name": "Daniel Webster - Western Beltway Part C",
+  "authority": "Orlando-Orange Cnty Expway Auth",
+  "part": "TABLE T-1, PART 4",
+  "miles": 22.02,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 60,
+  "state": "Florida",
+  "name": "Osceola Parkway",
+  "authority": "Osceola Cnty, FL",
+  "part": "TABLE T-1, PART 4",
+  "miles": 12.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 61,
+  "state": "Florida",
+  "name": "Southern Connector Extension",
+  "authority": "FL Turnpike Enterprise",
+  "part": "TABLE T-1, PART 4",
+  "miles": 5.1,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 62,
+  "state": "Florida",
+  "name": "Gratigny Parkway",
+  "authority": "Miami-Dade Expway Auth (MDX)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 5.37,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 63,
+  "state": "Florida",
+  "name": "Suncoast Parkway (SR 589)",
+  "authority": "FL Turnpike Enterprise",
+  "part": "TABLE T-1, PART 4",
+  "miles": 41.43,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 64,
+  "state": "Florida",
+  "name": "Polk Parkway (SR 570)",
+  "authority": "FL Turnpike Enterprise",
+  "part": "TABLE T-1, PART 4",
+  "miles": 24.38,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 300,
+  "state": "Florida",
+  "name": "Hammock Dunes Parkway Bridge",
+  "authority": "Dunes Community Development District",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 301,
+  "state": "Florida",
+  "name": "Goldenrod Road Extension",
+  "authority": "Orlando-Orange Cnty Expway Auth (& FL Dept of Trans)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 2.7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 302,
+  "state": "Florida",
+  "name": "I-95 Express",
+  "authority": "FL Dept of Transportation",
+  "part": "TABLE T-1, PART 3",
+  "miles": 7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 303,
+  "state": "Florida",
+  "name": "John Land - Apopka Expressway (SR 414)",
+  "authority": "Orlando-Orange Cnty Expway Auth",
+  "part": "TABLE T-1, PART 4",
+  "miles": 5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 314,
+  "state": "Florida",
+  "name": "Venetian Causeway",
+  "authority": "Miami-Dade County",
+  "part": "TABLE T-1, PART 2",
+  "miles": 2.52,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 315,
+  "state": "Florida",
+  "name": "Snapper Creek Expressway",
+  "authority": "Miami-Dade Expway Auth (MDX)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 3.01,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 318,
+  "state": "Florida",
+  "name": "Gasparilla Bridge",
+  "authority": "Gasparilla Island Bridge Authority",
+  "part": "TABLE T-1, PART 2",
+  "miles": 2.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 339,
+  "state": "Florida",
+  "name": "I-4 Connector",
+  "authority": "FL Turnpike Enterprise",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 340,
+  "state": "Florida",
+  "name": "I-595 Express",
+  "authority": "FL Dept of Transportation I 595 Express, LLC",
+  "part": "TABLE T-1, PART 3",
+  "miles": 9.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 72,
+  "state": "Illinois",
+  "name": "Ronald Reagan Memorial Tollway",
+  "authority": "IL State Toll Highway Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 96.05,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 73,
+  "state": "Illinois",
+  "name": "Veterans Memorial Tollway",
+  "authority": "IL State Toll Highway Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 29.59,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 74,
+  "state": "Illinois",
+  "name": "Jane Addams Memorial Tollway",
+  "authority": "IL State Toll Highway Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 78.8,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 75,
+  "state": "Illinois",
+  "name": "Chicago Skyway",
+  "authority": "Skyway Concession Company, LLC",
+  "part": "TABLE T-1, PART 3",
+  "miles": 7.7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 76,
+  "state": "Illinois",
+  "name": "Tri-State Tollway",
+  "authority": "IL State Toll Highway Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 82.81,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 77,
+  "state": "Illinois",
+  "name": "East-West Tollway (SR-56 Connector)",
+  "authority": "IL State Hwy Toll Auth",
+  "part": "TABLE T-1, PART 4",
+  "miles": 0.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 304,
+  "state": "Illinois - Indiana",
+  "name": "St. Fancisville Bridge - Old Wabash Cannonball Railroad",
+  "authority": "City of St. Francisville, IL",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.25,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 71,
+  "state": "Illinois - Iowa",
+  "name": "Fort Madison",
+  "authority": "A.T. & SF. Rdway Co; Topeka, KS",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 78,
+  "state": "Indiana",
+  "name": "Indiana East-West Toll Road",
+  "authority": "IN Finance Authority/ITR Concession Company LLC",
+  "part": "TABLE T-1, PART 3",
+  "miles": 157,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 83,
+  "state": "Kansas",
+  "name": "Kansas Turnpike",
+  "authority": "KS Turnpike Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 236,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 87,
+  "state": "Louisiana",
+  "name": "Lake Pontchartrain",
+  "authority": "Greater New Orleans Expway Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 24,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 89,
+  "state": "Louisiana",
+  "name": "Avery Island",
+  "authority": "",
+  "part": "TABLE T-1, PART 2",
+  "miles": 3.03,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 317,
+  "state": "Louisiana",
+  "name": "LA 1",
+  "authority": "LA- Dept of Trans. And Development",
+  "part": "TABLE T-1, PART 2",
+  "miles": 8,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 90,
+  "state": "Maine",
+  "name": "Maine Turnpike",
+  "authority": "ME Turnpike Authority (I-95)",
+  "part": "TABLE T-1, PART 3",
+  "miles": 110.74,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 91,
+  "state": "Maryland",
+  "name": "Harry W. Nice Memorial",
+  "authority": "MD Transprotation Authority (MDTA)",
+  "part": "TABLE T-1, PART 2",
+  "miles": 2.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 92,
+  "state": "Maryland",
+  "name": "Baltimore Harbor Thruway Tunnel (2 Tubes)",
+  "authority": "MD Transportation Authority (MDTA)",
+  "part": "Table T-1, Part 1",
+  "miles": 18.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 93,
+  "state": "Maryland",
+  "name": "Fort McHenry Tunnel (4 Tubes)",
+  "authority": "MD Transportation Authority (MDTA)",
+  "part": "Table T-1, Part 1",
+  "miles": 13.3,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 94,
+  "state": "Maryland",
+  "name": "John F. Kennedy Memorial Highway",
+  "authority": "MD Transportation Authority (MDTA)",
+  "part": "TABLE T-1, PART 3",
+  "miles": 50,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 95,
+  "state": "Maryland",
+  "name": "Hatem",
+  "authority": "MD Transporation Authority (MDTA)",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.3,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 96,
+  "state": "Maryland",
+  "name": "Wm Preston Lane, Jr.",
+  "authority": "MD Transportation Authority (MDTA)",
+  "part": "TABLE T-1, PART 2",
+  "miles": 4.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 97,
+  "state": "Maryland",
+  "name": "Francis Scott Key",
+  "authority": "MD Transportation Authority (MDTA)",
+  "part": "TABLE T-1, PART 2",
+  "miles": 10.9,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 98,
+  "state": "Maryland",
+  "name": "John F. Kennedy Memorial Highway - Express Toll Lanes (ETL)",
+  "authority": "MD Transportation Authority (MDTA)",
+  "part": "TABLE T-1, PART 3",
+  "miles": 9.63,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 99,
+  "state": "Maryland",
+  "name": "Intercounty Connector (ICC) (MD 200)",
+  "authority": "MD Transportation Authority (MDTA)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 18,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 100,
+  "state": "Massachusetts",
+  "name": "Ted Williams",
+  "authority": "MassDOT",
+  "part": "Table T-1, Part 1",
+  "miles": 1.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 101,
+  "state": "Massachusetts",
+  "name": "Callahan & Sumner",
+  "authority": "MassDOT",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.24,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 102,
+  "state": "Massachusetts",
+  "name": "Maurice J. Tobin",
+  "authority": "MassDOT",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 103,
+  "state": "Massachusetts",
+  "name": "Massachusetts Turnpike",
+  "authority": "MassDot",
+  "part": "TABLE T-1, PART 3",
+  "miles": 139.52,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 104,
+  "state": "Michigan",
+  "name": "Mackinac",
+  "authority": "Mackinac Brdg Auth of Michigan",
+  "part": "Table T-1, Part 1",
+  "miles": 4.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 108,
+  "state": "Michigan",
+  "name": "Grosse Isle",
+  "authority": "Grosse Isle Brdg Auth",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 105,
+  "state": "Michigan - Ontario, Canada",
+  "name": "Sault Ste. Marie",
+  "authority": "Internatl Brdg Auth of MI",
+  "part": "Table T-1, Part 1",
+  "miles": 1.95,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 106,
+  "state": "Michigan - Ontario, Canada",
+  "name": "Blue Water",
+  "authority": "MI Dept of Trans",
+  "part": "Table T-1, Part 1",
+  "miles": 1.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 107,
+  "state": "Michigan - Ontario, Canada",
+  "name": "New Blue Water",
+  "authority": "MI Dept of Trans",
+  "part": "Table T-1, Part 1",
+  "miles": 1.24,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 109,
+  "state": "Michigan - Ontario, Canada",
+  "name": "Ambassador",
+  "authority": "Detroit Internatl Brdg Auth",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 110,
+  "state": "Michigan - Ontario, Canada",
+  "name": "Detroit-Windsor",
+  "authority": "Detroit & Canada Tunnel Corp; Detroit, MI",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.97,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 113,
+  "state": "Minnesota",
+  "name": "MNPass",
+  "authority": "MN Dept of Trans",
+  "part": "TABLE T-1, PART 3",
+  "miles": 39,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 112,
+  "state": "Minnesota - Ontario, Canada",
+  "name": "International Falls",
+  "authority": "MN, Dakota & Western Rdway Co & Internatl Brdg & Terminal Co, Ltd (Boise-Cascade Corp)",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 114,
+  "state": "Missouri",
+  "name": "Lake of the Ozark Com",
+  "authority": "Lake of the Ozarks Com Brdg Corp",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.51,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 80,
+  "state": "Nebraska - Iowa",
+  "name": "Bellevue",
+  "authority": "City of Bellevue, NE Brdg Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.18,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 82,
+  "state": "Nebraska - Iowa",
+  "name": "Plattsmouth",
+  "authority": "Plattsmouth, NE Brdg",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.26,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 115,
+  "state": "Nevada",
+  "name": "Valley of Fire Road",
+  "authority": "NV State Park Div",
+  "part": "TABLE T-1, PART 4",
+  "miles": 6.37,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 117,
+  "state": "New Hampshire",
+  "name": "Blue Star Turnpike",
+  "authority": "NH Department of Transportation",
+  "part": "TABLE T-1, PART 3",
+  "miles": 16.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 118,
+  "state": "New Hampshire",
+  "name": "F.E. Everett Turnpike",
+  "authority": "NH Department of Transportation",
+  "part": "TABLE T-1, PART 3",
+  "miles": 39.43,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 120,
+  "state": "New Hampshire",
+  "name": "Spaulding Turnpike",
+  "authority": "NH Dept of Transportation",
+  "part": "TABLE T-1, PART 4",
+  "miles": 33.26,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 121,
+  "state": "New Hampshire",
+  "name": "Mt. Washington Auto Rd",
+  "authority": "Mt. Washington Summit Rd Co",
+  "part": "TABLE T-1, PART 4",
+  "miles": 7.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 143,
+  "state": "New Jersey",
+  "name": "Margate",
+  "authority": "Margate Brdg Co; Margate, NJ",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.8,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 145,
+  "state": "New Jersey",
+  "name": "Townsends Inlet",
+  "authority": "Cape May Cnty Brdg Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.26,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 146,
+  "state": "New Jersey",
+  "name": "Grassy Sound",
+  "authority": "Cape May Cnty Brdg Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 147,
+  "state": "New Jersey",
+  "name": "Middle Thorofare",
+  "authority": "Cape May Cnty Brdg Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 148,
+  "state": "New Jersey",
+  "name": "Corson's Inlet",
+  "authority": "Cape May Cnty Brdg Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.28,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 150,
+  "state": "New Jersey",
+  "name": "Newark Bay Extension",
+  "authority": "NJ Turnpike Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 8.17,
+  "facility": "nj-turnpike",
+  "status": "verified"
+ },
+ {
+  "id": 151,
+  "state": "New Jersey",
+  "name": "Pearl Harbor Memorial Extension (formerly known as the Pennsylvania Extension)",
+  "authority": "NJ Turnpike Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 5.7,
+  "facility": "nj-turnpike",
+  "status": "verified"
+ },
+ {
+  "id": 152,
+  "state": "New Jersey",
+  "name": "New Jersey Turnpike",
+  "authority": "NJ Turnpike Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 128.73,
+  "facility": "nj-turnpike",
+  "status": "verified"
+ },
+ {
+  "id": 153,
+  "state": "New Jersey",
+  "name": "New Jersey 495",
+  "authority": "NJ Trnpke Auth",
+  "part": "TABLE T-1, PART 4",
+  "miles": 0.78,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 154,
+  "state": "New Jersey",
+  "name": "Garden State Parkway",
+  "authority": "NJ Trnpke Auth",
+  "part": "TABLE T-1, PART 4",
+  "miles": 172.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 155,
+  "state": "New Jersey",
+  "name": "Atlantic City Expressway",
+  "authority": "South Jersey Trans Auth",
+  "part": "TABLE T-1, PART 4",
+  "miles": 44.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 156,
+  "state": "New Jersey",
+  "name": "Ocean City-Longport",
+  "authority": "Cape May Cnty Brdg Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.65,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 122,
+  "state": "New Jersey - New York",
+  "name": "George Washington",
+  "authority": "Port Authority of NY & NJ",
+  "part": "Table T-1, Part 1",
+  "miles": 1.88,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 123,
+  "state": "New Jersey - New York",
+  "name": "Goethals",
+  "authority": "Port Authority of NY & NJ",
+  "part": "Table T-1, Part 1",
+  "miles": 2.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 124,
+  "state": "New Jersey - New York",
+  "name": "Holland (2 Tubes)",
+  "authority": "Port Authority of NY & NJ",
+  "part": "Table T-1, Part 1",
+  "miles": 1.58,
+  "facility": "holland-tunnel",
+  "status": "pending"
+ },
+ {
+  "id": 125,
+  "state": "New Jersey - New York",
+  "name": "Bayonne",
+  "authority": "Port Auth of NY & NJ",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.55,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 126,
+  "state": "New Jersey - New York",
+  "name": "Outerbridge Crossing",
+  "authority": "Port Auth of NY & NJ",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.77,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 127,
+  "state": "New Jersey - New York",
+  "name": "Lincoln (3 Tubes)",
+  "authority": "Port Auth of NY & NJ",
+  "part": "TABLE T-1, PART 2",
+  "miles": 2.68,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 128,
+  "state": "New Jersey - Pennsylvania",
+  "name": "I-78 Toll",
+  "authority": "DE River Joint Toll Bridge Com",
+  "part": "Table T-1, Part 1",
+  "miles": 7.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 129,
+  "state": "New Jersey - Pennsylvania",
+  "name": "Delaware Water Gap",
+  "authority": "DE River Joint Toll Bridge Com",
+  "part": "Table T-1, Part 1",
+  "miles": 1.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 130,
+  "state": "New Jersey - Pennsylvania",
+  "name": "Ben Franklin",
+  "authority": "DE River Port Authority",
+  "part": "Table T-1, Part 1",
+  "miles": 1.36,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 131,
+  "state": "New Jersey - Pennsylvania",
+  "name": "Walt Whitman",
+  "authority": "DE River Port Authority",
+  "part": "Table T-1, Part 1",
+  "miles": 4.03,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 132,
+  "state": "New Jersey - Pennsylvania",
+  "name": "Pennsylvania Turnpike Extension",
+  "authority": "NJ Turnpike Authority",
+  "part": "Table T-1, Part 1",
+  "miles": 1.2,
+  "facility": "pa-turnpike",
+  "status": "verified"
+ },
+ {
+  "id": 133,
+  "state": "New Jersey - Pennsylvania",
+  "name": "Dingman's Ferry",
+  "authority": "Dingman's Choice & DE Brdg Co",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.1,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 134,
+  "state": "New Jersey - Pennsylvania",
+  "name": "Tacony-Palmyra",
+  "authority": "Burlington Cnty Brdg Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.94,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 135,
+  "state": "New Jersey - Pennsylvania",
+  "name": "Burlington-Bristol",
+  "authority": "Burlington Cnty Brdg Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.69,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 136,
+  "state": "New Jersey - Pennsylvania",
+  "name": "Trenton-Morrisville",
+  "authority": "DE River Joint Toll Brdg Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.1,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 137,
+  "state": "New Jersey - Pennsylvania",
+  "name": "Easton-Phillipsburg",
+  "authority": "DE River Joint Toll Brdg Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 138,
+  "state": "New Jersey - Pennsylvania",
+  "name": "Portland-Columbia",
+  "authority": "DE River Joint Toll Brdg Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 2.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 139,
+  "state": "New Jersey - Pennsylvania",
+  "name": "Milford-Montague",
+  "authority": "DE River Joint Toll Brdg Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 140,
+  "state": "New Jersey - Pennsylvania",
+  "name": "New Hope-Lambertville",
+  "authority": "DE River Joint Toll Brdg Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 141,
+  "state": "New Jersey - Pennsylvania",
+  "name": "Betsy Ross",
+  "authority": "DE River Port Aut",
+  "part": "TABLE T-1, PART 2",
+  "miles": 3.1,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 142,
+  "state": "New Jersey - Pennsylvania",
+  "name": "Commodore John Barry",
+  "authority": "DE River Port Aut",
+  "part": "TABLE T-1, PART 2",
+  "miles": 3.62,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 157,
+  "state": "New York",
+  "name": "South Grand Island",
+  "authority": "NY State Thruway Authority",
+  "part": "Table T-1, Part 1",
+  "miles": 1.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 158,
+  "state": "New York",
+  "name": "North Grand Island",
+  "authority": "NY State Thruway Authority",
+  "part": "Table T-1, Part 1",
+  "miles": 1.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 159,
+  "state": "New York",
+  "name": "Tappan Zee",
+  "authority": "NY State Thruway Authority",
+  "part": "Table T-1, Part 1",
+  "miles": 3.7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 160,
+  "state": "New York",
+  "name": "Newburgh-Beacon",
+  "authority": "NY State Bridge Authority",
+  "part": "Table T-1, Part 1",
+  "miles": 2.7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 161,
+  "state": "New York",
+  "name": "Triborough",
+  "authority": "Triborough Brdg & Tunnel Authority",
+  "part": "Table T-1, Part 1",
+  "miles": 2.7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 162,
+  "state": "New York",
+  "name": "Bronx-Whitestone",
+  "authority": "Triborough Brdg & Tunnel Authority",
+  "part": "Table T-1, Part 1",
+  "miles": 1.9,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 163,
+  "state": "New York",
+  "name": "Throgs Neck",
+  "authority": "Triborough Brdg & Tunnel Authority",
+  "part": "Table T-1, Part 1",
+  "miles": 2.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 164,
+  "state": "New York",
+  "name": "Verrazano-Narrows",
+  "authority": "Triborough Brdg & Tunnel Authority",
+  "part": "Table T-1, Part 1",
+  "miles": 2.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 165,
+  "state": "New York",
+  "name": "Queens Midtown (2 Tubes)",
+  "authority": "Triborough Brdg & Tunnel Authority",
+  "part": "Table T-1, Part 1",
+  "miles": 2.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 166,
+  "state": "New York",
+  "name": "Brooklyn Battery",
+  "authority": "Triborough Brdg & Tunnel Authority",
+  "part": "Table T-1, Part 1",
+  "miles": 2.1,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 169,
+  "state": "New York",
+  "name": "Castleton-on-Hudson",
+  "authority": "NY State Thruway Auth",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 170,
+  "state": "New York",
+  "name": "Kingston-Rhinecliff",
+  "authority": "NY State Brdg Auth",
+  "part": "TABLE T-1, PART 2",
+  "miles": 3.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 171,
+  "state": "New York",
+  "name": "Rip Van Winkle",
+  "authority": "NY State Brdg Auth",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 172,
+  "state": "New York",
+  "name": "Mid-Hudson",
+  "authority": "NY State Brdg Auth",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 173,
+  "state": "New York",
+  "name": "Bear Mountain",
+  "authority": "NY State Brdg Auth",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 174,
+  "state": "New York",
+  "name": "Atlantic Beach",
+  "authority": "Nassau Cnty Brdg Auth",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 175,
+  "state": "New York",
+  "name": "Henry Hudson",
+  "authority": "Triborough Brdg & Tunnel Auth",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 176,
+  "state": "New York",
+  "name": "Marine Parkway-Gil Hodges Memorial",
+  "authority": "Triborough Brdg & Tunnel Auth",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.8,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 177,
+  "state": "New York",
+  "name": "Cross Bay Veterans Memorial",
+  "authority": "Triborough Brdg & Tunnel Auth",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 183,
+  "state": "New York",
+  "name": "Gov. Thomas E. Dewey Thruway (Main Line)",
+  "authority": "NY State Thruway Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 494.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 184,
+  "state": "New York",
+  "name": "Berkshire Section",
+  "authority": "NY State Thruway Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 17.9,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 185,
+  "state": "New York",
+  "name": "Niagara Section",
+  "authority": "NY State Thruway Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 21.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 186,
+  "state": "New York",
+  "name": "New England Section",
+  "authority": "NY State Thruway Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 15,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 187,
+  "state": "New York",
+  "name": "Gov. Thomas E. Dewey Thruway Berkshire Section",
+  "authority": "NY State Thruway Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 5.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 188,
+  "state": "New York",
+  "name": "Gov. Thomas E. Dewey Thruway Gardenstate Parkway Connection",
+  "authority": "NY State Thruway Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 2.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 189,
+  "state": "New York",
+  "name": "Whiteface Mountain Veterans Memorial Highway",
+  "authority": "Olympic Regional Development Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 190,
+  "state": "New York",
+  "name": "Prospect Mountain Veterans Memorial Highway",
+  "authority": "Department of Environmental Conservation",
+  "part": "TABLE T-1, PART 4",
+  "miles": 5.9,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 167,
+  "state": "New York - Ontario, Canada",
+  "name": "Thousand Islands",
+  "authority": "Thousand Islands Bridge Authority",
+  "part": "Table T-1, Part 1",
+  "miles": 5.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 168,
+  "state": "New York - Ontario, Canada",
+  "name": "Lewston-Queenston",
+  "authority": "Niagara Falls Bridge Com",
+  "part": "Table T-1, Part 1",
+  "miles": 1.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 178,
+  "state": "New York - Ontario, Canada",
+  "name": "Peace",
+  "authority": "Buffalo-Fort Erie Public Bridge Auth",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 179,
+  "state": "New York - Ontario, Canada",
+  "name": "Ogdensburg-Prescott",
+  "authority": "Ogdensburg Bridge Auth",
+  "part": "TABLE T-1, PART 2",
+  "miles": 2.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 180,
+  "state": "New York - Ontario, Canada",
+  "name": "Rainbow",
+  "authority": "Niagara Falls Bridge Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 181,
+  "state": "New York - Ontario, Canada",
+  "name": "Whirlpool Rapids",
+  "authority": "Niagara Falls Bridge Com",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 182,
+  "state": "New York - Ontario, Canada",
+  "name": "Seaway International (Cornwall-Massena)",
+  "authority": "St. Lawrence Seaway Development Corporation",
+  "part": "TABLE T-1, PART 2",
+  "miles": 2.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 193,
+  "state": "North Carolina",
+  "name": "Triangle Expressway",
+  "authority": "North Carolina Turnpike Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 12.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 196,
+  "state": "Ohio",
+  "name": "Ohio Turnpike",
+  "authority": "OH Turnpike Commission",
+  "part": "TABLE T-1, PART 3",
+  "miles": 241.2,
+  "facility": "ohio-turnpike",
+  "status": "verified"
+ },
+ {
+  "id": 197,
+  "state": "Oklahoma",
+  "name": "Turner Turnpike",
+  "authority": "OK Turnpike Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 86,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 198,
+  "state": "Oklahoma",
+  "name": "Will Rogers Turnpike",
+  "authority": "OK Turnpike Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 88.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 199,
+  "state": "Oklahoma",
+  "name": "H.E. Bailey Turnpike",
+  "authority": "OK Turnpike Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 94.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 200,
+  "state": "Oklahoma",
+  "name": "Indian Nation Turnpike",
+  "authority": "OK Trnpke Auth",
+  "part": "TABLE T-1, PART 4",
+  "miles": 105.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 201,
+  "state": "Oklahoma",
+  "name": "Muskogee Turnpike",
+  "authority": "OK Trnpke Auth",
+  "part": "TABLE T-1, PART 4",
+  "miles": 53.1,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 202,
+  "state": "Oklahoma",
+  "name": "Cimarron Turnpike",
+  "authority": "OK Trnpke Auth",
+  "part": "TABLE T-1, PART 4",
+  "miles": 67.7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 203,
+  "state": "Oklahoma",
+  "name": "John Kilpatrick Turnpike",
+  "authority": "OK Trnpke Auth",
+  "part": "TABLE T-1, PART 4",
+  "miles": 25.3,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 204,
+  "state": "Oklahoma",
+  "name": "Creek Turnpike",
+  "authority": "OK Trnpke Auth",
+  "part": "TABLE T-1, PART 4",
+  "miles": 34.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 205,
+  "state": "Oklahoma",
+  "name": "Chickasaw Turnpike",
+  "authority": "OK Trnpke Auth",
+  "part": "TABLE T-1, PART 4",
+  "miles": 17.3,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 206,
+  "state": "Oklahoma",
+  "name": "Cherokee Turnpike",
+  "authority": "OK Trnpke Auth",
+  "part": "TABLE T-1, PART 4",
+  "miles": 32.8,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 207,
+  "state": "Oregon - Washington",
+  "name": "Bridge of the Gods",
+  "authority": "Port Cascade Locks",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.64,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 284,
+  "state": "Oregon - Washington",
+  "name": "Hood River",
+  "authority": "Port of Hood River",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.98,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 208,
+  "state": "Pennsylvania",
+  "name": "Pennsylvania Turnpike",
+  "authority": "PA Turnpike Commission",
+  "part": "TABLE T-1, PART 3",
+  "miles": 158.82,
+  "facility": "pa-turnpike",
+  "status": "verified"
+ },
+ {
+  "id": 209,
+  "state": "Pennsylvania",
+  "name": "Pennsylvania Turnpike Eastern Extension",
+  "authority": "PA Turnpike Commission",
+  "part": "TABLE T-1, PART 3",
+  "miles": 104.76,
+  "facility": "pa-turnpike",
+  "status": "verified"
+ },
+ {
+  "id": 210,
+  "state": "Pennsylvania",
+  "name": "Pennsylvania Turnpike Northeastern Extension",
+  "authority": "PA Turnpike Commission",
+  "part": "TABLE T-1, PART 3",
+  "miles": 132.3,
+  "facility": "pa-turnpike",
+  "status": "verified"
+ },
+ {
+  "id": 211,
+  "state": "Pennsylvania",
+  "name": "Pennsylvania Turnpike Western Extension",
+  "authority": "PA Turnpike Commission",
+  "part": "TABLE T-1, PART 3",
+  "miles": 80.62,
+  "facility": "pa-turnpike",
+  "status": "verified"
+ },
+ {
+  "id": 212,
+  "state": "Pennsylvania",
+  "name": "Pennsylvania Turnpike Delaware River Extension",
+  "authority": "PA Turnpike Commission",
+  "part": "TABLE T-1, PART 3",
+  "miles": 33,
+  "facility": "pa-turnpike",
+  "status": "verified"
+ },
+ {
+  "id": 213,
+  "state": "Pennsylvania",
+  "name": "Mosey Wood Toll Road",
+  "authority": "Vacation Charters Limited",
+  "part": "TABLE T-1, PART 4",
+  "miles": 2.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 214,
+  "state": "Pennsylvania",
+  "name": "Greensburg Bypass",
+  "authority": "PA Turnpike Commission",
+  "part": "TABLE T-1, PART 4",
+  "miles": 13.1,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 215,
+  "state": "Pennsylvania",
+  "name": "Beaver Valley Expressway",
+  "authority": "PA Turnpike Commission",
+  "part": "TABLE T-1, PART 4",
+  "miles": 17.3,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 216,
+  "state": "Pennsylvania",
+  "name": "Monvalley Expressway",
+  "authority": "PA Turnpike Commission",
+  "part": "TABLE T-1, PART 4",
+  "miles": 31.3,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 217,
+  "state": "Pennsylvania",
+  "name": "Mon-Fayette Expressway: Uniontown to Brownsville",
+  "authority": "PA Turnpike Commission",
+  "part": "TABLE T-1, PART 4",
+  "miles": 16.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 311,
+  "state": "Pennsylvania",
+  "name": "Toll Road 576 (Southern Beltway) Findlay Connector",
+  "authority": "PA Turnpike Commission",
+  "part": "TABLE T-1, PART 4",
+  "miles": 6.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 289,
+  "state": "Puerto Rico",
+  "name": "Teodoro Moscoso",
+  "authority": "Autopistas de Puerto Rico",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.72,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 290,
+  "state": "Puerto Rico",
+  "name": "Luis A. Ferre Expressway (PR-52)",
+  "authority": "Puerto Rico Highway and Transportation Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 78.16,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 291,
+  "state": "Puerto Rico",
+  "name": "De Diego Expessway (PR-22)",
+  "authority": "Metropistas",
+  "part": "TABLE T-1, PART 3",
+  "miles": 54.65,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 292,
+  "state": "Puerto Rico",
+  "name": "PR-53 Expressway: JosÃ© Celso Barbosa",
+  "authority": "Puerto Rico Highway and Transportation Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 27.05,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 293,
+  "state": "Puerto Rico",
+  "name": "PR-53 Expressway: JosÃ© DÃ¡vila Mosanto",
+  "authority": "Puerto Rico Highway and Transportation Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 8.55,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 294,
+  "state": "Puerto Rico",
+  "name": "Rafael Martínez Nadal Expressway (PR-20)",
+  "authority": "Puerto Rico Highway and Transportation Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 1.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 295,
+  "state": "Puerto Rico",
+  "name": "Expreso Rio Hondo (PR-5)",
+  "authority": "Metropistas",
+  "part": "TABLE T-1, PART 4",
+  "miles": 2.02,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 296,
+  "state": "Puerto Rico",
+  "name": "Roberto SÃ¡nchez Vilella Expressway (PR-66)",
+  "authority": "Puerto Rico Highway and Transportation Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 41.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 218,
+  "state": "Rhode Island",
+  "name": "Newport",
+  "authority": "RI Trnpke & Brdg Auth",
+  "part": "TABLE T-1, PART 2",
+  "miles": 2.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 219,
+  "state": "South Carolina",
+  "name": "Southern Connector",
+  "authority": "Connector 2000 Association",
+  "part": "TABLE T-1, PART 3",
+  "miles": 16,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 221,
+  "state": "South Carolina",
+  "name": "Cross Island Parkway (US 278)",
+  "authority": "South Carolina Deptartment of Transportation",
+  "part": "TABLE T-1, PART 4",
+  "miles": 7.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 222,
+  "state": "Texas",
+  "name": "Addison Airport",
+  "authority": "North TX Tollway Auth (NTTA)",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.68,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 223,
+  "state": "Texas",
+  "name": "Mountain Creek Lake",
+  "authority": "North TX Tollway Auth (NTTA)",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.96,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 224,
+  "state": "Texas",
+  "name": "Sam Houston Ship Channel",
+  "authority": "Harris County Toll Road Authority",
+  "part": "TABLE T-1, PART 2",
+  "miles": 3,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 225,
+  "state": "Texas",
+  "name": "San Luis-Vacek Pass",
+  "authority": "Galveston County Rd District #1",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.3,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 246,
+  "state": "Texas",
+  "name": "Katy Managed Lanes",
+  "authority": "Harris County Toll Road Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 12,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 247,
+  "state": "Texas",
+  "name": "Dallas North Tollway",
+  "authority": "North TX Tollway Authority (NTTA)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 30.09,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 248,
+  "state": "Texas",
+  "name": "Sam Houston Tollway - East",
+  "authority": "Harris County Toll Road Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 67,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 252,
+  "state": "Texas",
+  "name": "Hardy Toll Road",
+  "authority": "Harris County Toll Road Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 24,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 253,
+  "state": "Texas",
+  "name": "Westpark Tollway",
+  "authority": "Harris County Toll Road Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 19,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 254,
+  "state": "Texas",
+  "name": "President George Bush Turnpike",
+  "authority": "North TX Tollway Authority (NTTA)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 51.49,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 255,
+  "state": "Texas",
+  "name": "Camino Colombia",
+  "authority": "Texas Department of Transportation",
+  "part": "TABLE T-1, PART 4",
+  "miles": 22.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 256,
+  "state": "Texas",
+  "name": "183-A",
+  "authority": "Central Texas Regional Mobility Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 10.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 257,
+  "state": "Texas",
+  "name": "Fort Bend Parkway Extension",
+  "authority": "Harris County Toll Road Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 8.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 258,
+  "state": "Texas",
+  "name": "SH 45",
+  "authority": "Texas Department of Transportation",
+  "part": "TABLE T-1, PART 4",
+  "miles": 13.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 259,
+  "state": "Texas",
+  "name": "SH 45 SE",
+  "authority": "Texas Department of Transportation",
+  "part": "TABLE T-1, PART 4",
+  "miles": 10,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 260,
+  "state": "Texas",
+  "name": "SH 130",
+  "authority": "Texas Department of Transportation",
+  "part": "TABLE T-1, PART 4",
+  "miles": 90,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 261,
+  "state": "Texas",
+  "name": "Loop 49",
+  "authority": "Northeast Texas Regional Mobility Authority (NETRMA)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 25.56,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 262,
+  "state": "Texas",
+  "name": "Sam Rayburn Tollway",
+  "authority": "North TX Tollway Authority (NTTA)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 25.46,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 263,
+  "state": "Texas",
+  "name": "Loop 1",
+  "authority": "Texas Department of Transportation",
+  "part": "TABLE T-1, PART 4",
+  "miles": 3.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 305,
+  "state": "Texas",
+  "name": "Lewisville Lake",
+  "authority": "North TX Tollway Auth (NTTA)",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 307,
+  "state": "Texas",
+  "name": "I-635 LBJ Managed Lanes, Dallas/ Fort Worth",
+  "authority": "Texas Department of Transportation",
+  "part": "TABLE T-1, PART 3",
+  "miles": 16.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 308,
+  "state": "Texas",
+  "name": "North Tarrant Express - Segments 1 & 2W",
+  "authority": "Texas Department of Transportation",
+  "part": "TABLE T-1, PART 3",
+  "miles": 13.3,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 321,
+  "state": "Texas",
+  "name": "Chisholm Trail Parkway",
+  "authority": "North TX Tollway Authority (NTTA)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 28.6,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 323,
+  "state": "Texas",
+  "name": "DFW Connector",
+  "authority": "Texas Department of Transportation",
+  "part": "TABLE T-1, PART 4",
+  "miles": 4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 324,
+  "state": "Texas",
+  "name": "SH99 (Grand Parkway) - Segment D",
+  "authority": "Fort Bend Grand Parkway Toll Road Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 72.8,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 328,
+  "state": "Texas",
+  "name": "Loop 375 (Cesar Chavez Managed Lanes)",
+  "authority": "Camino Real Regional Mobility Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 8.9,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 329,
+  "state": "Texas",
+  "name": "Tom Landry Expressway (I-30)",
+  "authority": "Texas Department of Transportation",
+  "part": "TABLE T-1, PART 3",
+  "miles": 16.18,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 330,
+  "state": "Texas",
+  "name": "SH 550",
+  "authority": "Cameron County Regional Mobility Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 7.1,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 331,
+  "state": "Texas",
+  "name": "Manor Expressway",
+  "authority": "Central Texas Regional Mobility Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 6.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 341,
+  "state": "Texas",
+  "name": "IH 45 North (North Freeway) HOV/HOT Lane",
+  "authority": "Metropolitan Transit Authority of Harris County",
+  "part": "TABLE T-1, PART 3",
+  "miles": 19.9,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 342,
+  "state": "Texas",
+  "name": "IH 45 South (Gulf Freeway ) HOV/HOT Lane",
+  "authority": "Metropolitan Transit Authority of Harris County",
+  "part": "TABLE T-1, PART 3",
+  "miles": 15.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 343,
+  "state": "Texas",
+  "name": "US 59 (Southwest Freeway) HOV/HOT lane",
+  "authority": "Metropolitan Transit Authority of Harris County",
+  "part": "TABLE T-1, PART 4",
+  "miles": 14.3,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 344,
+  "state": "Texas",
+  "name": "US 59 (Eastex Freeway) HOV/HOT lane",
+  "authority": "Metropolitan Transit Authority of Harris County",
+  "part": "TABLE T-1, PART 4",
+  "miles": 20.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 345,
+  "state": "Texas",
+  "name": "US 290 (Northwest Freeway) HOV/HOT lane",
+  "authority": "Metropolitan Transit Authority of Harris County",
+  "part": "TABLE T-1, PART 4",
+  "miles": 13.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 226,
+  "state": "Texas - Mexico",
+  "name": "Gateway International",
+  "authority": "Cameron County",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 227,
+  "state": "Texas - Mexico",
+  "name": "B & M",
+  "authority": "Brownsville & Matamoros Bridge Co",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 228,
+  "state": "Texas - Mexico",
+  "name": "Free Trade",
+  "authority": "Cameron County",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.25,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 229,
+  "state": "Texas - Mexico",
+  "name": "Veterans International",
+  "authority": "City of Brownsville & Cameron County",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.75,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 230,
+  "state": "Texas - Mexico",
+  "name": "Weslaco-Progreso International",
+  "authority": "B & P Bridge Co",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.12,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 231,
+  "state": "Texas - Mexico",
+  "name": "Pharr-Reynosa",
+  "authority": "City of Pharr",
+  "part": "TABLE T-1, PART 2",
+  "miles": 3.25,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 232,
+  "state": "Texas - Mexico",
+  "name": "McAllen-Hidalgo-Reynosa",
+  "authority": "City of McAllen",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 233,
+  "state": "Texas - Mexico",
+  "name": "Rio Grande City-Camargo",
+  "authority": "Starr & Camargo Bridge Co",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 234,
+  "state": "Texas - Mexico",
+  "name": "Roma-Ciudad Miguel Aleman",
+  "authority": "Starr County",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 235,
+  "state": "Texas - Mexico",
+  "name": "Juarez-Lincoln",
+  "authority": "City of Laredo",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 236,
+  "state": "Texas - Mexico",
+  "name": "Gateway to the Americas",
+  "authority": "City of Laredo",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 237,
+  "state": "Texas - Mexico",
+  "name": "World Trade",
+  "authority": "City of Laredo",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.19,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 238,
+  "state": "Texas - Mexico",
+  "name": "Laredo-Columbia Solidarity",
+  "authority": "City of Laredo",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.18,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 239,
+  "state": "Texas - Mexico",
+  "name": "Eagle Pass # 1",
+  "authority": "City of Eagle Pass",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 240,
+  "state": "Texas - Mexico",
+  "name": "Camino Real International",
+  "authority": "City of Eagle Pass",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.26,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 241,
+  "state": "Texas - Mexico",
+  "name": "Del Rio-Ciudad Acuna International",
+  "authority": "City of Del Rio",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.9,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 242,
+  "state": "Texas - Mexico",
+  "name": "Presidio",
+  "authority": "State of Texas",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.15,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 243,
+  "state": "Texas - Mexico",
+  "name": "Ysleta-Zaragosa",
+  "authority": "City of El Paso",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.3,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 244,
+  "state": "Texas - Mexico",
+  "name": "Good Neighbor (Stanton St.)",
+  "authority": "City of El Paso",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 245,
+  "state": "Texas - Mexico",
+  "name": "Paso Del Norte (Santa Fe St)",
+  "authority": "City of El Paso",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 306,
+  "state": "Texas - Mexico",
+  "name": "Donna International",
+  "authority": "City of Donna",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 319,
+  "state": "Texas - Mexico",
+  "name": "Anzalduas International",
+  "authority": "City of McAllen",
+  "part": "TABLE T-1, PART 2",
+  "miles": 3.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 320,
+  "state": "Texas-Mexico",
+  "name": "Tornillo-Guadalupe",
+  "authority": "El Paso County",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.24,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 267,
+  "state": "Utah",
+  "name": "Express Lanes (Salt Lake City)",
+  "authority": "Utah Department of Transportation",
+  "part": "TABLE T-1, PART 3",
+  "miles": 61.9,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 268,
+  "state": "Utah",
+  "name": "Adams Avenue Parkway",
+  "authority": "Adams Avenue Parkway",
+  "part": "TABLE T-1, PART 4",
+  "miles": 1,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 269,
+  "state": "Vermont",
+  "name": "Equinox Sky Line Drive",
+  "authority": "Dr. Joe G. Davidson; Manchester",
+  "part": "TABLE T-1, PART 4",
+  "miles": 5.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 270,
+  "state": "Vermont",
+  "name": "Mt. Mansfield Toll Road",
+  "authority": "Mt. Mansfield Co, Inc.",
+  "part": "TABLE T-1, PART 4",
+  "miles": 4.5,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 271,
+  "state": "Vermont",
+  "name": "Burke Mountain Toll Road",
+  "authority": "Burke Mtn Recreation, Inc.",
+  "part": "TABLE T-1, PART 4",
+  "miles": 2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 272,
+  "state": "Virginia",
+  "name": "Boulevard (SR 161)",
+  "authority": "Richmond Metropolitan Authority",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.36,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 274,
+  "state": "Virginia",
+  "name": "Chesapeake Bay (US 13)",
+  "authority": "Chesapeake Bay Bridge & Tunnel District",
+  "part": "TABLE T-1, PART 2",
+  "miles": 20,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 275,
+  "state": "Virginia",
+  "name": "George P. Coleman (US 17)",
+  "authority": "Virginia Department of Transportation",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 276,
+  "state": "Virginia",
+  "name": "Powhite Parkway Extension (SR 76)",
+  "authority": "Virginia Department of Transportation",
+  "part": "TABLE T-1, PART 4",
+  "miles": 12.7,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 277,
+  "state": "Virginia",
+  "name": "Downtown Expressway (SR 195)",
+  "authority": "Richmond Metropolitan Authority",
+  "part": "TABLE T-1, PART 4",
+  "miles": 2.2,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 279,
+  "state": "Virginia",
+  "name": "Washington-Dulles Access and Toll Road/Route 267 (Hirst-Brault Expressway)",
+  "authority": "Virginia Department of Transportation",
+  "part": "TABLE T-1, PART 4",
+  "miles": 13.43,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 280,
+  "state": "Virginia",
+  "name": "Dulles Greenway (Hirst-Brault Expressway)",
+  "authority": "Toll Road Investors Partnership II (TRIP II)",
+  "part": "TABLE T-1, PART 4",
+  "miles": 12.53,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 281,
+  "state": "Virginia",
+  "name": "Chesapeake Expressway (SR 168)",
+  "authority": "City of Chesapeake",
+  "part": "TABLE T-1, PART 4",
+  "miles": 6.4,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 282,
+  "state": "Virginia",
+  "name": "Pocahontas Parkway/Airport Connector (Route 895)",
+  "authority": "DBI Services, Inc.",
+  "part": "TABLE T-1, PART 4",
+  "miles": 10.12,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 312,
+  "state": "Virginia",
+  "name": "495 Express Lanes",
+  "authority": "Capital Beltway Express, LLC",
+  "part": "TABLE T-1, PART 3",
+  "miles": 14,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 285,
+  "state": "Washington",
+  "name": "Tacoma Narrows",
+  "authority": "WA Department of Transportation",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.02,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 309,
+  "state": "Washington",
+  "name": "SR 167 - HOT Lanes",
+  "authority": "Washington State Department of Transportation",
+  "part": "TABLE T-1, PART 4",
+  "miles": 14.48,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 316,
+  "state": "Washington",
+  "name": "Albert D. Rosellini",
+  "authority": "WA Department of Transportation",
+  "part": "TABLE T-1, PART 2",
+  "miles": 1.44,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 288,
+  "state": "West Virginia",
+  "name": "West Virginia Turnpike",
+  "authority": "WV Parkways Economic Development & Tourism Authority",
+  "part": "TABLE T-1, PART 3",
+  "miles": 86.8,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 195,
+  "state": "West Virginia - Ohio",
+  "name": "Newell-East Liverpool",
+  "authority": "Newell Brdg & Rdwy Co, Newell, WV",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.3,
+  "facility": null,
+  "status": "pending"
+ },
+ {
+  "id": 287,
+  "state": "West Virginia - Ohio",
+  "name": "Parkersburg Memorial",
+  "authority": "City of Parkersburg, WV",
+  "part": "TABLE T-1, PART 2",
+  "miles": 0.8,
+  "facility": null,
+  "status": "pending"
+ }
+]

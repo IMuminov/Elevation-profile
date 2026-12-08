@@ -52,9 +52,11 @@ async function mock(context, styleDelay, counters) {
     return r.fulfill({ body, contentType: 'application/json', headers: cors });
   });
   await context.route('**/valhalla1.openstreetmap.de/**', async (r) => {
-    counters.routing++;
-    await sleep(LAT.valhalla);
     const j = JSON.parse(new URL(r.request().url()).searchParams.get('json') ?? '{}');
+    // the deliberate toll-avoiding candidate is counted apart from the standard request (duplicates are the bug)
+    if (j.costing_options?.truck?.exclude_tolls) counters.avoid = (counters.avoid ?? 0) + 1;
+    else counters.routing++;
+    await sleep(LAT.valhalla);
     const name = j.costing_options?.truck?.exclude_tolls ? 'valhalla-yng-jc-notoll.json' : 'valhalla-yng-jc.json';
     return r.fulfill({ body: fx(name), contentType: 'application/json', headers: cors });
   });
@@ -83,6 +85,7 @@ async function once(browser, scenario) {
     await page.goto(`${BASE}/?debug`);
     await page.waitForFunction(() => window.__map?.loaded(), null, { timeout: 60_000 });
     counters.routing = 0;
+    counters.avoid = 0;
   }
   await page.addInitScript(PROBE);
   await page.goto(`${BASE}/?debug`);
@@ -110,6 +113,7 @@ async function once(browser, scenario) {
     typedAt: r(typedAt),
     submittedAt: r(submittedAt),
     routingRequests: counters.routing,
+    tollAvoidRequests: counters.avoid ?? 0,
     inputsKept: labels.every((v) => v.length > 0),
   };
 }

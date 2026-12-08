@@ -11,6 +11,17 @@ export interface Route {
   provider: 'valhalla' | 'osrm' | 'ors-hgv' | 'gpx';
   elevations?: Array<[distanceMeters: number, elevationMeters: number]>;
   summary?: string; // e.g. "I-78 W, I-80 W"
+  /** stretches the router marks as tolled (coordinate index ranges); undefined = provider gives no toll data */
+  tollRuns?: TollRun[];
+  /** how the candidate was requested */
+  candidate?: 'standard' | 'avoid-tolls';
+}
+/** A continuous toll-flagged stretch of a route. */
+export interface TollRun {
+  from: number; // index into Route.coordinates
+  to: number;
+  names: string[]; // street names on the stretch
+  exit?: string; // exit number signed where the route leaves it
 }
 export interface ProfilePoint {
   d: number; // distance along route, meters

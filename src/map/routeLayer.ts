@@ -71,12 +71,15 @@ export function fitRoute(map: MlMap, route: Route): void {
 export function mountRouteLayer(map: MlMap, store: Store): void {
   ensureRouteLayers(map);
   let lastRoutes: Route[] | null = null;
+  let lastActive: Route | null = null;
   const update = () => {
     const s = store.get();
     setRoutes(map, s.routes, s.activeRouteIndex);
-    const fresh = s.routes !== lastRoutes;
-    lastRoutes = s.routes;
     const active = s.routes[s.activeRouteIndex];
+    // a new route set refits; picking an alternative or adding a candidate keeps the camera
+    const fresh = s.routes !== lastRoutes && active !== lastActive;
+    lastRoutes = s.routes;
+    lastActive = active ?? null;
     // never yank the camera away from a live drive
     if (fresh && active && s.liveMode === 'off') fitRoute(map, active);
   };

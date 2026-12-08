@@ -25,6 +25,8 @@ export interface RoutePanelDeps {
   getMap(): MlMap | null;
   openSettings(): void;
   reroute(): void;
+  /** shown under the route list (the toll comparison) */
+  extra?: HTMLElement;
 }
 
 const COLLAPSE_KEY = 'ep:routepanel:collapsed';
@@ -287,6 +289,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     h('div', { class: 'rp-actions' }, addStop, swap, provider, routeBtn),
     createRouteTools(store),
     summaryEl,
+    deps.extra ?? null,
     emptyEl,
   );
   parent.append(root);
