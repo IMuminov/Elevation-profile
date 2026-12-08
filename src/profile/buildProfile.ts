@@ -26,10 +26,20 @@ export async function buildProfile(route: Route, opts: BuildProfileOptions = {})
   const midLat = pts[Math.floor(pts.length / 2)]![1];
   const demZoom = chooseDemZoom(step, midLat, length);
 
-  const raw = await sampler(pts, demZoom, {
-    signal,
-    onProgress: (done, total) => onProgress?.(total > 0 ? (done / total) * 0.95 : 0.95),
-  });
+  const samples = route.elevations;
+  let idx = 0;
+  const raw =
+    samples && samples.length >= 2
+      ? Float32Array.from(d, (distance) => {
+          while (idx < samples.length - 2 && samples[idx + 1]![0] < distance) idx++;
+          const [start, a] = samples[idx]!;
+          const [end, b] = samples[idx + 1]!;
+          return a + (b - a) * Math.max(0, Math.min(1, (distance - start) / (end - start)));
+        })
+      : await sampler(pts, demZoom, {
+          signal,
+          onProgress: (done, total) => onProgress?.(total > 0 ? (done / total) * 0.95 : 0.95),
+        });
   if (signal?.aborted) throw abortError();
 
   const filled = fillNaN(raw);

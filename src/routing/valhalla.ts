@@ -2,13 +2,14 @@ import { DRY_VAN, VALHALLA_URL } from '../config';
 import type { Vehicle } from '../state/store';
 import type { LngLat, Route } from '../types';
 import { fetchJson, HttpError } from '../util/http';
-import { parseOsrm } from './osrm';
+import { parseTrip, type TruckTrip } from './trip';
+import { cumulativeDistances, haversine } from '../util/geo';
 import { RoutingError, type RoutingProvider } from './types';
 
 export function truckProvider(vehicle?: Vehicle): RoutingProvider {
   return {
     id: 'valhalla',
-    async route(waypoints, { signal }) {
+    async route(waypoints, { signal, alternatives }) {
       const truck = {
         height: vehicle?.height ?? DRY_VAN.height,
         width: vehicle?.width ?? DRY_VAN.width,
@@ -21,27 +22,27 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
           'json',
           JSON.stringify({
             locations: points.map(([lon, lat]) => ({ lon, lat })),
+            alternates: alternatives && points.length === 2 && haversine(points[0]!, points[1]!) < 50000 ? 1 : 0,
             costing: 'truck',
             costing_options: { truck },
-            format: 'osrm',
-            shape_format: 'geojson',
+            units: 'kilometers',
+            elevation_interval: 50,
+            shape_format: 'polyline6',
             directions_type: 'none',
           }),
         );
         try {
-          const data = await fetchJson<Parameters<typeof parseOsrm>[0]>(url.href, {
+          const data = await fetchJson<{ trip?: TruckTrip; alternates?: Array<{ trip: TruckTrip }> }>(url.href, {
             signal,
             retries: 0,
             timeoutMs: 45000,
           });
-          return parseOsrm(data)
-            .filter((r) => r.coordinates.length >= 2)
-            .map((r) => ({ ...r, provider: 'valhalla' }));
+          return [parseTrip(data.trip), ...(data.alternates ?? []).map(alt => parseTrip(alt.trip))];
         } catch (err) {
           if (err instanceof HttpError) {
             if (err.status === 400) {
               const detail = await err.response?.json().catch(() => null);
-              if (detail?.code === 'DistanceExceeded') {
+              if (detail?.error_code === 154 || detail?.code === 'DistanceExceeded') {
                 throw new RoutingError(
                   'DISTANCE',
                   'This trip exceeds the public truck router’s limit. Add an intermediate stop along your preferred corridor.',
@@ -70,6 +71,8 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
         duration: 0,
         summary: 'Via selected stops',
       };
+      let offset = 0;
+      combined.elevations = [];
       for (let i = 1; i < waypoints.length; i++) {
         await new Promise((resolve) => setTimeout(resolve, 1100));
         signal?.throwIfAborted();
@@ -84,6 +87,10 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
           );
         }
         combined.coordinates = combined.coordinates.concat(last ? leg.coordinates.slice(1) : leg.coordinates);
+        if (combined.elevations && leg.elevations) {
+          for (const [d, e] of leg.elevations) if (!last || d > 0) combined.elevations.push([offset + d, e]);
+        } else delete combined.elevations;
+        offset += cumulativeDistances(leg.coordinates).at(-1)!;
         combined.distance += leg.distance;
         combined.duration += leg.duration;
       }

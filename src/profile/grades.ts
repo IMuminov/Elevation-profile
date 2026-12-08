@@ -1,7 +1,7 @@
 import { GRADE_CLASSES, GRADE_WINDOW_M, STEEP_MERGE_GAP_M, STEEP_RULES } from '../config';
 import type { Segment } from '../types';
 
-const MAX_ABS_GRADE = 25;
+import { indexAtDistance } from '../util/polyline';
 
 export function computeGrades(
   d: ArrayLike<number>,
@@ -11,14 +11,24 @@ export function computeGrades(
   const n = d.length;
   const out = new Float32Array(n);
   if (n < 2) return out;
-  const step = (d[n - 1]! - d[0]!) / (n - 1);
-  const h = Math.max(1, Math.round(windowMeters / 2 / (step || 1)));
+  const length = d[n - 1]! - d[0]!;
+  if (length <= 0) return out;
+  const span = Math.min(length, windowMeters);
+  // Median of pairwise slopes at equally spaced positions resists isolated terrain
+  // errors, including a spike at either end of the observation window.
+  const heights = new Float64Array(7);
+  const slopes = new Float64Array(21);
   for (let i = 0; i < n; i++) {
-    const lo = Math.max(0, i - h);
-    const hi = Math.min(n - 1, i + h);
-    const dd = d[hi]! - d[lo]!;
-    const g = dd > 0 ? (100 * (e[hi]! - e[lo]!)) / dd : 0;
-    out[i] = Math.max(-MAX_ABS_GRADE, Math.min(MAX_ABS_GRADE, g));
+    const start = Math.max(d[0]!, Math.min(d[i]! - span / 2, d[n - 1]! - span));
+    let k = 0;
+    for (let j = 0; j < heights.length; j++) {
+      const pos = start + (span * j) / 6;
+      const lo = Math.min(n - 2, indexAtDistance(d, pos));
+      const width = d[lo + 1]! - d[lo]!;
+      heights[j] = e[lo]! + (width > 0 ? (pos - d[lo]!) / width : 0) * (e[lo + 1]! - e[lo]!);
+      for (let a = 0; a < j; a++) slopes[k++] = (600 * (heights[j]! - heights[a]!)) / ((j - a) * span);
+    }
+    out[i] = slopes.sort()[10]!;
   }
   return out;
 }
@@ -80,6 +90,8 @@ export function findSteepSections(
     const endD = d[b]!;
     let maxG = 0;
     for (let k = a; k <= b; k++) if (Math.abs(grade[k]!) > Math.abs(maxG)) maxG = grade[k]!;
+    let gradeIntegral = 0;
+    for (let k = a + 1; k <= b; k++) gradeIntegral += (grade[k - 1]! + grade[k]!) * 0.5 * (d[k]! - d[k - 1]!);
     const gain = e[b]! - e[a]!;
     return {
       startD,
@@ -87,7 +99,7 @@ export function findSteepSections(
       startE: e[a]!,
       endE: e[b]!,
       gain,
-      avgGrade: endD > startD ? (100 * gain) / (endD - startD) : maxG,
+      avgGrade: endD > startD ? gradeIntegral / (endD - startD) : maxG,
       maxGrade: maxG,
     };
   });

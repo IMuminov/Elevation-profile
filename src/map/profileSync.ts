@@ -1,6 +1,5 @@
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
-import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
-import { buildGradeGradient } from '../profile/gradeGradient';
+import type { Feature, FeatureCollection, Point } from 'geojson';
 import type { Store } from '../state/store';
 import type { LngLat, Profile, Segment } from '../types';
 import { bbox, bearing } from '../util/geo';
@@ -38,24 +37,14 @@ export function mountProfileSync(map: MlMap, store: Store): ProfileSync {
     const p = store.get().profile;
     if (p === current) return;
     current = p;
-    const src = map.getSource('route') as GeoJSONSource | undefined;
-    if (!src) return;
     if (!p) {
       pts = [];
       ds = new Float64Array(0);
-      map.setPaintProperty('route-line', 'line-gradient', undefined);
-      map.setPaintProperty('route-line', 'line-color', '#1565c0');
       return;
     }
     pts = p.points.map((q) => [q.lng, q.lat] as LngLat);
     ds = Float64Array.from(p.points, (q) => q.d);
-    const feature: Feature<LineString> = {
-      type: 'Feature',
-      properties: {},
-      geometry: { type: 'LineString', coordinates: pts },
-    };
-    src.setData(feature);
-    map.setPaintProperty('route-line', 'line-gradient', buildGradeGradient(p.points) as never);
+
   };
   store.subscribe(['profile'], applyProfile);
 

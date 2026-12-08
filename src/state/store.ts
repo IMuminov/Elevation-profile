@@ -185,10 +185,10 @@ export function loadSettings(): Partial<PersistedSettings> {
         enabled3d: typeof tt.enabled3d === 'boolean' ? tt.enabled3d : d.enabled3d,
         // values saved before the 50× default (schema < 2) are reset to the new default
         exaggeration:
-          src.exagSchema === EXAGGERATION_SCHEMA && typeof tt.exaggeration === 'number'
+          src.exagSchema === EXAGGERATION_SCHEMA && typeof tt.exaggeration === 'number' && (src.roadPalette === true || tt.exaggeration !== 50)
             ? Math.min(EXAGGERATION_MAX, Math.max(EXAGGERATION_MIN, tt.exaggeration))
             : d.exaggeration,
-        tintOpacity: typeof tt.tintOpacity === 'number' ? tt.tintOpacity : d.tintOpacity,
+        tintOpacity: typeof tt.tintOpacity === 'number' && (src.roadPalette === true || tt.tintOpacity !== 0.55) ? tt.tintOpacity : d.tintOpacity,
         hillshade: typeof tt.hillshade === 'boolean' ? tt.hillshade : d.hillshade,
       };
     }
@@ -202,6 +202,7 @@ export function saveSettings(state: AppState): void {
   try {
     const out: Record<string, unknown> = {};
     for (const k of PERSISTED_KEYS) out[k] = state[k];
+    out.roadPalette = true;
     out.exagSchema = EXAGGERATION_SCHEMA;
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(out));
   } catch {

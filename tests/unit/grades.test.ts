@@ -13,9 +13,14 @@ describe('computeGrades', () => {
     const g = computeGrades(d, e);
     for (let i = 0; i < g.length; i++) expect(g[i]).toBeCloseTo(5, 2);
   });
-  it('negative on descents and clamped to ±25', () => {
+  it('preserves a sustained descent without clipping', () => {
     const { d, e } = mk(50, 25, (x) => 1000 - 0.5 * x);
-    expect(computeGrades(d, e)[20]).toBe(-25);
+    expect(computeGrades(d, e)[20]).toBe(-50);
+  });
+  it('resists an isolated 80 m terrain error on a sustained climb', () => {
+    const { d, e } = mk(101, 25, x => 100 + 0.06 * x);
+    e[50]! += 80;
+    for (const value of computeGrades(d, e)) expect(value).toBeCloseTo(6, 2);
   });
   it('handles tiny input', () => {
     expect(computeGrades(Float64Array.of(0), Float32Array.of(5)).length).toBe(1);

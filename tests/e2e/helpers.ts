@@ -41,7 +41,7 @@ export async function mockGeocodeAndRoute(page: Page): Promise<void> {
   );
   await page.route('**/valhalla1.openstreetmap.de/**', (r) =>
     r.fulfill({
-      body: fixture('osrm-route-2alts.json'),
+      body: fixture('valhalla-trip.json'),
       contentType: 'application/json',
       headers: { 'access-control-allow-origin': '*' },
     }),

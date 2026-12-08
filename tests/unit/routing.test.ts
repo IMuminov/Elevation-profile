@@ -160,7 +160,7 @@ describe('formatDuration', () => {
 });
 
 it('routes all stops with the loaded dry van dimensions and gross weight without a key', async () => {
-  const fetch = vi.fn().mockResolvedValue(resp(fx('osrm-route-2alts.json')));
+  const fetch = vi.fn().mockResolvedValue(resp(fx('valhalla-trip.json')));
   vi.stubGlobal('fetch', fetch);
   const router = getRouter({ routingProvider: 'valhalla', orsApiKey: null });
   const routes = await router.route([[-88, 42], [-86, 41], [-84, 40]], { alternatives: false });

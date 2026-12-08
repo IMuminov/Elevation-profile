@@ -1,0 +1,28 @@
+{
+  "trip": {
+    "legs": [
+      {
+        "shape": "g|hulA~}bnlCo~qNrnc|Ao~qNrnc|A{}qNrnc|Ao~qNrnc|Ao~qNfoc|Ao~qNrnc|A{}qNrnc|Ao~qNrnc|Ao~qNrnc|A",
+        "summary": {
+          "time": 50400.0,
+          "length": 1400.0
+        }
+      }
+    ]
+  },
+  "alternates": [
+    {
+      "trip": {
+        "legs": [
+          {
+            "shape": "g|hulA~}bnlC{dtJfo|wAoetJfo|wAoetJfo|wA{dtJfo|wAorvQfno_BorvQfno_BorvQfno_BorvQfno_BorvQfno_B",
+            "summary": {
+              "time": 52000.0,
+              "length": 1450.0
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
