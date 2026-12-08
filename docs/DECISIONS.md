@@ -101,3 +101,8 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
   - **No wall-clock assumptions in e2e.** The delayed-style test holds the style until the test releases it, so how fast the runner types doesn't matter. The expand test waits for live follow to settle before comparing chart windows. The resize/theme test checks the route data at once and allows 30 s for software re-rendering.
   - **Simulator e2e without 3D terrain.** It turns 3D terrain off, which the test doesn't need: with software WebGL it starved the page so a click was never delivered.
   - Verified with Chrome CPU throttling at 12× (3 repeats each).
+- 2026-12-08 · CI e2e hardening, part 2:
+  - **Long press recognised on release.** The inspect popup's guard against the release's own click now starts at once. Before, the next tap on the map could not close the popup (a regression from part 1).
+  - **Gesture length set by timestamps.** e2e gestures go through `pressMap` with explicit CDP event timestamps. Chrome only sends the release once the busy page acknowledges the press, so a "tap" sent as two plain events could really last over 600 ms.
+  - **Delayed-style test releases the style when Route is tapped,** staying inside the app's own 20 s style timeout.
+  - **Expand test** checks drive progress first and gives the 0.1 mi "Miles left" step up to 45 s at 1× simulator speed.

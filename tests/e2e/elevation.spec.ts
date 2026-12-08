@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { longPressMap } from './helpers';
+import { longPressMap, pressMap } from './helpers';
 
 const cases: Array<[string, [number, number], number, number]> = [
   ['Denver', [-104.9903, 39.7392], 1609, 30],
@@ -39,8 +39,7 @@ test('tap does nothing; press and hold opens inspect popup (mocked tiles)', asyn
   );
   await page.goto('/?debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
-  const box = await page.locator('#map').boundingBox();
-  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await pressMap(page, 80); // a click
   await page.waitForTimeout(1000);
   await expect(page.locator('.inspect-popup')).toHaveCount(0);
   await longPressMap(page);
