@@ -89,3 +89,15 @@ describe('rankCandidates', () => {
     expect(rankCandidates([r(400, 6)], [null], [null], 0, f).rows[0]!.tollKind).toBe('unknown');
   });
 });
+
+describe('pickSource', () => {
+  it('cites the schedule for the vehicle class and payment actually used', async () => {
+    const { pickSource } = await import('../../src/ui/tollPanel');
+    const nj = [2, 3, 4, 5, 6].map((c) => ({ title: `NJ Turnpike 2026 toll schedule, class ${c}` }));
+    expect(pickSource(nj, 5, 'E-ZPass')!.title).toMatch(/class 5$/);
+    expect(pickSource(nj, 7, 'E-ZPass')!.title).toMatch(/class 6$/);
+    const pa = [{ title: 'PA 2026 E-ZPass toll schedule' }, { title: 'PA 2026 Toll By Plate toll schedule' }];
+    expect(pickSource(pa, 5, 'E-ZPass')!.title).toMatch(/E-ZPass/);
+    expect(pickSource(pa, 5, 'Toll By Plate')!.title).toMatch(/Plate/);
+  });
+});
