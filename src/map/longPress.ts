@@ -12,7 +12,8 @@ import {
  */
 export function onMapLongPress(
   map: maplibregl.Map,
-  cb: (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => void,
+  /** `onRelease`: recognised as the finger/button was lifted (the timer was overdue), not while still held */
+  cb: (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent, onRelease: boolean) => void,
 ): void {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let start: { x: number; y: number; at: number; e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent } | null = null;
@@ -29,16 +30,16 @@ export function onMapLongPress(
     },
     true,
   );
-  const fire = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
+  const fire = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent, onRelease = false) => {
     if (timer !== null) clearTimeout(timer);
     timer = null;
     start = null;
     fired = true;
-    cb(e);
+    cb(e, onRelease);
   };
   const released = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
     // A busy page runs the release before an overdue timer (input beats timers): judge by the time actually held.
-    if (timer !== null && start && e.originalEvent.timeStamp - start.at >= LONG_PRESS_MS) fire(start.e);
+    if (timer !== null && start && e.originalEvent.timeStamp - start.at >= LONG_PRESS_MS) fire(start.e, true);
     else cancel();
     if (fired) setTimeout(() => (fired = false), LONG_PRESS_CLICK_SUPPRESS_MS);
   };
