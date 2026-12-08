@@ -15,7 +15,7 @@ export function onMapLongPress(
   cb: (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => void,
 ): void {
   let timer: ReturnType<typeof setTimeout> | null = null;
-  let start: { x: number; y: number } | null = null;
+  let start: { x: number; y: number; at: number; e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent } | null = null;
   let fired = false;
 
   // Capture phase on window runs before MapLibre's own click handling.
@@ -29,7 +29,17 @@ export function onMapLongPress(
     },
     true,
   );
-  const released = () => {
+  const fire = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+    start = null;
+    fired = true;
+    cb(e);
+  };
+  const released = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
+    // A busy page runs the release before an overdue timer (input beats timers): judge by the time actually held.
+    if (timer !== null && start && e.originalEvent.timeStamp - start.at >= LONG_PRESS_MS) fire(start.e);
+    else cancel();
     if (fired) setTimeout(() => (fired = false), LONG_PRESS_CLICK_SUPPRESS_MS);
   };
 
@@ -43,12 +53,8 @@ export function onMapLongPress(
     fired = false;
     if ('touches' in e.originalEvent && e.originalEvent.touches.length > 1) return;
     if ('button' in e.originalEvent && e.originalEvent.button !== 0) return;
-    start = { x: e.point.x, y: e.point.y };
-    timer = setTimeout(() => {
-      timer = null;
-      fired = true;
-      cb(e);
-    }, LONG_PRESS_MS);
+    start = { x: e.point.x, y: e.point.y, at: e.originalEvent.timeStamp, e };
+    timer = setTimeout(() => fire(e), LONG_PRESS_MS);
   };
   const moved = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
     if (!start) return;
@@ -66,8 +72,6 @@ export function onMapLongPress(
     if (fired) ev.preventDefault();
   });
   for (const ev of [
-    'mouseup',
-    'touchend',
     'touchcancel',
     'dragstart',
     'zoomstart',

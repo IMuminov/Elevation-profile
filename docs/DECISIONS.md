@@ -96,3 +96,8 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 - **Profile and camera guards.** Adding the toll-avoiding candidate changes `routes` but not the selected route. The profile controller now rebuilds only when the active route object or the smoothing changes, and the map refits only for a new route set, so the added candidate does not re-download elevation or move the camera.
 - See `docs/TOLLS.md` for coverage, the refresh process and limitations.
 - 2026-12-08 · iPad release review · In Split View (and any width below 900 px) the floating sidebar now ends above the docked chart (`bottom: map-bottom`), so Start live / Simulate stay reachable without closing it. This was found while taking the after-screenshots, and an e2e test now covers it.
+- 2026-12-08 · CI e2e hardening:
+  - **Long press decided by hold time.** A long press now opens on release when the press lasted at least `LONG_PRESS_MS`, even if the hold timer has not run yet. On a busy page Chrome handles input before overdue timers, so a full 1 s hold used to count as a tap. This failed in CI and also affects slow devices. Unit tested.
+  - **No wall-clock assumptions in e2e.** The delayed-style test holds the style until the test releases it, so how fast the runner types doesn't matter. The expand test waits for live follow to settle before comparing chart windows. The resize/theme test checks the route data at once and allows 30 s for software re-rendering.
+  - **Simulator e2e without 3D terrain.** It turns 3D terrain off, which the test doesn't need: with software WebGL it starved the page so a click was never delivered.
+  - Verified with Chrome CPU throttling at 12× (3 repeats each).
