@@ -6,6 +6,7 @@ import { createBottomSheet, type SheetSnap } from './bottomSheet';
 import { h } from './dom';
 import type { ProfilePanelHandle } from './profilePanel';
 import { setRoutePanelCollapsed, setRoutePanelCollapseOverride } from './routePanel';
+import { mountSplitter } from './splitter';
 
 export interface LayoutDeps {
   uiRoot: HTMLElement;
@@ -44,16 +45,31 @@ export function mountLayout(deps: LayoutDeps): Layout {
   const sidePanel = h('div', { class: 'side-panel', 'aria-label': 'Route planning' }, routePanel);
   uiRoot.prepend(sidePanel);
   uiRoot.append(strip);
-  const pill = h('button', { type: 'button', class: 'route-pill', hidden: true, 'aria-expanded': 'false', 'aria-controls': 'route-sidebar' });
+  const pill = h('button', {
+    type: 'button',
+    class: 'route-pill',
+    hidden: true,
+    'aria-expanded': 'false',
+    'aria-controls': 'route-sidebar',
+  });
   sidePanel.id = 'route-sidebar';
   uiRoot.append(pill);
-  const offline = h('div', { class: 'offline-banner', role: 'status', hidden: true }, "You're offline — map tiles and routing unavailable");
+  const offline = h(
+    'div',
+    { class: 'offline-banner', role: 'status', hidden: true },
+    "You're offline — map tiles and routing unavailable",
+  );
   uiRoot.append(offline);
 
   const { root, body, parts } = profile;
-  const dockParts = [parts.status, parts.live, parts.summaryP, parts.chartEl, parts.overview, parts.legend].filter(
-    (x): x is HTMLElement => x !== null,
-  );
+  const dockParts = [
+    parts.status,
+    parts.live,
+    parts.summaryP,
+    parts.chartEl,
+    parts.overview,
+    parts.legend,
+  ].filter((x): x is HTMLElement => x !== null);
 
   const sheet = createBottomSheet(
     root,
@@ -86,13 +102,24 @@ export function mountLayout(deps: LayoutDeps): Layout {
       pad.left = Math.ceil(sidePanel.getBoundingClientRect().right);
     }
     const cur = map.getPadding();
-    if (cur.top !== pad.top || cur.bottom !== pad.bottom || cur.left !== pad.left || cur.right !== pad.right) {
+    if (
+      cur.top !== pad.top ||
+      cur.bottom !== pad.bottom ||
+      cur.left !== pad.left ||
+      cur.right !== pad.right
+    ) {
       map.setPadding(pad);
     }
   };
   function schedule() {
     if (!raf) raf = requestAnimationFrame(apply);
   }
+  const splitter = mountSplitter(
+    app,
+    () => ({ left: mapEl.getBoundingClientRect().left, right: profile.root.getBoundingClientRect().right }),
+    () => schedule(),
+  );
+  uiRoot.append(splitter);
   // MapLibre only tracks window resizes; resize it when (and only when) its own box changes.
   let lastBox = '';
   new ResizeObserver(() => {
@@ -108,8 +135,13 @@ export function mountLayout(deps: LayoutDeps): Layout {
     const s = store.get();
     const short = (l?: string) => (l ? (l.split(',')[0] ?? l) : '…');
     const r = s.routes[s.activeRouteIndex];
-    const where = s.slots.start && s.slots.end ? `${short(s.slots.start.label)} → ${short(s.slots.end.label)}` : 'Plan a route';
-    const facts = r ? ` · ${formatDistance(r.distance, s.units)} · ${r.duration > 0 ? formatDuration(r.duration) : '—'}` : '';
+    const where =
+      s.slots.start && s.slots.end
+        ? `${short(s.slots.start.label)} → ${short(s.slots.end.label)}`
+        : 'Plan a route';
+    const facts = r
+      ? ` · ${formatDistance(r.distance, s.units)} · ${r.duration > 0 ? formatDuration(r.duration) : '—'}`
+      : '';
     pill.textContent = `${where}${facts}`;
     pill.setAttribute('aria-label', `Open route planner: ${where}${facts}`);
   };
@@ -130,7 +162,10 @@ export function mountLayout(deps: LayoutDeps): Layout {
       app.classList.remove('side-closed');
       pill.hidden = true;
       requestAnimationFrame(() => requestAnimationFrame(() => app.classList.remove('side-entering')));
-      window.setTimeout(() => sidePanel.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true }), 0);
+      window.setTimeout(
+        () => sidePanel.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true }),
+        0,
+      );
     } else {
       // 1) slide out over the map, 2) only then take the column away (one map resize)
       app.classList.add('side-leaving');
