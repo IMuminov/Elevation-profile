@@ -50,9 +50,9 @@ export async function mockGeocodeAndRoute(page: Page): Promise<void> {
 
 /** Press and hold on the map (long press opens the inspect popup; a plain tap does nothing). */
 /**
- * Press on the map for exactly `holdMs`, by event timestamps. With CDP, the release is only sent once the page
- * has acknowledged the press, so on a busy machine a quick tap sent as two plain events can really last over a
- * second. Explicit timestamps make the gesture length what the test says it is.
+ * Press on the map for `holdMs`, with explicit event timestamps so the gesture length is what the test says.
+ * CDP answers a press only once the page has acknowledged it, so on a busy machine a release sent after awaiting
+ * the press can come seconds later; a tap (< 300 ms) therefore queues both events at once.
  */
 export async function pressMap(
   page: Page,
@@ -64,23 +64,56 @@ export async function pressMap(
   const y = opts.y ?? box.y + box.height * (opts.fy ?? 0.5);
   const cdp = await page.context().newCDPSession(page);
   const t0 = Date.now() / 1000;
-  if (opts.touch) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp: t0 });
-    await page.waitForTimeout(holdMs);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: t0 + holdMs / 1000 });
+  const t1 = t0 + holdMs / 1000;
+  const down = opts.touch
+    ? () =>
+        cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp: t0 })
+    : async () => {
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, timestamp: t0 });
+        await cdp.send('Input.dispatchMouseEvent', {
+          type: 'mousePressed',
+          x,
+          y,
+          button: 'left',
+          buttons: 1,
+          clickCount: 1,
+          timestamp: t0,
+        });
+      };
+  const up = () =>
+    opts.touch
+      ? cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: t1 })
+      : cdp.send('Input.dispatchMouseEvent', {
+          type: 'mouseReleased',
+          x,
+          y,
+          button: 'left',
+          buttons: 0,
+          clickCount: 1,
+          timestamp: t1,
+        });
+  if (holdMs < 300) {
+    // a tap: queue press and release together, as real input arrives. Waiting for the press to be acknowledged
+    // first can let the long-press timer of a busy page run before the release is even sent.
+    if (!opts.touch) await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, timestamp: t0 });
+    await Promise.all([
+      opts.touch
+        ? down()
+        : cdp.send('Input.dispatchMouseEvent', {
+            type: 'mousePressed',
+            x,
+            y,
+            button: 'left',
+            buttons: 1,
+            clickCount: 1,
+            timestamp: t0,
+          }),
+      up(),
+    ]);
   } else {
-    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, timestamp: t0 });
-    await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1, timestamp: t0 });
+    await down();
     await page.waitForTimeout(holdMs);
-    await cdp.send('Input.dispatchMouseEvent', {
-      type: 'mouseReleased',
-      x,
-      y,
-      button: 'left',
-      buttons: 0,
-      clickCount: 1,
-      timestamp: t0 + holdMs / 1000,
-    });
+    await up();
   }
   await cdp.detach();
 }
