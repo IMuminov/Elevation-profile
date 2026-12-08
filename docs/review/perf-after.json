@@ -1,0 +1,163 @@
+{
+  "base": "http://localhost:4173",
+  "viewport": {
+    "width": 1376,
+    "height": 1032
+  },
+  "latencyMs": {
+    "style": 150,
+    "photon": 250,
+    "valhalla": 800,
+    "tile": 40
+  },
+  "runs": 3,
+  "scenarios": {
+    "cold": {
+      "medianMs": {
+        "planner": 148,
+        "map": 2228,
+        "route": 6667,
+        "profile": 6045
+      },
+      "routingRequests": [
+        1,
+        1,
+        1
+      ],
+      "inputsKept": true,
+      "runs": [
+        {
+          "planner": 165,
+          "map": 2249,
+          "route": 6711,
+          "profile": 6097,
+          "typedAt": 401,
+          "submittedAt": 5198,
+          "routingRequests": 1,
+          "tollAvoidRequests": 1,
+          "inputsKept": true
+        },
+        {
+          "planner": 148,
+          "map": 2228,
+          "route": 6667,
+          "profile": 6045,
+          "typedAt": 373,
+          "submittedAt": 5178,
+          "routingRequests": 1,
+          "tollAvoidRequests": 1,
+          "inputsKept": true
+        },
+        {
+          "planner": 141,
+          "map": 2017,
+          "route": 6177,
+          "profile": 5551,
+          "typedAt": 345,
+          "submittedAt": 4689,
+          "routingRequests": 1,
+          "tollAvoidRequests": 1,
+          "inputsKept": true
+        }
+      ]
+    },
+    "warm": {
+      "medianMs": {
+        "planner": 114,
+        "map": 2225,
+        "route": 6055,
+        "profile": 5462
+      },
+      "routingRequests": [
+        1,
+        1,
+        1
+      ],
+      "inputsKept": true,
+      "runs": [
+        {
+          "planner": 114,
+          "map": 2225,
+          "route": 6055,
+          "profile": 5462,
+          "typedAt": 269,
+          "submittedAt": 4571,
+          "routingRequests": 1,
+          "tollAvoidRequests": 1,
+          "inputsKept": true
+        },
+        {
+          "planner": 118,
+          "map": 2062,
+          "route": 5952,
+          "profile": 5362,
+          "typedAt": 318,
+          "submittedAt": 4503,
+          "routingRequests": 1,
+          "tollAvoidRequests": 1,
+          "inputsKept": true
+        },
+        {
+          "planner": 109,
+          "map": 2387,
+          "route": 6445,
+          "profile": 5843,
+          "typedAt": 320,
+          "submittedAt": 4984,
+          "routingRequests": 1,
+          "tollAvoidRequests": 1,
+          "inputsKept": true
+        }
+      ]
+    },
+    "style-delayed": {
+      "medianMs": {
+        "planner": 127,
+        "map": 2238,
+        "route": 6144,
+        "profile": 5538
+      },
+      "routingRequests": [
+        1,
+        1,
+        1
+      ],
+      "inputsKept": true,
+      "runs": [
+        {
+          "planner": 116,
+          "map": 2238,
+          "route": 6093,
+          "profile": 5468,
+          "typedAt": 371,
+          "submittedAt": 4607,
+          "routingRequests": 1,
+          "tollAvoidRequests": 1,
+          "inputsKept": true
+        },
+        {
+          "planner": 146,
+          "map": 2246,
+          "route": 6144,
+          "profile": 5538,
+          "typedAt": 352,
+          "submittedAt": 4641,
+          "routingRequests": 1,
+          "tollAvoidRequests": 1,
+          "inputsKept": true
+        },
+        {
+          "planner": 127,
+          "map": 2097,
+          "route": 6508,
+          "profile": 5908,
+          "typedAt": 329,
+          "submittedAt": 5046,
+          "routingRequests": 1,
+          "tollAvoidRequests": 1,
+          "inputsKept": true
+        }
+      ]
+    }
+  }
+}
