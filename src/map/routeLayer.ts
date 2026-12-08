@@ -21,7 +21,7 @@ export function ensureRouteLayers(map: MlMap): void {
       type: 'line',
       source: 'route-alts',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#7a7a7a', 'line-width': 4, 'line-opacity': 0.8 },
+      paint: { 'line-color': '#8299ad', 'line-width': 4, 'line-opacity': 0.8 },
     },
     before,
   );
@@ -41,7 +41,7 @@ export function ensureRouteLayers(map: MlMap): void {
       type: 'line',
       source: 'route',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#1565c0', 'line-width': 5 },
+      paint: { 'line-color': '#2674cb', 'line-width': 5 },
     },
     before,
   );

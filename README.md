@@ -56,7 +56,7 @@ Cloudflare Pages also works: build command `npm run build`, output `dist`, Node 
 ## Known limitations
 
 - The public Valhalla server has fair-use and trip-size limits. Routing uses mapped truck restrictions. Check posted signs, current closures, and the final approach. Illinois DOT restrictions appear at street zoom as a separate reference layer.
-- Elevation comes from ~10–30 m DEM tiles: bridges, tunnels and sharp cuts are smoothed, so grades are approximate.
+- Truck routes request elevation from Valhalla at 50 m intervals. Other routes, or routes with unavailable elevation, use terrain tiles. Estimated grades use a 500 m window and may differ from the posted grade, particularly on bridges and in tunnels.
 - GPS tracking works only while the page is open (browsers suspend background pages); the wake lock helps.
 - US coverage only (search is restricted to the US).
 - "Save route for offline" corridor prefetch is not implemented; tiles are cached as you view them.

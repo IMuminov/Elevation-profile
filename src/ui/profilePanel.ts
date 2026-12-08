@@ -202,7 +202,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
         focusAt(s.minElevAt),
       ),
       tile(
-        'Max grade',
+        'Max estimated grade',
         `${steep.g >= 0 ? '▲' : '▼'} ${formatGrade(Math.abs(steep.g)).replace('+', '')}`,
         mileText(steep.at, units),
         () => focusAt(steep.at),
@@ -259,7 +259,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     tiles.hidden = st !== 'ready';
     if (st === 'loading') {
       status.append(
-        h('div', null, `Loading elevation… ${Math.round(s.profileProgress * 100)}%`),
+        h('div', null, 'Building elevation profile…'),
         h('button', { type: 'button', class: 'pp-btn', onclick: () => deps.cancel?.() }, 'Cancel'),
         h('progress', {
           max: '100',

@@ -36,7 +36,7 @@ async function setRoute(page: Page, b: [number, number] = B): Promise<void> {
 test('routing 500 shows a toast, UI stays usable and Route retries', async ({ page }) => {
   await base(page);
   let calls = 0;
-  const ok = (await import('node:fs')).readFileSync('tests/fixtures/osrm-route-2alts.json', 'utf8');
+  const ok = (await import('node:fs')).readFileSync('tests/fixtures/valhalla-trip.json', 'utf8');
   await page.route('**/valhalla1.openstreetmap.de/**', (r) => {
     calls++;
     return calls <= 1
@@ -92,7 +92,7 @@ test('partly missing terrain tiles still build a profile and warn', async ({ pag
 test('rapid destination changes only produce the final route', async ({ page }) => {
   await base(page);
   let calls = 0;
-  const ok = (await import('node:fs')).readFileSync('tests/fixtures/osrm-route-2alts.json', 'utf8');
+  const ok = (await import('node:fs')).readFileSync('tests/fixtures/valhalla-trip.json', 'utf8');
   await page.route('**/valhalla1.openstreetmap.de/**', (r) => {
     calls++;
     return r.fulfill({

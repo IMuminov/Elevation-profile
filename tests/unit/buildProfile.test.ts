@@ -44,6 +44,16 @@ describe('buildProfile', () => {
     expect(p.points[0]!.eRaw).toBeCloseTo(100, 3);
   });
 
+  it('uses supplied route elevations over a bridge when available', async () => {
+    const r = route(straight(0.02));
+    const length = cumulativeDistances(r.coordinates).at(-1)!;
+    r.elevations = [[0, 100], [length, 100 + length * 0.04]];
+    const sampler = vi.fn(async () => new Float32Array());
+    const profile = await buildProfile(r, { sampler });
+    expect(sampler).not.toHaveBeenCalled();
+    expect(profile.stats.maxGrade).toBeCloseTo(4, 2);
+  });
+
   it('caps points and keeps minimum step', async () => {
     const coords = straight(30, 200); // ~2,500 km
     const t0 = performance.now();

@@ -10,19 +10,19 @@ export const US_BOUNDS: [[number, number], [number, number]] = [
   [-66.9, 49.4],
 ];
 export const SEARCH_BBOX = [-179.2, 18.9, -66.9, 71.4] as const;
-export const DEFAULT_EXAGGERATION = 50;
+export const DEFAULT_EXAGGERATION = 1;
 export const EXAGGERATION_MIN = 1;
 export const EXAGGERATION_MAX = 100;
 export const EXAGGERATION_STEP = 1;
 /** Bumped when the default exaggeration changes so stored values from the old 1–3× range reset. */
 export const EXAGGERATION_SCHEMA = 2;
-export const DEFAULT_TINT_OPACITY = 0.55;
+export const DEFAULT_TINT_OPACITY = 0.10;
 export const TILE_CACHE_MAX = 300;
 export const TILE_FETCH_CONCURRENCY = 8;
 export const MAX_TILES_PER_PROFILE = 600;
 export const PROFILE_MAX_POINTS = 6000;
 export const PROFILE_MIN_STEP = 25;
-export const GRADE_WINDOW_M = 300;
+export const GRADE_WINDOW_M = 500;
 export const DESPIKE_MAX_GRADE = 12;
 export const DESPIKE_MAX_LEN_M = 500;
 export const HYSTERESIS_M = 3;
@@ -103,9 +103,9 @@ export const CONTOUR_THRESHOLDS_M: Record<number, [number, number]> = {
 };
 /** Hillshade strength ramps up with zoom: [zoom, exaggeration] stops. */
 export const HILLSHADE_ZOOM_STOPS: Array<[number, number]> = [
-  [5, 0.35],
-  [10, 0.5],
-  [14, 0.75],
+  [5, 0.10],
+  [10, 0.15],
+  [14, 0.20],
 ];
 /** Tint fades at high zoom (factor × user tint opacity) so streets, buildings and trails show through. */
 export const TINT_ZOOM_FADE: Array<[number, number]> = [

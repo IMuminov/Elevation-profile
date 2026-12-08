@@ -1,0 +1,71 @@
+import type { LngLat, Route } from '../types';
+import { cumulativeDistances } from '../util/geo';
+import { RoutingError } from './types';
+
+export interface TruckTrip {
+  legs: Array<{
+    shape: string;
+    elevation_interval?: number;
+    elevation?: number[];
+    summary: { length: number; time: number };
+  }>;
+}
+
+function decodeShape(shape: string): LngLat[] {
+  let pos = 0;
+  function delta() {
+    let value = 0;
+    for (let shift = 0; shift <= 30 && pos < shape.length; shift += 5) {
+      const byte = shape.charCodeAt(pos++) - 63;
+      if (byte < 0 || byte > 63) break;
+      value |= (byte & 31) << shift;
+      if (byte < 32) return value & 1 ? ~(value >>> 1) : value >>> 1;
+    }
+    throw new Error('Invalid truck route shape');
+  }
+  const coords: LngLat[] = [];
+  let lat = 0;
+  let lon = 0;
+  while (pos < shape.length) {
+    lat += delta();
+    lon += delta();
+    coords.push([lon / 1e6, lat / 1e6]);
+  }
+  return coords;
+}
+
+export function parseTrip(trip?: TruckTrip): Route {
+  if (!trip?.legs.length) throw new RoutingError('NO_ROUTE', 'No driving route found between those points');
+  const route: Route = { coordinates: [], distance: 0, duration: 0, provider: 'valhalla' };
+  const samples: Array<[number, number]> = [];
+  let offset = 0;
+  let complete = true;
+  for (const leg of trip.legs) {
+    const coords = decodeShape(leg.shape);
+    if (coords.length < 2) throw new Error('Incomplete truck route');
+    const length = cumulativeDistances(coords).at(-1)!;
+    const elevations = leg.elevation;
+    const interval = leg.elevation_interval;
+    const reportedLength = leg.summary.length * 1000;
+    if (
+      elevations &&
+      interval &&
+      reportedLength > 0 &&
+      elevations.length >= 2 &&
+      Math.abs((elevations.length - 1) * interval - reportedLength) <= interval * 2 &&
+      elevations.every((e) => Number.isFinite(e) && e > -500 && e < 9000)
+    ) {
+      elevations.forEach((e, i) => {
+        const d =
+          i === elevations.length - 1 ? length : Math.min((i * interval) / reportedLength, 1) * length;
+        if (!samples.length || offset + d > samples[samples.length - 1]![0]) samples.push([offset + d, e]);
+      });
+    } else complete = false;
+    route.coordinates = route.coordinates.concat(route.coordinates.length ? coords.slice(1) : coords);
+    route.distance += reportedLength;
+    route.duration += leg.summary.time;
+    offset += length;
+  }
+  if (complete) route.elevations = samples;
+  return route;
+}

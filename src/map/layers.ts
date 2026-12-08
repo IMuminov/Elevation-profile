@@ -1,6 +1,5 @@
 import type {
   ExpressionSpecification,
-  FillLayerSpecification,
   Map as MlMap,
   SourceSpecification,
 } from 'maplibre-gl';
@@ -48,21 +47,23 @@ export function findInsertBeforeId(map: MlMap): string | undefined {
   return layers.find((l) => l.type === 'symbol')?.id;
 }
 
-const DIM_RE = /landcover|landuse|park|wood|grass|forest|sand|ice|glacier/;
+const landColors: Record<string, string> = {
+  park: '#cce4cd', landcover_wood: '#bddbc7', landcover_grass: '#dcebd7',
+  landuse_residential: '#eff1ed', landuse_hospital: '#f3e3e6', landuse_school: '#efe9d9',
+  water: '#a7d7e7', building: '#dddeda',
+};
 
-function dimLandLayers(map: MlMap): void {
+function applyRoadPalette(map: MlMap): void {
   for (const layer of map.getStyle().layers ?? []) {
-    if (layer.type !== 'fill' || !DIM_RE.test(layer.id)) continue;
-    const current = (layer as FillLayerSpecification).paint?.['fill-opacity'];
-    try {
-      map.setPaintProperty(
-        layer.id,
-        'fill-opacity',
-        typeof current === 'number' ? current * 0.3 : typeof current === 'undefined' ? 0.3 : 0.15,
-      );
-    } catch (err) {
-      console.warn('dimLandLayers', layer.id, err);
-    }
+    const id = layer.id;
+    if (layer.type === 'background') map.setPaintProperty(id, 'background-color', '#f5f4ef');
+    if (layer.type === 'fill' && landColors[id]) map.setPaintProperty(id, 'fill-color', landColors[id]);
+    if (layer.type !== 'line') continue;
+    if (id.startsWith('waterway')) map.setPaintProperty(id, 'line-color', '#9acddd');
+    if (!/^(road|tunnel|bridge)_/.test(id) || /rail|path|pedestrian/.test(id)) continue;
+    const major = /motorway|trunk|primary/.test(id);
+    const color = id.endsWith('casing') ? (major ? '#c1ad87' : '#cbd0cb') : (major ? '#f8deaa' : '#ffffff');
+    map.setPaintProperty(id, 'line-color', color);
   }
 }
 
@@ -99,7 +100,7 @@ export function addTerrainLayers(map: MlMap, t: TerrainSettings): void {
       before,
     );
   }
-  dimLandLayers(map);
+  applyRoadPalette(map);
   applyTerrainSettings(map, t);
 }
 
