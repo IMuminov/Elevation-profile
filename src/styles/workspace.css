@@ -26,7 +26,7 @@
 }
 /* map and elevation chart split the space right of the sidebar in half */
 #app.workspace.has-profile {
-  --chart-w: calc((100% - var(--side-eff) - var(--safe-r)) / 2);
+  --chart-w: calc((100% - var(--side-eff) - var(--safe-r)) * var(--chart-frac, 0.5));
 }
 #app.workspace {
   --map-right: calc(var(--safe-r) + var(--chart-w));
@@ -131,8 +131,7 @@
   padding: 0 16px 0 40px;
   border: 1px solid var(--c-border);
   border-radius: 22px;
-  background: var(--c-panel) no-repeat 14px 50% /
-    16px 16px
+  background: var(--c-panel) no-repeat 14px 50% / 16px 16px
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 4h12M2 8h12M2 12h12' stroke='%23808080' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
   color: var(--c-fg);
   font: inherit;
@@ -251,6 +250,62 @@
   min-height: 44px;
   justify-content: flex-start;
   text-align: left;
+}
+
+/* ---- map | elevation divider (splitter.ts) ------------------------------------------------------------- */
+.split-handle {
+  display: none;
+}
+.workspace.has-profile:not(.elev-expanded) .split-handle {
+  display: flex;
+  position: absolute;
+  z-index: 9;
+  top: 0;
+  bottom: var(--strip-h);
+  left: calc(100% - var(--map-right));
+  width: 24px;
+  transform: translateX(-50%);
+  align-items: center;
+  justify-content: center;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.split-grip {
+  width: 8px;
+  height: 56px;
+  border-radius: 4px;
+  background: var(--c-panel);
+  border: 1px solid var(--c-border);
+  box-shadow: var(--shadow);
+  transition: background 120ms ease;
+}
+.split-handle:hover .split-grip,
+.split-handle:focus-visible .split-grip,
+.split-dragging .split-grip {
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+}
+.split-handle:focus-visible .split-grip {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+/* while dragging, the map and chart must not swallow the pointer or select text */
+.split-dragging {
+  cursor: col-resize;
+  user-select: none;
+}
+.split-dragging :is(#map, .profile-panel) {
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .workspace.has-profile:not(.elev-expanded) .split-handle {
+    width: 44px;
+  }
+  .split-grip {
+    width: 10px;
+    height: 64px;
+  }
 }
 
 /* ---- persistent stats strip --------------------------------------------------------------------------- */

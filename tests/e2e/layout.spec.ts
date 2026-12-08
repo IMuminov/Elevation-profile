@@ -59,6 +59,20 @@ test('layout: sheet on mobile, side panel + dock on desktop', async ({ page }, i
     const map = (await page.locator('#map').boundingBox())!;
     expect(Math.abs(map.x + map.width - dock.x)).toBeLessThan(2); // map on the left, chart on the right
     expect(Math.abs(map.y + map.height - strip.y)).toBeLessThan(2);
+    // drag the divider left: the chart grows, the map shrinks, and they stay edge to edge
+    const handle = page.getByRole('separator', { name: 'Resize map and elevation profile' });
+    const hb = (await handle.boundingBox())!;
+    await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(hb.x + hb.width / 2 - 150, hb.y + hb.height / 2, { steps: 5 });
+    await page.mouse.up();
+    const dock2 = (await page.locator('.profile-panel').boundingBox())!;
+    const map2 = (await page.locator('#map').boundingBox())!;
+    expect(dock2.width).toBeGreaterThan(dock.width + 100);
+    expect(Math.abs(map2.x + map2.width - dock2.x)).toBeLessThan(2);
+    await handle.focus();
+    await page.keyboard.press('Enter'); // reset to an even split
+    await expect.poll(async () => (await page.locator('.profile-panel').boundingBox())!.width).toBeCloseTo(dock.width, 0);
   }
 });
 

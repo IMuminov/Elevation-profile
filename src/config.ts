@@ -139,6 +139,13 @@ export const WORKSPACE_MIN_WIDTH = 600;
 export const SIDEBAR_DOCK_MIN_WIDTH = 900;
 export const SIDEBAR_WIDTH = 360;
 export const SIDEBAR_TRANSITION_MS = 180;
+/** Map | elevation divider: the chart's share of the space right of the sidebar. */
+export const SPLIT_DEFAULT = 0.5;
+export const SPLIT_MIN = 0.25;
+export const SPLIT_MAX = 0.75;
+/** Keyboard step for the divider (fraction per arrow press). */
+export const SPLIT_STEP = 0.05;
+export const SPLIT_KEY = 'ep:split:v1';
 
 // ---- tolls (estimated; see docs/TOLLS.md) ----
 /** Static tariff files built by scripts/tolls/build.mjs from official sources. */
