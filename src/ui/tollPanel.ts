@@ -27,6 +27,14 @@ export function tollText(r: CandidateRow): string {
   }
 }
 
+/** The schedule that was actually used: the one for this vehicle class and payment, when a version cites several. */
+export function pickSource<T extends { title: string }>(sources: T[], axles: number, payLabel: string): T | undefined {
+  const score = (t: string) =>
+    (new RegExp(`class ${Math.min(axles, 6)}\\b`, 'i').test(t) ? 2 : 0) +
+    (/plate|mail/i.test(payLabel) === /plate|mail/i.test(t) ? 1 : 0);
+  return sources.reduce<T | undefined>((best, x) => (!best || score(x.title) > score(best.title) ? x : best), undefined);
+}
+
 function chargeRow(c: Charge, axles: number): HTMLElement {
   const f = c.facility;
   const q = c.quote;
@@ -38,7 +46,7 @@ function chargeRow(c: Charge, axles: number): HTMLElement {
         : c.names.join(' / ') || 'Unnamed road';
   const amount = c.kind === 'no-charge' ? 'No charge' : q?.amount != null ? usd(q.amount) : 'Rate unavailable';
   const v = q?.version;
-  const src = v?.sources[0] ?? f?.sources[0];
+  const src = pickSource(v?.sources ?? f?.sources ?? [], axles, q?.payLabel ?? '');
   const status = c.kind === 'no-charge' ? 'not charged' : c.kind === 'unidentified' ? 'unidentified' : (q?.status ?? 'unavailable');
   return h(
     'li',
