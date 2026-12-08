@@ -105,9 +105,9 @@ test('planner works while the basemap style is delayed 8 s: one routing request,
   await page.getByRole('button', { name: 'Route', exact: true }).click();
   // everything above happened while the basemap style was still held back
   expect(m.styleServed).toBe(false);
-  await waitForProfile(page, 60_000);
-  expect(m.styleServed).toBe(false); // the route and profile did not wait for the basemap either
+  // release it now: the app gives up on a style that takes longer than STYLE_TIMEOUT_MS (20 s) and offers a retry
   m.releaseStyle();
+  await waitForProfile(page, 60_000);
   await page.waitForFunction(() => window.__map?.isStyleLoaded() && window.__map.getStyle().layers.some((l) => l.id === 'background'), null, {
     timeout: 30_000,
   });
@@ -201,6 +201,7 @@ test('stats strip: fixed order, signed grades, ≥44 px targets', async ({ page 
 });
 
 test('expand elevation while driving: stats keep updating, camera and chart window restored', async ({ page }) => {
+  test.setTimeout(120_000);
   await mockAll(page);
   await page.goto('/?debug');
   await setRoute(page);
@@ -222,8 +223,11 @@ test('expand elevation while driving: stats keep updating, camera and chart wind
   const chart = (await page.locator('.pp-chart').boundingBox())!;
   expect(chart.height).toBeGreaterThan(LANDSCAPE.height * 0.45);
   await expect(page.locator('.stats-strip')).toBeVisible();
+  // the drive keeps going while expanded; "Miles left" shows 0.1 mi steps, which take a while at 1× speed
+  const d0 = await along(page);
   const left0 = await stat(page, 'left').textContent();
-  await expect.poll(() => stat(page, 'left').textContent(), { timeout: 10_000 }).not.toBe(left0);
+  await expect.poll(() => along(page), { timeout: 20_000 }).toBeGreaterThan(d0);
+  await expect.poll(() => stat(page, 'left').textContent(), { timeout: 45_000 }).not.toBe(left0);
   expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('sim');
   // after the "Next 10 mi" pick, live follow resumes with its own window (look-ahead + 10 % behind);
   // wait for that before sampling, then Restore must not reset or rescale it

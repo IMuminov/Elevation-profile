@@ -27,6 +27,7 @@ describe('onMapLongPress', () => {
     emit('mousedown', 0);
     vi.advanceTimersByTime(LONG_PRESS_MS);
     expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb.mock.calls[0]![1]).toBe(false); // recognised while held
     emit('mouseup', LONG_PRESS_MS + 100);
     expect(cb).toHaveBeenCalledTimes(1);
   });
@@ -51,6 +52,7 @@ describe('onMapLongPress', () => {
     // the timer has not run yet (main thread busy), but the press lasted a full second
     emit('mouseup', 1000);
     expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb.mock.calls[0]![1]).toBe(true); // recognised on release
     vi.advanceTimersByTime(5000);
     expect(cb).toHaveBeenCalledTimes(1); // and only once
   });
