@@ -6,6 +6,7 @@ import type {
 import { HILLSHADE_ZOOM_STOPS, TERRARIUM_URL, TINT_ZOOM_FADE } from '../config';
 import type { AppState } from '../state/store';
 import { colorReliefExpression } from './colorRamp';
+import { currentTheme, PALETTES } from './style';
 
 type TerrainSettings = AppState['terrain'];
 
@@ -47,26 +48,6 @@ export function findInsertBeforeId(map: MlMap): string | undefined {
   return layers.find((l) => l.type === 'symbol')?.id;
 }
 
-const landColors: Record<string, string> = {
-  park: '#cce4cd', landcover_wood: '#bddbc7', landcover_grass: '#dcebd7',
-  landuse_residential: '#eff1ed', landuse_hospital: '#f3e3e6', landuse_school: '#efe9d9',
-  water: '#a7d7e7', building: '#dddeda',
-};
-
-function applyRoadPalette(map: MlMap): void {
-  for (const layer of map.getStyle().layers ?? []) {
-    const id = layer.id;
-    if (layer.type === 'background') map.setPaintProperty(id, 'background-color', '#f5f4ef');
-    if (layer.type === 'fill' && landColors[id]) map.setPaintProperty(id, 'fill-color', landColors[id]);
-    if (layer.type !== 'line') continue;
-    if (id.startsWith('waterway')) map.setPaintProperty(id, 'line-color', '#9acddd');
-    if (!/^(road|tunnel|bridge)_/.test(id) || /rail|path|pedestrian/.test(id)) continue;
-    const major = /motorway|trunk|primary/.test(id);
-    const color = id.endsWith('casing') ? (major ? '#c1ad87' : '#cbd0cb') : (major ? '#f8deaa' : '#ffffff');
-    map.setPaintProperty(id, 'line-color', color);
-  }
-}
-
 export function addTerrainLayers(map: MlMap, t: TerrainSettings): void {
   addDemSources(map);
   const before = findInsertBeforeId(map);
@@ -92,15 +73,24 @@ export function addTerrainLayers(map: MlMap, t: TerrainSettings): void {
         source: 'dem-hillshade',
         paint: {
           'hillshade-exaggeration': hillshadeStrength(),
-          'hillshade-shadow-color': '#473B24',
-          'hillshade-highlight-color': '#FFFFFF',
+          'hillshade-shadow-color': PALETTES[currentTheme()].hillshade[0],
+          'hillshade-highlight-color': PALETTES[currentTheme()].hillshade[1],
           'hillshade-illumination-anchor': 'map',
         },
       },
       before,
     );
   }
-  applyRoadPalette(map);
+  applyTerrainSettings(map, t);
+}
+
+/**
+ * 3D terrain is an optional extra: it waits until the selected route has been drawn (or the map has idled) so
+ * the first visible route is not delayed by terrain mesh tiles. Exaggeration only changes rendering.
+ */
+let terrain3dAllowed = false;
+export function allowTerrain3d(map: MlMap, t: TerrainSettings): void {
+  terrain3dAllowed = true;
   applyTerrainSettings(map, t);
 }
 
@@ -109,13 +99,14 @@ export function applyTerrainSettings(map: MlMap, t: TerrainSettings): void {
     map.setPaintProperty('elevation-tint', 'color-relief-opacity', tintOpacity(t.tintOpacity));
   if (map.getLayer('hillshade'))
     map.setLayoutProperty('hillshade', 'visibility', t.hillshade ? 'visible' : 'none');
-  if (t.enabled3d) {
+  if (t.enabled3d && terrain3dAllowed) {
     map.setTerrain({ source: 'dem-terrain', exaggeration: t.exaggeration });
     if (typeof map.setSky === 'function') {
+      const dark = currentTheme() === 'dark';
       map.setSky({
-        'sky-color': '#88C6FC',
-        'horizon-color': '#f0f8ff',
-        'fog-color': '#ffffff',
+        'sky-color': dark ? '#0d1520' : '#88C6FC',
+        'horizon-color': dark ? '#1f2a38' : '#f0f8ff',
+        'fog-color': dark ? '#1f2630' : '#ffffff',
         'sky-horizon-blend': 0.5,
         'horizon-fog-blend': 0.5,
         'fog-ground-blend': 0.5,

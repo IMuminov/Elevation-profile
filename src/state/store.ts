@@ -1,11 +1,5 @@
-import {
-  DRY_VAN,
-  DEFAULT_EXAGGERATION,
-  DEFAULT_TINT_OPACITY,
-  EXAGGERATION_MAX,
-  EXAGGERATION_MIN,
-  EXAGGERATION_SCHEMA,
-} from '../config';
+import { DRY_VAN, DEFAULT_EXAGGERATION, DEFAULT_TINT_OPACITY, EXAGGERATION_SCHEMA } from '../config';
+import { migrateExaggeration } from './migrate';
 import type { Lookahead } from '../live/lookahead';
 import type { GeoFix, LngLat, Profile, Route, RouteProgress, Waypoint } from '../types';
 
@@ -59,6 +53,8 @@ export interface AppState {
   liveMode: 'off' | 'gps' | 'sim';
   followMode: boolean;
   lookaheadMeters: number;
+  /** Layout state: the elevation chart fills the map workspace (camera, chart window and live follow are kept). */
+  elevationExpanded: boolean;
 }
 
 export interface Store {
@@ -113,6 +109,7 @@ export function defaultState(): AppState {
     liveMode: 'off',
     followMode: false,
     lookaheadMeters: 16093,
+    elevationExpanded: false,
   };
 }
 
@@ -183,11 +180,7 @@ export function loadSettings(): Partial<PersistedSettings> {
       const d = defaultState().terrain;
       out.terrain = {
         enabled3d: typeof tt.enabled3d === 'boolean' ? tt.enabled3d : d.enabled3d,
-        // values saved before the 50× default (schema < 2) are reset to the new default
-        exaggeration:
-          src.exagSchema === EXAGGERATION_SCHEMA && typeof tt.exaggeration === 'number' && (src.roadPalette === true || tt.exaggeration !== 50)
-            ? Math.min(EXAGGERATION_MAX, Math.max(EXAGGERATION_MIN, tt.exaggeration))
-            : d.exaggeration,
+        exaggeration: migrateExaggeration(tt.exaggeration, src.exagSchema, src.roadPalette),
         tintOpacity: typeof tt.tintOpacity === 'number' && (src.roadPalette === true || tt.tintOpacity !== 0.55) ? tt.tintOpacity : d.tintOpacity,
         hillshade: typeof tt.hillshade === 'boolean' ? tt.hillshade : d.hillshade,
       };

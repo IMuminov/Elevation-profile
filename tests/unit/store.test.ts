@@ -45,9 +45,9 @@ describe('store', () => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ terrain }));
     expect(loadSettings().terrain?.exaggeration).toBe(DEFAULT_EXAGGERATION);
     const s = defaultState();
-    s.terrain.exaggeration = 12;
+    s.terrain.exaggeration = 7;
     saveSettings(s);
-    expect(loadSettings().terrain?.exaggeration).toBe(12);
+    expect(loadSettings().terrain?.exaggeration).toBe(7);
   });
 
   it('tolerates corrupt storage', () => {

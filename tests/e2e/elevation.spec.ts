@@ -38,7 +38,7 @@ test('tap does nothing; press and hold opens inspect popup (mocked tiles)', asyn
     }),
   );
   await page.goto('/?debug');
-  await page.waitForFunction(() => window.__map?.isStyleLoaded());
+  await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   const box = await page.locator('#map').boundingBox();
   await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await page.waitForTimeout(1000);

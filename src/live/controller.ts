@@ -14,6 +14,8 @@ export interface LiveController {
   stop(): void;
   setMultiplier(n: number): void;
   detour(on: boolean): void;
+  /** Simulation only: jump along the route. */
+  seek(d: number): void;
 }
 
 export function startLiveController(store: Store): LiveController {
@@ -160,6 +162,12 @@ export function startLiveController(store: Store): LiveController {
     detour(on) {
       detouring = on;
       sim?.detour(on);
+    },
+    seek(d) {
+      if (!sim) return;
+      tracker = createTrackerState();
+      fixes = [];
+      sim.seek(d);
     },
   };
 }

@@ -11,9 +11,14 @@ export function startProfileController(
 ): { cancel(): void } {
   let ctl: AbortController | null = null;
   let seq = 0;
+  // the profile depends only on the active route and smoothing: an added candidate route must not rebuild it
+  let built: { route: unknown; smoothing: unknown } | null = null;
   const run = async () => {
-    ctl?.abort();
     const route = store.get().routes[store.get().activeRouteIndex];
+    const smoothing = store.get().smoothing;
+    if (route && built && built.route === route && built.smoothing === smoothing) return;
+    built = route ? { route, smoothing } : null;
+    ctl?.abort();
     if (!route) {
       store.set({ profile: null, profileStatus: 'idle', profileProgress: 0 });
       return;
@@ -40,6 +45,7 @@ export function startProfileController(
       announce(`Profile ready: total climb ${formatElevation(profile.stats.ascent, store.get().units)}`);
     } catch (err) {
       if (mine !== seq || c.signal.aborted) return;
+      built = null;
       console.warn('profile failed', err);
       store.set({ profileStatus: 'error', profile: null });
       toast(
@@ -53,6 +59,7 @@ export function startProfileController(
   store.subscribe(['routes', 'activeRouteIndex', 'smoothing'], () => void run());
   return {
     cancel: () => {
+      built = null;
       ctl?.abort();
       seq++;
       store.set({ profileStatus: 'idle', profileProgress: 0 });

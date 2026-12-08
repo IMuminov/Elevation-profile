@@ -1,4 +1,4 @@
-import { elevationAt } from '../chart/chartMath';
+import { elevationAt, gradeAt } from '../chart/chartMath';
 import type { Profile, Segment } from '../types';
 import { indexAtDistance } from '../util/polyline';
 import { windowStats } from '../profile/stats';
@@ -35,7 +35,8 @@ export function computeLookahead(profile: Profile, distanceAlong: number, window
   const cur = elevationAt(pts, d);
   return {
     currentElevation: cur,
-    currentGrade: pts[idx]!.grade,
+    // interpolated like the 3-second prediction, so both readings share one convention
+    currentGrade: Number.isFinite(gradeAt(pts, d)) ? gradeAt(pts, d) : pts[idx]!.grade,
     windowEnd,
     netChange: elevationAt(pts, windowEnd) - cur,
     totalClimb: w.ascent,

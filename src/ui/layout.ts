@@ -1,193 +1,197 @@
 import type { Map as MlMap } from 'maplibre-gl';
+import { SIDEBAR_DOCK_MIN_WIDTH, SIDEBAR_TRANSITION_MS, WORKSPACE_MIN_WIDTH } from '../config';
 import type { Store } from '../state/store';
-import { createBottomSheet } from './bottomSheet';
+import { formatDistance, formatDuration } from '../util/units';
+import { createBottomSheet, type SheetSnap } from './bottomSheet';
 import { h } from './dom';
 import type { ProfilePanelHandle } from './profilePanel';
-import { setRoutePanelCollapsed } from './routePanel';
+import { setRoutePanelCollapsed, setRoutePanelCollapseOverride } from './routePanel';
 
-const DESKTOP_QUERY = '(min-width: 768px)';
-
-export interface Layout {
-  isDesktop(): boolean;
+export interface LayoutDeps {
+  uiRoot: HTMLElement;
+  routePanel: HTMLElement;
+  profile: ProfilePanelHandle;
+  strip: HTMLElement;
+  store: Store;
+  getMap(): MlMap | null;
 }
 
+export interface Layout {
+  mode(): 'workspace' | 'phone';
+  sidebarOpen(): boolean;
+  setSidebar(open: boolean): void;
+  /** Call once the map exists: sizes and pads it for the current layout. */
+  mapReady(): void;
+}
+
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
 /**
- * Arranges the route panel, profile panel and map padding for phone (bottom sheet + top card) or
- * desktop (side panel + docked chart). Elements are re-parented, never duplicated.
+ * Two arrangements, chosen by viewport width (iPad landscape, portrait and Split View all qualify):
+ *
+ * - workspace (≥ WORKSPACE_MIN_WIDTH): sidebar | map over a docked elevation chart, persistent stats strip
+ *   below. Below SIDEBAR_DOCK_MIN_WIDTH (narrow Split View) the sidebar floats over the map.
+ * - phone: top route card, elevation bottom sheet, stats strip under the sheet.
+ *
+ * Panels are re-parented, never re-created, so text, selections, scroll position and the chart survive every
+ * rotation, resize, theme switch and sidebar toggle. The map is resized only when its box changes.
  */
-export function mountLayout(
-  uiRoot: HTMLElement,
-  routePanel: HTMLElement,
-  profile: ProfilePanelHandle,
-  map: MlMap,
-  store: Store,
-): Layout {
-  const sideExtra = h('div', { class: 'side-extra' });
-  const sidePanel = h('div', { class: 'side-panel' }, routePanel, sideExtra);
+export function mountLayout(deps: LayoutDeps): Layout {
+  const { uiRoot, routePanel, profile, strip, store } = deps;
+  const app = uiRoot.parentElement!;
+  const mapEl = document.getElementById('map')!;
+
+  const sidePanel = h('div', { class: 'side-panel', 'aria-label': 'Route planning' }, routePanel);
   uiRoot.prepend(sidePanel);
-  const offline = h(
-    'div',
-    { class: 'offline-banner', role: 'status', hidden: true },
-    "You're offline — map tiles and routing unavailable",
-  );
+  uiRoot.append(strip);
+  const pill = h('button', { type: 'button', class: 'route-pill', hidden: true, 'aria-expanded': 'false', 'aria-controls': 'route-sidebar' });
+  sidePanel.id = 'route-sidebar';
+  uiRoot.append(pill);
+  const offline = h('div', { class: 'offline-banner', role: 'status', hidden: true }, "You're offline — map tiles and routing unavailable");
   uiRoot.append(offline);
 
   const { root, body, parts } = profile;
-  const canonical = [
-    parts.status,
-    parts.ahead,
-    parts.summaryP,
-    parts.chartEl,
-    parts.live,
-    parts.controls,
-    parts.overview,
-    parts.tiles,
-    parts.legend,
-    parts.steepDetails,
-  ].filter((x): x is HTMLElement => x !== null);
-  const dockOnly = [
-    parts.status,
-    parts.live,
-    parts.controls,
-    parts.summaryP,
-    parts.chartEl,
-    parts.overview,
-    parts.legend,
-  ].filter((x): x is HTMLElement => x !== null);
-  const extras = [parts.ahead, parts.tiles, parts.steepDetails].filter((x): x is HTMLElement => x !== null);
+  const dockParts = [parts.status, parts.live, parts.summaryP, parts.chartEl, parts.overview, parts.legend].filter(
+    (x): x is HTMLElement => x !== null,
+  );
 
-  const mq = window.matchMedia(DESKTOP_QUERY);
-  const tablet = window.matchMedia('(min-width: 900px)');
-  const app = map.getContainer().parentElement!;
-  app.dataset.layout = 'split';
-  const statsBody = h('div', { class: 'dashboard-stats-body' });
-  const moreStats = h('button', { type: 'button', class: 'pp-btn', 'aria-expanded': 'false' }, 'More statistics');
-  const statsToggle = h('button', { type: 'button', class: 'pp-btn', 'aria-expanded': 'true' }, 'Hide statistics');
-  const stats = h('section', { class: 'dashboard-stats', hidden: true, 'aria-label': 'Driving statistics' },
-    h('div', { class: 'dashboard-stats-header' }, statsToggle), statsBody);
-  uiRoot.append(stats);
-  statsBody.classList.add('stats-compact');
-  moreStats.addEventListener('click', () => {
-    const compact = statsBody.classList.toggle('stats-compact');
-    moreStats.textContent = compact ? 'More statistics' : 'Fewer statistics';
-    moreStats.setAttribute('aria-expanded', String(!compact));
-    schedulePadding();
-  });
-  statsToggle.addEventListener('click', () => {
-    statsBody.hidden = !statsBody.hidden;
-    statsToggle.textContent = statsBody.hidden ? 'Show statistics' : 'Hide statistics';
-    statsToggle.setAttribute('aria-expanded', String(!statsBody.hidden));
-    schedulePadding();
-  });
   const sheet = createBottomSheet(
     root,
     body,
-    () => (mq.matches ? 0 : Math.ceil(sidePanel.getBoundingClientRect().bottom)),
-    () => schedulePadding(),
+    () => Math.ceil(sidePanel.getBoundingClientRect().bottom),
+    () => schedule(),
+    () => (strip.hidden ? 0 : strip.offsetHeight),
   );
 
-  // desktop dock collapse
-  const collapse = root.querySelector<HTMLElement>('.pp-collapse');
+  let mode: 'workspace' | 'phone' = 'phone';
+  let open = true;
+  const docked = () => mode === 'workspace' && window.innerWidth >= SIDEBAR_DOCK_MIN_WIDTH;
 
-  let padRaf = 0;
-  const applyPadding = () => {
-    padRaf = 0;
-    const desktop = mq.matches;
-    const dashboard = tablet.matches && !root.hidden;
-    app.classList.toggle('dashboard', dashboard);
-    app.classList.toggle('dashboard-profile-collapsed', body.hidden === true);
-    app.classList.toggle('dashboard-stats-collapsed', statsBody.hidden === true);
-    stats.hidden = !dashboard;
-    if (dashboard) {
-      sideExtra.hidden = true;
-      document.documentElement.style.setProperty('--profile-h', '0px');
-      document.documentElement.style.setProperty('--side-w', '0px');
-      map.resize();
-      const top = 0;
-      const bottom = 0;
-      const padding = map.getPadding();
-      if (padding.top !== top || padding.bottom !== bottom || padding.left !== 0 || padding.right !== 0) {
-        map.setPadding({ top, bottom, left: 0, right: 0 });
-      }
+  // ---- sizing -------------------------------------------------------------------------------------------
+  const css = app.style; // on #app: its stylesheet defaults would shadow values set higher up
+  app.style.setProperty('--side-ms', `${SIDEBAR_TRANSITION_MS}ms`);
+  let raf = 0;
+  const apply = () => {
+    raf = 0;
+    css.setProperty('--strip-h', `${strip.hidden ? 0 : Math.ceil(strip.getBoundingClientRect().height)}px`);
+    app.classList.toggle('has-profile', !root.hidden);
+    const map = deps.getMap();
+    if (!map) return;
+    let pad = { top: 0, bottom: 0, left: 0, right: 0 };
+    if (mode === 'phone') {
+      const bottom = root.hidden ? 0 : Math.ceil(sheet.visibleHeight());
+      pad = { top: Math.ceil(sidePanel.getBoundingClientRect().bottom), bottom, left: 0, right: 0 };
+      css.setProperty('--profile-h', `${bottom}px`);
+    } else if (!docked() && open) {
+      pad.left = Math.ceil(sidePanel.getBoundingClientRect().right);
+    }
+    const cur = map.getPadding();
+    if (cur.top !== pad.top || cur.bottom !== pad.bottom || cur.left !== pad.left || cur.right !== pad.right) {
+      map.setPadding(pad);
+    }
+  };
+  function schedule() {
+    if (!raf) raf = requestAnimationFrame(apply);
+  }
+  // MapLibre only tracks window resizes; resize it when (and only when) its own box changes.
+  let lastBox = '';
+  new ResizeObserver(() => {
+    const r = mapEl.getBoundingClientRect();
+    const box = `${Math.round(r.width)}x${Math.round(r.height)}`;
+    if (box === lastBox) return;
+    lastBox = box;
+    deps.getMap()?.resize();
+  }).observe(mapEl);
+
+  // ---- sidebar ------------------------------------------------------------------------------------------
+  const renderPill = () => {
+    const s = store.get();
+    const short = (l?: string) => (l ? (l.split(',')[0] ?? l) : '…');
+    const r = s.routes[s.activeRouteIndex];
+    const where = s.slots.start && s.slots.end ? `${short(s.slots.start.label)} → ${short(s.slots.end.label)}` : 'Plan a route';
+    const facts = r ? ` · ${formatDistance(r.distance, s.units)} · ${r.duration > 0 ? formatDuration(r.duration) : '—'}` : '';
+    pill.textContent = `${where}${facts}`;
+    pill.setAttribute('aria-label', `Open route planner: ${where}${facts}`);
+  };
+  const setSidebar = (next: boolean) => {
+    if (mode === 'phone') {
+      setRoutePanelCollapsed(!next);
+      open = next;
       return;
     }
-    map.resize();
-    // route-only extras (look-ahead, stat tiles, steep list) are meaningless without a profile
-    sideExtra.hidden = !desktop || root.hidden;
-    const spRect = sidePanel.getBoundingClientRect();
-    const profileHidden = root.hidden;
-    const bottom = profileHidden
-      ? 0
-      : desktop
-        ? Math.ceil(root.offsetHeight) + 10
-        : Math.ceil(sheet.visibleHeight());
-    // collapsed route card + no profile: only the visible children of the side panel count
-    let right = spRect.left;
-    for (const c of Array.from(sidePanel.children)) {
-      const r = c.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) right = Math.max(right, r.right);
-    }
-    const left = desktop ? Math.ceil(right) + 10 : 0;
-    const top = desktop ? 0 : Math.ceil(spRect.bottom);
-    document.documentElement.style.setProperty('--profile-h', `${bottom}px`);
-    // the legend follows --side-w only while the profile dock sits beside the side panel
-    document.documentElement.style.setProperty('--side-w', `${profileHidden && desktop ? 10 : left}px`);
-    try {
-      map.setPadding({ top, bottom, left, right: 0 });
-    } catch {
-      /* map not ready */
-    }
-  };
-  function schedulePadding() {
-    if (!padRaf) padRaf = requestAnimationFrame(applyPadding);
-  }
-
-  const arrange = () => {
-    const desktop = mq.matches;
-    root.classList.toggle('dock', desktop);
-    root.classList.toggle('sheet', !desktop);
-    sheet.enable(!desktop);
-    if (desktop) {
-      if (tablet.matches) {
-        body.replaceChildren(...dockOnly);
-        const details = h('div', { class: 'stats-secondary' }, ...[parts.tiles, parts.steepDetails].filter((el): el is HTMLElement => el !== null));
-        statsBody.replaceChildren(...[parts.ahead, moreStats, details].filter((el): el is HTMLElement => el !== null));
-        sideExtra.replaceChildren();
-      } else {
-        body.replaceChildren(...dockOnly);
-        sideExtra.replaceChildren(...extras);
-      }
-      sideExtra.hidden = root.hidden;
-      body.hidden = false;
+    if (next === open) return;
+    open = next;
+    renderPill();
+    pill.setAttribute('aria-expanded', String(next));
+    const instant = reducedMotion();
+    if (next) {
+      // 1) give the column back (one map resize to the final size), 2) slide the panel in
+      app.classList.add('side-entering');
+      app.classList.remove('side-closed');
+      pill.hidden = true;
+      requestAnimationFrame(() => requestAnimationFrame(() => app.classList.remove('side-entering')));
+      window.setTimeout(() => sidePanel.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true }), 0);
     } else {
-      body.replaceChildren(...canonical);
-      sideExtra.replaceChildren();
-      sideExtra.hidden = true;
-      sheet.layout();
+      // 1) slide out over the map, 2) only then take the column away (one map resize)
+      app.classList.add('side-leaving');
+      const done = () => {
+        app.classList.remove('side-leaving');
+        app.classList.add('side-closed');
+        pill.hidden = false;
+        schedule();
+      };
+      if (instant) done();
+      else window.setTimeout(done, SIDEBAR_TRANSITION_MS);
     }
-    schedulePadding();
+    schedule();
   };
-  mq.addEventListener('change', arrange);
-  tablet.addEventListener('change', arrange);
+  pill.addEventListener('click', () => setSidebar(true));
+
+  // ---- arrangement --------------------------------------------------------------------------------------
+  const arrange = () => {
+    const next = window.innerWidth >= WORKSPACE_MIN_WIDTH ? 'workspace' : 'phone';
+    const changed = next !== mode;
+    mode = next;
+    app.classList.toggle('workspace', mode === 'workspace');
+    app.classList.toggle('side-overlay', mode === 'workspace' && !docked());
+    root.classList.toggle('dock', mode === 'workspace');
+    root.classList.toggle('sheet', mode === 'phone');
+    sheet.enable(mode === 'phone');
+    if (changed) {
+      body.replaceChildren(...dockParts);
+      if (mode === 'workspace') {
+        routePanel.classList.remove('collapsed');
+        setRoutePanelCollapseOverride(() => setSidebar(false));
+        app.classList.toggle('side-closed', !open);
+        pill.hidden = open;
+        body.hidden = false;
+      } else {
+        setRoutePanelCollapseOverride(null);
+        app.classList.remove('side-closed', 'side-leaving', 'side-entering');
+        pill.hidden = true;
+        sheet.layout();
+      }
+    }
+    renderPill();
+    schedule();
+  };
+  window.addEventListener('resize', () => {
+    arrange();
+    if (mode === 'phone') sheet.layout();
+    schedule();
+  });
+  window.addEventListener('orientationchange', () => window.setTimeout(arrange, 50));
+  window.addEventListener('ep:layout', schedule);
+  new ResizeObserver(schedule).observe(strip);
+  new ResizeObserver(schedule).observe(sidePanel);
+  new MutationObserver(schedule).observe(root, { attributes: true, attributeFilter: ['hidden'] });
   arrange();
 
-  const ro = new ResizeObserver(schedulePadding);
-  ro.observe(sidePanel);
-  ro.observe(root);
-  ro.observe(stats);
-  ro.observe(map.getContainer());
-  window.addEventListener('resize', () => {
-    sheet.layout();
-    schedulePadding();
-  });
-  window.addEventListener('ep:layout', schedulePadding);
-  collapse?.addEventListener('click', schedulePadding);
-  new MutationObserver(schedulePadding).observe(root, { attributes: true, attributeFilter: ['hidden'] });
-
-  // mobile behaviours: sheet snaps with state, route card collapses once a route exists
+  // ---- state-driven behaviour ---------------------------------------------------------------------------
+  store.subscribe(['slots', 'routes', 'activeRouteIndex', 'units'], renderPill);
   let sheetShown = false;
   store.subscribe(['routes', 'profileStatus', 'routeStatus'], (s) => {
-    if (mq.matches) return;
+    if (mode !== 'phone') return;
     const has = s.routeStatus === 'loading' || s.routes.length > 0;
     if (has && !sheetShown) {
       sheetShown = true;
@@ -200,12 +204,30 @@ export function mountLayout(
       sheetShown = false;
     }
   });
+  // Driving starts → planner shrinks to its summary, once. GPS updates never touch the sidebar, so a sidebar the
+  // driver reopened stays open.
+  let wasLive = store.get().liveMode !== 'off';
   store.subscribe(['liveMode'], (s) => {
-    if (!mq.matches && s.liveMode !== 'off') sheet.setSnap('half');
-    if (tablet.matches && s.liveMode !== 'off') setRoutePanelCollapsed(true);
+    const live = s.liveMode !== 'off';
+    if (live && !wasLive) {
+      if (mode === 'phone') sheet.setSnap('half');
+      setSidebar(false);
+    }
+    wasLive = live;
+  });
+  // Expanded elevation is layout state; on phones it maps to the full sheet and restores the previous snap.
+  let snapBefore: SheetSnap = 'half';
+  store.subscribe(['elevationExpanded'], (s) => {
+    app.classList.toggle('elev-expanded', s.elevationExpanded);
+    if (mode === 'phone') {
+      if (s.elevationExpanded) {
+        snapBefore = sheet.getSnap();
+        sheet.setSnap('full');
+      } else sheet.setSnap(snapBefore);
+    }
+    schedule();
   });
 
-  // offline banner
   const setOnline = () => {
     store.set({ online: navigator.onLine });
     offline.hidden = navigator.onLine;
@@ -214,5 +236,13 @@ export function mountLayout(
   window.addEventListener('offline', setOnline);
   setOnline();
 
-  return { isDesktop: () => mq.matches };
+  return {
+    mode: () => mode,
+    sidebarOpen: () => open,
+    setSidebar: (o) => setSidebar(o),
+    mapReady: () => {
+      lastBox = '';
+      schedule();
+    },
+  };
 }

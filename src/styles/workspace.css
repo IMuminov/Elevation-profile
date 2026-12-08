@@ -1,0 +1,476 @@
+/*
+ * iPad workspace (≥ 600 px wide; landscape, portrait and Split View):
+ *   [sidebar] [map            ]
+ *   [sidebar] [elevation chart]
+ *   [ persistent stats strip  ]
+ * The sidebar slides with transform/opacity; the map box changes once, after the slide (see layout.ts).
+ * Phone (< 600 px): top route card + bottom sheet, strip pinned under the sheet.
+ */
+#app {
+  --strip-h: 0px;
+  --side-w: 360px;
+  --side-eff: 0px;
+  --chart-h: 0px;
+  --map-bottom: var(--strip-h);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+#app.workspace {
+  --side-eff: calc(var(--side-w) + var(--safe-l));
+}
+#app.workspace.side-overlay,
+#app.workspace.side-closed {
+  --side-eff: var(--safe-l);
+}
+#app.workspace.has-profile {
+  --chart-h: clamp(280px, 32vh, 360px);
+}
+#app.workspace {
+  --map-bottom: calc(var(--strip-h) + var(--chart-h));
+}
+
+/* ---- map ---------------------------------------------------------------------------------------------- */
+.workspace #map {
+  inset: 0 var(--safe-r) var(--map-bottom) var(--side-eff);
+}
+.workspace .legend {
+  left: calc(var(--side-eff) + 10px);
+  bottom: calc(var(--map-bottom) + 36px);
+}
+.workspace .recenter-btn {
+  top: auto;
+  right: calc(var(--safe-r) + 12px);
+  bottom: calc(var(--map-bottom) + 44px);
+}
+.workspace .maplibregl-ctrl-bottom-left,
+.workspace .maplibregl-ctrl-bottom-right {
+  margin-bottom: 0;
+}
+.map-status {
+  position: absolute;
+  z-index: 12;
+  top: calc(var(--safe-t) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(560px, calc(100% - 24px));
+  padding: 6px 8px 6px 14px;
+  border-radius: 14px;
+  background: var(--c-panel);
+  color: var(--c-fg);
+  border: 1px solid var(--c-border);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+}
+.workspace .map-status {
+  left: calc(var(--side-eff) + (100% - var(--side-eff)) / 2);
+}
+.map-status .pp-btn {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+/* ---- sidebar ------------------------------------------------------------------------------------------ */
+.workspace .side-panel {
+  top: 0;
+  left: 0;
+  right: auto;
+  bottom: var(--strip-h);
+  width: calc(var(--side-w) + var(--safe-l));
+  max-height: none;
+  padding: calc(var(--safe-t) + 10px) 10px 10px calc(var(--safe-l) + 10px);
+  background: var(--c-bg);
+  border-right: 1px solid var(--c-border);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  z-index: 9;
+  transition:
+    transform var(--side-ms, 180ms) ease-out,
+    opacity var(--side-ms, 180ms) ease-out;
+}
+.workspace.side-overlay .side-panel {
+  /* floats over the map only: the docked chart's Start live / Simulate stay reachable */
+  bottom: calc(var(--map-bottom) + 8px);
+  top: 8px;
+  left: 8px;
+  width: min(var(--side-w), calc(100% - 72px));
+  border: 1px solid var(--c-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding-top: 10px;
+}
+.workspace .side-panel .route-panel {
+  box-shadow: none;
+}
+.workspace.side-leaving .side-panel,
+.workspace.side-entering .side-panel {
+  transform: translateX(-104%);
+  opacity: 0;
+}
+.workspace.side-entering .side-panel {
+  transition: none;
+}
+.workspace.side-closed .side-panel {
+  visibility: hidden;
+  transform: translateX(-104%);
+  opacity: 0;
+}
+.route-pill {
+  position: absolute;
+  z-index: 9;
+  top: calc(var(--safe-t) + 10px);
+  left: calc(var(--safe-l) + 10px);
+  max-width: min(520px, calc(100% - 140px));
+  min-height: 44px;
+  padding: 0 16px 0 40px;
+  border: 1px solid var(--c-border);
+  border-radius: 22px;
+  background: var(--c-panel) no-repeat 14px 50% /
+    16px 16px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 4h12M2 8h12M2 12h12' stroke='%23808080' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  color: var(--c-fg);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+/* ---- docked elevation chart --------------------------------------------------------------------------- */
+.workspace .profile-panel.dock {
+  position: absolute;
+  left: var(--side-eff);
+  right: var(--safe-r);
+  bottom: var(--strip-h);
+  height: var(--chart-h);
+  top: auto;
+  margin: 0;
+  max-width: none;
+  border-radius: 0;
+  box-shadow: none;
+  border-top: 1px solid var(--c-border);
+  background: var(--c-panel);
+  padding: 4px 12px 6px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 8;
+}
+.workspace .profile-panel.dock .pp-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.workspace .profile-panel.dock .pp-chart {
+  flex: 1 1 0;
+  min-height: 80px;
+  height: auto;
+  overflow: hidden;
+}
+.workspace .profile-panel.dock .pp-sub:empty,
+.workspace .profile-panel.dock .pp-collapse {
+  display: none;
+}
+.workspace .profile-panel.dock :is(.overview, .pp-legend, .pp-status, .live-controls) {
+  flex-shrink: 0;
+}
+/* Expanded elevation: the chart covers the map workspace; the map keeps its size and camera underneath. */
+.workspace.elev-expanded .profile-panel.dock {
+  top: 0;
+  height: auto;
+  padding-top: calc(var(--safe-t) + 6px);
+  border-top: 0;
+  z-index: 10;
+}
+.workspace.elev-expanded .route-pill {
+  display: none;
+}
+
+.pp-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.pp-expand {
+  min-height: 44px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.pp-menu {
+  position: relative;
+}
+.pp-menu > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  background: var(--c-field);
+  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pp-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.pp-menu[open] > .pp-controls {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  background: var(--c-panel);
+  box-shadow: var(--shadow);
+}
+.pp-menu .pp-controls .pp-btn {
+  min-height: 44px;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+/* ---- persistent stats strip --------------------------------------------------------------------------- */
+.stats-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 11;
+  container-type: inline-size;
+  background: var(--c-panel);
+  color: var(--c-fg);
+  border-top: 1px solid var(--c-border);
+  padding: 0 var(--safe-r) var(--safe-b) var(--safe-l);
+}
+.strip-cells {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.35fr 1.35fr 1fr 1fr auto;
+  align-items: stretch;
+}
+.stat {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 10px;
+  border-right: 1px solid var(--c-border);
+}
+.stat-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat-value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+.stat-num {
+  font-size: clamp(20px, 2.3vw, 28px);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  letter-spacing: -0.01em;
+}
+.stat-dir {
+  display: inline-block;
+  width: 0.9em;
+  font-size: 0.8em;
+  text-align: center;
+  flex: none;
+}
+.stat-primary {
+  background: var(--c-field);
+}
+.stat-primary .stat-label {
+  color: var(--c-fg);
+}
+.stat-primary .stat-num {
+  font-size: clamp(28px, 3.4vw, 42px);
+  font-weight: 800;
+  min-width: 5.2ch; /* "−12.5%" never pushes its neighbours */
+}
+.stat[data-level='0'] .stat-dir {
+  color: #2e7d32;
+}
+.stat[data-level='1'] .stat-dir {
+  color: #9e9d24;
+}
+.stat[data-level='2'] .stat-dir {
+  color: #ef6c00;
+}
+.stat[data-level='3'] .stat-dir,
+.stat[data-level='4'] .stat-dir {
+  color: #c62828;
+}
+.stat-primary[data-level='3'],
+.stat-primary[data-level='4'] {
+  box-shadow: inset 0 -4px 0 #c62828;
+}
+.stat-primary[data-level='2'] {
+  box-shadow: inset 0 -4px 0 #ef6c00;
+}
+.strip-more {
+  min-width: 96px;
+  min-height: 44px;
+  margin: 6px 8px;
+  padding: 0 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  background: var(--c-field);
+  color: var(--c-fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.strip-more[aria-expanded='true'] {
+  background: var(--c-primary-soft);
+  border-color: var(--c-primary);
+}
+.trip-details {
+  position: absolute;
+  right: calc(var(--safe-r) + 8px);
+  bottom: calc(100% + 8px);
+  width: min(460px, calc(100% - 16px));
+  max-height: min(60vh, 560px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 14px;
+  background: var(--c-panel);
+  box-shadow: var(--shadow);
+}
+.trip-details .ahead-cards,
+.trip-details .pp-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.stats-strip > .ahead-banner {
+  /* top of the map, never over the chart or the controls under it */
+  position: fixed;
+  z-index: 12;
+  top: calc(var(--safe-t) + 64px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100% - 16px));
+  margin: 0;
+  box-shadow: var(--shadow);
+}
+
+/* narrow (Split View, phones): two rows of three before shrinking any text */
+@container (max-width: 760px) {
+  .strip-cells {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stat:nth-child(1) {
+    order: 1;
+  }
+  .stat:nth-child(2) {
+    order: 2;
+  }
+  .stat:nth-child(5) {
+    order: 3;
+  }
+  .stat:nth-child(3) {
+    order: 4;
+  }
+  .stat:nth-child(4) {
+    order: 5;
+  }
+  .stat:nth-child(6) {
+    order: 6;
+  }
+  .stat {
+    border-top: 1px solid var(--c-border);
+  }
+  .strip-more {
+    order: 7;
+    grid-column: 1 / -1;
+    margin: 4px 8px 6px;
+    min-height: 44px;
+  }
+}
+
+/* ---- phone ---------------------------------------------------------------------------------------------- */
+#app:not(.workspace) .profile-panel.sheet {
+  bottom: var(--strip-h);
+  padding-bottom: 0;
+}
+/* an opened planner sits above the sheet (the strip makes the half sheet taller than before) */
+#app:not(.workspace) .side-panel:has(.route-panel:not(.collapsed)) {
+  z-index: 9;
+  max-height: calc(100dvh - var(--strip-h) - 16px - env(safe-area-inset-top, 0px));
+}
+#app:not(.workspace) .legend {
+  bottom: calc(40px + var(--profile-h, 0px) + var(--strip-h));
+}
+
+/* ---- motion ------------------------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .workspace .side-panel,
+  .profile-panel.sheet {
+    transition: none !important;
+  }
+}
+
+/* ---- night ---------------------------------------------------------------------------------------------- */
+:root[data-theme='dark'] .stat[data-level='0'] .stat-dir {
+  color: #81c784;
+}
+:root[data-theme='dark'] .stat[data-level='1'] .stat-dir {
+  color: #dce775;
+}
+:root[data-theme='dark'] .stat[data-level='2'] .stat-dir {
+  color: #ffb74d;
+}
+:root[data-theme='dark'] :is(.stat[data-level='3'], .stat[data-level='4']) .stat-dir {
+  color: #ef9a9a;
+}
+.workspace .stats-strip > .ahead-banner {
+  left: calc(var(--side-eff) + (100% - var(--side-eff) - var(--safe-r)) / 2);
+  top: calc(var(--safe-t) + 10px);
+}
+
+/* phones: same order and two rows, tighter spacing so the elevation sheet keeps its room */
+@container (max-width: 480px) {
+  .stat {
+    padding: 3px 8px;
+  }
+  .stat-label {
+    font-size: 12px;
+  }
+  .stat-num {
+    font-size: 19px;
+  }
+  .stat-primary .stat-num {
+    font-size: 26px;
+  }
+  .strip-more {
+    margin: 2px 8px 4px;
+  }
+}

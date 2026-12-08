@@ -56,3 +56,15 @@ export async function longPressMap(page: Page, fx = 0.5, fy = 0.5): Promise<void
   await page.waitForTimeout(900);
   await page.mouse.up();
 }
+
+/** The elevation profile has been computed and the chart is drawn. */
+export async function waitForProfile(page: Page, timeout = 30_000): Promise<void> {
+  await page.waitForFunction(() => window.__store?.get().profileStatus === 'ready', null, { timeout });
+  await page.locator('.pp-chart canvas').first().waitFor({ state: 'visible', timeout });
+}
+
+/** Secondary trip statistics live behind the strip's "Trip details" disclosure. */
+export async function openTripDetails(page: Page): Promise<void> {
+  const b = page.getByRole('button', { name: 'Trip details' });
+  if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click();
+}

@@ -71,14 +71,20 @@ export function createSearchBox(opts: SearchBoxOptions): SearchBox {
     else input.removeAttribute('aria-activedescendant');
   };
 
+  let showingRecent = false;
   const choose = (p: Place) => {
+    // a search still in flight must not reopen the list after a choice was made
+    search.cancel();
+    ctl?.abort();
+    setLoading(false);
     input.value = p.label;
     close();
     addRecent(p);
     opts.onSelect(p);
   };
 
-  const render = (places: Place[]) => {
+  const render = (places: Place[], recent = false) => {
+    showingRecent = recent;
     items = places;
     list.replaceChildren(
       ...places.map((p, i) =>
@@ -127,6 +133,8 @@ export function createSearchBox(opts: SearchBoxOptions): SearchBox {
     const q = input.value.trim();
     search.cancel();
     ctl?.abort();
+    // recent places shown on focus no longer match once the driver types
+    if (showingRecent) close();
     if (q === '') {
       close();
       opts.onClear();
@@ -156,7 +164,7 @@ export function createSearchBox(opts: SearchBoxOptions): SearchBox {
     } else if (e.key === 'Escape') close();
   });
   input.addEventListener('focus', () => {
-    if (input.value.trim() === '') render(loadRecent());
+    if (input.value.trim() === '') render(loadRecent(), true);
   });
   input.addEventListener('blur', () => setTimeout(close, 120));
 

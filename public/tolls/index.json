@@ -1,0 +1,25 @@
+{
+ "schema": 1,
+ "generated": "2026-12-08",
+ "regions": [
+  {
+   "id": "oh-pa-nj",
+   "file": "oh-pa-nj.2026-12-08.json",
+   "bbox": [
+    -84.73743,
+    39.6856,
+    -74.0341,
+    41.62829
+   ],
+   "states": [
+    "OH",
+    "PA",
+    "NJ"
+   ]
+  }
+ ],
+ "coverage": {
+  "verified": 10,
+  "total": 298
+ }
+}

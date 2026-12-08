@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile, openTripDetails } from './helpers';
 
 async function setup(page: Page): Promise<void> {
   await mockMapNetwork(page);
@@ -13,7 +13,7 @@ async function setup(page: Page): Promise<void> {
   );
   await mockGeocodeAndRoute(page);
   await page.goto('/?debug');
-  await page.waitForFunction(() => window.__map?.isStyleLoaded());
+  await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
 }
 
 async function setRoute(page: Page): Promise<void> {
@@ -24,7 +24,7 @@ async function setRoute(page: Page): Promise<void> {
     const end = wp('b', [-87.9065, 43.035], 'Milwaukee, Wisconsin');
     s.set({ slots: { start, via: [], end }, waypoints: [start, end] });
   });
-  await expect(page.locator('.pp-tile').first()).toBeVisible({ timeout: 30_000 });
+  await waitForProfile(page);
 }
 
 test('layout: sheet on mobile, side panel + dock on desktop', async ({ page }, info) => {
@@ -51,7 +51,9 @@ test('layout: sheet on mobile, side panel + dock on desktop', async ({ page }, i
     await setRoute(page);
     const dock = (await page.locator('.profile-panel').boundingBox())!;
     const vp = page.viewportSize()!;
-    expect(dock.y + dock.height).toBeGreaterThan(vp.height - 40);
+    const strip = (await page.locator('.stats-strip').boundingBox())!;
+    expect(Math.abs(dock.y + dock.height - strip.y)).toBeLessThan(2); // docked right above the stats strip
+    expect(strip.y + strip.height).toBeGreaterThan(vp.height - 2);
     const side = (await page.locator('.side-panel').boundingBox())!;
     expect(dock.x).toBeGreaterThanOrEqual(side.x + side.width - 2);
   }
@@ -60,9 +62,12 @@ test('layout: sheet on mobile, side panel + dock on desktop', async ({ page }, i
 test('units switch updates labels without reload', async ({ page }) => {
   await setup(page);
   await setRoute(page);
+  await openTripDetails(page);
   await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('mi');
   await page.evaluate(() => window.__store!.set({ units: 'metric' }));
+  await openTripDetails(page);
   await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('km');
+  await openTripDetails(page);
   await expect(page.locator('.pp-tile', { hasText: 'Distance' })).not.toContainText(' mi');
 });
 

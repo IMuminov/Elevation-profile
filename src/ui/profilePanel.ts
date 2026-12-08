@@ -21,7 +21,6 @@ export interface ProfilePanelDeps {
   retry(): void;
   cancel?(): void;
   liveControls?: HTMLElement;
-  ahead?: HTMLElement;
 }
 
 const GRADE_LABELS = ['< 2 %', '2–4 %', '4–6 %', '6–8 %', '≥ 8 %'];
@@ -38,8 +37,8 @@ export interface ProfilePanelHandle {
   parts: {
     header: HTMLElement;
     status: HTMLElement;
-    ahead: HTMLElement | null;
     live: HTMLElement | null;
+    expand: HTMLElement;
     tiles: HTMLElement;
     controls: HTMLElement;
     summaryP: HTMLElement;
@@ -60,11 +59,29 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     { type: 'button', class: 'pp-collapse', 'aria-expanded': 'true', 'aria-label': 'Collapse profile' },
     '▾',
   );
-  const header = h('div', { class: 'pp-header' }, h('div', { class: 'pp-head-text' }, title, sub), collapse);
+  // Expand/Restore stays visible; range presets and zoom live in one small menu, separate from it.
+  const expand = h('button', { type: 'button', class: 'pp-btn pp-expand', 'aria-pressed': 'false' }, 'Expand elevation');
+  expand.addEventListener('click', () => store.set({ elevationExpanded: !store.get().elevationExpanded }));
+  const controls = h('div', { class: 'pp-controls pp-menu-list', role: 'group', 'aria-label': 'Chart range' });
+  const menu = h(
+    'details',
+    { class: 'pp-menu' },
+    h('summary', { class: 'pp-btn', 'aria-label': 'Chart range menu' }, 'Range ▾'),
+    controls,
+  );
+  document.addEventListener('pointerdown', (e) => {
+    if (menu.open && !menu.contains(e.target as Node)) menu.open = false;
+  });
+  const header = h(
+    'div',
+    { class: 'pp-header' },
+    h('div', { class: 'pp-head-text' }, title, sub),
+    h('div', { class: 'pp-head-actions' }, menu, expand),
+    collapse,
+  );
 
   const status = h('div', { class: 'pp-status', 'aria-live': 'polite' });
   const tiles = h('div', { class: 'pp-tiles' });
-  const controls = h('div', { class: 'pp-controls', role: 'group', 'aria-label': 'Chart window' });
   const summaryP = h('p', { class: 'sr-only', id: 'chart-summary' });
   const chartEl = h('div', {
     class: 'pp-chart',
@@ -92,14 +109,10 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     'div',
     { class: 'pp-body' },
     status,
-    deps.ahead ?? null,
     deps.liveControls ?? null,
-    tiles,
-    controls,
     summaryP,
     chartEl,
     legend,
-    steepDetails,
   );
 
   const root = h(
@@ -147,19 +160,31 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     setWin(from, from + n * unitM());
   };
   const btn = (label: string, aria: string, onclick: () => void) =>
-    h('button', { type: 'button', class: 'pp-btn', 'aria-label': aria, onclick }, label);
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'pp-btn',
+        'aria-label': aria,
+        onclick: () => {
+          onclick();
+          menu.open = false;
+        },
+      },
+      label,
+    );
   const renderControls = () => {
     const u = store.get().units === 'imperial' ? 'mi' : 'km';
     controls.replaceChildren(
-      btn('Full', 'Full route', () => chart.resetWindow()),
+      btn('Reset chart range', 'Reset chart range (full route)', () => chart.resetWindow()),
       btn(`Next 10 ${u}`, `Show next 10 ${u}`, () => nextWindow(10)),
       btn(`Next 50 ${u}`, `Show next 50 ${u}`, () => nextWindow(50)),
-      btn('−', 'Zoom out', () => {
+      btn('− Zoom out', 'Zoom out', () => {
         const [s, e] = chart.getWindow();
         const c = (s + e) / 2;
         setWin(c - (e - s), c + (e - s));
       }),
-      btn('+', 'Zoom in', () => {
+      btn('+ Zoom in', 'Zoom in', () => {
         const [s, e] = chart.getWindow();
         const c = (s + e) / 2;
         setWin(c - (e - s) / 4, c + (e - s) / 4);
@@ -253,7 +278,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     status.replaceChildren();
     chartEl.hidden = st !== 'ready';
     overview.el.hidden = st !== 'ready';
-    controls.hidden = st !== 'ready';
+    menu.hidden = st !== 'ready';
     legend.hidden = st !== 'ready';
     steepDetails.hidden = st !== 'ready';
     tiles.hidden = st !== 'ready';
@@ -324,6 +349,12 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
       userZoomAt = 0;
     }
   });
+  store.subscribe(['elevationExpanded'], (s) => {
+    expand.textContent = s.elevationExpanded ? 'Restore map' : 'Expand elevation';
+    expand.setAttribute('aria-pressed', String(s.elevationExpanded));
+    root.classList.toggle('expanded', s.elevationExpanded);
+    measure();
+  });
   render();
   return {
     root,
@@ -331,8 +362,8 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     parts: {
       header,
       status,
-      ahead: deps.ahead ?? null,
       live: deps.liveControls ?? null,
+      expand,
       tiles,
       controls,
       summaryP,
