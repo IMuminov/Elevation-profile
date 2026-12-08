@@ -1,6 +1,10 @@
 export const TERRARIUM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 export const BASEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 export const PHOTON_URL = 'https://photon.komoot.io';
+/** Fallback geocoder when Photon fails or returns nothing (OSM Nominatim; CORS-enabled). */
+export const NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
+/** US ZIP code lookup (CORS-enabled, no key). */
+export const ZIP_LOOKUP_URL = 'https://api.zippopotam.us/us';
 export const VALHALLA_URL = 'https://valhalla1.openstreetmap.de/route';
 export const DRY_VAN = { height: 13.5 * 0.3048, width: 8.5 * 0.3048, length: 65 * 0.3048, weight: 80000 * 0.00045359237 };
 export const OSRM_URL = 'https://router.project-osrm.org';
