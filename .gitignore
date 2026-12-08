@@ -7,3 +7,4 @@ test-results
 logs/
 .phase-runner/
 *.local
+.cache/

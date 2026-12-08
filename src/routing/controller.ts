@@ -1,15 +1,29 @@
+import { MAX_ROUTE_CANDIDATES, TOLL_AVOID_MIN_M } from '../config';
 import type { Store } from '../state/store';
+import type { Route } from '../types';
 import { announce } from '../ui/announce';
 import { formatDistance, formatDuration } from '../util/units';
 import { toast } from '../ui/toast';
 import { debounce } from '../util/debounce';
 import { isGpxHeld } from './gpxGuard';
 import { getRouter } from './index';
-import { RoutingError } from './types';
+import { RoutingError, type RoutingProvider } from './types';
 
 const PUBLIC_MIN_INTERVAL_MS = 1100;
 
-export function startRoutingController(store: Store): { reroute(): void } {
+export type AvoidStatus = 'idle' | 'loading' | 'added' | 'same' | 'none' | 'error';
+
+/** Same road, give or take: the provider returned the route we already have. */
+export const sameRoute = (a: Route, b: Route): boolean =>
+  Math.abs(a.distance - b.distance) <= a.distance * 0.003 && Math.abs(a.duration - b.duration) <= a.duration * 0.01;
+
+export interface RoutingControllerOptions {
+  /** progress of the extra toll-avoiding request for long trips */
+  onAvoid?: (status: AvoidStatus) => void;
+}
+
+export function startRoutingController(store: Store, opts: RoutingControllerOptions = {}): { reroute(): void } {
+  const onAvoid = opts.onAvoid ?? (() => {});
   let ctl: AbortController | null = null;
   let lastPublicRequestAt = 0;
   let seq = 0;
@@ -41,14 +55,10 @@ export function startRoutingController(store: Store): { reroute(): void } {
     const mine = ++seq;
     const c = (ctl = new AbortController());
     store.set({ routeStatus: 'loading', routes: [], activeRouteIndex: 0 });
+    onAvoid('idle');
     try {
       const router = getRouter(s);
-      if (router.id === 'valhalla') {
-        const wait = lastPublicRequestAt + PUBLIC_MIN_INTERVAL_MS - Date.now();
-        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-        if (c.signal.aborted) return;
-        lastPublicRequestAt = Date.now();
-      }
+      if (!(await politeWait(router, c.signal))) return;
       const routes = await router.route(
         s.waypoints.map((w) => w.lngLat),
         { alternatives: true, signal: c.signal },
@@ -61,6 +71,10 @@ export function startRoutingController(store: Store): { reroute(): void } {
       const r0 = routes[0]!;
       const u = store.get().units;
       announce(`Route found: ${formatDistance(r0.distance, u)}, ${formatDuration(r0.duration)}`);
+      // long two-stop trips with tolls also get a toll-avoiding candidate, after the first routes are on screen
+      if (s.waypoints.length === 2 && r0.distance >= TOLL_AVOID_MIN_M && routes.some((r) => r.tollRuns?.length)) {
+        void addAvoidCandidate(router, s.waypoints.map((w) => w.lngLat), c, mine);
+      }
     } catch (err) {
       if (mine !== seq || c.signal.aborted) return;
       inflightKey = null;
@@ -71,6 +85,38 @@ export function startRoutingController(store: Store): { reroute(): void } {
       console.warn('routing failed', err);
     }
   };
+
+  /** The public server allows about one request per second. Resolves false if the request was cancelled meanwhile. */
+  async function politeWait(router: RoutingProvider, signal: AbortSignal): Promise<boolean> {
+    if (router.id !== 'valhalla') return true;
+    const wait = lastPublicRequestAt + PUBLIC_MIN_INTERVAL_MS - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    if (signal.aborted) return false;
+    lastPublicRequestAt = Date.now();
+    return true;
+  }
+
+  async function addAvoidCandidate(router: RoutingProvider, points: Route['coordinates'], c: AbortController, mine: number) {
+    onAvoid('loading');
+    try {
+      if (!(await politeWait(router, c.signal))) return;
+      const found = await router.route(points, { alternatives: false, avoidTolls: true, signal: c.signal });
+      if (mine !== seq || c.signal.aborted) return;
+      const routes = store.get().routes;
+      const fresh = found.filter((r) => !routes.some((x) => sameRoute(x, r)));
+      if (!found.length) return onAvoid('none');
+      if (!fresh.length) return onAvoid('same');
+      const room = MAX_ROUTE_CANDIDATES - routes.length;
+      if (room <= 0) return onAvoid('same');
+      store.set({ routes: [...routes, ...fresh.slice(0, room)] });
+      onAvoid('added');
+    } catch (err) {
+      if (mine !== seq || c.signal.aborted) return;
+      // the standard routes stay; only the comparison loses a candidate
+      console.warn('toll-avoiding route failed', err);
+      onAvoid(err instanceof RoutingError && err.code === 'NO_ROUTE' ? 'none' : 'error');
+    }
+  }
 
   const debounced = debounce(() => void run(), 400);
   store.subscribe(['waypoints', 'routingProvider', 'orsApiKey', 'vehicle'], debounced);

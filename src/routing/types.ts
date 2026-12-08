@@ -3,6 +3,8 @@ import type { LngLat, Route } from '../types';
 export interface RouteOptions {
   alternatives: boolean;
   signal?: AbortSignal;
+  /** ask for routes that avoid toll roads (providers that cannot do this ignore it) */
+  avoidTolls?: boolean;
 }
 
 export interface RoutingProvider {

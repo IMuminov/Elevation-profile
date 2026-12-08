@@ -111,4 +111,4 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Expand elevation / Restore map, chart range menu
 - [x] Grade in 3 sec
 - [x] Exaggeration 1–10× (default 3×) + migration
-- [ ] Toll comparison and official tariffs (separate commit)
+- [x] Toll comparison and official tariffs (separate commit): OH/PA/NJ Turnpikes verified, FHWA T-1 inventory (298 facilities), lazy regional files, matcher, cost comparison, toll-avoiding candidate (see docs/TOLLS.md)

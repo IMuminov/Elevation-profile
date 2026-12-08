@@ -4,6 +4,7 @@ import './styles/layout.css';
 import './styles/components.css';
 import './styles/theme.css';
 import './styles/workspace.css';
+import './styles/tolls.css';
 import { DEFERRED_EXTRAS_MS } from './config';
 import { sampleElevation } from './elevation/sampler';
 import { startLiveController } from './live/controller';
@@ -16,6 +17,7 @@ import { mountLiveLayer } from './map/liveLayer';
 import { mountMarkers } from './map/markers';
 import { mountProfileSync, type ProfileSync } from './map/profileSync';
 import { mountRouteLayer } from './map/routeLayer';
+import { mountTollLayer } from './map/tollLayer';
 import { TerrainControl } from './map/terrainControls';
 import { startProfileController } from './profile/controller';
 import { registerServiceWorker } from './pwa';
@@ -28,6 +30,9 @@ import { mountLayout } from './ui/layout';
 import { createLiveControls } from './ui/liveControls';
 import { mountProfilePanel } from './ui/profilePanel';
 import { mountRoutePanel } from './ui/routePanel';
+import { createTollPanel } from './ui/tollPanel';
+import { startTollController } from './tolls/controller';
+import { createTollStore } from './tolls/state';
 import { createStatsStrip } from './ui/statsStrip';
 import { toast } from './ui/toast';
 
@@ -61,7 +66,9 @@ registerServiceWorker();
 
 // ---- 1. planning and driving logic: independent of the map ----------------------------------------------
 const uiRoot = qs('#ui-root');
-const routing = startRoutingController(store);
+const tolls = createTollStore();
+const routing = startRoutingController(store, { onAvoid: (avoid) => tolls.set({ avoid }) });
+startTollController(store, tolls); // tariffs load lazily, only for the area of a route
 const profileCtl = startProfileController(store);
 const live = startLiveController(store);
 window.__live = live;
@@ -83,6 +90,7 @@ const routePanel = mountRoutePanel(uiRoot, {
   getMap: () => mapRef,
   openSettings,
   reroute: () => routing.reroute(),
+  extra: createTollPanel(store, tolls),
 });
 const profilePanel = mountProfilePanel(uiRoot, {
   liveControls: createLiveControls(store, live),
@@ -125,6 +133,7 @@ if (handle) {
     mountInspectPopup(map);
     mountMarkers(map, store);
     mountRouteLayer(map, store); // draws the latest routes once, then follows the store
+    mountTollLayer(map, store, tolls);
     syncRef = mountProfileSync(map, store);
     mountLiveLayer(map, store, uiRoot);
     layout.mapReady();

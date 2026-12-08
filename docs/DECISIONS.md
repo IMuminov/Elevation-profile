@@ -68,3 +68,30 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 - **Grade in 3 sec** (`src/live/predictGrade.ts`) replaces the "Next 3 sec Δ elevation" reading. It reads the smoothed grade at snapped distance + speed × 3 s (linear interpolation, `gradeAt`), and shows "—" when stationary, stale, off route, without data or past the route end.
 - **Terrain exaggeration 1–10×, default 3×** (supersedes the 1–100×/50× entries above), with migration in `src/state/migrate.ts`. A stored 1 under schema 2 is treated as the untouched old default because it cannot be told apart from a deliberate 1×. Exaggeration feeds only `setTerrain`, and an e2e test checks that the profile and routes are byte-identical at 1× and 10×.
 - **Simulator `seek(d)`** was added for review screenshots and e2e tests.
+
+## 2026-12-08 · iPad driving release (toll data)
+- **Toll flags from Valhalla maneuvers.** Truck requests now use `directions_type: 'maneuvers'` (was `none`) because only maneuvers carry per-segment `toll` flags, street names and signed exit numbers. The response is larger, but there is still one request per route.
+- **`exclude_tolls`, not `use_tolls`.** On the FOSSGIS server, truck `use_tolls: 0` returned the same tolled route; `exclude_tolls: true` produced toll-free routes. The toll-avoiding candidate uses `exclude_tolls`.
+- **Provider limits.** FOSSGIS Valhalla is a free, donation-run public service with no SLA. Like the other public demo servers, it is treated as allowing at most about one request per second. The app keeps 1.1 s between requests, cancels stale requests, and sends at most one extra (toll-avoiding) request per trip, only for two-stop trips of at least 80 km that have a toll run. `alternates: 2` is used for long two-stop trips (was 0 at ≥ 50 km). No mixed "partial avoidance" route is generated.
+- **Official tariffs only, built offline.** `scripts/tolls/build.mjs` parses:
+  - the PA schedules (PDF) and calculator coordinates;
+  - the Ohio official calculator script, run in a Node `vm`, with its trip logic ported and verified against the calculator;
+  - the NJTA class 2–6 PDFs, parsed with `pdftotext -bbox` word clustering, and the calculator's interchange list;
+  - FHWA T-1 for the nationwide inventory.
+
+  The build writes static versioned JSON files that are loaded lazily per region. No nationwide precache, and no third-party toll API (they need keys, which CLAUDE.md forbids).
+- **Never $0 for unknown.** Unverified facilities, expired rate versions, unidentified flagged stretches and missing interchange pairs have `amount: null`. They make a route "partial", which excludes it from ranking. With one side partial, the comparison shows only a provable bound ("saves at least" / "costs at least … more").
+- **Matching tolerances** live in `src/config.ts`:
+
+  | Setting | Value |
+  | --- | --- |
+  | interchange | 2 km |
+  | ramp absorption | 3 km |
+  | split-ticket merge | 8 km |
+  | unidentified minimum | 1 km |
+  | charge point | 250 m, ±60° |
+  | approach area | 3 km |
+
+  They were tuned on the recorded Youngstown → Jersey City routes (an NJ 139 single-node false positive and the 14B/14C exit choice).
+- **Profile and camera guards.** Adding the toll-avoiding candidate changes `routes` but not the selected route. The profile controller now rebuilds only when the active route object or the smoothing changes, and the map refits only for a new route set, so the added candidate does not re-download elevation or move the camera.
+- See `docs/TOLLS.md` for coverage, the refresh process and limitations.
