@@ -36,7 +36,7 @@ test('@network real terrain screenshot (Colorado)', async ({ page }) => {
   test.skip(!process.env.E2E_NETWORK, 'set E2E_NETWORK=1');
   test.setTimeout(120_000);
   await page.goto('/?debug');
-  await page.waitForFunction(() => window.__map?.isStyleLoaded());
+  await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await page.evaluate(() => window.__map?.jumpTo({ center: [-105.6, 39.6], zoom: 8, pitch: 60 }));
   await page.waitForTimeout(8000);
   await page.screenshot({ path: 'test-results/terrain-colorado.png' });

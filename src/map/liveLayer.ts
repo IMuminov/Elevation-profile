@@ -30,6 +30,10 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
   map.addSource('me-accuracy', { type: 'geojson', data: EMPTY });
   map.addSource('me', { type: 'geojson', data: EMPTY });
   map.addImage('me-arrow', arrowImage(), { pixelRatio: 2 });
+  // a basemap swap (setStyle) drops images added at runtime; add it back on demand
+  map.on('styleimagemissing', (e: { id: string }) => {
+    if (e.id === 'me-arrow' && !map.hasImage('me-arrow')) map.addImage('me-arrow', arrowImage(), { pixelRatio: 2 });
+  });
   map.addLayer({
     id: 'me-accuracy',
     type: 'circle',

@@ -5,7 +5,7 @@ test('touch: tap does nothing, hold opens popup, next tap closes it', async ({ p
   test.skip(info.project.name !== 'mobile-chromium', 'touch only');
   await mockMapNetwork(page);
   await page.goto('/?debug');
-  await page.waitForFunction(() => window.__map?.isStyleLoaded());
+  await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   const box = (await page.locator('#map').boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;

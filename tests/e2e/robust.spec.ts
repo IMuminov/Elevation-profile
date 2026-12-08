@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile } from './helpers';
 
 const A: [number, number] = [-74.1724, 40.7357];
 const B: [number, number] = [-87.9065, 43.035];
@@ -18,7 +18,7 @@ async function base(page: Page): Promise<void> {
 
 async function open(page: Page): Promise<void> {
   await page.goto('/?debug');
-  await page.waitForFunction(() => window.__map?.isStyleLoaded());
+  await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
 }
 
 async function setRoute(page: Page, b: [number, number] = B): Promise<void> {
@@ -51,7 +51,7 @@ test('routing 500 shows a toast, UI stays usable and Route retries', async ({ pa
   await setRoute(page);
   await expect(page.locator('.toast-error').first()).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Route', exact: true }).click();
-  await expect(page.locator('.pp-tile').first()).toBeVisible({ timeout: 30_000 });
+  await waitForProfile(page);
 });
 
 test('unroutable points give a friendly "No route found"', async ({ page }) => {
@@ -85,7 +85,7 @@ test('partly missing terrain tiles still build a profile and warn', async ({ pag
   });
   await open(page);
   await setRoute(page);
-  await expect(page.locator('.pp-tile').first()).toBeVisible({ timeout: 30_000 });
+  await waitForProfile(page);
   await expect(page.locator('.toast', { hasText: /Elevation data missing/ })).toBeVisible();
 });
 
@@ -103,7 +103,7 @@ test('rapid destination changes only produce the final route', async ({ page }) 
   });
   await open(page);
   for (let i = 0; i < 5; i++) await setRoute(page, [B[0] + i * 0.01, B[1]]);
-  await expect(page.locator('.pp-tile').first()).toBeVisible({ timeout: 30_000 });
+  await waitForProfile(page);
   expect(calls).toBeLessThanOrEqual(2);
   expect(await page.evaluate(() => window.__store!.get().routes.length)).toBeGreaterThan(0);
 });
@@ -112,12 +112,12 @@ test('geolocation denied gives a clear message and the app keeps working', async
   await base(page);
   await open(page);
   await setRoute(page);
-  await expect(page.locator('.pp-tile').first()).toBeVisible({ timeout: 30_000 });
+  await waitForProfile(page);
   await page.getByRole('button', { name: 'Start live (GPS)' }).click();
   const safety = page.getByRole('button', { name: 'I understand' });
   if (await safety.isVisible().catch(() => false)) await safety.click();
   await expect(page.locator('.toast-error', { hasText: /location/i })).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('.pp-tile').first()).toBeVisible();
+  await waitForProfile(page);
 });
 
 test('switching units and route while the simulator runs throws nothing', async ({ page }) => {
@@ -126,7 +126,7 @@ test('switching units and route while the simulator runs throws nothing', async 
   await base(page);
   await open(page);
   await setRoute(page);
-  await expect(page.locator('.pp-tile').first()).toBeVisible({ timeout: 30_000 });
+  await waitForProfile(page);
   await page.getByRole('button', { name: 'Simulate' }).click();
   await page.getByRole('button', { name: 'I understand' }).click();
   await page.waitForTimeout(1500);

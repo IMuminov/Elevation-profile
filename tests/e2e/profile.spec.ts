@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile, openTripDetails } from './helpers';
 
 async function setRoute(page: import('@playwright/test').Page) {
   await page.evaluate(() => {
@@ -27,20 +27,26 @@ test('profile panel, chart, hover sync and window controls (mocked network)', as
   );
   await mockGeocodeAndRoute(page);
   await page.goto('/?debug');
-  await page.waitForFunction(() => window.__map?.isStyleLoaded());
+  await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await setRoute(page);
 
   const panel = page.locator('.profile-panel');
   await expect(panel).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('.pp-tile').first()).toBeVisible({ timeout: 30_000 });
+  await waitForProfile(page);
   await expect(page.locator('.pp-tile')).toHaveCount(6);
+  await openTripDetails(page);
   await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('mi');
+  await page.getByRole('button', { name: 'Trip details' }).click(); // close: the popover covers the chart
   await expect(page.locator('.pp-chart canvas')).toBeVisible();
   await expect(page.locator('.pp-chip')).toHaveCount(5);
 
-  // route line uses the grade gradient
-  const gradient = await page.evaluate(() => window.__map?.getPaintProperty('route-line', 'line-gradient'));
-  expect(Array.isArray(gradient)).toBe(true);
+  // the selected route is a solid blue line with a contrasting casing (grade colours live in the chart)
+  const paint = await page.evaluate(() => ({
+    line: window.__map?.getPaintProperty('route-line', 'line-color'),
+    casing: window.__map?.getPaintProperty('route-casing', 'line-color'),
+  }));
+  expect(paint.line).toBe('#1a73e8');
+  expect(paint.casing).toBeTruthy();
 
   // hover on chart → store + hover-point feature
   const over = page.locator('.pp-chart .u-over');
@@ -59,15 +65,20 @@ test('profile panel, chart, hover sync and window controls (mocked network)', as
 
   // window controls change the x scale
   const fullMax = await page.evaluate(() => window.__chart!.u!.scales.x!.max!);
+  await page.getByLabel('Chart range menu').click();
   await page.getByRole('button', { name: 'Show next 10 mi' }).click();
   await expect.poll(() => page.evaluate(() => window.__chart!.u!.scales.x!.max!)).toBeCloseTo(10, 0);
   expect(fullMax).toBeGreaterThan(100);
-  await page.getByRole('button', { name: 'Full route' }).click();
+  await page.getByLabel('Chart range menu').click();
+  await page.getByRole('button', { name: 'Reset chart range (full route)' }).click();
   await expect.poll(() => page.evaluate(() => window.__chart!.u!.scales.x!.max!)).toBeCloseTo(fullMax, 0);
 
   // units switch re-renders in km
   await page.evaluate(() => window.__store!.set({ units: 'metric' }));
+  await page.getByLabel('Chart range menu').click();
   await expect(page.getByRole('button', { name: 'Show next 10 km' })).toBeVisible();
+  await page.getByLabel('Chart range menu').click();
+  await openTripDetails(page);
   await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('km');
 
   await page.screenshot({ path: 'test-results/profile-panel.png' });
@@ -78,7 +89,7 @@ test('@network Newark → Milwaukee profile (real OSRM + tiles)', async ({ page 
   test.skip(!process.env.E2E_NETWORK, 'set E2E_NETWORK=1');
   test.setTimeout(240_000);
   await page.goto('/?debug');
-  await page.waitForFunction(() => window.__map?.isStyleLoaded());
+  await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await page.evaluate(() => {
     const s = window.__store!;
     const start = { id: 'a', lngLat: [-74.1724, 40.7357] as [number, number], label: 'Newark' };
