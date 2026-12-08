@@ -73,7 +73,7 @@ export default defineConfig({
           },
           {
             urlPattern:
-              /^https:\/\/(photon\.komoot\.io|router\.project-osrm\.org|api\.openrouteservice\.org)\//,
+              /^https:\/\/(photon\.komoot\.io|nominatim\.openstreetmap\.org|api\.zippopotam\.us|router\.project-osrm\.org|api\.openrouteservice\.org)\//,
             handler: 'NetworkOnly',
           },
         ],

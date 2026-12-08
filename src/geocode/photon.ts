@@ -1,4 +1,4 @@
-import { PHOTON_URL, SEARCH_BBOX } from '../config';
+import { NOMINATIM_URL, PHOTON_URL, SEARCH_BBOX, ZIP_LOOKUP_URL } from '../config';
 import type { LngLat } from '../types';
 import { fetchJson } from '../util/http';
 
@@ -70,10 +70,52 @@ export function formatCoords(ll: LngLat): string {
   return `${ll[1].toFixed(4)}, ${ll[0].toFixed(4)}`;
 }
 
-export async function searchPlaces(
-  q: string,
-  opts: { near?: LngLat; signal?: AbortSignal } = {},
-): Promise<Place[]> {
+const ZIP_RE = /^\d{5}(?:-\d{4})?$/;
+
+/** Returns the 5-digit ZIP if the query is a US ZIP / ZIP+4, else null. */
+export function parseZipQuery(q: string): string | null {
+  const t = q.trim();
+  return ZIP_RE.test(t) ? t.slice(0, 5) : null;
+}
+
+interface ZipResponse {
+  places?: { 'place name'?: string; longitude?: string; latitude?: string; 'state abbreviation'?: string }[];
+}
+
+export function parseZipResponse(zip: string, data: ZipResponse): Place[] {
+  const out: Place[] = [];
+  for (const pl of data.places ?? []) {
+    const lng = Number(pl.longitude);
+    const lat = Number(pl.latitude);
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue;
+    const where = [pl['place name'], pl['state abbreviation']].filter(Boolean).join(', ');
+    out.push({ label: where ? `${zip} · ${where}` : zip, lngLat: [lng, lat], kind: 'postcode' });
+  }
+  return out;
+}
+
+interface NominatimHit {
+  lat?: string;
+  lon?: string;
+  display_name?: string;
+  type?: string;
+}
+
+export function parseNominatimResponse(data: NominatimHit[]): Place[] {
+  const seen = new Set<string>();
+  const out: Place[] = [];
+  for (const r of data) {
+    const lng = Number(r.lon);
+    const lat = Number(r.lat);
+    const label = (r.display_name ?? '').replace(/, United States$/, '');
+    if (!label || !Number.isFinite(lng) || !Number.isFinite(lat) || seen.has(label)) continue;
+    seen.add(label);
+    out.push({ label, lngLat: [lng, lat], kind: r.type ?? 'place' });
+  }
+  return out;
+}
+
+async function searchPhoton(q: string, opts: { near?: LngLat; signal?: AbortSignal }): Promise<Place[]> {
   const params = new URLSearchParams({ q, limit: '8', lang: 'en', bbox: SEARCH_BBOX.join(',') });
   if (opts.near) {
     params.set('lon', String(opts.near[0]));
@@ -81,6 +123,38 @@ export async function searchPlaces(
   }
   const data = await fetchJson<PhotonResponse>(`${PHOTON_URL}/api/?${params}`, { signal: opts.signal });
   return parsePhotonResponse(data).slice(0, 6);
+}
+
+async function searchNominatim(q: string, signal?: AbortSignal): Promise<Place[]> {
+  const params = new URLSearchParams({ q, format: 'jsonv2', limit: '6', countrycodes: 'us' });
+  const data = await fetchJson<NominatimHit[]>(`${NOMINATIM_URL}/search?${params}`, { signal });
+  return parseNominatimResponse(data);
+}
+
+export async function searchPlaces(
+  q: string,
+  opts: { near?: LngLat; signal?: AbortSignal } = {},
+): Promise<Place[]> {
+  const zip = parseZipQuery(q);
+  if (zip) {
+    try {
+      const hit = parseZipResponse(
+        zip,
+        await fetchJson<ZipResponse>(`${ZIP_LOOKUP_URL}/${zip}`, { signal: opts.signal }),
+      );
+      if (hit.length) return hit;
+    } catch (err) {
+      if (opts.signal?.aborted) throw err;
+    }
+    return searchNominatim(zip, opts.signal);
+  }
+  try {
+    const res = await searchPhoton(q, opts);
+    if (res.length) return res;
+  } catch (err) {
+    if (opts.signal?.aborted) throw err;
+  }
+  return searchNominatim(q, opts.signal);
 }
 
 export async function reverseGeocode(lngLat: LngLat, signal?: AbortSignal): Promise<string> {

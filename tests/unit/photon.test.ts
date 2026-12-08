@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   formatPhotonLabel,
   parseCoordinateQuery,
+  parseNominatimResponse,
   parsePhotonResponse,
+  parseZipQuery,
+  parseZipResponse,
   reverseGeocode,
   searchPlaces,
 } from '../../src/geocode/photon';
@@ -58,5 +61,55 @@ describe('photon', () => {
       vi.fn(async () => new Response(JSON.stringify(fx('photon-reverse.json')))),
     );
     expect(await reverseGeocode([-74.1724, 40.7357])).toBe('12 Broad Street, Newark, New Jersey');
+  });
+});
+
+describe('zip / fallback search', () => {
+  it('detects ZIP and ZIP+4 only', () => {
+    expect(parseZipQuery(' 90210 ')).toBe('90210');
+    expect(parseZipQuery('90210-1234')).toBe('90210');
+    expect(parseZipQuery('9021')).toBeNull();
+    expect(parseZipQuery('Denver')).toBeNull();
+  });
+  it('parses zip lookup into [lng, lat]', () => {
+    const r = parseZipResponse('90210', {
+      places: [
+        {
+          'place name': 'Beverly Hills',
+          longitude: '-118.4065',
+          latitude: '34.0901',
+          'state abbreviation': 'CA',
+        },
+      ],
+    });
+    expect(r).toEqual([
+      { label: '90210 · Beverly Hills, CA', lngLat: [-118.4065, 34.0901], kind: 'postcode' },
+    ]);
+  });
+  it('parses nominatim results', () => {
+    const r = parseNominatimResponse([
+      { lat: '39.7', lon: '-104.9', display_name: 'Denver, Colorado, United States' },
+    ]);
+    expect(r[0]?.lngLat).toEqual([-104.9, 39.7]);
+    expect(r[0]?.label).toBe('Denver, Colorado');
+  });
+  it('searchPlaces uses the zip lookup for ZIP queries', async () => {
+    const fetchMock = vi.fn(
+      async (url: string) =>
+        new Response(
+          url.includes('/us/')
+            ? JSON.stringify({
+                places: [
+                  { 'place name': 'X', longitude: '-100', latitude: '40', 'state abbreviation': 'NE' },
+                ],
+              })
+            : '{}',
+          { status: 200 },
+        ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const r = await searchPlaces('68601');
+    expect(r[0]?.lngLat).toEqual([-100, 40]);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/us/68601');
   });
 });
