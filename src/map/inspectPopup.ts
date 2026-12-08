@@ -31,9 +31,11 @@ export function mountInspectPopup(map: maplibregl.Map): void {
   map.on('click', () => {
     if (performance.now() - releasedAt > LONG_PRESS_CLICK_GUARD_MS) popup?.remove();
   });
-  onMapLongPress(map, (e) => {
+  onMapLongPress(map, (e, onRelease) => {
     if (pickMode.active) return;
-    held = true;
+    // recognised on release: the pointer is already up, so the guard starts now
+    if (onRelease) releasedAt = performance.now();
+    else held = true;
     const lngLat: LngLat = [e.lngLat.lng, e.lngLat.lat];
     popup?.remove();
     const elev = h('div', { class: 'inspect-elev' }, 'Elevation: …');
