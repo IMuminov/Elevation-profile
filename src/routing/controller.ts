@@ -14,14 +14,30 @@ export function startRoutingController(store: Store): { reroute(): void } {
   let lastPublicRequestAt = 0;
   let seq = 0;
 
-  const run = async () => {
+  // Identity of a routing request: same stops, provider, key and vehicle → same answer.
+  const keyOf = (s: ReturnType<Store['get']>) =>
+    JSON.stringify([
+      s.waypoints.map((w) => w.lngLat),
+      s.routingProvider,
+      s.routingProvider === 'ors-hgv' ? s.orsApiKey : null,
+      s.vehicle,
+    ]);
+  let inflightKey: string | null = null;
+  let doneKey: string | null = null;
+
+  const run = async (force = false) => {
     const s = store.get();
     if (isGpxHeld(s.waypoints)) return;
+    const key = keyOf(s);
+    // the Route button after the automatic request (or a second tap) must not send a duplicate
+    if (!force && (key === inflightKey || (key === doneKey && s.routeStatus === 'ready'))) return;
     ctl?.abort();
+    inflightKey = null;
     if (s.waypoints.length < 2) {
       store.set({ routes: [], routeStatus: 'idle', activeRouteIndex: 0 });
       return;
     }
+    inflightKey = key;
     const mine = ++seq;
     const c = (ctl = new AbortController());
     store.set({ routeStatus: 'loading', routes: [], activeRouteIndex: 0 });
@@ -39,12 +55,16 @@ export function startRoutingController(store: Store): { reroute(): void } {
       );
       if (mine !== seq) return;
       if (routes.length === 0) throw new RoutingError('NO_ROUTE', 'No route found');
+      inflightKey = null;
+      doneKey = key;
       store.set({ routes, activeRouteIndex: 0, routeStatus: 'ready' });
       const r0 = routes[0]!;
       const u = store.get().units;
       announce(`Route found: ${formatDistance(r0.distance, u)}, ${formatDuration(r0.duration)}`);
     } catch (err) {
       if (mine !== seq || c.signal.aborted) return;
+      inflightKey = null;
+      doneKey = null;
       store.set({ routeStatus: 'error', routes: [] });
       if (err instanceof RoutingError) toast(err.userMessage, { type: 'error' });
       else toast('Routing failed — check your connection and try again', { type: 'error' });
@@ -54,5 +74,11 @@ export function startRoutingController(store: Store): { reroute(): void } {
 
   const debounced = debounce(() => void run(), 400);
   store.subscribe(['waypoints', 'routingProvider', 'orsApiKey', 'vehicle'], debounced);
-  return { reroute: () => void run() };
+  return {
+    reroute: () => {
+      debounced.cancel();
+      // explicit retry after an error always goes out; otherwise an identical request is skipped
+      void run(store.get().routeStatus === 'error');
+    },
+  };
 }

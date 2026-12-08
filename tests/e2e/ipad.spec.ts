@@ -1,0 +1,277 @@
+// iPad acceptance checks (browser emulation of a 13-inch iPad Pro; not a physical device).
+// Network is fully mocked: Youngstown, OH → Jersey City, NJ fixtures, flat terrain tiles, minimal basemap.
+import { expect, test, type Page } from '@playwright/test';
+import { fixture, waitForProfile } from './helpers';
+
+const LANDSCAPE = { width: 1376, height: 1032 };
+const PORTRAIT = { width: 1032, height: 1376 };
+const SPLIT = { width: 678, height: 1032 };
+const cors = { 'access-control-allow-origin': '*' };
+
+test.use({ viewport: LANDSCAPE, hasTouch: true });
+test.skip(({ isMobile }) => isMobile, 'iPad checks run once, in the desktop project with an iPad viewport');
+
+interface Mocks {
+  routing: number;
+}
+async function mockAll(page: Page, styleDelayMs = 0): Promise<Mocks> {
+  const m: Mocks = { routing: 0 };
+  await page.route('**/tiles.openfreemap.org/styles/**', async (r) => {
+    if (styleDelayMs) await new Promise((res) => setTimeout(res, styleDelayMs));
+    await r.fulfill({
+      json: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: {} }] },
+      headers: cors,
+    });
+  });
+  await page.route('**/elevation-tiles-prod/terrarium/**', (r) =>
+    r.fulfill({ path: 'tests/fixtures/tiles/terrarium-ramp.png', contentType: 'image/png', headers: cors }),
+  );
+  await page.route('**/photon.komoot.io/api/**', (r) => {
+    const q = new URL(r.request().url()).searchParams.get('q') ?? '';
+    return r.fulfill({
+      body: fixture(/jersey/i.test(q) ? 'photon-jerseycity.json' : 'photon-youngstown.json'),
+      contentType: 'application/json',
+      headers: cors,
+    });
+  });
+  await page.route('**/valhalla1.openstreetmap.de/**', (r) => {
+    m.routing++;
+    const j = JSON.parse(new URL(r.request().url()).searchParams.get('json') ?? '{}') as {
+      costing_options?: { truck?: { exclude_tolls?: boolean } };
+    };
+    const f = j.costing_options?.truck?.exclude_tolls ? 'valhalla-yng-jc-notoll.json' : 'valhalla-yng-jc.json';
+    return r.fulfill({ body: fixture(f), contentType: 'application/json', headers: cors });
+  });
+  await page.route('**/gis1.dot.illinois.gov/**', (r) => r.fulfill({ status: 204, headers: cors }));
+  await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1'));
+  return m;
+}
+
+async function pick(page: Page, nth: number, text: string): Promise<void> {
+  const input = page.locator('.route-panel input[role=combobox]').nth(nth);
+  await input.click();
+  await input.fill(text);
+  const opt = page.locator('.sb-list [role=option]', { hasText: text }).first();
+  await opt.click();
+  await expect(page.locator('.sb-list:not([hidden])')).toHaveCount(0);
+}
+
+async function setRoute(page: Page): Promise<void> {
+  await page.waitForFunction(() => !!window.__store);
+  await page.evaluate(() => {
+    const s = window.__store!;
+    const start = { id: 'a', lngLat: [-80.6520161, 41.1035786] as [number, number], label: 'Youngstown, Ohio' };
+    const end = { id: 'b', lngLat: [-74.047455, 40.7215682] as [number, number], label: 'Jersey City, New Jersey' };
+    s.set({ slots: { start, via: [], end }, waypoints: [start, end] });
+  });
+  await waitForProfile(page);
+}
+
+async function startSim(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Simulate' }).click();
+  await expect.poll(() => page.evaluate(() => window.__store!.get().liveMode)).toBe('sim');
+  await page.evaluate(() => window.__live!.seek(window.__store!.get().profile!.stats.totalDistance * 0.4));
+  await expect.poll(() => page.evaluate(() => window.__store!.get().progress?.distanceAlong ?? 0)).toBeGreaterThan(1000);
+}
+
+const stat = (page: Page, key: string) => page.locator(`.stat[data-key="${key}"] .stat-num`);
+const along = (page: Page) => page.evaluate(() => window.__store!.get().progress?.distanceAlong ?? 0);
+
+test('planner works while the basemap style is delayed 8 s: one routing request, inputs kept, no extra tap', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const m = await mockAll(page, 8000);
+  const t0 = Date.now();
+  await page.goto('/?debug');
+  await pick(page, 0, 'Youngstown');
+  await pick(page, 1, 'Jersey City');
+  await page.getByRole('button', { name: 'Route', exact: true }).click();
+  expect(Date.now() - t0).toBeLessThan(8000); // everything above happened during the style delay
+  await waitForProfile(page, 60_000);
+  await page.waitForFunction(() => window.__map?.isStyleLoaded() && window.__map.getStyle().layers.some((l) => l.id === 'background'), null, {
+    timeout: 30_000,
+  });
+  await expect
+    .poll(() => page.evaluate(() => window.__map!.querySourceFeatures('route').length), { timeout: 15_000 })
+    .toBeGreaterThan(0);
+  await page.waitForTimeout(1500);
+  expect(m.routing).toBe(1);
+  const values = await page.locator('.route-panel input[role=combobox]').evaluateAll((els) =>
+    els.map((e) => (e as HTMLInputElement).value),
+  );
+  expect(values[0]).toMatch(/Youngstown/);
+  expect(values[1]).toMatch(/Jersey City/);
+});
+
+test('basemap failure offers a retry; route and elevation stay usable', async ({ page }) => {
+  await mockAll(page);
+  let fail = true;
+  await page.route('**/tiles.openfreemap.org/styles/**', (r) =>
+    fail
+      ? r.fulfill({ status: 503, body: 'down' })
+      : r.fulfill({ json: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background' }] }, headers: cors }),
+  );
+  await page.goto('/?debug');
+  await expect(page.getByRole('button', { name: 'Retry map' })).toBeVisible({ timeout: 30_000 });
+  await setRoute(page);
+  fail = false;
+  await page.getByRole('button', { name: 'Retry map' }).click();
+  await expect(page.locator('.map-status')).toBeHidden({ timeout: 15_000 });
+  await expect
+    .poll(() => page.evaluate(() => window.__map!.querySourceFeatures('route').length), { timeout: 15_000 })
+    .toBeGreaterThan(0);
+});
+
+test('live start collapses the sidebar to a summary; one tap reopens it with entries and scroll intact', async ({
+  page,
+}) => {
+  await mockAll(page);
+  await page.goto('/?debug');
+  await setRoute(page);
+  const side = page.locator('.side-panel');
+  await side.evaluate((el) => (el.scrollTop = 40));
+  const before = await side.evaluate((el) => el.scrollTop);
+  await startSim(page);
+  const pill = page.locator('.route-pill');
+  await expect(pill).toBeVisible();
+  await expect(pill).toContainText('Youngstown');
+  await expect(side).toBeHidden();
+  await pill.click();
+  await expect(side).toBeVisible();
+  expect(await side.evaluate((el) => el.scrollTop)).toBe(before);
+  await expect(page.locator('.route-panel input[role=combobox]').first()).toHaveValue(/Youngstown/);
+  // GPS updates keep an explicitly reopened sidebar open
+  const d0 = await along(page);
+  await expect.poll(() => along(page), { timeout: 10_000 }).toBeGreaterThan(d0);
+  await expect(side).toBeVisible();
+});
+
+test('stats strip: fixed order, signed grades, ≥44 px targets', async ({ page }) => {
+  await mockAll(page);
+  await page.goto('/?debug');
+  await setRoute(page);
+  const labels = await page.locator('.stat-label').allTextContents();
+  expect(labels).toEqual([
+    'Miles left',
+    'Elevation',
+    'Current grade',
+    'Grade in 3 sec',
+    'Next steep grade',
+    'Distance to steep',
+  ]);
+  await startSim(page);
+  await expect(stat(page, 'grade3')).toHaveText(/^[+\u2212\u2007]\d+\.\d%$/, { timeout: 10_000 });
+  await expect(stat(page, 'grade')).toHaveText(/^[+\u2212\u2007]\d+\.\d%$/);
+  // the strip does not shift sideways as values change
+  const x0 = await page.locator('.stat[data-key="grade3"]').boundingBox();
+  await page.waitForTimeout(2500);
+  const x1 = await page.locator('.stat[data-key="grade3"]').boundingBox();
+  expect(Math.abs(x0!.x - x1!.x)).toBeLessThan(1);
+  expect(Math.abs(x0!.width - x1!.width)).toBeLessThan(1);
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('#ui-root button, #ui-root summary, .route-pill')]
+      .filter((b) => b.offsetParent && b.getBoundingClientRect().width > 0)
+      .filter((b) => !b.closest('.maplibregl-ctrl-attrib, .trip-details, .sb-list, .legend'))
+      .map((b) => ({ t: b.textContent?.trim() || b.getAttribute('aria-label'), r: b.getBoundingClientRect() }))
+      .filter(({ r }) => r.height < 44 - 0.5)
+      .map(({ t, r }) => `${t} ${Math.round(r.width)}x${Math.round(r.height)}`),
+  );
+  expect(small).toEqual([]);
+});
+
+test('expand elevation while driving: stats keep updating, camera and chart window restored', async ({ page }) => {
+  await mockAll(page);
+  await page.goto('/?debug');
+  await setRoute(page);
+  await startSim(page);
+  await page.getByLabel('Chart range menu').click();
+  await page.getByRole('button', { name: /Show next 10 mi/ }).click();
+  const camera = () =>
+    page.evaluate(() => {
+      const m = window.__map!;
+      return { w: m.getCanvas().clientWidth, h: m.getCanvas().clientHeight };
+    });
+  const cam0 = await camera();
+  const span = () => page.evaluate(() => window.__chart!.u!.scales.x!.max! - window.__chart!.u!.scales.x!.min!);
+  const expand = page.getByRole('button', { name: 'Expand elevation' });
+  await expand.click();
+  const restore = page.getByRole('button', { name: 'Restore map' });
+  await expect(restore).toBeVisible();
+  await expect(restore).toHaveAttribute('aria-pressed', 'true');
+  const chart = (await page.locator('.pp-chart').boundingBox())!;
+  expect(chart.height).toBeGreaterThan(LANDSCAPE.height * 0.45);
+  await expect(page.locator('.stats-strip')).toBeVisible();
+  const left0 = await stat(page, 'left').textContent();
+  await expect.poll(() => stat(page, 'left').textContent(), { timeout: 10_000 }).not.toBe(left0);
+  expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('sim');
+  // live follow keeps moving the window during the drive; Restore must not reset or rescale it
+  const span0 = await span();
+  await restore.click();
+  await expect(expand).toBeVisible();
+  expect(await camera()).toEqual(cam0); // map box never changed
+  expect(Math.abs((await span()) - span0)).toBeLessThan(0.5);
+  expect(await span()).toBeLessThan(15); // still the zoomed window, not the full route
+  expect(await page.evaluate(() => window.__store!.get().followMode)).toBe(true);
+});
+
+test('rotate, narrow, toggle sidebar and theme during a drive: route, progress and stats survive', async ({ page }) => {
+  test.setTimeout(90_000);
+  await mockAll(page);
+  await page.goto('/?debug');
+  await setRoute(page);
+  await startSim(page);
+  for (const [vp, theme] of [
+    [PORTRAIT, 'dark'],
+    [SPLIT, 'light'],
+    [LANDSCAPE, 'dark'],
+  ] as const) {
+    const d0 = await along(page);
+    await page.setViewportSize(vp);
+    await page.evaluate((t) => {
+      document.documentElement.dataset.theme = t;
+      window.dispatchEvent(new Event('ep:theme'));
+    }, theme);
+    await expect.poll(() => along(page), { timeout: 10_000 }).toBeGreaterThan(d0);
+    await expect(page.locator('.stats-strip')).toBeVisible();
+    await expect(stat(page, 'left')).toHaveText(/\d+\.\d mi/);
+    const strip = (await page.locator('.stats-strip').boundingBox())!;
+    expect(strip.y + strip.height).toBeLessThanOrEqual(vp.height + 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect
+      .poll(() => page.evaluate(() => window.__map!.querySourceFeatures('route').length))
+      .toBeGreaterThan(0);
+    await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
+  }
+  // narrow Split View stacks the strip into two rows instead of shrinking text
+  await page.setViewportSize(SPLIT);
+  const g = (await page.locator('.stat[data-key="grade"]').boundingBox())!;
+  const l = (await page.locator('.stat[data-key="left"]').boundingBox())!;
+  expect(g.y).toBeGreaterThan(l.y + 10);
+  // sidebar toggle during the drive
+  await page.setViewportSize(LANDSCAPE);
+  const pill = page.locator('.route-pill');
+  if (await pill.isVisible()) await pill.click();
+  await expect(page.locator('.side-panel')).toBeVisible();
+  expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('sim');
+});
+
+test('terrain exaggeration 1× ↔ 10× changes only terrain rendering', async ({ page }) => {
+  await mockAll(page);
+  await page.goto('/?debug');
+  await setRoute(page);
+  const snapshot = () =>
+    page.evaluate(() => {
+      const s = window.__store!.get();
+      return JSON.stringify({ stats: s.profile!.stats, pts: s.profile!.points.slice(0, 200), routes: s.routes.map((r) => r.distance) });
+    });
+  const a = await snapshot();
+  await page.evaluate(() => window.__store!.set({ terrain: { ...window.__store!.get().terrain, exaggeration: 1 } }));
+  const b = await snapshot();
+  await page.evaluate(() => window.__store!.set({ terrain: { ...window.__store!.get().terrain, exaggeration: 10 } }));
+  await page.waitForTimeout(500);
+  const c = await snapshot();
+  expect(b).toBe(a);
+  expect(c).toBe(a);
+  expect(await page.evaluate(() => window.__store!.get().profileStatus)).toBe('ready');
+});

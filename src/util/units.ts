@@ -37,3 +37,18 @@ export function formatDuration(seconds: number): string {
   const mm = totalMin % 60;
   return hh > 0 ? `${hh} h ${String(mm).padStart(2, '0')} m` : `${mm} m`;
 }
+
+/**
+ * Signed grade with one decimal for the driving strip: "+2.4%", "−3.1%" (true minus), " 0.0%" (figure space),
+ * so the value keeps the same width as digits change.
+ */
+export function formatSignedGrade(pct: number): string {
+  const r = Math.round(pct * 10) / 10;
+  const sign = r > 0 ? '+' : r < 0 ? '−' : ' ';
+  return `${sign}${Math.abs(r).toFixed(1)}%`;
+}
+
+/** Grade direction for the strip indicator; |grade| below 0.5 % counts as level. */
+export function gradeDirection(pct: number): 'up' | 'down' | 'level' {
+  return pct >= 0.5 ? 'up' : pct <= -0.5 ? 'down' : 'level';
+}

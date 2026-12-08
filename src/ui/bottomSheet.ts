@@ -25,6 +25,8 @@ export function createBottomSheet(
   body: HTMLElement,
   topInset: () => number,
   onChange: () => void,
+  /** Space reserved under the sheet (the stats strip). */
+  bottomInset: () => number = () => 0,
 ): BottomSheet {
   const handle = h('button', {
     type: 'button',
@@ -43,7 +45,7 @@ export function createBottomSheet(
 
   const heights = (): Record<SheetSnap, number> => ({
     collapsed: COLLAPSED_PX,
-    half: Math.round(window.innerHeight * 0.45),
+    half: Math.round((window.innerHeight - bottomInset()) * 0.45),
     full: fullH,
   });
 
@@ -59,7 +61,7 @@ export function createBottomSheet(
 
   const layout = () => {
     if (!enabled) return;
-    fullH = Math.max(COLLAPSED_PX + 120, Math.round(window.innerHeight * 0.9 - topInset()));
+    fullH = Math.max(COLLAPSED_PX + 120, Math.round(window.innerHeight * 0.9 - topInset() - bottomInset()));
     visible = Math.min(heights()[snap], fullH);
     apply(false);
   };
@@ -67,7 +69,7 @@ export function createBottomSheet(
   const setSnap = (s: SheetSnap) => {
     snap = s;
     if (!enabled) return;
-    fullH = Math.max(COLLAPSED_PX + 120, Math.round(window.innerHeight * 0.9 - topInset()));
+    fullH = Math.max(COLLAPSED_PX + 120, Math.round(window.innerHeight * 0.9 - topInset() - bottomInset()));
     visible = Math.min(heights()[s], fullH);
     apply(true);
   };

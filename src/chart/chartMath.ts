@@ -34,6 +34,22 @@ export function elevationAt(points: ProfilePoint[], d: number): number {
   return a.e + (b.e - a.e) * t;
 }
 
+/** Smoothed signed grade (%) interpolated at distance d; NaN outside the profile or without data. */
+export function gradeAt(points: ProfilePoint[], d: number): number {
+  const first = points[0];
+  const last = points.at(-1);
+  if (!first || !last || !Number.isFinite(d) || d < first.d || d > last.d) return NaN;
+  const i = indexAtDistance(
+    points.map((p) => p.d),
+    d,
+  );
+  const a = points[i]!;
+  const b = points[i + 1];
+  if (!b || b.d <= a.d) return a.grade;
+  const t = Math.max(0, Math.min(1, (d - a.d) / (b.d - a.d)));
+  return a.grade + (b.grade - a.grade) * t;
+}
+
 /** Elevation change (m) over the next `meters` from distance d, clamped to the route end. */
 export function gainOverNext(points: ProfilePoint[], d: number, meters: number): number {
   const last = points.at(-1);

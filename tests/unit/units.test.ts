@@ -34,3 +34,16 @@ describe('units', () => {
     expect(formatGrade(0)).toBe('+0.0 %');
   });
 });
+
+import { formatSignedGrade, gradeDirection } from '../../src/util/units';
+describe('formatSignedGrade', () => {
+  it('signs, rounds to one decimal and keeps a constant width', () => {
+    expect(formatSignedGrade(2.44)).toBe('+2.4%');
+    expect(formatSignedGrade(-3.06)).toBe('−3.1%');
+    expect(formatSignedGrade(-0.04)).toBe(' 0.0%');
+    expect(formatSignedGrade(0)).toHaveLength(formatSignedGrade(1.2).length);
+    expect(gradeDirection(0.6)).toBe('up');
+    expect(gradeDirection(-0.6)).toBe('down');
+    expect(gradeDirection(0.2)).toBe('level');
+  });
+});

@@ -21,23 +21,29 @@ import { toast } from './toast';
 
 export interface RoutePanelDeps {
   store: Store;
-  map: MlMap;
+  /** The map may not exist yet (planner renders before the map loads). */
+  getMap(): MlMap | null;
   openSettings(): void;
   reroute(): void;
 }
 
 const COLLAPSE_KEY = 'ep:routepanel:collapsed';
 let root_collapse: (c: boolean) => void = () => {};
+/** When set (workspace layout), the collapse button hands the sidebar to the layout instead. */
+let collapseOverride: (() => void) | null = null;
 
 export function setRoutePanelCollapsed(c: boolean): void {
   root_collapse(c);
 }
+export function setRoutePanelCollapseOverride(fn: (() => void) | null): void {
+  collapseOverride = fn;
+}
 
 export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTMLElement {
-  const { store, map } = deps;
-  const near = (): LngLat => {
-    const c = map.getCenter();
-    return [c.lng, c.lat];
+  const { store } = deps;
+  const near = (): LngLat | undefined => {
+    const c = deps.getMap()?.getCenter();
+    return c ? [c.lng, c.lat] : undefined;
   };
 
   const boxesEl = h('div', { class: 'rp-boxes' });
@@ -66,7 +72,8 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
           const cur = store.get().slots.start;
           if (cur && cur.lngLat === ll) setSlot(store, 'start', 0, { ...cur, label });
         });
-        map.easeTo({ center: ll, zoom: Math.max(map.getZoom(), 9) });
+        const map = deps.getMap();
+        if (map) map.easeTo({ center: ll, zoom: Math.max(map.getZoom(), 9) });
       },
       () => toast('Could not get your location (permission denied or timed out)', { type: 'error' }),
       { timeout: 10_000, enableHighAccuracy: true },
@@ -253,6 +260,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     window.dispatchEvent(new Event('ep:layout'));
   };
   const toggleByUser = () => {
+    if (collapseOverride) return collapseOverride();
     const c = !root.classList.contains('collapsed');
     setCollapsed(c);
     try {

@@ -3,6 +3,7 @@ import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import type { Store } from '../state/store';
 import type { LngLat, Route } from '../types';
 import { bbox } from '../util/geo';
+import { currentTheme, PALETTES, type PaintKey, type PaintValue } from './style';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
@@ -10,41 +11,39 @@ function firstSymbolId(map: MlMap): string | undefined {
   return (map.getStyle().layers ?? []).find((l) => l.type === 'symbol')?.id;
 }
 
+/** Paint for the route layers in the current theme (selected route: blue with a dark outline and a halo). */
+export function routePaint(): Record<string, Record<string, unknown>> {
+  const p = PALETTES[currentTheme()].route;
+  return {
+    'route-alts-casing': { 'line-color': p.altCasing, 'line-width': 7, 'line-opacity': 0.7 },
+    'route-alts': { 'line-color': p.alt, 'line-width': 4.5, 'line-opacity': 0.85 },
+    'route-halo': { 'line-color': p.halo, 'line-width': 12, 'line-opacity': 0.85 },
+    'route-casing': { 'line-color': p.casing, 'line-width': 8.5 },
+    'route-line': { 'line-color': p.line, 'line-width': 5.5 },
+  };
+}
+
 export function ensureRouteLayers(map: MlMap): void {
   if (map.getSource('route')) return;
   const before = firstSymbolId(map);
   map.addSource('route', { type: 'geojson', data: EMPTY, lineMetrics: true });
   map.addSource('route-alts', { type: 'geojson', data: EMPTY });
-  map.addLayer(
-    {
-      id: 'route-alts',
-      type: 'line',
-      source: 'route-alts',
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#8299ad', 'line-width': 4, 'line-opacity': 0.8 },
-    },
-    before,
-  );
-  map.addLayer(
-    {
-      id: 'route-casing',
-      type: 'line',
-      source: 'route',
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#ffffff', 'line-width': 9 },
-    },
-    before,
-  );
-  map.addLayer(
-    {
-      id: 'route-line',
-      type: 'line',
-      source: 'route',
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#2674cb', 'line-width': 5 },
-    },
-    before,
-  );
+  const paint = routePaint();
+  const layout = { 'line-cap': 'round', 'line-join': 'round' } as const;
+  for (const id of ['route-alts-casing', 'route-alts'] as const) {
+    map.addLayer({ id, type: 'line', source: 'route-alts', layout, paint: paint[id] }, before);
+  }
+  // toll highlights (if any) are inserted between the halo and the casing so they glow under the blue line
+  for (const id of ['route-halo', 'route-casing', 'route-line'] as const) {
+    map.addLayer({ id, type: 'line', source: 'route', layout, paint: paint[id] }, before);
+  }
+}
+
+function applyRoutePaint(map: MlMap): void {
+  for (const [id, paint] of Object.entries(routePaint())) {
+    if (!map.getLayer(id)) continue;
+    for (const [k, v] of Object.entries(paint)) map.setPaintProperty(id, k as PaintKey, v as PaintValue);
+  }
 }
 
 const line = (coordinates: LngLat[]): Feature<LineString> => ({
@@ -59,21 +58,16 @@ export function setRoutes(map: MlMap, routes: Route[], activeIndex: number): voi
   (map.getSource('route') as GeoJSONSource).setData(active ? line(active.coordinates) : EMPTY);
   (map.getSource('route-alts') as GeoJSONSource).setData({
     type: 'FeatureCollection',
-    features: routes.flatMap((r, i) =>
-      i === activeIndex ? [] : [{ ...line(r.coordinates), properties: { index: i } }],
-    ),
+    features: routes.flatMap((r, i) => (i === activeIndex ? [] : [{ ...line(r.coordinates), properties: { index: i } }])),
   });
 }
 
 export function fitRoute(map: MlMap, route: Route): void {
   if (route.coordinates.length < 2) return;
-  map.fitBounds(bbox(route.coordinates), {
-    padding: 24,
-    duration: 900,
-    maxZoom: 14,
-  });
+  map.fitBounds(bbox(route.coordinates), { padding: 32, duration: 900, maxZoom: 14 });
 }
 
+/** Draws the store's routes now (state may predate the map) and follows later changes. */
 export function mountRouteLayer(map: MlMap, store: Store): void {
   ensureRouteLayers(map);
   let lastRoutes: Route[] | null = null;
@@ -83,13 +77,18 @@ export function mountRouteLayer(map: MlMap, store: Store): void {
     const fresh = s.routes !== lastRoutes;
     lastRoutes = s.routes;
     const active = s.routes[s.activeRouteIndex];
-    if (fresh && active) fitRoute(map, active);
+    // never yank the camera away from a live drive
+    if (fresh && active && s.liveMode === 'off') fitRoute(map, active);
   };
   store.subscribe(['routes', 'activeRouteIndex'], update);
-  map.on('click', 'route-alts', (e) => {
-    const idx = e.features?.[0]?.properties?.index;
-    if (typeof idx === 'number') store.set({ activeRouteIndex: idx });
-  });
+  update();
+  window.addEventListener('ep:theme', () => applyRoutePaint(map));
+  for (const id of ['route-alts', 'route-alts-casing']) {
+    map.on('click', id, (e) => {
+      const idx = e.features?.[0]?.properties?.index;
+      if (typeof idx === 'number') store.set({ activeRouteIndex: idx });
+    });
+  }
   map.on('mouseenter', 'route-alts', () => (map.getCanvas().style.cursor = 'pointer'));
   map.on('mouseleave', 'route-alts', () => (map.getCanvas().style.cursor = ''));
 }
