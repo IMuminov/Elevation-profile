@@ -1,6 +1,8 @@
 export const TERRARIUM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 export const BASEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 export const PHOTON_URL = 'https://photon.komoot.io';
+export const VALHALLA_URL = 'https://valhalla1.openstreetmap.de/route';
+export const DRY_VAN = { height: 13.5 * 0.3048, width: 8.5 * 0.3048, length: 65 * 0.3048, weight: 80000 * 0.00045359237 };
 export const OSRM_URL = 'https://router.project-osrm.org';
 export const ORS_URL = 'https://api.openrouteservice.org';
 export const US_BOUNDS: [[number, number], [number, number]] = [
@@ -110,3 +112,8 @@ export const TINT_ZOOM_FADE: Array<[number, number]> = [
   [12, 1],
   [16, 0.45],
 ];
+
+export const IDOT_RESTRICTIONS_TILES =
+  'https://gis1.dot.illinois.gov/arcgis/rest/services/GAI/ObstructionsRestrictions/MapServer/export' +
+  '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32' +
+  '&transparent=true&layers=show:12,13,15,16,17,18,25&f=image';

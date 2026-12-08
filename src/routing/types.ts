@@ -6,7 +6,7 @@ export interface RouteOptions {
 }
 
 export interface RoutingProvider {
-  id: 'osrm' | 'ors-hgv';
+  id: 'valhalla' | 'osrm' | 'ors-hgv';
   route(waypoints: LngLat[], opts: RouteOptions): Promise<Route[]>;
 }
 

@@ -170,12 +170,12 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
   const provider = h(
     'select',
     { 'aria-label': 'Routing profile', class: 'rp-select', title: 'Routing profile' },
-    h('option', { value: 'osrm' }, 'Car'),
+    h('option', { value: 'valhalla' }, 'Truck (no key)'),
     h('option', { value: 'ors-hgv' }, 'Truck (ORS)'),
   );
   provider.value = store.get().routingProvider;
   provider.addEventListener('change', () => {
-    const v = provider.value === 'ors-hgv' ? 'ors-hgv' : 'osrm';
+    const v = provider.value === 'ors-hgv' ? 'ors-hgv' : 'valhalla';
     store.set({ routingProvider: v });
     if (v === 'ors-hgv' && !store.get().orsApiKey) {
       toast('Truck routing needs a free OpenRouteService key — add it in Settings', { type: 'info' });
@@ -220,7 +220,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
             h(
               'span',
               null,
-              `${r.provider === 'ors-hgv' ? 'Truck' : r.provider === 'gpx' ? 'GPX' : 'Car'}${r.summary ? ` · ${r.summary}` : ''}`,
+              `${r.provider === 'gpx' ? 'GPX' : 'Truck'}${r.summary ? ` · ${r.summary}` : ''}`,
             ),
           ),
         );

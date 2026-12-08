@@ -1,6 +1,6 @@
 # US Elevation Profile
 
-A static web app showing a 3D elevation-tinted map of the US, driving routes (car or truck), an interactive
+A static web app showing a 3D elevation-tinted map of the US, truck routes, an interactive
 elevation profile, and live GPS tracking with a "what's ahead" look-ahead.
 
 **Live:** https://imuminov.github.io/Elevation-profile/
@@ -14,7 +14,7 @@ elevation profile, and live GPS tracking with a "what's ahead" look-ahead.
 ## Features
 
 - 3D terrain, hillshade and hypsometric tint (MapLibre GL, Terrarium DEM tiles)
-- Search (Photon), tap-on-map waypoints, up to 3 stops, OSRM car routing and OpenRouteService truck (HGV) routing
+- Search (Photon), tap-on-map waypoints, up to 3 stops, Valhalla truck routing with optional OpenRouteService HGV
 - Elevation profile (uPlot) colored by grade, synced with the map; climb/descent/max-grade stats, steep-section list
 - Live GPS position snapped to the route, "What's ahead" (net climb, next steep grade), optional steep alerts, simulator
 - Shareable links, GPX import/export, remembered last route and recent searches
@@ -23,8 +23,7 @@ elevation profile, and live GPS tracking with a "what's ahead" look-ahead.
 ## How to use
 
 1. **Search** a start and destination (or tap the 🗺 button, then the map; or type `lat, lng`). Pick an alternative route.
-2. **Truck routing:** Settings → paste a free [OpenRouteService](https://openrouteservice.org/dev/#/signup) API key
-   (stored only in your browser), choose "Truck", and enter vehicle dimensions.
+2. **Truck routing:** Valhalla works without a key. Under Settings, enter the loaded combination dimensions and gross weight. Defaults assume a 53-foot dry van, 65 feet overall, 13 ft 6 in high, 8 ft 6 in wide, and 80,000 lb.
 3. **Profile:** hover/drag the chart to move the map marker; use the window buttons to zoom to the next 10/50/100 miles.
 4. **Live mode:** "Start live (GPS)" (HTTPS or localhost only) or "Simulate" to preview the look-ahead. Don't use the app
    while driving — have a passenger operate it.
@@ -52,11 +51,11 @@ Cloudflare Pages also works: build command `npm run build`, output `dist`, Node 
 
 - Basemap: © OpenStreetMap contributors, OpenFreeMap
 - Terrain: Mapzen/AWS Terrain Tiles (USGS 3DEP, SRTM, GMTED, ETOPO1)
-- Search: Photon by komoot; Routing: OSRM demo server / OpenRouteService
+- Search: Photon by komoot; Routing: Valhalla (FOSSGIS, OpenStreetMap) / optional OpenRouteService
 
 ## Known limitations
 
-- OSRM's public demo server is rate-limited and uses conservative car speeds; truck routing needs your own ORS key.
+- The public Valhalla server has fair-use and trip-size limits. Routing uses mapped truck restrictions. Check posted signs, current closures, and the final approach. Illinois DOT restrictions appear at street zoom as a separate reference layer.
 - Elevation comes from ~10–30 m DEM tiles: bridges, tunnels and sharp cuts are smoothed, so grades are approximate.
 - GPS tracking works only while the page is open (browsers suspend background pages); the wake lock helps.
 - US coverage only (search is restricted to the US).

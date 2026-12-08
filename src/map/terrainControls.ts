@@ -70,6 +70,10 @@ export class TerrainControl implements IControl {
     };
     showVals(t0);
 
+    const restrictions = h('input', { type: 'checkbox', id: 'idot-layer' });
+    restrictions.checked = true;
+    restrictions.addEventListener('change', () =>
+      map.setLayoutProperty('idot-restrictions', 'visibility', restrictions.checked ? 'visible' : 'none'));
     const popover = h(
       'div',
       { class: 'terrain-popover', hidden: true },
@@ -77,6 +81,7 @@ export class TerrainControl implements IControl {
       h('label', { for: 'terrain-exag' }, h('span', { class: 'tp-row' }, 'Exaggeration', exagVal), exag),
       h('label', { for: 'terrain-tint' }, h('span', { class: 'tp-row' }, 'Color tint', tintVal), tint),
       h('label', { for: 'terrain-shade', class: 'row' }, shade, 'Hillshade'),
+      h('label', { for: 'idot-layer', class: 'row' }, restrictions, 'Illinois DOT truck restrictions'),
     );
     const btnCfg = h(
       'button',

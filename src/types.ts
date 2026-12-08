@@ -8,7 +8,7 @@ export interface Route {
   coordinates: LngLat[]; // full geometry
   distance: number; // meters (from provider)
   duration: number; // seconds (from provider)
-  provider: 'osrm' | 'ors-hgv' | 'gpx';
+  provider: 'valhalla' | 'osrm' | 'ors-hgv' | 'gpx';
   summary?: string; // e.g. "I-78 W, I-80 W"
 }
 export interface ProfilePoint {

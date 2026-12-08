@@ -7,11 +7,11 @@ import { isGpxHeld } from './gpxGuard';
 import { getRouter } from './index';
 import { RoutingError } from './types';
 
-const OSRM_MIN_INTERVAL_MS = 1100;
+const PUBLIC_MIN_INTERVAL_MS = 1100;
 
 export function startRoutingController(store: Store): { reroute(): void } {
   let ctl: AbortController | null = null;
-  let lastOsrmAt = 0;
+  let lastPublicRequestAt = 0;
   let seq = 0;
 
   const run = async () => {
@@ -24,14 +24,14 @@ export function startRoutingController(store: Store): { reroute(): void } {
     }
     const mine = ++seq;
     const c = (ctl = new AbortController());
-    store.set({ routeStatus: 'loading' });
+    store.set({ routeStatus: 'loading', routes: [], activeRouteIndex: 0 });
     try {
       const router = getRouter(s);
-      if (router.id === 'osrm') {
-        const wait = lastOsrmAt + OSRM_MIN_INTERVAL_MS - Date.now();
+      if (router.id === 'valhalla') {
+        const wait = lastPublicRequestAt + PUBLIC_MIN_INTERVAL_MS - Date.now();
         if (wait > 0) await new Promise((r) => setTimeout(r, wait));
         if (c.signal.aborted) return;
-        lastOsrmAt = Date.now();
+        lastPublicRequestAt = Date.now();
       }
       const routes = await router.route(
         s.waypoints.map((w) => w.lngLat),

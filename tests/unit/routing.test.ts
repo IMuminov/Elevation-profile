@@ -147,7 +147,7 @@ describe('getRouter', () => {
   it('requires a key for ors-hgv', () => {
     expect(() => getRouter({ routingProvider: 'ors-hgv', orsApiKey: null })).toThrowError(/Settings/);
     expect(getRouter({ routingProvider: 'ors-hgv', orsApiKey: 'k' }).id).toBe('ors-hgv');
-    expect(getRouter({ routingProvider: 'osrm', orsApiKey: null }).id).toBe('osrm');
+    expect(getRouter({ routingProvider: 'valhalla', orsApiKey: null }).id).toBe('valhalla');
   });
 });
 
@@ -157,4 +157,20 @@ describe('formatDuration', () => {
     expect(formatDuration(50700)).toBe('14 h 05 m');
     expect(formatDuration(600)).toBe('10 m');
   });
+});
+
+it('routes all stops with the loaded dry van dimensions and gross weight without a key', async () => {
+  const fetch = vi.fn().mockResolvedValue(resp(fx('osrm-route-2alts.json')));
+  vi.stubGlobal('fetch', fetch);
+  const router = getRouter({ routingProvider: 'valhalla', orsApiKey: null });
+  const routes = await router.route([[-88, 42], [-86, 41], [-84, 40]], { alternatives: false });
+  const request = JSON.parse(new URL(fetch.mock.calls[0]![0]).searchParams.get('json')!);
+  expect(request.locations).toEqual([{ lon: -88, lat: 42 }, { lon: -86, lat: 41 }, { lon: -84, lat: 40 }]);
+  expect(request.costing).toBe('truck');
+  const truck = request.costing_options.truck;
+  expect(truck.height).toBeCloseTo(4.1148, 5);
+  expect(truck.width).toBeCloseTo(2.5908, 5);
+  expect(truck.length).toBeCloseTo(19.812, 5);
+  expect(truck.weight).toBeCloseTo(36.28739, 5);
+  expect(routes[0]?.provider).toBe('valhalla');
 });

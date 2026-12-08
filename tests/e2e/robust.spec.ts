@@ -37,9 +37,9 @@ test('routing 500 shows a toast, UI stays usable and Route retries', async ({ pa
   await base(page);
   let calls = 0;
   const ok = (await import('node:fs')).readFileSync('tests/fixtures/osrm-route-2alts.json', 'utf8');
-  await page.route('**/router.project-osrm.org/**', (r) => {
+  await page.route('**/valhalla1.openstreetmap.de/**', (r) => {
     calls++;
-    return calls <= 2
+    return calls <= 1
       ? r.fulfill({ status: 500, body: 'boom', headers: { 'access-control-allow-origin': '*' } })
       : r.fulfill({
           body: ok,
@@ -56,7 +56,7 @@ test('routing 500 shows a toast, UI stays usable and Route retries', async ({ pa
 
 test('unroutable points give a friendly "No route found"', async ({ page }) => {
   await base(page);
-  await page.route('**/router.project-osrm.org/**', (r) =>
+  await page.route('**/valhalla1.openstreetmap.de/**', (r) =>
     r.fulfill({
       status: 200,
       json: { code: 'NoRoute', message: 'Impossible route' },
@@ -93,7 +93,7 @@ test('rapid destination changes only produce the final route', async ({ page }) 
   await base(page);
   let calls = 0;
   const ok = (await import('node:fs')).readFileSync('tests/fixtures/osrm-route-2alts.json', 'utf8');
-  await page.route('**/router.project-osrm.org/**', (r) => {
+  await page.route('**/valhalla1.openstreetmap.de/**', (r) => {
     calls++;
     return r.fulfill({
       body: ok,
