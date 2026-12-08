@@ -106,3 +106,6 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
   - **Gesture length set by timestamps.** e2e gestures go through `pressMap` with explicit CDP event timestamps. Chrome only sends the release once the busy page acknowledges the press, so a "tap" sent as two plain events could really last over 600 ms.
   - **Delayed-style test releases the style when Route is tapped,** staying inside the app's own 20 s style timeout.
   - **Expand test** checks drive progress first and gives the 0.1 mi "Miles left" step up to 45 s at 1× simulator speed.
+
+## 2026-12-08 — Search: ZIP codes + Nominatim fallback
+- ZIP / ZIP+4 queries resolve via api.zippopotam.us (Photon indexes postcodes poorly); non-ZIP queries fall back to OSM Nominatim when Photon errors or returns nothing. URLs in `src/config.ts`.

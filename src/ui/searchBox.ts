@@ -1,4 +1,4 @@
-import { formatCoords, parseCoordinateQuery, searchPlaces, type Place } from '../geocode/photon';
+import { formatCoords, parseCoordinateQuery, parseZipQuery, searchPlaces, type Place } from '../geocode/photon';
 import type { LngLat } from '../types';
 import { debounce } from '../util/debounce';
 import { addRecent, loadRecent } from '../state/recent';
@@ -145,7 +145,7 @@ export function createSearchBox(opts: SearchBoxOptions): SearchBox {
       render([{ label: `📍 ${formatCoords(coord)}`, lngLat: coord, kind: 'coordinates' }]);
       return;
     }
-    if (q.length < 3) return close();
+    if (q.length < 3 && !parseZipQuery(q)) return close();
     search(q);
   });
   input.addEventListener('keydown', (e) => {
