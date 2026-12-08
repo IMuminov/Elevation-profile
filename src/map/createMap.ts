@@ -1,7 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { BASEMAP_STYLE_URL, US_BOUNDS } from '../config';
+import { BASEMAP_STYLE_URL, IDOT_RESTRICTIONS_TILES, US_BOUNDS } from '../config';
 import type { Store } from '../state/store';
 import { toast } from '../ui/toast';
 import { fetchJson } from '../util/http';
@@ -53,11 +53,11 @@ export async function createMap(container: HTMLElement, store: Store): Promise<m
   const scale = new maplibregl.ScaleControl({ unit: store.get().units });
   map.addControl(scale, 'bottom-left');
   store.subscribe(['units'], (s) => scale.setUnit(s.units));
-  const attribution = (provider: 'osrm' | 'ors-hgv') =>
+  const attribution = (provider: 'valhalla' | 'ors-hgv') =>
     `Search: <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon by komoot</a> · Routing: ${
       provider === 'ors-hgv'
         ? '<a href="https://openrouteservice.org" target="_blank" rel="noopener">OpenRouteService</a>'
-        : '<a href="https://project-osrm.org" target="_blank" rel="noopener">OSRM</a>'
+        : '<a href="https://valhalla.openstreetmap.de" target="_blank" rel="noopener">Valhalla / FOSSGIS</a>'
     }`;
   let attrCtl = new maplibregl.AttributionControl({
     compact: true,
@@ -97,6 +97,12 @@ export async function createMap(container: HTMLElement, store: Store): Promise<m
     else map.once('load', () => resolve());
   });
   addTerrainLayers(map, store.get().terrain);
+  map.addSource('idot-restrictions', {
+    type: 'raster', tiles: [IDOT_RESTRICTIONS_TILES], tileSize: 256,
+    bounds: [-91.52, 36.96, -87.49, 42.52],
+    attribution: '<a href="https://www.gettingaroundillinois.com/" target="_blank" rel="noopener">Illinois DOT restrictions</a>',
+  });
+  map.addLayer({ id: 'idot-restrictions', type: 'raster', source: 'idot-restrictions', minzoom: 10 });
   try {
     mountContours(map, store);
   } catch (err) {

@@ -43,7 +43,7 @@ test('last route is restored from localStorage when there is no URL state', asyn
 test('GPX import builds a route and profile without routing', async ({ page }) => {
   await mocks(page);
   let osrmCalls = 0;
-  await page.route('**/router.project-osrm.org/**', (r) => {
+  await page.route('**/valhalla1.openstreetmap.de/**', (r) => {
     osrmCalls++;
     return r.abort();
   });

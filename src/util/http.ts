@@ -3,6 +3,7 @@ export class HttpError extends Error {
     public readonly status: number,
     public readonly url: string,
     message?: string,
+    public readonly response?: Response,
   ) {
     super(message ?? `HTTP ${status} for ${url}`);
     this.name = 'HttpError';
@@ -65,7 +66,7 @@ export async function fetchResponse(url: string, opts: FetchOptions = {}): Promi
       const res = await attempt(url, opts, timeoutMs);
       if (res.ok) return res;
       retryable = res.status >= 500 || res.status === 429;
-      if (!retryable || n >= retries) throw new HttpError(res.status, url);
+      if (!retryable || n >= retries) throw new HttpError(res.status, url, undefined, res);
     } catch (err) {
       if (opts.signal?.aborted) throw err;
       if (err instanceof HttpError) {

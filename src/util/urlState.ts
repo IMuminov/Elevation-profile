@@ -2,7 +2,7 @@ import type { LngLat } from '../types';
 
 export interface RouteUrlState {
   waypoints: LngLat[];
-  provider: 'osrm' | 'ors-hgv';
+  provider: 'valhalla' | 'ors-hgv';
   units: 'imperial' | 'metric';
 }
 
@@ -39,7 +39,8 @@ export function decodeRouteState(search: string): Partial<RouteUrlState> | null 
   if (waypoints.length < 2) return null;
   const out: Partial<RouteUrlState> = { waypoints };
   const p = q.get('p');
-  if (p === 'osrm' || p === 'ors-hgv') out.provider = p;
+  if (p === 'osrm') out.provider = 'valhalla';
+  if (p === 'valhalla' || p === 'ors-hgv') out.provider = p;
   const u = q.get('u');
   if (u === 'i') out.units = 'imperial';
   else if (u === 'm') out.units = 'metric';

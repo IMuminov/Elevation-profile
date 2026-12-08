@@ -5,14 +5,14 @@ import { M_PER_FT, M_PER_MI, type Units } from '../util/units';
 import { h } from './dom';
 import { toast } from './toast';
 
-const TON_T = 0.907185; // US short ton → tonnes
+const LB_T = 0.00045359237; // pounds → tonnes
 const LIMITS = { height: [0.5, 6], weight: [0.5, 100], length: [1, 40], width: [0.5, 5] } as const;
 type VKey = keyof typeof LIMITS;
 
 const toDisp = (key: VKey, v: number, u: Units): number =>
-  u === 'metric' ? v : key === 'weight' ? v / TON_T : v / M_PER_FT;
+  u === 'metric' ? v : key === 'weight' ? v / LB_T : v / M_PER_FT;
 const fromDisp = (key: VKey, v: number, u: Units): number =>
-  u === 'metric' ? v : key === 'weight' ? v * TON_T : v * M_PER_FT;
+  u === 'metric' ? v : key === 'weight' ? v * LB_T : v * M_PER_FT;
 
 export function createSettingsDialog(store: Store): { open(): void; el: HTMLDialogElement } {
   const radio = (name: string, value: string, label: string) => {
@@ -21,7 +21,7 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
   };
   const u1 = radio('units', 'imperial', 'Imperial (mi, ft)');
   const u2 = radio('units', 'metric', 'Metric (km, m)');
-  const p1 = radio('provider', 'osrm', 'Car — OSRM (no key)');
+  const p1 = radio('provider', 'valhalla', 'Truck — Valhalla (no key)');
   const p2 = radio('provider', 'ors-hgv', 'Truck — OpenRouteService');
   const key = h('input', {
     type: 'password',
@@ -47,8 +47,8 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
   };
   const vf: Record<VKey, ReturnType<typeof numField>> = {
     height: numField('veh-height', 'Height'),
-    weight: numField('veh-weight', 'Weight'),
-    length: numField('veh-length', 'Length'),
+    weight: numField('veh-weight', 'Gross weight'),
+    length: numField('veh-length', 'Overall length'),
     width: numField('veh-width', 'Width'),
   };
 
@@ -120,11 +120,11 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
           { href: 'https://openrouteservice.org/dev/#/signup', target: '_blank', rel: 'noopener noreferrer' },
           'Get a free key',
         ),
-        h('small', null, 'Stored only in this browser (localStorage). Needed for truck routing.'),
+        h('small', null, 'Stored only in this browser (localStorage). Optional for OpenRouteService.'),
       ),
     ),
     fs(
-      'Truck dimensions (OpenRouteService only; leave blank to ignore)',
+      '53-foot dry van · loaded combination',
       vf.height.el,
       vf.weight.el,
       vf.length.el,
@@ -163,7 +163,7 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
     const u = currentUnits();
     const m = u === 'metric';
     vf.height.unit.textContent = m ? ' m' : ' ft';
-    vf.weight.unit.textContent = m ? ' t' : ' tons';
+    vf.weight.unit.textContent = m ? ' t' : ' lb';
     vf.length.unit.textContent = m ? ' m' : ' ft';
     vf.width.unit.textContent = m ? ' m' : ' ft';
     const cur = store.get().lookaheadMeters;
@@ -206,7 +206,7 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
     const s = store.get();
     u1.input.checked = s.units === 'imperial';
     u2.input.checked = s.units === 'metric';
-    p1.input.checked = s.routingProvider === 'osrm';
+    p1.input.checked = s.routingProvider === 'valhalla';
     p2.input.checked = s.routingProvider === 'ors-hgv';
     key.value = s.orsApiKey ?? '';
     key.type = 'password';
@@ -228,7 +228,7 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
     const out: Vehicle = { height: null, weight: null, length: null, width: null };
     for (const k of Object.keys(vf) as VKey[]) {
       const raw = vf[k].input.value.trim();
-      if (raw === '') continue;
+      if (raw === '') return 'Enter the loaded height, width, overall length, and gross weight.';
       const si = fromDisp(k, Number(raw), u);
       const [lo, hi] = LIMITS[k];
       if (!Number.isFinite(si) || si < lo || si > hi) {
@@ -253,7 +253,7 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
     const s = store.get();
     const patch: Partial<AppState> = {
       units: currentUnits(),
-      routingProvider: p2.input.checked ? 'ors-hgv' : 'osrm',
+      routingProvider: p2.input.checked ? 'ors-hgv' : 'valhalla',
       orsApiKey: key.value.trim() || null,
       alertsEnabled: alerts.checked,
       smoothing: smoothing.value as AppState['smoothing'],

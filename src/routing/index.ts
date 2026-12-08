@@ -1,6 +1,6 @@
 import type { AppState } from '../state/store';
 import { orsProvider } from './ors';
-import { osrmProvider } from './osrm';
+import { truckProvider } from './valhalla';
 import { RoutingError, type RoutingProvider } from './types';
 
 export function getRouter(
@@ -12,7 +12,7 @@ export function getRouter(
     }
     return orsProvider(state.orsApiKey, state.vehicle);
   }
-  return osrmProvider;
+  return truckProvider(state.vehicle);
 }
 
 export { RoutingError } from './types';

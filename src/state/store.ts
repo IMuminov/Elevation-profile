@@ -1,4 +1,5 @@
 import {
+  DRY_VAN,
   DEFAULT_EXAGGERATION,
   DEFAULT_TINT_OPACITY,
   EXAGGERATION_MAX,
@@ -33,7 +34,7 @@ export interface PickTarget {
 
 export interface AppState {
   units: 'imperial' | 'metric';
-  routingProvider: 'osrm' | 'ors-hgv';
+  routingProvider: 'valhalla' | 'ors-hgv';
   orsApiKey: string | null;
   terrain: { enabled3d: boolean; exaggeration: number; tintOpacity: number; hillshade: boolean };
   slots: WaypointSlots;
@@ -82,7 +83,7 @@ export type PersistedSettings = Pick<AppState, (typeof PERSISTED_KEYS)[number]>;
 export function defaultState(): AppState {
   return {
     units: 'imperial',
-    routingProvider: 'osrm',
+    routingProvider: 'valhalla',
     orsApiKey: null,
     terrain: {
       enabled3d: true,
@@ -107,7 +108,7 @@ export function defaultState(): AppState {
     speedMps: null,
     alertsEnabled: false,
     smoothing: 'medium',
-    vehicle: { height: null, weight: null, length: null, width: null },
+    vehicle: { ...DRY_VAN },
     online: true,
     liveMode: 'off',
     followMode: false,
@@ -155,7 +156,7 @@ export function loadSettings(): Partial<PersistedSettings> {
     const src = parsed as Record<string, unknown>;
     const out: Partial<PersistedSettings> = {};
     if (src.units === 'imperial' || src.units === 'metric') out.units = src.units;
-    if (src.routingProvider === 'osrm' || src.routingProvider === 'ors-hgv') {
+    if (src.routingProvider === 'valhalla' || src.routingProvider === 'ors-hgv') {
       out.routingProvider = src.routingProvider;
     }
     if (typeof src.orsApiKey === 'string' || src.orsApiKey === null) out.orsApiKey = src.orsApiKey;
@@ -166,10 +167,10 @@ export function loadSettings(): Partial<PersistedSettings> {
       const v = src.vehicle as Record<string, unknown>;
       const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : null);
       out.vehicle = {
-        height: num(v.height),
-        weight: num(v.weight),
-        length: num(v.length),
-        width: num(v.width),
+        height: num(v.height) ?? DRY_VAN.height,
+        weight: num(v.weight) ?? DRY_VAN.weight,
+        length: num(v.length) ?? DRY_VAN.length,
+        width: num(v.width) ?? DRY_VAN.width,
       };
     }
     if (typeof src.alertsEnabled === 'boolean') out.alertsEnabled = src.alertsEnabled;
