@@ -20,6 +20,14 @@ export function normalizeBotUrl(text: string): string | null {
   try { const u = new URL(text.trim()); return u.protocol === 'https:' ? u.origin : null; } catch { return null; }
 }
 
+/** The link the bot sends on /website: `#bot=<address>&token=<read token>` (after "#", so it never reaches a server). */
+export function parseBotLink(hash: string): BotConnection | null {
+  const p = new URLSearchParams(hash.replace(/^#/, ''));
+  const url = normalizeBotUrl(p.get('bot') ?? '');
+  const token = (p.get('token') ?? '').trim();
+  return url && /^[\w-]{32,}$/.test(token) ? { url, token } : null;
+}
+
 /** Why a bot address could not be reached, naming the right address when another one was entered. */
 export function unreachableMessage(url: string): string {
   const known = FINANCE.botDefaultUrl;

@@ -82,18 +82,9 @@ export function createFinancePage(deps: FinanceDeps): FinancePage {
     // after a failed Connect: the bot's own status page says which settings the Worker can see (never their values)
     const status = h('a', { class: 'fin-hint', target: '_blank', rel: 'noopener', hidden: true }, 'Open the bot\'s status page');
     const go = h('button', { type: 'submit', class: 'fin-btn fin-primary' }, 'Connect');
-    const make = h('button', { type: 'button', class: 'fin-btn' }, 'Create a token');
-    make.addEventListener('click', () => {
-      const bytes = crypto.getRandomValues(new Uint8Array(24));
-      token.value = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-      (token as HTMLInputElement).type = 'text';
-      const done = 'Token created. In Cloudflare open Workers & Pages → weekly-net → Settings → Variables and Secrets (not Build) → Add: type Secret, name FINANCE_READ_TOKEN, value this token → Deploy. Then tap Connect.';
-      navigator.clipboard?.writeText(token.value).then(() => { msg.textContent = `Copied. ${done}`; }, () => { msg.textContent = done; });
-      msg.textContent = done;
-    });
     const form = h('form', { class: 'fin-connect' },
       h('label', { for: 'fin-bot-url' }, 'Bot address (the Cloudflare Worker URL)'), url,
-      h('label', { for: 'fin-bot-token' }, 'Read token'), token, h('div', { class: 'fin-connect-actions' }, make, go), msg, status);
+      h('label', { for: 'fin-bot-token' }, 'Read token'), token, h('div', { class: 'fin-connect-actions' }, go), msg, status);
     form.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const u = normalizeBotUrl(url.value);
@@ -116,7 +107,7 @@ export function createFinancePage(deps: FinanceDeps): FinancePage {
   function previewBanner(): HTMLElement {
     return h('section', { class: 'fin-preview', 'aria-label': 'Preview notice' },
       h('strong', null, 'Preview with sample data'),
-      h('p', { class: 'fin-hint' }, 'Connect your Telegram bot to see the loads and weeks it has stored from your forwarded messages. The token is kept only on this device.'),
+      h('p', { class: 'fin-hint' }, 'Easiest: send /website to your bot in Telegram and tap 🌐 Open Finance. Or paste the token the bot sends into Read token below. The token is kept only on this device.'),
       h('details', { open: true }, h('summary', null, 'Connect your Telegram bot'), connectForm()));
   }
 
