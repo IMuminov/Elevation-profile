@@ -21,7 +21,9 @@
 #   scripts/run-truck-phases.sh --dry-run      # show what would run without calling Claude
 #
 # Environment overrides:
-#   MODEL=claude-sonnet-5-5   EFFORT=medium (low|medium|high)   PERMISSION_MODE=acceptEdits
+#   The model is fixed: every session MUST run on Sonnet 5.5 (claude-sonnet-5-5). MODEL cannot be overridden;
+#   each call's reported model usage is checked, and any session served by another model is retried.
+#   EFFORT=medium (low|medium|high)   PERMISSION_MODE=acceptEdits
 #   RETRIES=2        fix-up turns in the same session before a fresh repair session
 #   MAX_ROUNDS=3     fresh repair sessions per phase before the runner parks the phase (0 = unlimited, may burn usage)
 #   LIMIT_SLEEP=900  seconds to wait when a usage/rate limit is hit (retries forever)
@@ -36,7 +38,11 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-MODEL="${MODEL:-claude-sonnet-5-5}"
+REQUIRED_MODEL="claude-sonnet-5-5"   # Sonnet 5.5: mandatory for this plan
+if [[ -n "${MODEL:-}" && "${MODEL}" != "$REQUIRED_MODEL" ]]; then
+  echo "This runner must use Sonnet 5.5 ($REQUIRED_MODEL); ignoring MODEL=$MODEL" >&2
+fi
+MODEL="$REQUIRED_MODEL"
 EFFORT="${EFFORT:-medium}"
 PERMISSION_MODE="${PERMISSION_MODE:-acceptEdits}"
 RETRIES="${RETRIES:-2}"
@@ -214,12 +220,15 @@ print('ERR=' + ('1' if d.get('is_error') or not d else '0'))
 print('LIMIT=' + ('1' if limit else '0'))
 print('COST=' + str(d.get('total_cost_usd', 0) or 0))
 print('TURNS=' + str(d.get('num_turns', 0) or 0))
+mu = d.get('modelUsage') or {}
+print('MODELS=' + ','.join(sorted(mu.keys())))
 print('RESULT_B64=' + __import__('base64').b64encode(res[-3000:].encode()).decode())
 PY
 )"
-  local sid err limit cost turns rb
+  local sid err limit cost turns rb models
   sid="$(sed -n 's/^SID=//p' <<<"$parsed")"; err="$(sed -n 's/^ERR=//p' <<<"$parsed")"
   limit="$(sed -n 's/^LIMIT=//p' <<<"$parsed")"; cost="$(sed -n 's/^COST=//p' <<<"$parsed")"
+  models="$(sed -n 's/^MODELS=//p' <<<"$parsed")"
   turns="$(sed -n 's/^TURNS=//p' <<<"$parsed")"; rb="$(sed -n 's/^RESULT_B64=//p' <<<"$parsed")"
   [[ -n "$sid" ]] && LAST_SID="$sid"
   LAST_RESULT="$(base64 -d <<<"$rb" 2>/dev/null || true)"
@@ -228,6 +237,12 @@ PY
   if [[ $rc -ne 0 || "$err" == "1" ]]; then
     [[ "$limit" == "1" ]] && return 2
     return 1
+  fi
+  # Must have been served by Sonnet 5.5 (small helper models for internal tasks may also appear).
+  if [[ -n "$models" && ",$models," != *",$REQUIRED_MODEL"* ]]; then
+    warn "Session was served by '$models', not $REQUIRED_MODEL (fallback?), treating as a failed call"
+    echo "MODEL MISMATCH: $models" >> "$log"
+    return 3
   fi
   return 0
 }
@@ -239,6 +254,9 @@ claude_call() { # $1 prompt, $2 log, $3 resume id
     claude_once "$@"; rc=$?
     case $rc in
       0) return 0 ;;
+      3) warn "Waiting ${LIMIT_SLEEP}s for Sonnet 5.5 to be available, then retrying"
+         notify "Truck runner: Sonnet 5.5 unavailable, waiting"
+         sleep "$LIMIT_SLEEP" ;;
       2) warn "Usage/rate limit hit, sleeping ${LIMIT_SLEEP}s then retrying (does not count as an attempt)"
          notify "Truck runner: usage limit hit, waiting $((LIMIT_SLEEP / 60)) min"
          sleep "$LIMIT_SLEEP" ;;
