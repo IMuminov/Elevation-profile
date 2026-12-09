@@ -65,6 +65,10 @@ export const TRACKER_FULL_SCAN_M = 1000;
 export const TRACKER_PREFER_AHEAD_M = 30;
 export const TRACKER_BEHIND_TOLERANCE_M = 30;
 export const GPS_STALE_MS = 15000;
+/** Live numbers (chart marker, stats, lookahead) refresh this often (~3×/s), dead-reckoning between GPS fixes. */
+export const LIVE_TICK_MS = 300;
+/** Never extrapolate further than this past the last GPS fix. */
+export const LIVE_EXTRAPOLATE_MAX_MS = 4000;
 export const FOLLOW_PAUSE_MS = 10000;
 
 /** Expanded elevation chart: one-finger swipe pans the visible range (see src/chart/swipePan.ts). */

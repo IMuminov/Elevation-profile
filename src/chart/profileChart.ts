@@ -4,7 +4,7 @@ import type { Profile } from '../types';
 import { rafThrottle } from '../util/debounce';
 import { M_PER_MI, formatElevation, toDisplayDistance, toDisplayElevation, type Units } from '../util/units';
 import { h } from '../ui/dom';
-import { gainOverNext, paddedRange } from './chartMath';
+import { gainOverNext, interpolateY, paddedRange } from './chartMath';
 import { attachSwipe, type SwipeHandle } from './swipePan';
 import { drawElevationTick, drawGradeFill, drawPositionMarker, drawSteepBands } from './gradePaint';
 
@@ -61,16 +61,10 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     const t0 = performance.now();
     drawSteepBands(self, profile.steepSections, toDispD);
     if (positionM != null) {
-      const pts = profile.points;
-      const idx = Math.min(
-        pts.length - 1,
-        Math.max(
-          0,
-          xs.findIndex((x) => x >= toDispD(positionM!)),
-        ),
-      );
-      const curY = ys[idx] ?? ys[0] ?? 0;
-      drawPositionMarker(self, toDispD(positionM), curY);
+      const x = toDispD(positionM);
+      // y on the plotted line itself, not the next vertex's elevation
+      const curY = interpolateY(xs, ys, x);
+      drawPositionMarker(self, x, curY);
       drawElevationTick(self, curY, Math.round(curY).toLocaleString());
     }
     const dt = performance.now() - t0;

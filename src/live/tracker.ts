@@ -120,3 +120,26 @@ export function updateTracker(
     : { lastIndex: cand.index, lastDistance: cand.d, offCount };
   return { progress, state };
 }
+
+/**
+ * Dead-reckon a fix's progress forward `elapsedS` seconds at `speedMps` along the route.
+ * Returns the input unchanged when there is nothing sensible to extrapolate (off route, stopped, no speed).
+ */
+export function advanceProgress(
+  profile: Profile,
+  base: RouteProgress,
+  speedMps: number | null,
+  elapsedS: number,
+): RouteProgress {
+  if (base.offRoute || speedMps == null || speedMps < 0.5 || elapsedS <= 0) return base;
+  const pts = profile.points;
+  const total = profile.stats.totalDistance;
+  const d = Math.min(total, base.distanceAlong + speedMps * elapsedS);
+  if (d <= base.distanceAlong) return base;
+  let i = Math.min(base.segmentIndex, pts.length - 2);
+  while (i < pts.length - 2 && pts[i + 1]!.d < d) i++;
+  const a = pts[i]!;
+  const b = pts[i + 1]!;
+  const t = b.d > a.d ? Math.max(0, Math.min(1, (d - a.d) / (b.d - a.d))) : 0;
+  return { ...base, distanceAlong: d, segmentIndex: i, snapped: interpolate([a.lng, a.lat], [b.lng, b.lat], t) };
+}
