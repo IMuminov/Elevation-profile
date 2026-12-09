@@ -14,6 +14,7 @@ import {
   type Units,
 } from '../util/units';
 import { h } from './dom';
+import { icon } from './icons';
 
 export interface ProfilePanelDeps {
   store: Store;
@@ -21,6 +22,8 @@ export interface ProfilePanelDeps {
   retry(): void;
   cancel?(): void;
   liveControls?: HTMLElement;
+  /** Opens the Truck fuel page; its button is shown while the elevation view is expanded. */
+  openTruck?(): void;
 }
 
 const GRADE_LABELS = ['< 2 %', '2–4 %', '4–6 %', '6–8 %', '≥ 8 %'];
@@ -65,6 +68,14 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   // Expand/Restore stays visible; range presets and zoom live in one small menu, separate from it.
   const expand = h('button', { type: 'button', class: 'pp-btn pp-expand', 'aria-pressed': 'false' }, 'Expand elevation');
   expand.addEventListener('click', () => store.set({ elevationExpanded: !store.get().elevationExpanded }));
+  const truck = h(
+    'button',
+    { type: 'button', class: 'pp-btn pp-truck', 'aria-label': 'Truck fuel optimization', title: 'Truck fuel optimization' },
+    icon('truck'),
+    h('span', null, 'Fuel'),
+  );
+  truck.addEventListener('click', () => deps.openTruck?.());
+  truck.hidden = true;
   const controls = h('div', { class: 'pp-controls pp-menu-list', role: 'group', 'aria-label': 'Chart range' });
   const menu = h(
     'details',
@@ -79,7 +90,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     'div',
     { class: 'pp-header' },
     h('div', { class: 'pp-head-text' }, title, sub),
-    h('div', { class: 'pp-head-actions' }, menu, expand),
+    h('div', { class: 'pp-head-actions' }, menu, truck, expand),
     collapse,
   );
 
@@ -393,6 +404,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     expand.textContent = s.elevationExpanded ? 'Restore map' : 'Expand elevation';
     expand.setAttribute('aria-pressed', String(s.elevationExpanded));
     root.classList.toggle('expanded', s.elevationExpanded);
+    truck.hidden = !s.elevationExpanded || !deps.openTruck;
     chart.setSwipeMode(s.elevationExpanded);
     measure();
   });
