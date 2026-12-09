@@ -115,7 +115,7 @@ export function createAheadPanel(store: Store): AheadPanel {
     );
     cards.replaceChildren(now, nextN, steep, high);
   };
-  const throttled = throttle(render, 500);
+  const throttled = throttle(render, 250);
   store.subscribe(['liveMode', 'lookahead', 'progress', 'units', 'speedMps'], throttled);
   render();
   return { banner, cards: root };

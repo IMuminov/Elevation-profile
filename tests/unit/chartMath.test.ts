@@ -57,3 +57,14 @@ describe('chartMath', () => {
     expect(decayVelocity(1, -5, 325)).toBe(1);
   });
 });
+
+describe('interpolateY', () => {
+  it('interpolates on the line, not at the next vertex', async () => {
+    const { interpolateY } = await import('../../src/chart/chartMath');
+    expect(interpolateY([0, 10, 20], [100, 200, 0], 5)).toBe(150);
+    expect(interpolateY([0, 10, 20], [100, 200, 0], 15)).toBe(100);
+    expect(interpolateY([0, 10], [100, 200], -1)).toBe(100);
+    expect(interpolateY([0, 10], [100, 200], 99)).toBe(200);
+    expect(interpolateY([], [], 1)).toBeNaN();
+  });
+});
