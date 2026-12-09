@@ -7,9 +7,27 @@ export const MPS_PER_MPH = 0.44704;
 export const M_PER_MILE = 1609.344;
 export const G = 9.80665;
 
+// Milepost check: 75 mph indicated corresponded to 71.5 mph over the ground.
+const groundMphPerIndicatedMph = 71.5 / 75;
+const tireRevPerMile = 517;
+const normalCruiseMph = 69;
+
+// The trip odometer check is independent of the speedometer check above.
+const groundMilesPerDashMile = 33 / 34.5;
+const observedDashTrip = { miles: 4382.3, mpg: 8.1 };
+const observedTrip = {
+  miles: observedDashTrip.miles * groundMilesPerDashMile,
+  mpg: Math.round(observedDashTrip.mpg * groundMilesPerDashMile * 100) / 100,
+  estimatedFuelGal: observedDashTrip.miles / observedDashTrip.mpg,
+};
+const rpmPerMph = {
+  gear12: 18.525 / groundMphPerIndicatedMph,
+  gear11: 23.45 / groundMphPerIndicatedMph,
+} as const;
+
 export const TRUCK = {
   /** Bump whenever physics change; part of every cache key. */
-  modelVersion: 1,
+  modelVersion: 2,
   /** Road-load and energy priors (spec §4). */
   priors: {
     crr: 0.0055,
@@ -20,7 +38,7 @@ export const TRUCK = {
     dieselLhvMJPerGal: 135,
     auxLoadW: 4000,
     idleFuelGalPerH: 0.7,
-    tireRevPerMile: 517,
+    tireRevPerMile,
   },
   /** User-reported vehicle (spec §3). Masses in kg. */
   vehicle: {
@@ -29,22 +47,30 @@ export const TRUCK = {
     tireSize: '295/75R22.5',
     referenceMassKg: 55_000 / LB_PER_KG,
     planningMaxMassKg: 80_000 / LB_PER_KG,
-    referenceSpeedMph: 70,
+    referenceSpeedMph: normalCruiseMph,
   },
-  /** Historical evidence only: not a verified flat-road measurement (spec §4). */
-  observedTrip: { mpg: 8, miles: 7000 },
-  /** Observed RPM (spec §3). The 75 mph / 12th point conflicts with the others and is excluded from fits. */
+  /** Mixed-trip evidence corrected once at the dash input boundary (spec §4). */
+  observedTrip,
+  observedDashTrip,
+  groundMilesPerDashMile,
+  /** Observed RPM (spec §3). The 75 indicated mph / 12th point is excluded from fits. */
   rpmObservations: [
-    { mph: 60, gear: 11, rpm: 1400, excluded: false },
-    { mph: 70, gear: 11, rpm: 1650, excluded: false },
-    { mph: 65, gear: 12, rpm: 1200, excluded: false },
-    { mph: 70, gear: 12, rpm: 1300, excluded: false },
-    { mph: 75, gear: 12, rpm: 1300, excluded: true },
-  ],
-  /** Provisional rounded linear fits, RPM per mph. */
-  rpmPerMph: { gear12: 18.525, gear11: 23.45 },
+    { indicatedMph: 60, gear: 11, rpm: 1400, excluded: false },
+    { indicatedMph: 70, gear: 11, rpm: 1650, excluded: false },
+    { indicatedMph: 65, gear: 12, rpm: 1200, excluded: false },
+    { indicatedMph: 70, gear: 12, rpm: 1300, excluded: false },
+    { indicatedMph: 75, gear: 12, rpm: 1300, excluded: true },
+  ].map((observation) => ({
+    ...observation,
+    groundMph: observation.indicatedMph * groundMphPerIndicatedMph,
+  })),
+  /** Provisional linear fits, RPM per ground mph. */
+  rpmPerMph,
   /** Provisional effective overall ratios (engine rev per wheel rev) at the default tireRevPerMile. */
-  effectiveRatio: { gear12: 2.15, gear11: 2.72 },
+  effectiveRatio: {
+    gear12: (rpmPerMph.gear12 * 60) / tireRevPerMile,
+    gear11: (rpmPerMph.gear11 * 60) / tireRevPerMile,
+  },
   /** Flat-road fixture only: 8 MPG at 70 mph = 8.75 gal/h. */
   flatFixture: { mph: 70, mpg: 8, galPerH: 8.75 },
   /** Financial defaults. */
@@ -178,13 +204,13 @@ export const TRUCK_OPT = {
   maxSpeedMph: 75,
   stepMph: 1,
   /** Reference ("normal cruise") speed the savings are measured against (mph). */
-  referenceSpeedMph: 70,
+  referenceSpeedMph: normalCruiseMph,
   /** Time differences below this (s) count as "about the same time"; savings per hour are then not reported. */
   nearZeroTimeS: 60,
   /** Fuel-cost differences below this ($) count as "about the same fuel". */
   nearZeroMoney: 0.5,
   /** Bumped whenever physics/fuel/drivetrain behaviour changes, to invalidate cached simulations. */
-  physicsModelVersion: 'truck-physics-1',
+  physicsModelVersion: 'truck-physics-2',
   /** Bounded LRU size of cached scenario simulations. */
   simCacheMax: 24,
   /** Debounce for exact computation of intermediate slider speeds (ms). */
@@ -203,7 +229,7 @@ export const TRUCK_UI = {
     hourlyTimeValue: [0, 500],
     speedMph: [30, 90],
   },
-  defaults: { weightLb: 55_000, typicalMpg: 8, cruiseMph: 70 },
+  defaults: { weightLb: 55_000, typicalMpg: observedTrip.mpg, cruiseMph: normalCruiseMph },
   /** Debounce before recomputing after a settings change (ms). */
   settingsDebounceMs: 300,
 } as const;

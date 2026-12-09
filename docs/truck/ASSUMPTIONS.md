@@ -27,21 +27,29 @@ found in accessible text.** No dataset is bundled. The spec's priors are kept; n
 | Reference mass | 55,000 | lb | user-reported | |
 | Planning max mass | 80,000 | lb | user-reported | not a legal-weight determination |
 | Rated power / torque | 455 hp / 1,650 lb-ft | | user-reported, consistent with Detroit ratings | curve shape unknown |
-| Observed trip MPG | 8 over 7,000 mi | | user-reported | historical evidence only, not flat-road |
+| Recent trip MPG | 7.75 over about 4,192 ground mi | | corrected from 8.1 MPG over 4,382.3 dash mi | mixed trip including idle and bobtail |
+| Earlier trip MPG | About 8 over 7,000 mi | | user-reported | separate historical observation |
+| Normal cruise default | 69 | mph ground speed | roughly equal use of indicated 70 and 75 | editable |
 
-## Observed RPM (user observations, retained verbatim)
-| Speed | Gear | RPM | Status |
-|---:|---:|---:|---|
-| 60 mph | 11 | 1,400 | used |
-| 70 mph | 11 | 1,650 | used |
-| 65 mph | 12 | 1,200 | used |
-| 70 mph | 12 | 1,300 | used |
-| 75 mph | 12 | 1,300 | **outlier flag**: fixed ratio predicts ≈1,389; excluded from fit unless reconfirmed |
+## Dash distance and fuel economy
 
-Provisional (rounded engineering fits, not measured ratios): **18.525 RPM/mph in 12th, 23.45 RPM/mph in 11th**.
-At **517 rev/mi** wheel RPM = mph × 517 / 60 (8.617 per mph), giving effective overall ratios of about **2.15 (12th)**
-and about **2.72 (11th)**. Direct-drive 1.00 × axle 2.15, or overdrive 0.78 × axle 2.75, are illustrative only;
-no DT12 variant is assigned. Lower gears need a sourced or explicitly approximate set, else a power-limited model.
+At 33.0 milepost miles the dash showed 34.5 miles, a 4.55% overcount. Convert this truck's dash
+trip miles and dash MPG using the factor 33 / 34.5. The implied fuel stays about 541 gallons
+(4,382.3 / 8.1), subject to rounding and dash fuel accuracy. GPS speeds and route distances are
+ground measurements and flow straight into the model. The 55,000 lb planning default represents
+a reference configuration. The average weight for the observed trip is unknown.
+
+The live fuel calculation already uses GPS-derived acceleration. The forecast models acceleration and grade
+as part of route demand. Braking dissipates excess energy, and scheduled parking or overnight idling
+needs separate trip information. There is no fixed driving-style adjustment to the historical MPG.
+
+## Observed RPM
+
+The driver's milepost check measured 71.5 mph at 75 mph indicated. The provisional proportional correction
+uses 71.5 / 75 to estimate ground speed for the other dashboard readings. See [Observed engine RPM](SPEC.md#observed-engine-rpm)
+for the raw readings and the excluded 12th-gear observation. The corrected coefficients are about
+19.432 RPM per ground mph in 12th and 24.598 in 11th. With the provisional estimate of 517 tire rev/mi,
+the effective ratios are about 2.26 and 2.85, respectively. GPS and planned ground speeds feed the model directly.
 
 ## Conclusions
 - Keep spec priors; label calibration provisional in the UI. No bundled third-party data, so no licence obligations.
