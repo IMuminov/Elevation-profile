@@ -160,6 +160,12 @@ export const SPLIT_MAX = 0.75;
 /** Keyboard step for the divider (fraction per arrow press). */
 export const SPLIT_STEP = 0.05;
 export const SPLIT_KEY = 'ep:split:v1';
+/** Stats strip size multiplier (1 = original design); the strip's top handle drags it. */
+export const STRIP_SCALE_DEFAULT = 1.2;
+export const STRIP_SCALE_MIN = 0.8;
+export const STRIP_SCALE_MAX = 2;
+export const STRIP_SCALE_STEP = 0.1;
+export const STRIP_SCALE_KEY = 'ep:strip-scale:v1';
 
 // ---- tolls (estimated; see docs/TOLLS.md) ----
 /** Static tariff files built by scripts/tolls/build.mjs from official sources. */

@@ -7,8 +7,9 @@ import { formatElevation, formatSignedGrade, gradeDirection, toDisplayDistance }
 import type { AheadPanel } from './aheadPanel';
 import { h } from './dom';
 import type { ProfilePanelHandle } from './profilePanel';
+import { mountStripResize } from './stripResize';
 
-type Key = 'left' | 'elev' | 'grade' | 'grade3' | 'steep' | 'toSteep';
+type Key = 'left' | 'elev' | 'grade' | 'grade3' | 'steep';
 export interface StripReading {
   text: string;
   /** Grade direction indicator for grade readings. */
@@ -21,7 +22,7 @@ export type StripReadings = Record<Key, StripReading>;
 const DASH: StripReading = { text: '—' };
 const DIR_WORD = { up: 'uphill', down: 'downhill', level: 'level' } as const;
 
-/** Pure: the six driving readings for a state at time `now`. */
+/** Pure: the five driving readings for a state at time `now`. */
 export function stripReadings(s: AppState, now: number): StripReadings {
   const u = s.units;
   const unit = u === 'imperial' ? 'mi' : 'km';
@@ -49,14 +50,12 @@ export function stripReadings(s: AppState, now: number): StripReadings {
     grade: valid ? grade(la.currentGrade) : DASH,
     grade3: pred?.grade != null ? grade(pred.grade) : DASH,
     steep: valid ? (la.nextSteep ? grade(la.nextSteep.avgGrade) : { text: 'None' }) : DASH,
-    toSteep:
-      valid && la.nextSteep ? { text: la.insideSteep ? 'Now' : dist(la.distanceToNextSteep ?? 0) } : DASH,
   };
 }
 
 /**
  * One persistent driving strip at the bottom of the screen. Order is fixed:
- * Miles left · Elevation · Current grade · Grade in 3 sec · Next steep grade · Distance to steep.
+ * Miles left · Elevation · Current grade · Grade in 3 sec · Next steep grade.
  * Secondary trip statistics sit behind a single "Trip details" disclosure.
  */
 export function createStatsStrip(store: Store, ahead: AheadPanel, profile: ProfilePanelHandle): HTMLElement {
@@ -66,7 +65,6 @@ export function createStatsStrip(store: Store, ahead: AheadPanel, profile: Profi
     { key: 'grade', label: () => 'Current grade', primary: true },
     { key: 'grade3', label: () => 'Grade in 3 sec', primary: true },
     { key: 'steep', label: () => 'Next steep grade' },
-    { key: 'toSteep', label: () => 'Distance to steep' },
   ];
   const cells = defs.map((d) => {
     const labelEl = h('span', { class: 'stat-label' }, d.label(store.get().units));
@@ -120,6 +118,7 @@ export function createStatsStrip(store: Store, ahead: AheadPanel, profile: Profi
     details,
     h('div', { class: 'strip-cells' }, ...cells.map((c) => c.el), more),
   );
+  root.prepend(mountStripResize(root));
 
   const render = () => {
     const s = store.get();

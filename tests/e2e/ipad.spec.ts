@@ -178,7 +178,6 @@ test('stats strip: fixed order, signed grades, ≥44 px targets', async ({ page 
     'Current grade',
     'Grade in 3 sec',
     'Next steep grade',
-    'Distance to steep',
   ]);
   await startSim(page);
   await expect(stat(page, 'grade3')).toHaveText(/^[+\u2212\u2007]\d+\.\d%$/, { timeout: 10_000 });

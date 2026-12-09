@@ -326,10 +326,62 @@
   color: var(--c-fg);
   border-top: 1px solid var(--c-border);
   padding: 0 var(--safe-r) var(--safe-b) var(--safe-l);
+  --strip-scale: 1.2;
+}
+/* resize grip on the strip's top edge (stripResize.ts) */
+.strip-handle {
+  position: absolute;
+  z-index: 2;
+  top: -12px;
+  left: 0;
+  right: 0;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: row-resize;
+  touch-action: none;
+  outline: none;
+}
+.strip-grip {
+  width: 56px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--c-panel);
+  border: 1px solid var(--c-border);
+  box-shadow: var(--shadow);
+  transition: background 120ms ease;
+}
+.strip-handle:hover .strip-grip,
+.strip-handle:focus-visible .strip-grip,
+.strip-dragging .strip-grip {
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+}
+.strip-handle:focus-visible .strip-grip {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+.strip-dragging {
+  cursor: row-resize;
+  user-select: none;
+}
+.strip-dragging :is(#map, .profile-panel) {
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .strip-handle {
+    top: -20px;
+    height: 44px;
+  }
+  .strip-grip {
+    width: 64px;
+    height: 10px;
+  }
 }
 .strip-cells {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.35fr 1.35fr 1fr 1fr auto;
+  grid-template-columns: 1fr 1fr 1.35fr 1.35fr 1fr auto;
   align-items: stretch;
 }
 .stat {
@@ -337,12 +389,12 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2px;
-  padding: 6px 10px;
+  gap: calc(2px * var(--strip-scale));
+  padding: calc(6px * var(--strip-scale)) calc(10px * var(--strip-scale));
   border-right: 1px solid var(--c-border);
 }
 .stat-label {
-  font-size: 13px;
+  font-size: calc(13px * var(--strip-scale));
   font-weight: 600;
   color: var(--c-muted);
   white-space: nowrap;
@@ -356,7 +408,7 @@
   white-space: nowrap;
 }
 .stat-num {
-  font-size: clamp(20px, 2.3vw, 28px);
+  font-size: calc(clamp(20px, 2.3vw, 28px) * var(--strip-scale));
   font-weight: 700;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -377,7 +429,7 @@
   color: var(--c-fg);
 }
 .stat-primary .stat-num {
-  font-size: clamp(28px, 3.4vw, 42px);
+  font-size: calc(clamp(28px, 3.4vw, 42px) * var(--strip-scale));
   font-weight: 800;
   min-width: 5.2ch; /* "−12.5%" never pushes its neighbours */
 }
@@ -402,9 +454,10 @@
   box-shadow: inset 0 -4px 0 #ef6c00;
 }
 .strip-more {
-  min-width: 96px;
+  min-width: calc(96px * var(--strip-scale));
   min-height: 44px;
   margin: 6px 8px;
+  font-size: calc(1rem * var(--strip-scale));
   padding: 0 12px;
   border: 1px solid var(--c-border);
   border-radius: 10px;
@@ -448,10 +501,14 @@
   box-shadow: var(--shadow);
 }
 
-/* narrow (Split View, phones): two rows of three before shrinking any text */
+/* narrow (Split View, phones): two rows (three small cells, then the two grade cells) before shrinking text */
 @container (max-width: 760px) {
   .strip-cells {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .stat {
+    grid-column: span 2;
+    border-top: 1px solid var(--c-border);
   }
   .stat:nth-child(1) {
     order: 1;
@@ -464,15 +521,11 @@
   }
   .stat:nth-child(3) {
     order: 4;
+    grid-column: span 3;
   }
   .stat:nth-child(4) {
     order: 5;
-  }
-  .stat:nth-child(6) {
-    order: 6;
-  }
-  .stat {
-    border-top: 1px solid var(--c-border);
+    grid-column: span 3;
   }
   .strip-more {
     order: 7;
@@ -525,16 +578,16 @@
 /* phones: same order and two rows, tighter spacing so the elevation sheet keeps its room */
 @container (max-width: 480px) {
   .stat {
-    padding: 3px 8px;
+    padding: calc(3px * var(--strip-scale)) calc(8px * var(--strip-scale));
   }
   .stat-label {
-    font-size: 12px;
+    font-size: calc(12px * var(--strip-scale));
   }
   .stat-num {
-    font-size: 19px;
+    font-size: calc(19px * var(--strip-scale));
   }
   .stat-primary .stat-num {
-    font-size: 26px;
+    font-size: calc(26px * var(--strip-scale));
   }
   .strip-more {
     margin: 2px 8px 4px;

@@ -126,3 +126,5 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 ## 2026-12-09 — Ohio Turnpike 2027 and 2028 tolls
 - The Ohio calculator script is published for 2026 only, so 2027 and 2028 are parsed from the official schedule-of-tolls PDFs (`parseOhioSchedule` in `scripts/tolls/build.mjs`). The build fails unless the same parser reproduces the 2026 calculator data exactly (11,088 ticket tolls plus all barrier tolls). 2027 and 2028 versions are added to the Ohio facility; 2029 onward is "expired" until the next schedule is added.
 - Indiana Toll Road: not added. indianatollroad.org answers automated requests with a bot challenge, and I did not work around it. Needs the official rate table from the operator.
+
+- **2026-12-09 · stats strip resize** — Removed the "Distance to steep" cell (strip is now five readings). The strip is 20 % larger by default (`--strip-scale` 1.2, scaling text and padding) and has a drag grip on its top edge (↑/↓, double-click/Enter reset; persisted in localStorage, range 0.8–2.0; `src/ui/stripResize.ts`). Narrow layout is now 3 small cells over the two grade cells.
