@@ -1,4 +1,4 @@
-import { TRUCK_OPT, TRUCK_UI } from '../config';
+import { TRUCK, TRUCK_OPT, TRUCK_UI } from '../config';
 import { calibrateMeasuredFlat } from '../physics/calibration';
 import { defaultProfile, type TruckProfile } from '../physics/profile';
 import { lbToKg } from '../physics/units';
@@ -7,7 +7,7 @@ import type { KeyValueStorage } from './truckStore';
 /** User-editable settings. Four ordinary fields, the rest live under "Advanced". */
 export interface TruckSettings {
   weightLb: number;
-  /** Historical average (a 7,000 mile trip): evidence only, NOT a flat-road reference unless `flatReference` is on. */
+  /** Historical trip MPG. Flat-road calibration requires opting in with a level-road measurement. */
   typicalMpg: number;
   cruiseMph: number;
   /** US $/gal; null until the user enters one (no assumed price). */
@@ -96,7 +96,13 @@ export function profileFromSettings(s: TruckSettings, base: TruckProfile = defau
   const massKg = lbToKg(s.weightLb);
   const hist: TruckProfile = {
     ...base, massKg,
-    calibration: { mode: 'historicalTrip', mpg: s.typicalMpg, miles: 7_000, massKg: lbToKg(55_000), isFlatReference: false },
+    calibration: {
+      mode: 'historicalTrip',
+      mpg: s.typicalMpg,
+      miles: s.typicalMpg === TRUCK.observedTrip.mpg ? TRUCK.observedTrip.miles : null,
+      massKg: null,
+      isFlatReference: false,
+    },
   };
   if (!s.flatReference) return { profile: hist, note: null };
   const r = calibrateMeasuredFlat(hist, { speedMph: s.cruiseMph, mpg: s.typicalMpg, massKg });

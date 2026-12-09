@@ -62,15 +62,15 @@ describe('settings validation and persistence', () => {
     expect(validateField('cruiseMph', '120')).toMatchObject({ ok: false });
     expect(validateField('typicalMpg', 'Infinity')).toMatchObject({ ok: false });
   });
-  it('defaults: 55,000 lb, 8 MPG, 70 mph, and no assumed diesel price', () => {
+  it('defaults: 55,000 lb, 7.75 MPG, 69 mph, and no assumed diesel price', () => {
     const d = defaultSettings();
-    expect([d.weightLb, d.typicalMpg, d.cruiseMph, d.dieselPrice]).toEqual([55_000, 8, 70, null]);
+    expect([d.weightLb, d.typicalMpg, d.cruiseMph, d.dieselPrice]).toEqual([55_000, 7.75, 69, null]);
   });
   it('parse falls back per field and keeps the slider inside its range', () => {
     const s = parseSettings({ weightLb: 'x', typicalMpg: 9, cruiseMph: 500, dieselPrice: 4.1, minSpeedMph: 80, maxSpeedMph: 60, selectedMph: 85 });
     expect(s.weightLb).toBe(55_000);
     expect(s.typicalMpg).toBe(9);
-    expect(s.cruiseMph).toBe(70);
+    expect(s.cruiseMph).toBe(69);
     expect(s.dieselPrice).toBe(4.1);
     expect([s.minSpeedMph, s.maxSpeedMph]).toEqual([55, 75]);
     expect(s.selectedMph).toBe(75);
@@ -94,7 +94,10 @@ describe('settings validation and persistence', () => {
     const s = { ...defaultSettings(), weightLb: 70_000 };
     const p = profileFromSettings(s).profile;
     expect(p.massKg).toBeCloseTo(lbToKg(70_000), 6);
-    expect(p.calibration.isFlatReference).toBe(false);
+    expect(p.calibration).toMatchObject({ mode: 'historicalTrip', mpg: 7.75, massKg: null, isFlatReference: false });
+    const custom = profileFromSettings({ ...s, typicalMpg: 8.5 }).profile;
+    expect(custom.calibration).toMatchObject({ mode: 'historicalTrip', mpg: 8.5, miles: null });
+    expect(custom.efficiency).toEqual(p.efficiency);
     const flat = profileFromSettings({ ...s, flatReference: true });
     expect(flat.profile.calibration.isFlatReference).toBe(true);
     expect(flat.note).toBeNull();
