@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Truck fuel page: modelled fuel use, terrain impact and a cruising-speed comparison for a 55,000 lb tractor-trailer (estimates only, not validated against real data; see docs/truck/FINAL_REPORT.md)
 - Terrain exaggeration defaults to 50× (slider 1–100×)
 - Modern compact UI: glass cards, SVG icons, collapsible route planner and elevation legend
 

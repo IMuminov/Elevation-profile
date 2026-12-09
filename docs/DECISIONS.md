@@ -129,3 +129,37 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 
 - **2026-12-09 · stats strip resize** — Removed the "Distance to steep" cell (strip is now five readings). The strip is 20 % larger by default (`--strip-scale` 1.2, scaling text and padding) and has a drag grip on its top edge (↑/↓, double-click/Enter reset; persisted in localStorage, range 0.8–2.0; `src/ui/stripResize.ts`). Narrow layout is now 3 small cells over the two grade cells.
 - **2026-12-09 · strip grade colours** — "Grade in 3 sec" cell is now labelled "Plus 3 seconds". The two grade readings are coloured continuously by signed grade (`src/ui/gradeColor.ts`): uphill green, downhill red, flat neutral, saturation scaling to full at ±`GRADE_COLOR_FULL_PCT` (8 %).
+
+- **2026-12-09 · Truck T01** — Truck constants live in `src/truck/config.ts` (`TRUCK`), not `src/config.ts` (207 lines; the truck tables, gear sets and defaults would push it past ~300). Research found no public DD15 BSFC/torque data or DT12 per-gear ratios, so the spec priors are kept (see `docs/truck/ASSUMPTIONS.md`).
+
+- **2026-12-09 · Truck T02** — Added `TERRAIN` constants to `src/truck/config.ts` (not `src/config.ts`, which is near the size limit). Truck terrain is a separate pure pipeline (25 m grid, windows 75/175/400 m) and does not change the existing chart's profile/filters/grades; no chart bug found.
+- **2026-12-09 · Truck T02** — Grades in `TruckTerrain` are fractions (not percent) so physics can use them directly; NaN marks unavailable spans. Gaps >500 m are never interpolated; unreversed elevation steps are flagged low-confidence rather than clamped or smoothed away. Terrain-vs-road mismatch (bridges/tunnels longer than the spike length) cannot be detected from DEM alone; deferred until road-level data exists.
+
+- **2026-12-09 · Truck T03** — Fuel model is a Willans line (fuel W = idle F0 + brake W × rpmFactor / slope; slope set so η = 0.42 at 140 kW), with constant-η as a configurable fallback; RPM penalty is quadratic around 1300 rpm (prior, no public BSFC data). Rotating-mass allowance 3 %, retarder/engine-brake capacity 200 kW, low-load below 10 % rated power: all priors in `TRUCK_MODEL` (`physics/profile.ts`). Measured-flat calibration assumes 35 % of road load is rolling (documented, adjustable) and rejects Crr outside 0.002–0.015 or CdA outside 2–10 m². No regenerative braking: negative wheel power costs idle fuel (or 0 when `drivetrainEngaged` is known true).
+
+## 2026-12-09 — Truck T04 (drivetrain)
+- Torque curve (DRIVETRAIN.torqueCurveLbFt) is APPROXIMATE: 1,650 lb-ft plateau 1000-1400 rpm, 1,340 lb-ft at 1800 (≥455 hp, so rated cap binds); no sourced data exists.
+- Lower 10 gear ratios are APPROXIMATE (geometric-ish steps from the observed 11th, ~15:1 spread); only 12th/11th are derived from observations (ratio = rpmPerMph / (revPerMile/60)). `defaultDrivetrain({observedOnly:true})` gives the power-limited fallback (P/max(v,3 m/s)), flagged reducedFidelity.
+- Dwell applies only to voluntary upshifts; downshifts forced by RPM/reserve are immediate. Shift = 1 s torque interrupt, none when launching from rest (<0.5 m/s). Launch gear slips at 1000 rpm so force is finite at v=0. No traction (friction) limit modelled.
+- Descent: braking demand reported, serviceBrakeRequired when brake power > 200 kW prior; no claim of safe descent, no regeneration. Stationary on an impossible climb holds at 0 (never rolls back).
+
+## 2026-12-09 — Truck T05 (live tracking)
+- Fuel is integrated as rate (gal/h) with the trapezoid rule; trip MPG = total distance / total fuel. Gaps (long no-fix, suspension, app closed) add no fuel and reduce coverage; short rejected-fix bridges are interpolated. Missing grade yields no estimate (never treated as flat). Estimates are labelled estimated, never measured. Trip state persists under the truck key; reopening counts closed time as a gap. Live controller reads the existing store position (no new watcher).
+
+## 2026-12-09 — Truck T06 (route simulation)
+- Fixed a T04 gear-chooser bug found by the T06 simulator: when demand exceeded every gear (hard acceleration) the chooser re-picked the strongest gear each step, causing a shift (torque interrupt) every step; a truck accelerating on flat road stuck at ~19 m/s. In that branch the current in-window gear is now kept until its dwell elapses or it delivers < 90 % of the best force.
+- Convergence test compares the default integration step (TRUCK_SIM.maxDtS = 0.5 s) with 0.125 s; a 1 s step differs by 1.3 % on hills, so 1 s is not used.
+- A 40 % grade is a slow power-limited crawl (~1.5 m/s) in the model, not a stall; traction limits are not modelled. Stall is tested with a weak-engine profile instead.
+
+## 2026-12-09 — Truck T07 (speed optimisation)
+- Cancellation of a running worker simulation = terminating the worker and starting a new one on the next request (a synchronous simulation cannot read messages); results carry a request version and any response not matching the newest version is dropped. Main-thread fallback yields via setTimeout(0) and re-checks the version before and after running.
+- Slider/optimiser config lives in `TRUCK_OPT` (src/truck/config.ts): range 55-75 mph, 1 mph step, reference 70 mph, near-zero guards (60 s, $0.50), `physicsModelVersion` string that must be bumped when physics changes.
+- Sentence wording: "At 65 mph you could save $24 in fuel and spend 33 minutes more driving than at 70 mph." Same-fuel/same-time cases say "about the same". Savings per extra hour only when the selected run is at least 60 s slower.
+- Only complete scenarios are eligible as "best" (stalled/guard runs are shown but never recommended).
+
+## 2026-12-09 — Truck T08 (minimal UI)
+- The top-level switch is a Truck button in the route-panel header (existing top-level control) rather than a new bar, to avoid colliding with map controls and sheets. The page is a fixed overlay that is hidden, never unmounted, so map, route, GPS, caches and trip estimates survive switching.
+- Truck settings live under their own key `ep:truck:settings:v1` (not `ep:settings:v1`). The four ordinary fields: weight, typical MPG (historical evidence only), normal cruise, diesel price (no default). Advanced adds an opt-in flat-reference toggle that calibrates to typical MPG at normal cruise, slider range, hourly time value, and a read-only list of model parameters. Engineering parameters are shown but not editable (deviation from spec §11, which lists them as configurable; editing needs validation UI that T09 can add if wanted).
+- Six metrics use the normal-cruise scenario. A forecast that stops early (stall/guard/invalid) shows dashes and a message instead of partial totals (found by the e2e run on the steep-ramp fixture).
+- No speed-limit data source exists in the app, so every scenario is labelled hypothetical.
+- Tracked-trip resume: if `ep:truck:v1` says tracking was on, the truck chunk loads at startup (hidden) so tracking continues.
