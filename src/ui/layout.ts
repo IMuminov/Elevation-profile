@@ -4,6 +4,7 @@ import type { Store } from '../state/store';
 import { formatDistance, formatDuration } from '../util/units';
 import { createBottomSheet, type SheetSnap } from './bottomSheet';
 import { h } from './dom';
+import { pickPillText, pillCandidates } from './pillLabel';
 import type { ProfilePanelHandle } from './profilePanel';
 import { setRoutePanelCollapsed, setRoutePanelCollapseOverride } from './routePanel';
 import { mountSplitter } from './splitter';
@@ -24,6 +25,10 @@ export interface Layout {
   /** Call once the map exists: sizes and pads it for the current layout. */
   mapReady(): void;
 }
+
+/** Pill offset from the left edge, and room kept clear on the map's right for the zoom controls. */
+const PILL_LEFT = 10;
+const PILL_RIGHT_CLEARANCE = 60;
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -128,22 +133,29 @@ export function mountLayout(deps: LayoutDeps): Layout {
     if (box === lastBox) return;
     lastBox = box;
     deps.getMap()?.resize();
+    renderPill();
   }).observe(mapEl);
 
   // ---- sidebar ------------------------------------------------------------------------------------------
   const renderPill = () => {
     const s = store.get();
-    const short = (l?: string) => (l ? (l.split(',')[0] ?? l) : '…');
     const r = s.routes[s.activeRouteIndex];
-    const where =
-      s.slots.start && s.slots.end
-        ? `${short(s.slots.start.label)} → ${short(s.slots.end.label)}`
-        : 'Plan a route';
-    const facts = r
-      ? ` · ${formatDistance(r.distance, s.units)} · ${r.duration > 0 ? formatDuration(r.duration) : '—'}`
-      : '';
-    pill.textContent = `${where}${facts}`;
-    pill.setAttribute('aria-label', `Open route planner: ${where}${facts}`);
+    const both = s.slots.start && s.slots.end;
+    const distance = r ? formatDistance(r.distance, s.units) : '';
+    const facts = r ? ` · ${distance} · ${r.duration > 0 ? formatDuration(r.duration) : '—'}` : '';
+    const parts = { start: s.slots.start?.label, end: s.slots.end?.label, facts, distance };
+    const full = pillCandidates(parts)[0] ?? '';
+    pill.setAttribute('aria-label', `Open route planner: ${both ? full : 'Plan a route'}`);
+    // Keep the pill inside the map's box, left of its zoom controls, so it never covers other buttons.
+    const mapRect = mapEl.getBoundingClientRect();
+    const uiRect = uiRoot.getBoundingClientRect();
+    const avail = Math.max(44, mapRect.right - uiRect.left - PILL_LEFT - PILL_RIGHT_CLEARANCE);
+    pill.style.maxWidth = `${Math.floor(avail)}px`;
+    pill.title = both ? full : '';
+    pill.textContent = pickPillText(pillCandidates(parts), (t) => {
+      pill.textContent = t;
+      return !!pill.hidden || pill.scrollWidth <= pill.clientWidth;
+    });
   };
   const setSidebar = (next: boolean) => {
     if (mode === 'phone') {
@@ -173,6 +185,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
         app.classList.remove('side-leaving');
         app.classList.add('side-closed');
         pill.hidden = false;
+        renderPill();
         schedule();
       };
       if (instant) done();
@@ -199,6 +212,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
         setRoutePanelCollapseOverride(() => setSidebar(false));
         app.classList.toggle('side-closed', !open);
         pill.hidden = open;
+        if (!open) renderPill();
         body.hidden = false;
       } else {
         setRoutePanelCollapseOverride(null);
