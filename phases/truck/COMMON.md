@@ -20,7 +20,7 @@ full: grep it for the section you need.
 
 ## Working efficiently (the runner pays for every token)
 - Inspect only the files the phase needs. Don't dump large files; Read with offset/limit and grep.
-- Don't spawn subagents. Don't re-run the full test suite repeatedly: run `npx vitest run tests/unit/truck`
+- Every session runs on Sonnet 5.5 (`claude-sonnet-5-5`); the runner enforces it. Don't spawn subagents. Don't re-run the full test suite repeatedly: run `npx vitest run tests/unit/truck`
   while iterating, and `npm run check` once at the end (plus a final re-run after fixes).
 - Pipe noisy output through `| tail -40`.
 
