@@ -175,6 +175,9 @@ test('connect the Telegram bot: Finance shows the loads and weeks the bot stored
   await page.getByRole('button', { name: 'Finance' }).click();
   const fin = page.locator('.fin-page');
   await fin.getByLabel('Bot address (the Cloudflare Worker URL)').fill(`${BOT}/`);
+  await fin.getByRole('button', { name: 'Create a token' }).click();
+  await expect(fin.getByLabel('Read token')).toHaveValue(/^[0-9a-f]{48}$/);
+  await expect(fin.getByText('FINANCE_READ_TOKEN', { exact: false })).toBeVisible();
   await fin.getByLabel('Read token').fill('wrong-token-'.padEnd(40, 'z'));
   await fin.getByRole('button', { name: 'Connect' }).click();
   await expect(fin.getByText('The read token is wrong')).toBeVisible();

@@ -80,9 +80,18 @@ export function createFinancePage(deps: FinanceDeps): FinancePage {
     const token = h('input', { id: 'fin-bot-token', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'FINANCE_READ_TOKEN' });
     const msg = h('p', { class: 'fin-hint', role: 'status' });
     const go = h('button', { type: 'submit', class: 'fin-btn fin-primary' }, 'Connect');
+    const make = h('button', { type: 'button', class: 'fin-btn' }, 'Create a token');
+    make.addEventListener('click', () => {
+      const bytes = crypto.getRandomValues(new Uint8Array(24));
+      token.value = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      (token as HTMLInputElement).type = 'text';
+      const done = 'Token created. Paste it into Cloudflare as the secret FINANCE_READ_TOKEN, deploy, then come back and tap Connect.';
+      navigator.clipboard?.writeText(token.value).then(() => { msg.textContent = `Copied. ${done}`; }, () => { msg.textContent = done; });
+      msg.textContent = done;
+    });
     const form = h('form', { class: 'fin-connect' },
       h('label', { for: 'fin-bot-url' }, 'Bot address (the Cloudflare Worker URL)'), url,
-      h('label', { for: 'fin-bot-token' }, 'Read token'), token, go, msg);
+      h('label', { for: 'fin-bot-token' }, 'Read token'), token, h('div', { class: 'fin-connect-actions' }, make, go), msg);
     form.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const u = normalizeBotUrl(url.value);

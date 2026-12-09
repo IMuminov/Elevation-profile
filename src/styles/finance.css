@@ -107,6 +107,7 @@ button.fin-row:hover { background: var(--c-field-hover); }
 .fin-connect label { flex-basis: 100%; font-size: 13px; color: var(--c-muted); }
 .fin-connect input { flex: 1; min-width: 200px; min-height: 44px; border: 1px solid var(--c-border); border-radius: 10px; background: var(--c-field); padding: 0 10px; font-size: 16px; color: var(--c-fg); }
 .fin-connect .fin-hint { flex-basis: 100%; }
+.fin-connect-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 900px) { .fin-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fin-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .fin-body { padding: 12px 12px 56px; }
