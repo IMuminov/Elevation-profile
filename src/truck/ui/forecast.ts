@@ -1,0 +1,205 @@
+import type { Store } from '../../state/store';
+import type { Profile, Route } from '../../types';
+import { TRUCK_OPT } from '../config';
+import { terrainFromProfile } from '../live/liveController';
+import { defaultDrivetrain } from '../physics/transmissionModel';
+import type { TruckProfile } from '../physics/profile';
+import {
+  SimulationCache, computeScenarios, flatTerrain, hashOf, speedRange, terrainImpact,
+  type Scenario, type TerrainImpact,
+} from '../simulation';
+import type { RouteSimulation } from '../simulation/types';
+import type { TruckSettings } from '../state/truckSettings';
+import type { TruckTerrain } from '../terrain/types';
+import type { SimulationClient } from '../worker/simulationClient';
+
+export type ForecastStatus = 'noRoute' | 'noProfile' | 'computing' | 'ready' | 'error';
+
+export interface ForecastState {
+  status: ForecastStatus;
+  message: string | null;
+  scenarios: Scenario[];
+  /** Normal cruising speed scenario (the six main metrics use it). */
+  reference: Scenario | null;
+  /** The slider's scenario, null until its exact result exists (never a stale one). */
+  selected: Scenario | null;
+  selectedPending: boolean;
+  impact: TerrainImpact | null;
+  routeLengthM: number;
+}
+
+const EMPTY: ForecastState = {
+  status: 'noRoute', message: null, scenarios: [], reference: null, selected: null, selectedPending: false,
+  impact: null, routeLengthM: 0,
+};
+
+/** No route id exists in the app (T01): identify a route by its provider, size and end points. */
+export function routeKey(r: Route): string {
+  const a = r.coordinates[0];
+  const b = r.coordinates[r.coordinates.length - 1];
+  return [r.provider, Math.round(r.distance), Math.round(r.duration), r.coordinates.length, a?.join(','), b?.join(',')].join('|');
+}
+
+/** Elevation version: changes whenever the profile (hence the terrain) changes. */
+export function elevationVersion(p: Profile): string {
+  const pts = p.points;
+  const pick = [0, 1, 2, 3, 4].map((k) => pts[Math.floor(((pts.length - 1) * k) / 4)]?.eRaw ?? 0);
+  return `${pts.length}:${Math.round(p.step)}:${hashOf(pick)}`;
+}
+
+export interface ForecastDeps {
+  store: Store;
+  settings: { get(): TruckSettings; subscribe(fn: (s: TruckSettings) => void): () => void };
+  /** Current truck profile (derived from settings by the page). */
+  getProfile(): TruckProfile;
+  client: SimulationClient;
+  cache?: SimulationCache;
+  setTimer?: (fn: () => void, ms: number) => number;
+  clearTimer?: (id: number) => void;
+}
+
+export interface Forecast {
+  get(): ForecastState;
+  subscribe(fn: (s: ForecastState) => void): () => void;
+  /** Recompute (e.g. after the truck profile changed). */
+  refresh(): void;
+  dispose(): void;
+}
+
+/**
+ * Keeps the speed scenarios for the active route current. Phase 1 computes the reference and cached speeds (and the
+ * flat counterfactual); phase 2 computes the slider speed after a debounce. A newer change cancels older work and a
+ * superseded result is never shown.
+ */
+export function createForecast(deps: ForecastDeps): Forecast {
+  const { store, settings, client } = deps;
+  const cache = deps.cache ?? new SimulationCache();
+  const setT = deps.setTimer ?? ((fn, ms) => window.setTimeout(fn, ms));
+  const clrT = deps.clearTimer ?? ((id) => window.clearTimeout(id));
+  const dt = defaultDrivetrain();
+  const subs = new Set<(s: ForecastState) => void>();
+  let state: ForecastState = EMPTY;
+  let token = 0;
+  let timer: number | null = null;
+  let terrainFor: { profile: Profile; terrain: TruckTerrain } | null = null;
+
+  const emit = (next: ForecastState): void => {
+    state = next;
+    for (const fn of [...subs]) fn(state);
+  };
+  const terrainOf = (p: Profile): TruckTerrain => {
+    if (terrainFor?.profile !== p) terrainFor = { profile: p, terrain: terrainFromProfile(p) };
+    return terrainFor.terrain;
+  };
+
+  async function compute(my: number, withSelected: boolean): Promise<void> {
+    const s = store.get();
+    const route = s.routes[s.activeRouteIndex];
+    const prof = s.profile;
+    if (!route) return emit({ ...EMPTY, status: 'noRoute' });
+    if (!prof || s.profileStatus !== 'ready') {
+      return emit({ ...EMPTY, status: 'noProfile', message: s.profileStatus === 'error' ? 'The elevation profile could not be built.' : null });
+    }
+    const set = settings.get();
+    const profile = deps.getProfile();
+    const terrain = terrainOf(prof);
+    const range = speedRange(set.minSpeedMph, set.maxSpeedMph, TRUCK_OPT.stepMph);
+    const inRange = (v: number): boolean => v >= set.minSpeedMph && v <= set.maxSpeedMph;
+    const base = {
+      routeId: routeKey(route), elevationVersion: elevationVersion(prof), profileHash: hashOf(profile),
+      settings: hashOf({ w: profile.massKg }),
+    };
+    const speeds = [...new Set([set.cruiseMph, ...TRUCK_OPT.cachedSpeedsMph.filter(inRange)])];
+    const sel = range.includes(set.selectedMph) ? set.selectedMph : Math.round(set.selectedMph);
+    const run = (t: TruckTerrain) => (mph: number[]) =>
+      client.run({ terrain: t, profile, drivetrain: dt, base: {}, speedsMph: mph });
+    const length = terrain.distance[terrain.distance.length - 1] ?? 0;
+    if (!withSelected) emit({ ...EMPTY, status: 'computing', routeLengthM: length });
+
+    try {
+      const main = await computeScenarios({ keyBase: base, speedsMph: speeds, cache, run: run(terrain) });
+      if (my !== token || !main) return;
+      const reference = main.find((x) => x.speedMph === set.cruiseMph) ?? null;
+      let impact = state.impact;
+      if (!withSelected || !impact) {
+        const flat = await computeScenarios({
+          keyBase: { ...base, routeId: `${base.routeId}#flat` }, speedsMph: [set.cruiseMph], cache, run: run(flatTerrain(terrain)),
+        });
+        if (my !== token || !flat) return;
+        const f: RouteSimulation | undefined = flat[0]?.sim;
+        impact = reference && f ? terrainImpact(reference.sim, f) : null;
+      }
+      const have = main.find((x) => x.speedMph === sel) ?? null;
+      emit({
+        status: 'ready', message: null, scenarios: main, reference, selected: have,
+        selectedPending: have === null, impact, routeLengthM: length,
+      });
+      if (have === null) {
+        timer = setT(() => { timer = null; void withExtra(my, sel, main, reference, impact, length); }, TRUCK_OPT.sliderDebounceMs);
+      }
+    } catch (e) {
+      if (my === token) emit({ ...EMPTY, status: 'error', message: e instanceof Error ? e.message : 'Forecast failed' });
+    }
+  }
+
+  async function withExtra(
+    my: number, sel: number, main: Scenario[], reference: Scenario | null, impact: TerrainImpact | null, length: number,
+  ): Promise<void> {
+    if (my !== token) return;
+    const s = store.get();
+    const route = s.routes[s.activeRouteIndex];
+    const prof = s.profile;
+    if (!route || !prof) return;
+    const profile = deps.getProfile();
+    const base = {
+      routeId: routeKey(route), elevationVersion: elevationVersion(prof), profileHash: hashOf(profile),
+      settings: hashOf({ w: profile.massKg }),
+    };
+    const all = await computeScenarios({
+      keyBase: base, speedsMph: [...main.map((x) => x.speedMph), sel], cache,
+      run: (mph) => client.run({ terrain: terrainOf(prof), profile, drivetrain: dt, base: {}, speedsMph: mph }),
+    });
+    if (my !== token || !all) return;
+    emit({
+      status: 'ready', message: null, scenarios: all, reference: all.find((x) => x.speedMph === reference?.speedMph) ?? reference,
+      selected: all.find((x) => x.speedMph === sel) ?? null, selectedPending: false, impact, routeLengthM: length,
+    });
+  }
+
+  const schedule = (full: boolean): void => {
+    token++;
+    client.cancel();
+    if (timer !== null) { clrT(timer); timer = null; }
+    const my = token;
+    void compute(my, !full);
+  };
+
+  const settingsKey = (s: TruckSettings): string => JSON.stringify([s.cruiseMph, s.minSpeedMph, s.maxSpeedMph, s.weightLb, s.typicalMpg, s.flatReference]);
+  let lastSettingsKey = settingsKey(settings.get());
+  let lastSelected = settings.get().selectedMph;
+
+  const unsubStore = store.subscribe(['routes', 'activeRouteIndex', 'profile', 'profileStatus'], () => schedule(true));
+  const unsubSettings = settings.subscribe((s) => {
+    const key = settingsKey(s);
+    if (key !== lastSettingsKey) { lastSettingsKey = key; lastSelected = s.selectedMph; schedule(true); return; }
+    if (s.selectedMph !== lastSelected) {
+      lastSelected = s.selectedMph;
+      schedule(false); // only the slider moved: keep the cached scenarios, recompute the one exact speed
+    }
+  });
+  schedule(true);
+
+  return {
+    get: () => state,
+    subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
+    refresh: () => schedule(true),
+    dispose: () => {
+      token++;
+      client.cancel();
+      if (timer !== null) clrT(timer);
+      unsubStore();
+      unsubSettings();
+      subs.clear();
+    },
+  };
+}

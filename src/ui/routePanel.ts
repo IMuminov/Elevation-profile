@@ -24,6 +24,8 @@ export interface RoutePanelDeps {
   /** The map may not exist yet (planner renders before the map loads). */
   getMap(): MlMap | null;
   openSettings(): void;
+  /** Opens the Truck fuel page (loaded on demand). */
+  openTruck?(): void;
   reroute(): void;
   /** shown under the route list (the toll comparison) */
   extra?: HTMLElement;
@@ -206,6 +208,20 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     icon('settings'),
   );
 
+  const truckBtn = deps.openTruck
+    ? h(
+        'button',
+        {
+          type: 'button',
+          class: 'rp-icon-btn',
+          'aria-label': 'Truck fuel',
+          title: 'Truck fuel',
+          onclick: () => deps.openTruck?.(),
+        },
+        icon('truck'),
+      )
+    : null;
+
   const renderSummary = () => {
     const s = store.get();
     summaryEl.replaceChildren();
@@ -282,6 +298,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
       { class: 'rp-head' },
       h('span', { class: 'rp-logo', 'aria-hidden': 'true' }, icon('mountain', 18)),
       h('h1', { class: 'rp-title', onclick: () => root.classList.contains('collapsed') && toggleByUser() }, titleEl),
+      truckBtn,
       settingsBtn,
       collapseBtn,
     ),

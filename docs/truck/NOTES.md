@@ -46,3 +46,9 @@ Each phase appends ≤ 10 lines: built, key files, decisions, blockers. Keep it 
 - UI (T08): `computeScenarios({keyBase, speedsMph, cache, run: (s) => client.run({terrain, profile, drivetrain, base, speedsMph: s})})`; then `evaluateScenarios(scenarios, {dieselPricePerGal, hourlyTimeValue})`. Price/time changes only call `evaluateScenarios`. Debounce intermediate slider speeds by `TRUCK_OPT.sliderDebounceMs`. A null result means superseded: ignore it.
 - Measured: 2,000 mi (32,187 nodes at 100 m) x 5 scenarios = ~2.1 s in Node (this container, single thread).
 - Tests: `optimizer.test.ts` (22).
+
+## T08 (minimal UI)
+- `src/truck/ui/`: `mount.ts` (`mountTruck`, singleton; creates truck store, settings store, worker client, live estimator, page), `page.ts` (wiring/render), `forecast.ts` (scenario controller: phase 1 reference+cached speeds+flat counterfactual, phase 2 debounced slider speed; stale results dropped), `metricsView`, `speedPanel`, `comparisonPanel`, `settingsPanel`, `diagnostics`, pure `format.ts` and `viewModel.ts`. Styles `src/styles/truck.css`. Settings in `state/truckSettings.ts`.
+- Hook: `openTruck` dep on `mountRoutePanel`; `main.ts` lazy-imports `./truck/ui/mount`.
+- E2E: `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test --trace off` (default config looks for a headless shell that is not installed here). Full suite: 68 passed, 20 skipped (@network). Truck specs use the flat tile; the ramp tile makes the forecast incomplete (tested).
+- Screenshots: test-results/truck-*-{light,dark}.png.
