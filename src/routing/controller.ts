@@ -15,14 +15,18 @@ export type AvoidStatus = 'idle' | 'loading' | 'added' | 'same' | 'none' | 'erro
 
 /** Same road, give or take: the provider returned the route we already have. */
 export const sameRoute = (a: Route, b: Route): boolean =>
-  Math.abs(a.distance - b.distance) <= a.distance * 0.003 && Math.abs(a.duration - b.duration) <= a.duration * 0.01;
+  Math.abs(a.distance - b.distance) <= a.distance * 0.003 &&
+  Math.abs(a.duration - b.duration) <= a.duration * 0.01;
 
 export interface RoutingControllerOptions {
   /** progress of the extra toll-avoiding request for long trips */
   onAvoid?: (status: AvoidStatus) => void;
 }
 
-export function startRoutingController(store: Store, opts: RoutingControllerOptions = {}): { reroute(): void } {
+export function startRoutingController(
+  store: Store,
+  opts: RoutingControllerOptions = {},
+): { reroute(): void } {
   const onAvoid = opts.onAvoid ?? (() => {});
   let ctl: AbortController | null = null;
   let lastPublicRequestAt = 0;
@@ -72,8 +76,17 @@ export function startRoutingController(store: Store, opts: RoutingControllerOpti
       const u = store.get().units;
       announce(`Route found: ${formatDistance(r0.distance, u)}, ${formatDuration(r0.duration)}`);
       // long two-stop trips with tolls also get a toll-avoiding candidate, after the first routes are on screen
-      if (s.waypoints.length === 2 && r0.distance >= TOLL_AVOID_MIN_M && routes.some((r) => r.tollRuns?.length)) {
-        void addAvoidCandidate(router, s.waypoints.map((w) => w.lngLat), c, mine);
+      if (
+        s.waypoints.length === 2 &&
+        r0.distance >= TOLL_AVOID_MIN_M &&
+        routes.some((r) => r.tollRuns?.length)
+      ) {
+        void addAvoidCandidate(
+          router,
+          s.waypoints.map((w) => w.lngLat),
+          c,
+          mine,
+        );
       }
     } catch (err) {
       if (mine !== seq || c.signal.aborted) return;
@@ -96,7 +109,12 @@ export function startRoutingController(store: Store, opts: RoutingControllerOpti
     return true;
   }
 
-  async function addAvoidCandidate(router: RoutingProvider, points: Route['coordinates'], c: AbortController, mine: number) {
+  async function addAvoidCandidate(
+    router: RoutingProvider,
+    points: Route['coordinates'],
+    c: AbortController,
+    mine: number,
+  ) {
     onAvoid('loading');
     try {
       if (!(await politeWait(router, c.signal))) return;

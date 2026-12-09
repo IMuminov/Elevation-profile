@@ -6,7 +6,12 @@ export const NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
 /** US ZIP code lookup (CORS-enabled, no key). */
 export const ZIP_LOOKUP_URL = 'https://api.zippopotam.us/us';
 export const VALHALLA_URL = 'https://valhalla1.openstreetmap.de/route';
-export const DRY_VAN = { height: 13.5 * 0.3048, width: 8.5 * 0.3048, length: 65 * 0.3048, weight: 80000 * 0.00045359237 };
+export const DRY_VAN = {
+  height: 13.5 * 0.3048,
+  width: 8.5 * 0.3048,
+  length: 65 * 0.3048,
+  weight: 80000 * 0.00045359237,
+};
 export const OSRM_URL = 'https://router.project-osrm.org';
 export const ORS_URL = 'https://api.openrouteservice.org';
 export const US_BOUNDS: [[number, number], [number, number]] = [
@@ -24,7 +29,7 @@ export const EXAGGERATION_STEP = 1;
  * 3 = 1–10× slider with a 3× default. See migrateExaggeration().
  */
 export const EXAGGERATION_SCHEMA = 3;
-export const DEFAULT_TINT_OPACITY = 0.10;
+export const DEFAULT_TINT_OPACITY = 0.1;
 export const TILE_CACHE_MAX = 300;
 export const TILE_FETCH_CONCURRENCY = 8;
 export const MAX_TILES_PER_PROFILE = 600;
@@ -113,9 +118,9 @@ export const CONTOUR_THRESHOLDS_M: Record<number, [number, number]> = {
 };
 /** Hillshade strength ramps up with zoom: [zoom, exaggeration] stops. */
 export const HILLSHADE_ZOOM_STOPS: Array<[number, number]> = [
-  [5, 0.10],
+  [5, 0.1],
   [10, 0.15],
-  [14, 0.20],
+  [14, 0.2],
 ];
 /** Tint fades at high zoom (factor × user tint opacity) so streets, buildings and trails show through. */
 export const TINT_ZOOM_FADE: Array<[number, number]> = [
@@ -166,7 +171,15 @@ export const TOLL_POINT_BEARING_DEG = 60;
 export const TOLL_AREA_TOL_M = 3000;
 /** Long trips also get a toll-avoiding candidate (one extra, rate-limited request). */
 export const TOLL_AVOID_MIN_M = 80_000;
+/** The public truck router rejects one request longer than 1500 km; long trips are split into legs of at most this. */
+export const TRUCK_MAX_LEG_M = 1_000_000;
 /** At most this many route candidates are shown. */
 export const MAX_ROUTE_CANDIDATES = 4;
 /** Defaults for the cost comparison (editable in the Compare tolls panel). */
-export const TOLL_DEFAULTS = { axles: 5, payment: 'ezpass', agency: 'other', dieselPrice: 4.0, mpg: 7.5 } as const;
+export const TOLL_DEFAULTS = {
+  axles: 5,
+  payment: 'ezpass',
+  agency: 'other',
+  dieselPrice: 4.0,
+  mpg: 7.5,
+} as const;

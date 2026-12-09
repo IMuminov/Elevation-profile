@@ -33,7 +33,11 @@ export function tollRunsOf(maneuvers: TripManeuver[], offset: number): TollRun[]
         cur.to = m.end_shape_index + offset;
         for (const n of m.street_names ?? []) if (!cur.names.includes(n)) cur.names.push(n);
       } else {
-        cur = { from: m.begin_shape_index + offset, to: m.end_shape_index + offset, names: [...(m.street_names ?? [])] };
+        cur = {
+          from: m.begin_shape_index + offset,
+          to: m.end_shape_index + offset,
+          names: [...(m.street_names ?? [])],
+        };
         runs.push(cur);
       }
       return;

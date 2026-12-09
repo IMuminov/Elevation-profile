@@ -112,3 +112,6 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 
 ## 2026-12-08 — Workspace layout: map | elevation side by side
 - On workspace widths (≥ 600 px) the elevation chart now sits in a right-hand column beside the map (each takes half the space right of the sidebar), both above the stats strip, instead of docked under the map. Sidebar, strip, phone layout unchanged.
+
+## 2026-12-09 — Long truck trips split automatically
+- The public FOSSGIS Valhalla server rejects any request over 1500 km (error 154). On that error the app now fetches an OSRM driving route for the trip, picks evenly spaced road points so each leg is ≤ `TRUCK_MAX_LEG_M` (1000 km), and routes leg by leg with the existing 1.1 s spacing and stitching (driver-chosen stops are kept). Only one route is shown for such trips (no alternates). Verified live: New Jersey → Denver, 1781 mi.

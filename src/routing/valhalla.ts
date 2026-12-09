@@ -1,10 +1,35 @@
-import { DRY_VAN, VALHALLA_URL } from '../config';
+import { DRY_VAN, TRUCK_MAX_LEG_M, VALHALLA_URL } from '../config';
 import type { Vehicle } from '../state/store';
 import type { LngLat, Route } from '../types';
 import { fetchJson, HttpError } from '../util/http';
 import { parseTrip, type TruckTrip } from './trip';
 import { cumulativeDistances, haversine } from '../util/geo';
+import { pickViaPoints } from './autoVia';
+import { osrmProvider } from './osrm';
 import { RoutingError, type RoutingProvider } from './types';
+
+/** Inserts stops so that no consecutive pair is longer than TRUCK_MAX_LEG_M, using an OSRM driving route for geometry. */
+async function withAutoStops(waypoints: LngLat[], signal?: AbortSignal): Promise<LngLat[]> {
+  const out: LngLat[] = [waypoints[0]!];
+  for (let i = 1; i < waypoints.length; i++) {
+    const a = waypoints[i - 1]!;
+    const b = waypoints[i]!;
+    if (haversine(a, b) > TRUCK_MAX_LEG_M * 0.5) {
+      try {
+        const [guide] = await osrmProvider.route([a, b], { alternatives: false, signal });
+        if (guide) out.push(...pickViaPoints(guide.coordinates, TRUCK_MAX_LEG_M));
+      } catch (err) {
+        if (signal?.aborted) throw err;
+        throw new RoutingError(
+          'DISTANCE',
+          'This trip exceeds the public truck router’s limit and could not be split automatically. Add an intermediate stop along your preferred corridor.',
+        );
+      }
+    }
+    out.push(b);
+  }
+  return out;
+}
 
 export function truckProvider(vehicle?: Vehicle): RoutingProvider {
   return {
@@ -23,7 +48,8 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
           JSON.stringify({
             locations: points.map(([lon, lat]) => ({ lon, lat })),
             // alternates are only offered for two-stop trips; long trips get up to two
-            alternates: alternatives && points.length === 2 ? (haversine(points[0]!, points[1]!) < 50000 ? 1 : 2) : 0,
+            alternates:
+              alternatives && points.length === 2 ? (haversine(points[0]!, points[1]!) < 50000 ? 1 : 2) : 0,
             costing: 'truck',
             // `use_tolls` has no effect on this server's truck costing; `exclude_tolls` does (see DECISIONS)
             costing_options: { truck: avoidTolls ? { ...truck, exclude_tolls: true } : truck },
@@ -35,11 +61,14 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
           }),
         );
         try {
-          const data = await fetchJson<{ trip?: TruckTrip; alternates?: Array<{ trip: TruckTrip }> }>(url.href, {
-            signal,
-            retries: 0,
-            timeoutMs: 45000,
-          });
+          const data = await fetchJson<{ trip?: TruckTrip; alternates?: Array<{ trip: TruckTrip }> }>(
+            url.href,
+            {
+              signal,
+              retries: 0,
+              timeoutMs: 45000,
+            },
+          );
           const routes = [parseTrip(data.trip), ...(data.alternates ?? []).map((alt) => parseTrip(alt.trip))];
           for (const r of routes) r.candidate = avoidTolls ? 'avoid-tolls' : 'standard';
           return routes;
@@ -67,8 +96,11 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
       try {
         return await request(waypoints);
       } catch (err) {
-        if (!(err instanceof RoutingError && err.code === 'DISTANCE') || waypoints.length < 3) throw err;
+        if (!(err instanceof RoutingError && err.code === 'DISTANCE')) throw err;
       }
+      // Too long for the public server (1500 km per request): add intermediate stops along a driving route and
+      // route the trip leg by leg. Stops the driver chose stay in place.
+      const points = await withAutoStops(waypoints, signal);
       const combined: Route = {
         provider: 'valhalla',
         coordinates: [],
@@ -79,10 +111,10 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
       let offset = 0;
       combined.elevations = [];
       combined.tollRuns = [];
-      for (let i = 1; i < waypoints.length; i++) {
+      for (let i = 1; i < points.length; i++) {
         await new Promise((resolve) => setTimeout(resolve, 1100));
         signal?.throwIfAborted();
-        const [leg] = await request(waypoints.slice(i - 1, i + 1));
+        const [leg] = await request(points.slice(i - 1, i + 1));
         if (!leg) return [];
         const last = combined.coordinates.at(-1);
         const first = leg.coordinates[0]!;
@@ -94,7 +126,8 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
         }
         const base = last ? combined.coordinates.length - 1 : 0;
         if (combined.tollRuns && leg.tollRuns) {
-          for (const r of leg.tollRuns) combined.tollRuns.push({ ...r, from: r.from + base, to: r.to + base });
+          for (const r of leg.tollRuns)
+            combined.tollRuns.push({ ...r, from: r.from + base, to: r.to + base });
         } else delete combined.tollRuns;
         combined.coordinates = combined.coordinates.concat(last ? leg.coordinates.slice(1) : leg.coordinates);
         if (combined.elevations && leg.elevations) {
