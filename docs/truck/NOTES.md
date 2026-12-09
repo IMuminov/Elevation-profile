@@ -21,3 +21,10 @@ Each phase appends ≤ 10 lines: built, key files, decisions, blockers. Keep it 
 - Grades are fractions (match T02). Fuel never negative; coasting burns idle fuel unless `drivetrainEngaged: true` (→ possibleCutoff, 0 fuel). Power cap = rated power (T04 should pass `maxEnginePowerW` from the torque curve).
 - Historical 8 MPG/7,000 mi is stored as evidence only (`isFlatReference: false`); flat fixture 8 MPG @ 70 mph = 8.75 gal/h round-trips in tests.
 - Tests: `tests/unit/truck/physics.test.ts` (21). Decisions in DECISIONS.md.
+
+## T04 (engine, transmission, dynamics)
+- Built `src/truck/physics/`: `engineModel` (approx torque curve, `availablePowerW`=min(rated,Tω), hp=lbft·rpm/5252), `transmissionModel` (`defaultDrivetrain()`, `tractiveForce`, `chooseGear` with hysteresis/dwell), `vehicleDynamics` (`stepVehicle` explicit step, `sustainableSpeed(dt, profile, grade, {massKg})`). Constants in `DRIVETRAIN` (src/truck/config.ts).
+- Observed 12th/11th ratios 2.150/2.721 reproduce RPM within ~10; 75 mph point stays excluded (predicts ~1389). Lower gears and torque curve are approximate (DECISIONS.md).
+- `stepVehicle` returns null on invalid input; result has `powerLimited`, `brakeN`, `serviceBrakeRequired`, `reducedFidelity`, `rpm`. Pass `tractive` max power into fuel via `maxEnginePowerW` (use `availablePowerW(rpm, rated)`) in T05+.
+- Sustainable speed 55,000 lb: scan 0.1 m/s from 38 m/s down; ~O(400×12) per call: cache by grade/mass in T06/T07.
+- Tests: `tests/unit/truck/drivetrain.test.ts` (17).

@@ -76,3 +76,47 @@ export const TERRAIN = {
   /** |sustained grade| above this is labeled low confidence (interstates rarely exceed ~7%). */
   implausibleGradePct: 12,
 } as const;
+
+/**
+ * Engine / transmission / vehicle-dynamics constants (spec §7). Everything here is an explicitly APPROXIMATE prior
+ * except the two observed overall ratios (derived from TRUCK.rpmPerMph).
+ */
+export const DRIVETRAIN = {
+  /** APPROXIMATE DD15-like torque curve (rpm, lb-ft): shaped from the published 1,650 lb-ft peak plateau and
+   *  455 hp rating; no sourced per-rpm data exists (docs/truck/ASSUMPTIONS.md). Power is further capped at rated. */
+  torqueCurveLbFt: [
+    [600, 900],
+    [800, 1300],
+    [1000, 1650],
+    [1400, 1650],
+    [1600, 1480],
+    [1800, 1340],
+    [2000, 1100],
+  ],
+  idleRpm: 600,
+  /** Above this the engine is governed: no torque. */
+  governedRpm: 2000,
+  /** Preferred operating window for gear selection. */
+  minRpm: 900,
+  maxRpm: 1900,
+  /** Engine speed assumed while the clutch slips at launch (lowest gear only). */
+  launchRpm: 1000,
+  /** APPROXIMATE step factors between neighbouring gears, from 11th→10th down to 2nd→1st (spread ~15:1 + overdrive). */
+  lowerGearSteps: [1.22, 1.23, 1.24, 1.25, 1.27, 1.28, 1.3, 1.32, 1.34, 1.36],
+  /** Required force reserve (fraction) a gear must keep to be chosen by an upshift / to be kept. */
+  upshiftReserve: 0.15,
+  downshiftReserve: 0.02,
+  /** An upshift must land at least this far above minRpm (hysteresis band). */
+  upshiftRpmMargin: 150,
+  minDwellS: 3,
+  shiftDelayS: 1,
+  /** Power-limited fallback never divides power by a speed below this. */
+  fallbackMinSpeedMps: 3,
+  /** Speed controller: desired acceleration = (target − v)/tau, clamped. */
+  speedTauS: 4,
+  maxAccelMps2: 1,
+  maxDecelMps2: 2,
+  /** Highest speed searched for the sustainable-speed estimate (m/s, ≈ 85 mph). */
+  searchMaxSpeedMps: 38,
+  searchStepMps: 0.1,
+} as const;

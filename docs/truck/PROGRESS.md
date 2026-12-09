@@ -23,6 +23,10 @@ The runner (`scripts/run-truck-phases.sh`) reads the `## Phase TNN` headings and
 - [x] PHASE COMPLETE
 
 ## Phase T04 — Engine, transmission and vehicle dynamics
+- [x] engineModel.ts (approximate torque curve)
+- [x] transmissionModel.ts (observed 12th/11th, approximate lower gears, fallback, gear choice)
+- [x] vehicleDynamics.ts (step, sustainableSpeed, braking demand)
+- [x] Tests (tests/unit/truck/drivetrain.test.ts)
 - [ ] PHASE COMPLETE
 
 ## Phase T05 — Live prediction and trip tracking
