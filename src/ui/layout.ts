@@ -66,7 +66,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
     parts.status,
     parts.live,
     parts.summaryP,
-    parts.chartEl,
+    parts.chartWrap,
     parts.overview,
     parts.legend,
   ].filter((x): x is HTMLElement => x !== null);

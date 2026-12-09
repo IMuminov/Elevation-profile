@@ -456,7 +456,17 @@ test('expanded elevation: swipe left/right on the chart pans the range; hold-and
   await page.getByRole('button', { name: /Show next 50 mi/ }).click();
   await page.getByRole('button', { name: 'Expand elevation' }).click();
   await expect(page.getByRole('button', { name: 'Restore map' })).toBeVisible();
-  const box = (await page.locator('.pp-chart .u-over').boundingBox())!;
+  // let the expanded chart finish resizing before measuring it
+  const overBox = () => page.locator('.pp-chart .u-over').boundingBox();
+  let box = (await overBox())!;
+  await expect
+    .poll(async () => {
+      const prev = box;
+      await page.waitForTimeout(250);
+      box = (await overBox())!;
+      return Math.abs(box.width - prev.width) + Math.abs(box.height - prev.height);
+    })
+    .toBe(0);
   const y = box.y + box.height / 2;
   const [s0, e0] = await win();
 
@@ -487,4 +497,31 @@ test('expanded elevation: swipe left/right on the chart pans the range; hold-and
   await swipe(small.x + small.width * 0.7, small.x + small.width * 0.3, small.y + small.height / 2);
   const [s4] = await win();
   expect(Math.abs(s4 - s3)).toBeLessThan(1);
+});
+
+test('"Back to current elevation" appears after moving the chart away while driving and brings it back', async ({
+  page,
+}) => {
+  await mockAll(page);
+  await page.goto('/?debug');
+  await setRoute(page);
+  const back = page.getByRole('button', { name: 'Back to current elevation' });
+  await expect(back).toBeHidden(); // not driving: there is no current position
+  await startSim(page);
+  await page.getByRole('button', { name: 'Expand elevation' }).click();
+  await expect(back).toBeHidden(); // following the truck
+  // move the chart to the start of the route, away from the truck (as a swipe or the overview would)
+  await page.evaluate(() => window.__chart!.setWindow(0, 5000));
+  await expect(back).toBeVisible();
+  const box = (await back.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  await back.click();
+  await expect(back).toBeHidden();
+  const [ws, we] = await page.evaluate(() => window.__chart!.getWindow());
+  const d = await along(page);
+  expect(d).toBeGreaterThanOrEqual(ws);
+  expect(d).toBeLessThanOrEqual(we);
+  // it stays on the truck: follow resumed at once, not after the 10 s pause
+  await page.waitForTimeout(1500);
+  await expect(back).toBeHidden();
 });
