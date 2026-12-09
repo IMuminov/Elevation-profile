@@ -128,3 +128,30 @@ export function drawPositionMarker(u: uPlot, x: number, y: number): void {
   ctx.stroke();
   ctx.restore();
 }
+
+/** Red live elevation tick drawn in the y-axis gutter at the current elevation. */
+export function drawElevationTick(u: uPlot, y: number, text: string): void {
+  const { ctx, bbox } = u;
+  const dpr = devicePixelRatio || 1;
+  const py = u.valToPos(y, 'y', true);
+  if (py < bbox.top || py > bbox.top + bbox.height) return;
+  ctx.save();
+  ctx.font = `700 ${14 * dpr}px system-ui, sans-serif`;
+  const padX = 5 * dpr;
+  const h = 20 * dpr;
+  const w = ctx.measureText(text).width + padX * 2;
+  const right = bbox.left - 2 * dpr;
+  ctx.strokeStyle = '#d32f2f';
+  ctx.lineWidth = 1.5 * dpr;
+  ctx.beginPath();
+  ctx.moveTo(bbox.left - 4 * dpr, py);
+  ctx.lineTo(bbox.left + 8 * dpr, py);
+  ctx.stroke();
+  ctx.fillStyle = '#d32f2f';
+  ctx.fillRect(right - w, py - h / 2, w, h);
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, right - padX, py);
+  ctx.restore();
+}

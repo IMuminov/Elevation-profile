@@ -6,7 +6,7 @@ import { M_PER_MI, formatElevation, toDisplayDistance, toDisplayElevation, type 
 import { h } from '../ui/dom';
 import { gainOverNext, paddedRange } from './chartMath';
 import { attachSwipe, type SwipeHandle } from './swipePan';
-import { drawGradeFill, drawPositionMarker, drawSteepBands } from './gradePaint';
+import { drawElevationTick, drawGradeFill, drawPositionMarker, drawSteepBands } from './gradePaint';
 
 export interface ProfileChartOptions {
   onHover?: (dMeters: number | null) => void;
@@ -30,6 +30,8 @@ export interface ProfileChart {
 }
 
 const empty = new Float64Array(0);
+const AXIS_FONT = '600 14px system-ui, sans-serif';
+const Y_TICKS = 5;
 
 export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = {}): ProfileChart {
   let profile: Profile | null = null;
@@ -67,7 +69,9 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
           xs.findIndex((x) => x >= toDispD(positionM!)),
         ),
       );
-      drawPositionMarker(self, toDispD(positionM), ys[idx] ?? ys[0] ?? 0);
+      const curY = ys[idx] ?? ys[0] ?? 0;
+      drawPositionMarker(self, toDispD(positionM), curY);
+      drawElevationTick(self, curY, Math.round(curY).toLocaleString());
     }
     const dt = performance.now() - t0;
     if (dt > 16 && new URLSearchParams(location.search).has('debug'))
@@ -139,7 +143,10 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
           stroke: () => getComputedStyle(document.documentElement).getPropertyValue('--c-fg').trim(),
           grid: { show: false },
           ticks: { stroke: 'rgba(100,89,75,.65)' },
-          size: 44,
+          font: AXIS_FONT,
+          labelFont: AXIS_FONT,
+          space: 120,
+          size: 52,
           values: (_u, vals) => vals.map((v) => v.toLocaleString(undefined, { maximumFractionDigits: 1 })),
         },
         {
@@ -147,7 +154,10 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
           stroke: () => getComputedStyle(document.documentElement).getPropertyValue('--c-fg').trim(),
           grid: { stroke: 'rgba(100,89,75,.25)', width: 1 },
           ticks: { stroke: 'rgba(100,89,75,.65)' },
-          size: 62,
+          font: AXIS_FONT,
+          labelFont: AXIS_FONT,
+          size: 76,
+          splits: (_u, _i, min, max) => Array.from({ length: Y_TICKS }, (_v, k) => min + ((max - min) * k) / (Y_TICKS - 1)),
           values: (_u, vals) => vals.map((v) => Math.round(v).toLocaleString()),
         },
       ],
