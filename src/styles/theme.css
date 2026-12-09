@@ -519,7 +519,7 @@
   background-color: var(--c-field-hover);
 }
 @media (prefers-color-scheme: dark) {
-  .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  :root:not([data-theme]) .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
     filter: invert(1);
   }
 }
@@ -741,6 +741,9 @@ a:focus-visible {
   --c-border: #c9bda9;
   --shadow: 0 2px 12px rgba(48,41,30,.14);
   --shadow-sm: 0 1px 4px rgba(48,41,30,.12);
+  --c-chart-grid: rgba(100,89,75,.25);
+  --c-chart-tick: rgba(100,89,75,.65);
+  --c-chart-raw: #9e9e9e;
 }
 .rp-btn.primary, .pp-btn.primary, .dlg-btn.primary, .recenter-btn { color: #fff; }
 .profile-panel, .pp-chart, .pp-body, .inspect-popup { color: var(--c-fg); }
@@ -768,6 +771,9 @@ a:focus-visible {
   --c-border: #455366;
   --shadow: 0 2px 12px rgba(0,0,0,.4);
   --shadow-sm: 0 1px 4px rgba(0,0,0,.3);
+  --c-chart-grid: rgba(169,183,200,.22);
+  --c-chart-tick: rgba(169,183,200,.6);
+  --c-chart-raw: #7f8b99;
 }
 :root[data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
 :root[data-theme="dark"] :is(.rp-btn.primary,.pp-btn.primary,.dlg-btn.primary,.recenter-btn) { color: #101419; }

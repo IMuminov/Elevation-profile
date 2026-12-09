@@ -87,9 +87,16 @@ export function decayVelocity(v: number, dtMs: number, tauMs: number): number {
   return v * Math.exp(-Math.max(0, dtMs) / Math.max(1, tauMs));
 }
 
-/** Y range (display units) for a visible slice with padding. */
-export function paddedRange(min: number, max: number): [number, number] {
-  const span = Math.max(max - min, 1);
+/**
+ * Y range (display units) for a visible slice with padding. The range never spans less than `minSpan`
+ * (default 1): a flat stretch is centred in a window of that height instead of being magnified.
+ */
+export function paddedRange(min: number, max: number, minSpan = 1): [number, number] {
+  const span = max - min;
+  if (span < minSpan) {
+    const mid = (min + max) / 2;
+    return [mid - minSpan / 2, mid + minSpan / 2];
+  }
   return [min - span * 0.05, max + span * 0.1];
 }
 
@@ -110,4 +117,53 @@ export function interpolateY(xs: ArrayLike<number>, ys: ArrayLike<number>, x: nu
   const x1 = xs[hi]!;
   const t = x1 > x0 ? (x - x0) / (x1 - x0) : 0;
   return ys[lo]! + (ys[hi]! - ys[lo]!) * t;
+}
+
+/**
+ * Subtle corner rounding (Chaikin corner cutting) of the polyline slice [i0, i1]. Each iteration replaces every
+ * interior vertex by two points at `ratio` along its adjoining segments; the end points are kept so the line
+ * still starts and ends on the data. Each new point carries the grade of the segment it lies on.
+ */
+export function smoothSlice(
+  xs: ArrayLike<number>,
+  ys: ArrayLike<number>,
+  gs: ArrayLike<number>,
+  i0: number,
+  i1: number,
+  iterations = 2,
+  ratio = 0.25,
+): { x: number[]; y: number[]; g: number[] } {
+  let x: number[] = [];
+  let y: number[] = [];
+  let g: number[] = [];
+  for (let i = i0; i <= i1; i++) {
+    x.push(xs[i]!);
+    y.push(ys[i]!);
+    g.push(gs[i]!);
+  }
+  for (let it = 0; it < iterations && x.length > 2; it++) {
+    const nx: number[] = [x[0]!];
+    const ny: number[] = [y[0]!];
+    const ng: number[] = [g[0]!];
+    for (let i = 0; i < x.length - 1; i++) {
+      const gi = g[i]!;
+      if (i > 0) {
+        nx.push(x[i]! + (x[i + 1]! - x[i]!) * ratio);
+        ny.push(y[i]! + (y[i + 1]! - y[i]!) * ratio);
+        ng.push(gi);
+      }
+      if (i < x.length - 2) {
+        nx.push(x[i]! + (x[i + 1]! - x[i]!) * (1 - ratio));
+        ny.push(y[i]! + (y[i + 1]! - y[i]!) * (1 - ratio));
+        ng.push(gi);
+      }
+    }
+    nx.push(x[x.length - 1]!);
+    ny.push(y[y.length - 1]!);
+    ng.push(g[g.length - 1]!);
+    x = nx;
+    y = ny;
+    g = ng;
+  }
+  return { x, y, g };
 }

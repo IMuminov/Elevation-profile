@@ -205,3 +205,7 @@ export const TOLL_DEFAULTS = {
 
 /** Grade (%) at which the strip's grade colour is fully saturated green (uphill) / red (downhill). */
 export const GRADE_COLOR_FULL_PCT = 8;
+
+/** The elevation profile's Y axis never spans less than this (100 ft; 30 m for metric). */
+export const Y_MIN_SPAN_FT = 100;
+export const Y_MIN_SPAN_M = 30;

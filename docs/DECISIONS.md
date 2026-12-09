@@ -163,3 +163,8 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 - Six metrics use the normal-cruise scenario. A forecast that stops early (stall/guard/invalid) shows dashes and a message instead of partial totals (found by the e2e run on the steep-ramp fixture).
 - No speed-limit data source exists in the app, so every scenario is labelled hypothetical.
 - Tracked-trip resume: if `ep:truck:v1` says tracking was on, the truck chunk loads at startup (hidden) so tracking continues.
+
+## 2026-12-09 — Elevation chart polish + theming
+- Profile line/fill smoothed with 2 iterations of Chaikin corner cutting (ratio 0.25) at draw time (`smoothSlice`); data unchanged.
+- Y axis never spans < 100 ft (30 m metric): `Y_MIN_SPAN_FT/M` in config; flat stretches are centred in that window.
+- Theme now resolves stored choice → system appearance (`src/util/theme.ts`), so chart/canvas colors match CSS vars. Chart axis/grid/raw colors come from `--c-chart-*`; truck comparison chart themed too; truck page header got a ☾/☀ toggle.

@@ -4,6 +4,8 @@ import type { Profile } from '../types';
 import { rafThrottle } from '../util/debounce';
 import { M_PER_MI, formatElevation, toDisplayDistance, toDisplayElevation, type Units } from '../util/units';
 import { h } from '../ui/dom';
+import { cssVar } from '../util/theme';
+import { Y_MIN_SPAN_FT, Y_MIN_SPAN_M } from '../config';
 import { gainOverNext, interpolateY, paddedRange } from './chartMath';
 import { attachSwipe, type SwipeHandle } from './swipePan';
 import { drawElevationTick, drawGradeFill, drawPositionMarker, drawSteepBands } from './gradePaint';
@@ -32,6 +34,7 @@ export interface ProfileChart {
 const empty = new Float64Array(0);
 const AXIS_FONT = '600 14px system-ui, sans-serif';
 const Y_TICKS = 5;
+
 
 export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = {}): ProfileChart {
   let profile: Profile | null = null;
@@ -129,14 +132,14 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
       },
       scales: {
         x: { time: false },
-        y: { range: (_u, min, max) => paddedRange(min, max) },
+        y: { range: (_u, min, max) => paddedRange(min, max, units === 'imperial' ? Y_MIN_SPAN_FT : Y_MIN_SPAN_M) },
       },
       axes: [
         {
           label: `Distance (${distLabel()})`,
-          stroke: () => getComputedStyle(document.documentElement).getPropertyValue('--c-fg').trim(),
+          stroke: () => cssVar('--c-fg'),
           grid: { show: false },
-          ticks: { stroke: 'rgba(100,89,75,.65)' },
+          ticks: { stroke: () => cssVar('--c-chart-tick') },
           font: AXIS_FONT,
           labelFont: AXIS_FONT,
           space: 120,
@@ -145,9 +148,9 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
         },
         {
           label: `Elevation (${units === 'imperial' ? 'ft' : 'm'})`,
-          stroke: () => getComputedStyle(document.documentElement).getPropertyValue('--c-fg').trim(),
-          grid: { stroke: 'rgba(100,89,75,.25)', width: 1 },
-          ticks: { stroke: 'rgba(100,89,75,.65)' },
+          stroke: () => cssVar('--c-fg'),
+          grid: { stroke: () => cssVar('--c-chart-grid'), width: 1 },
+          ticks: { stroke: () => cssVar('--c-chart-tick') },
           font: AXIS_FONT,
           labelFont: AXIS_FONT,
           size: 76,
@@ -158,7 +161,7 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
       series: [
         {},
         { label: 'Elevation', stroke: 'transparent', paths: () => null, points: { show: false } },
-        { label: 'Raw', stroke: '#9e9e9e', width: 1, show: showRaw, points: { show: false } },
+        { label: 'Raw', stroke: () => cssVar('--c-chart-raw'), width: 1, show: showRaw, points: { show: false } },
       ],
       hooks: {
         drawSeries: [drawSeriesHook],

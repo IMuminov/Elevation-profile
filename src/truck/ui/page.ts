@@ -1,4 +1,5 @@
 import type { Store } from '../../state/store';
+import { applyTheme, saveTheme } from '../../util/theme';
 import { h } from '../../ui/dom';
 import { summarizeTrip } from '../live/tripTracker';
 import { defaultDrivetrain } from '../physics/transmissionModel';
@@ -47,6 +48,21 @@ export function createTruckPage(deps: TruckPageDeps): TruckPage {
   const settingsPanel = createSettingsPanel(settings, getProfile);
   const diag = createDiagnostics();
 
+  const themeBtn = h('button', { type: 'button', class: 'tk-back tk-theme' });
+  const syncTheme = () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    themeBtn.textContent = dark ? '☀' : '☾';
+    themeBtn.title = dark ? 'Switch to light mode' : 'Switch to night mode';
+    themeBtn.setAttribute('aria-label', themeBtn.title);
+  };
+  themeBtn.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    saveTheme(next);
+    window.dispatchEvent(new Event('ep:theme'));
+  });
+  window.addEventListener('ep:theme', syncTheme);
+  syncTheme();
   const back = h('button', { type: 'button', class: 'tk-back', onclick: () => deps.onClose() }, '← Map');
   const empty = h('p', { class: 'tk-empty', role: 'status' });
   const priceBtn = h('button', { type: 'button', class: 'tk-btn' }, 'Add diesel price');
@@ -64,7 +80,7 @@ export function createTruckPage(deps: TruckPageDeps): TruckPage {
 
   const el = h(
     'section', { class: 'truck-page', 'aria-label': 'Truck fuel optimization', hidden: true },
-    h('header', { class: 'tk-head' }, back, h('h1', { tabindex: '-1' }, 'Truck fuel'), h('span', { class: 'tk-estimated' }, 'Estimated')),
+    h('header', { class: 'tk-head' }, back, h('h1', { tabindex: '-1' }, 'Truck fuel'), h('span', { class: 'tk-estimated' }, 'Estimated'), themeBtn),
     h('div', { class: 'tk-body' }, empty, metrics.el, priceBtn, speed.el, tripRow, compare.el, settingsPanel.el, diag.el),
   );
 

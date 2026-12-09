@@ -3,6 +3,7 @@ import type { Store } from '../state/store';
 import { EXAGGERATION_MAX, EXAGGERATION_MIN, EXAGGERATION_STEP } from '../config';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
+import { applyTheme, saveTheme } from '../util/theme';
 import { applyTerrainSettings } from './layers';
 
 export class TerrainControl implements IControl {
@@ -110,7 +111,7 @@ export class TerrainControl implements IControl {
     this.offDoc = () => document.removeEventListener('pointerdown', onDocDown);
 
     const root = document.documentElement;
-    try { root.dataset.theme = localStorage.getItem('ep:theme') === 'dark' ? 'dark' : 'light'; } catch { root.dataset.theme = 'light'; }
+    applyTheme();
     const themeBtn = h('button', { type: 'button', class: 'terrain-btn theme-toggle' });
     const refreshTheme = () => {
       const dark = root.dataset.theme === 'dark';
@@ -122,7 +123,7 @@ export class TerrainControl implements IControl {
     refreshTheme();
     themeBtn.addEventListener('click', () => {
       root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      try { localStorage.setItem('ep:theme', root.dataset.theme); } catch { /* ignore */ }
+      saveTheme(root.dataset.theme === 'dark' ? 'dark' : 'light');
       refreshTheme();
       window.dispatchEvent(new Event('ep:theme'));
     });
