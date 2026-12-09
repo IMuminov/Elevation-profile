@@ -1,4 +1,4 @@
-import { GPS_STALE_MS } from '../config';
+import { GPS_STALE_MS, LIVE_TICK_MS } from '../config';
 import { predictGrade } from '../live/predictGrade';
 import { gradeClass } from '../profile/grades';
 import type { AppState, Store } from '../state/store';
@@ -145,7 +145,7 @@ export function createStatsStrip(store: Store, ahead: AheadPanel, profile: Profi
     throttled,
   );
   // staleness is time-based: re-evaluate even without new fixes
-  window.setInterval(render, 1000);
+  window.setInterval(render, LIVE_TICK_MS);
   render();
   return root;
 }

@@ -1,11 +1,12 @@
-import { ALERT_DISTANCE_M } from '../config';
+import { ALERT_DISTANCE_M, LIVE_EXTRAPOLATE_MAX_MS, LIVE_TICK_MS } from '../config';
+import type { RouteProgress } from '../types';
 import type { Store } from '../state/store';
 import type { GeoFix } from '../types';
 import { haversine } from '../util/geo';
 import { startGps } from './geolocation';
 import { computeLookahead } from './lookahead';
 import { startSimulator, type SimOptions, type Simulator } from './simulator';
-import { createTrackerState, updateTracker, type TrackerState } from './tracker';
+import { advanceProgress, createTrackerState, updateTracker, type TrackerState } from './tracker';
 import { acquireWakeLock } from './wakeLock';
 
 export interface LiveController {
@@ -82,9 +83,26 @@ export function startLiveController(store: Store): LiveController {
     const r = updateTracker(s.profile, s.position, tracker);
     tracker = r.state;
     const lookahead = computeLookahead(s.profile, r.progress.distanceAlong, s.lookaheadMeters);
+    base = { progress: r.progress, at: Date.now() };
     store.set({ progress: r.progress, lookahead, speedMps: speed });
     maybeAlert();
   };
+
+  // Between GPS fixes (~1 Hz, often slower) keep every live number moving: project the last snapped fix forward.
+  let base: { progress: RouteProgress; at: number } | null = null;
+  const tick = () => {
+    const s = store.get();
+    if (!base || !s.profile || s.liveMode !== 'gps') return;
+    const elapsed = Math.min(Date.now() - base.at, LIVE_EXTRAPOLATE_MAX_MS) / 1000;
+    const progress = advanceProgress(s.profile, base.progress, speed, elapsed);
+    if (progress === s.progress) return;
+    store.set({
+      progress,
+      lookahead: computeLookahead(s.profile, progress.distanceAlong, s.lookaheadMeters),
+    });
+    maybeAlert();
+  };
+  window.setInterval(tick, LIVE_TICK_MS); // no-ops unless GPS is live
 
   store.subscribe(['position'], (s) => {
     if (!s.position) return;
@@ -93,6 +111,7 @@ export function startLiveController(store: Store): LiveController {
   });
   store.subscribe(['profile'], () => {
     tracker = createTrackerState();
+    base = null;
     alerted.clear();
     if (!store.get().profile && store.get().liveMode !== 'off') stop();
     else recompute();
@@ -109,6 +128,7 @@ export function startLiveController(store: Store): LiveController {
     tracker = createTrackerState();
     fixes = [];
     speed = null;
+    base = null;
     alerted.clear();
     store.set({ liveMode: mode, followMode: true, position: null, progress: null, lookahead: null });
     releaseWake = acquireWakeLock();
@@ -146,6 +166,7 @@ export function startLiveController(store: Store): LiveController {
       begin('sim');
       sim = startSimulator(store, profile, {
         multiplier,
+        intervalMs: LIVE_TICK_MS,
         ...opts,
         onEnd: () => {
           opts.onEnd?.();

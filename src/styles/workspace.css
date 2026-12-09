@@ -126,7 +126,7 @@
   z-index: 9;
   top: calc(var(--safe-t) + 10px);
   left: calc(var(--safe-l) + 10px);
-  max-width: min(520px, calc(100% - 140px));
+  max-width: min(520px, calc(100% - 140px)); /* layout.ts narrows this to the map's box */
   min-height: 44px;
   padding: 0 16px 0 40px;
   border: 1px solid var(--c-border);
@@ -201,6 +201,10 @@
   padding-top: calc(var(--safe-t) + 6px);
   border-left: 0;
   z-index: 10;
+}
+.route-pill:empty {
+  width: 44px;
+  padding: 0;
 }
 .workspace.elev-expanded .route-pill {
   display: none;

@@ -82,3 +82,22 @@ describe('tracker: out-and-back on the same road', () => {
     expect(seen.at(-1)!).toBeGreaterThan(total * 0.9);
   });
 });
+
+describe('advanceProgress', () => {
+  it('dead-reckons along the route and stops at the end', async () => {
+    const { advanceProgress } = await import('../../src/live/tracker');
+    const profile = await makeProfile(
+      [
+        [-100, 40],
+        [-100 + EAST(2000), 40],
+      ],
+      () => 0,
+    );
+    const base = { distanceAlong: 100, offsetMeters: 0, segmentIndex: 0, offRoute: false, snapped: [-100, 40] as LngLat };
+    const a = advanceProgress(profile, base, 20, 1.5);
+    expect(a.distanceAlong).toBeCloseTo(130, 5);
+    expect(a.snapped[0]).toBeGreaterThan(-100);
+    expect(advanceProgress(profile, base, 0, 3)).toBe(base);
+    expect(advanceProgress(profile, base, 20, 1e6).distanceAlong).toBeCloseTo(profile.stats.totalDistance, 3);
+  });
+});
