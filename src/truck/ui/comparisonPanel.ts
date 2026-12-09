@@ -1,4 +1,5 @@
 import { h } from '../../ui/dom';
+import { cssVar } from '../../util/theme';
 import { bestScenario, fuelCost, type OptimizeMode } from '../simulation/financials';
 import type { Scenario } from '../simulation/speedOptimizer';
 import { validateField, type SettingsStore } from '../state/truckSettings';
@@ -96,6 +97,12 @@ export function createComparisonPanel(settings: SettingsStore): ComparisonPanel 
     draw();
   }
 
+  const axisStyle = () => ({
+    stroke: () => cssVar('--c-fg'),
+    grid: { stroke: () => cssVar('--c-chart-grid'), width: 1 },
+    ticks: { stroke: () => cssVar('--c-chart-tick'), width: 1 },
+  });
+
   async function ensureChart(): Promise<void> {
     if (chart || chartLoading) return;
     chartLoading = true;
@@ -105,7 +112,7 @@ export function createComparisonPanel(settings: SettingsStore): ComparisonPanel 
       chart = new uPlot({
         width: w, height: 200, legend: { show: false }, cursor: { show: false },
         scales: { x: { time: false } },
-        axes: [{ label: 'Target speed (mph)' }, {}],
+        axes: [{ label: 'Target speed (mph)', ...axisStyle() }, axisStyle()],
         series: [
           {},
           { stroke: '#65a0c9', width: 2, points: { show: true, size: 5 } },
@@ -115,6 +122,7 @@ export function createComparisonPanel(settings: SettingsStore): ComparisonPanel 
       }, [[0], [null], [null], [null]], chartBox);
       ro = new ResizeObserver(() => chart?.setSize({ width: Math.max(260, chartBox.clientWidth), height: 200 }));
       ro.observe(chartBox);
+      window.addEventListener('ep:theme', () => chart?.redraw(true, true));
       draw();
     } finally { chartLoading = false; }
   }

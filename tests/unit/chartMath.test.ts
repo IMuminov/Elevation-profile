@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampWindow, decayVelocity, elevationAt, panWindow, gainOverNext, paddedRange, visibleRange } from '../../src/chart/chartMath';
+import { clampWindow, decayVelocity, elevationAt, panWindow, gainOverNext, paddedRange, smoothSlice, visibleRange } from '../../src/chart/chartMath';
 import type { ProfilePoint } from '../../src/types';
 
 const pts: ProfilePoint[] = Array.from({ length: 11 }, (_, i) => ({
@@ -66,5 +66,32 @@ describe('interpolateY', () => {
     expect(interpolateY([0, 10], [100, 200], -1)).toBe(100);
     expect(interpolateY([0, 10], [100, 200], 99)).toBe(200);
     expect(interpolateY([], [], 1)).toBeNaN();
+  });
+});
+
+describe('paddedRange minimum span', () => {
+  it('expands a flat slice to the minimum span, centred', () => {
+    const [lo, hi] = paddedRange(620, 660, 100);
+    expect(hi - lo).toBe(100);
+    expect((lo + hi) / 2).toBe(640);
+  });
+  it('keeps normal padding when the span exceeds the minimum', () => {
+    const [lo, hi] = paddedRange(0, 200, 100);
+    expect(lo).toBeCloseTo(-10);
+    expect(hi).toBeCloseTo(220);
+  });
+});
+
+describe('smoothSlice', () => {
+  it('keeps end points and rounds a sharp peak slightly', () => {
+    const xs = [0, 1, 2];
+    const ys = [0, 10, 0];
+    const gs = [1, 1, -1];
+    const s = smoothSlice(xs, ys, gs, 0, 2);
+    expect(s.x[0]).toBe(0);
+    expect(s.x.at(-1)).toBe(2);
+    expect(Math.max(...s.y)).toBeLessThan(10);
+    expect(Math.max(...s.y)).toBeGreaterThan(6);
+    expect(s.x.every((v, i) => i === 0 || v >= s.x[i - 1]!)).toBe(true);
   });
 });

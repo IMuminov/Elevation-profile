@@ -3,6 +3,7 @@ import './styles/base.css';
 import './styles/layout.css';
 import './styles/components.css';
 import './styles/theme.css';
+import { applyTheme } from './util/theme';
 import './styles/workspace.css';
 import './styles/tolls.css';
 import { DEFERRED_EXTRAS_MS } from './config';
@@ -45,11 +46,7 @@ declare global {
   }
 }
 
-try {
-  document.documentElement.dataset.theme = localStorage.getItem('ep:theme') === 'dark' ? 'dark' : 'light';
-} catch {
-  document.documentElement.dataset.theme = 'light';
-}
+applyTheme();
 
 const store = createStore({ ...defaultState(), ...loadSettings() });
 store.subscribe(

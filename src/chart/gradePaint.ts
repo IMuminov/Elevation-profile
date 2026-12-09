@@ -2,7 +2,8 @@ import type uPlot from 'uplot';
 import { GRADE_CLASSES } from '../config';
 import { gradeClass } from '../profile/grades';
 import type { Segment } from '../types';
-import { visibleRange } from './chartMath';
+import { cssVar } from '../util/theme';
+import { smoothSlice, visibleRange } from './chartMath';
 
 export interface FillOptions {
   /** Display-unit x before which the plot is dimmed ("already driven"). */
@@ -20,7 +21,13 @@ export function drawGradeFill(
   const xMin = u.scales.x?.min;
   const xMax = u.scales.x?.max;
   if (xMin == null || xMax == null || xs.length < 2) return;
-  const [i0, i1] = visibleRange(xs, xMin, xMax);
+  const [r0, r1] = visibleRange(xs, xMin, xMax);
+  const sm = smoothSlice(xs, ys, grades, r0, r1);
+  xs = sm.x;
+  ys = sm.y;
+  grades = sm.g;
+  const i0 = 0;
+  const i1 = xs.length - 1;
   const bottom = bbox.top + bbox.height;
   const dpr = devicePixelRatio || 1;
   const paths = GRADE_CLASSES.map(() => new Path2D());
@@ -62,7 +69,7 @@ export function drawGradeFill(
     ctx.fillStyle = c.color;
     ctx.fill(paths[k]!);
   });
-  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--c-fg').trim();
+  ctx.strokeStyle = cssVar('--c-fg');
   ctx.lineWidth = 1.5 * dpr;
   ctx.lineJoin = 'round';
   ctx.stroke(line);
