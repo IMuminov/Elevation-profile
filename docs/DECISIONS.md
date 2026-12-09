@@ -180,3 +180,10 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 | Planned idle fuel is not modelled/entered (`idleGallons: 0` is stored). | The simulator has no idle input; kept separate as requested. |
 | `/api/*` is excluded from the service worker's navigation fallback. | Prevents CSV/API navigations from receiving index.html. |
 | Pre-existing: `tests/e2e/truck.spec.ts` slider and screenshot tests expect a 70 mph default (65 after five steps) but the default is 69. Fail identically on clean `main`; not touched. | Out of scope; flagged for the owner. |
+
+### 2026-12-09 — Finance reads the Telegram bot's stored data (bot mode)
+| Decision | Why |
+|---|---|
+| Finance on GitHub Pages can read the live bot state through a read-only Worker endpoint `GET /finance-read/state`, authorised by a bearer token (`FINANCE_READ_TOKEN`, ≥ 32 chars) that the owner enters once per device (stored in localStorage, never in the bundle). CORS is limited to `FINANCE_ALLOWED_ORIGINS`. | The owner wants real bot data now; the Cloudflare Access + D1 path needs account setup that has not happened yet. This is weaker than Access (a device-held token) and is read-only; Access + D1 remains the target. |
+| The bot state is turned into the Finance model in the browser (`src/finance/botModel.ts`) with the bot's own `calcWeek` rules; closed weeks become summary-only legacy weeks. | Same totals as Telegram; reconciled against the bot fixtures in unit tests. |
+| Bot mode is read-only (no expenses, no saved fuel estimates). | KV holds no ledger; writes start after the D1 switch. |

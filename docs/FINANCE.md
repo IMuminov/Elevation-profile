@@ -14,6 +14,12 @@ exports are ever stored here or in the bundle.**
 - `vite.config.ts` denies `/api/*` to the service worker's navigation fallback, so CSV downloads and API calls are never
   answered with the app shell or a cached copy.
 
+## Bot mode (data from the Telegram bot, before D1)
+Finance → *Connect your Telegram bot* → enter the bot Worker address and its `FINANCE_READ_TOKEN`.
+The page then reads `GET <worker>/finance-read/state` every 20 s and shows the open week's loads and the
+closed weeks, computed with the bot's own rules. Read-only. Disconnect from the banner. Without a connection
+the page shows clearly labelled sample data.
+
 ## Code map (`src/finance/`)
 `api.ts` typed client (timeout, no auto-retry on writes, typed `FinanceError`, 409 carries the current record) ·
 `refresh.ts` refresh-on-open/foreground then 20 s poll while visible, last good data kept on failure ·
