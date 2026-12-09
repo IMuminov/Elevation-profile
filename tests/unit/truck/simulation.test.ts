@@ -8,6 +8,7 @@ import {
   FlatCache, flatEquivalent, flatKey, flatTerrain, remainingForecast, simAt, simulateRoute, terrainImpact,
   updatedForecast, type SimOptions,
 } from '../../../src/truck/simulation';
+import { TRUCK_SIM } from '../../../src/truck/config';
 import { buildTruckTerrain } from '../../../src/truck/terrain';
 
 const dt = defaultDrivetrain();
@@ -124,9 +125,9 @@ describe('continuous state', () => {
   });
 
   it('a low initial speed accelerates gradually towards the target', () => {
-    const sim = simulateRoute(terrainOf(5_000, () => 0), profile, dt, { ...opts, initialSpeedMps: 10 });
+    const sim = simulateRoute(terrainOf(12_000, () => 0), profile, dt, { ...opts, initialSpeedMps: 10 });
     expect(sim.initialSpeedMps).toBe(10);
-    expect(sim.speedMps[1]!).toBeLessThan(11);
+    expect(sim.speedMps[1]!).toBeLessThan(12.5); // < ~1 m/s² over the first 25 m
     expect(sim.speedMps[sim.speedMps.length - 1]!).toBeGreaterThan(20);
     expect(sim.speedMps[sim.speedMps.length - 1]!).toBeLessThanOrEqual(V70 + 0.1);
   });
@@ -149,8 +150,15 @@ describe('continuous state', () => {
 });
 
 describe('termination and invalid input', () => {
-  it('an impossible grade stalls instead of looping for ever', () => {
+  it('a very steep grade is a slow power-limited crawl, not a stall', () => {
     const sim = simulateRoute(terrainOf(5_000, grade(40)), profile, dt, opts);
+    expect(sim.status).toBe('complete');
+    expect(sim.totals.avgSpeedMps).toBeLessThan(3);
+    expect(sim.powerLimitedSpans.length).toBeGreaterThan(0);
+  });
+  it('a truck that cannot move stalls instead of looping for ever', () => {
+    const weak = { ...profile, ratedPowerW: 15_000 };
+    const sim = simulateRoute(terrainOf(5_000, grade(10)), weak, dt, opts);
     expect(['stalled', 'guard']).toContain(sim.status);
     expect(sim.totals.distanceM).toBeLessThan(5_000);
     expect(Number.isFinite(sim.totals.fuelGal)).toBe(true);
@@ -183,9 +191,9 @@ describe('step-size convergence (clean synthetic cases, 1 % tolerance)', () => {
     ['smooth hills', hill(12_000, 200)],
   ];
   for (const [name, f] of cases) {
-    it(`${name}: integration step 1 s vs 0.125 s`, () => {
+    it(`${name}: default integration step (0.5 s) vs 0.125 s`, () => {
       const t = terrainOf(24_000, f);
-      const coarse = simulateRoute(t, profile, dt, { ...opts, maxDtS: 1 });
+      const coarse = simulateRoute(t, profile, dt, { ...opts, maxDtS: TRUCK_SIM.maxDtS });
       const fine = simulateRoute(t, profile, dt, { ...opts, maxDtS: 0.125 });
       expect(rel(coarse.totals.fuelGal, fine.totals.fuelGal)).toBeLessThan(0.01);
       expect(rel(coarse.totals.movingTimeS, fine.totals.movingTimeS)).toBeLessThan(0.01);

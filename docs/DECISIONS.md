@@ -145,3 +145,8 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 
 ## 2026-12-09 — Truck T05 (live tracking)
 - Fuel is integrated as rate (gal/h) with the trapezoid rule; trip MPG = total distance / total fuel. Gaps (long no-fix, suspension, app closed) add no fuel and reduce coverage; short rejected-fix bridges are interpolated. Missing grade yields no estimate (never treated as flat). Estimates are labelled estimated, never measured. Trip state persists under the truck key; reopening counts closed time as a gap. Live controller reads the existing store position (no new watcher).
+
+## 2026-12-09 — Truck T06 (route simulation)
+- Fixed a T04 gear-chooser bug found by the T06 simulator: when demand exceeded every gear (hard acceleration) the chooser re-picked the strongest gear each step, causing a shift (torque interrupt) every step; a truck accelerating on flat road stuck at ~19 m/s. In that branch the current in-window gear is now kept until its dwell elapses or it delivers < 90 % of the best force.
+- Convergence test compares the default integration step (TRUCK_SIM.maxDtS = 0.5 s) with 0.125 s; a 1 s step differs by 1.3 % on hills, so 1 s is not used.
+- A 40 % grade is a slow power-limited crawl (~1.5 m/s) in the model, not a stall; traction limits are not modelled. Stall is tested with a weak-engine profile instead.
