@@ -30,7 +30,12 @@ The runner (`scripts/run-truck-phases.sh`) reads the `## Phase TNN` headings and
 - [x] PHASE COMPLETE
 
 ## Phase T05 — Live prediction and trip tracking
-- [ ] PHASE COMPLETE
+- [x] truckStore.ts (persisted profile + trip with persistent id, bounded LRU cache)
+- [x] livePrediction.ts (pure; rejects stale/duplicate/jump fixes)
+- [x] tripTracker.ts (pure reducer; trapezoid fuel-rate integration, gaps, resume, reroute, reset)
+- [x] liveController.ts (store subscription, ~1 Hz, active only when page/tracking on)
+- [x] Tests (tracking.test.ts, liveController.test.ts)
+- [x] PHASE COMPLETE
 
 ## Phase T06 — Full-route simulation, terrain impact and remaining forecast
 - [ ] PHASE COMPLETE

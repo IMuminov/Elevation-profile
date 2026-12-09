@@ -142,3 +142,6 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 - Lower 10 gear ratios are APPROXIMATE (geometric-ish steps from the observed 11th, ~15:1 spread); only 12th/11th are derived from observations (ratio = rpmPerMph / (revPerMile/60)). `defaultDrivetrain({observedOnly:true})` gives the power-limited fallback (P/max(v,3 m/s)), flagged reducedFidelity.
 - Dwell applies only to voluntary upshifts; downshifts forced by RPM/reserve are immediate. Shift = 1 s torque interrupt, none when launching from rest (<0.5 m/s). Launch gear slips at 1000 rpm so force is finite at v=0. No traction (friction) limit modelled.
 - Descent: braking demand reported, serviceBrakeRequired when brake power > 200 kW prior; no claim of safe descent, no regeneration. Stationary on an impossible climb holds at 0 (never rolls back).
+
+## 2026-12-09 — Truck T05 (live tracking)
+- Fuel is integrated as rate (gal/h) with the trapezoid rule; trip MPG = total distance / total fuel. Gaps (long no-fix, suspension, app closed) add no fuel and reduce coverage; short rejected-fix bridges are interpolated. Missing grade yields no estimate (never treated as flat). Estimates are labelled estimated, never measured. Trip state persists under the truck key; reopening counts closed time as a gap. Live controller reads the existing store position (no new watcher).

@@ -28,3 +28,8 @@ Each phase appends ≤ 10 lines: built, key files, decisions, blockers. Keep it 
 - `stepVehicle` returns null on invalid input; result has `powerLimited`, `brakeN`, `serviceBrakeRequired`, `reducedFidelity`, `rpm`. Pass `tractive` max power into fuel via `maxEnginePowerW` (use `availablePowerW(rpm, rated)`) in T05+.
 - Sustainable speed 55,000 lb: scan 0.1 m/s from 38 m/s down; ~O(400×12) per call: cache by grade/mass in T06/T07.
 - Tests: `tests/unit/truck/drivetrain.test.ts` (17).
+
+## T05 (live prediction and trip tracking)
+- Built `src/truck/live/` (`livePrediction` pure estimator, `tripTracker` pure reducer, `liveController` ~1 Hz store subscriber, active only if Truck page or tracking on) and `src/truck/state/truckStore.ts` (persisted profile + trip with persistent trip id, bounded LRU cache). Constants in `src/truck/config.ts`.
+- Fuel integrated as rate (trapezoid); gaps/suspension add no fuel and lower coverage; reroute keeps totals; reset issues new trip id.
+- Tests: `tracking.test.ts`, `liveController.test.ts`. T08 UI should call `truckStore.setPageActive`/tracking toggles and read `live`/`trip` from the truck store.
