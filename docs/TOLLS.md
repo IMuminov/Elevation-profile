@@ -55,14 +55,14 @@ and any route has a toll run, one extra request with `exclude_tolls: true` is se
 
 A failure leaves the standard routes in place.
 
-## Coverage (2026-12-08)
+## Coverage (2026-12-09)
 
 The inventory is FHWA *Toll Facilities in the United States*, Table T-1: 298 facilities (`docs/tolls-coverage.json`,
 one row per facility with its status).
 
 | Facility | FHWA rows | Status | Tariff | Directions |
 | --- | --- | --- | --- | --- |
-| Ohio Turnpike | 196 | verified | 2026 schedule (official calculator logic): classes 2–7 (axles), cash, E-ZPass, V-Toll, plate | both; barrier tolls at Westgate (4) and Eastgate (239) plus the ticket between 49 and 211 |
+| Ohio Turnpike | 196 | verified | 2026 (official calculator logic), 2027 and 2028 (parsed from the official schedule-of-tolls PDFs): classes 2–7 (axles), cash, E-ZPass, V-Toll, plate | both; barrier tolls at Westgate (4) and Eastgate (239) plus the ticket between 49 and 211 |
 | Pennsylvania Turnpike (mainline, Western, Eastern, NE and Delaware River extensions) | 208–212, 132 | verified | 2026 (from 2026-01-04) and 2027 (from 2027-01-03 12:00) schedules, high-profile 2H–7H, E-ZPass and Toll By Plate | directional pairs, e.g. Delaware River Bridge 43 → 2 $248.60, 2 → 43 $249.81 (5H E-ZPass) |
 | New Jersey Turnpike (incl. Newark Bay and Pearl Harbor Memorial extensions) | 150–152 | verified | 2026 classes 2–6 (7 axles pay class 6): peak E-ZPass, NJ E-ZPass off-peak, cash/mail | both; time bands by time of entry (America/New_York) |
 | Holland Tunnel | 124 | pending | not verified | New York-bound only; the NJ-bound approach is recognised as "No charge" |
@@ -102,8 +102,10 @@ node scripts/tolls/build.mjs --refresh
 - Only Ohio, Pennsylvania and New Jersey Turnpike tariffs are verified. Every other facility (288 FHWA rows,
   including the Holland Tunnel, Port Authority crossings, the Garden State Parkway, the Indiana Toll Road and the
   New York Thruway) shows "Rate unavailable".
-- **Ohio and New Jersey 2026 rates end on 2027-01-01.** Their 2027 schedules are published but not parsed yet, so
-  trips from that date show these charges as "Rate unavailable" (status *expired*) until the next refresh.
+- **New Jersey 2026 rates end on 2027-01-01.** Its 2027 schedule is published but not parsed yet, so trips from
+  that date show NJ charges as "Rate unavailable" (status *expired*) until the next refresh. Ohio has 2026–2028.
+- **Indiana Toll Road is not covered yet.** Its official rate page is behind a bot challenge, so no verified rate
+  table has been loaded; its charges show "Rate unavailable".
 - The router flags part of **I-78 Express** west of NJ Turnpike interchange 14 as tolled. It matches no facility,
   so routes using it stay "unidentified / rate unavailable" rather than $0. This is most likely an OpenStreetMap
   tagging issue.
