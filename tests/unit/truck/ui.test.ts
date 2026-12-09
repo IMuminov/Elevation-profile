@@ -134,7 +134,7 @@ describe('six primary metrics', () => {
   it('current speed shows live mph from the GPS fix', () => {
     const live = { accepted: true, quality: 'high', state: 'cruising', fuelGalPerH: 5, mpg: 7, speedMps: 29.0576, accelMps2: 0, gradeFraction: 0, dtS: 1, restarted: false } as unknown as LiveResult;
     const sp = buildMetrics(inputs({ live, liveOn: true }))[3]!;
-    expect(sp).toMatchObject({ id: 'currentSpeed', label: 'Current speed', value: '65', unit: 'mph', empty: false });
+    expect(sp).toMatchObject({ id: 'currentSpeed', label: 'Current speed', value: '65.00', unit: 'mph', empty: false });
   });
   it('forecast values, cost needs a price, terrain impact has a plain-language meaning', () => {
     const ref = scenario();
