@@ -4,6 +4,7 @@
 |---|---|---|---|---:|---:|---:|---:|
 | T01 | Baseline, integration map & research | done, check passed | 2026-12-09 06:39:51 | 2 | 0 | 25 | 0.4952 |
 | T02 | Elevation and grade quality | done, check passed | 2026-12-09 06:43:19 | 3 | 0 | 23 | 0.5516 |
+| T03 | Core physics and calibration | done, check passed | 2026-12-09 07:12:58 | 1 | 0 | 13 | 0.3063 |
 
 ## Phase summaries
 
@@ -35,3 +36,17 @@ Phase T02 is built. `npm run check` passes (lint, typecheck, all 252 tests, buil
 - **Existing chart:** I didn't touch it, since I found no real bug.
 - **Docs:** I updated NOTES, DECISIONS and PROGRESS. I left the `PHASE COMPLETE` line for the runner.
 - **Deferred:** Detecting bridges and tunnels needs road-level data, which we don't have.
+
+### T03: Core physics and calibration (done, check passed)
+Phase T03 is finished: `npm run check` passes, and the 21 new physics tests pass.
+
+An earlier attempt had already written the five modules in `src/truck/physics/` (`units`, `profile`, `roadResistance`, `fuelModel`, `calibration`). I kept them and added what was missing.
+
+- **Tests:** `tests/unit/truck/physics.test.ts` covers every item in the phase list. Among them:
+  - +1 % and +2 % grade at 55,000 lb and 70 mph give about 102.7 and 205.3 wheel hp.
+  - The flat fixture reproduces 8 MPG and 8.75 gal/h.
+  - The historical 8 MPG trip is not treated as a flat reference.
+  - 100 mi at 4 MPG plus 100 mi at 12 MPG gives 33.333 gal and 6 MPG.
+- **Lint fix:** `NM_PER_LBFT` in `units.ts` had a literal with too many digits, which failed lint. I shortened it to `1.3558179483314`.
+- **Docs:** I ticked the T03 items in `docs/truck/PROGRESS.md` and left the `PHASE COMPLETE` line for the runner. I logged the model priors in `docs/DECISIONS.md`. Those are the 3 % rotating mass, 200 kW engine-brake capacity, 10 % low-load threshold, 35 % rolling share and the efficiency curve. I appended the hand-off to `docs/truck/NOTES.md`.
+- **Deferred:** nothing. Nothing is committed or pushed.

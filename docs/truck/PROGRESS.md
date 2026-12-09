@@ -16,7 +16,11 @@ The runner (`scripts/run-truck-phases.sh`) reads the `## Phase TNN` headings and
 - [x] PHASE COMPLETE
 
 ## Phase T03 — Core physics and calibration
-- [ ] PHASE COMPLETE
+- [x] units.ts, profile.ts (validation, calibration provenance)
+- [x] roadResistance.ts, fuelModel.ts (Willans efficiency, idle model, operating states)
+- [x] calibration.ts (measured-flat only; historical fits nothing)
+- [x] Tests (tests/unit/truck/physics.test.ts)
+- [x] PHASE COMPLETE
 
 ## Phase T04 — Engine, transmission and vehicle dynamics
 - [ ] PHASE COMPLETE
