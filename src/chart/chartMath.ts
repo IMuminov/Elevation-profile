@@ -92,3 +92,22 @@ export function paddedRange(min: number, max: number): [number, number] {
   const span = Math.max(max - min, 1);
   return [min - span * 0.05, max + span * 0.1];
 }
+
+/** Linear interpolation of ys at x over ascending xs; clamps to the ends (NaN when empty). */
+export function interpolateY(xs: ArrayLike<number>, ys: ArrayLike<number>, x: number): number {
+  const n = Math.min(xs.length, ys.length);
+  if (n === 0) return NaN;
+  if (x <= xs[0]!) return ys[0]!;
+  if (x >= xs[n - 1]!) return ys[n - 1]!;
+  let lo = 0;
+  let hi = n - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (xs[mid]! <= x) lo = mid;
+    else hi = mid;
+  }
+  const x0 = xs[lo]!;
+  const x1 = xs[hi]!;
+  const t = x1 > x0 ? (x - x0) / (x1 - x0) : 0;
+  return ys[lo]! + (ys[hi]! - ys[lo]!) * t;
+}
