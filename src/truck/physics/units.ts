@@ -7,7 +7,7 @@ export const KG_PER_LB = 0.45359237;
 export const W_PER_HP = 745.7;
 export const M_PER_MILE = M_PER_MI;
 /** Newton-metres per pound-foot. */
-export const NM_PER_LBFT = 1.3558179483314004;
+export const NM_PER_LBFT = 1.3558179483314;
 
 export const mphToMps = (mph: number): number => mph * MPS_PER_MPH;
 export const mpsToMph = (mps: number): number => mps / MPS_PER_MPH;
