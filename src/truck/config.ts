@@ -50,3 +50,29 @@ export const TRUCK = {
   /** Financial defaults. */
   defaults: { dieselPriceUsdPerGal: 4.0, timeValueUsdPerH: 0 },
 } as const;
+
+/** Elevation/grade quality constants (spec §5). Meters unless the name says otherwise. */
+export const TERRAIN = {
+  /** Resampling interval for TruckTerrain. */
+  stepM: 25,
+  /** Source samples closer than this are merged (elevation averaged). */
+  dedupeMinGapM: 5,
+  /** Source gaps up to this are bridged by interpolation (flagged estimated beyond estimatedGapM). */
+  maxGapM: 500,
+  estimatedGapM: 150,
+  /** Isolated spike/dip: a one-step change steeper than this that returns to the start level within maxLenM. */
+  spikeGradePct: 12,
+  spikeMaxLenM: 500,
+  spikeReturnFraction: 0.5,
+  /** Distance windows (spec §5: responsive 50-100, fuel 100-250, sustained 250-500). */
+  windows: { responsiveM: 75, fuelM: 175, sustainedM: 400 },
+  /** Median window and smoothing window applied to elevation before grades are taken. */
+  medianWindowM: 75,
+  smoothWindowM: 150,
+  /** Never use a window narrower than this many source spacings (interpolation adds no accuracy). */
+  minSourceSpacings: 3,
+  /** Samples within this distance of a discontinuity or repaired spike are downgraded. */
+  suspectRadiusM: 200,
+  /** |sustained grade| above this is labeled low confidence (interstates rarely exceed ~7%). */
+  implausibleGradePct: 12,
+} as const;
