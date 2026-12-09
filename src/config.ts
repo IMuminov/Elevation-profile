@@ -220,6 +220,10 @@ export const FINANCE = {
   /** Telegram bot read access (bot Worker address + read token), saved on this device only. */
   botStorageKey: 'ep:finance-bot',
   botReadPath: '/finance-read/state',
+  /** The owner's bot Worker. Cloudflare kept its first name, weekly-net (the repository is load-profit-bot), so this is
+   *  its only address: https://load-profit-bot.…workers.dev does not exist. */
+  botDefaultUrl: 'https://weekly-net.imuminov1-618.workers.dev',
+  botStatusPath: '/status',
   /** Refresh when opened / returning to the foreground, then poll while visible. */
   pollMs: 20_000,
   /** Visibility returns inside this window do not trigger an extra fetch. */

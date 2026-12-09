@@ -224,7 +224,7 @@ test('an unreachable bot keeps the page usable with a retry', async ({ page }) =
   await boot(page);
   await page.getByRole('button', { name: 'Finance' }).click();
   const fin = page.locator('.fin-page');
-  await expect(fin.getByRole('alert')).toContainText('Could not reach the bot');
+  await expect(fin.getByRole('alert')).toContainText(`Could not reach ${BOT}. Your bot's address is https://weekly-net.`);
   await expect(fin.getByRole('button', { name: 'Retry' })).toBeVisible();
   await expect(fin.getByRole('button', { name: 'Disconnect' })).toBeVisible();
 });
