@@ -32,8 +32,23 @@ export const OH = {
   schedule:
     'https://www.ohioturnpike.org/docs/default-source/schedule-of-tolls/new-toll-system/2026-schedule-of-tolls---new-toll-system.pdf?sfvrsn=fc30f2c4_2',
   from: '2026-01-01T00:00:00-05:00',
-  // The 2027 schedule is published but not yet parsed: 2026 rates are not used past their year.
   to: '2027-01-01T00:00:00-05:00',
+  /** Later years are parsed from the official schedule-of-tolls PDFs (published through 2028 on the 2024–2028 page). */
+  scheduleIndex: 'https://www.ohioturnpike.org/schedule-of-tolls-(2024-2028)',
+  later: [
+    {
+      id: '2027',
+      from: '2027-01-01T00:00:00-05:00',
+      to: '2028-01-01T00:00:00-05:00',
+      pdf: 'https://www.ohioturnpike.org/docs/default-source/schedule-of-tolls/new-toll-system/2027-schedule-of-tolls---new-toll-system.pdf?sfvrsn=ec30f2c4_2',
+    },
+    {
+      id: '2028',
+      from: '2028-01-01T00:00:00-05:00',
+      to: '2029-01-01T00:00:00-05:00',
+      pdf: 'https://www.ohioturnpike.org/docs/default-source/schedule-of-tolls/new-toll-system/2028-schedule-of-tolls---new-toll-system.pdf?sfvrsn=e030f2c4_2',
+    },
+  ],
 };
 
 export const NJ = {
