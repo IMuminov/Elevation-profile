@@ -35,23 +35,27 @@ describe('engine model', () => {
 });
 
 describe('transmission RPM', () => {
-  it('reproduces reported RPM within rounding (12th: 65/70 mph; 11th: 60/70 mph)', () => {
-    expect(Math.abs(rpmAt(65, 12) - 1200)).toBeLessThanOrEqual(10);
-    expect(Math.abs(rpmAt(70, 12) - 1300)).toBeLessThanOrEqual(10);
-    expect(Math.abs(rpmAt(60, 11) - 1400)).toBeLessThanOrEqual(10);
-    expect(Math.abs(rpmAt(70, 11) - 1650)).toBeLessThanOrEqual(10);
+  it('reproduces reported RPM within rounding at corrected ground speeds', () => {
+    expect(Math.abs(rpmAt(62, 12) - 1200)).toBeLessThanOrEqual(10);
+    expect(Math.abs(rpmAt(66.7, 12) - 1300)).toBeLessThanOrEqual(10);
+    expect(Math.abs(rpmAt(57.2, 11) - 1400)).toBeLessThanOrEqual(10);
+    expect(Math.abs(rpmAt(66.7, 11) - 1650)).toBeLessThanOrEqual(10);
   });
-  it('flags the 75 mph observation as an outlier and does not fit it', () => {
-    const obs = TRUCK.rpmObservations.find((o) => o.mph === 75);
+  it('uses 70 mph ground speed directly for the RPM prediction', () => {
+    expect(Math.round(rpmAt(70, 12))).toBe(1360);
+    expect(Math.round(rpmAt(70, 11))).toBe(1722);
+  });
+  it('flags the 75 indicated mph observation as an outlier', () => {
+    const obs = TRUCK.rpmObservations.find((o) => o.indicatedMph === 75);
+    expect(obs?.groundMph).toBeCloseTo(71.5, 6);
     expect(obs?.excluded).toBe(true);
-    expect(rpmAt(75, 12)).toBeGreaterThan(1380); // predicted ~1389, observed 1300
-    expect(Math.abs(rpmAt(75, 12) - 1300)).toBeGreaterThan(50);
+    expect(Math.round(rpmAt(71.5, 12))).toBe(1389);
   });
-  it('wheel rpm = mph × rev/mi / 60 and ratios ≈ 2.15 / 2.72', () => {
+  it('wheel rpm = ground mph × rev/mi / 60 and ratios ≈ 2.26 / 2.85', () => {
     expect(wheelRpm(mphToMps(60), rev)).toBeCloseTo((60 * rev) / 60, 6);
     const [g12, g11] = observedGears();
-    expect(g12?.ratio).toBeCloseTo(2.15, 2);
-    expect(g11?.ratio).toBeCloseTo(2.72, 2);
+    expect(g12?.ratio).toBeCloseTo(2.26, 2);
+    expect(g11?.ratio).toBeCloseTo(2.85, 2);
   });
   it('lower gears are marked approximate and ordered', () => {
     const g = approximateGears();

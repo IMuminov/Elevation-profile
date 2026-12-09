@@ -23,8 +23,8 @@ interface FieldDef {
 
 const ORDINARY: FieldDef[] = [
   { key: 'weightLb', id: 'tk-f-weight', label: 'Gross vehicle weight', unit: 'lb', hint: 'Truck, trailer and load.' },
-  { key: 'typicalMpg', id: 'tk-f-mpg', label: 'Typical fuel economy', unit: 'MPG', hint: 'Your historical average over many miles. It is not treated as a flat-road measurement.' },
-  { key: 'cruiseMph', id: 'tk-f-cruise', label: 'Normal cruising speed', unit: 'mph', hint: 'Other speeds are compared with this one.' },
+  { key: 'typicalMpg', id: 'tk-f-mpg', label: 'Typical fuel economy', unit: 'MPG', hint: 'Use actual trip MPG, including stops and idle fuel. Forecasts use the fuel model.' },
+  { key: 'cruiseMph', id: 'tk-f-cruise', label: 'Normal cruising speed', unit: 'mph', hint: 'Use GPS or corrected highway cruising speed. Other speeds are compared with this one.' },
   { key: 'dieselPrice', id: 'tk-f-price', label: 'Diesel price', unit: '$/gal', hint: 'Enter your price; none is assumed.', placeholder: 'Enter price' },
 ];
 const ADVANCED_NUMBERS: FieldDef[] = [
@@ -127,6 +127,8 @@ export function createSettingsPanel(settings: SettingsStore, getProfile: () => T
     const p = getProfile();
     const row = (k: string, v: string): Node[] => [h('dt', null, k), h('dd', null, v)];
     params.replaceChildren(
+      ...row('Historical trip benchmark', `${TRUCK.observedTrip.mpg.toFixed(2)} MPG over ${Math.round(TRUCK.observedTrip.miles).toLocaleString('en-US')} corrected miles`),
+      ...row('Estimated fuel for that trip', `About ${Math.round(TRUCK.observedTrip.estimatedFuelGal)} gal, inferred from dash MPG`),
       ...row('Rated power', `${Math.round(wattsToHp(p.ratedPowerW))} hp`),
       ...row('Peak torque', `${TRUCK.vehicle.maxTorqueLbFt.toLocaleString('en-US')} lb-ft`),
       ...row('Weight used', `${Math.round(kgToLb(p.massKg)).toLocaleString('en-US')} lb`),
