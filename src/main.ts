@@ -93,12 +93,12 @@ const ensureTruck = () => {
   return truckApp;
 };
 // Finance: its own lazy chunk; same store, so the map and active route are untouched. Opens the in-app page on the owner
-// hostname, otherwise sends the owner there (GitHub Pages has no Finance API).
+// hostname, otherwise shows the private dashboard link (GitHub Pages has no Finance API).
 let financeApp: Promise<import('./finance/mount').FinanceApp> | null = null;
 const openFinance = () => {
   void import('./finance/entry')
     .then(async (e) => {
-      if ((await e.resolveFinanceEntry()) !== 'page') return;
+      if (!(await e.resolveFinanceEntry())) return;
       financeApp ??= import('./finance/mount').then((m) => m.mountFinance(qs('#app'), store, ensureTruck));
       (await financeApp).open();
     })

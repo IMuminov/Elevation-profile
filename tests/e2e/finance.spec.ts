@@ -116,16 +116,44 @@ test('a failed refresh keeps the last results and offers retry', async ({ page }
   await expect(fin.getByRole('alert')).toHaveCount(0);
 });
 
-test('on the public site (no Finance API) the button sends the owner to the private address', async ({ page, context }) => {
+test('on the public site Finance explains setup and opens the saved private address', async ({ page, context }) => {
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '<h1>404</h1>' }));
   await context.route('https://finance.example.com/**', (r) => r.fulfill({ contentType: 'text/html', body: 'owner site' }));
   await boot(page);
-  page.once('dialog', (d) => void d.accept('https://finance.example.com'));
+  const finance = page.getByRole('button', { name: 'Finance' });
+  await finance.click();
+  const access = page.getByRole('dialog', { name: 'Finance access' });
+  const open = access.getByRole('link', { name: 'Open private dashboard' });
+  await expect(access.getByText(/no Finance dashboard address set/)).toBeVisible();
+  await expect(open).toBeHidden();
+  await access.getByText('Set dashboard address').click();
+  const address = access.getByLabel('Private dashboard HTTPS address');
+  await address.fill('http://finance.example.com');
+  await access.getByRole('button', { name: 'Save address' }).click();
+  await expect(access.getByRole('alert')).toBeVisible();
+  await address.fill('https://finance.example.com');
+  await access.getByRole('button', { name: 'Save address' }).click();
   const popup = page.waitForEvent('popup');
-  await page.getByRole('button', { name: 'Finance' }).click();
+  await open.click();
   expect((await popup).url()).toContain('finance.example.com');
+  await access.getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('#map')).toBeVisible();
+  await finance.click();
+  await expect(open).toHaveAttribute('href', 'https://finance.example.com');
   await expect(page.locator('.fin-page')).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem('ep:finance-url'))).toBe('https://finance.example.com');
+});
+
+test('Finance recovers after a failed availability check without reloading the map', async ({ page }) => {
+  await mockFinance(page);
+  const unavailable = (r: Route) => r.fulfill({ status: 503, body: 'Temporary outage' });
+  await page.route('**/api/finance/meta', unavailable);
+  await boot(page);
+  const finance = page.getByRole('button', { name: 'Finance' });
+  await finance.click();
+  await page.getByRole('dialog', { name: 'Finance access' }).getByRole('button', { name: 'Close' }).click();
+  await page.unroute('**/api/finance/meta', unavailable);
+  await finance.click();
+  await expect(page.locator('.fin-page')).toBeVisible();
 });
 
 test('layout and accessibility on iPad landscape, portrait and phone', async ({ page }) => {

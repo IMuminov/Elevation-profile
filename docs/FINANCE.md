@@ -7,8 +7,8 @@ exports are ever stored here or in the bundle.**
 ## How it is reached
 - One build serves both sites. On the **owner hostname** (Cloudflare Worker + Access, serves this `dist/`), the Finance button
   opens the in-app page and calls the same-origin `/api/finance/*`.
-- On **GitHub Pages** there is no API. The button probes `/api/finance/meta`; if that is not JSON it opens the owner address
-  (`VITE_FINANCE_URL` at build time, or asked for once and kept in `localStorage` as `ep:finance-url`; https only).
+- On **GitHub Pages** there is no API. The button probes `/api/finance/meta`; if that is not JSON it shows Finance access with a link to the owner address
+  (`VITE_FINANCE_URL` at build time, or entered under Set dashboard address and kept in `localStorage` as `ep:finance-url`; https only).
 - `vite.config.ts` denies `/api/*` to the service worker's navigation fallback, so CSV downloads and API calls are never
   answered with the app shell or a cached copy.
 

@@ -1,35 +1,80 @@
-// The Finance button. Finance data lives behind the owner-only hostname: here we either open the page (we are on that
-// hostname) or send the owner there (we are on GitHub Pages, where no Finance API exists).
+import '../styles/finance.css';
 import { FINANCE } from '../config';
-import { toast } from '../ui/toast';
+import { h } from '../ui/dom';
 import { financeApi } from './api';
 
-let available: Promise<boolean> | null = null;
-export const financeAvailable = (): Promise<boolean> => (available ??= financeApi.available());
-
-export function savedFinanceUrl(): string {
-  try { return FINANCE.urlEnv || localStorage.getItem(FINANCE.urlStorageKey) || ''; } catch { return FINANCE.urlEnv; }
-}
-
-export function validFinanceUrl(text: string): string | null {
+function validFinanceUrl(text: string): string | null {
   try {
-    const u = new URL(text.trim());
-    return u.protocol === 'https:' ? u.origin : null;
-  } catch { return null; }
+    const url = new URL(text.trim());
+    if (url.protocol !== 'https:' || url.username || url.password || url.origin === location.origin) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
 }
 
-/** Returns 'page' when the in-app page can open, otherwise handles the redirect and returns 'redirected' | 'cancelled'. */
-export async function resolveFinanceEntry(): Promise<'page' | 'redirected' | 'cancelled'> {
-  if (await financeAvailable()) return 'page';
-  let url = savedFinanceUrl();
-  if (!url) {
-    const typed = window.prompt('Finance runs on your private owner address, not on this public site.\nEnter it once (for example https://finance.example.com):');
-    if (!typed) return 'cancelled';
-    const ok = validFinanceUrl(typed);
-    if (!ok) { toast('That is not a valid https address', { type: 'error' }); return 'cancelled'; }
-    try { localStorage.setItem(FINANCE.urlStorageKey, ok); } catch { /* storage unavailable: it will ask again next time */ }
-    url = ok;
+function savedFinanceUrl(): string | null {
+  const configured = validFinanceUrl(FINANCE.urlEnv);
+  try {
+    return validFinanceUrl(localStorage.getItem(FINANCE.urlStorageKey) ?? '') ?? configured;
+  } catch {
+    return null;
   }
-  window.open(url, '_blank', 'noopener');
-  return 'redirected';
+}
+
+function showFinanceAccess(): void {
+  if (document.getElementById('finance-access')) return;
+
+  const url = savedFinanceUrl();
+  const dialog = h('dialog', { id: 'finance-access', class: 'fin-dialog', 'aria-labelledby': 'finance-access-title' });
+  const status = h('p', { class: 'fin-hint', role: 'status' }, 'Open your private dashboard and sign in to view your loads and expenses.');
+  const unavailable = h('p', { class: 'fin-hint' }, 'This site has no Finance dashboard address set. Finance becomes available once the private dashboard is deployed and connected.');
+  const link = h('a', { class: 'fin-btn fin-primary', target: '_blank', rel: 'noopener noreferrer' }, 'Open private dashboard');
+  const close = h('button', { type: 'button', class: 'fin-btn', onclick: () => dialog.close() }, 'Close');
+  const input = h('input', { id: 'finance-address', type: 'url', inputmode: 'url', autocapitalize: 'off', spellcheck: 'false', required: true, value: url ?? '' });
+  const error = h('p', { class: 'fin-form-error', role: 'alert', hidden: true });
+  const form = h('form', { class: 'fin-form' },
+    h('label', { for: 'finance-address' }, 'Private dashboard HTTPS address'), input, error,
+    h('div', { class: 'fin-actions' }, h('button', { type: 'submit', class: 'fin-btn' }, 'Save address')));
+  const setup = h('details', null, h('summary', null, 'Set dashboard address'), form);
+
+  function updateLink(address: string | null): void {
+    status.hidden = !address;
+    unavailable.hidden = Boolean(address);
+    if (address) link.href = address;
+    link.hidden = !address;
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const address = validFinanceUrl(input.value);
+    error.hidden = Boolean(address);
+    if (!address) {
+      error.textContent = 'Enter the HTTPS address of the private Finance dashboard.';
+      return;
+    }
+    try {
+      localStorage.setItem(FINANCE.urlStorageKey, address);
+    } catch {
+      // The link still works for this visit.
+    }
+    updateLink(address);
+    setup.open = false;
+    link.focus();
+  });
+
+  updateLink(url);
+  dialog.append(h('div', { class: 'fin-form' },
+    h('h2', { id: 'finance-access-title' }, 'Finance access'),
+    unavailable, status, setup, h('div', { class: 'fin-actions' }, close, link)));
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+export async function resolveFinanceEntry(): Promise<boolean> {
+  // Probe again on each click so a brief outage cannot block Finance until a reload.
+  if (await financeApi.available()) return true;
+  showFinanceAccess();
+  return false;
 }
