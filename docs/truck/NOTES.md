@@ -39,3 +39,10 @@ Each phase appends ≤ 10 lines: built, key files, decisions, blockers. Keep it 
 - Fuel = integral of rate; ETA is moving time only; target labelled hypothetical when no speed-limit data.
 - Fixed T04 `chooseGear` gear hunting under power-limited demand (DECISIONS.md). Flat 500 mi fixture: 62.5 gal, 8 MPG, ~7 h 9 min.
 - Tests: `simulation.test.ts` (34). Use `TRUCK_SIM.maxDtS` as the default step.
+
+## T07 (speed optimisation, cache, worker)
+- Built in `src/truck/simulation/`: `speedOptimizer` (`computeScenarios` with injected `run`, `evaluateScenarios` pure, `speedRange`), `financials` (`compareScenarios`, `bestScenario`, `describeComparison`), `simulationCache` (`simKey`, `hashOf`, `SimulationCache` LRU). Config: `TRUCK_OPT`.
+- Built in `src/truck/worker/`: `SimulationClient(factory|null)` (versioned, `cancel()`, main-thread fallback), `createRouteWorker()` (Vite module worker; import only from UI code), `handleScenarioRequest` shared by worker and fallback.
+- UI (T08): `computeScenarios({keyBase, speedsMph, cache, run: (s) => client.run({terrain, profile, drivetrain, base, speedsMph: s})})`; then `evaluateScenarios(scenarios, {dieselPricePerGal, hourlyTimeValue})`. Price/time changes only call `evaluateScenarios`. Debounce intermediate slider speeds by `TRUCK_OPT.sliderDebounceMs`. A null result means superseded: ignore it.
+- Measured: 2,000 mi (32,187 nodes at 100 m) x 5 scenarios = ~2.1 s in Node (this container, single thread).
+- Tests: `optimizer.test.ts` (22).
