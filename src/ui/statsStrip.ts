@@ -25,8 +25,6 @@ const DIR_WORD = { up: 'uphill', down: 'downhill', level: 'level' } as const;
 /** Pure: the five driving readings for a state at time `now`. */
 export function stripReadings(s: AppState, now: number): StripReadings {
   const u = s.units;
-  const unit = u === 'imperial' ? 'mi' : 'km';
-  const dist = (m: number) => `${toDisplayDistance(Math.max(0, m), u).toFixed(1)} ${unit}`;
   const live = s.liveMode !== 'off';
   const fresh = !!s.position && now - s.position.timestamp <= GPS_STALE_MS;
   const p = s.progress;
@@ -45,7 +43,7 @@ export function stripReadings(s: AppState, now: number): StripReadings {
       })
     : null;
   return {
-    left: left == null ? DASH : { text: dist(left) },
+    left: left == null ? DASH : { text: Math.round(toDisplayDistance(Math.max(0, left), u)).toString() },
     elev: valid ? { text: formatElevation(la.currentElevation, u) } : DASH,
     grade: valid ? grade(la.currentGrade) : DASH,
     grade3: pred?.grade != null ? grade(pred.grade) : DASH,
