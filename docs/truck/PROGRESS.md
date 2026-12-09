@@ -3,7 +3,11 @@
 The runner (`scripts/run-truck-phases.sh`) reads the `## Phase TNN` headings and ticks `- [x] PHASE COMPLETE`.
 
 ## Phase T01 — Baseline, integration map & research
-- [ ] PHASE COMPLETE
+- [x] Baseline `npm run check` recorded
+- [x] INTEGRATION.md
+- [x] ASSUMPTIONS.md (research)
+- [x] TRUCK config + test
+- [x] PHASE COMPLETE
 
 ## Phase T02 — Elevation and grade quality
 - [ ] PHASE COMPLETE

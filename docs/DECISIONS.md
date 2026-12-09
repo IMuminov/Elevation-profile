@@ -129,3 +129,5 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 
 - **2026-12-09 · stats strip resize** — Removed the "Distance to steep" cell (strip is now five readings). The strip is 20 % larger by default (`--strip-scale` 1.2, scaling text and padding) and has a drag grip on its top edge (↑/↓, double-click/Enter reset; persisted in localStorage, range 0.8–2.0; `src/ui/stripResize.ts`). Narrow layout is now 3 small cells over the two grade cells.
 - **2026-12-09 · strip grade colours** — "Grade in 3 sec" cell is now labelled "Plus 3 seconds". The two grade readings are coloured continuously by signed grade (`src/ui/gradeColor.ts`): uphill green, downhill red, flat neutral, saturation scaling to full at ±`GRADE_COLOR_FULL_PCT` (8 %).
+
+- **2026-12-09 · Truck T01** — Truck constants live in `src/truck/config.ts` (`TRUCK`), not `src/config.ts` (207 lines; the truck tables, gear sets and defaults would push it past ~300). Research found no public DD15 BSFC/torque data or DT12 per-gear ratios, so the spec priors are kept (see `docs/truck/ASSUMPTIONS.md`).
