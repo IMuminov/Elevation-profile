@@ -67,6 +67,26 @@ export function clampWindow(start: number, end: number, total: number): [number,
   return [Math.max(0, s), Math.max(0, s) + width];
 }
 
+/**
+ * Window [start,end] (meters) after the finger moved `dxPx` across a plot `widthPx` wide: the profile follows
+ * the finger, so a swipe to the left (negative dx) shows what lies further along the route. Clamped to the route.
+ */
+export function panWindow(
+  start: number,
+  end: number,
+  dxPx: number,
+  widthPx: number,
+  total: number,
+): [number, number] {
+  const mPerPx = (end - start) / Math.max(1, widthPx);
+  return clampWindow(start - dxPx * mPerPx, end - dxPx * mPerPx, total);
+}
+
+/** Fling velocity after `dtMs` of exponential decay with time constant `tauMs`. */
+export function decayVelocity(v: number, dtMs: number, tauMs: number): number {
+  return v * Math.exp(-Math.max(0, dtMs) / Math.max(1, tauMs));
+}
+
 /** Y range (display units) for a visible slice with padding. */
 export function paddedRange(min: number, max: number): [number, number] {
   const span = Math.max(max - min, 1);

@@ -115,3 +115,6 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 
 ## 2026-12-09 — Long truck trips split automatically
 - The public FOSSGIS Valhalla server rejects any request over 1500 km (error 154). On that error the app now fetches an OSRM driving route for the trip, picks evenly spaced road points so each leg is ≤ `TRUCK_MAX_LEG_M` (1000 km), and routes leg by leg with the existing 1.1 s spacing and stitching (driver-chosen stops are kept). Only one route is shown for such trips (no alternates). Verified live: New Jersey → Denver, 1781 mi.
+
+## 2026-12-09 — Swipe to pan the expanded elevation chart
+- While "Expand elevation" is on and the chart shows only part of the route, a one-finger left/right swipe on the main chart pans the visible range (the profile follows the finger, with a short glide on a quick release); a horizontal trackpad scroll does the same. Press and hold (350 ms), then drag, scrubs the cursor as before; with the whole route in view, and whenever the chart is not expanded, a drag keeps scrubbing the cursor (PLAN §5.2 behaviour). A swipe counts as a user zoom, so live follow pauses for `FOLLOW_PAUSE_MS`. Code: `src/chart/swipePan.ts`, pure math in `chartMath.ts` (`panWindow`, `decayVelocity`), thresholds in `config.ts`.

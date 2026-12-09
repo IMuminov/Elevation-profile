@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampWindow, elevationAt, gainOverNext, paddedRange, visibleRange } from '../../src/chart/chartMath';
+import { clampWindow, decayVelocity, elevationAt, panWindow, gainOverNext, paddedRange, visibleRange } from '../../src/chart/chartMath';
 import type { ProfilePoint } from '../../src/types';
 
 const pts: ProfilePoint[] = Array.from({ length: 11 }, (_, i) => ({
@@ -40,5 +40,20 @@ describe('chartMath', () => {
     expect(lo).toBeCloseTo(95);
     expect(hi).toBeCloseTo(210);
     expect(paddedRange(5, 5)[1]).toBeGreaterThan(5);
+  });
+  it('panWindow: profile follows the finger, keeps the width, stops at the route ends', () => {
+    // 10 km window over a 1000 px plot = 10 m/px; swipe left 100 px → 1 km further along
+    expect(panWindow(20_000, 30_000, -100, 1000, 100_000)).toEqual([21_000, 31_000]);
+    expect(panWindow(20_000, 30_000, 100, 1000, 100_000)).toEqual([19_000, 29_000]);
+    expect(panWindow(500, 10_500, 1000, 1000, 100_000)).toEqual([0, 10_000]);
+    expect(panWindow(85_000, 95_000, -2000, 1000, 100_000)).toEqual([90_000, 100_000]);
+    expect(panWindow(0, 100_000, -300, 1000, 100_000)).toEqual([0, 100_000]);
+  });
+
+  it('decayVelocity decays exponentially and never grows', () => {
+    expect(decayVelocity(2, 0, 325)).toBe(2);
+    expect(decayVelocity(2, 325, 325)).toBeCloseTo(2 / Math.E, 6);
+    expect(decayVelocity(-1, 100, 325)).toBeGreaterThan(-1);
+    expect(decayVelocity(1, -5, 325)).toBe(1);
   });
 });

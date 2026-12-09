@@ -66,6 +66,15 @@ export const TRACKER_PREFER_AHEAD_M = 30;
 export const TRACKER_BEHIND_TOLERANCE_M = 30;
 export const GPS_STALE_MS = 15000;
 export const FOLLOW_PAUSE_MS = 10000;
+
+/** Expanded elevation chart: one-finger swipe pans the visible range (see src/chart/swipePan.ts). */
+export const CHART_SWIPE_SLOP_PX = 8;
+/** Press and hold this long without moving, then drag, to scrub the cursor instead of panning. */
+export const CHART_SCRUB_HOLD_MS = 350;
+/** Fling: velocity decays as exp(-t / tau). */
+export const CHART_FLING_TAU_MS = 325;
+/** Fling stops below this speed (px/ms); a release slower than it starts no fling at all. */
+export const CHART_FLING_MIN_PX_PER_MS = 0.05;
 export const ALERT_DISTANCE_M = 3218.688; // 2 mi
 export const SIM_SPEED_MPS = 26.8224; // 60 mph
 /** "Grade in 3 sec": project the truck this many seconds ahead at its current speed. */

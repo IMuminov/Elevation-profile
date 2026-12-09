@@ -428,3 +428,63 @@ test('Split View: the floating sidebar leaves the chart and its drive controls r
   expect(side.x + side.width).toBeLessThanOrEqual(chart.x);
   await page.getByRole('button', { name: 'Simulate' }).first().click({ trial: true });
 });
+
+test('expanded elevation: swipe left/right on the chart pans the range; hold-and-drag still scrubs', async ({ page }) => {
+  await mockAll(page);
+  await page.goto('/?debug');
+  await setRoute(page);
+  const win = () => page.evaluate(() => window.__chart!.getWindow());
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (fromX: number, toX: number, y: number, holdMs = 0, check?: () => Promise<void>) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: fromX, y }] });
+    if (holdMs) await page.waitForTimeout(holdMs);
+    const steps = 8;
+    for (let i = 1; i <= steps; i++) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: fromX + ((toX - fromX) * i) / steps, y }],
+      });
+      await page.waitForTimeout(holdMs ? 30 : 60); // slow, so no fling
+    }
+    await page.waitForTimeout(80);
+    await check?.();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(200);
+  };
+
+  await page.getByLabel('Chart range menu').click();
+  await page.getByRole('button', { name: /Show next 50 mi/ }).click();
+  await page.getByRole('button', { name: 'Expand elevation' }).click();
+  await expect(page.getByRole('button', { name: 'Restore map' })).toBeVisible();
+  const box = (await page.locator('.pp-chart .u-over').boundingBox())!;
+  const y = box.y + box.height / 2;
+  const [s0, e0] = await win();
+
+  // swipe left → further along the route, same width; the profile moved with the finger
+  await swipe(box.x + box.width * 0.7, box.x + box.width * 0.3, y);
+  const [s1, e1] = await win();
+  expect(s1).toBeGreaterThan(s0 + (e0 - s0) * 0.3);
+  expect(e1 - s1).toBeCloseTo(e0 - s0, 0);
+
+  // swipe right → back toward the start
+  await swipe(box.x + box.width * 0.3, box.x + box.width * 0.6, y);
+  const [s2] = await win();
+  expect(s2).toBeLessThan(s1 - (e0 - s0) * 0.2);
+
+  // press-and-hold, then drag: scrubs the cursor, range unchanged
+  const hover = () => page.evaluate(() => window.__store!.get().hoverDistance);
+  await swipe(box.x + box.width * 0.2, box.x + box.width * 0.8, y, 500, async () => {
+    // the cursor sits under the finger, near the right end of the visible range
+    const [ws, we] = await win();
+    expect(await hover()).toBeGreaterThan(ws + (we - ws) * 0.7);
+  });
+  const [s3] = await win();
+  expect(Math.abs(s3 - s2)).toBeLessThan(1);
+
+  // restored: a swipe scrubs as before and does not pan
+  await page.getByRole('button', { name: 'Restore map' }).click();
+  const small = (await page.locator('.pp-chart .u-over').boundingBox())!;
+  await swipe(small.x + small.width * 0.7, small.x + small.width * 0.3, small.y + small.height / 2);
+  const [s4] = await win();
+  expect(Math.abs(s4 - s3)).toBeLessThan(1);
+});
