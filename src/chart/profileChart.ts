@@ -5,6 +5,7 @@ import { rafThrottle } from '../util/debounce';
 import { M_PER_MI, formatElevation, toDisplayDistance, toDisplayElevation, type Units } from '../util/units';
 import { h } from '../ui/dom';
 import { gainOverNext, paddedRange } from './chartMath';
+import { attachSwipe, type SwipeHandle } from './swipePan';
 import { drawGradeFill, drawPositionMarker, drawSteepBands } from './gradePaint';
 
 export interface ProfileChartOptions {
@@ -21,6 +22,8 @@ export interface ProfileChart {
   resetWindow(): void;
   getWindow(): [number, number];
   setShowRaw(show: boolean): void;
+  /** Swipe left/right on the chart pans the visible range (used while the elevation view is expanded). */
+  setSwipeMode(on: boolean): void;
   destroy(): void;
   /** For debugging/tests. */
   readonly u: uPlot | null;
@@ -41,6 +44,8 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
   let external = false;
   let lastTouchedHover: number | null = null;
   let showRaw = false;
+  let swipeMode = false;
+  let swipe: SwipeHandle | null = null;
 
   const tip = h('div', { class: 'chart-tip', hidden: true });
   const toDispD = (m: number) => toDisplayDistance(m, units);
@@ -209,37 +214,15 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     });
     over.addEventListener('dblclick', () => resetWindow());
 
-    const touchTo = (e: TouchEvent) => {
-      const t = e.touches[0];
-      if (!t) return;
-      const r = over.getBoundingClientRect();
-      self.setCursor({ left: Math.min(Math.max(t.clientX - r.left, 0), r.width), top: 10 });
-    };
-    let startTouch: { x: number; y: number } | null = null;
-    over.addEventListener(
-      'touchstart',
-      (e) => {
-        const t = e.touches[0];
-        if (t) startTouch = { x: t.clientX, y: t.clientY };
-        pointerInside = true;
-        touchTo(e);
-      },
-      { passive: true },
-    );
-    over.addEventListener(
-      'touchmove',
-      (e) => {
-        const t = e.touches[0];
-        if (!t || !startTouch) return;
-        if (Math.abs(t.clientX - startTouch.x) >= Math.abs(t.clientY - startTouch.y)) {
-          if (e.cancelable) e.preventDefault();
-          touchTo(e);
-        }
-      },
-      { passive: false },
-    );
-    over.addEventListener('touchend', () => {
-      startTouch = null;
+    swipe?.stop();
+    swipe = attachSwipe({
+      over,
+      enabled: () => swipeMode,
+      getWindow,
+      setWindow,
+      total: () => profile?.stats.totalDistance ?? 0,
+      scrubTo: (left) => self.setCursor({ left, top: 10 }),
+      onTouch: () => (pointerInside = true),
     });
   }
 
@@ -276,6 +259,13 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
   function setWindow(startM: number, endM: number): void {
     if (!u) return;
     u.setScale('x', { min: toDispD(startM), max: toDispD(endM) });
+  }
+
+  function getWindow(): [number, number] {
+    const min = u?.scales.x?.min;
+    const max = u?.scales.x?.max;
+    if (min == null || max == null) return [0, profile?.stats.totalDistance ?? 0];
+    return [fromDispD(min), fromDispD(max)];
   }
 
   function resetWindow(): void {
@@ -318,17 +308,17 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     },
     setWindow,
     resetWindow,
-    getWindow() {
-      const min = u?.scales.x?.min;
-      const max = u?.scales.x?.max;
-      if (min == null || max == null) return [0, profile?.stats.totalDistance ?? 0];
-      return [fromDispD(min), fromDispD(max)];
-    },
+    getWindow,
     setShowRaw(show) {
       showRaw = show;
       u?.setSeries(2, { show });
     },
+    setSwipeMode(on) {
+      swipeMode = on;
+      if (!on) swipe?.stop();
+    },
     destroy() {
+      swipe?.stop();
       ro.disconnect();
       window.removeEventListener('ep:theme', refreshTheme);
       u?.destroy();

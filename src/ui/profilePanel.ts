@@ -353,6 +353,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     expand.textContent = s.elevationExpanded ? 'Restore map' : 'Expand elevation';
     expand.setAttribute('aria-pressed', String(s.elevationExpanded));
     root.classList.toggle('expanded', s.elevationExpanded);
+    chart.setSwipeMode(s.elevationExpanded);
     measure();
   });
   render();
