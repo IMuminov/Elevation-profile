@@ -239,6 +239,22 @@ button.pp-tile {
 .pp-chart[hidden] {
   display: none;
 }
+.pp-chart-wrap {
+  position: relative;
+}
+.pp-chart-wrap[hidden],
+.pp-back[hidden] {
+  display: none;
+}
+/* over the plot's top-right corner, in the headroom the y range leaves above the profile */
+.pp-back {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 2;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
+}
 .overview {
   display: block;
   width: 100%;

@@ -43,6 +43,9 @@ export interface ProfilePanelHandle {
     controls: HTMLElement;
     summaryP: HTMLElement;
     chartEl: HTMLElement;
+    /** chart + its overlay button; the unit the layout moves around */
+    chartWrap: HTMLElement;
+    back: HTMLElement;
     overview: HTMLElement;
     legend: HTMLElement;
     steepDetails: HTMLElement;
@@ -91,6 +94,13 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
       'Elevation chart. Use left and right arrow keys to move along the route, Enter to show the point on the map.',
     'aria-describedby': 'chart-summary',
   });
+  // Shown while driving once the chart has been moved away from the truck (swipe, range menu, overview drag).
+  const back = h(
+    'button',
+    { type: 'button', class: 'pp-btn primary pp-back', hidden: true, 'aria-label': 'Back to current elevation' },
+    '⌖ Back to current elevation',
+  );
+  const chartWrap = h('div', { class: 'pp-chart-wrap' }, chartEl, back);
   const legend = h(
     'div',
     { class: 'pp-legend', 'aria-label': 'Grade colours' },
@@ -111,7 +121,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     status,
     deps.liveControls ?? null,
     summaryP,
-    chartEl,
+    chartWrap,
     legend,
   );
 
@@ -125,14 +135,22 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
 
   let profile: Profile | null = null;
 
-  let autoSetting = false;
+  /** the range live follow last asked for: uPlot reports scale changes later, so a flag would miss them */
+  let autoWin: [number, number] = [NaN, NaN];
   let userZoomAt = 0;
+  let lastWin: [number, number] = [NaN, NaN];
   const chart = createProfileChart(chartEl, {
     onHover: (d) => store.set({ hoverDistance: d }),
     onSelect: (d) => sync.flyToDistance(d),
     onWindowChange: (s, e) => {
       overview.setWindow(s, e);
-      if (!autoSetting) userZoomAt = Date.now();
+      // a resize (e.g. Expand elevation) re-reports the same range: that is not the user moving the chart
+      const near = (w: [number, number]) => Math.abs(s - w[0]) <= 1 && Math.abs(e - w[1]) <= 1;
+      // the first report after the chart is (re)built is its initial range, not a user move either
+      const moved = Number.isFinite(lastWin[0]) && !near(lastWin);
+      lastWin = [s, e];
+      if (moved && !near(autoWin)) userZoomAt = Date.now();
+      updateBack();
     },
   });
   const overview = createOverview((s, e) => chart.setWindow(s, e));
@@ -277,6 +295,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     const st = s.profileStatus;
     status.replaceChildren();
     chartEl.hidden = st !== 'ready';
+    chartWrap.hidden = st !== 'ready';
     overview.el.hidden = st !== 'ready';
     menu.hidden = st !== 'ready';
     legend.hidden = st !== 'ready';
@@ -303,6 +322,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
         profile = s.profile;
         renderControls();
         // chart needs a laid-out container: build after unhiding
+        lastWin = [NaN, NaN];
         chart.setProfile(profile, s.units);
         overview.setProfile(profile);
       }
@@ -324,29 +344,49 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     const s = store.get();
     if (!s.profile) return;
     renderControls();
+    lastWin = [NaN, NaN];
     chart.setProfile(s.profile, s.units);
     overview.setProfile(s.profile);
     render();
   });
   store.subscribe(['hoverDistance'], (s) => chart.setHover(s.hoverDistance));
+  const followPaused = () => Date.now() - userZoomAt <= FOLLOW_PAUSE_MS;
+  const followTo = (d: number) => {
+    const W = store.get().lookaheadMeters;
+    const [a, b] = clampWindow(d - 0.1 * W, d + W, total());
+    autoWin = [a, b];
+    chart.setWindow(a, b);
+  };
+  /** "Back to current elevation": only while driving, when the chart does not show the truck as it follows it. */
+  function updateBack(): void {
+    const d = store.get().progress?.distanceAlong;
+    if (d == null || !profile) {
+      back.hidden = true;
+      return;
+    }
+    const [ws, we] = chart.getWindow();
+    back.hidden = !(followPaused() || d < ws || d > we);
+  }
+  back.addEventListener('click', () => {
+    const d = store.get().progress?.distanceAlong;
+    if (d == null || !profile) return;
+    userZoomAt = 0;
+    followTo(d);
+    back.hidden = true;
+    chartEl.focus({ preventScroll: true });
+  });
+
   store.subscribe(['progress'], (s) => {
     const d = s.progress?.distanceAlong ?? null;
     chart.setPosition(d);
-    if (d != null && s.followMode && Date.now() - userZoomAt > FOLLOW_PAUSE_MS && profile) {
-      const W = s.lookaheadMeters;
-      const [a, b] = clampWindow(d - 0.1 * W, d + W, total());
-      autoSetting = true;
-      try {
-        chart.setWindow(a, b);
-      } finally {
-        autoSetting = false;
-      }
-    }
+    if (d != null && s.followMode && !followPaused() && profile) followTo(d);
+    updateBack();
   });
   store.subscribe(['liveMode'], (s) => {
     if (s.liveMode === 'off') {
       chart.setPosition(null);
       userZoomAt = 0;
+      updateBack();
     }
   });
   store.subscribe(['elevationExpanded'], (s) => {
@@ -369,6 +409,8 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
       controls,
       summaryP,
       chartEl,
+      chartWrap,
+      back,
       overview: overview.el,
       legend,
       steepDetails,

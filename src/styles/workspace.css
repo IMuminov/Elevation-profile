@@ -175,6 +175,12 @@
   display: flex;
   flex-direction: column;
 }
+.workspace .profile-panel.dock .pp-chart-wrap {
+  flex: 1 1 0;
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+}
 .workspace .profile-panel.dock .pp-chart {
   flex: 1 1 0;
   min-height: 80px;
