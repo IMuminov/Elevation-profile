@@ -60,7 +60,7 @@ function speedMetric(live: LiveResult | null, liveOn: boolean): Metric {
   if (!live || live.state === 'unavailable' || !live.accepted || live.speedMps === null) {
     return { ...base, value: DASH, note: 'Waiting for a usable GPS fix', empty: true };
   }
-  return { ...base, value: String(Math.max(0, Math.round(mpsToMph(live.speedMps)))), note: '', empty: false };
+  return { ...base, value: Math.max(0, mpsToMph(live.speedMps)).toFixed(2), note: '', empty: false };
 }
 
 /** Exactly six primary metrics (spec §11). Every value is safe to render. */
