@@ -46,7 +46,12 @@ The runner (`scripts/run-truck-phases.sh`) reads the `## Phase TNN` headings and
 - [x] PHASE COMPLETE
 
 ## Phase T07 — Speed optimization, cache and worker
-- [ ] PHASE COMPLETE
+- [x] speedOptimizer.ts (scenarios share inputs; only missing speeds computed; pure evaluation layer)
+- [x] financials.ts (pure; sentence correct for all sign combinations; near-zero guards)
+- [x] simulationCache.ts (key = route, elevation version, model version, profile hash, speed, settings; bounded LRU)
+- [x] worker/ (protocol, handler, routeSimulationWorker, createWorker, simulationClient with versioning/cancel/fallback)
+- [x] Tests (optimizer.test.ts) and 2,000 mi performance check
+- [x] PHASE COMPLETE
 
 ## Phase T08 — Truck Optimization page (minimal UI)
 - [ ] PHASE COMPLETE

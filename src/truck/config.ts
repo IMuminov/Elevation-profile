@@ -169,3 +169,25 @@ export const TRUCK_SIM = {
   /** Flat counterfactual cache size. */
   flatCacheMax: 6,
 } as const;
+
+/** Speed optimisation (T07). */
+export const TRUCK_OPT = {
+  /** Default comparison speeds (mph) and the slider range/step. */
+  cachedSpeedsMph: [55, 60, 65, 70, 75],
+  minSpeedMph: 55,
+  maxSpeedMph: 75,
+  stepMph: 1,
+  /** Reference ("normal cruise") speed the savings are measured against (mph). */
+  referenceSpeedMph: 70,
+  /** Time differences below this (s) count as "about the same time"; savings per hour are then not reported. */
+  nearZeroTimeS: 60,
+  /** Fuel-cost differences below this ($) count as "about the same fuel". */
+  nearZeroMoney: 0.5,
+  defaultDieselPricePerGal: 4,
+  /** Bumped whenever physics/fuel/drivetrain behaviour changes, to invalidate cached simulations. */
+  physicsModelVersion: 'truck-physics-1',
+  /** Bounded LRU size of cached scenario simulations. */
+  simCacheMax: 24,
+  /** Debounce for exact computation of intermediate slider speeds (ms). */
+  sliderDebounceMs: 250,
+} as const;

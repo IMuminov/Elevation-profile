@@ -4,3 +4,6 @@ export * from './speedProfile';
 export * from './terrainComparison';
 export * from './tripAggregator';
 export * from './types';
+export * from './financials';
+export * from './simulationCache';
+export * from './speedOptimizer';

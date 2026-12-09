@@ -150,3 +150,9 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 - Fixed a T04 gear-chooser bug found by the T06 simulator: when demand exceeded every gear (hard acceleration) the chooser re-picked the strongest gear each step, causing a shift (torque interrupt) every step; a truck accelerating on flat road stuck at ~19 m/s. In that branch the current in-window gear is now kept until its dwell elapses or it delivers < 90 % of the best force.
 - Convergence test compares the default integration step (TRUCK_SIM.maxDtS = 0.5 s) with 0.125 s; a 1 s step differs by 1.3 % on hills, so 1 s is not used.
 - A 40 % grade is a slow power-limited crawl (~1.5 m/s) in the model, not a stall; traction limits are not modelled. Stall is tested with a weak-engine profile instead.
+
+## 2026-12-09 — Truck T07 (speed optimisation)
+- Cancellation of a running worker simulation = terminating the worker and starting a new one on the next request (a synchronous simulation cannot read messages); results carry a request version and any response not matching the newest version is dropped. Main-thread fallback yields via setTimeout(0) and re-checks the version before and after running.
+- Slider/optimiser config lives in `TRUCK_OPT` (src/truck/config.ts): range 55-75 mph, 1 mph step, reference 70 mph, near-zero guards (60 s, $0.50), `physicsModelVersion` string that must be bumped when physics changes.
+- Sentence wording: "At 65 mph you could save $24 in fuel and spend 33 minutes more driving than at 70 mph." Same-fuel/same-time cases say "about the same". Savings per extra hour only when the selected run is at least 60 s slower.
+- Only complete scenarios are eligible as "best" (stalled/guard runs are shown but never recommended).
