@@ -123,10 +123,15 @@ const inputs = (o: Partial<MetricInputs> = {}): MetricInputs => ({
 describe('six primary metrics', () => {
   it('always exactly six, with empty states and no NaN text', () => {
     const m = buildMetrics(inputs());
-    expect(m.map((x) => x.id)).toEqual(['currentMpg', 'tripMpg', 'totalFuel', 'remainingFuel', 'tripCost', 'terrainImpact']);
+    expect(m.map((x) => x.id)).toEqual(['currentMpg', 'tripMpg', 'totalFuel', 'currentSpeed', 'tripCost', 'terrainImpact']);
     for (const x of m) expect(`${x.value} ${x.unit} ${x.note}`).not.toMatch(/NaN|Infinity|undefined|null/);
     expect(m[0]!.note).toMatch(/GPS|Simulate/);
     expect(m.every((x) => x.empty)).toBe(true);
+  });
+  it('current speed shows live mph from the GPS fix', () => {
+    const live = { accepted: true, quality: 'high', state: 'cruising', fuelGalPerH: 5, mpg: 7, speedMps: 29.0576, accelMps2: 0, gradeFraction: 0, dtS: 1, restarted: false } as unknown as LiveResult;
+    const sp = buildMetrics(inputs({ live, liveOn: true }))[3]!;
+    expect(sp).toMatchObject({ id: 'currentSpeed', label: 'Current speed', value: '65', unit: 'mph', empty: false });
   });
   it('forecast values, cost needs a price, terrain impact has a plain-language meaning', () => {
     const ref = scenario();

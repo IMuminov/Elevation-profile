@@ -1,5 +1,6 @@
 import { TRUCK_OPT } from '../config';
 import type { LiveResult } from '../live/livePrediction';
+import { mpsToMph } from '../physics/units';
 import { formatDuration } from '../simulation/financials';
 import type { Scenario } from '../simulation/speedOptimizer';
 import type { TerrainImpact } from '../simulation/terrainComparison';
@@ -7,7 +8,7 @@ import type { Remaining, UpdatedForecast } from '../simulation/tripAggregator';
 import { DASH, fmtGal, fmtMpg, fmtSignedGal, fmtUsd } from './format';
 
 export interface Metric {
-  id: 'currentMpg' | 'tripMpg' | 'totalFuel' | 'remainingFuel' | 'tripCost' | 'terrainImpact';
+  id: 'currentMpg' | 'tripMpg' | 'totalFuel' | 'currentSpeed' | 'tripCost' | 'terrainImpact';
   label: string;
   value: string;
   unit: string;
@@ -53,6 +54,15 @@ function currentMetric(live: LiveResult | null, liveOn: boolean): Metric {
   return { ...base, value: fmtMpg(live.mpg), note: live.quality === 'low' ? 'Low confidence' : '', empty: false };
 }
 
+function speedMetric(live: LiveResult | null, liveOn: boolean): Metric {
+  const base = { id: 'currentSpeed', label: 'Current speed', unit: 'mph' } as const;
+  if (!liveOn) return { ...base, value: DASH, note: 'Start GPS or Simulate on the map', empty: true };
+  if (!live || live.state === 'unavailable' || !live.accepted || live.speedMps === null) {
+    return { ...base, value: DASH, note: 'Waiting for a usable GPS fix', empty: true };
+  }
+  return { ...base, value: String(Math.max(0, Math.round(mpsToMph(live.speedMps)))), note: '', empty: false };
+}
+
 /** Exactly six primary metrics (spec §11). Every value is safe to render. */
 export function buildMetrics(m: MetricInputs): Metric[] {
   // A forecast that stopped early (stall, guard, bad data) covers only part of the route: never present it as the trip.
@@ -63,10 +73,8 @@ export function buildMetrics(m: MetricInputs): Metric[] {
   const tripMpg = m.updated?.updatedMpg ?? ref?.mpg ?? null;
   const total = m.updated?.updatedTotalFuelGal ?? ref?.fuelGal ?? null;
   const gallons = total !== null && Number.isFinite(total) && total >= 0 ? total : null;
-  const remGal = m.remaining ? m.remaining.remainingFuelGal : ref ? ref.fuelGal : null;
   const cost = gallons !== null && m.dieselPrice !== null ? gallons * m.dieselPrice : null;
   const tripText = fmtMpg(tripMpg);
-  const remText = fmtGal(remGal);
 
   return [
     currentMetric(m.live, m.liveOn),
@@ -78,10 +86,7 @@ export function buildMetrics(m: MetricInputs): Metric[] {
       id: 'totalFuel', label: 'Trip fuel', value: fmtGal(gallons), unit: 'gal', empty: gallons === null,
       note: !ref ? waiting : m.updated?.withheldReason ? `Route forecast (${m.updated.withheldReason})` : 'Whole route',
     },
-    {
-      id: 'remainingFuel', label: 'Fuel remaining', value: remText, unit: 'gal', empty: remText === DASH,
-      note: !ref ? waiting : m.remaining ? 'From your position' : 'Trip not started',
-    },
+    speedMetric(m.live, m.liveOn),
     {
       id: 'tripCost', label: 'Trip fuel cost', value: cost === null ? DASH : fmtUsd(cost), unit: '', empty: cost === null,
       note: m.dieselPrice === null ? 'Add a diesel price in Settings' : !ref ? waiting : 'At your diesel price',
