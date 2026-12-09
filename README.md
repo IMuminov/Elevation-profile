@@ -20,6 +20,15 @@ elevation profile, and live GPS tracking with a "what's ahead" look-ahead.
 - Shareable links, GPX import/export, remembered last route and recent searches
 - Imperial / metric everywhere, dark mode, keyboard/screen-reader support, installable PWA with tile caching
 
+## Truck Optimization
+
+The **Truck** button in the route panel opens a separate page that estimates diesel use for the active route: current and trip MPG, trip and remaining fuel, trip cost (once you enter a diesel price) and the fuel impact of terrain compared with a flat road. One slider compares cruising speeds (55–75 mph by default) and describes the fuel and time trade-off in a sentence.
+
+- Settings: weight, typical MPG, normal cruising speed and diesel price; more under Advanced. They are stored in your browser only.
+- It uses a physics model (road load, a Willans fuel model, an approximate engine and transmission), run in a Web Worker. No paid service or API key is needed.
+- **These are estimates.** The model starts from published ratings and engineering priors, has not been validated against measured fuel data, ignores wind, weather and traffic, and labels speed scenarios as hypothetical because the app has no speed-limit data.
+- Details: `docs/truck/FINAL_REPORT.md` (architecture, assumptions, equations, tests, performance) and `docs/truck/generated/EXAMPLES.md`.
+
 ## How to use
 
 1. **Search** a start and destination (or tap the 🗺 button, then the map; or type `lat, lng`). Pick an alternative route.

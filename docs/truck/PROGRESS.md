@@ -61,4 +61,8 @@ The runner (`scripts/run-truck-phases.sh`) reads the `## Phase TNN` headings and
 - [x] PHASE COMPLETE
 
 ## Phase T09 — Integration, performance and final report
-- [ ] PHASE COMPLETE
+- [x] Acceptance gaps reviewed against spec section 15
+- [x] Performance and calculated examples (tests/unit/truck/examples.test.ts, docs/truck/generated/EXAMPLES.md)
+- [x] Full check and e2e recorded (392 unit tests; 72 e2e passed, 20 @network skipped)
+- [x] docs/truck/FINAL_REPORT.md, README section, CHANGELOG entry
+- [x] PHASE COMPLETE

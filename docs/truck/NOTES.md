@@ -52,3 +52,8 @@ Each phase appends ≤ 10 lines: built, key files, decisions, blockers. Keep it 
 - Hook: `openTruck` dep on `mountRoutePanel`; `main.ts` lazy-imports `./truck/ui/mount`.
 - E2E: `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test --trace off` (default config looks for a headless shell that is not installed here). Full suite: 68 passed, 20 skipped (@network). Truck specs use the flat tile; the ramp tile makes the forecast incomplete (tested).
 - Screenshots: test-results/truck-*-{light,dark}.png.
+
+## T09 (integration and report)
+- `docs/truck/FINAL_REPORT.md` is the deliverable; `tests/unit/truck/examples.test.ts` regenerates `docs/truck/generated/EXAMPLES.md` with `TRUCK_REPORT=1`.
+- Results: `npm run check` green (392 tests); e2e 72 passed / 20 skipped (@network) with `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium`.
+- 2,500 mi x 5 scenarios about 2.4 s in Node; live update about 1 us. No iPad testing.
