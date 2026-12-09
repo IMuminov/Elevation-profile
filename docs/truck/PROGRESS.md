@@ -27,7 +27,7 @@ The runner (`scripts/run-truck-phases.sh`) reads the `## Phase TNN` headings and
 - [x] transmissionModel.ts (observed 12th/11th, approximate lower gears, fallback, gear choice)
 - [x] vehicleDynamics.ts (step, sustainableSpeed, braking demand)
 - [x] Tests (tests/unit/truck/drivetrain.test.ts)
-- [ ] PHASE COMPLETE
+- [x] PHASE COMPLETE
 
 ## Phase T05 — Live prediction and trip tracking
 - [ ] PHASE COMPLETE

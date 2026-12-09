@@ -5,6 +5,7 @@
 | T01 | Baseline, integration map & research | done, check passed | 2026-12-09 06:39:51 | 2 | 0 | 25 | 0.4952 |
 | T02 | Elevation and grade quality | done, check passed | 2026-12-09 06:43:19 | 3 | 0 | 23 | 0.5516 |
 | T03 | Core physics and calibration | done, check passed | 2026-12-09 07:12:58 | 1 | 0 | 13 | 0.3063 |
+| T04 | Engine, transmission and vehicle dynamics | done, check passed | 2026-12-09 07:22:11 | 0 | 0 | 5 | 0.0499 |
 
 ## Phase summaries
 
@@ -50,3 +51,12 @@ An earlier attempt had already written the five modules in `src/truck/physics/` 
 - **Lint fix:** `NM_PER_LBFT` in `units.ts` had a literal with too many digits, which failed lint. I shortened it to `1.3558179483314`.
 - **Docs:** I ticked the T03 items in `docs/truck/PROGRESS.md` and left the `PHASE COMPLETE` line for the runner. I logged the model priors in `docs/DECISIONS.md`. Those are the 3 % rotating mass, 200 kW engine-brake capacity, 10 % low-load threshold, 35 % rolling share and the efficiency curve. I appended the hand-off to `docs/truck/NOTES.md`.
 - **Deferred:** nothing. Nothing is committed or pushed.
+
+### T04: Engine, transmission and vehicle dynamics (done, check passed)
+Phase T04 was already fully implemented by an earlier attempt, so I made no code changes. I re-verified it instead.
+
+- **Check:** `npm run check` passes. Lint, typecheck, tests and build are all green.
+- **Tests:** the truck unit tests pass, 57 in total. The 17 drivetrain tests are in `tests/unit/truck/drivetrain.test.ts`, and they cover every item in the phase's test list.
+- **Docs:** `docs/truck/PROGRESS.md` has all T04 sub-items ticked, and the `PHASE COMPLETE` line is left for the runner. `docs/truck/NOTES.md` has the T04 hand-off. `docs/DECISIONS.md` has a T04 entry.
+- **Deferred:** nothing.
+- **Git:** I did not commit or push.
