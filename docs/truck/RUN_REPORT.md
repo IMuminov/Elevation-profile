@@ -6,6 +6,7 @@
 | T02 | Elevation and grade quality | done, check passed | 2026-12-09 06:43:19 | 3 | 0 | 23 | 0.5516 |
 | T03 | Core physics and calibration | done, check passed | 2026-12-09 07:12:58 | 1 | 0 | 13 | 0.3063 |
 | T04 | Engine, transmission and vehicle dynamics | done, check passed | 2026-12-09 07:22:11 | 0 | 0 | 5 | 0.0499 |
+| T05 | Live prediction and trip tracking | done, check passed | 2026-12-09 07:44:30 | 0 | 0 | 7 | 0.0826 |
 
 ## Phase summaries
 
@@ -60,3 +61,18 @@ Phase T04 was already fully implemented by an earlier attempt, so I made no code
 - **Docs:** `docs/truck/PROGRESS.md` has all T04 sub-items ticked, and the `PHASE COMPLETE` line is left for the runner. `docs/truck/NOTES.md` has the T04 hand-off. `docs/DECISIONS.md` has a T04 entry.
 - **Deferred:** nothing.
 - **Git:** I did not commit or push.
+
+### T05: Live prediction and trip tracking (done, check passed)
+Phase T05 is finished. `npm run check` passes (lint, typecheck, 318 tests, build), and I did not commit.
+
+An earlier attempt had already written the code, so I kept it and checked it against the phase spec. The Truck tests (85) cover every case the phase lists, plus a few extras: stale and out-of-order fixes, missing grade, and persistence round-trips.
+
+- **State:** `src/truck/state/truckStore.ts` persists the profile and the trip under a persistent trip id. It also holds a bounded LRU cache.
+- **Prediction:** `src/truck/live/livePrediction.ts` is pure. It takes acceleration from filtered speed over real elapsed time and rejects stale, duplicate, inaccurate and jump fixes. A missing grade gives no estimate rather than being treated as flat.
+- **Trip tracker:** `src/truck/live/tripTracker.ts` is a pure reducer. It integrates fuel rate with the trapezoid rule, and trip MPG is total distance over total fuel.
+  - **Gaps and suspension:** they add no fuel and lower coverage. Reopening the app counts the closed time as a gap.
+  - **Reroute and reset:** a reroute keeps the totals. A reset issues a new trip id.
+- **Controller:** `src/truck/live/liveController.ts` subscribes to the existing store position updates, so there is no new GPS watcher. It throttles to about 1 Hz and runs only when the Truck page or tracking is active.
+- **Docs:** I ticked the T05 sub-items in `docs/truck/PROGRESS.md`, logged the decisions in `docs/DECISIONS.md`, and added hand-off notes to `docs/truck/NOTES.md`.
+
+Nothing was deferred.
