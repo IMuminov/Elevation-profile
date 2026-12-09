@@ -597,3 +597,13 @@
     margin: 2px 8px 4px;
   }
 }
+
+.pp-truck {
+  min-height: 44px;
+  gap: 6px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.pp-truck[hidden] {
+  display: none;
+}
