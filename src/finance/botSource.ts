@@ -20,6 +20,14 @@ export function normalizeBotUrl(text: string): string | null {
   try { const u = new URL(text.trim()); return u.protocol === 'https:' ? u.origin : null; } catch { return null; }
 }
 
+/** Why a bot address could not be reached, naming the right address when another one was entered. */
+export function unreachableMessage(url: string): string {
+  const known = FINANCE.botDefaultUrl;
+  return url === known
+    ? 'Could not reach the bot. Check your connection and try again.'
+    : `Could not reach ${url}. Your bot's address is ${known} (the Cloudflare Worker is named weekly-net, not load-profit-bot).`;
+}
+
 export async function fetchBotState(c: BotConnection, signal?: AbortSignal): Promise<{ state: BotState | null; writer: string }> {
   try {
     const res = await fetchResponse(`${c.url}${FINANCE.botReadPath}`, { signal, timeoutMs: FINANCE.requestTimeoutMs, retries: 1, headers: { Authorization: `Bearer ${c.token}` } });
@@ -34,7 +42,7 @@ export async function fetchBotState(c: BotConnection, signal?: AbortSignal): Pro
       throw new FinanceError(e.status, 'bot_error', msg);
     }
     if (signal?.aborted) throw e;
-    throw new FinanceError(0, 'unreachable', 'Could not reach the bot. Check the address, or the bot has not been deployed with the read endpoint yet.');
+    throw new FinanceError(0, 'unreachable', unreachableMessage(c.url));
   }
 }
 

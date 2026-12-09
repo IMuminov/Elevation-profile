@@ -3,7 +3,7 @@ import type { TruckApp } from '../../truck/ui/mount';
 import { applyTheme } from '../../util/theme';
 import { FINANCE } from '../../config';
 import { h } from '../../ui/dom';
-import { financeApi, type PeriodQuery } from '../api';
+import { financeApi, FinanceError, type PeriodQuery } from '../api';
 import { fetchBotState, normalizeBotUrl, type BotConnection } from '../botSource';
 import { clock, periodLabel, shortDate, miles, usd, CATEGORY_LABEL } from '../format';
 import { createRefresher, type Refresher } from '../refresh';
@@ -76,22 +76,24 @@ export function createFinancePage(deps: FinanceDeps): FinancePage {
   const readOnly = deps.mode === 'bot';
 
   function connectForm(): HTMLElement {
-    const url = h('input', { id: 'fin-bot-url', type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: 'https://load-profit-bot.<you>.workers.dev', value: deps.botUrl ?? '' });
+    const url = h('input', { id: 'fin-bot-url', type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: FINANCE.botDefaultUrl, value: deps.botUrl ?? FINANCE.botDefaultUrl });
     const token = h('input', { id: 'fin-bot-token', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'FINANCE_READ_TOKEN' });
     const msg = h('p', { class: 'fin-hint', role: 'status' });
+    // after a failed Connect: the bot's own status page says which settings the Worker can see (never their values)
+    const status = h('a', { class: 'fin-hint', target: '_blank', rel: 'noopener', hidden: true }, 'Open the bot\'s status page');
     const go = h('button', { type: 'submit', class: 'fin-btn fin-primary' }, 'Connect');
     const make = h('button', { type: 'button', class: 'fin-btn' }, 'Create a token');
     make.addEventListener('click', () => {
       const bytes = crypto.getRandomValues(new Uint8Array(24));
       token.value = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
       (token as HTMLInputElement).type = 'text';
-      const done = 'Token created. Paste it into Cloudflare as the secret FINANCE_READ_TOKEN, deploy, then come back and tap Connect.';
+      const done = 'Token created. In Cloudflare open Workers & Pages → weekly-net → Settings → Variables and Secrets (not Build) → Add: type Secret, name FINANCE_READ_TOKEN, value this token → Deploy. Then tap Connect.';
       navigator.clipboard?.writeText(token.value).then(() => { msg.textContent = `Copied. ${done}`; }, () => { msg.textContent = done; });
       msg.textContent = done;
     });
     const form = h('form', { class: 'fin-connect' },
       h('label', { for: 'fin-bot-url' }, 'Bot address (the Cloudflare Worker URL)'), url,
-      h('label', { for: 'fin-bot-token' }, 'Read token'), token, h('div', { class: 'fin-connect-actions' }, make, go), msg);
+      h('label', { for: 'fin-bot-token' }, 'Read token'), token, h('div', { class: 'fin-connect-actions' }, make, go), msg, status);
     form.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const u = normalizeBotUrl(url.value);
@@ -99,8 +101,14 @@ export function createFinancePage(deps: FinanceDeps): FinancePage {
       if (token.value.trim().length < 32) { msg.textContent = 'The read token is at least 32 characters.'; return; }
       const c = { url: u, token: token.value.trim() };
       msg.textContent = 'Checking…';
+      status.hidden = true;
       go.disabled = true;
-      fetchBotState(c).then(() => deps.onConnect?.(c), (e: unknown) => { msg.textContent = e instanceof Error ? e.message : 'Could not connect'; go.disabled = false; });
+      fetchBotState(c).then(() => deps.onConnect?.(c), (e: unknown) => {
+        msg.textContent = e instanceof Error ? e.message : 'Could not connect';
+        (status as HTMLAnchorElement).href = `${e instanceof FinanceError && e.code === 'unreachable' ? FINANCE.botDefaultUrl : u}${FINANCE.botStatusPath}`;
+        status.hidden = false;
+        go.disabled = false;
+      });
     });
     return form;
   }
