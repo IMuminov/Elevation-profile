@@ -120,3 +120,31 @@ export const DRIVETRAIN = {
   searchMaxSpeedMps: 38,
   searchStepMps: 0.1,
 } as const;
+
+/** Live prediction and trip tracking (spec §8). Priors, not measurements. */
+export const TRUCK_LIVE = {
+  /** Controller update rate (ms). */
+  throttleMs: 1000,
+  /** Fixes older than this (vs. wall clock) are stale. */
+  staleMs: 15_000,
+  /** Fixes with worse horizontal accuracy (m) are rejected. */
+  maxAccuracyM: 100,
+  /** Speed low-pass time constant (s); acceleration comes from the filtered speed. */
+  speedTauS: 2,
+  /** Acceleration smoothing time constant (s); clamped to +-maxAccelMps2 (physical bound for a truck). */
+  accelTauS: 2,
+  maxAccelMps2: 3,
+  /** A sample gap above this (s) breaks integration: no fuel is invented, coverage is reduced. */
+  maxGapS: 10,
+  /** Along-route progress may exceed speed*dt by this factor (+ slackM) before it counts as a map-matching jump. */
+  jumpFactor: 2.5,
+  jumpSlackM: 60,
+  /** Backward progress tolerated as GPS noise (m). */
+  backwardToleranceM: 30,
+  /** Highest believable speed (m/s, about 100 mph). */
+  maxSpeedMps: 45,
+  /** Below this fuel total (gal) trip MPG is unavailable. */
+  minFuelForMpgGal: 0.001,
+  storageKey: 'ep:truck:v1',
+  cacheMaxEntries: 8,
+} as const;
