@@ -24,6 +24,7 @@ export interface ProfilePanelDeps {
   liveControls?: HTMLElement;
   /** Opens the Truck fuel page; its button is shown while the elevation view is expanded. */
   openTruck?(): void;
+  openFinance?(): void;
 }
 
 const GRADE_LABELS = ['< 2 %', '2–4 %', '4–6 %', '6–8 %', '≥ 8 %'];

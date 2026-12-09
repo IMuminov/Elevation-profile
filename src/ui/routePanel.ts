@@ -26,6 +26,7 @@ export interface RoutePanelDeps {
   openSettings(): void;
   /** Opens the Truck fuel page (loaded on demand). */
   openTruck?(): void;
+  openFinance?(): void;
   reroute(): void;
   /** shown under the route list (the toll comparison) */
   extra?: HTMLElement;
@@ -222,6 +223,20 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
       )
     : null;
 
+  const financeBtn = deps.openFinance
+    ? h(
+        'button',
+        {
+          type: 'button',
+          class: 'rp-icon-btn',
+          'aria-label': 'Finance',
+          title: 'Finance',
+          onclick: () => deps.openFinance?.(),
+        },
+        icon('finance'),
+      )
+    : null;
+
   const renderSummary = () => {
     const s = store.get();
     summaryEl.replaceChildren();
@@ -299,6 +314,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
       h('span', { class: 'rp-logo', 'aria-hidden': 'true' }, icon('mountain', 18)),
       h('h1', { class: 'rp-title', onclick: () => root.classList.contains('collapsed') && toggleByUser() }, titleEl),
       truckBtn,
+      financeBtn,
       settingsBtn,
       collapseBtn,
     ),

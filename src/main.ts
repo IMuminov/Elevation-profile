@@ -88,6 +88,22 @@ const openTruck = () => {
   truckApp ??= import('./truck/ui/mount').then((m) => m.mountTruck(qs('#app'), store, () => {}));
   void truckApp.then((t) => t.open()).catch(() => toast('The truck page could not load', { type: 'error' }));
 };
+const ensureTruck = () => {
+  truckApp ??= import('./truck/ui/mount').then((m) => m.mountTruck(qs('#app'), store, () => {}));
+  return truckApp;
+};
+// Finance: its own lazy chunk; same store, so the map and active route are untouched. Opens the in-app page on the owner
+// hostname, otherwise sends the owner there (GitHub Pages has no Finance API).
+let financeApp: Promise<import('./finance/mount').FinanceApp> | null = null;
+const openFinance = () => {
+  void import('./finance/entry')
+    .then(async (e) => {
+      if ((await e.resolveFinanceEntry()) !== 'page') return;
+      financeApp ??= import('./finance/mount').then((m) => m.mountFinance(qs('#app'), store, ensureTruck));
+      (await financeApp).open();
+    })
+    .catch(() => toast('Finance could not load', { type: 'error' }));
+};
 try {
   // a trip that was being tracked when the app closed keeps tracking: start the estimator in the background
   if (localStorage.getItem('ep:truck:v1')?.includes('"tracking":true')) {
@@ -102,6 +118,7 @@ const routePanel = mountRoutePanel(uiRoot, {
   getMap: () => mapRef,
   openSettings,
   openTruck,
+  openFinance,
   reroute: () => routing.reroute(),
   extra: createTollPanel(store, tolls),
 });
@@ -112,6 +129,7 @@ const profilePanel = mountProfilePanel(uiRoot, {
   retry: () => store.set({ routes: [...store.get().routes] }),
   cancel: () => profileCtl.cancel(),
   openTruck,
+  openFinance,
 });
 const strip = createStatsStrip(store, createAheadPanel(store), profilePanel);
 const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, strip, store, getMap: () => mapRef });

@@ -114,3 +114,11 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Toll comparison and official tariffs (separate commit): OH/PA/NJ Turnpikes verified, FHWA T-1 inventory (298 facilities), lazy regional files, matcher, cost comparison, toll-avoiding candidate (see docs/TOLLS.md)
 - [x] Expanded elevation: swipe left/right on the chart pans the range (hold-and-drag scrubs)
 - [x] "Back to current elevation" button while driving
+
+## Finance feature (outside the numbered phases; see docs/FINANCE.md)
+- [x] Frontend: lazy Finance page (week/month, totals, loads, transactions, legacy, detail, add/correct/void expense, CSV link)
+- [x] Fuel estimate from the existing Truck forecast (route this load / use current route), saved against the load revision
+- [x] Refresh on open/foreground + 20 s poll, last data kept on failure, retry state
+- [x] Public-site redirect to the owner hostname; SW never caches `/api/*`
+- [x] Unit + mocked e2e tests (iPad landscape/portrait/phone, axe light/dark)
+- [ ] Deployed to Cloudflare staging/production (needs owner's Cloudflare + Telegram access; see load-profit-bot docs/CUTOVER.md)

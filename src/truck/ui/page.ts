@@ -10,7 +10,7 @@ import type { TruckStore } from '../state/truckStore';
 import type { SimulationClient } from '../worker/simulationClient';
 import { createComparisonPanel } from './comparisonPanel';
 import { createDiagnostics } from './diagnostics';
-import { createForecast } from './forecast';
+import { createForecast, type Forecast } from './forecast';
 import { fmtGal, fmtMpg } from './format';
 import { createMetricsView } from './metricsView';
 import { createSettingsPanel } from './settingsPanel';
@@ -27,6 +27,8 @@ export interface TruckPageDeps {
 
 export interface TruckPage {
   el: HTMLElement;
+  /** The live speed forecast for the active route (also read by the Finance fuel estimate). */
+  forecast: Forecast;
   open(): void;
   close(): void;
   destroy(): void;
@@ -136,6 +138,7 @@ export function createTruckPage(deps: TruckPageDeps): TruckPage {
 
   return {
     el,
+    forecast,
     open() {
       el.hidden = false;
       truck.set({ pageActive: true });
