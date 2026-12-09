@@ -156,3 +156,10 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 - Slider/optimiser config lives in `TRUCK_OPT` (src/truck/config.ts): range 55-75 mph, 1 mph step, reference 70 mph, near-zero guards (60 s, $0.50), `physicsModelVersion` string that must be bumped when physics changes.
 - Sentence wording: "At 65 mph you could save $24 in fuel and spend 33 minutes more driving than at 70 mph." Same-fuel/same-time cases say "about the same". Savings per extra hour only when the selected run is at least 60 s slower.
 - Only complete scenarios are eligible as "best" (stalled/guard runs are shown but never recommended).
+
+## 2026-12-09 — Truck T08 (minimal UI)
+- The top-level switch is a Truck button in the route-panel header (existing top-level control) rather than a new bar, to avoid colliding with map controls and sheets. The page is a fixed overlay that is hidden, never unmounted, so map, route, GPS, caches and trip estimates survive switching.
+- Truck settings live under their own key `ep:truck:settings:v1` (not `ep:settings:v1`). The four ordinary fields: weight, typical MPG (historical evidence only), normal cruise, diesel price (no default). Advanced adds an opt-in flat-reference toggle that calibrates to typical MPG at normal cruise, slider range, hourly time value, and a read-only list of model parameters. Engineering parameters are shown but not editable (deviation from spec §11, which lists them as configurable; editing needs validation UI that T09 can add if wanted).
+- Six metrics use the normal-cruise scenario. A forecast that stops early (stall/guard/invalid) shows dashes and a message instead of partial totals (found by the e2e run on the steep-ramp fixture).
+- No speed-limit data source exists in the app, so every scenario is labelled hypothetical.
+- Tracked-trip resume: if `ep:truck:v1` says tracking was on, the truck chunk loads at startup (hidden) so tracking continues.

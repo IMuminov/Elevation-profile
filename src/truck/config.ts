@@ -183,11 +183,27 @@ export const TRUCK_OPT = {
   nearZeroTimeS: 60,
   /** Fuel-cost differences below this ($) count as "about the same fuel". */
   nearZeroMoney: 0.5,
-  defaultDieselPricePerGal: 4,
   /** Bumped whenever physics/fuel/drivetrain behaviour changes, to invalidate cached simulations. */
   physicsModelVersion: 'truck-physics-1',
   /** Bounded LRU size of cached scenario simulations. */
   simCacheMax: 24,
   /** Debounce for exact computation of intermediate slider speeds (ms). */
   sliderDebounceMs: 250,
+} as const;
+
+/** Truck page (T08): settings limits and storage. */
+export const TRUCK_UI = {
+  settingsKey: 'ep:truck:settings:v1',
+  /** Ordinary settings: [min, max] accepted values. The diesel price has NO default (the user enters it). */
+  ranges: {
+    weightLb: [10_000, 140_000],
+    typicalMpg: [3, 15],
+    cruiseMph: [40, 85],
+    dieselPrice: [0.5, 20],
+    hourlyTimeValue: [0, 500],
+    speedMph: [30, 90],
+  },
+  defaults: { weightLb: 55_000, typicalMpg: 8, cruiseMph: 70 },
+  /** Debounce before recomputing after a settings change (ms). */
+  settingsDebounceMs: 300,
 } as const;

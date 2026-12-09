@@ -85,10 +85,26 @@ const openSettings = () => {
   void settings.then((d) => d.open());
 };
 
+// The Truck page is a separate chunk, loaded on first use; the map UI underneath keeps running while it is open.
+let truckApp: Promise<import('./truck/ui/mount').TruckApp> | null = null;
+const openTruck = () => {
+  truckApp ??= import('./truck/ui/mount').then((m) => m.mountTruck(qs('#app'), store, () => {}));
+  void truckApp.then((t) => t.open()).catch(() => toast('The truck page could not load', { type: 'error' }));
+};
+try {
+  // a trip that was being tracked when the app closed keeps tracking: start the estimator in the background
+  if (localStorage.getItem('ep:truck:v1')?.includes('"tracking":true')) {
+    truckApp = import('./truck/ui/mount').then((m) => m.mountTruck(qs('#app'), store, () => {}));
+  }
+} catch {
+  /* storage unavailable */
+}
+
 const routePanel = mountRoutePanel(uiRoot, {
   store,
   getMap: () => mapRef,
   openSettings,
+  openTruck,
   reroute: () => routing.reroute(),
   extra: createTollPanel(store, tolls),
 });

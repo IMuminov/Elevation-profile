@@ -54,7 +54,11 @@ The runner (`scripts/run-truck-phases.sh`) reads the `## Phase TNN` headings and
 - [x] PHASE COMPLETE
 
 ## Phase T08 — Truck Optimization page (minimal UI)
-- [ ] PHASE COMPLETE
+- [x] Top-level switch (Truck button in the route panel header, >= 44 px) + lazy `import()` overlay; map/route/GPS/trip state untouched
+- [x] src/truck/ui/: page, metricsView (exactly six metrics), speedPanel (slider + sentence), comparisonPanel (collapsed table + uPlot chart), settingsPanel (four fields + Advanced), diagnostics
+- [x] Settings persisted (ep:truck:settings:v1), validated, reset; empty states; incomplete forecasts never shown as numbers
+- [x] Tests: ui.test.ts (formatters, view-model, settings) and tests/e2e/truck.spec.ts (desktop + mobile, axe, 44 px, screenshots)
+- [x] PHASE COMPLETE
 
 ## Phase T09 — Integration, performance and final report
 - [ ] PHASE COMPLETE
