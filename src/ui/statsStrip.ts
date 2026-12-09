@@ -6,6 +6,7 @@ import { throttle } from '../util/debounce';
 import { formatElevation, formatSignedGrade, gradeDirection, toDisplayDistance } from '../util/units';
 import type { AheadPanel } from './aheadPanel';
 import { h } from './dom';
+import { gradeColor } from './gradeColor';
 import type { ProfilePanelHandle } from './profilePanel';
 import { mountStripResize } from './stripResize';
 
@@ -16,6 +17,8 @@ export interface StripReading {
   dir?: 'up' | 'down' | 'level';
   /** 0..4 grade class (colour band) for grade readings. */
   level?: number;
+  /** Signed grade in %, for colouring. */
+  value?: number;
 }
 export type StripReadings = Record<Key, StripReading>;
 
@@ -30,7 +33,7 @@ export function stripReadings(s: AppState, now: number): StripReadings {
   const p = s.progress;
   const la = s.lookahead;
   const valid = live && fresh && !!p && !p.offRoute && !!la && !!s.profile;
-  const grade = (g: number): StripReading => ({ text: formatSignedGrade(g), dir: gradeDirection(g), level: gradeClass(g) });
+  const grade = (g: number): StripReading => ({ text: formatSignedGrade(g), dir: gradeDirection(g), level: gradeClass(g), value: g });
   const total = s.routes[s.activeRouteIndex]?.distance ?? s.profile?.stats.totalDistance ?? null;
   const left = live && p && s.profile ? s.profile.stats.totalDistance - p.distanceAlong : total;
   const pred = live
@@ -53,7 +56,7 @@ export function stripReadings(s: AppState, now: number): StripReadings {
 
 /**
  * One persistent driving strip at the bottom of the screen. Order is fixed:
- * Miles left · Elevation · Current grade · Grade in 3 sec · Next steep grade.
+ * Miles left · Elevation · Current grade · Plus 3 seconds · Next steep grade.
  * Secondary trip statistics sit behind a single "Trip details" disclosure.
  */
 export function createStatsStrip(store: Store, ahead: AheadPanel, profile: ProfilePanelHandle): HTMLElement {
@@ -61,7 +64,7 @@ export function createStatsStrip(store: Store, ahead: AheadPanel, profile: Profi
     { key: 'left', label: (u) => (u === 'imperial' ? 'Miles left' : 'Km left') },
     { key: 'elev', label: () => 'Elevation' },
     { key: 'grade', label: () => 'Current grade', primary: true },
-    { key: 'grade3', label: () => 'Grade in 3 sec', primary: true },
+    { key: 'grade3', label: () => 'Plus 3 seconds', primary: true },
     { key: 'steep', label: () => 'Next steep grade' },
   ];
   const cells = defs.map((d) => {
@@ -133,6 +136,9 @@ export function createStatsStrip(store: Store, ahead: AheadPanel, profile: Profi
         c.dir.textContent = dir === 'up' ? '▲' : dir === 'down' ? '▼' : dir === 'level' ? '▬' : '';
         c.sr.textContent = dir ? ` ${DIR_WORD[dir]}` : '';
       }
+      const dark = document.documentElement.dataset.theme === 'dark';
+      const color = c.primary && v.value != null ? gradeColor(v.value, dark) : '';
+      if (c.num.style.color !== color) c.num.style.color = color;
       const level = v.level == null ? '' : String(v.level);
       if (c.el.dataset.level !== level) c.el.dataset.level = level;
     }

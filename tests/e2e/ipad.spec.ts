@@ -176,7 +176,7 @@ test('stats strip: fixed order, signed grades, ≥44 px targets', async ({ page 
     'Miles left',
     'Elevation',
     'Current grade',
-    'Grade in 3 sec',
+    'Plus 3 seconds',
     'Next steep grade',
   ]);
   await startSim(page);
@@ -260,7 +260,7 @@ test('rotate, narrow, toggle sidebar and theme during a drive: route, progress a
     }, theme);
     await expect.poll(() => along(page), { timeout: 20_000 }).toBeGreaterThan(d0);
     await expect(page.locator('.stats-strip')).toBeVisible();
-    await expect(stat(page, 'left')).toHaveText(/\d+\.\d mi/);
+    await expect(stat(page, 'left')).toHaveText(/^\d+$/);
     const strip = (await page.locator('.stats-strip').boundingBox())!;
     expect(strip.y + strip.height).toBeLessThanOrEqual(vp.height + 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
