@@ -114,6 +114,7 @@ const profilePanel = mountProfilePanel(uiRoot, {
   sync,
   retry: () => store.set({ routes: [...store.get().routes] }),
   cancel: () => profileCtl.cancel(),
+  openTruck,
 });
 const strip = createStatsStrip(store, createAheadPanel(store), profilePanel);
 const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, strip, store, getMap: () => mapRef });
