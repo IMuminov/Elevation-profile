@@ -116,16 +116,42 @@ test('a failed refresh keeps the last results and offers retry', async ({ page }
   await expect(fin.getByRole('alert')).toHaveCount(0);
 });
 
-test('on the public site (no Finance API) the button sends the owner to the private address', async ({ page, context }) => {
+test('on the public site (no Finance API) Finance opens a labelled sample preview, with no browser prompt', async ({ page }) => {
+  await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '<h1>404</h1>' }));
+  await boot(page);
+  let dialogs = 0;
+  page.on('dialog', (d) => { dialogs++; void d.dismiss(); });
+  await page.getByRole('button', { name: 'Finance' }).click();
+  const fin = page.locator('.fin-page');
+  await expect(fin).toBeVisible();
+  await expect(fin.getByText('Preview with sample data')).toBeVisible();
+  await expect(fin.locator('.fin-total-revenue .fin-total-value')).toHaveText(/\$\d/);
+  await expect(fin.getByText('Rate pending').first()).toBeVisible();
+  // the sample page works end to end: add an expense, open a load
+  const before = await fin.locator('.fin-total-expenses .fin-total-value').textContent();
+  await fin.getByRole('button', { name: 'Add expense' }).click();
+  const dlg = page.locator('dialog.fin-dialog');
+  await dlg.getByLabel('Category').selectOption('toll');
+  await dlg.getByLabel('Amount (US $)').fill('10');
+  await dlg.getByRole('button', { name: 'Save' }).click();
+  await expect(fin.locator('.fin-total-expenses .fin-total-value')).not.toHaveText(before ?? '');
+  await fin.getByRole('button', { name: /Load S-1052/ }).click();
+  await expect(fin.getByRole('heading', { name: /Load S-1052/ })).toBeVisible();
+  await fin.getByRole('button', { name: '← Back' }).click();
+  await fin.getByRole('button', { name: 'Month', exact: true }).click();
+  await expect(fin.locator('.fin-total-revenue .fin-total-value')).toHaveText(/\$\d/);
+  expect(dialogs).toBe(0);
+});
+
+test('with a saved owner address the public site opens it instead', async ({ page, context }) => {
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '<h1>404</h1>' }));
   await context.route('https://finance.example.com/**', (r) => r.fulfill({ contentType: 'text/html', body: 'owner site' }));
+  await page.addInitScript(() => localStorage.setItem('ep:finance-url', 'https://finance.example.com'));
   await boot(page);
-  page.once('dialog', (d) => void d.accept('https://finance.example.com'));
   const popup = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Finance' }).click();
   expect((await popup).url()).toContain('finance.example.com');
   await expect(page.locator('.fin-page')).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem('ep:finance-url'))).toBe('https://finance.example.com');
 });
 
 test('layout and accessibility on iPad landscape, portrait and phone', async ({ page }) => {

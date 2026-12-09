@@ -98,6 +98,13 @@ button.fin-row:hover { background: var(--c-field-hover); }
 .fin-form h2 { margin: 0; } .fin-form label { font-size: 13px; color: var(--c-muted); }
 .fin-form-error { margin: 0; color: var(--fin-bad); font-size: 14px; }
 
+.fin-preview { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--fin-warn); background: var(--c-panel); }
+.fin-preview strong { color: var(--fin-warn); }
+.fin-preview summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--c-primary); }
+.fin-connect { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fin-connect label { flex-basis: 100%; font-size: 13px; color: var(--c-muted); }
+.fin-connect input { flex: 1; min-width: 200px; min-height: 44px; border: 1px solid var(--c-border); border-radius: 10px; background: var(--c-field); padding: 0 10px; font-size: 16px; color: var(--c-fg); }
+.fin-connect .fin-hint { flex-basis: 100%; }
 @media (max-width: 900px) { .fin-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fin-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .fin-body { padding: 12px 12px 56px; }
