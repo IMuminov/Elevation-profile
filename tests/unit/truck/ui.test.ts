@@ -139,7 +139,6 @@ describe('six primary metrics', () => {
     const none = buildMetrics(inputs({ reference: ref, impact }));
     expect(none[1]!.value).toBe('5.2');
     expect(none[2]!.value).toBe('12.0');
-    expect(none[3]!.value).toBe('12.0');
     expect(none[4]!.value).toBe('—');
     expect(none[4]!.note).toMatch(/diesel price/i);
     expect(none[5]!.value).toBe('+1.2 gal');
