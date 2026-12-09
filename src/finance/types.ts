@@ -34,6 +34,8 @@ export interface Summary {
   by_category: Partial<Record<Category, number>>;
   legacy: { weeks: LegacyWeek[]; excluded_from_totals: boolean };
   generated_at: string;
+  /** Week view of an old-bot week: only its totals were kept. */
+  summary_only?: boolean;
 }
 
 export interface LoadRow {

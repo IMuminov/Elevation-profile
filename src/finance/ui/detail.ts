@@ -15,6 +15,8 @@ export interface DetailDeps {
   getTruck(): Promise<TruckApp>;
   loadId: string;
   today: string;
+  /** Bot data: no expenses or fuel estimates can be saved yet. */
+  readOnly?: boolean;
   back(): void;
   /** Jump to the week that holds this load. */
   openWeek(anchor: string): void;
@@ -57,7 +59,7 @@ export function createDetail(deps: DetailDeps): { el: HTMLElement; stop(): void 
         card('Net contribution', h('span', { class: 'fin-money' }, usd(sum.net_cents)), l.rate_cents == null ? 'Rate pending, so revenue is not counted yet' : undefined)),
       sum.fuel_basis ? h('p', { class: 'fin-hint' }, FUEL_NOTE[sum.fuel_basis]) : null,
       h('div', { class: 'fin-actions' },
-        h('button', { type: 'button', class: 'fin-btn fin-primary', onclick: () => void addExpense(d, estimates) }, 'Add expense to this load'),
+        deps.readOnly ? null : h('button', { type: 'button', class: 'fin-btn fin-primary', onclick: () => void addExpense(d, estimates) }, 'Add expense to this load'),
         h('button', { type: 'button', class: 'fin-btn', onclick: () => deps.openWeek(l.week.start_date ?? deps.today) }, `Open week${l.week.start_date ? ` of ${shortDate(l.week.start_date)}` : ''}`)),
       h('h3', null, 'Money on this load'),
       d.entries.length ? h('div', { class: 'fin-list' }, d.entries.map((e) => entryRow(e, e.source === 'manual' && e.revision ? () => void editEntry(d, e, estimates) : undefined))) : empty('No entries yet.'),
@@ -66,7 +68,7 @@ export function createDetail(deps: DetailDeps): { el: HTMLElement; stop(): void 
       fuelPanelFor = l.revision;
       panel = createFuelPanel({ store: deps.store, getTruck: deps.getTruck, load: l, today: deps.today, onSaved: () => { void r.refresh(true); deps.changed(); } });
     }
-    children.push(panel);
+    children.push(deps.readOnly ? h('p', { class: 'fin-hint' }, 'Fuel estimates and expenses can be saved once the bot moves to the new ledger (D1). Until then this page shows what the bot stores.') : panel);
     if (d.fuel_estimates.length) {
       children.push(h('h3', null, 'Saved fuel estimates'), h('div', { class: 'fin-list' }, d.fuel_estimates.map((f) =>
         h('div', { class: 'fin-row' }, h('span', { class: 'fin-row-main' },
@@ -75,7 +77,7 @@ export function createDetail(deps: DetailDeps): { el: HTMLElement; stop(): void 
     }
     children.push(h('h3', null, 'Change history'), d.history.length
       ? h('ul', { class: 'fin-history' }, d.history.map((x) => h('li', null, `${x.at.slice(0, 16).replace('T', ' ')} · ${x.entity} ${x.action.replace('_', ' ')} · ${x.actor}`)))
-      : empty('No changes recorded.'));
+      : empty(deps.readOnly ? 'The bot does not keep a change history.' : 'No changes recorded.'));
     el.replaceChildren(...children.filter((x): x is HTMLElement => x !== null));
   }
   let panel: HTMLElement = h('div');

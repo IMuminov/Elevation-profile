@@ -4,7 +4,7 @@ import { applyTheme } from '../../util/theme';
 import { FINANCE } from '../../config';
 import { h } from '../../ui/dom';
 import { financeApi, type PeriodQuery } from '../api';
-import { validFinanceUrl } from '../entry';
+import { fetchBotState, normalizeBotUrl, type BotConnection } from '../botSource';
 import { clock, periodLabel, shortDate, miles, usd, CATEGORY_LABEL } from '../format';
 import { createRefresher, type Refresher } from '../refresh';
 import type { Entry, LoadRow, Page, Summary, Category } from '../types';
@@ -12,7 +12,15 @@ import { createDetail } from './detail';
 import { openExpenseDialog } from './expenseDialog';
 import { compact, empty, entryRow, money, retryBar, badge } from './parts';
 
-export interface FinanceDeps { store: Store; getTruck(): Promise<TruckApp>; onClose(): void; /** Public site: sample data, labelled. */ preview?: boolean }
+export type FinanceMode = 'live' | 'bot' | 'preview';
+export interface FinanceDeps {
+  store: Store; getTruck(): Promise<TruckApp>; onClose(): void;
+  /** live = Finance API; bot = the Telegram bot's stored data (read-only); preview = labelled sample data. */
+  mode: FinanceMode;
+  botUrl?: string | null;
+  onConnect?(c: BotConnection): void;
+  onDisconnect?(): void;
+}
 export interface FinancePage { el: HTMLElement; open(): void; close(): void }
 
 type Tab = 'loads' | 'transactions';
@@ -61,28 +69,44 @@ export function createFinancePage(deps: FinanceDeps): FinancePage {
   const toolbar = h('div', { class: 'fin-toolbar' });
   const list = h('div', { class: 'fin-list' });
   const foot = h('div', { class: 'fin-foot' });
-  const main = h('div', { class: 'fin-main' }, deps.preview ? previewBanner() : null, controls, totals, notice, tabs, toolbar, list, foot);
+  const main = h('div', { class: 'fin-main' }, deps.mode === 'preview' ? previewBanner() : deps.mode === 'bot' ? botBanner() : null, controls, totals, notice, tabs, toolbar, list, foot);
   const detailHost = h('div', { class: 'fin-detail-host', hidden: true });
   const el = h('div', { class: 'fin-page', hidden: true, role: 'region', 'aria-label': 'Finance' }, head, h('div', { class: 'fin-body' }, main, detailHost));
 
-  function previewBanner(): HTMLElement {
-    const field = h('input', { id: 'fin-owner-url', type: 'url', inputmode: 'url', autocomplete: 'off', placeholder: 'https://finance.example.com' });
+  const readOnly = deps.mode === 'bot';
+
+  function connectForm(): HTMLElement {
+    const url = h('input', { id: 'fin-bot-url', type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: 'https://load-profit-bot.<you>.workers.dev', value: deps.botUrl ?? '' });
+    const token = h('input', { id: 'fin-bot-token', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'FINANCE_READ_TOKEN' });
     const msg = h('p', { class: 'fin-hint', role: 'status' });
-    const connect = h('form', { class: 'fin-connect' },
-      h('label', { for: 'fin-owner-url' }, 'Private Finance address (optional)'), field,
-      h('button', { type: 'submit', class: 'fin-btn' }, 'Save and open'), msg);
-    connect.addEventListener('submit', (ev) => {
+    const go = h('button', { type: 'submit', class: 'fin-btn fin-primary' }, 'Connect');
+    const form = h('form', { class: 'fin-connect' },
+      h('label', { for: 'fin-bot-url' }, 'Bot address (the Cloudflare Worker URL)'), url,
+      h('label', { for: 'fin-bot-token' }, 'Read token'), token, go, msg);
+    form.addEventListener('submit', (ev) => {
       ev.preventDefault();
-      const url = validFinanceUrl(field.value);
-      if (!url) { msg.textContent = 'Enter a full https address.'; return; }
-      try { localStorage.setItem(FINANCE.urlStorageKey, url); } catch { /* storage unavailable */ }
-      window.open(url, '_blank', 'noopener');
-      msg.textContent = 'Saved. The Finance button now opens that address.';
+      const u = normalizeBotUrl(url.value);
+      if (!u) { msg.textContent = 'Enter the full https address of your bot.'; return; }
+      if (token.value.trim().length < 32) { msg.textContent = 'The read token is at least 32 characters.'; return; }
+      const c = { url: u, token: token.value.trim() };
+      msg.textContent = 'Checking…';
+      go.disabled = true;
+      fetchBotState(c).then(() => deps.onConnect?.(c), (e: unknown) => { msg.textContent = e instanceof Error ? e.message : 'Could not connect'; go.disabled = false; });
     });
+    return form;
+  }
+
+  function previewBanner(): HTMLElement {
     return h('section', { class: 'fin-preview', 'aria-label': 'Preview notice' },
       h('strong', null, 'Preview with sample data'),
-      h('p', { class: 'fin-hint' }, 'This public site has no access to your books, so the numbers below are made up. Your real loads and expenses appear on your private Finance address once it is set up. Changes here are not saved.'),
-      h('details', null, h('summary', null, 'Connect your private address'), connect));
+      h('p', { class: 'fin-hint' }, 'Connect your Telegram bot to see the loads and weeks it has stored from your forwarded messages. The token is kept only on this device.'),
+      h('details', { open: true }, h('summary', null, 'Connect your Telegram bot'), connectForm()));
+  }
+
+  function botBanner(): HTMLElement {
+    return h('section', { class: 'fin-source', 'aria-label': 'Data source' },
+      h('span', null, h('strong', null, 'From your Telegram bot'), ` · read-only · ${deps.botUrl ?? ''}`),
+      h('button', { type: 'button', class: 'fin-btn', onclick: () => { if (window.confirm('Disconnect this device from the bot? The token is removed from this device.')) deps.onDisconnect?.(); } }, 'Disconnect'));
   }
 
   function reload(): void { breakdown = false; void refresher.reset(); }
@@ -112,8 +136,8 @@ export function createFinancePage(deps: FinanceDeps): FinancePage {
     const pend = t.rate_pending ? `${t.rate_pending} rate${t.rate_pending > 1 ? 's' : ''} pending` : '';
     totals.replaceChildren(
       stat('Revenue', t.revenue_cents, [pend, `${t.loads} load${t.loads === 1 ? '' : 's'} · ${miles(t.miles)}`].filter(Boolean).join(' · '), 'revenue'),
-      stat('Expenses', t.expenses_cents, t.estimated_cents ? `${usd(t.estimated_cents)} still estimated` : 'all actual', 'expenses'),
-      stat('Net after deductions', t.net_cents, `after ${usd(t.deposits_cents)} refundable deposit`, 'net'));
+      stat('Expenses', t.expenses_cents, d.summary.summary_only ? 'old bot kept only totals (incl. deposit)' : t.estimated_cents ? `${usd(t.estimated_cents)} still estimated` : 'all actual', 'expenses'),
+      stat('Net after deductions', t.net_cents, d.summary.summary_only ? 'week total from the bot' : `after ${usd(t.deposits_cents)} refundable deposit`, 'net'));
     const bd = d.summary.by_category;
     if (breakdown) {
       notice.append(h('div', { class: 'fin-breakdown' }, (Object.keys(bd) as Category[]).map((c) =>
@@ -126,7 +150,7 @@ export function createFinancePage(deps: FinanceDeps): FinancePage {
     const rows: HTMLElement[] = [];
     if (tab === 'loads' && d.loads) {
       const items = [...d.loads.items, ...more.loads];
-      if (!items.length) rows.push(empty(p.week_id || p.kind === 'month' ? 'No loads in this period. Forward a load to the Telegram bot.' : 'There is no week here yet.'));
+      if (!items.length) rows.push(empty(d.summary.summary_only ? 'This week was closed in the bot, which keeps only week totals (shown above), not the individual loads.' : p.week_id || p.kind === 'month' ? 'No loads in this period. Forward a load to the Telegram bot.' : 'There is no week here yet.'));
       let last = '';
       for (const l of items) {
         const day = l.delivery_date ?? 'No delivery date';
@@ -143,12 +167,14 @@ export function createFinancePage(deps: FinanceDeps): FinancePage {
     list.replaceChildren(...rows);
     foot.replaceChildren(...compact([
       more.cursor ? h('button', { type: 'button', class: 'fin-btn', onclick: () => void loadMore() }, 'Show more') : null,
-      h('button', { type: 'button', class: 'fin-btn fin-primary', onclick: () => void addExpense() }, 'Add expense'),
-      h('a', { class: 'fin-btn', href: financeApi.exportUrl(pq(), { category: filter.category || undefined, status: filter.status || undefined, q: filter.q || undefined }), download: deps.preview ? 'finance-sample.csv' : '' }, 'Export CSV')]));
-    if (kind === 'month' && d.summary.legacy.weeks.length) {
-      foot.append(h('section', { class: 'fin-legacy' }, h('h3', null, 'Legacy summaries (not in the totals above)'),
-        h('p', { class: 'fin-hint' }, 'Imported from the old bot. Only week totals were kept, so they cannot be itemized or placed on exact days.'),
-        d.summary.legacy.weeks.map((w) => h('div', { class: 'fin-row' }, h('span', { class: 'fin-row-main' }, h('span', { class: 'fin-row-title' }, `Week ending ${w.label}`), h('span', { class: 'fin-row-sub' }, `${w.loads} loads · ${miles(w.miles)} · gross ${usd(w.gross_cents)}`)), h('span', { class: 'fin-money' }, usd(w.net_cents))))));
+      readOnly ? null : h('button', { type: 'button', class: 'fin-btn fin-primary', onclick: () => void addExpense() }, 'Add expense'),
+      h('a', { class: 'fin-btn', href: financeApi.exportUrl(pq(), { category: filter.category || undefined, status: filter.status || undefined, q: filter.q || undefined }), download: deps.mode === 'live' ? '' : `finance-${deps.mode === 'bot' ? 'bot' : 'sample'}.csv` }, 'Export CSV')]));
+    const lw = d.summary.legacy.weeks;
+    if (lw.length && !d.summary.summary_only) {
+      const g = lw.reduce((a, w) => a + w.gross_cents, 0), n = lw.reduce((a, w) => a + w.net_cents, 0);
+      foot.append(h('section', { class: 'fin-legacy' }, h('h3', null, 'Closed weeks from the bot (not in the totals above)'),
+        h('p', { class: 'fin-hint' }, `The bot keeps only each closed week's totals, so they are listed by closing date instead of split into days. Together: gross ${usd(g)}, net ${usd(n)}.`),
+        d.summary.legacy.weeks.map((w) => h('div', { class: 'fin-row' }, h('span', { class: 'fin-row-main' }, h('span', { class: 'fin-row-title' }, `Week closed ${w.label}`), h('span', { class: 'fin-row-sub' }, `${w.loads} loads · ${miles(w.miles)} · gross ${usd(w.gross_cents)}`)), h('span', { class: 'fin-money' }, usd(w.net_cents))))));
     }
   }
 
@@ -192,7 +218,7 @@ export function createFinancePage(deps: FinanceDeps): FinancePage {
     detail?.stop();
     const todayIso = refresher.get().data?.summary.period.today ?? new Date().toISOString().slice(0, 10);
     detail = createDetail({
-      store: deps.store, getTruck: deps.getTruck, loadId: id, today: todayIso,
+      store: deps.store, getTruck: deps.getTruck, loadId: id, today: todayIso, readOnly,
       back: closeDetail, changed: () => void refresher.refresh(true),
       openWeek: (a) => { closeDetail(); kind = 'week'; anchor = a; reload(); },
     });

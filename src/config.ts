@@ -217,6 +217,9 @@ export const FINANCE = {
   // `?.` because vite.config.ts imports this file under plain Node, where import.meta.env does not exist
   urlEnv: ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_FINANCE_URL) ?? '',
   urlStorageKey: 'ep:finance-url',
+  /** Telegram bot read access (bot Worker address + read token), saved on this device only. */
+  botStorageKey: 'ep:finance-bot',
+  botReadPath: '/finance-read/state',
   /** Refresh when opened / returning to the foreground, then poll while visible. */
   pollMs: 20_000,
   /** Visibility returns inside this window do not trigger an extra fetch. */

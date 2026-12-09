@@ -18,11 +18,14 @@ export function validFinanceUrl(text: string): string | null {
 }
 
 /**
- * 'page': the real Finance page (we are on the owner hostname). 'redirected': an owner address is configured, so it opened
- * there. 'preview': the public site with no address — the page opens on clearly labelled sample data. Never prompts.
+ * 'live': the Finance API is here (owner hostname). 'bot': this device is connected to the Telegram bot's data.
+ * 'redirected': an owner address is saved, so it opened there. 'preview': nothing connected yet — sample data.
+ * Never prompts.
  */
-export async function resolveFinanceEntry(): Promise<'page' | 'redirected' | 'preview'> {
-  if (await financeAvailable()) return 'page';
+export async function resolveFinanceEntry(): Promise<'live' | 'bot' | 'redirected' | 'preview'> {
+  if (await financeAvailable()) return 'live';
+  const { loadBotConnection } = await import('./botSource');
+  if (loadBotConnection()) return 'bot';
   const url = savedFinanceUrl();
   if (url) {
     window.open(url, '_blank', 'noopener');

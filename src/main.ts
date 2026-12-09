@@ -100,7 +100,7 @@ const openFinance = () => {
     .then(async (e) => {
       const mode = await e.resolveFinanceEntry();
       if (mode === 'redirected') return;
-      financeApp ??= import('./finance/mount').then((m) => m.mountFinance(qs('#app'), store, ensureTruck, mode === 'preview'));
+      financeApp ??= import('./finance/mount').then((m) => m.mountFinance(qs('#app'), store, ensureTruck, mode));
       (await financeApp).open();
     })
     .catch(() => toast('Finance could not load', { type: 'error' }));

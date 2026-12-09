@@ -93,7 +93,7 @@ test('Finance opens from the app and shows totals, loads, detail and add-expense
   // month view groups by posting date and shows legacy summaries apart from the totals
   await fin.getByRole('button', { name: 'Month', exact: true }).click();
   await expect(fin.locator('.fin-period')).toHaveText('December 2026');
-  await expect(fin.getByText('Legacy summaries (not in the totals above)')).toBeVisible();
+  await expect(fin.getByText('Closed weeks from the bot (not in the totals above)')).toBeVisible();
 
   // closing keeps the map underneath
   await fin.getByRole('button', { name: '← Map' }).click();
@@ -125,6 +125,7 @@ test('on the public site (no Finance API) Finance opens a labelled sample previe
   const fin = page.locator('.fin-page');
   await expect(fin).toBeVisible();
   await expect(fin.getByText('Preview with sample data')).toBeVisible();
+  await expect(fin.getByRole('button', { name: 'Connect' })).toBeVisible();
   await expect(fin.locator('.fin-total-revenue .fin-total-value')).toHaveText(/\$\d/);
   await expect(fin.getByText('Rate pending').first()).toBeVisible();
   // the sample page works end to end: add an expense, open a load
@@ -141,6 +142,88 @@ test('on the public site (no Finance API) Finance opens a labelled sample previe
   await fin.getByRole('button', { name: 'Month', exact: true }).click();
   await expect(fin.locator('.fin-total-revenue .fin-total-value')).toHaveText(/\$\d/);
   expect(dialogs).toBe(0);
+});
+
+const BOT = 'https://bot.example.workers.dev';
+const TOKEN = 'x'.repeat(40);
+const botState = {
+  settings: { mpg: 8.5, fuel: 4.3, share: 12, rate: 0.09, dep: 250, cap: 2500, paid: 500, fixed: [['Insurance', 350, 1], ['Trailer rental', 300, 1]] },
+  week: { days: 7, depositOn: true, loads: [
+    { loadNo: 'T01770893', broker: 'TRAFFIX', miles: 870, rate: 2400, from: '07097', to: '53154', pu: '12-06-2026 asap', del: '12-06-2026 18:30' },
+    { loadNo: 'T01770900', broker: 'TRAFFIX', miles: 410, rate: null, from: '53154', to: '46201', pu: '12-07-2026 08:00', del: '12-07-2026 17:00' },
+  ] },
+  history: [{ date: '2026-11-29', loads: 3, miles: 2100, gross: 5200, net: 1210.55 }],
+  pending: 'rate', lastZip: '46201',
+};
+async function mockBot(page: Page, state: unknown = botState) {
+  const reads: string[] = [];
+  await page.route(`${BOT}/**`, (r) => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization', 'access-control-allow-methods': 'GET' };
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    const auth = r.request().headers()['authorization'] ?? '';
+    reads.push(auth);
+    if (auth !== `Bearer ${TOKEN}`) return r.fulfill({ status: 401, contentType: 'application/json', headers: cors, body: JSON.stringify({ error: 'unauthorized', message: 'Wrong read token' }) });
+    return r.fulfill({ contentType: 'application/json', headers: { ...cors, 'cache-control': 'no-store' }, body: JSON.stringify({ state, writer: 'kv', read_at: 'x' }) });
+  });
+  return reads;
+}
+
+test('connect the Telegram bot: Finance shows the loads and weeks the bot stored', async ({ page }) => {
+  await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
+  const reads = await mockBot(page);
+  await boot(page);
+  await page.getByRole('button', { name: 'Finance' }).click();
+  const fin = page.locator('.fin-page');
+  await fin.getByLabel('Bot address (the Cloudflare Worker URL)').fill(`${BOT}/`);
+  await fin.getByLabel('Read token').fill('wrong-token-'.padEnd(40, 'z'));
+  await fin.getByRole('button', { name: 'Connect' }).click();
+  await expect(fin.getByText('The read token is wrong')).toBeVisible();
+  await fin.getByLabel('Read token').fill(TOKEN);
+  await fin.getByRole('button', { name: 'Connect' }).click();
+
+  await expect(fin.getByText('From your Telegram bot')).toBeVisible();
+  await expect(fin.getByText('Preview with sample data')).toHaveCount(0);
+  await fin.getByLabel('Jump to date').fill('2026-12-08');
+  await fin.getByLabel('Jump to date').dispatchEvent('change');
+  await expect(fin.locator('.fin-total-revenue .fin-total-value')).toHaveText('$2,400.00');
+  await expect(fin.locator('.fin-total-revenue')).toContainText('1 rate pending');
+  await expect(fin.getByRole('button', { name: /Load T01770893/ })).toBeVisible();
+  await expect(fin.getByRole('button', { name: /Load T01770900/ })).toContainText('Rate pending');
+  await expect(fin.getByRole('button', { name: 'Add expense' })).toHaveCount(0); // read-only: the bot keeps no expenses yet
+  // load detail from bot data
+  await fin.getByRole('button', { name: /Load T01770893/ }).click();
+  await expect(fin.getByRole('heading', { name: /Load T01770893/ })).toBeVisible();
+  await expect(fin.getByText('Fuel is a mileage estimate')).toBeVisible();
+  await fin.getByRole('button', { name: '← Back' }).click();
+  // the previous (closed) week shows the totals the bot kept
+  await fin.getByRole('button', { name: 'Previous period' }).click();
+  await expect(fin.locator('.fin-total-revenue .fin-total-value')).toHaveText('$5,200.00');
+  await expect(fin.locator('.fin-total-net .fin-total-value')).toHaveText('$1,210.55');
+  await expect(fin.getByText('keeps only week totals')).toBeVisible();
+  expect(reads.every((a) => a.startsWith('Bearer '))).toBe(true);
+
+  // stays connected after a reload; the token never appears in the page URL
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
+  await page.getByRole('button', { name: 'Finance' }).click();
+  await expect(fin.getByText('From your Telegram bot')).toBeVisible();
+  expect(page.url()).not.toContain(TOKEN);
+  page.once('dialog', (d) => void d.accept());
+  await fin.getByRole('button', { name: 'Disconnect' }).click();
+  await expect(fin.getByText('Preview with sample data')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('ep:finance-bot'))).toBeNull();
+});
+
+test('an unreachable bot keeps the page usable with a retry', async ({ page }) => {
+  await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
+  await page.route(`${BOT}/**`, (r) => r.abort('connectionrefused'));
+  await page.addInitScript(([u, t]) => localStorage.setItem('ep:finance-bot', JSON.stringify({ url: u, token: t })), [BOT, TOKEN]);
+  await boot(page);
+  await page.getByRole('button', { name: 'Finance' }).click();
+  const fin = page.locator('.fin-page');
+  await expect(fin.getByRole('alert')).toContainText('Could not reach the bot');
+  await expect(fin.getByRole('button', { name: 'Retry' })).toBeVisible();
+  await expect(fin.getByRole('button', { name: 'Disconnect' })).toBeVisible();
 });
 
 test('with a saved owner address the public site opens it instead', async ({ page, context }) => {
