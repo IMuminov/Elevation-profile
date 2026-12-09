@@ -92,6 +92,8 @@ export interface GearChoiceInput {
   currentGear: number;
   /** Seconds since the last shift. */
   dwellS: number;
+  /** Estimated conditions once torque resumes after a shift. */
+  postShift?: { speedMps: number; requiredForceN: number };
 }
 
 export interface GearChoice {
@@ -119,20 +121,27 @@ export function chooseGear(dt: Drivetrain, profile: TruckProfile, i: GearChoiceI
     if (t.fallback) return true;
     return t.inWindow && (t.rpm >= DRIVETRAIN.minRpm + margin || isLowest(dt, g));
   };
+  const upshiftOk = (g: Gear): boolean => {
+    if (!winOk(g, DRIVETRAIN.upshiftRpmMargin) || !reserveOk(g, DRIVETRAIN.upshiftReserve)) return false;
+    if (!i.postShift) return true;
+    const after = tractiveForce(dt, profile, g, i.postShift.speedMps);
+    return (after.inWindow || after.fallback) &&
+      after.forceN >= i.postShift.requiredForceN * (1 + DRIVETRAIN.downshiftReserve);
+  };
   const curT = force(cur);
   const curKeep = (curT.inWindow || curT.fallback) && reserveOk(cur, DRIVETRAIN.downshiftReserve);
   if (curKeep) {
     if (i.dwellS >= DRIVETRAIN.minDwellS) {
       for (let k = sorted.length - 1; k > sorted.indexOf(cur); k--) {
         const g = sorted[k] as Gear;
-        if (winOk(g, DRIVETRAIN.upshiftRpmMargin) && reserveOk(g, DRIVETRAIN.upshiftReserve)) {
+        if (upshiftOk(g)) {
           return { gear: g, shifted: true };
         }
       }
     }
     return { gear: cur, shifted: false };
   }
-  const good = [...sorted].reverse().find((g) => winOk(g, 0) && reserveOk(g, DRIVETRAIN.upshiftReserve));
+  const good = [...sorted].reverse().find((g) => g.gear > cur.gear ? upshiftOk(g) : winOk(g, 0) && reserveOk(g, DRIVETRAIN.upshiftReserve));
   if (good) return { gear: good, shifted: good.gear !== cur.gear };
   const inWin = sorted.filter((g) => winOk(g, 0));
   const pool = inWin.length > 0 ? inWin : sorted;

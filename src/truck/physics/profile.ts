@@ -1,9 +1,9 @@
 import { TRUCK } from '../config';
-import { lbToKg, hpToWatts, galPerHToFuelWatts } from './units';
+import { hpToWatts, galPerHToFuelWatts } from './units';
 
 /** Where the road-load parameters came from. The historical trip is evidence only and never a flat reference. */
 export type Calibration =
-  | { mode: 'historicalTrip'; mpg: number; miles: number; massKg: number; isFlatReference: false }
+  | { mode: 'historicalTrip'; mpg: number; miles: number | null; massKg: number | null; isFlatReference: false }
   | { mode: 'measuredFlat'; speedMph: number; mpg: number; massKg: number; rollingShare: number; isFlatReference: true }
   | { mode: 'manual'; isFlatReference: false };
 
@@ -85,7 +85,7 @@ export function defaultProfile(): TruckProfile {
       mode: 'historicalTrip',
       mpg: TRUCK.observedTrip.mpg,
       miles: TRUCK.observedTrip.miles,
-      massKg: lbToKg(55_000),
+      massKg: null,
       isFlatReference: false,
     },
   };

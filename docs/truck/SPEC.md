@@ -27,37 +27,44 @@ Keep context and token usage efficient: inspect relevant files and dependencies 
 | Reference gross weight | Approximately 55,000 lb |
 | Default planning maximum gross weight | 80,000 lb; not a legal-weight determination |
 | Trailer | Standard 53-ft dry van, working assumption from prior app profile |
-| Reference cruising speed | 70 mph |
-| Observed fuel economy | Approximately 8 US MPG over 7,000 miles |
+| Reference cruising speed | 69 mph ground speed |
+| Observed fuel economy | 7.75 US MPG over about 4,192 corrected miles |
 | Wind/weather | Excluded; standard dry-road reference conditions |
 
-Do not reuse the former Cummins/Eaton drivetrain. Exact axle ratio, DT12 variant, tire make and loaded circumference, trailer aerodynamic equipment, actual engine efficiency map and torque curve remain unknown. The 7,000-mile MPG observation is **not a verified flat-road measurement**. Typical speed distribution, terrain, idling, weight variation and measurement source over that period have not been confirmed. Do not force the physics to reproduce 8 MPG on flat ground as though it were a measured fact.
+Do not reuse the former Cummins/Eaton drivetrain. Exact axle ratio, DT12 variant, tire make and loaded circumference, trailer aerodynamic equipment, actual engine efficiency map and torque curve remain unknown. The latest corrected MPG comes from a mixed trip with hills, bobtail miles, stops and idling. An earlier report of approximately 8 MPG over 7,000 miles is a separate observation. Use both as historical evidence.
 
 ### Observed engine RPM
 
-| Speed | Gear | Approximate RPM |
-|---|---:|---:|
-| 60 mph | 11 | 1,400 |
-| 70 mph | 11 | 1,650 |
-| 65 mph | 12 | 1,200 |
-| 70 mph | 12 | 1,300 |
-| 75 mph | 12 | 1,300 |
+At **75 mph indicated**, the driver's milepost check gave **71.5 mph ground speed**. For the earlier highway observations, provisionally use a proportional correction: `groundMph = indicatedMph × (71.5 / 75)`. Only the 75 mph reading was checked against mileposts. The other ground speeds below are estimates, rounded to one decimal place.
 
-The 75 mph observation conflicts with the other 12th-gear points under a fixed engaged ratio. Retain it as raw evidence, flag it as inconsistent and exclude it from the initial fit unless reconfirmed. Do not silently alter the user's observation. Expected RPM at 75 mph is approximately 1,389. Use provisional linear coefficients 18.525 RPM/mph in 12th and 23.45 RPM/mph in 11th. These are rounded engineering fits, not exact measured gear ratios.
+| Indicated mph | Ground mph | Gear | Reported RPM (approx.) | Use in fit |
+|---:|---:|---:|---:|---|
+| 60 | 57.2 | 11 | 1,400 | Include |
+| 70 | 66.7 | 11 | 1,650 | Include |
+| 65 | 62.0 | 12 | 1,200 | Include |
+| 70 | 66.7 | 12 | 1,300 | Include |
+| 75 | 71.5 | 12 | 1,300 | Exclude pending a repeat RPM reading |
 
-Assume 517 tire revolutions/mile initially (configurable estimate, not tire-model-specific verification). Wheel RPM = mph × tireRevPerMile / 60. Effective overall ratios are approximately 2.15 in 12th and 2.72 in 11th. These constrain cruising RPM without knowing axle ratio. Direct-drive top gear near 1.00 with axle near 2.15, or overdrive near 0.78 with axle near 2.75, are illustrative possibilities, not confirmed DT12 specifications. Do not assign an exact variant without evidence. Use effective ratios directly for the two observed gears. For lower gears use a sourced or explicitly approximate ratio set; otherwise fall back to a power-limited model.
+For a fully engaged gear with negligible slip, calculate RPM from **ground speed**. Convert the plan's existing coefficients to RPM per ground mph using the exact factor below. Feed GPS speed and planned ground speed directly into these equations. Apply the speedometer correction once, only to dashboard readings.
 
-| mph | 12th RPM | 11th RPM |
+```text
+12th gear RPM = groundMph × (18.525 × 75 / 71.5)   ≈ groundMph × 19.432
+11th gear RPM = groundMph × (23.45  × 75 / 71.5)   ≈ groundMph × 24.598
+```
+
+At 71.5 ground mph, the 12th-gear model predicts about 1,389 RPM. The reported 1,300 RPM at that speed duplicates the reading at 66.7 ground mph, so retain it as an observation outside the fit.
+
+| Ground mph | Estimated 12th-gear RPM | Estimated 11th-gear RPM |
 |---:|---:|---:|
-| 50 | 926 | 1173 |
-| 55 | 1019 | 1290 |
-| 60 | 1112 | 1407 |
-| 65 | 1204 | 1524 |
-| 70 | 1297 | 1642 |
-| 75 | 1389 | 1759 |
-| 80 | 1482 | 1876 |
+| 50 | 972 | 1,230 |
+| 55 | 1,069 | 1,353 |
+| 60 | 1,166 | 1,476 |
+| 65 | 1,263 | 1,599 |
+| 70 | 1,360 | 1,722 |
+| 75 | 1,457 | 1,845 |
+| 80 | 1,555 | 1,968 |
 
-Values assume fully engaged gear and negligible slip. They are not recommendations to drive at those speeds.
+With the provisional tire estimate of 517 revolutions/mile, use `wheelRPM = groundMph × 517 / 60`. The corresponding effective engine-to-wheel ratios are approximately **2.26 in 12th** and **2.85 in 11th**, calculated as the corrected RPM-per-mph coefficient × 60 / 517. Use the unrounded coefficients for implementation and test expectations. For lower gears, use a sourced or explicitly approximate ratio set, with a power-limited fallback if ratios are unavailable.
 
 ## 4. Research and initial calibration
 
@@ -81,7 +88,7 @@ Check these values for plausibility and consistency; replace with better-support
 
 ### Calibration modes
 
-- **Observed trip MPG (default):** store 8 MPG, 7,000 miles and approximate reference weight as historical evidence. Use independently derived engineering priors for the initial physical model. Compare predictions to the observed MPG only as a broad plausibility check; do not automatically fit unknown route conditions or pretend the observation proves flat MPG. Show that calibration is provisional.
+- **Observed trip MPG (default):** Store the corrected 7.75 MPG over about 4,192 miles as historical evidence. Trip weight varied and its average is unknown. Use independently derived engineering priors for the initial physical model. Compare predictions to the observed MPG only as a broad plausibility check; do not automatically fit unknown route conditions or pretend the observation proves flat MPG. Show that calibration is provisional.
 - **Measured flat-road MPG (optional advanced input):** if a genuine steady-state reference becomes available, derive fuel energy rate from speed/MPG, subtract auxiliary demand after engine efficiency conversion, apply drivetrain efficiency and derive reference road load. Split rolling and aerodynamic forces using a documented assumption, solve Crr and CdA, and keep gravity physically correct. Alternatively fit one parameter with others fixed. Reproduce the measured reference within numerical tolerance. Reject impossible parameter combinations.
 - **Manual calibration only:** no automated learning or self-calibration. The user cannot currently supply MPG tests at multiple speeds. Do not block implementation on these tests. If historical route/speed/weight/fuel records become available later, a manual offline fit may be considered separately.
 
@@ -210,7 +217,7 @@ Detailed comparison chart/table are **collapsed by default**. Chart metric toggl
 ### Ordinary settings: only four
 
 1. Gross vehicle weight (default 55,000 lb).
-2. Typical fuel economy (default 8 MPG; explicitly historical 7,000-mile average, not flat reference).
+2. Typical fuel economy (default 7.75 MPG from about 4,192 corrected trip miles).
 3. Normal cruising speed (default 70 mph).
 4. Diesel price per US gallon (user-entered; no assumed current price).
 
@@ -246,11 +253,11 @@ Cache by route identity, elevation version, physics model version, vehicle profi
 Use existing test framework; add focused numerical, integration and UI regression tests. Do not weaken tests to pass. Include:
 
 - Unit conversions, grade sign/fraction/angle, zero speed, invalid input, nonnegative fuel, no NaN/Infinity in UI.
-- Default historical 8 MPG is not treated as flat reference; calibration provenance preserved. Optional measured-flat fixture exactly reproduces 8 MPG/8.75 gal/h at 70 mph and 55,000 lb.
+- Keep the default historical 7.75 MPG in historical mode. Optional measured-flat fixture exactly reproduces 8 MPG/8.75 gal/h at 70 mph and 55,000 lb.
 - Gravity at 55,000 lb and 70 mph: approximately 102.7 additional wheel hp at +1%, 205.3 at +2%; use exact trig with reasonable tolerance.
 - Increasing positive grade raises force; negative grade reduces it; heavier mass increases rolling and climbing force; aero force ∝ v² and power ∝ v³.
 - Fuel cutoff conditional; idle/stationary behavior; power/torque ceilings and drivetrain losses; transient deceleration handled; no regenerative braking.
-- Wheel/engine RPM: 65/70 mph in 12th and 60/70 mph in 11th reproduce reported values within rounding tolerance; flag 75 mph outlier; gear bounds, shifts, hysteresis, missing-ratio fallback.
+- Wheel/engine RPM: 62.0/66.7 ground mph in 12th and 57.2/66.7 ground mph in 11th reproduce reported values within rounding tolerance; flag the 75 indicated mph (71.5 ground mph) outlier; gear bounds, shifts, hysteresis, missing-ratio fallback.
 - Synthetic elevation spike/duplicate/short distance; real sustained grade preserved; missing or road-vs-terrain uncertain section surfaced; elevation energy consistency.
 - Flat 500-mile test with explicit flat calibration, steady 70 mph and no stops/acceleration: 62.5 gal, 8 MPG, approximately 7 h 9 min. This is a test fixture, not a claimed DD15 measurement.
 - 100 miles at 4 MPG + 100 miles at 12 MPG = 33.333 gal and 6 MPG, not 8 MPG.

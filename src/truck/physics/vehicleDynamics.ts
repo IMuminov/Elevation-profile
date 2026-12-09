@@ -58,10 +58,19 @@ export function stepVehicle(dt: Drivetrain, profile: TruckProfile, s: VehicleSta
     });
   const r0 = road(0);
   if (!r0) return null;
-  const aDesired = Math.max(-DRIVETRAIN.maxDecelMps2, Math.min(DRIVETRAIN.maxAccelMps2, (i.targetSpeedMps - v) / DRIVETRAIN.speedTauS));
-  const demand = r0.total + meff * aDesired;
+  const demandAt = (speedMps: number) => {
+    const desiredAccel = (i.targetSpeedMps - speedMps) / DRIVETRAIN.speedTauS;
+    const accel = Math.max(-DRIVETRAIN.maxDecelMps2, Math.min(DRIVETRAIN.maxAccelMps2, desiredAccel));
+    return r0.total + meff * accel;
+  };
+  const demand = demandAt(v);
   const dwellS = s.dwellS + i.dtS;
-  const choice = chooseGear(dt, profile, { speedMps: v, requiredForceN: demand, currentGear: s.gear, dwellS: s.dwellS });
+  // Account for speed lost while an uphill upshift interrupts torque.
+  const postShiftSpeedMps = Math.max(0, v - (Math.max(0, r0.total) / meff) * DRIVETRAIN.shiftDelayS);
+  const choice = chooseGear(dt, profile, {
+    speedMps: v, requiredForceN: demand, currentGear: s.gear, dwellS: s.dwellS,
+    postShift: { speedMps: postShiftSpeedMps, requiredForceN: demandAt(postShiftSpeedMps) },
+  });
   const gear = choice.gear;
   // A launch from rest engages the clutch: no torque interrupt below walking pace.
   const shiftTimer = choice.shifted && v > 0.5 ? DRIVETRAIN.shiftDelayS : s.shiftTimerS;
