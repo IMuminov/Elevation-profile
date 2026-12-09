@@ -1,0 +1,32 @@
+# Finance page
+
+Owner-only revenue / expenses / net view, synced with the Telegram load-profit bot (`IMuminov/load-profit-bot`). The ledger
+and API live in the bot's Cloudflare Worker + D1 database; this repo holds only the UI. **No financial data, credentials or
+exports are ever stored here or in the bundle.**
+
+## How it is reached
+- One build serves both sites. On the **owner hostname** (Cloudflare Worker + Access, serves this `dist/`), the Finance button
+  opens the in-app page and calls the same-origin `/api/finance/*`.
+- On **GitHub Pages** there is no API. The button probes `/api/finance/meta`; if that is not JSON it opens the owner address
+  (`VITE_FINANCE_URL` at build time, or asked for once and kept in `localStorage` as `ep:finance-url`; https only).
+- `vite.config.ts` denies `/api/*` to the service worker's navigation fallback, so CSV downloads and API calls are never
+  answered with the app shell or a cached copy.
+
+## Code map (`src/finance/`)
+`api.ts` typed client (timeout, no auto-retry on writes, typed `FinanceError`, 409 carries the current record) ·
+`refresh.ts` refresh-on-open/foreground then 20 s poll while visible, last good data kept on failure ·
+`fuelEstimate.ts` turns the Truck forecast's reference scenario into the saved payload · `format.ts` · `entry.ts` ·
+`ui/page.ts` (week/month, totals, loads, transactions, legacy) · `ui/detail.ts` · `ui/fuelPanel.ts` · `ui/expenseDialog.ts`.
+`TruckApp` now exposes `forecast` and `settings` (read-only use) so Finance reuses the existing simulation worker.
+
+## Fuel estimate flow
+Load detail → **Route this load** (ZIPs → existing geocoder → map waypoints; labelled *approximate*; previous route can be
+restored) or **Use current route**. Loaded miles come from the mapped route as is (no odometer correction). Deadhead miles are
+entered separately and added at 7.75 mpg (stored separately in the scenario). Cost = gallons × entered price; no price → gallons
+saved, cost *pending*, mileage fallback keeps counting. Accepted estimates **supersede** the mileage fallback (never both).
+Saved estimates keep their inputs/outputs verbatim.
+
+## Verification
+`tests/unit/finance/*` (format, refresher, estimate payload), `tests/e2e/finance.spec.ts` (mocked API: totals, drill-down, add
+expense, detail, month + legacy, failed refresh keeps data, public-site redirect, 44 px targets, axe light + dark, screenshots
+at iPad landscape/portrait/phone).

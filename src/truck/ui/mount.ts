@@ -1,16 +1,20 @@
 import '../../styles/truck.css';
 import type { Store } from '../../state/store';
 import { startTruckLive } from '../live/liveController';
-import { createSettingsStore } from '../state/truckSettings';
+import { createSettingsStore, type SettingsStore } from '../state/truckSettings';
 import { createTruckStore } from '../state/truckStore';
 import { createRouteWorker } from '../worker/createWorker';
 import { SimulationClient } from '../worker/simulationClient';
+import type { Forecast } from './forecast';
 import { createTruckPage } from './page';
 
 export interface TruckApp {
   open(): void;
   close(): void;
   isOpen(): boolean;
+  /** Read-only access for the Finance fuel estimate: the same forecast and settings the Truck page uses. */
+  forecast: Forecast;
+  settings: SettingsStore;
 }
 
 let instance: TruckApp | null = null;
@@ -44,6 +48,8 @@ export function mountTruck(app: HTMLElement, store: Store, onClosed: () => void)
       onClosed();
     },
     isOpen: () => openNow,
+    forecast: page.forecast,
+    settings,
   };
   instance = api;
   return api;

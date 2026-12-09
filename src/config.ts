@@ -209,3 +209,24 @@ export const GRADE_COLOR_FULL_PCT = 8;
 /** The elevation profile's Y axis never spans less than this (100 ft; 30 m for metric). */
 export const Y_MIN_SPAN_FT = 100;
 export const Y_MIN_SPAN_M = 30;
+
+/** Finance page (owner-only; see docs/FINANCE.md). Same-origin API: the owner hostname serves this build and /api/finance. */
+export const FINANCE = {
+  apiBase: '/api/finance',
+  /** Optional build-time address of the owner hostname (VITE_FINANCE_URL); can also be saved in the app. */
+  // `?.` because vite.config.ts imports this file under plain Node, where import.meta.env does not exist
+  urlEnv: ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_FINANCE_URL) ?? '',
+  urlStorageKey: 'ep:finance-url',
+  /** Refresh when opened / returning to the foreground, then poll while visible. */
+  pollMs: 20_000,
+  /** Visibility returns inside this window do not trigger an extra fetch. */
+  minGapMs: 3_000,
+  requestTimeoutMs: 12_000,
+  probeTimeoutMs: 4_000,
+  pageSize: 50,
+  /** Fuel model identity saved with every estimate; bump when the simulator changes. */
+  fuelModelVersion: 'truck-sim-1',
+  /** Mixed-trip fallback used for deadhead miles that the route simulation does not cover. */
+  deadheadMpg: 7.75,
+  metersPerMile: 1609.344,
+} as const;
