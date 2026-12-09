@@ -105,6 +105,16 @@ const openFinance = () => {
     })
     .catch(() => toast('Finance could not load', { type: 'error' }));
 };
+// Opened from the bot's /website link: save the connection on this device, drop it from the address bar, open Finance.
+if (/[#&]token=/.test(location.hash)) {
+  void import('./finance/botSource').then((b) => {
+    const c = b.parseBotLink(location.hash);
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!c) return toast('That Finance link is not complete. Send /website to the bot again.', { type: 'error' });
+    b.saveBotConnection(c);
+    openFinance();
+  });
+}
 try {
   // a trip that was being tracked when the app closed keeps tracking: start the estimator in the background
   if (localStorage.getItem('ep:truck:v1')?.includes('"tracking":true')) {

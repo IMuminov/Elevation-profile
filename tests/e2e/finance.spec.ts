@@ -175,9 +175,7 @@ test('connect the Telegram bot: Finance shows the loads and weeks the bot stored
   await page.getByRole('button', { name: 'Finance' }).click();
   const fin = page.locator('.fin-page');
   await fin.getByLabel('Bot address (the Cloudflare Worker URL)').fill(`${BOT}/`);
-  await fin.getByRole('button', { name: 'Create a token' }).click();
-  await expect(fin.getByLabel('Read token')).toHaveValue(/^[0-9a-f]{48}$/);
-  await expect(fin.getByText('FINANCE_READ_TOKEN', { exact: false })).toBeVisible();
+  await expect(fin.getByText('send /website to your bot', { exact: false })).toBeVisible();
   await fin.getByLabel('Read token').fill('wrong-token-'.padEnd(40, 'z'));
   await fin.getByRole('button', { name: 'Connect' }).click();
   await expect(fin.getByText('The read token is wrong')).toBeVisible();
@@ -262,4 +260,17 @@ test('layout and accessibility on iPad landscape, portrait and phone', async ({ 
   await page.screenshot({ path: 'test-results/finance-ipad-dark.png' });
   const res = await new AxeBuilder({ page }).include('.fin-page').withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(res.violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 80)}`)).toEqual([]);
+});
+
+test('the /website link from Telegram connects this device in one tap', async ({ page }) => {
+  await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
+  const reads = await mockBot(page);
+  await mockMapNetwork(page);
+  await mockGeocodeAndRoute(page);
+  await page.goto(`/?debug#bot=${encodeURIComponent(BOT)}&token=${TOKEN}`);
+  const fin = page.locator('.fin-page');
+  await expect(fin.getByText('From your Telegram bot')).toBeVisible();
+  expect(reads.at(-1)).toBe(`Bearer ${TOKEN}`);
+  expect(page.url()).not.toContain(TOKEN);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ep:finance-bot') ?? 'null'))).toEqual({ url: BOT, token: TOKEN });
 });
