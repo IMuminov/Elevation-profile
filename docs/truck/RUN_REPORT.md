@@ -3,6 +3,7 @@
 | Phase | Title | Status | Finished | Minutes | Fix attempts | Turns | API-equivalent $ |
 |---|---|---|---|---:|---:|---:|---:|
 | T01 | Baseline, integration map & research | done, check passed | 2026-12-09 06:39:51 | 2 | 0 | 25 | 0.4952 |
+| T02 | Elevation and grade quality | done, check passed | 2026-12-09 06:43:19 | 3 | 0 | 23 | 0.5516 |
 
 ## Phase summaries
 
@@ -22,3 +23,15 @@
 - The truck constants are in `src/truck/config.ts`, not `src/config.ts`, because the truck tables would push `src/config.ts` past ~300 lines. This is logged in `docs/DECISIONS.md`.
 - There is no route id or version in the app. T07 will need to build a route cache key from provider, distance, duration and coordinates.
 - `PROGRESS.md` sub-items are ticked and `NOTES.md` has the hand-off.
+
+### T02: Elevation and grade quality (done, check passed)
+Phase T02 is built. `npm run check` passes (lint, typecheck, all 252 tests, build). I didn't commit or push.
+
+- **Audit:** The 25/37/72 % grades should no longer be possible on the existing chart. `computeGrades` takes a median of pairwise slopes over 500 m, `despike` repairs reversed steep steps, and `resampleLine` drops zero-length segments. The old ±25 % clamp is gone. Two things can still bias grades: an unreversed DEM step (a tile seam), and bridges or tunnels longer than about 500 m. No filter can fix either, so the new code flags them instead. The full findings are in `docs/truck/NOTES.md`.
+- **New code:** `src/truck/terrain/` holds the pure pipeline. It dedupes, resamples to a 25 m grid, repairs spikes, filters, then computes three grades (75, 175 and 400 m windows). `buildTruckTerrain()` returns a `TruckTerrain` with per-sample distance, elevation, three grades, a quality flag and coverage stats. Constants are in a new `TERRAIN` section of `src/truck/config.ts`.
+- **Grades are fractions, not percent.** Unavailable spans are `NaN`, so later phases must skip or label them rather than treat them as zero.
+- **Missing data:** Gaps wider than 500 m are never interpolated and are marked `unavailable`. Windows widen automatically when the source is coarse.
+- **Tests:** 17 new tests in `tests/unit/truck/terrain.test.ts` cover all the required cases. Tolerances are ±0.5 m on endpoint elevation difference, ±10 % on total climb, and 5.5–6.5 % for the 6 % climb.
+- **Existing chart:** I didn't touch it, since I found no real bug.
+- **Docs:** I updated NOTES, DECISIONS and PROGRESS. I left the `PHASE COMPLETE` line for the runner.
+- **Deferred:** Detecting bridges and tunnels needs road-level data, which we don't have.

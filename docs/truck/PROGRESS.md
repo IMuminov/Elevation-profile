@@ -10,7 +10,10 @@ The runner (`scripts/run-truck-phases.sh`) reads the `## Phase TNN` headings and
 - [x] PHASE COMPLETE
 
 ## Phase T02 — Elevation and grade quality
-- [ ] PHASE COMPLETE
+- [x] Audit of existing pipeline (NOTES.md)
+- [x] src/truck/terrain/ (dedupe, resample, spikes, robust filter, grade helpers, 3 windows, quality, coverage)
+- [x] Tests (tests/unit/truck/terrain.test.ts)
+- [x] PHASE COMPLETE
 
 ## Phase T03 — Core physics and calibration
 - [ ] PHASE COMPLETE
