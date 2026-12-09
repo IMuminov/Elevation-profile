@@ -1,0 +1,75 @@
+import type { TerrainQuality } from '../terrain/types';
+
+/** Known speed limit on [startM, endM) of the route (m, m/s). Unknown stretches have no entry. */
+export interface SpeedLimitSpan {
+  startM: number;
+  endM: number;
+  mps: number;
+}
+
+export interface SimOptions {
+  /** Target cruise speed (m/s). Known limits take precedence (spec §9). */
+  targetSpeedMps: number;
+  speedLimits?: readonly SpeedLimitSpan[];
+  /**
+   * Initial speed (m/s). Documented default: the effective target at the route start (the truck is assumed to
+   * already be cruising; launch from rest and stops are not modelled).
+   */
+  initialSpeedMps?: number;
+  /** Speed to be reached at the end of the route (default: no end constraint beyond the target/limits). */
+  endSpeedMps?: number;
+  massKg?: number;
+  maxDtS?: number;
+  /** AbortSignal-compatible; checked every segment. */
+  signal?: { aborted: boolean };
+}
+
+export interface Span {
+  startM: number;
+  endM: number;
+}
+
+export type SimStatus = 'complete' | 'stalled' | 'aborted' | 'invalid' | 'guard';
+
+export interface SimCoverage {
+  /** Fraction of the simulated route with usable elevation. */
+  terrainUsableFraction: number;
+  unavailableM: number;
+  lowQualityM: number;
+  reducedFidelity: boolean;
+  /** Fraction of the route covered by a known speed limit. */
+  speedLimitKnownFraction: number;
+  /** True when no speed-limit data exist: the target is hypothetical, not a driving recommendation. */
+  hypotheticalTarget: boolean;
+}
+
+export interface RouteSimulation {
+  status: SimStatus;
+  reason?: string;
+  /** Node arrays (length = nodes reached; node 0 = route start). Meters, seconds, gallons, m/s. */
+  distance: Float64Array;
+  timeS: Float64Array;
+  fuelGal: Float64Array;
+  speedMps: Float64Array;
+  totals: {
+    distanceM: number;
+    /** Moving time only: stops, traffic and rest periods are not predicted. */
+    movingTimeS: number;
+    fuelGal: number;
+    mpg: number | null;
+    avgSpeedMps: number;
+    /** Largest excursion above a known speed limit (m/s); the controller lags slightly on drops. */
+    maxOverLimitMps: number;
+  };
+  powerLimitedSpans: Span[];
+  /** Any braking (retarder/service) needed to hold the target downhill. No claim of safe descent. */
+  brakingSpans: Span[];
+  /** Subset where braking demand exceeds the engine-brake/retarder prior. */
+  serviceBrakeSpans: Span[];
+  coverage: SimCoverage;
+  etaLabel: string;
+  /** Echo of the scenario, for cache keys and display. */
+  targetSpeedMps: number;
+  initialSpeedMps: number;
+  qualityCounts: Record<TerrainQuality, number>;
+}

@@ -148,3 +148,24 @@ export const TRUCK_LIVE = {
   storageKey: 'ep:truck:v1',
   cacheMaxEntries: 8,
 } as const;
+
+/** Full-route simulation (spec §9). Priors/numerical settings, not measurements. */
+export const TRUCK_SIM = {
+  /** Largest integration time step (s); steps are also cut to land exactly on terrain nodes. */
+  maxDtS: 0.5,
+  /** Floor for the speed target (m/s) so a bad limit can never stop the truck for ever. */
+  minTargetMps: 3,
+  /** Comfortable deceleration used to plan ahead for known speed-limit drops (m/s²). */
+  anticipDecelMps2: 0.6,
+  /** Termination guards. */
+  maxStepsPerSegment: 5000,
+  maxTotalTimeS: 14 * 24 * 3600,
+  /** Truck cannot move faster than this for this long (s) before the run is declared stalled. */
+  stallSeconds: 30,
+  stallSpeedMps: 0.3,
+  /** Remaining forecast: updated total needs this fraction of tracked-time coverage and of usable terrain. */
+  minTrackedCoverage: 0.8,
+  minTerrainCoverage: 0.8,
+  /** Flat counterfactual cache size. */
+  flatCacheMax: 6,
+} as const;
