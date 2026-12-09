@@ -38,7 +38,12 @@ The runner (`scripts/run-truck-phases.sh`) reads the `## Phase TNN` headings and
 - [x] PHASE COMPLETE
 
 ## Phase T06 — Full-route simulation, terrain impact and remaining forecast
-- [ ] PHASE COMPLETE
+- [x] routeSimulator.ts (carried speed/gear state, sub-steps, guards, coverage, spans)
+- [x] speedProfile.ts / lookup.ts (anticipatory deceleration, simAt)
+- [x] terrainComparison.ts (cached flat counterfactual, terrain impact)
+- [x] tripAggregator.ts (remaining + updated forecast, original kept separate)
+- [x] Tests (simulation.test.ts)
+- [x] PHASE COMPLETE
 
 ## Phase T07 — Speed optimization, cache and worker
 - [ ] PHASE COMPLETE

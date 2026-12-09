@@ -99,6 +99,9 @@ export interface GearChoice {
   shifted: boolean;
 }
 
+/** In the power-limited branch keep the current gear if it delivers at least this fraction of the best force. */
+const HOLD_FORCE_FRACTION = 0.9;
+
 /**
  * Gear selection with hysteresis: keep the current gear while its RPM is inside the window and it keeps a small
  * reserve (downshiftReserve); upshift only when the higher gear would still have upshiftReserve and land
@@ -134,5 +137,12 @@ export function chooseGear(dt: Drivetrain, profile: TruckProfile, i: GearChoiceI
   const inWin = sorted.filter((g) => winOk(g, 0));
   const pool = inWin.length > 0 ? inWin : sorted;
   const best = pool.reduce((a, b) => (force(b).forceN > force(a).forceN ? b : a));
+  // Demand exceeds every gear (hard acceleration): do not hunt. Each shift interrupts torque, so keep the current
+  // in-window gear until its dwell has elapsed or it is clearly weaker than the best one.
+  if (best.gear !== cur.gear && winOk(cur, 0) && !curT.fallback) {
+    if (i.dwellS < DRIVETRAIN.minDwellS || curT.forceN >= HOLD_FORCE_FRACTION * force(best).forceN) {
+      return { gear: cur, shifted: false };
+    }
+  }
   return { gear: best, shifted: best.gear !== cur.gear };
 }

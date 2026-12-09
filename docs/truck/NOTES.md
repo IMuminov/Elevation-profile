@@ -33,3 +33,9 @@ Each phase appends ≤ 10 lines: built, key files, decisions, blockers. Keep it 
 - Built `src/truck/live/` (`livePrediction` pure estimator, `tripTracker` pure reducer, `liveController` ~1 Hz store subscriber, active only if Truck page or tracking on) and `src/truck/state/truckStore.ts` (persisted profile + trip with persistent trip id, bounded LRU cache). Constants in `src/truck/config.ts`.
 - Fuel integrated as rate (trapezoid); gaps/suspension add no fuel and lower coverage; reroute keeps totals; reset issues new trip id.
 - Tests: `tracking.test.ts`, `liveController.test.ts`. T08 UI should call `truckStore.setPageActive`/tracking toggles and read `live`/`trip` from the truck store.
+
+## T06 (route simulation)
+- Built `src/truck/simulation/`: `simulateRoute(terrain, profile, drivetrain, opts)` (carried speed/gear, sub-steps <= maxDtS cut at nodes, guards, coverage, power/brake spans), `speedProfile` (backward-pass caps), `terrainComparison` (cached flat counterfactual; `terrainImpact` = actual - flat), `tripAggregator` (`remainingForecast`, `updatedForecast`, original forecast kept separate), `lookup.simAt`.
+- Fuel = integral of rate; ETA is moving time only; target labelled hypothetical when no speed-limit data.
+- Fixed T04 `chooseGear` gear hunting under power-limited demand (DECISIONS.md). Flat 500 mi fixture: 62.5 gal, 8 MPG, ~7 h 9 min.
+- Tests: `simulation.test.ts` (34). Use `TRUCK_SIM.maxDtS` as the default step.
