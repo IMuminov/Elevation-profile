@@ -173,6 +173,78 @@ function ohioTrip({ tolls, barrierTolls }, en, ex, cls, pay) {
   if (typeof base !== 'number' || typeof b !== 'number') return null;
   return Math.round((base + b) * 100);
 }
+/** Parses an official Ohio schedule PDF into the same shape as the calculator data: dollars, payment index 0 cash, 1 E-ZPass, 2 V-Toll, 3 unpaid. */
+const OH_PAY = [
+  [/Video E-ZPass/i, 2],
+  [/E-ZPass/i, 1],
+  [/Cash\/Credit/i, 0],
+  [/Unpaid Toll/i, 3],
+];
+function parseOhioSchedule(url) {
+  const tolls = {};
+  const barrierTolls = { eastbound: { 4: {}, 239: {} }, westbound: { 4: {}, 239: {} } };
+  for (const page of pdfPages(url)) {
+    const head = page.match(/SCHEDULE OF TOLLS\s*[–-]\s*(.+?)\s+CLASS\s+(\d)\b/i);
+    if (!head) continue;
+    const pay = OH_PAY.find(([re]) => re.test(head[1]))?.[1];
+    const cls = Number(head[2]);
+    if (pay === undefined) continue;
+    const lines = page.split('\n');
+    const hdr = lines.find((l) => /^\s*Class\s+\d\s+Interchange\s+MP\s/.test(l));
+    if (!hdr) continue;
+    const cols = hdr.replace(/^.*?\bMP\b/, '').trim().split(/\s+/).filter((t) => /^\d+$/.test(t)).slice(0, 22).map(Number);
+    for (const l of lines) {
+      const m = l.match(/^\s*[^\d]+?\s+(\d{2,3})\s+((?:(?:\d*\.\d\d|N\/A)\s*)+)\s*(?:\d{2,3})?\s*$/);
+      if (!m) continue;
+      const row = Number(m[1]);
+      const ri = cols.indexOf(row);
+      if (ri < 0) continue;
+      const vals = m[2].trim().split(/\s+/);
+      if (vals.length !== cols.length - 1) throw new Error(`Ohio schedule row ${row} class ${cls}: ${vals.length} values`);
+      const others = cols.filter((c) => c !== row);
+      others.forEach((c, k) => {
+        // N/A = partial interchange pair (142, 151): recorded as null and never priced
+        (((tolls[row] ??= {})[c] ??= {})[cls] ??= [])[pay] = vals[k] === 'N/A' ? null : Number(vals[k]);
+      });
+    }
+    const b = page.match(/Westgate Barrier\s+([\d.]+)\s+Eastgate Barrier\s+([\d.]+)/);
+    if (!b) throw new Error(`Ohio schedule class ${cls}: no barrier tolls`);
+    for (const d of ['eastbound', 'westbound']) (barrierTolls[d][4][cls] ??= [])[pay] = Number(b[1]);
+    // Eastgate is collected in one direction (westbound) only; the 2026 calculator data has the same shape
+    (barrierTolls.westbound[239][cls] ??= [])[pay] = Number(b[2]);
+    (barrierTolls.eastbound[239][cls] ??= [])[pay] = 0;
+  }
+  return { tolls, barrierTolls };
+}
+/** Both sources must agree on every ticket toll and barrier toll of the year they share. */
+function assertSameOhio(a, b, what) {
+  let n = 0;
+  for (const [en, row] of Object.entries(a.tolls)) {
+    for (const [ex, byCls] of Object.entries(row)) {
+      if (en === ex) continue; // degenerate same-plaza entries are never used
+      for (const cls of [2, 3, 4, 5, 6, 7]) {
+        for (let pay = 0; pay < 4; pay++) {
+          const x = byCls[cls]?.[pay];
+          const y = b.tolls[en]?.[ex]?.[cls]?.[pay];
+          if (typeof x === 'number' && y !== null && x !== y) throw new Error(`${what}: ${en}→${ex} class ${cls} pay ${pay}: calculator ${x} vs PDF ${y}`);
+          if (typeof x === 'number') n++;
+        }
+      }
+    }
+  }
+  for (const d of ['eastbound', 'westbound']) {
+    for (const plaza of [4, 239]) {
+      for (const cls of [2, 3, 4, 5, 6, 7]) {
+        for (let pay = 0; pay < 4; pay++) {
+          if (a.barrierTolls[d][plaza][cls][pay] !== b.barrierTolls[d][plaza][cls][pay]) {
+            throw new Error(`${what}: ${d} barrier ${plaza} class ${cls} pay ${pay}`);
+          }
+        }
+      }
+    }
+  }
+  console.warn(`Ohio ${what}: PDF parser matches the official calculator on ${n} ticket tolls and all barrier tolls`);
+}
 function ohioCenterline() {
   const q = JSON.stringify({
     locations: [OH_CENTERLINE.from, OH_CENTERLINE.to].map(([lon, lat]) => ({ lat, lon })),
@@ -209,21 +281,36 @@ function buildOhio() {
   };
   const nodes = calc.interchangesrate.map((x) => ({ id: String(x.milepost), name: x.name, road: 'Ohio Turnpike', mp: x.milepost, at: [at(x.milepost)] }));
   const PAY = { cash: 0, ezpass: 1, vtoll: 2, plate: 3 };
-  const rates = {};
-  for (const en of nodes) {
-    for (const ex of nodes) {
-      if (en.id === ex.id && en.id !== '239') continue;
-      const row = {};
-      let any = false;
-      for (const [key, idx] of Object.entries(PAY)) {
-        // Ohio classes 2..7 are "high" 2..7-axle vehicles (class 5 = high 5-axle / low 6-axle)
-        const arr = AXLES.map((ax) => ohioTrip(calc, en.mp, ex.mp, ax, idx));
-        if (arr.some((v) => v != null)) any = true;
-        row[key] = arr;
+  const ratesFor = (src) => {
+    const rates = {};
+    for (const en of nodes) {
+      for (const ex of nodes) {
+        if (en.id === ex.id && en.id !== '239') continue;
+        const row = {};
+        let any = false;
+        for (const [key, idx] of Object.entries(PAY)) {
+          // Ohio classes 2..7 are "high" 2..7-axle vehicles (class 5 = high 5-axle / low 6-axle)
+          const arr = AXLES.map((ax) => ohioTrip(src, en.mp, ex.mp, ax, idx));
+          if (arr.some((v) => v != null)) any = true;
+          row[key] = arr;
+        }
+        if (any) (rates[en.id] ??= {})[ex.id] = row;
       }
-      if (any) (rates[en.id] ??= {})[ex.id] = row;
     }
-  }
+    return rates;
+  };
+  const rates = ratesFor(calc);
+  const laterVersions = OH.later.map((v) => {
+    const src = parseOhioSchedule(v.pdf);
+    return {
+      id: v.id,
+      from: v.from,
+      to: v.to,
+      sources: [{ title: `Ohio Turnpike ${v.id} schedule of tolls`, url: v.pdf }],
+      rates: ratesFor(src),
+    };
+  });
+  assertSameOhio(calc, parseOhioSchedule(OH.schedule), '2026');
   return {
     id: 'ohio-turnpike',
     name: 'Ohio Turnpike',
@@ -247,9 +334,13 @@ function buildOhio() {
     sources: [
       { title: 'Ohio Turnpike 2026 toll rate calculator data', url: OH.calculatorJs },
       { title: 'Ohio Turnpike 2026 schedule of tolls', url: OH.schedule },
+      { title: 'Ohio Turnpike schedules of tolls 2024–2028', url: OH.scheduleIndex },
     ],
     verified: TODAY,
-    versions: [{ id: '2026', from: OH.from, to: OH.to, sources: [{ title: 'Ohio Turnpike 2026 rates', url: OH.calculator }], rates }],
+    versions: [
+      { id: '2026', from: OH.from, to: OH.to, sources: [{ title: 'Ohio Turnpike 2026 rates', url: OH.calculator }], rates },
+      ...laterVersions,
+    ],
   };
 }
 
