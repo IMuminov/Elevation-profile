@@ -98,8 +98,9 @@ let financeApp: Promise<import('./finance/mount').FinanceApp> | null = null;
 const openFinance = () => {
   void import('./finance/entry')
     .then(async (e) => {
-      if ((await e.resolveFinanceEntry()) !== 'page') return;
-      financeApp ??= import('./finance/mount').then((m) => m.mountFinance(qs('#app'), store, ensureTruck));
+      const mode = await e.resolveFinanceEntry();
+      if (mode === 'redirected') return;
+      financeApp ??= import('./finance/mount').then((m) => m.mountFinance(qs('#app'), store, ensureTruck, mode === 'preview'));
       (await financeApp).open();
     })
     .catch(() => toast('Finance could not load', { type: 'error' }));

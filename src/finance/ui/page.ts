@@ -4,6 +4,7 @@ import { applyTheme } from '../../util/theme';
 import { FINANCE } from '../../config';
 import { h } from '../../ui/dom';
 import { financeApi, type PeriodQuery } from '../api';
+import { validFinanceUrl } from '../entry';
 import { clock, periodLabel, shortDate, miles, usd, CATEGORY_LABEL } from '../format';
 import { createRefresher, type Refresher } from '../refresh';
 import type { Entry, LoadRow, Page, Summary, Category } from '../types';
@@ -11,7 +12,7 @@ import { createDetail } from './detail';
 import { openExpenseDialog } from './expenseDialog';
 import { compact, empty, entryRow, money, retryBar, badge } from './parts';
 
-export interface FinanceDeps { store: Store; getTruck(): Promise<TruckApp>; onClose(): void }
+export interface FinanceDeps { store: Store; getTruck(): Promise<TruckApp>; onClose(): void; /** Public site: sample data, labelled. */ preview?: boolean }
 export interface FinancePage { el: HTMLElement; open(): void; close(): void }
 
 type Tab = 'loads' | 'transactions';
@@ -60,9 +61,29 @@ export function createFinancePage(deps: FinanceDeps): FinancePage {
   const toolbar = h('div', { class: 'fin-toolbar' });
   const list = h('div', { class: 'fin-list' });
   const foot = h('div', { class: 'fin-foot' });
-  const main = h('div', { class: 'fin-main' }, controls, totals, notice, tabs, toolbar, list, foot);
+  const main = h('div', { class: 'fin-main' }, deps.preview ? previewBanner() : null, controls, totals, notice, tabs, toolbar, list, foot);
   const detailHost = h('div', { class: 'fin-detail-host', hidden: true });
   const el = h('div', { class: 'fin-page', hidden: true, role: 'region', 'aria-label': 'Finance' }, head, h('div', { class: 'fin-body' }, main, detailHost));
+
+  function previewBanner(): HTMLElement {
+    const field = h('input', { id: 'fin-owner-url', type: 'url', inputmode: 'url', autocomplete: 'off', placeholder: 'https://finance.example.com' });
+    const msg = h('p', { class: 'fin-hint', role: 'status' });
+    const connect = h('form', { class: 'fin-connect' },
+      h('label', { for: 'fin-owner-url' }, 'Private Finance address (optional)'), field,
+      h('button', { type: 'submit', class: 'fin-btn' }, 'Save and open'), msg);
+    connect.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const url = validFinanceUrl(field.value);
+      if (!url) { msg.textContent = 'Enter a full https address.'; return; }
+      try { localStorage.setItem(FINANCE.urlStorageKey, url); } catch { /* storage unavailable */ }
+      window.open(url, '_blank', 'noopener');
+      msg.textContent = 'Saved. The Finance button now opens that address.';
+    });
+    return h('section', { class: 'fin-preview', 'aria-label': 'Preview notice' },
+      h('strong', null, 'Preview with sample data'),
+      h('p', { class: 'fin-hint' }, 'This public site has no access to your books, so the numbers below are made up. Your real loads and expenses appear on your private Finance address once it is set up. Changes here are not saved.'),
+      h('details', null, h('summary', null, 'Connect your private address'), connect));
+  }
 
   function reload(): void { breakdown = false; void refresher.reset(); }
 
@@ -123,7 +144,7 @@ export function createFinancePage(deps: FinanceDeps): FinancePage {
     foot.replaceChildren(...compact([
       more.cursor ? h('button', { type: 'button', class: 'fin-btn', onclick: () => void loadMore() }, 'Show more') : null,
       h('button', { type: 'button', class: 'fin-btn fin-primary', onclick: () => void addExpense() }, 'Add expense'),
-      h('a', { class: 'fin-btn', href: financeApi.exportUrl(pq(), { category: filter.category || undefined, status: filter.status || undefined, q: filter.q || undefined }), download: '' }, 'Export CSV')]));
+      h('a', { class: 'fin-btn', href: financeApi.exportUrl(pq(), { category: filter.category || undefined, status: filter.status || undefined, q: filter.q || undefined }), download: deps.preview ? 'finance-sample.csv' : '' }, 'Export CSV')]));
     if (kind === 'month' && d.summary.legacy.weeks.length) {
       foot.append(h('section', { class: 'fin-legacy' }, h('h3', null, 'Legacy summaries (not in the totals above)'),
         h('p', { class: 'fin-hint' }, 'Imported from the old bot. Only week totals were kept, so they cannot be itemized or placed on exact days.'),

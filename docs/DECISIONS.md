@@ -174,7 +174,7 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 |---|---|
 | Ledger, API and Telegram sync live in the bot repo (Cloudflare D1); this repo ships only the UI. | One accounting module for Telegram, web and CSV; GitHub Pages cannot hold private data. |
 | Finance entry is a button beside Truck/Settings in the route panel, not a new router. | The app has no router; mirrors how the Truck page mounts (lazy chunk, overlay, map stays alive). |
-| Public Pages build *redirects* to the owner hostname (probe `/api/finance/meta`; address from `VITE_FINANCE_URL` or one-time prompt stored in localStorage). | One build for both hosts; no workflow change; no hostname baked into the repo. |
+| Public Pages build *redirects* to the owner hostname when one is known (`VITE_FINANCE_URL` or saved in localStorage); otherwise it shows a labelled sample-data preview (no `window.prompt`). | One build for both hosts; no hostname baked into the repo. The native prompt on every click was confusing (owner feedback, 2026-12-09). |
 | "Route this load" replaces the map route (confirm first, one-click restore). | The existing forecast is tied to the active route; routing a second route off-store would duplicate the pipeline. |
 | Deadhead fuel = deadhead miles ÷ 7.75 mpg, added to the route's simulated gallons and stored separately in the scenario. | The simulation covers only the loaded route; omitting deadhead would understate fuel once the estimate replaces the mileage fallback. |
 | Planned idle fuel is not modelled/entered (`idleGallons: 0` is stored). | The simulator has no idle input; kept separate as requested. |
