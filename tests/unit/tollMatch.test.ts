@@ -5,11 +5,24 @@ import { checkTollFree, matchTolls } from '../../src/tolls/match';
 import type { Facility, TariffRegion, TollOptions } from '../../src/tolls/types';
 import type { LngLat, Route } from '../../src/types';
 
-const region = JSON.parse(readFileSync('public/tolls/oh-pa-nj.2026-12-08.json', 'utf8')) as TariffRegion;
-const options: TollOptions = { axles: 5, payment: 'ezpass', agency: 'other', departure: Date.parse('2026-12-09T10:00:00-05:00') };
+const region = JSON.parse(
+  readFileSync(
+    `public/tolls/${(JSON.parse(readFileSync('public/tolls/index.json', 'utf8')) as { regions: { file: string }[] }).regions[0]!.file}`,
+    'utf8',
+  ),
+) as TariffRegion;
+const options: TollOptions = {
+  axles: 5,
+  payment: 'ezpass',
+  agency: 'other',
+  departure: Date.parse('2026-12-09T10:00:00-05:00'),
+};
 
 function fixtureRoutes(name: string): Route[] {
-  const d = JSON.parse(readFileSync(`tests/fixtures/${name}`, 'utf8')) as { trip: TruckTrip; alternates?: Array<{ trip: TruckTrip }> };
+  const d = JSON.parse(readFileSync(`tests/fixtures/${name}`, 'utf8')) as {
+    trip: TruckTrip;
+    alternates?: Array<{ trip: TruckTrip }>;
+  };
   return [d.trip, ...(d.alternates ?? []).map((a) => a.trip)].map(parseTrip);
 }
 const match = (r: Route, facilities: Facility[] = region.facilities, o = options) =>
@@ -49,7 +62,10 @@ describe('Youngstown OH → Jersey City NJ (recorded Valhalla truck routes)', ()
   it('NJ-issued E-ZPass off-peak lowers only the NJ Turnpike charge', () => {
     // entry time is estimated along the route: leave at 4 am so the NJ Turnpike is reached mid-morning
     const early = Date.parse('2026-12-09T04:00:00-05:00');
-    expect(match(routes[1]!, region.facilities, { ...options, departure: early }).known).toBeCloseTo(29.49, 10);
+    expect(match(routes[1]!, region.facilities, { ...options, departure: early }).known).toBeCloseTo(
+      29.49,
+      10,
+    );
     const res = match(routes[1]!, region.facilities, { ...options, departure: early, agency: 'NJ' });
     expect(res.known).toBeCloseTo(15.2 + 13.58, 10);
   });
@@ -60,7 +76,9 @@ describe('Youngstown OH → Jersey City NJ (recorded Valhalla truck routes)', ()
       expect(checkTollFree(r.coordinates, region.facilities).free).toBe(true);
     }
     // a tolled route is not "free" even if the provider forgot to flag it
-    expect(checkTollFree(routes[1]!.coordinates, region.facilities).suspect).toContain('Pennsylvania Turnpike');
+    expect(checkTollFree(routes[1]!.coordinates, region.facilities).suspect).toContain(
+      'Pennsylvania Turnpike',
+    );
   });
 });
 
@@ -97,11 +115,18 @@ const pike: Facility = {
   status: 'verified',
   roads: ['Test Turnpike'],
   payments: pays,
-  nodes: ['1', '2', '3', '4'].map((id, i) => ({ id, name: `Exit ${id}`, road: 'Test Turnpike', at: [at(i * 20)] })),
+  nodes: ['1', '2', '3', '4'].map((id, i) => ({
+    id,
+    name: `Exit ${id}`,
+    road: 'Test Turnpike',
+    at: [at(i * 20)],
+  })),
   notes: [],
   sources: [],
   verified: '2026-12-08',
-  versions: [version({ '1': { '4': [3000, 4000], '2': [1000, 1500], '3': [2000, 2500] }, '4': { '1': [3100, 4100] } })],
+  versions: [
+    version({ '1': { '4': [3000, 4000], '2': [1000, 1500], '3': [2000, 2500] }, '4': { '1': [3100, 4100] } }),
+  ],
 };
 const bridge: Facility = {
   ...pike,
@@ -117,15 +142,24 @@ const run = (coords: LngLat[], from: number, to: number, names = ['Test Turnpike
   coords,
   runs: [{ from, to, names, exit }],
 });
-const m = (x: ReturnType<typeof run> | { coords: LngLat[]; runs: Array<{ from: number; to: number; names: string[]; exit?: string }> }, facilities = [pike, bridge]) =>
-  matchTolls({ coords: x.coords, runs: x.runs, facilities, options, duration: 3600 });
+const m = (
+  x:
+    | ReturnType<typeof run>
+    | { coords: LngLat[]; runs: Array<{ from: number; to: number; names: string[]; exit?: string }> },
+  facilities = [pike, bridge],
+) => matchTolls({ coords: x.coords, runs: x.runs, facilities, options, duration: 3600 });
 
 describe('ticket matching', () => {
   it('charges entry → exit, ignoring interchanges merely passed', () => {
     const coords = line(-5, 65);
     const res = m(run(coords, 0, coords.length - 1));
     expect(res.charges).toHaveLength(1);
-    expect(res.charges[0]).toMatchObject({ kind: 'ticket', direction: 'eastbound', entry: { id: '1' }, exit: { id: '4' } });
+    expect(res.charges[0]).toMatchObject({
+      kind: 'ticket',
+      direction: 'eastbound',
+      entry: { id: '1' },
+      exit: { id: '4' },
+    });
     expect(res.known).toBe(30);
     expect(res.complete).toBe(true);
   });
@@ -229,7 +263,14 @@ describe('tollRunsOf', () => {
 
   it('joins adjacent tolled maneuvers, offsets indices and keeps the signed exit', () => {
     const runs = tollRunsOf(
-      [man(0, 5, false), man(5, 9, true, ['A']), man(9, 14, true, ['B', 'A']), man(14, 16, false, [], '7'), man(16, 20, true, ['C']), man(20, 22, false)],
+      [
+        man(0, 5, false),
+        man(5, 9, true, ['A']),
+        man(9, 14, true, ['B', 'A']),
+        man(14, 16, false, [], '7'),
+        man(16, 20, true, ['C']),
+        man(20, 22, false),
+      ],
       100,
     );
     expect(runs).toEqual([

@@ -115,3 +115,7 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 
 ## 2026-12-09 — Long truck trips split automatically
 - The public FOSSGIS Valhalla server rejects any request over 1500 km (error 154). On that error the app now fetches an OSRM driving route for the trip, picks evenly spaced road points so each leg is ≤ `TRUCK_MAX_LEG_M` (1000 km), and routes leg by leg with the existing 1.1 s spacing and stitching (driver-chosen stops are kept). Only one route is shown for such trips (no alternates). Verified live: New Jersey → Denver, 1781 mi.
+
+## 2026-12-09 — Ohio Turnpike 2027 and 2028 tolls
+- The Ohio calculator script is published for 2026 only, so 2027 and 2028 are parsed from the official schedule-of-tolls PDFs (`parseOhioSchedule` in `scripts/tolls/build.mjs`). The build fails unless the same parser reproduces the 2026 calculator data exactly (11,088 ticket tolls plus all barrier tolls). 2027 and 2028 versions are added to the Ohio facility; 2029 onward is "expired" until the next schedule is added.
+- Indiana Toll Road: not added. indianatollroad.org answers automated requests with a bot challenge, and I did not work around it. Needs the official rate table from the operator.

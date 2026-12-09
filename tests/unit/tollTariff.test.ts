@@ -4,14 +4,45 @@ import { isPeak, quote, versionAt } from '../../src/tolls/tariff';
 import type { Facility, TariffRegion, TollOptions } from '../../src/tolls/types';
 
 // The generated regional file, built from the official tariffs by scripts/tolls/build.mjs.
-const region = JSON.parse(readFileSync('public/tolls/oh-pa-nj.2026-12-08.json', 'utf8')) as TariffRegion;
+const region = JSON.parse(
+  readFileSync(
+    `public/tolls/${(JSON.parse(readFileSync('public/tolls/index.json', 'utf8')) as { regions: { file: string }[] }).regions[0]!.file}`,
+    'utf8',
+  ),
+) as TariffRegion;
 const fac = (id: string) => region.facilities.find((f) => f.id === id)!;
 
 const WED_PEAK = Date.parse('2026-12-09T08:00:00-05:00');
 const WED_OFF = Date.parse('2026-12-09T10:00:00-05:00');
 const SAT_OFF_CLOCK = Date.parse('2026-12-12T10:00:00-05:00');
-const opts = (o: Partial<TollOptions> = {}): TollOptions => ({ axles: 5, payment: 'ezpass', agency: 'other', departure: WED_OFF, ...o });
-const amount = (f: Facility, a: string, b: string, o: Partial<TollOptions> = {}, t = WED_OFF) => quote(f, a, b, opts(o), t).amount;
+const opts = (o: Partial<TollOptions> = {}): TollOptions => ({
+  axles: 5,
+  payment: 'ezpass',
+  agency: 'other',
+  departure: WED_OFF,
+  ...o,
+});
+const amount = (f: Facility, a: string, b: string, o: Partial<TollOptions> = {}, t = WED_OFF) =>
+  quote(f, a, b, opts(o), t).amount;
+
+describe('Ohio Turnpike later schedules (parsed from the official PDFs)', () => {
+  const ohio = () => fac('ohio-turnpike');
+  const JAN_2027 = Date.parse('2027-02-01T10:00:00-05:00');
+  const JAN_2028 = Date.parse('2028-02-01T10:00:00-05:00');
+  it('2027: Swanton 49 → Newton Falls 211, class 5 E-ZPass $43.75 (2026: $42.50)', () => {
+    expect(amount(ohio(), '49', '211', {}, JAN_2027)).toBe(43.75);
+    expect(amount(ohio(), '49', '211', {}, WED_OFF)).toBe(42.5);
+  });
+  it('2028 rates are in force from 2028-01-01', () => {
+    expect(amount(ohio(), '49', '211', {}, JAN_2028)).toBe(45);
+  });
+  it('2029 is not priced', () => {
+    expect(quote(ohio(), '49', '211', opts(), Date.parse('2029-02-01T10:00:00-05:00'))).toMatchObject({
+      amount: null,
+      status: 'expired',
+    });
+  });
+});
 
 describe('official tariff examples', () => {
   it('NJ Turnpike 14 → 14C, class 5: peak $14.29, NJ E-ZPass off-peak $13.58, cash $15.70', () => {
@@ -54,19 +85,35 @@ describe('official tariff examples', () => {
 
 describe('quote never prices missing data as $0', () => {
   it('expired tariff', () => {
-    const q = quote(fac('ohio-turnpike'), '239', '218', opts(), Date.parse('2027-02-01T10:00:00-05:00'));
+    const q = quote(fac('ohio-turnpike'), '239', '218', opts(), Date.parse('2029-02-01T10:00:00-05:00'));
     expect(q).toMatchObject({ amount: null, status: 'expired' });
   });
   it('unknown interchange pair', () => {
-    expect(quote(fac('pa-turnpike'), '2', 'nope', opts(), WED_OFF)).toMatchObject({ amount: null, status: 'unavailable' });
+    expect(quote(fac('pa-turnpike'), '2', 'nope', opts(), WED_OFF)).toMatchObject({
+      amount: null,
+      status: 'unavailable',
+    });
   });
   it('pending facility', () => {
-    expect(quote(fac('holland-tunnel'), 'nj-portal', '*', opts(), WED_OFF)).toMatchObject({ amount: null, status: 'pending' });
+    expect(quote(fac('holland-tunnel'), 'nj-portal', '*', opts(), WED_OFF)).toMatchObject({
+      amount: null,
+      status: 'pending',
+    });
   });
   it('missing rate cell (-1)', () => {
     const f: Facility = {
       ...fac('pa-turnpike'),
-      versions: [{ id: 'x', from: '2026-01-01T00:00:00Z', to: null, sources: [], axles: [5], pay: ['ezpass', 'plate'], rates: { a: { b: [-1, 500] } } }],
+      versions: [
+        {
+          id: 'x',
+          from: '2026-01-01T00:00:00Z',
+          to: null,
+          sources: [],
+          axles: [5],
+          pay: ['ezpass', 'plate'],
+          rates: { a: { b: [-1, 500] } },
+        },
+      ],
     };
     expect(quote(f, 'a', 'b', opts(), WED_OFF)).toMatchObject({ amount: null, status: 'unavailable' });
     expect(quote(f, 'a', 'b', opts({ payment: 'plate' }), WED_OFF).amount).toBe(5);
