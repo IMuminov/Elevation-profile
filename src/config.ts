@@ -202,3 +202,6 @@ export const TOLL_DEFAULTS = {
   dieselPrice: 4.0,
   mpg: 7.5,
 } as const;
+
+/** Grade (%) at which the strip's grade colour is fully saturated green (uphill) / red (downhill). */
+export const GRADE_COLOR_FULL_PCT = 8;
