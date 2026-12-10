@@ -213,3 +213,15 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 | "Show route on map" replaces the map's route without asking. | The user tapped it for that load. |
 | LIVE badge classes are `load-live` / `load-live-dot`. | `.live-badge` already exists in the map's live controls (opacity, colours) and bled into the new badge. |
 | `pickupTime` / `newestFirst` removed from `summary.ts` (replaced by `time.ts` / `weeks.ts`). The "Dark / light theme" and "Log out" buttons moved into the header's ⋯ menu. | PLAN §4.1, §Part 2.2. |
+
+### 2026-12-10 — Nav 3: Map menu (phases/nav/PLAN.md, Part 3)
+| Decision | Why |
+|---|---|
+| The "Trip details" popover is gone. Its tiles and steep-section list moved to the Elevation card; the "Ahead" cards moved to the Live card. The Live card shows the existing Now / Next 10 mi / Next steep / Highest ahead cards, not the plan's "net climb / next steep / miles to delivery / fuel left" 2×2. | Reuses the tested look-ahead cards. Miles to delivery and fuel left need the saved load and fuel estimate (Parts 4–5). |
+| Starting a drive selects the Live panel. On the iPad rail only the stops card collapses to its summary (the sidebar stays); on a phone the sheet goes to half. The old iPad test (sidebar hides on live start) was rewritten for this. | Hiding the whole rail would hide the Stop button, which now lives in the Live card. One tap on the summary reopens the planner. |
+| The Route card shows distance, time, a tolls line, alternatives, Share and GPX. It does not show a saved fuel figure. | Needs the load's saved estimate (Part 4). |
+| The rail has no separate "Map" h1. The planner's title (`.rp-title`, h1) is the focus target after switching to the Map tab. | The planner title already names the page; a second h1 would be redundant. |
+| `routeSource` is reset to `user` whenever the user edits the route by hand (stops, via, swap, clear, GPX import). "Show route on map" sets `load` and suppresses the automatic live-load route once (`skipAutoOnce`), so a non-live load the user picked is not replaced. | Closes the Part 2 note ("Part 3 must reset it"); avoids the live load overwriting an explicit choice. |
+| `mapMode` is saved on the device (not in the share link), default `route`. On opening the Map with no user route, a live load's route is loaded for you with a "Live load's route, loaded for you" banner; a route the user made is never replaced. The Loads chunk is now mounted at boot on the Map tab for this. | PLAN §Part 3. |
+| The bottom sheet now re-lays itself out whenever the stats strip or planner changes height (it only did on window resize). | Found while testing: the strip grew from 69 to 116 px after the route arrived and left the Route card's bottom buttons under it on a phone. |
+| e2e: `waitForProfile` only needs the chart canvas attached (it is hidden on a phone outside Elevation mode); specs that read the chart, tiles or live buttons call `showMode(page, …)` first. Local `3 failures` in `truck.spec.ts` (69 vs 70 mph default) are unchanged and not part of this part. | The chart is intentionally hidden in other modes on a phone. |

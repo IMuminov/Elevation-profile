@@ -240,8 +240,13 @@ export function mountLayout(deps: LayoutDeps): Layout {
   });
   window.addEventListener('orientationchange', () => window.setTimeout(arrange, 50));
   window.addEventListener('ep:layout', schedule);
-  new ResizeObserver(schedule).observe(strip);
-  new ResizeObserver(schedule).observe(sidePanel);
+  // the sheet is sized from the strip and the planner, so it follows when either changes height
+  const relayout = () => {
+    if (mode === 'phone') sheet.layout();
+    schedule();
+  };
+  new ResizeObserver(relayout).observe(strip);
+  new ResizeObserver(relayout).observe(sidePanel);
   new MutationObserver(schedule).observe(root, { attributes: true, attributeFilter: ['hidden'] });
   arrange();
 

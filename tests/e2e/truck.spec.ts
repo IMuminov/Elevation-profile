@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, showMode, waitForProfile } from './helpers';
 
 const A: [number, number] = [-74.1724, 40.7357];
 const B: [number, number] = [-87.9065, 43.035];
@@ -61,7 +61,8 @@ test('truck page: six metrics from the real engine, no NaN, route preserved', as
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' }).click();
   await expect(page.locator('.truck-page')).toBeHidden();
   expect(await page.evaluate(() => window.__store!.get().profileStatus)).toBe('ready');
-  // existing elevation chart and stats strip still render
+  // existing elevation chart and stats strip still render (on a phone the chart shows in Elevation mode)
+  await showMode(page, 'elevation');
   await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
   await expect(page.locator('.stats-strip')).toBeVisible();
   expect(errors).toEqual([]);
