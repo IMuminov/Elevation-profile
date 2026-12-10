@@ -262,14 +262,18 @@ export function mountLayout(deps: LayoutDeps): Layout {
       sheetShown = false;
     }
   });
-  // Driving starts → planner shrinks to its summary, once. GPS updates never touch the sidebar, so a sidebar the
-  // driver reopened stays open.
+  // Driving starts → the Live panel shows and the planner shrinks to its summary, once. GPS updates never touch it, so a
+  // planner the driver reopened stays open.
   let wasLive = store.get().liveMode !== 'off';
   store.subscribe(['liveMode'], (s) => {
     const live = s.liveMode !== 'off';
     if (live && !wasLive) {
-      if (mode === 'phone') sheet.setSnap('half');
-      setSidebar(false);
+      // driving: show the Live panel (its Stop button must stay reachable) and shrink the planner to its summary
+      store.set({ mapMode: 'live' });
+      if (mode === 'phone') {
+        sheet.setSnap('half');
+        setSidebar(false);
+      } else setRoutePanelCollapsed(true);
     }
     wasLive = live;
   });
