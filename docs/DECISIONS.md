@@ -264,3 +264,13 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 | Two devices saving at the same moment: the bot's read-modify-write of one KV map is not atomic, so a rare lost update is possible; the lost one is re-uploaded by its device at the next refresh (it is then missing on the bot). | One owner, one KV write per load (free plan). A per-load key would remove it. |
 | Estimates are only refreshed from the bot when the Loads page fetches (open, Refresh, every minute while open). The Fuel page uses what was fetched last. | No new polling. |
 
+
+### 2026-12-10 — Fuel page: diesel fill-ups logged in the bot
+| Decision | Why |
+|---|---|
+| Fill-ups are a fourth view on the **Fuel** page (This trip · By week · **Fill-ups** · Truck), not on the Loads page. On the iPad rail they sit under the weeks in the left column. | The Finance button opens Loads, which is about loads; a fill-up belongs to no load. Fuel is where the money spent on diesel already lives. |
+| Data: `GET /api/loads` now also returns `fuelups` (bot, `src/fuelup.js`, merged to `main`). `src/fuel/fillups.ts` parses it defensively (`unknown` → narrowed; invalid records dropped) and sorts newest first. An older bot without `fuelups` shows "No fill-ups yet". | CLAUDE.md rules 1, 6; the website can ship before the bot is deployed. |
+| A typed date is shown as typed (the bot stores it without a time zone); a **Now** fill-up (an ISO instant) is shown on this device's clock. | Matches what the bot stores; the person's own clock is the right one for both. |
+| The odometer is shown in miles as entered (the truck's own reading, not a computed distance). | Rule 3 is about computed distances. |
+| The Loads page's `refresh()` now shares one in-flight request. Opening the Fuel page asks for the loads and the fill-ups together; before, the second call aborted the first, so the Fuel page got an empty list. | Found by the existing e2e test `fuelpage.spec.ts › rail`. |
+| Fuel-page e2e runs here need `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` (the installed Playwright wants a different browser build than the pre-installed one). | Environment note; no change to the config. |

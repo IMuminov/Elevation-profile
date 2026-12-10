@@ -1,5 +1,6 @@
 // The loads the Telegram load-board bot saved, grouped by week, after "Log in with Telegram".
 import { LOADS, LOADS_UI, WORKSPACE_MIN_WIDTH } from '../config';
+import { parseFillups, type Fillup } from '../fuel/fillups';
 import { h } from '../ui/dom';
 import { applyTheme, saveTheme } from '../util/theme';
 import { fetchBotUsername, fetchLoadsData, LoadsError, type Load } from './api';
@@ -14,6 +15,8 @@ export interface LoadsPage {
   el: HTMLElement; open(): void; close(): void;
   /** The saved loads, fetching them first if this device has none yet (empty when logged out or unreachable). */
   ready(): Promise<Load[]>;
+  /** The diesel fill-ups the bot has, fetched fresh (empty when logged out or unreachable). */
+  fillups(): Promise<Fillup[]>;
 }
 export interface LoadsDeps {
   /** "Show route on map": geocode the load's stops, set the map's waypoints and show the Map page. */
@@ -44,6 +47,7 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
   const el = h('div', { class: 'fin-page loads-page', hidden: true, role: 'region', 'aria-label': 'Loads' }, head, h('div', { class: 'fin-body' }, body));
 
   let loads: Load[] = [];
+  let fillups: Fillup[] = [];
   let ctl: AbortController | null = null;
   let timer = 0;
   let tick = 0;
@@ -116,7 +120,12 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
     }, (e: unknown) => { widget.replaceChildren(h('p', { class: 'loads-note' }, e instanceof Error ? e.message : 'The bot is not reachable.')); });
   }
 
-  async function refresh(): Promise<void> {
+  // One request at a time: the Fuel page asks for the loads and the fill-ups together, and both must get this answer
+  let inflight: Promise<void> | null = null;
+  function refresh(): Promise<void> {
+    return (inflight ??= fetchAll().finally(() => { inflight = null; }));
+  }
+  async function fetchAll(): Promise<void> {
     const auth = loadAuth();
     if (!auth) return render();
     ctl?.abort();
@@ -125,6 +134,7 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
     try {
       const data = await fetchLoadsData(auth, c.signal);
       loads = data.loads;
+      fillups = parseFillups(data.fuelups);
       deps.fuel?.hydrate(data.fuel); // the bot's estimates first, so nothing it already has is calculated again
       deps.fuel?.setLoads(loads);
       status.textContent = `Updated ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
@@ -171,6 +181,10 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
     async ready() {
       if (!loads.length && loadAuth()) await refresh();
       return loads;
+    },
+    async fillups() {
+      if (loadAuth()) await refresh();
+      return loadAuth() ? fillups : [];
     },
     open() {
       isOpen = true;

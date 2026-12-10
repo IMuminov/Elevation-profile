@@ -224,6 +224,12 @@ export const LOADS = {
   pollMs: 60_000,
 } as const;
 
+/** Diesel fill-ups the owner logs in the bot (button "Fill up"), shown on the Fuel page. */
+export const FILLUPS = {
+  /** A Google Maps search for a fill-up's saved coordinates (lat,lng appended). */
+  mapsQueryUrl: 'https://www.google.com/maps/search/?api=1&query=',
+} as const;
+
 /** Loads page (weeks, LIVE badge). */
 export const LOADS_UI = {
   /** How often the Loads page re-checks which load is live while it is visible. */
