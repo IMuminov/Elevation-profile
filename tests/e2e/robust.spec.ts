@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, showMode, waitForProfile } from './helpers';
 
 const A: [number, number] = [-74.1724, 40.7357];
 const B: [number, number] = [-87.9065, 43.035];
@@ -50,7 +50,7 @@ test('routing 500 shows a toast, UI stays usable and Route retries', async ({ pa
   await open(page);
   await setRoute(page);
   await expect(page.locator('.toast-error').first()).toBeVisible({ timeout: 20_000 });
-  await page.getByRole('button', { name: 'Route', exact: true }).click();
+  await page.locator('.rp-actions').getByRole('button', { name: 'Route', exact: true }).click();
   await waitForProfile(page);
 });
 
@@ -113,6 +113,7 @@ test('geolocation denied gives a clear message and the app keeps working', async
   await open(page);
   await setRoute(page);
   await waitForProfile(page);
+  await showMode(page, 'live');
   await page.getByRole('button', { name: 'Start live (GPS)' }).click();
   const safety = page.getByRole('button', { name: 'I understand' });
   if (await safety.isVisible().catch(() => false)) await safety.click();
@@ -127,6 +128,7 @@ test('switching units and route while the simulator runs throws nothing', async 
   await open(page);
   await setRoute(page);
   await waitForProfile(page);
+  await showMode(page, 'live');
   await page.getByRole('button', { name: 'Simulate' }).click();
   await page.getByRole('button', { name: 'I understand' }).click();
   await page.waitForTimeout(1500);

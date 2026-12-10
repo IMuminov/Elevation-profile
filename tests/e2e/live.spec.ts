@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile, openTripDetails } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile, showMode } from './helpers';
 
 const A: [number, number] = [-74.1724, 40.7357];
 const B: [number, number] = [-87.9065, 43.035];
@@ -36,10 +36,11 @@ test('simulator drives the route and the ahead panel updates', async ({ page }) 
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await setup(page);
+  await showMode(page, 'live');
   await page.getByRole('button', { name: 'Simulate' }).click();
   await page.getByRole('button', { name: 'I understand' }).click();
   await page.getByLabel('Simulation speed').selectOption('60');
-  await openTripDetails(page);
+  await showMode(page, 'live');
   await expect(page.locator('.ahead-card').first()).toContainText('ft', { timeout: 15_000 });
   const d1 = await page.evaluate(() => window.__store!.get().progress?.distanceAlong ?? 0);
   await expect
@@ -49,11 +50,10 @@ test('simulator drives the route and the ahead panel updates', async ({ page }) 
   expect(st.liveMode).toBe('sim');
   expect(st.progress!.offRoute).toBe(false);
   expect(st.lookahead).not.toBeNull();
-  await openTripDetails(page);
+  await showMode(page, 'live');
   await expect(page.locator('.ahead-card').nth(2)).toContainText(/steep|No steep/i);
   const hasMe = await page.evaluate(() => window.__map!.getSource('me') != null);
   expect(hasMe).toBe(true);
-  await page.getByRole('button', { name: 'Trip details' }).click(); // close the popover again
 
   // detour → off-route banner
   await page.getByLabel('Detour').check();
@@ -77,6 +77,7 @@ test('GPS: snaps to the route, then reports off-route after 3 far fixes', async 
   await context.setGeolocation(at(0.3));
   await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1'));
   await setup(page);
+  await showMode(page, 'live');
   await page.getByRole('button', { name: 'Start live (GPS)' }).click();
   await expect
     .poll(() => page.evaluate(() => window.__store!.get().progress !== null), { timeout: 20_000 })

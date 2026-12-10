@@ -1,7 +1,7 @@
 // iPad acceptance checks (browser emulation of a 13-inch iPad Pro; not a physical device).
 // Network is fully mocked: Youngstown, OH → Jersey City, NJ fixtures, flat terrain tiles, minimal basemap.
 import { expect, test, type Page } from '@playwright/test';
-import { fixture, waitForProfile } from './helpers';
+import { fixture, showMode, waitForProfile } from './helpers';
 
 const LANDSCAPE = { width: 1376, height: 1032 };
 const PORTRAIT = { width: 1032, height: 1376 };
@@ -85,6 +85,7 @@ async function setRoute(page: Page): Promise<void> {
 }
 
 async function startSim(page: Page): Promise<void> {
+  await showMode(page, 'live');
   await page.getByRole('button', { name: 'Simulate' }).click();
   await expect.poll(() => page.evaluate(() => window.__store!.get().liveMode)).toBe('sim');
   await page.evaluate(() => window.__live!.seek(window.__store!.get().profile!.stats.totalDistance * 0.4));
@@ -102,7 +103,7 @@ test('planner works while the basemap style is delayed 8 s: one routing request,
   await page.goto('/?map&debug');
   await pick(page, 0, 'Youngstown');
   await pick(page, 1, 'Jersey City');
-  await page.getByRole('button', { name: 'Route', exact: true }).click();
+  await page.locator('.rp-actions').getByRole('button', { name: 'Route', exact: true }).click();
   // everything above happened while the basemap style was still held back
   expect(m.styleServed).toBe(false);
   // release it now: the app gives up on a style that takes longer than STYLE_TIMEOUT_MS (20 s) and offers a retry
@@ -425,6 +426,7 @@ test('Split View: the floating sidebar leaves the chart and its drive controls r
   const side = (await page.locator('.side-panel').boundingBox())!;
   const chart = (await page.locator('.profile-panel').boundingBox())!;
   expect(side.x + side.width).toBeLessThanOrEqual(chart.x);
+  await showMode(page, 'live');
   await page.getByRole('button', { name: 'Simulate' }).first().click({ trial: true });
 });
 

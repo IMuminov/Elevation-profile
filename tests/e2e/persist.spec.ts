@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile, openTripDetails } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile, showMode } from './helpers';
 
 async function mocks(page: Page): Promise<void> {
   await mockMapNetwork(page);
@@ -20,7 +20,7 @@ test('loading a shared link restores route, units and profile', async ({ page })
     .toBeVisible({ timeout: 30_000 })
     .catch(() => undefined);
   await waitForProfile(page);
-  await openTripDetails(page);
+  await showMode(page, 'elevation');
   await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('km');
   await expect(page.getByPlaceholder('Destination')).toHaveValue(/Newark/, {
     timeout: 20_000,
