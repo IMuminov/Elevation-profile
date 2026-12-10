@@ -27,6 +27,8 @@ import { buildMetrics, qualityIndicator, type Metric } from '../truck/ui/viewMod
 import type { SimulationClient } from '../truck/worker/simulationClient';
 import { applyTheme, saveTheme } from '../util/theme';
 import { renderByWeek } from './byWeek';
+import { FUEL_UPS } from './fuelUps';
+import { renderFuelUps } from './fuelUpsView';
 import { createTripCards } from './tripCards';
 import { savedMetrics } from './savedMetrics';
 
@@ -52,8 +54,8 @@ export interface FuelPage {
   destroy(): void;
 }
 
-type View = 'trip' | 'weeks' | 'truck';
-const VIEWS: Array<{ id: View; label: string }> = [{ id: 'trip', label: 'This trip' }, { id: 'weeks', label: 'By week' }, { id: 'truck', label: 'Truck' }];
+type View = 'trip' | 'weeks' | 'ups' | 'truck';
+const VIEWS: Array<{ id: View; label: string }> = [{ id: 'trip', label: 'This trip' }, { id: 'weeks', label: 'By week' }, { id: 'ups', label: 'Fuel-ups' }, { id: 'truck', label: 'Truck' }];
 
 export function createFuelPage(deps: FuelPageDeps): FuelPage {
   const { store, truck, settings, fuel } = deps;
@@ -97,13 +99,14 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
 
   const cards = createTripCards({ metrics, speed, compare, diag, tracking: h('div', { class: 'fp-track' }, priceBtn, tracking), openMap: deps.showMap });
   const weeksBox = h('section', { class: 'fp-weeks', 'aria-label': 'Fuel by week' });
+  const upsBox = h('section', { class: 'fp-ups', 'aria-label': 'Fuel-ups' }, renderFuelUps(FUEL_UPS));
   const truckBox = h('div', { class: 'fp-truck' }, settingsPanel.el);
   const segButtons = VIEWS.map((v) => h('button', { type: 'button', class: 'tk-chip', 'data-view': v.id, 'aria-pressed': 'false', onclick: () => setView(v.id) }, v.label));
   const seg = h('div', { class: 'fp-seg', role: 'group', 'aria-label': 'Fuel views' }, segButtons);
   const el = h('section', { class: 'truck-page fuel-page', 'aria-label': 'Fuel', hidden: true, 'data-view': 'trip' },
     h('header', { class: 'tk-head' }, h('h1', { tabindex: '-1' }, 'Fuel'), h('span', { class: 'tk-estimated' }, 'Estimated'), themeBtn),
     seg,
-    h('div', { class: 'fp-grid' }, weeksBox, h('div', { class: 'fp-main' }, cards.el, truckBox)));
+    h('div', { class: 'fp-grid' }, h('div', { class: 'fp-side' }, weeksBox, upsBox), h('div', { class: 'fp-main' }, cards.el, truckBox)));
 
   function setView(v: View): void {
     el.dataset.view = v;
