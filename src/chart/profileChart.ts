@@ -5,10 +5,10 @@ import { rafThrottle } from '../util/debounce';
 import { M_PER_MI, formatElevation, toDisplayDistance, toDisplayElevation, type Units } from '../util/units';
 import { h } from '../ui/dom';
 import { cssVar } from '../util/theme';
-import { Y_MIN_SPAN_FT, Y_MIN_SPAN_M } from '../config';
-import { gainOverNext, interpolateY, paddedRange } from './chartMath';
+import { CHART_COMPACT, CHART_CRAMPED, Y_MIN_SPAN_FT, Y_MIN_SPAN_M } from '../config';
+import { compactRange, distanceSplits, gainOverNext, interpolateY, paddedRange, threeSplits } from './chartMath';
 import { attachSwipe, type SwipeHandle } from './swipePan';
-import { drawElevationTick, drawGradeFill, drawPositionMarker, drawSteepBands } from './gradePaint';
+import { drawAxisUnits, drawElevationTick, drawGradeFill, drawPositionMarker, drawSteepBands } from './gradePaint';
 
 export interface ProfileChartOptions {
   onHover?: (dMeters: number | null) => void;
@@ -26,6 +26,10 @@ export interface ProfileChart {
   setShowRaw(show: boolean): void;
   /** Swipe left/right on the chart pans the visible range (used while the elevation view is expanded). */
   setSwipeMode(on: boolean): void;
+  /** Dashboard presentation (three elevation levels, big numerals, bold outline). Also applied automatically when the box is cramped. */
+  setCompact(on: boolean): void;
+  /** True while the dashboard axes are in use. */
+  isCompact(): boolean;
   destroy(): void;
   /** For debugging/tests. */
   readonly u: uPlot | null;
@@ -34,6 +38,8 @@ export interface ProfileChart {
 const empty = new Float64Array(0);
 const AXIS_FONT = '600 14px system-ui, sans-serif';
 const Y_TICKS = 5;
+/** room above the top elevation label for the unit (ft / m) in the dashboard chart */
+const COMPACT_TOP_PAD = 28;
 
 
 export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = {}): ProfileChart {
@@ -51,11 +57,26 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
   let showRaw = false;
   let swipeMode = false;
   let swipe: SwipeHandle | null = null;
+  /** forced by the layout policy (phone) */
+  let compactForced = false;
+  /** what the chart is currently built as */
+  let compact = false;
 
   const tip = h('div', { class: 'chart-tip', hidden: true });
   const toDispD = (m: number) => toDisplayDistance(m, units);
   const fromDispD = (v: number) => (units === 'imperial' ? v * M_PER_MI : v * 1000);
   const distLabel = () => (units === 'imperial' ? 'mi' : 'km');
+
+  const isCramped = () => compactForced || (el.clientWidth > 0 && el.clientWidth < CHART_CRAMPED.width) || (el.clientHeight > 0 && el.clientHeight < CHART_CRAMPED.height);
+  let measureCtx: CanvasRenderingContext2D | null | undefined;
+  const textWidth = (text: string, font: string): number => {
+    if (measureCtx === undefined) measureCtx = document.createElement('canvas').getContext('2d');
+    if (!measureCtx) return text.length * 10;
+    measureCtx.font = font;
+    return measureCtx.measureText(text).width;
+  };
+  const fmtElev = (v: number) => Math.round(v).toLocaleString().replace('-', '−');
+  const fmtDist = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 1 });
 
   const emitHover = rafThrottle((d: number | null) => opts.onHover?.(d));
 
@@ -63,6 +84,7 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     if (!profile) return;
     const t0 = performance.now();
     drawSteepBands(self, profile.steepSections, toDispD);
+    if (compact) drawAxisUnits(self, units === 'imperial' ? 'ft' : 'm', distLabel());
     if (positionM != null) {
       const x = toDispD(positionM);
       // y on the plotted line itself, not the next vertex's elevation
@@ -78,7 +100,10 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
   function drawSeriesHook(self: uPlot): void {
     if (!profile) return;
     const t0 = performance.now();
-    drawGradeFill(self, xs, ys, grades, { dimBeforeX: positionM != null ? toDispD(positionM) : null });
+    drawGradeFill(self, xs, ys, grades, {
+      dimBeforeX: positionM != null ? toDispD(positionM) : null,
+      ...(compact ? { outlinePx: CHART_COMPACT.outlinePx, halo: true } : {}),
+    });
     const dt = performance.now() - t0;
     if (dt > 16 && new URLSearchParams(location.search).has('debug'))
       console.warn(`chart fill draw ${dt.toFixed(1)} ms`);
@@ -120,10 +145,43 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     if (!profile) return;
     const width = Math.max(el.clientWidth, 200);
     const height = Math.max(el.clientHeight, 120);
+    compact = isCramped();
+    const minSpan = units === 'imperial' ? Y_MIN_SPAN_FT : Y_MIN_SPAN_M;
+    const fontPx = CHART_COMPACT.fontPx;
+    const cFont = `600 ${fontPx}px system-ui, sans-serif`;
+    // the gutter is measured from the widest label the axis can show (including a minus sign and the thousands separator)
+    const [dLo, dHi] = compactRange(Math.min(...ys), Math.max(...ys), minSpan);
+    const yGutter = Math.ceil(Math.max(...threeSplits(dLo, dHi).map((v) => textWidth(fmtElev(v), cFont)))) + 14;
+    const xEndLabel = fmtDist(xs.length ? xs[xs.length - 1]! : 0);
+    const xHalf = Math.ceil(textWidth(xEndLabel, cFont) / 2);
+    const axisColor = () => cssVar('--c-fg');
+    const compactAxes: uPlot.Axis[] = [
+      {
+        stroke: axisColor,
+        grid: { show: false },
+        ticks: { show: false },
+        font: cFont,
+        size: fontPx + 18,
+        gap: 8,
+        splits: (self, _i, min, max) =>
+          distanceSplits(min, max, self.bbox.width / (devicePixelRatio || 1), textWidth(xEndLabel, cFont)),
+        values: (_u, vals) => vals.map(fmtDist),
+      },
+      {
+        stroke: axisColor,
+        grid: { stroke: () => cssVar('--c-chart-grid'), width: 1 },
+        ticks: { show: false },
+        font: cFont,
+        size: yGutter,
+        gap: 6,
+        splits: (_u, _i, min, max) => threeSplits(min, max),
+        values: (_u, vals) => vals.map(fmtElev),
+      },
+    ];
     const uOpts: uPlot.Options = {
       width,
       height,
-      padding: [8, 8, 0, 0],
+      padding: compact ? [COMPACT_TOP_PAD, xHalf + 4, 0, 0] : [8, 8, 0, 0],
       legend: { show: false },
       cursor: {
         drag: { x: true, y: false, setScale: true },
@@ -132,9 +190,11 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
       },
       scales: {
         x: { time: false },
-        y: { range: (_u, min, max) => paddedRange(min, max, units === 'imperial' ? Y_MIN_SPAN_FT : Y_MIN_SPAN_M) },
+        y: {
+          range: (_u, min, max) => (compact ? compactRange(min, max, minSpan) : paddedRange(min, max, minSpan)),
+        },
       },
-      axes: [
+      axes: compact ? compactAxes : [
         {
           label: `Distance (${distLabel()})`,
           stroke: () => cssVar('--c-fg'),
@@ -197,6 +257,25 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     u = new uPlot(uOpts, data, el);
     u.over.append(tip);
     wireInteractions(u);
+    el.dataset.compact = compact ? '1' : '0';
+    el.setAttribute(
+      'aria-label',
+      `Elevation chart: elevation in ${units === 'imperial' ? 'feet' : 'metres'} against distance in ${units === 'imperial' ? 'miles' : 'kilometres'} from the route start. Use left and right arrow keys to move along the route, Enter to show the point on the map.`,
+    );
+  }
+
+  /** Rebuilds with the current presentation, keeping the visible distance window and the cursor. */
+  function rebuildKeepingView(): void {
+    const prev = u;
+    const min = prev?.scales.x?.min;
+    const max = prev?.scales.x?.max;
+    const left = prev?.cursor.left ?? -1;
+    const hadCursor = left >= 0;
+    const idx = prev?.cursor.idx ?? null;
+    build();
+    if (!u) return;
+    if (min != null && max != null) u.setScale('x', { min, max });
+    if (hadCursor && idx != null && xs.length) u.setCursor({ left: u.valToPos(xs[Math.min(idx, xs.length - 1)]!, 'x'), top: 10 });
   }
 
   function wireInteractions(self: uPlot): void {
@@ -257,7 +336,9 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     if (!u) return;
     const w = el.clientWidth;
     const hgt = el.clientHeight;
-    if (w > 0 && hgt > 0) u.setSize({ width: w, height: hgt });
+    if (w <= 0 || hgt <= 0) return;
+    if (isCramped() !== compact) rebuildKeepingView();
+    else u.setSize({ width: w, height: hgt });
   });
   ro.observe(el);
   const refreshTheme = () => u?.redraw(true, true);
@@ -320,6 +401,12 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
       showRaw = show;
       u?.setSeries(2, { show });
     },
+    setCompact(on) {
+      if (compactForced === on) return;
+      compactForced = on;
+      if (u && isCramped() !== compact) rebuildKeepingView();
+    },
+    isCompact: () => compact,
     setSwipeMode(on) {
       swipeMode = on;
       if (!on) swipe?.stop();

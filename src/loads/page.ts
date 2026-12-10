@@ -1,5 +1,6 @@
 // The loads the Telegram load-board bot saved, grouped by week, after "Log in with Telegram".
-import { LOADS, LOADS_UI, WORKSPACE_MIN_WIDTH } from '../config';
+import { LOADS, LOADS_UI, NAV } from '../config';
+import { isCompact } from '../ui/compact';
 import { h } from '../ui/dom';
 import { applyTheme, saveTheme } from '../util/theme';
 import { fetchBotUsername, fetchLoadsData, LoadsError, type Load } from './api';
@@ -52,7 +53,8 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
   let selectedId: string | null = null;
   let liveSig = '';
   const openWeeks = readOpen();
-  const rail = () => window.innerWidth >= WORKSPACE_MIN_WIDTH;
+  // master/detail needs room for both panes: not on a phone (either orientation), and only when the page is wide enough
+  const rail = () => !isCompact() && (el.clientWidth || window.innerWidth - NAV.railWidthPx) >= LOADS_UI.splitMinWidth;
 
   const liveIds = (now: number): Set<string> => new Set(loads.filter((l) => isLive(l, now)).map((l) => l.id));
 
