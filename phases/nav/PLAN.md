@@ -315,7 +315,7 @@ passes `{ replace: true }` (only the Recalculate button does).
 | 1 | Navigation shell | done (Nav 1) |
 | 2 | Loads: weeks, gross, LIVE | done (Nav 2) |
 | 3 | Map menu | done (Nav 3) |
-| 4 | Fuel estimate per load (local) | not started — ask D1 first |
+| 4 | Fuel estimate per load (local) | done (Nav 4) — D1 default (device-only); still open |
 | 4b | Bot storage for fuel (only if D1 = a) | not started |
 | 5 | Fuel page | not started |
 | 6 | Polish, a11y, docs | not started |

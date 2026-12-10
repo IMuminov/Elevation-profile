@@ -3,10 +3,17 @@ import { h } from '../ui/dom';
 import type { Load } from './api';
 import { loadLines, money, routeTitle, savedLabel, timesLine } from './format';
 import { barMiles } from './summary';
+import type { FuelRecord } from './fuelRecord';
+import type { FuelState } from './fuelJob';
+import { fuelStatus } from './fuelView';
 import type { FuelLookup } from './weeks';
 
 export interface RowCtx {
   fuel: FuelLookup;
+  /** The saved estimates (for the note under the figures). */
+  fuelRecords: ReadonlyMap<string, FuelRecord>;
+  fuelState(id: string): FuelState;
+  onFuelAction(load: Load, action: 'retry' | 'recalculate'): void;
   live: ReadonlySet<string>;
   rail: boolean;
   expandedId: string | null;
@@ -34,7 +41,8 @@ function moneyRows(l: Load, ctx: RowCtx): HTMLElement {
   const row = (label: string, value: string, cls = '') => h('div', { class: `money-row ${cls}` }, h('span', null, label), h('strong', null, value));
   return h('div', { class: 'money-rows' },
     row('Rate', l.rate != null ? money(l.rate) : 'not set'),
-    fuel !== null ? [row('Fuel (estimate)', `− ${money(fuel)}`, 'is-fuel'), row('After fuel', l.rate != null ? money(l.rate - fuel) : '—', 'is-after')] : null);
+    fuel !== null ? [row('Fuel (estimate)', `− ${money(fuel)}`, 'is-fuel'), row('After fuel', l.rate != null ? money(l.rate - fuel) : '—', 'is-after')] : null,
+    fuelStatus(l, ctx));
 }
 
 export function loadRow(l: Load, ctx: RowCtx): HTMLElement {
@@ -72,6 +80,7 @@ export function loadPane(l: Load | null, ctx: RowCtx): HTMLElement {
       stat('Rate', l.rate != null ? money(l.rate) : '—'),
       fuel !== null ? [stat('Fuel (estimate)', `− ${money(fuel)}`), stat('After fuel', l.rate != null ? money(l.rate - fuel) : '—')] : null,
       stat('Miles', mi != null ? mi.toLocaleString('en-US') : '—')),
+    fuelStatus(l, ctx),
     h('button', { type: 'button', class: 'fin-btn fin-primary', onclick: () => ctx.onShowRoute(l) }, 'Open route on the map'),
     extraLines(l));
 }

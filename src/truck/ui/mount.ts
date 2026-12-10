@@ -1,7 +1,8 @@
 import '../../styles/truck.css';
 import type { Store } from '../../state/store';
 import { startTruckLive } from '../live/liveController';
-import { createSettingsStore, type SettingsStore } from '../state/truckSettings';
+import { sharedSettings } from '../state/sharedSettings';
+import type { SettingsStore } from '../state/truckSettings';
 import { createTruckStore } from '../state/truckStore';
 import { createRouteWorker } from '../worker/createWorker';
 import { SimulationClient } from '../worker/simulationClient';
@@ -27,7 +28,7 @@ let instance: TruckApp | null = null;
 export function mountTruck(app: HTMLElement, store: Store): TruckApp {
   if (instance) return instance;
   const truck = createTruckStore();
-  const settings = createSettingsStore(typeof localStorage === 'undefined' ? null : localStorage);
+  const settings = sharedSettings();
   const client = new SimulationClient(createRouteWorker);
   startTruckLive({ store, truck });
   let openNow = false;

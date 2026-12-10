@@ -71,3 +71,19 @@
 .fin-page.loads-page .fin-head h1 { flex: 0 1 auto; }
 .fin-page.loads-page .fin-head .fin-refresh { flex: 1; }
 @media (max-width: 480px) { .fin-page.loads-page .fin-head { gap: 8px; padding: 8px 12px; } }
+
+/* ---- fuel estimate status under a load's figures ---- */
+.fuel-status,
+.fuel-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.fuel-status.is-failed,
+.fuel-status.is-stale {
+  color: var(--c-fg);
+}
+.fuel-action {
+  min-height: 44px;
+  vertical-align: middle;
+}

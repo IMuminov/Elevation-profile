@@ -127,6 +127,6 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Part 1 — Navigation shell: bottom tab bar (phone) / side rail (≥ 600 px), Loads · Map · Fuel, `?tab=`, history, Truck/Finance buttons removed
 - [x] Part 2 — Loads: weeks, weekly gross, LIVE (phone list + iPad rail with detail pane, Show/Open route on map)
 - [x] Part 3 — Map menu (Route · Elevation · Tolls · Live; saved choice, live load's route auto-loaded, Trip details popover removed)
-- [ ] Part 4 — Fuel estimate per load
+- [x] Part 4 — Fuel estimate per load (saved on this device; D1 default, Part 4b not started)
 - [ ] Part 5 — Fuel page
 - [ ] Part 6 — Polish, accessibility, docs

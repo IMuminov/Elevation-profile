@@ -5,6 +5,7 @@ import { applyTheme, saveTheme } from '../util/theme';
 import { fetchBotUsername, fetchLoads, LoadsError, type Load } from './api';
 import { fromWidget, loadAuth, saveAuth } from './auth';
 import { isLive } from './live';
+import type { FuelView } from './fuelService';
 import { loadPane, type RowCtx } from './loadView';
 import { weekCard } from './weekCard';
 import { groupByWeek, todayKey, type FuelLookup, type Week } from './weeks';
@@ -17,8 +18,8 @@ export interface LoadsPage {
 export interface LoadsDeps {
   /** "Show route on map": geocode the load's stops, set the map's waypoints and show the Map page. */
   onShowRoute(load: Load): void;
-  /** Saved fuel estimates by load id (Part 4); none until then. */
-  fuel?: () => FuelLookup;
+  /** Saved fuel estimates and their background job (Part 4); without it the page shows no fuel. */
+  fuel?: FuelView;
 }
 
 const NO_FUEL: FuelLookup = new Map();
@@ -60,13 +61,16 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
     const now = Date.now();
     const live = liveIds(now);
     liveSig = [...live].sort().join(',');
-    const weeks: Week[] = groupByWeek(loads, (deps.fuel ?? (() => NO_FUEL))(), now);
+    const weeks: Week[] = groupByWeek(loads, deps.fuel?.lookup() ?? NO_FUEL, now);
     const wide = rail();
     const all = weeks.flatMap((w) => w.loads);
     // rail: the live load wins, else keep the selection, else the newest week's first load
     if (wide && !(selectedId && all.some((l) => l.id === selectedId))) selectedId = all.find((l) => live.has(l.id))?.id ?? weeks[0]?.loads[0]?.id ?? null;
     const ctx: RowCtx = {
-      fuel: (deps.fuel ?? (() => NO_FUEL))(), live, rail: wide, expandedId, selectedId,
+      fuel: deps.fuel?.lookup() ?? NO_FUEL, fuelRecords: deps.fuel ? deps.fuel.lookupRecords() : new Map(),
+      fuelState: (id) => deps.fuel?.state(id) ?? 'none',
+      onFuelAction: (l, a) => (a === 'retry' ? deps.fuel?.retry(l.id) : deps.fuel?.recalculate(l.id)),
+      live, rail: wide, expandedId, selectedId,
       onShowRoute: (l) => deps.onShowRoute(l),
       onTap: (l) => {
         if (wide) { selectedId = l.id; showLoads(); body.querySelector<HTMLElement>(`[data-load="${CSS.escape(l.id)}"]`)?.focus(); return; }
@@ -120,6 +124,7 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
     status.textContent = 'Updating…';
     try {
       loads = await fetchLoads(auth, c.signal);
+      deps.fuel?.setLoads(loads);
       status.textContent = `Updated ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
       showLoads();
     } catch (e) {
@@ -152,6 +157,8 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
     void refresh();
   };
   document.addEventListener('visibilitychange', onVisible);
+  // an estimate finishing (or failing) redraws the page, unless a login or error screen is showing
+  deps.fuel?.subscribe(() => { if (isOpen && loads.length) showLoads(); });
   let wasRail = rail();
   window.addEventListener('resize', () => { if (rail() !== wasRail) { wasRail = rail(); if (isOpen && loads.length) showLoads(); } });
   document.addEventListener('click', (e) => { if (!menu.hidden && !menu.parentElement!.contains(e.target as Node)) menuOpen(false); });
