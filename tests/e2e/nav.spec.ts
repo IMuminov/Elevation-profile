@@ -52,6 +52,8 @@ test('a shared route link (r=) opens the Map, and the map keeps its size while a
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await expect(loads(page)).toHaveCount(0);
   await expect(nav(page).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
+  await page.waitForFunction(() => window.__store?.get().profileStatus === 'ready'); // the strip settles its height first
+  await expect(page.getByRole('button', { name: 'Trip details' })).toBeVisible();
   const before = await page.locator('#map').boundingBox();
   await nav(page).getByRole('link', { name: 'Loads' }).click();
   await expect(loads(page)).toBeVisible();
