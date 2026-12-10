@@ -457,42 +457,6 @@
 .stat-primary[data-level='2'] {
   box-shadow: inset 0 -4px 0 #ef6c00;
 }
-.strip-more {
-  min-width: calc(96px * var(--strip-scale));
-  min-height: 44px;
-  margin: 6px 8px;
-  font-size: calc(1rem * var(--strip-scale));
-  padding: 0 12px;
-  border: 1px solid var(--c-border);
-  border-radius: 10px;
-  background: var(--c-field);
-  color: var(--c-fg);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.strip-more[aria-expanded='true'] {
-  background: var(--c-primary-soft);
-  border-color: var(--c-primary);
-}
-.trip-details {
-  position: absolute;
-  right: calc(var(--safe-r) + 8px);
-  bottom: calc(100% + 8px);
-  width: min(460px, calc(100% - 16px));
-  max-height: min(60vh, 560px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 10px 12px;
-  border: 1px solid var(--c-border);
-  border-radius: 14px;
-  background: var(--c-panel);
-  box-shadow: var(--shadow);
-}
-.trip-details .ahead-cards,
-.trip-details .pp-tiles {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
 .stats-strip > .ahead-banner {
   /* top of the map, never over the chart or the controls under it */
   position: fixed;
@@ -530,12 +494,6 @@
   .stat:nth-child(4) {
     order: 5;
     grid-column: span 3;
-  }
-  .strip-more {
-    order: 7;
-    grid-column: 1 / -1;
-    margin: 4px 8px 6px;
-    min-height: 44px;
   }
 }
 
@@ -592,8 +550,5 @@
   }
   .stat-primary .stat-num {
     font-size: calc(26px * var(--strip-scale));
-  }
-  .strip-more {
-    margin: 2px 8px 4px;
   }
 }

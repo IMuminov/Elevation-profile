@@ -9,7 +9,11 @@ import { loadPane, type RowCtx } from './loadView';
 import { weekCard } from './weekCard';
 import { groupByWeek, todayKey, type FuelLookup, type Week } from './weeks';
 
-export interface LoadsPage { el: HTMLElement; open(): void; close(): void }
+export interface LoadsPage {
+  el: HTMLElement; open(): void; close(): void;
+  /** The saved loads, fetching them first if this device has none yet (empty when logged out or unreachable). */
+  ready(): Promise<Load[]>;
+}
 export interface LoadsDeps {
   /** "Show route on map": geocode the load's stops, set the map's waypoints and show the Map page. */
   onShowRoute(load: Load): void;
@@ -155,6 +159,10 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
 
   return {
     el,
+    async ready() {
+      if (!loads.length && loadAuth()) await refresh();
+      return loads;
+    },
     open() {
       isOpen = true;
       el.hidden = false;

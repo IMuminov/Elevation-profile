@@ -7,6 +7,7 @@ import { applyTheme } from './util/theme';
 import './styles/workspace.css';
 import './styles/tolls.css';
 import './styles/nav.css';
+import './styles/mapmodes.css';
 import { DEFERRED_EXTRAS_MS } from './config';
 import { sampleElevation } from './elevation/sampler';
 import { startLiveController } from './live/controller';
@@ -30,6 +31,10 @@ import { createStore, defaultState, loadSettings, saveSettings } from './state/s
 import { createAheadPanel } from './ui/aheadPanel';
 import { h, qs } from './ui/dom';
 import { mountLayout } from './ui/layout';
+import { createLiveLoadBanner } from './ui/liveLoadBanner';
+import { createMapMenu } from './ui/mapMenu';
+import { createModeBox } from './ui/modeBox';
+import { createRouteSummary } from './ui/routeSummary';
 import { createLiveControls } from './ui/liveControls';
 import { mountProfilePanel } from './ui/profilePanel';
 import { mountRoutePanel } from './ui/routePanel';
@@ -52,7 +57,7 @@ applyTheme();
 
 const store = createStore({ ...defaultState(), ...loadSettings() });
 store.subscribe(
-  ['units', 'routingProvider', 'orsApiKey', 'terrain', 'lookaheadMeters', 'alertsEnabled', 'smoothing', 'vehicle'],
+  ['units', 'routingProvider', 'orsApiKey', 'terrain', 'lookaheadMeters', 'alertsEnabled', 'smoothing', 'vehicle', 'mapMode'],
   (s) => saveSettings(s),
 );
 const debug = import.meta.env.DEV || new URLSearchParams(location.search).has('debug');
@@ -94,6 +99,22 @@ const showLoadRoute = (load: import('./loads/api').Load): void => {
     .then(([r, g]) => r.openLoadRoute(load, { store, search: (q) => g.searchPlaces(q), showMap: () => shell.go('map'), toast: (m) => toast(m, { type: 'error' }) }))
     .catch(() => toast('The route could not be set', { type: 'error' }));
 };
+let loadsP: Promise<import('./loads/mount').LoadsApp> | null = null;
+const loadsApp = () => (loadsP ??= import('./loads/mount').then((m) => m.mountLoads(qs('#app'), { onShowRoute: showLoadRoute })));
+// Opening the Map during a live load puts that load's route on the map (never over a route the user made).
+let autoRouting = false;
+const autoLiveRoute = (): void => {
+  if (autoRouting || store.get().routeSource.kind === 'user' && store.get().waypoints.length >= 2) return;
+  autoRouting = true;
+  void Promise.all([import('./loads/autoRoute'), import('./loads/openRoute'), import('./geocode/photon')])
+    .then(async ([a, r, g]) => a.autoLoadLiveRoute({
+      store, now: () => Date.now(),
+      loads: async () => (await loadsApp()).loads(),
+      open: (load) => r.openLoadRoute(load, { store, search: (q) => g.searchPlaces(q), showMap: () => undefined, toast: (m) => toast(m, { type: 'error' }) }),
+    }))
+    .catch(() => undefined)
+    .finally(() => { autoRouting = false; });
+};
 const lazyPage = (what: string, load: () => Promise<{ open(): void; close(): void }>): PageHandle => {
   let app: Promise<{ open(): void; close(): void }> | null = null;
   let wanted = false;
@@ -131,26 +152,34 @@ const routePanel = mountRoutePanel(uiRoot, {
   getMap: () => mapRef,
   openSettings,
   reroute: () => routing.reroute(),
-  extra: createTollPanel(store, tolls),
 });
 const profilePanel = mountProfilePanel(uiRoot, {
-  liveControls: createLiveControls(store, live),
   store,
   sync,
   retry: () => store.set({ routes: [...store.get().routes] }),
   cancel: () => profileCtl.cancel(),
 });
-const strip = createStatsStrip(store, createAheadPanel(store), profilePanel);
-const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, strip, store, getMap: () => mapRef });
+const ahead = createAheadPanel(store);
+const strip = createStatsStrip(store, ahead);
+// the Map page's four panels (Route · Elevation · Tolls · Live): built once, shown by `store.mapMode`
+const menu = createMapMenu(store);
+const modeBox = createModeBox(store, {
+  route: [createRouteSummary(store, tolls)],
+  elevation: [profilePanel.parts.tiles, profilePanel.parts.steepDetails],
+  tolls: [createTollPanel(store, tolls)],
+  live: [createLiveControls(store, live), ahead.cards],
+});
+const banner = createLiveLoadBanner({ store, loads: async () => (await loadsApp()).loads(), showLoads: () => shell.go('loads') });
+const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, strip, store, menu, modeBox, banner, getMap: () => mapRef });
 startPersistence(store);
 const shell = mountShell({
   app: qs('#app'),
   pages: {
-    loads: lazyPage('Loads', () => import('./loads/mount').then((m) => m.mountLoads(qs('#app'), { onShowRoute: showLoadRoute }))),
+    loads: lazyPage('Loads', loadsApp),
     map: { show: () => mapRef?.resize(), hide: () => undefined },
     fuel: lazyPage('Fuel', ensureTruck),
   },
-  onMapShown: () => requestAnimationFrame(() => mapRef?.resize()),
+  onMapShown: () => { requestAnimationFrame(() => mapRef?.resize()); autoLiveRoute(); },
 });
 
 // ---- 2. the map: starts at once, attaches to the same store when ready ----------------------------------

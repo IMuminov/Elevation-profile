@@ -14,6 +14,12 @@ export interface LayoutDeps {
   routePanel: HTMLElement;
   profile: ProfilePanelHandle;
   strip: HTMLElement;
+  /** Route · Elevation · Tolls · Live, shown under the stops card. */
+  menu: HTMLElement;
+  /** "Live load's route, loaded for you", above the stops card. */
+  banner: HTMLElement;
+  /** The panel of the current map mode: in the sheet on a phone, in the side panel on a rail. */
+  modeBox: HTMLElement;
   store: Store;
   getMap(): MlMap | null;
 }
@@ -43,11 +49,11 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
  * rotation, resize, theme switch and sidebar toggle. The map is resized only when its box changes.
  */
 export function mountLayout(deps: LayoutDeps): Layout {
-  const { uiRoot, routePanel, profile, strip, store } = deps;
+  const { uiRoot, routePanel, profile, strip, store, menu, modeBox, banner } = deps;
   const app = uiRoot.parentElement!;
   const mapEl = document.getElementById('map')!;
 
-  const sidePanel = h('div', { class: 'side-panel', 'aria-label': 'Route planning' }, routePanel);
+  const sidePanel = h('div', { class: 'side-panel', 'aria-label': 'Route planning' }, banner, routePanel, menu);
   uiRoot.prepend(sidePanel);
   uiRoot.append(strip);
   const pill = h('button', {
@@ -69,13 +75,13 @@ export function mountLayout(deps: LayoutDeps): Layout {
   const { root, body, parts } = profile;
   const dockParts = [
     parts.status,
-    parts.live,
     parts.summaryP,
     parts.chartWrap,
     parts.overview,
     parts.legend,
   ].filter((x): x is HTMLElement => x !== null);
 
+  body.append(modeBox);
   const sheet = createBottomSheet(
     root,
     body,
@@ -208,6 +214,8 @@ export function mountLayout(deps: LayoutDeps): Layout {
     sheet.enable(mode === 'phone');
     if (changed) {
       body.replaceChildren(...dockParts);
+      if (mode === 'workspace') sidePanel.append(modeBox);
+      else body.append(modeBox);
       if (mode === 'workspace') {
         routePanel.classList.remove('collapsed');
         setRoutePanelCollapseOverride(() => setSidebar(false));
