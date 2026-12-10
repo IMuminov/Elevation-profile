@@ -20,7 +20,10 @@ test('map, legend and 3D toggle work with mocked network', async ({ page }) => {
   );
   await page.goto('/?map&debug');
   await expect(page.locator('#map canvas.maplibregl-canvas')).toBeVisible();
-  await expect(page.locator('.legend')).toBeVisible();
+  // phones never show the elevation legend (graph focus); other layouts do
+  const phone = await page.evaluate(() => 'compact' in document.documentElement.dataset);
+  if (!phone) await expect(page.locator('.legend')).toBeVisible();
+  else await expect(page.locator('.legend')).toBeHidden();
   const btn = page.getByRole('button', { name: '3D', exact: true });
   await expect(btn).toHaveAttribute('aria-pressed', 'true');
   await btn.click();
