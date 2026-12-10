@@ -1,0 +1,32 @@
+/** The three pages and how they map to the address bar. Pure, so it is unit-tested. */
+export type Tab = 'loads' | 'map' | 'fuel';
+export const TABS: readonly Tab[] = ['loads', 'map', 'fuel'];
+
+const isTab = (v: string | null): v is Tab => v !== null && (TABS as readonly string[]).includes(v);
+const toUrl = (url: string | URL): URL => (typeof url === 'string' ? new URL(url, 'http://app.invalid/') : url);
+
+/**
+ * Which page an address opens: an explicit `?tab=` wins; the Telegram login links (`finance=1`, `tgWebAppData`) open
+ * Loads; a legacy `?map` or a shared route (`r=`) opens the Map; anything else opens Loads.
+ */
+export function tabFromUrl(url: string | URL): Tab {
+  const u = toUrl(url);
+  const p = u.searchParams;
+  const explicit = p.get('tab');
+  if (isTab(explicit)) return explicit;
+  if (p.get('finance') === '1' || u.hash.includes('tgWebAppData=')) return 'loads';
+  if (p.has('map') || p.has('r')) return 'map';
+  return 'loads';
+}
+
+/**
+ * The address for showing `tab`, keeping every other parameter. Loads is the default, so it carries `tab=loads`
+ * only when something else in the address (a route) would otherwise send a reload to the Map.
+ */
+export function urlForTab(tab: Tab, url: string | URL): string {
+  const u = toUrl(url);
+  // edit the raw text: other parameters (the route's `r=`) must keep their exact spelling
+  const parts = u.search.replace(/^\?/, '').split('&').filter((kv) => kv && !/^(tab|map|finance)(=|$)/.test(kv));
+  if (tab !== 'loads' || parts.some((kv) => /^r(=|$)/.test(kv))) parts.push(`tab=${tab}`);
+  return `${u.pathname}${parts.length ? `?${parts.join('&')}` : ''}${u.hash}`;
+}

@@ -101,13 +101,13 @@ test('loads page layout and accessibility on phone and iPad', async ({ page }) =
   }
 });
 
-test('the Map button in the top bar leaves the loads for the map, and ?map starts there', async ({ page }) => {
+test('the Map tab leaves the loads for the map, and ?map starts there', async ({ page }) => {
   await mockBot(page);
   await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
   await boot(page, '/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await expect(page.locator('.loads-page')).toHaveCount(0);
   await page.goto('/?debug');
-  await page.locator('.loads-page').getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'Map' }).click();
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' }).click();
   await expect(page.locator('.loads-page')).toBeHidden();
 });

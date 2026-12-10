@@ -6,14 +6,14 @@ export interface LoadsApp { open(): void; close(): void }
 
 let instance: LoadsApp | null = null;
 
-/** Lazy chunk, shown by the Finance button on GitHub Pages. Hidden when closed, so the map keeps running underneath. */
+/** Lazy chunk for the Loads tab. Only hidden when another tab is shown, so the map keeps running underneath. */
 export function mountLoads(app: HTMLElement): LoadsApp {
   if (instance) return instance;
   const api: LoadsApp = {
-    open() { app.classList.add('finance-open'); page.open(); },
-    close() { app.classList.remove('finance-open'); page.close(); window.dispatchEvent(new Event('ep:layout')); },
+    open() { page.open(); },
+    close() { page.close(); },
   };
-  const page = createLoadsPage({ onClose: () => api.close() });
+  const page = createLoadsPage();
   app.append(page.el);
   instance = api;
   return api;

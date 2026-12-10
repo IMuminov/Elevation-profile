@@ -81,7 +81,8 @@ export function mountLayout(deps: LayoutDeps): Layout {
     body,
     () => Math.ceil(sidePanel.getBoundingClientRect().bottom),
     () => schedule(),
-    () => (strip.hidden ? 0 : strip.offsetHeight),
+    // the strip, and the page bar under the app box (the sheet is fixed to the window, the app box is not)
+    () => (strip.hidden ? 0 : strip.offsetHeight) + Math.max(0, Math.round(window.innerHeight - app.getBoundingClientRect().bottom)),
   );
 
   let mode: 'workspace' | 'phone' = 'phone';

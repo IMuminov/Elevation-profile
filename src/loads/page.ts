@@ -30,16 +30,13 @@ export function loadLines(l: Load): string[] {
   ].filter(Boolean);
 }
 
-export function createLoadsPage(deps: { onClose(): void }): LoadsPage {
+export function createLoadsPage(): LoadsPage {
   const status = h('span', { class: 'fin-refresh', role: 'status' });
   const refreshBtn = h('button', { type: 'button', class: 'fin-btn', onclick: () => void refresh() }, 'Refresh');
   const logoutBtn = h('button', { type: 'button', class: 'fin-btn', onclick: () => { saveAuth(null); render(); } }, 'Log out');
   const themeBtn = h('button', { type: 'button', class: 'fin-btn', 'aria-label': 'Toggle light and dark theme', onclick: () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark') }, '☾');
-  const nav = h('nav', { class: 'loads-nav', 'aria-label': 'Pages' },
-    h('button', { type: 'button', class: 'loads-tab', 'aria-current': 'page' }, 'Loads'),
-    h('button', { type: 'button', class: 'loads-tab', onclick: () => deps.onClose() }, 'Map'));
   const head = h('header', { class: 'fin-head' },
-    h('h1', { tabindex: '-1' }, 'Loads'), nav, status, refreshBtn, logoutBtn, themeBtn);
+    h('h1', { tabindex: '-1' }, 'Loads'), status, refreshBtn, logoutBtn, themeBtn);
   const body = h('div', { class: 'fin-main' });
   const el = h('div', { class: 'fin-page loads-page', hidden: true, role: 'region', 'aria-label': 'Loads' }, head, h('div', { class: 'fin-body' }, body));
 

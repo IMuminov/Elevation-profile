@@ -1,5 +1,6 @@
 import { LAST_ROUTE_KEY, REVERSE_GEOCODE_INTERVAL_MS, URL_UPDATE_DEBOUNCE_MS } from '../config';
 import { formatCoords, reverseGeocode } from '../geocode/photon';
+import { tabFromUrl, urlForTab } from '../nav/tabs';
 import type { LngLat } from '../types';
 import { debounce } from '../util/debounce';
 import { decodeRouteState, encodeRouteState, MAX_URL_WAYPOINTS } from '../util/urlState';
@@ -59,8 +60,12 @@ export function startPersistence(store: Store): void {
     } else if (s.waypoints.length < 2) {
       localStorage.removeItem(LAST_ROUTE_KEY);
     }
-    const next = currentShareUrl(store);
-    if (next !== location.href) history.replaceState(null, '', next);
+    // the address also says which page is showing (src/nav/tabs.ts): keep that part
+    const next = urlForTab(tabFromUrl(location.href), currentShareUrl(store));
+    if (new URL(next, location.href).href !== location.href) {
+      history.replaceState(null, '', next);
+      window.dispatchEvent(new Event('ep:url'));
+    }
   }, URL_UPDATE_DEBOUNCE_MS);
   store.subscribe(['waypoints', 'routingProvider', 'units', 'routes'], sync);
 }
