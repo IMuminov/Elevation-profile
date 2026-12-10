@@ -20,7 +20,6 @@ export interface ProfilePanelDeps {
   sync: ProfileSync;
   retry(): void;
   cancel?(): void;
-  liveControls?: HTMLElement;
   /** Opens the Truck fuel page; its button is shown while the elevation view is expanded. */
 }
 
@@ -120,7 +119,6 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     'div',
     { class: 'pp-body' },
     status,
-    deps.liveControls ?? null,
     summaryP,
     chartWrap,
     legend,
@@ -404,7 +402,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     parts: {
       header,
       status,
-      live: deps.liveControls ?? null,
+      live: null,
       expand,
       tiles,
       controls,

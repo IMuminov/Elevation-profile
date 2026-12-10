@@ -24,7 +24,7 @@ export interface ShellDeps {
 
 const LABELS: Record<Tab, string> = { loads: 'Loads', map: 'Map', fuel: 'Fuel' };
 const ICONS: Record<Tab, IconName> = { loads: 'list', map: 'foldedMap', fuel: 'fuelPump' };
-const HEADINGS: Record<Tab, string> = { loads: '.loads-page h1', map: '', fuel: '.truck-page h1' };
+const HEADINGS: Record<Tab, string> = { loads: '.loads-page h1', map: '.rp-title', fuel: '.truck-page h1' };
 
 /**
  * One navigation bar for the three pages: a bottom tab bar on phones, a left rail from WORKSPACE_MIN_WIDTH up. Real

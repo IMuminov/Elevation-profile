@@ -29,7 +29,7 @@ export function applyGpx(store: Store, xml: string, fallbackName: string): void 
   };
   const waypoints = deriveWaypoints(slots);
   holdGpxWaypoints(waypoints);
-  store.set({ slots, waypoints, routes: [route], activeRouteIndex: 0, routeStatus: 'ready' });
+  store.set({ slots, waypoints, routes: [route], activeRouteIndex: 0, routeStatus: 'ready', routeSource: { kind: 'user' } });
   announce(`GPX imported: ${g.coordinates.length} points`);
 }
 

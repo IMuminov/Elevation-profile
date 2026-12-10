@@ -12,10 +12,8 @@ import {
   swapSlots,
 } from '../state/waypoints';
 import type { LngLat } from '../types';
-import { formatDistance, formatDuration } from '../util/units';
 import { h } from './dom';
 import { icon } from './icons';
-import { createRouteTools } from './routeTools';
 import { createSearchBox, type SearchBox } from './searchBox';
 import { toast } from './toast';
 
@@ -26,8 +24,6 @@ export interface RoutePanelDeps {
   openSettings(): void;
   /** Opens the Truck fuel page (loaded on demand). */
   reroute(): void;
-  /** shown under the route list (the toll comparison) */
-  extra?: HTMLElement;
 }
 
 const COLLAPSE_KEY = 'ep:routepanel:collapsed';
@@ -50,7 +46,6 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
   };
 
   const boxesEl = h('div', { class: 'rp-boxes' });
-  const summaryEl = h('div', { class: 'rp-summary', 'aria-live': 'polite' });
   let startBox: SearchBox;
   let endBox: SearchBox;
   let viaBoxes: SearchBox[] = [];
@@ -145,7 +140,6 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
       slots.start && slots.end
         ? `${short(slots.start.label)} → ${short(slots.end.label)}`
         : 'US Elevation Profile';
-    emptyEl.hidden = !!(slots.start && slots.end);
     routeBtn.disabled = !(slots.start && slots.end);
   };
 
@@ -167,7 +161,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
       type: 'button',
       class: 'rp-btn',
       title: 'Swap start and destination',
-      onclick: () => commitSlots(store, swapSlots(store.get().slots)),
+      onclick: () => { store.set({ routeSource: { kind: 'user' } }); commitSlots(store, swapSlots(store.get().slots)); },
     },
     icon('swap'),
     'Swap',
@@ -207,37 +201,6 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     icon('settings'),
   );
 
-  const renderSummary = () => {
-    const s = store.get();
-    summaryEl.replaceChildren();
-    if (s.routeStatus === 'loading') summaryEl.append(h('div', { class: 'rp-loading' }, 'Finding route…'));
-    if (s.routeStatus === 'ready' || (s.routeStatus === 'loading' && s.routes.length)) {
-      s.routes.forEach((r, i) => {
-        summaryEl.append(
-          h(
-            'button',
-            {
-              type: 'button',
-              class: 'rp-route',
-              'aria-pressed': String(i === s.activeRouteIndex),
-              onclick: () => store.set({ activeRouteIndex: i }),
-            },
-            h(
-              'strong',
-              null,
-              `${formatDistance(r.distance, s.units)} · ${r.duration > 0 ? formatDuration(r.duration) : '—'}`,
-            ),
-            h(
-              'span',
-              null,
-              `${r.provider === 'gpx' ? 'GPX' : 'Truck'}${r.summary ? ` · ${r.summary}` : ''}`,
-            ),
-          ),
-        );
-      });
-    }
-  };
-
   const titleEl = h('span', null, 'US Elevation Profile');
   const collapseBtn = h(
     'button',
@@ -249,11 +212,6 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
       title: 'Collapse',
     },
     icon('chevronUp', 18),
-  );
-  const emptyEl = h(
-    'p',
-    { class: 'rp-empty' },
-    'Choose a start and destination to see the elevation profile.',
   );
   const setCollapsed = (c: boolean) => {
     root.classList.toggle('collapsed', c);
@@ -282,16 +240,12 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
       'div',
       { class: 'rp-head' },
       h('span', { class: 'rp-logo', 'aria-hidden': 'true' }, icon('mountain', 18)),
-      h('h1', { class: 'rp-title', onclick: () => root.classList.contains('collapsed') && toggleByUser() }, titleEl),
+      h('h1', { class: 'rp-title', tabindex: '-1', onclick: () => root.classList.contains('collapsed') && toggleByUser() }, titleEl),
       settingsBtn,
       collapseBtn,
     ),
     boxesEl,
     h('div', { class: 'rp-actions' }, addStop, swap, provider, routeBtn),
-    createRouteTools(store),
-    summaryEl,
-    deps.extra ?? null,
-    emptyEl,
   );
   parent.append(root);
   try {
@@ -300,9 +254,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     /* ignore */
   }
   renderSlots();
-  renderSummary();
   store.subscribe(['slots'], renderSlots);
-  store.subscribe(['routes', 'routeStatus', 'activeRouteIndex', 'units'], renderSummary);
 
   window.addEventListener('ep:set-waypoint', (e) => {
     const { role, lngLat } = (e as CustomEvent<SetWaypointDetail>).detail;

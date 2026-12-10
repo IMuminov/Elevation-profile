@@ -65,6 +65,7 @@ export function createRouteTools(store: Store): HTMLElement {
       routes: [],
       routeStatus: 'idle',
       activeRouteIndex: 0,
+      routeSource: { kind: 'user' },
     });
   });
   const sync = () => {

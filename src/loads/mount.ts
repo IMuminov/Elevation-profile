@@ -1,8 +1,9 @@
 import '../styles/finance.css';
 import '../styles/loads.css';
+import type { Load } from './api';
 import { createLoadsPage, type LoadsDeps } from './page';
 
-export interface LoadsApp { open(): void; close(): void }
+export interface LoadsApp { open(): void; close(): void; loads(): Promise<Load[]> }
 
 let instance: LoadsApp | null = null;
 
@@ -12,6 +13,7 @@ export function mountLoads(app: HTMLElement, deps: LoadsDeps): LoadsApp {
   const api: LoadsApp = {
     open() { page.open(); },
     close() { page.close(); },
+    loads: () => page.ready(),
   };
   const page = createLoadsPage(deps);
   app.append(page.el);

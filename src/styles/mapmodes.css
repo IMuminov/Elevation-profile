@@ -1,0 +1,51 @@
+/* Map page modes: Route · Elevation · Tolls · Live (src/ui/mapMenu.ts, modeBox.ts, routeSummary.ts). */
+
+/* ---- the menu: chips on a phone, a 4-column segmented control on the rail ---- */
+.map-menu { display: flex; gap: 8px; overflow-x: auto; pointer-events: auto; }
+.mm-btn {
+  flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid var(--c-border); border-radius: 22px;
+  background: var(--c-glass); color: var(--c-fg); font: inherit; font-weight: 650; cursor: pointer; box-shadow: var(--shadow-sm);
+}
+.mm-btn[aria-pressed='true'] { background: var(--c-primary); border-color: transparent; color: #fff; }
+.mm-btn:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
+.workspace .map-menu {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; overflow: hidden; border-radius: 14px;
+  border: 1px solid var(--c-border); background: var(--c-glass);
+}
+.workspace .mm-btn { border: 0; border-radius: 0; box-shadow: none; padding: 0 4px; background: transparent; }
+.workspace .mm-btn[aria-pressed='true'] { background: var(--c-primary); }
+
+/* ---- the panel of the current mode ---- */
+.mode-box { display: flex; flex-direction: column; }
+.mode-card[hidden] { display: none; }
+.mode-caption { margin: 0 0 4px; font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--c-muted); }
+.workspace .mode-box {
+  padding: 12px; border-radius: var(--radius); border: 1px solid var(--c-border); background: var(--c-glass);
+  color: var(--c-fg); box-shadow: var(--shadow);
+}
+/* on a phone the box sits in the elevation sheet; the chart belongs to the Elevation mode only */
+#app:not(.workspace):not([data-map-mode='elevation']) :is(.pp-chart-wrap, .pp-legend, .pp-overview) { display: none; }
+#app:not(.workspace) .mode-box { padding: 4px 0 12px; }
+
+/* Route card */
+.route-summary { display: flex; flex-direction: column; gap: 8px; }
+.route-summary > p { margin: 0; }
+.rs-big { font-size: 14px; color: var(--c-muted); }
+.rs-big strong { font-size: 30px; line-height: 1.1; color: var(--c-fg); font-variant-numeric: tabular-nums; }
+.rs-sub { font-size: 14px; }
+.route-summary .rp-empty[hidden], .route-summary [hidden] { display: none; }
+
+/* Elevation card (tiles + steep sections), Live card (controls + 2 × 2 cards) */
+.mode-card[data-mode='elevation'] { display: flex; flex-direction: column; gap: 8px; }
+.mode-card[data-mode='live'] { display: flex; flex-direction: column; gap: 10px; }
+.mode-card[data-mode='live'] .ahead-cards, .mode-card[data-mode='elevation'] .pp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mode-card[hidden] { display: none !important; }
+
+/* the live load's banner above the stops card */
+.live-load-banner {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border-radius: var(--radius);
+  border: 1px solid var(--c-border); background: var(--c-glass); color: var(--c-fg); box-shadow: var(--shadow-sm);
+}
+.live-load-banner[hidden] { display: none; }
+.llb-text { flex: 1; min-width: 0; font-size: 14px; }
+.llb-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-weight: 650; color: var(--c-primary); }

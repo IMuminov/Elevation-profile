@@ -26,6 +26,9 @@ export interface PickTarget {
   index: number;
 }
 
+export const MAP_MODES = ['route', 'elevation', 'tolls', 'live'] as const;
+export type MapMode = (typeof MAP_MODES)[number];
+
 export interface AppState {
   units: 'imperial' | 'metric';
   routingProvider: 'valhalla' | 'ors-hgv';
@@ -57,6 +60,8 @@ export interface AppState {
   elevationExpanded: boolean;
   /** Who set the waypoints: the user, or the app from a load (so it never replaces a route the user made). */
   routeSource: { kind: 'user' } | { kind: 'load'; loadId: string };
+  /** Which panel the Map page shows: the route, its elevation, tolls, or live driving. */
+  mapMode: MapMode;
 }
 
 export interface Store {
@@ -75,6 +80,7 @@ const PERSISTED_KEYS = [
   'alertsEnabled',
   'smoothing',
   'vehicle',
+  'mapMode',
 ] as const;
 export type PersistedSettings = Pick<AppState, (typeof PERSISTED_KEYS)[number]>;
 
@@ -92,6 +98,7 @@ export function defaultState(): AppState {
     slots: { start: null, via: [], end: null },
     pickTarget: null,
     routeSource: { kind: 'user' },
+    mapMode: 'route',
     waypoints: [],
     routeStatus: 'idle',
     routes: [],
@@ -173,6 +180,7 @@ export function loadSettings(): Partial<PersistedSettings> {
         width: num(v.width) ?? DRY_VAN.width,
       };
     }
+    if ((MAP_MODES as readonly unknown[]).includes(src.mapMode)) out.mapMode = src.mapMode as MapMode;
     if (typeof src.alertsEnabled === 'boolean') out.alertsEnabled = src.alertsEnabled;
     if (typeof src.lookaheadMeters === 'number' && src.lookaheadMeters > 0) {
       out.lookaheadMeters = src.lookaheadMeters;

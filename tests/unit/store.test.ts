@@ -19,6 +19,16 @@ describe('store', () => {
     expect(s.get().units).toBe('metric');
   });
 
+  it('keeps the map mode between visits, ignores a bad one, and starts on Route', () => {
+    expect(defaultState().mapMode).toBe('route');
+    const s = createStore(defaultState());
+    s.set({ mapMode: 'tolls' });
+    saveSettings(s.get());
+    expect(loadSettings().mapMode).toBe('tolls');
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ mapMode: 'nope' }));
+    expect(loadSettings().mapMode).toBeUndefined();
+  });
+
   it('unsubscribes', () => {
     const s = createStore(defaultState());
     const fn = vi.fn();

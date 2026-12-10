@@ -7,7 +7,6 @@ import { formatElevation, formatSignedGrade, gradeDirection, toDisplayDistance }
 import type { AheadPanel } from './aheadPanel';
 import { h } from './dom';
 import { gradeColor } from './gradeColor';
-import type { ProfilePanelHandle } from './profilePanel';
 import { mountStripResize } from './stripResize';
 
 type Key = 'left' | 'elev' | 'grade' | 'grade3' | 'steep';
@@ -57,9 +56,8 @@ export function stripReadings(s: AppState, now: number): StripReadings {
 /**
  * One persistent driving strip at the bottom of the screen. Order is fixed:
  * Miles left · Elevation · Current grade · Plus 3 seconds · Next steep grade.
- * Secondary trip statistics sit behind a single "Trip details" disclosure.
  */
-export function createStatsStrip(store: Store, ahead: AheadPanel, profile: ProfilePanelHandle): HTMLElement {
+export function createStatsStrip(store: Store, ahead: AheadPanel): HTMLElement {
   const defs: Array<{ key: Key; label: (u: AppState['units']) => string; primary?: boolean }> = [
     { key: 'left', label: (u) => (u === 'imperial' ? 'Miles left' : 'Km left') },
     { key: 'elev', label: () => 'Elevation' },
@@ -81,43 +79,11 @@ export function createStatsStrip(store: Store, ahead: AheadPanel, profile: Profi
     return { ...d, el, labelEl, dir, num, sr };
   });
 
-  const details = h(
-    'div',
-    { class: 'trip-details', id: 'trip-details', hidden: true, role: 'region', 'aria-label': 'Trip details' },
-    ahead.cards,
-    profile.parts.tiles,
-    profile.parts.steepDetails,
-  );
-  const more = h(
-    'button',
-    { type: 'button', class: 'strip-more', 'aria-expanded': 'false', 'aria-controls': 'trip-details' },
-    'Trip details',
-  );
-  const setDetails = (open: boolean) => {
-    if (details.hidden === !open) return;
-    details.hidden = !open;
-    more.setAttribute('aria-expanded', String(open));
-    window.dispatchEvent(new Event('ep:layout'));
-  };
-  more.addEventListener('click', () => setDetails(details.hidden === true));
-  // a tap anywhere else (map, chart, planner) closes the popover; Escape too
-  document.addEventListener('pointerdown', (e) => {
-    if (!details.hidden && e.target instanceof Node && !details.contains(e.target) && !more.contains(e.target)) {
-      setDetails(false);
-    }
-  });
-  details.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      setDetails(false);
-      more.focus();
-    }
-  });
   const root = h(
     'section',
     { class: 'stats-strip', 'aria-label': 'Driving statistics', hidden: true },
     ahead.banner,
-    details,
-    h('div', { class: 'strip-cells' }, ...cells.map((c) => c.el), more),
+    h('div', { class: 'strip-cells' }, ...cells.map((c) => c.el)),
   );
   root.prepend(mountStripResize(root));
 
