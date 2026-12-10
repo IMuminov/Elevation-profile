@@ -122,10 +122,10 @@ export async function longPressMap(page: Page, fx = 0.5, fy = 0.5): Promise<void
   await pressMap(page, 900, { fx, fy });
 }
 
-/** The elevation profile has been computed and the chart is drawn. */
+/** The elevation profile has been computed and the chart is drawn (on a phone the chart shows only in Elevation mode). */
 export async function waitForProfile(page: Page, timeout = 30_000): Promise<void> {
   await page.waitForFunction(() => window.__store?.get().profileStatus === 'ready', null, { timeout });
-  await page.locator('.pp-chart canvas').first().waitFor({ state: 'visible', timeout });
+  await page.locator('.pp-chart canvas').first().waitFor({ state: 'attached', timeout });
 }
 
 /** Switch the Map page's panel: Route · Elevation · Tolls · Live (the chips under the stops card, or the rail's segmented control). */
