@@ -64,7 +64,8 @@ test('truck page: six metrics from the real engine, no NaN, route preserved', as
   // existing elevation chart and stats strip still render (on a phone the chart shows in Elevation mode)
   await showMode(page, 'elevation');
   await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
-  await expect(page.locator('.stats-strip')).toBeVisible();
+  // the strip shows beside the chart, but not on a phone's graph-only view
+  if (!(await page.evaluate(() => 'compact' in document.documentElement.dataset))) await expect(page.locator('.stats-strip')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
