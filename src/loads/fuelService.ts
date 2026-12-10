@@ -5,6 +5,9 @@ import type { Store } from '../state/store';
 import { sharedSettings } from '../truck/state/sharedSettings';
 import type { Load } from './api';
 import { createFuelJob, type FuelJob, type FuelState } from './fuelJob';
+import { loadAuth } from './auth';
+import { postFuel } from './api';
+import { BotFuelStore } from './botFuelStore';
 import { LocalFuelStore } from './fuelStore';
 import type { FuelLookup } from './weeks';
 
@@ -13,6 +16,8 @@ export interface FuelView {
   lookup(): FuelLookup;
   lookupRecords(): ReadonlyMap<string, import('./fuelRecord').FuelRecord>;
   state(id: string): FuelState;
+  /** The bot's saved estimates (from GET /api/loads): they replace the local copy; call before `setLoads`. */
+  hydrate(remote: Record<string, unknown> | undefined): void;
   setLoads(loads: readonly Load[]): void;
   retry(id: string): void;
   recalculate(id: string): void;
@@ -22,7 +27,10 @@ export interface FuelView {
 }
 
 export function createFuelService(appStore: Store): FuelView & { job: FuelJob } {
-  const store = new LocalFuelStore(typeof localStorage === 'undefined' ? null : localStorage);
+  const store = new BotFuelStore(
+    new LocalFuelStore(typeof localStorage === 'undefined' ? null : localStorage),
+    { auth: loadAuth, send: (auth, id, record, replace) => postFuel(auth, id, record, replace) },
+  );
   const settings = sharedSettings();
   let client: import('../truck/worker/simulationClient').SimulationClient | null = null; // its own: run() cancels the previous run
 
@@ -67,6 +75,7 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
     lookup: () => store.all(),
     lookupRecords: () => store.all(),
     state: (id) => job.state(id),
+    hydrate: (remote) => store.hydrate(remote),
     setLoads: (l) => job.setLoads(l),
     retry: (id) => job.retry(id),
     recalculate: (id) => job.recalculate(id),

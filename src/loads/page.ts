@@ -2,7 +2,7 @@
 import { LOADS, LOADS_UI, WORKSPACE_MIN_WIDTH } from '../config';
 import { h } from '../ui/dom';
 import { applyTheme, saveTheme } from '../util/theme';
-import { fetchBotUsername, fetchLoads, LoadsError, type Load } from './api';
+import { fetchBotUsername, fetchLoadsData, LoadsError, type Load } from './api';
 import { fromWidget, loadAuth, saveAuth } from './auth';
 import { isLive } from './live';
 import type { FuelView } from './fuelService';
@@ -123,7 +123,9 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
     const c = (ctl = new AbortController());
     status.textContent = 'Updating…';
     try {
-      loads = await fetchLoads(auth, c.signal);
+      const data = await fetchLoadsData(auth, c.signal);
+      loads = data.loads;
+      deps.fuel?.hydrate(data.fuel); // the bot's estimates first, so nothing it already has is calculated again
       deps.fuel?.setLoads(loads);
       status.textContent = `Updated ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
       showLoads();
