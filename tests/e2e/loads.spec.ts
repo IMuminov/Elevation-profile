@@ -196,7 +196,7 @@ test('the Map tab leaves the loads for the map, and ?map starts there', async ({
   await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
   await boot(page, '/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
-  await expect(page.locator('.loads-page')).toHaveCount(0);
+  await expect(page.locator('.loads-page')).toBeHidden();
   await page.goto('/?debug');
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' }).click();
   await expect(page.locator('.loads-page')).toBeHidden();

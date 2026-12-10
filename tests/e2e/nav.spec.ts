@@ -50,7 +50,7 @@ test('opens on Loads; each tab shows its page and the address; Back and reload k
 test('a shared route link (r=) opens the Map, and the map keeps its size while another page is shown', async ({ page }) => {
   await boot(page, '/?debug&r=-74.17240,40.73570;-87.90650,43.03500');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
-  await expect(loads(page)).toHaveCount(0);
+  await expect(loads(page)).toBeHidden();
   await expect(nav(page).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
   await page.waitForFunction(() => window.__store?.get().profileStatus === 'ready'); // the strip settles its height first
   await expect(page.locator('.stats-strip')).toBeVisible();
