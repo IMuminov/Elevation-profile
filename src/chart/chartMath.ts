@@ -167,3 +167,38 @@ export function smoothSlice(
   }
   return { x, y, g };
 }
+
+/** Rounding step for the three dashboard labels: coarser for taller ranges, so the labels stay short and distinct. */
+export function compactStep(span: number): number {
+  if (span < 12) return 1;
+  if (span < 60) return 5;
+  if (span < 300) return 10;
+  if (span < 1200) return 50;
+  return 100;
+}
+
+/**
+ * Y range for the three-label dashboard axis: the padded range, widened outward to a multiple of the step on both ends
+ * with an even number of steps, so the middle label is exactly the arithmetic midpoint of the plotted bounds and every
+ * label is a whole multiple of the step (distinct, readable). Works below sea level and for flat routes (min span).
+ */
+export function compactRange(min: number, max: number, minSpan = 1): [number, number] {
+  const [p0, p1] = paddedRange(min, max, minSpan);
+  const g = compactStep(p1 - p0);
+  const lo = Math.floor(p0 / g) * g;
+  const steps = Math.max(2, Math.ceil((p1 - lo) / g));
+  const even = steps % 2 === 0 ? steps : steps + 1;
+  return [lo, lo + even * g];
+}
+
+/** The three labelled levels of a range: bottom, arithmetic midpoint, top. */
+export function threeSplits(min: number, max: number): [number, number, number] {
+  return [min, (min + max) / 2, max];
+}
+
+/** Up to three distance labels: start, end and, when there is room for it, the midpoint. */
+export function distanceSplits(min: number, max: number, plotWidthPx: number, labelWidthPx: number): number[] {
+  if (!(max > min)) return [min];
+  const midFits = plotWidthPx >= labelWidthPx * 4.5;
+  return midFits ? [min, (min + max) / 2, max] : [min, max];
+}

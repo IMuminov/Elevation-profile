@@ -32,6 +32,8 @@ declare global {
 }
 
 export interface ProfilePanelHandle {
+  /** Phone graph focus: dashboard axes and swipe-to-pan, whatever the expanded state. */
+  setGraphFocus(on: boolean): void;
   root: HTMLElement;
   body: HTMLElement;
   parts: {
@@ -392,11 +394,18 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     expand.textContent = s.elevationExpanded ? 'Restore map' : 'Expand elevation';
     expand.setAttribute('aria-pressed', String(s.elevationExpanded));
     root.classList.toggle('expanded', s.elevationExpanded);
-    chart.setSwipeMode(s.elevationExpanded);
+    chart.setSwipeMode(s.elevationExpanded || graphFocus);
     measure();
   });
+  let graphFocus = false;
   render();
   return {
+    setGraphFocus(on) {
+      graphFocus = on;
+      chart.setCompact(on);
+      chart.setSwipeMode(store.get().elevationExpanded || on);
+      root.classList.toggle('graph-focus', on);
+    },
     root,
     body,
     parts: {

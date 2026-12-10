@@ -3,12 +3,18 @@
 import { MAP_MODES, type MapMode, type Store } from '../state/store';
 import { h } from './dom';
 
+/** Set when the user picks a mode themselves: from then on the app never chooses one for them. */
+export const MODE_CHOSEN_KEY = 'ep:mapmode:chosen';
+
 export const MODE_LABELS: Record<MapMode, string> = { route: 'Route', elevation: 'Elevation', tolls: 'Tolls', live: 'Live' };
 
 export function createMapMenu(store: Store): HTMLElement {
   const buttons = new Map<MapMode, HTMLButtonElement>();
   for (const m of MAP_MODES) {
-    buttons.set(m, h('button', { type: 'button', class: 'mm-btn', 'aria-pressed': 'false', 'data-mode': m, onclick: () => store.set({ mapMode: m }) }, MODE_LABELS[m]));
+    buttons.set(m, h('button', { type: 'button', class: 'mm-btn', 'aria-pressed': 'false', 'data-mode': m, onclick: () => {
+      try { localStorage.setItem(MODE_CHOSEN_KEY, '1'); } catch { /* storage unavailable */ }
+      store.set({ mapMode: m });
+    } }, MODE_LABELS[m]));
   }
   const root = h('div', { class: 'map-menu', role: 'group', 'aria-label': 'Map view' }, ...buttons.values());
   const sync = () => {

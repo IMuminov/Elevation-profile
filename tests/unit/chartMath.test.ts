@@ -95,3 +95,30 @@ describe('smoothSlice', () => {
     expect(s.x.every((v, i) => i === 0 || v >= s.x[i - 1]!)).toBe(true);
   });
 });
+
+import { compactRange, distanceSplits, threeSplits } from '../../src/chart/chartMath';
+
+describe('three-label dashboard axis', () => {
+  const cases: Array<[string, number, number, number]> = [
+    ['flat route', 300, 300.4, 40],
+    ['below sea level', -240, -60, 40],
+    ['high mountains (ft)', 4800, 11300, 40],
+    ['metres', 90, 640, 12],
+  ];
+  for (const [name, a, b, minSpan] of cases) {
+    it(`${name}: bounds contain the data, midpoint is exact and labels are distinct`, () => {
+      const [lo, hi] = compactRange(a, b, minSpan);
+      expect(lo).toBeLessThanOrEqual(a);
+      expect(hi).toBeGreaterThanOrEqual(b);
+      const [s0, s1, s2] = threeSplits(lo, hi);
+      expect(s1).toBe((lo + hi) / 2);
+      expect(Number.isInteger(s0) && Number.isInteger(s1) && Number.isInteger(s2)).toBe(true);
+      expect(new Set([s0, s1, s2]).size).toBe(3);
+    });
+  }
+  it('drops the middle distance label when it would not fit', () => {
+    expect(distanceSplits(0, 100, 400, 50)).toEqual([0, 50, 100]);
+    expect(distanceSplits(0, 100, 150, 50)).toEqual([0, 100]);
+    expect(distanceSplits(5, 5, 400, 50)).toEqual([5]);
+  });
+});
