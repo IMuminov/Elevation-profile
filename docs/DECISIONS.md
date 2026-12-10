@@ -279,3 +279,12 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 - Removed the routing-profile `<select>` from the route planner (Valhalla "Truck (no key)" stays the default; ORS is still selectable in Settings if present there). The planner's action row is now Stop · Swap · Route · Start.
 - New **Start** button: begins live GPS (after the safety notice) and sets `elevationExpanded`, so the elevation chart is full screen.
 - `elevationExpanded` now defaults to `true`: the Map page opens with the chart covering the map (Restore map brings it back). On phones the bottom sheet opens at `full`.
+
+### 2026-12-10 — Fill-ups are kept on this device
+| Decision | Why |
+|---|---|
+| `src/fuel/fillupStore.ts`: every successful read of the bot (the Loads page's fetch: open, Refresh, each minute while open) is merged into localStorage key `ep:fillups:v1` (`{ v, syncedAt, items }`). The Fuel page reads this copy, so it shows the fill-ups at once and when the bot cannot be reached. | The user asked for the website to keep them; "not super confidential". |
+| Merge by id, the bot's copy wins; a fill-up the bot does not return is **kept** (an empty or partial answer deletes nothing). At most 2,000 are kept, oldest dropped first. | A fill-up is a record of something that happened; the bot has no delete, and a bot reset must not wipe the history. |
+| The copy is not cleared on Log out and is shown when logged out, with "Log in on the Loads page to check for new ones". | Not confidential (user's call); logging out is about the bot's data access, not this device's list. |
+| The page says when the bot was last read, and "The bot could not be reached: these are the fill-ups saved on this device" when it fails. An older bot with no `fuelups` field changes nothing and does not move "last synced". | The person must be able to tell saved data from fresh data. |
+| The copy only changes when the bot is read, never the other way: the website does not send fill-ups to the bot, and fill-ups are only added in Telegram. | The bot stays the one place a fill-up is created. A fill-up only on this device (bot reset) is not re-uploaded. |

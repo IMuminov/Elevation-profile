@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { detailLine, fillupTotals, mapsUrl, parseFillups, placeText, usd, whenLabel, wallClock } from '../../../src/fuel/fillups';
+import { FillupStore } from '../../../src/fuel/fillupStore';
 import { renderFillups } from '../../../src/fuel/fillupsView';
 
 const rec = (over: Record<string, unknown> = {}) => ({
@@ -70,7 +71,7 @@ describe('text', () => {
 });
 
 describe('renderFillups', () => {
-  const base = { now: NOW, openLoads: () => undefined };
+  const base = { now: NOW, openLoads: () => undefined, syncedAt: '2026-12-10T15:05:00.000Z', botReached: true as boolean | null };
   it('lists the fill-ups with a summary and a Maps link', () => {
     const el = renderFillups({ ...base, loggedIn: true, fillups: parseFillups([rec(), rec({ id: 'F2', when: '2026-12-02', location: { lat: null, lng: null, label: null } })]) });
     expect(el.querySelector('.fin-hint')?.textContent).toBe('2 fill-ups · 225 gal · $777.58 · avg $3.459/gal');
@@ -89,5 +90,74 @@ describe('renderFillups', () => {
     const out = renderFillups({ ...base, loggedIn: false, fillups: [] });
     expect(out.textContent).toContain('Log in on the Loads page');
     expect(out.querySelector('button')).not.toBeNull();
+  });
+});
+
+describe('renderFillups: what is said about the saved copy', () => {
+  const list = parseFillups([rec()]);
+  const base = { now: NOW, openLoads: () => undefined, fillups: list, syncedAt: '2026-12-10T15:05:00.000Z' };
+  it('says when the bot was last read', () => {
+    const t = renderFillups({ ...base, loggedIn: true, botReached: true }).textContent!;
+    expect(t).toContain('Saved on this device · last synced Dec 10');
+    expect(t).not.toContain('could not be reached');
+  });
+  it('shows the saved fill-ups and says so when the bot cannot be reached', () => {
+    const el = renderFillups({ ...base, loggedIn: true, botReached: false });
+    expect(el.querySelectorAll('article')).toHaveLength(1);
+    expect(el.querySelector('.fp-offline')?.textContent).toContain('The bot could not be reached: these are the fill-ups saved on this device');
+  });
+  it('logged out: still shows the saved ones, without claiming the bot is down', () => {
+    const el = renderFillups({ ...base, loggedIn: false, botReached: false });
+    expect(el.querySelectorAll('article')).toHaveLength(1);
+    expect(el.textContent).toContain('Log in on the Loads page to check for new ones');
+    expect(el.querySelector('.fp-offline')).toBeNull();
+  });
+  it('nothing saved and the bot down', () => {
+    expect(renderFillups({ ...base, fillups: [], loggedIn: true, botReached: false }).textContent).toContain('no fill-ups are saved on this device yet');
+  });
+});
+
+describe('FillupStore', () => {
+  const mem = () => { const m = new Map<string, string>(); return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
+  const T1 = '2026-12-10T15:00:00.000Z';
+  const T2 = '2026-12-10T16:00:00.000Z';
+
+  it('keeps what the bot gave, across a reload', () => {
+    const kv = mem();
+    const a = new FillupStore(kv);
+    expect(a.all()).toEqual([]);
+    expect(a.syncedAt()).toBeNull();
+    a.merge(parseFillups([rec(), rec({ id: 'F2', when: '2026-12-02' })]), T1);
+    const b = new FillupStore(kv); // the next visit, bot unreachable
+    expect(b.all().map((f) => f.id)).toEqual(['F1', 'F2']);
+    expect(b.syncedAt()).toBe(T1);
+  });
+  it('never drops a fill-up the bot no longer has; the bot wins for the same id', () => {
+    const s = new FillupStore(mem());
+    s.merge(parseFillups([rec({ id: 'A', when: '2026-12-01' }), rec({ id: 'B', when: '2026-12-02', gallons: 50 })]), T1);
+    s.merge(parseFillups([rec({ id: 'B', when: '2026-12-02', gallons: 60 }), rec({ id: 'C', when: '2026-12-03' })]), T2);
+    expect(s.all().map((f) => f.id)).toEqual(['C', 'B', 'A']);
+    expect(s.all().find((f) => f.id === 'B')!.gallons).toBe(60);
+    expect(s.syncedAt()).toBe(T2);
+    s.merge([], T2); // an empty answer deletes nothing
+    expect(s.all()).toHaveLength(3);
+  });
+  it('notifies subscribers, and survives unreadable or hostile storage', () => {
+    const kv = mem();
+    const s = new FillupStore(kv);
+    let n = 0;
+    const off = s.subscribe(() => n++);
+    s.merge(parseFillups([rec()]), T1);
+    off();
+    s.merge(parseFillups([rec()]), T2);
+    expect(n).toBe(1);
+    for (const bad of ['not json', '[]', '{"items":"x"}', '{"items":[{"id":1}],"syncedAt":5}', 'null']) {
+      const t = new FillupStore({ getItem: () => bad, setItem: () => undefined });
+      expect(t.all()).toEqual([]);
+      expect(t.syncedAt()).toBeNull();
+    }
+    const full = new FillupStore({ getItem: () => null, setItem: () => { throw new Error('quota'); } });
+    expect(() => full.merge(parseFillups([rec()]), T1)).not.toThrow();
+    expect(full.all()).toHaveLength(1); // kept in memory for this visit
   });
 });

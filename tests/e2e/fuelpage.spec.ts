@@ -134,7 +134,7 @@ test('phone: the Fill-ups view lists the bot\'s fill-ups, newest first, with tot
   await expect(page.locator('.fp-trip')).toBeHidden();
   const rows = page.locator('.fp-fillups article');
   await expect(rows).toHaveCount(2);
-  await expect(page.locator('.fp-fillups .fin-hint')).toHaveText('2 fill-ups · 212 gal · $788.79 · avg $3.714/gal');
+  await expect(page.locator('.fp-fillups .fin-hint').first()).toHaveText('2 fill-ups · 212 gal · $788.79 · avg $3.714/gal');
   await expect(rows.nth(0)).toContainText('Dec 8 · 3:45 PM');
   await expect(rows.nth(0)).toContainText('112.4 gal × $3.459 · 812,345 mi');
   await expect(rows.nth(0)).toContainText('$388.79');
@@ -165,4 +165,35 @@ test('a bot without fill-ups shows how to add one', async ({ page }) => {
   await openFuel(page);
   await page.locator('.fp-seg').getByRole('button', { name: 'Fill-ups' }).click();
   await expect(page.locator('.fp-fillups')).toContainText('No fill-ups yet. Tap ⛽ Fill up in your bot to add one.');
+});
+
+test('the fill-ups are kept on this device: with the bot unreachable, a reload still shows them', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page, '', FILLUPS);
+  await openFuel(page);
+  await page.locator('.fp-seg').getByRole('button', { name: 'Fill-ups' }).click();
+  await expect(page.locator('.fp-fillups article')).toHaveCount(2);
+  await expect(page.locator('.fp-fillups')).toContainText('Saved on this device · last synced');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ep:fillups:v1') ?? '{}').items.length)).toBe(2);
+
+  // the bot goes away (a later route wins), then the page is reloaded on the Fuel tab
+  await page.route(`${API}/**`, (r) => r.abort());
+  await page.goto('/?debug&tab=fuel');
+  await page.locator('.fp-seg').getByRole('button', { name: 'Fill-ups' }).click();
+  await expect(page.locator('.fp-fillups article')).toHaveCount(2);
+  await expect(page.locator('.fp-fillups article').first()).toContainText('Dec 8 · 3:45 PM');
+  await expect(page.locator('.fp-offline')).toContainText('The bot could not be reached: these are the fill-ups saved on this device');
+});
+
+test('logged out: the saved fill-ups are still listed, and the page asks to log in for new ones', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page, '', FILLUPS);
+  await openFuel(page);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('ep:fillups:v1') !== null)).toBe(true);
+  await page.addInitScript(() => localStorage.removeItem('ep:loads-auth')); // runs after boot()'s script, which sets the login on every load
+  await page.goto('/?debug&tab=fuel');
+  await page.locator('.fp-seg').getByRole('button', { name: 'Fill-ups' }).click();
+  await expect(page.locator('.fp-fillups article')).toHaveCount(2);
+  await expect(page.locator('.fp-fillups')).toContainText('Log in on the Loads page to check for new ones');
+  await expect(page.locator('.fp-offline')).toHaveCount(0);
 });

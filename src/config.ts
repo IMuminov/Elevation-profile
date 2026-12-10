@@ -228,6 +228,10 @@ export const LOADS = {
 export const FILLUPS = {
   /** A Google Maps search for a fill-up's saved coordinates (lat,lng appended). */
   mapsQueryUrl: 'https://www.google.com/maps/search/?api=1&query=',
+  /** The copy kept on this device (one JSON object: { v, syncedAt, items }). */
+  storageKey: 'ep:fillups:v1',
+  /** The most fill-ups kept (the oldest go first). */
+  maxKept: 2000,
 } as const;
 
 /** Loads page (weeks, LIVE badge). */

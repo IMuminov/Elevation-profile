@@ -1,6 +1,7 @@
 // The loads the Telegram load-board bot saved, grouped by week, after "Log in with Telegram".
 import { LOADS, LOADS_UI, WORKSPACE_MIN_WIDTH } from '../config';
-import { parseFillups, type Fillup } from '../fuel/fillups';
+import { parseFillups } from '../fuel/fillups';
+import { sharedFillups, type FillupStore } from '../fuel/fillupStore';
 import { h } from '../ui/dom';
 import { applyTheme, saveTheme } from '../util/theme';
 import { fetchBotUsername, fetchLoadsData, LoadsError, type Load } from './api';
@@ -15,14 +16,16 @@ export interface LoadsPage {
   el: HTMLElement; open(): void; close(): void;
   /** The saved loads, fetching them first if this device has none yet (empty when logged out or unreachable). */
   ready(): Promise<Load[]>;
-  /** The diesel fill-ups the bot has, fetched fresh (empty when logged out or unreachable). */
-  fillups(): Promise<Fillup[]>;
+  /** Reads the bot now (sharing a request already under way); true when it answered. The fill-ups it holds go to the local store. */
+  sync(): Promise<boolean>;
 }
 export interface LoadsDeps {
   /** "Show route on map": geocode the load's stops, set the map's waypoints and show the Map page. */
   onShowRoute(load: Load): void;
   /** Saved fuel estimates and their background job (Part 4); without it the page shows no fuel. */
   fuel?: FuelView;
+  /** Where the bot's diesel fill-ups are kept on this device (default: the app's shared store). */
+  fillups?: FillupStore;
 }
 
 const NO_FUEL: FuelLookup = new Map();
@@ -47,7 +50,8 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
   const el = h('div', { class: 'fin-page loads-page', hidden: true, role: 'region', 'aria-label': 'Loads' }, head, h('div', { class: 'fin-body' }, body));
 
   let loads: Load[] = [];
-  let fillups: Fillup[] = [];
+  const fillupStore = deps.fillups ?? sharedFillups();
+  let reached = false;
   let ctl: AbortController | null = null;
   let timer = 0;
   let tick = 0;
@@ -127,6 +131,7 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
   }
   async function fetchAll(): Promise<void> {
     const auth = loadAuth();
+    reached = false;
     if (!auth) return render();
     ctl?.abort();
     const c = (ctl = new AbortController());
@@ -134,7 +139,8 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
     try {
       const data = await fetchLoadsData(auth, c.signal);
       loads = data.loads;
-      fillups = parseFillups(data.fuelups);
+      if (data.fuelups !== undefined) fillupStore.merge(parseFillups(data.fuelups), new Date().toISOString()); // an older bot has none to give
+      reached = true;
       deps.fuel?.hydrate(data.fuel); // the bot's estimates first, so nothing it already has is calculated again
       deps.fuel?.setLoads(loads);
       status.textContent = `Updated ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
@@ -182,9 +188,9 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
       if (!loads.length && loadAuth()) await refresh();
       return loads;
     },
-    async fillups() {
+    async sync() {
       if (loadAuth()) await refresh();
-      return loadAuth() ? fillups : [];
+      return reached;
     },
     open() {
       isOpen = true;

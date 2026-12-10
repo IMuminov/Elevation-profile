@@ -27,7 +27,7 @@ import { buildMetrics, qualityIndicator, type Metric } from '../truck/ui/viewMod
 import type { SimulationClient } from '../truck/worker/simulationClient';
 import { applyTheme, saveTheme } from '../util/theme';
 import { renderByWeek } from './byWeek';
-import type { Fillup } from './fillups';
+import { sharedFillups, type FillupStore } from './fillupStore';
 import { renderFillups } from './fillupsView';
 import { createTripCards } from './tripCards';
 import { savedMetrics } from './savedMetrics';
@@ -41,8 +41,10 @@ export interface FuelPageDeps {
   fuel: FuelView;
   /** The saved loads (fetched on demand; empty when logged out). */
   loads(): Promise<Load[]>;
-  /** The diesel fill-ups logged in the bot, fetched fresh (empty when logged out or unreachable). */
-  fillups(): Promise<Fillup[]>;
+  /** Reads the bot again so new fill-ups reach the local store; true when it answered. */
+  syncFillups(): Promise<boolean>;
+  /** Where the fill-ups are kept on this device (default: the app's shared store, which the Loads page fills). */
+  fillupStore?: FillupStore;
   showMap(): void;
   showLoads(): void;
 }
@@ -123,12 +125,15 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
     void deps.loads().then((l) => { loads = l; loadsAsked = true; schedule(); }, () => { loadsAsked = true; });
   };
 
-  let fillups: Fillup[] = [];
+  const fillupStore = deps.fillupStore ?? sharedFillups();
+  let botReached: boolean | null = null; // null until the first try after this page was opened
   const refreshFillups = (): void => {
-    void deps.fillups().then((f) => { fillups = f; renderFillupsBox(); }, () => undefined);
+    void deps.syncFillups().then((ok) => { botReached = ok; renderFillupsBox(); }, () => { botReached = false; renderFillupsBox(); });
   };
   const renderFillupsBox = (): void => {
-    fillupsBox.replaceChildren(renderFillups({ fillups, now: new Date(), loggedIn: loadAuth() !== null, openLoads: deps.showLoads }));
+    fillupsBox.replaceChildren(renderFillups({
+      fillups: fillupStore.all(), syncedAt: fillupStore.syncedAt(), botReached, now: new Date(), loggedIn: loadAuth() !== null, openLoads: deps.showLoads,
+    }));
   };
 
   const renderWeeks = (): void => {
@@ -180,7 +185,7 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
     requestAnimationFrame(render);
   };
   const unsubs = [
-    forecast.subscribe(schedule), truck.subscribe(schedule), settings.subscribe(schedule), fuel.subscribe(schedule),
+    forecast.subscribe(schedule), fillupStore.subscribe(schedule), truck.subscribe(schedule), settings.subscribe(schedule), fuel.subscribe(schedule),
     store.subscribe(['progress', 'liveMode', 'routes', 'activeRouteIndex', 'profile', 'routeSource'], schedule),
   ];
   render();
@@ -192,7 +197,8 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
       el.hidden = false;
       truck.set({ pageActive: true });
       if (!loadsAsked || !loads.length) refreshLoads();
-      refreshFillups(); // a fill-up may have been logged since the page was last open
+      botReached = null;
+      refreshFillups(); // a fill-up may have been logged since the page was last open; the saved copy shows meanwhile
       render();
       el.querySelector<HTMLElement>('h1')?.focus();
     },

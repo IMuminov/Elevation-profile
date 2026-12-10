@@ -26,7 +26,7 @@ let instance: TruckApp | null = null;
  * controller writes; no second watcher), the worker client and the page. The page is only hidden when closed, so the
  * map, route, GPS and trip estimates all survive switching views.
  */
-export type FuelPageExtras = Pick<FuelPageDeps, 'fuel' | 'loads' | 'fillups' | 'showMap' | 'showLoads'>;
+export type FuelPageExtras = Pick<FuelPageDeps, 'fuel' | 'loads' | 'syncFillups' | 'showMap' | 'showLoads'>;
 
 export function mountTruck(app: HTMLElement, store: Store, extras: FuelPageExtras): TruckApp {
   if (instance) return instance;
