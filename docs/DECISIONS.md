@@ -253,3 +253,14 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 | On the rail the segmented control is hidden (CSS) and the weeks column, trip cards and Truck settings are all shown; on a phone `data-view` + CSS show one view. The Map/Loads buttons the page uses are the shell's `go`. | PLAN §Part 5.1. |
 | The e2e specs `truck.spec.ts` / `fuel.spec.ts` no longer click "Settings" and pick the Truck view first (`fuelView` helper). The two `truck.spec.ts` slider/screenshot tests still fail on both projects because the default cruising speed is 69 mph, not 70 (the same failures noted in Nav 3); not part of this part. | Existing, unrelated to the Fuel page. |
 
+### 2026-12-10 — Part 4b: fuel estimates stored on the bot (D1 = a, answered by the user)
+| Decision | Why |
+|---|---|
+| **D1 is now (a):** estimates live on the load-board bot so every device shows the same number. Bot side (repo `IMuminov/load-board-bot`, branch `claude/fuel-storage`, **not deployed**): `POST /api/loads/:id/fuel` (owner-only, same Telegram login as `GET /api/loads`), KV key `fuel` (one JSON map), `GET /api/loads` returns `{ loads, fuel }`, CORS allows POST and `Content-Type`. | PLAN §4b. |
+| The bot refuses to overwrite a record that has the same `addressesHash` unless `?replace=1`, and answers `{ saved: false, record }` so the second device adopts the first one's number. It checks every field, keeps only known ones, and refuses ids that are not saved loads. | PLAN §4b; hostile or malformed bodies must not reach storage. |
+| Website: `BotFuelStore` wraps `LocalFuelStore` (local copy for instant display/offline). After each `GET /api/loads` the bot's records replace the local ones before the job queues anything, so nothing the bot has is calculated again. Local records the bot lacks (made before this, or offline) are uploaded once. | PLAN §4b. |
+| While the bot has no `fuel` in its answer (not deployed yet) the website only keeps the local copy and sends nothing. | The website can ship before the bot is deployed. |
+| A change not yet accepted by the bot (offline Recalculate or price fill) is kept in memory and not overwritten by the bot's older record; it is sent at the next refresh. A reload before that loses it (the bot's figure wins). | Simple and safe; a persisted outbox was not worth it for one owner. |
+| Two devices saving at the same moment: the bot's read-modify-write of one KV map is not atomic, so a rare lost update is possible; the lost one is re-uploaded by its device at the next refresh (it is then missing on the bot). | One owner, one KV write per load (free plan). A per-load key would remove it. |
+| Estimates are only refreshed from the bot when the Loads page fetches (open, Refresh, every minute while open). The Fuel page uses what was fetched last. | No new polling. |
+

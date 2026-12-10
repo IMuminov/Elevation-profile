@@ -39,10 +39,28 @@ export class LocalFuelStore implements FuelStore {
   async put(r: FuelRecord, opts: { replace?: boolean } = {}): Promise<boolean> {
     if (this.map.has(r.loadId) && !opts.replace) return false;
     this.map.set(r.loadId, r);
-    try { this.storage?.setItem(this.key, JSON.stringify(Object.fromEntries(this.map))); } catch { /* private mode / quota */ }
-    for (const fn of [...this.subs]) fn();
+    this.persist();
+    this.emit();
     return true;
   }
+
+  /** Takes records from elsewhere (the bot) as they are, replacing local ones; saves and notifies once. */
+  merge(records: Iterable<FuelRecord>): void {
+    let changed = false;
+    for (const r of records) {
+      if (JSON.stringify(this.map.get(r.loadId)) === JSON.stringify(r)) continue;
+      this.map.set(r.loadId, r);
+      changed = true;
+    }
+    if (!changed) return;
+    this.persist();
+    this.emit();
+  }
+
+  private persist(): void {
+    try { this.storage?.setItem(this.key, JSON.stringify(Object.fromEntries(this.map))); } catch { /* private mode / quota */ }
+  }
+  private emit(): void { for (const fn of [...this.subs]) fn(); }
 
   subscribe(fn: () => void): () => void {
     this.subs.add(fn);

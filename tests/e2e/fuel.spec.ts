@@ -13,10 +13,10 @@ const ATL = '500 PEACHTREE ST ATLANTA, GA 30303';
 const A = { ...base, id: 'A', loadNo: 'A', rate: 2400, pickup: stop('12-08-2026 08:00', JC, '07097'), delivery: stop('12-10-2026 18:00', OC, '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
 const B = { ...base, id: 'B', addedAt: '2026-12-08T16:00:00Z', loadNo: 'B', rate: 1000, pickup: stop('12-11-2026', DAL, '75201'), delivery: stop('12-12-2026', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
 
-interface Counters { routes: number; loadsFetches: number }
+interface Counters { routes: number; loadsFetches: number; posts: Array<{ id: string; replace: boolean; body: { gallons: number; costUsd: number | null } }> }
 
-async function boot(page: Page, opts: { loads?: unknown[]; price?: number | null; routeStatus?: () => number } = {}): Promise<Counters> {
-  const n: Counters = { routes: 0, loadsFetches: 0 };
+async function boot(page: Page, opts: { loads?: unknown[]; price?: number | null; routeStatus?: () => number; botFuel?: Record<string, unknown> } = {}): Promise<Counters> {
+  const n: Counters = { routes: 0, loadsFetches: 0, posts: [] };
   const loads = opts.loads ?? [A, B];
   await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
@@ -28,11 +28,19 @@ async function boot(page: Page, opts: { loads?: unknown[]; price?: number | null
     if (status !== 200) return r.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"error":"down"}' });
     return r.fulfill({ path: 'tests/fixtures/valhalla-trip.json', contentType: 'application/json', headers: { 'access-control-allow-origin': '*' } });
   });
-  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization, Content-Type', 'access-control-allow-methods': 'GET, POST' };
   await page.route(`${API}/**`, (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    const u = new URL(r.request().url());
+    if (r.request().method() === 'POST') { // the bot's fuel storage: keep what was posted, as the bot does
+      const id = decodeURIComponent(u.pathname.split('/').at(-2) ?? '');
+      const body = r.request().postDataJSON() as { gallons: number; costUsd: number | null };
+      n.posts.push({ id, replace: u.searchParams.get('replace') === '1', body });
+      if (opts.botFuel) opts.botFuel[id] = body;
+      return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ saved: true, record: body }) });
+    }
     n.loadsFetches++;
-    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads }) });
+    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(opts.botFuel ? { loads, fuel: opts.botFuel } : { loads }) });
   });
   const price = opts.price === undefined ? 3.85 : opts.price;
   await page.addInitScript((p) => {
@@ -133,4 +141,28 @@ test('changed addresses mark the estimate stale; Recalculate replaces it', async
   await card.getByRole('button', { name: 'Recalculate' }).click();
   await expect.poll(async () => (await saved(page))['A']!.addressesHash, { timeout: 20_000 }).not.toBe(hash);
   await expect(card).toContainText('Calculated once');
+});
+
+test('the bot keeps the estimates: a new one is saved there, and another device shows it without calculating', async ({ page, browser }) => {
+  test.slow();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const botFuel: Record<string, unknown> = {};
+  const n = await boot(page, { loads: [A], botFuel });
+  await done(page, 1);
+  await expect.poll(() => n.posts.length).toBe(1);
+  expect(n.posts[0]).toMatchObject({ id: 'A', replace: false });
+  const mine = (await saved(page))['A']!;
+  expect((botFuel['A'] as { gallons: number }).gallons).toBe(mine.gallons);
+
+  // a second device (a fresh browser profile) gets the bot's record and never routes anything
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const other = await ctx.newPage();
+  const n2 = await boot(other, { loads: [A], botFuel });
+  await expect(other.locator('.loads-page').getByRole('article').first()).toBeVisible();
+  await expect.poll(async () => (await saved(other))['A']?.gallons).toBe(mine.gallons);
+  await other.clock.runFor(30_000);
+  await other.waitForTimeout(300);
+  expect(n2.routes).toBe(0);
+  expect(n2.posts).toEqual([]);
+  await ctx.close();
 });

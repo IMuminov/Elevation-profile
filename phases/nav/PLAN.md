@@ -315,8 +315,8 @@ passes `{ replace: true }` (only the Recalculate button does).
 | 1 | Navigation shell | done (Nav 1) |
 | 2 | Loads: weeks, gross, LIVE | done (Nav 2) |
 | 3 | Map menu | done (Nav 3) |
-| 4 | Fuel estimate per load (local) | done (Nav 4) — D1 default (device-only); still open |
-| 4b | Bot storage for fuel (only if D1 = a) | not started |
+| 4 | Fuel estimate per load (local) | done (Nav 4); D1 = (a) answered, see 4b |
+| 4b | Bot storage for fuel (only if D1 = a) | built — bot branch `claude/fuel-storage` awaits review and deploy |
 | 5 | Fuel page | done (Nav 5) |
 | 6 | Polish, a11y, docs | not started |
 

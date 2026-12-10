@@ -1,4 +1,4 @@
-// Reads the load-board bot's saved loads (GET /api/loads) and its username (GET /api/bot, for the login button).
+// Reads the load-board bot's saved loads and fuel estimates (GET /api/loads, POST /api/loads/:id/fuel) and its username (GET /api/bot, for the login button).
 import { LOADS } from '../config';
 import { fetchResponse, HttpError } from '../util/http';
 import { authHeader, type LoadsAuth } from './auth';
@@ -17,9 +17,14 @@ export class LoadsError extends Error {
   constructor(public readonly kind: 'login' | 'other', message: string) { super(message); this.name = 'LoadsError'; }
 }
 
-async function get<T>(path: string, auth: LoadsAuth | null, signal?: AbortSignal): Promise<T> {
+async function call<T>(path: string, auth: LoadsAuth | null, signal?: AbortSignal, post?: unknown): Promise<T> {
   try {
-    const res = await fetchResponse(`${LOADS.api}${path}`, { signal, timeoutMs: LOADS.requestTimeoutMs, retries: 1, headers: auth ? { Authorization: authHeader(auth) } : {} });
+    const headers: Record<string, string> = auth ? { Authorization: authHeader(auth) } : {};
+    if (post !== undefined) headers['Content-Type'] = 'application/json';
+    const res = await fetchResponse(`${LOADS.api}${path}`, {
+      signal, timeoutMs: LOADS.requestTimeoutMs, retries: 1, headers,
+      ...(post !== undefined ? { method: 'POST', body: JSON.stringify(post) } : {}),
+    });
     return (await res.json()) as T;
   } catch (e) {
     if (signal?.aborted) throw e;
@@ -32,5 +37,14 @@ async function get<T>(path: string, auth: LoadsAuth | null, signal?: AbortSignal
   }
 }
 
-export const fetchLoads = async (auth: LoadsAuth, signal?: AbortSignal): Promise<Load[]> => (await get<{ loads: Load[] }>('/loads', auth, signal)).loads;
+const get = <T>(path: string, auth: LoadsAuth | null, signal?: AbortSignal): Promise<T> => call<T>(path, auth, signal);
+
+/** The loads and the fuel estimates the bot has saved (`fuel` is undefined while the bot has no fuel storage yet). */
+export interface LoadsData { loads: Load[]; fuel?: Record<string, unknown> }
+export const fetchLoadsData = (auth: LoadsAuth, signal?: AbortSignal): Promise<LoadsData> => get<LoadsData>('/loads', auth, signal);
+export const fetchLoads = async (auth: LoadsAuth, signal?: AbortSignal): Promise<Load[]> => (await fetchLoadsData(auth, signal)).loads;
 export const fetchBotUsername = async (): Promise<string> => (await get<{ username: string }>('/bot', null)).username;
+
+/** Saves a load's fuel estimate on the bot. `saved: false` means the bot already had one for the same addresses (`record`). */
+export const postFuel = (auth: LoadsAuth, id: string, record: unknown, replace: boolean, signal?: AbortSignal): Promise<{ saved: boolean; record: unknown }> =>
+  call(`/loads/${encodeURIComponent(id)}/fuel${replace ? '?replace=1' : ''}`, auth, signal, record);
