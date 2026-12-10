@@ -258,7 +258,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
     const has = s.routeStatus === 'loading' || s.routes.length > 0;
     if (has && !sheetShown) {
       sheetShown = true;
-      sheet.setSnap('half');
+      sheet.setSnap(store.get().elevationExpanded ? 'full' : 'half');
       setRoutePanelCollapsed(true);
     }
     if (!has) sheetShown = false;
@@ -276,7 +276,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
       // driving: show the Live panel (its Stop button must stay reachable) and shrink the planner to its summary
       store.set({ mapMode: 'live' });
       if (mode === 'phone') {
-        sheet.setSnap('half');
+        sheet.setSnap(s.elevationExpanded ? 'full' : 'half');
         setSidebar(false);
       } else setRoutePanelCollapsed(true);
     }
@@ -284,6 +284,8 @@ export function mountLayout(deps: LayoutDeps): Layout {
   });
   // Expanded elevation is layout state; on phones it maps to the full sheet and restores the previous snap.
   let snapBefore: SheetSnap = 'half';
+  app.classList.toggle('elev-expanded', store.get().elevationExpanded);
+  if (mode === 'phone' && store.get().elevationExpanded) sheet.setSnap('full');
   store.subscribe(['elevationExpanded'], (s) => {
     app.classList.toggle('elev-expanded', s.elevationExpanded);
     if (mode === 'phone') {
