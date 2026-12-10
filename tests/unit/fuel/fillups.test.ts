@@ -1,0 +1,196 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { detailLine, fillupTotals, mapsUrl, parseFillups, placeText, receiptLine, savingsUsd, usd, whenLabel, wallClock } from '../../../src/fuel/fillups';
+import { FillupStore } from '../../../src/fuel/fillupStore';
+import { renderFillups } from '../../../src/fuel/fillupsView';
+
+const rec = (over: Record<string, unknown> = {}) => ({
+  id: 'F1', gallons: 112.4, pricePerGal: 3.459, totalUsd: 388.79, odometer: 812345, when: '2026-12-08T15:45', whenIsNow: false,
+  location: { lat: 40.92, lng: -98.34, label: 'Grand Island, NE', source: 'place' }, addedAt: '2026-12-10T12:00:00.000Z', ...over,
+});
+const NOW = new Date(2026, 11, 10, 12, 0);
+
+describe('parseFillups', () => {
+  it('keeps valid records, newest first, and drops everything else', () => {
+    const list = parseFillups([
+      rec({ id: 'old', when: '2026-12-01' }), rec({ id: 'new', when: '2026-12-09T08:00' }), rec({ id: 'mid', when: '2026-12-05T10:00' }),
+      null, 'x', [], { id: 'bad' }, rec({ id: 'zero', gallons: 0 }), rec({ id: 'nan', pricePerGal: 'free' }), rec({ id: '', when: '2026-12-01' }),
+    ]);
+    expect(list.map((f) => f.id)).toEqual(['new', 'mid', 'old']);
+  });
+  it('is empty for anything that is not a list (an older bot)', () => {
+    expect(parseFillups(undefined)).toEqual([]);
+    expect(parseFillups({ a: 1 })).toEqual([]);
+  });
+  it('fills in a missing total and treats a place without coordinates as text', () => {
+    const [f] = parseFillups([rec({ totalUsd: undefined, odometer: null, location: { lat: null, lng: null, label: '68801' } })]);
+    expect(f!.totalUsd).toBe(388.79);
+    expect(f!.odometer).toBeNull();
+    expect(f!.location).toEqual({ lat: null, lng: null, label: '68801' });
+  });
+  it('ignores half a coordinate pair', () => {
+    expect(parseFillups([rec({ location: { lat: 40.9, lng: 'x', label: null } })])[0]!.location).toEqual({ lat: null, lng: null, label: null });
+  });
+  it('puts a later entry first when two share a time', () => {
+    const l = parseFillups([rec({ id: 'a', addedAt: '2026-12-10T10:00:00Z' }), rec({ id: 'b', addedAt: '2026-12-10T11:00:00Z' })]);
+    expect(l.map((f) => f.id)).toEqual(['b', 'a']);
+  });
+});
+
+describe('text', () => {
+  it('shows a typed date as typed, with the year only for another year', () => {
+    expect(whenLabel({ when: '2026-12-08T15:45', whenIsNow: false }, NOW)).toBe('Dec 8 · 3:45 PM');
+    expect(whenLabel({ when: '2026-12-08T00:05', whenIsNow: false }, NOW)).toBe('Dec 8 · 12:05 AM');
+    expect(whenLabel({ when: '2026-12-08', whenIsNow: false }, NOW)).toBe('Dec 8');
+    expect(whenLabel({ when: '2025-01-05T08:30', whenIsNow: false }, NOW)).toBe('Jan 5, 2025 · 8:30 AM');
+    expect(whenLabel({ when: 'garbage', whenIsNow: false }, NOW)).toBe('Date unknown');
+  });
+  it('shows a Now fill-up on this device\'s clock', () => {
+    const iso = new Date(2026, 11, 9, 20, 15).toISOString();
+    expect(wallClock({ when: iso, whenIsNow: true })).toBe('2026-12-09T20:15');
+    expect(whenLabel({ when: iso, whenIsNow: true }, NOW)).toBe('Dec 9 · 8:15 PM');
+  });
+  it('places, map links, details and money', () => {
+    const [f] = parseFillups([rec()]);
+    expect(placeText(f!.location)).toBe('Grand Island, NE');
+    expect(placeText({ lat: 40.92, lng: -98.34, label: null })).toBe('40.9200, -98.3400');
+    expect(placeText({ lat: null, lng: null, label: null })).toBe('Location not set');
+    expect(mapsUrl(f!.location)).toBe('https://www.google.com/maps/search/?api=1&query=40.92,-98.34');
+    expect(mapsUrl({ lat: null, lng: null, label: 'x' })).toBeNull();
+    expect(detailLine(f!)).toBe('112.4 gal × $3.459 · 812,345 mi');
+    expect(detailLine({ ...f!, odometer: null })).toBe('112.4 gal × $3.459');
+    expect(usd(1234.5)).toBe('$1,234.50');
+  });
+  it('totals', () => {
+    const list = parseFillups([rec(), rec({ id: 'F2', gallons: 100, pricePerGal: 4, totalUsd: 400 })]);
+    const t = fillupTotals(list);
+    expect([t.count, t.gallons, t.spendUsd]).toEqual([2, 212.4, 788.79]);
+    expect(t.avgPrice).toBeCloseTo(788.79 / 212.4, 6);
+    expect(fillupTotals([]).avgPrice).toBeNull();
+  });
+});
+
+describe('renderFillups', () => {
+  const base = { now: NOW, openLoads: () => undefined, syncedAt: '2026-12-10T15:05:00.000Z', botReached: true as boolean | null };
+  it('lists the fill-ups with a summary and a Maps link', () => {
+    const el = renderFillups({ ...base, loggedIn: true, fillups: parseFillups([rec(), rec({ id: 'F2', when: '2026-12-02', location: { lat: null, lng: null, label: null } })]) });
+    expect(el.querySelector('.fin-hint')?.textContent).toBe('2 fill-ups · 225 gal · $777.58 · avg $3.459/gal');
+    const rows = el.querySelectorAll('article');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.textContent).toContain('Dec 8 · 3:45 PM');
+    expect(rows[0]!.textContent).toContain('$388.79');
+    const link = rows[0]!.querySelector('a')!;
+    expect(link.getAttribute('href')).toContain('query=40.92,-98.34');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(rows[1]!.querySelector('a')).toBeNull();
+    expect(rows[1]!.textContent).toContain('Location not set');
+  });
+  it('says what to do when there is nothing to show', () => {
+    expect(renderFillups({ ...base, loggedIn: true, fillups: [] }).textContent).toContain('Tap ⛽ Fill up in your bot');
+    const out = renderFillups({ ...base, loggedIn: false, fillups: [] });
+    expect(out.textContent).toContain('Log in on the Loads page');
+    expect(out.querySelector('button')).not.toBeNull();
+  });
+});
+
+describe('renderFillups: what is said about the saved copy', () => {
+  const list = parseFillups([rec()]);
+  const base = { now: NOW, openLoads: () => undefined, fillups: list, syncedAt: '2026-12-10T15:05:00.000Z' };
+  it('says when the bot was last read', () => {
+    const t = renderFillups({ ...base, loggedIn: true, botReached: true }).textContent!;
+    expect(t).toContain('Saved on this device · last synced Dec 10');
+    expect(t).not.toContain('could not be reached');
+  });
+  it('shows the saved fill-ups and says so when the bot cannot be reached', () => {
+    const el = renderFillups({ ...base, loggedIn: true, botReached: false });
+    expect(el.querySelectorAll('article')).toHaveLength(1);
+    expect(el.querySelector('.fp-offline')?.textContent).toContain('The bot could not be reached: these are the fill-ups saved on this device');
+  });
+  it('logged out: still shows the saved ones, without claiming the bot is down', () => {
+    const el = renderFillups({ ...base, loggedIn: false, botReached: false });
+    expect(el.querySelectorAll('article')).toHaveLength(1);
+    expect(el.textContent).toContain('Log in on the Loads page to check for new ones');
+    expect(el.querySelector('.fp-offline')).toBeNull();
+  });
+  it('nothing saved and the bot down', () => {
+    expect(renderFillups({ ...base, fillups: [], loggedIn: true, botReached: false }).textContent).toContain('no fill-ups are saved on this device yet');
+  });
+});
+
+describe('FillupStore', () => {
+  const mem = () => { const m = new Map<string, string>(); return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
+  const T1 = '2026-12-10T15:00:00.000Z';
+  const T2 = '2026-12-10T16:00:00.000Z';
+
+  it('keeps what the bot gave, across a reload', () => {
+    const kv = mem();
+    const a = new FillupStore(kv);
+    expect(a.all()).toEqual([]);
+    expect(a.syncedAt()).toBeNull();
+    a.merge(parseFillups([rec(), rec({ id: 'F2', when: '2026-12-02' })]), T1);
+    const b = new FillupStore(kv); // the next visit, bot unreachable
+    expect(b.all().map((f) => f.id)).toEqual(['F1', 'F2']);
+    expect(b.syncedAt()).toBe(T1);
+  });
+  it('never drops a fill-up the bot no longer has; the bot wins for the same id', () => {
+    const s = new FillupStore(mem());
+    s.merge(parseFillups([rec({ id: 'A', when: '2026-12-01' }), rec({ id: 'B', when: '2026-12-02', gallons: 50 })]), T1);
+    s.merge(parseFillups([rec({ id: 'B', when: '2026-12-02', gallons: 60 }), rec({ id: 'C', when: '2026-12-03' })]), T2);
+    expect(s.all().map((f) => f.id)).toEqual(['C', 'B', 'A']);
+    expect(s.all().find((f) => f.id === 'B')!.gallons).toBe(60);
+    expect(s.syncedAt()).toBe(T2);
+    s.merge([], T2); // an empty answer deletes nothing
+    expect(s.all()).toHaveLength(3);
+  });
+  it('notifies subscribers, and survives unreadable or hostile storage', () => {
+    const kv = mem();
+    const s = new FillupStore(kv);
+    let n = 0;
+    const off = s.subscribe(() => n++);
+    s.merge(parseFillups([rec()]), T1);
+    off();
+    s.merge(parseFillups([rec()]), T2);
+    expect(n).toBe(1);
+    for (const bad of ['not json', '[]', '{"items":"x"}', '{"items":[{"id":1}],"syncedAt":5}', 'null']) {
+      const t = new FillupStore({ getItem: () => bad, setItem: () => undefined });
+      expect(t.all()).toEqual([]);
+      expect(t.syncedAt()).toBeNull();
+    }
+    const full = new FillupStore({ getItem: () => null, setItem: () => { throw new Error('quota'); } });
+    expect(() => full.merge(parseFillups([rec()]), T1)).not.toThrow();
+    expect(full.all()).toHaveLength(1); // kept in memory for this visit
+  });
+});
+
+describe('receipts: pump price, receipt number, savings', () => {
+  const receipt = (over: Record<string, unknown> = {}) => rec({ id: 'R6851639', gallons: 139.478, pricePerGal: 4.2, totalUsd: 585.81, retailPerGal: 5.079, receiptNo: '6851639', when: '2026-12-04', odometer: null, ...over });
+  it('reads the optional fields and ignores bad ones', () => {
+    const [a] = parseFillups([receipt()]);
+    expect([a!.retailPerGal, a!.receiptNo]).toEqual([5.079, '6851639']);
+    const [b] = parseFillups([rec()]);
+    expect([b!.retailPerGal, b!.receiptNo]).toEqual([null, null]);
+    expect(parseFillups([receipt({ retailPerGal: 'x', receiptNo: 5 })])[0]).toMatchObject({ retailPerGal: null, receiptNo: null });
+    expect(parseFillups([receipt({ retailPerGal: -1 })])[0]!.retailPerGal).toBeNull();
+  });
+  it('works out the savings to the cent', () => {
+    const list = parseFillups([receipt(), receipt({ id: 'R1448858', gallons: 127.081, pricePerGal: 3.92, retailPerGal: 5.039, receiptNo: '1448858', when: '2026-12-09' })]);
+    const a = list.find((f) => f.id === 'R6851639')!;
+    const b = list.find((f) => f.id === 'R1448858')!;
+    expect(list[0]).toBe(b); // newest first
+    expect(savingsUsd(a)).toBe(122.6);
+    expect(savingsUsd(b)).toBe(142.2);
+    expect(savingsUsd({ gallons: 100, pricePerGal: 4, retailPerGal: null })).toBeNull();
+    expect(savingsUsd({ gallons: 100, pricePerGal: 4, retailPerGal: 4 })).toBeNull();
+    expect(fillupTotals([a, b]).savedUsd).toBe(264.8);
+    expect(receiptLine(a)).toBe('Pump $5.079/gal · saved $122.60 · receipt #6851639');
+    expect(receiptLine(parseFillups([rec()])[0]!)).toBe('');
+    expect(receiptLine(parseFillups([rec({ receiptNo: '9' })])[0]!)).toBe('receipt #9');
+  });
+  it('shows them in the same list, and the total saved', () => {
+    const el = renderFillups({ now: NOW, openLoads: () => undefined, syncedAt: null, botReached: true, loggedIn: true, fillups: parseFillups([receipt(), rec()]) });
+    expect(el.querySelector('.fin-hint')?.textContent).toContain('saved $122.60');
+    const rows = [...el.querySelectorAll('article')];
+    expect(rows.find((r) => r.textContent!.includes('Dec 4'))!.textContent).toContain('Pump $5.079/gal · saved $122.60 · receipt #6851639');
+    expect(rows.find((r) => r.textContent!.includes('Dec 8'))!.textContent).not.toContain('Pump');
+  });
+});

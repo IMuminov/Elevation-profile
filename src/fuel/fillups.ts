@@ -1,0 +1,113 @@
+// Diesel fill-ups the owner logged in the bot (its "Fill up" button): parsing what the bot returns, ordering, and the
+// plain text shown on the Fuel page. Pure. Money is dollars; the odometer is the truck's own reading, in miles as entered.
+import { FILLUPS } from '../config';
+
+export interface FillupPlace { lat: number | null; lng: number | null; label: string | null }
+export interface Fillup {
+  id: string;
+  gallons: number;
+  /** Discounted price per gallon. */
+  pricePerGal: number;
+  totalUsd: number;
+  /** The pump (retail) price per gallon, when known (receipts); the discounted price above is what was paid. */
+  retailPerGal: number | null;
+  /** The receipt number, when known. */
+  receiptNo: string | null;
+  odometer: number | null;
+  /** The bot's moment: an ISO instant when the person tapped Now, else what they typed ("2026-12-08" or "2026-12-08T15:45", no zone). */
+  when: string;
+  whenIsNow: boolean;
+  location: FillupPlace;
+  addedAt: string;
+}
+
+const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+const text = (x: unknown): string | null => (typeof x === 'string' && x.trim() ? x.trim() : null);
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+/** The bot's `fuelups` -> clean records, newest first. Anything that is not a valid record is dropped. */
+export function parseFillups(raw: unknown): Fillup[] {
+  if (!Array.isArray(raw)) return [];
+  const out: Fillup[] = [];
+  for (const r of raw as unknown[]) {
+    if (!isObj(r)) continue;
+    const id = text(r.id);
+    const when = text(r.when);
+    if (!id || !when || !num(r.gallons) || !(r.gallons > 0) || !num(r.pricePerGal) || !(r.pricePerGal >= 0)) continue;
+    const loc = isObj(r.location) ? r.location : {};
+    const geo = num(loc.lat) && num(loc.lng);
+    out.push({
+      id, gallons: r.gallons, pricePerGal: r.pricePerGal,
+      totalUsd: num(r.totalUsd) ? r.totalUsd : Math.round(r.gallons * r.pricePerGal * 100) / 100,
+      retailPerGal: num(r.retailPerGal) && r.retailPerGal > 0 ? r.retailPerGal : null,
+      receiptNo: text(r.receiptNo),
+      odometer: num(r.odometer) ? r.odometer : null,
+      when, whenIsNow: r.whenIsNow === true,
+      location: { lat: geo ? (loc.lat as number) : null, lng: geo ? (loc.lng as number) : null, label: text(loc.label) },
+      addedAt: text(r.addedAt) ?? '',
+    });
+  }
+  return out.sort(byNewest);
+}
+
+const pad = (n: number): string => String(n).padStart(2, '0');
+
+/** "YYYY-MM-DDTHH:MM" as the person's clock showed it ("00:00" for a date alone); null when unreadable. */
+export function wallClock(f: Pick<Fillup, 'when' | 'whenIsNow'>): string | null {
+  if (f.whenIsNow) {
+    const d = new Date(f.when);
+    return Number.isNaN(d.getTime()) ? null : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  const m = f.when.match(/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/);
+  return m ? `${m[1]}T${m[2] ?? '00:00'}` : null;
+}
+
+const byNewest = (a: Fillup, b: Fillup): number => (wallClock(b) ?? '').localeCompare(wallClock(a) ?? '') || b.addedAt.localeCompare(a.addedAt);
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "Dec 8 · 3:45 PM"; "Dec 8" when only a date was given; the year is added for another year than `now`'s. */
+export function whenLabel(f: Pick<Fillup, 'when' | 'whenIsNow'>, now: Date = new Date()): string {
+  const w = wallClock(f);
+  if (!w) return 'Date unknown';
+  const [y, mo, d] = w.slice(0, 10).split('-').map(Number) as [number, number, number];
+  const day = `${MONTHS[mo - 1]} ${d}${y === now.getFullYear() ? '' : `, ${y}`}`;
+  const timeGiven = f.whenIsNow || /T\d{2}:\d{2}/.test(f.when);
+  if (!timeGiven) return day;
+  const h = Number(w.slice(11, 13));
+  return `${day} · ${h % 12 || 12}:${w.slice(14, 16)} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+export const placeText = (p: FillupPlace): string =>
+  p.label ?? (p.lat !== null && p.lng !== null ? `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}` : 'Location not set');
+
+/** A Google Maps link for the saved coordinates, or null when there are none. */
+export const mapsUrl = (p: FillupPlace): string | null => (p.lat !== null && p.lng !== null ? `${FILLUPS.mapsQueryUrl}${p.lat},${p.lng}` : null);
+
+export const usd = (n: number): string => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const pricePerGal = (n: number): string => '$' + n.toFixed(3);
+const trim = (n: number): string => String(Math.round(n * 10) / 10);
+
+/** What the discount saved against the pump price, in dollars (to the cent); null without a pump price above the paid price. */
+export function savingsUsd(f: Pick<Fillup, 'gallons' | 'pricePerGal' | 'retailPerGal'>): number | null {
+  if (f.retailPerGal === null || f.retailPerGal <= f.pricePerGal) return null;
+  return (Math.round(f.gallons * f.retailPerGal * 100) - Math.round(f.gallons * f.pricePerGal * 100)) / 100;
+}
+
+/** "Pump $5.079/gal · saved $122.60 · receipt #6851639" (whatever parts are known); '' when none. */
+export function receiptLine(f: Fillup): string {
+  const saved = savingsUsd(f);
+  return [f.retailPerGal !== null ? `Pump ${pricePerGal(f.retailPerGal)}/gal` : '', saved !== null ? `saved ${usd(saved)}` : '', f.receiptNo ? `receipt #${f.receiptNo}` : ''].filter(Boolean).join(' · ');
+}
+
+/** "112.4 gal × $3.459/gal · 812,345 mi". */
+export const detailLine = (f: Fillup): string =>
+  [`${trim(f.gallons)} gal × ${pricePerGal(f.pricePerGal)}`, f.odometer !== null ? `${Math.round(f.odometer).toLocaleString('en-US')} mi` : ''].filter(Boolean).join(' · ');
+
+export interface FillupTotals { count: number; gallons: number; spendUsd: number; avgPrice: number | null; savedUsd: number }
+export function fillupTotals(list: readonly Fillup[]): FillupTotals {
+  const gallons = list.reduce((s, f) => s + f.gallons, 0);
+  const spendUsd = list.reduce((s, f) => s + f.totalUsd, 0);
+  const savedUsd = Math.round(list.reduce((sum, f) => sum + (savingsUsd(f) ?? 0), 0) * 100) / 100;
+  return { count: list.length, gallons, spendUsd, avgPrice: gallons > 0 ? spendUsd / gallons : null, savedUsd };
+}

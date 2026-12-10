@@ -233,6 +233,16 @@ export const LOADS = {
   pollMs: 60_000,
 } as const;
 
+/** Diesel fill-ups the owner logs in the bot (button "Fill up"), shown on the Fuel page. */
+export const FILLUPS = {
+  /** A Google Maps search for a fill-up's saved coordinates (lat,lng appended). */
+  mapsQueryUrl: 'https://www.google.com/maps/search/?api=1&query=',
+  /** The copy kept on this device (one JSON object: { v, syncedAt, items }). */
+  storageKey: 'ep:fillups:v1',
+  /** The most fill-ups kept (the oldest go first). */
+  maxKept: 2000,
+} as const;
+
 /** Loads page (weeks, LIVE badge). */
 export const LOADS_UI = {
   /** Master/detail needs this much page width (after the navigation) for both panes; narrower pages stay one list. */

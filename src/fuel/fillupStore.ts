@@ -1,0 +1,55 @@
+// The diesel fill-ups kept on this device, so the Fuel page shows them even when the bot cannot be reached.
+// Every successful read of the bot is merged in: by id, the bot's copy wins, and nothing is ever dropped because the
+// bot lacks it (a fill-up is a record of something that happened). Not confidential, so plain localStorage.
+import { FILLUPS } from '../config';
+import { parseFillups, type Fillup } from './fillups';
+
+export interface KeyValue {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+export class FillupStore {
+  private map = new Map<string, Fillup>();
+  private synced: string | null = null;
+  private subs = new Set<() => void>();
+
+  constructor(private readonly storage: KeyValue | null, private readonly key: string = FILLUPS.storageKey) {
+    try {
+      const raw: unknown = JSON.parse(storage?.getItem(key) ?? 'null');
+      if (typeof raw === 'object' && raw !== null && !Array.isArray(raw)) {
+        const o = raw as { syncedAt?: unknown; items?: unknown };
+        for (const f of parseFillups(o.items)) this.map.set(f.id, f);
+        this.synced = typeof o.syncedAt === 'string' && !Number.isNaN(Date.parse(o.syncedAt)) ? o.syncedAt : null;
+      }
+    } catch {
+      /* unreadable: start empty */
+    }
+  }
+
+  /** Newest first. */
+  all(): Fillup[] { return parseFillups([...this.map.values()]); }
+  /** When the bot was last read successfully (ISO), or null. */
+  syncedAt(): string | null { return this.synced; }
+
+  /** The bot's list, merged in. Saves and notifies once; records only the bot has are kept as they were. */
+  merge(fromBot: readonly Fillup[], nowIso: string): void {
+    for (const f of fromBot) this.map.set(f.id, f);
+    if (this.map.size > FILLUPS.maxKept) for (const f of this.all().slice(FILLUPS.maxKept)) this.map.delete(f.id);
+    this.synced = nowIso;
+    try { this.storage?.setItem(this.key, JSON.stringify({ v: 1, syncedAt: this.synced, items: [...this.map.values()] })); } catch { /* private mode / quota */ }
+    for (const fn of [...this.subs]) fn();
+  }
+
+  subscribe(fn: () => void): () => void {
+    this.subs.add(fn);
+    return () => this.subs.delete(fn);
+  }
+}
+
+let instance: FillupStore | null = null;
+/** The one store of the app: the Loads page writes it when it reads the bot, the Fuel page reads it. */
+export function sharedFillups(): FillupStore {
+  instance ??= new FillupStore(typeof localStorage === 'undefined' ? null : localStorage);
+  return instance;
+}

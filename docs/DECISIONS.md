@@ -265,10 +265,35 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 | Estimates are only refreshed from the bot when the Loads page fetches (open, Refresh, every minute while open). The Fuel page uses what was fetched last. | No new polling. |
 
 
+### 2026-12-10 — Fuel page: diesel fill-ups logged in the bot
+| Decision | Why |
+|---|---|
+| Fill-ups are a fourth view on the **Fuel** page (This trip · By week · **Fill-ups** · Truck), not on the Loads page. On the iPad rail they sit under the weeks in the left column. | The Finance button opens Loads, which is about loads; a fill-up belongs to no load. Fuel is where the money spent on diesel already lives. |
+| Data: `GET /api/loads` now also returns `fuelups` (bot, `src/fuelup.js`, merged to `main`). `src/fuel/fillups.ts` parses it defensively (`unknown` → narrowed; invalid records dropped) and sorts newest first. An older bot without `fuelups` shows "No fill-ups yet". | CLAUDE.md rules 1, 6; the website can ship before the bot is deployed. |
+| A typed date is shown as typed (the bot stores it without a time zone); a **Now** fill-up (an ISO instant) is shown on this device's clock. | Matches what the bot stores; the person's own clock is the right one for both. |
+| The odometer is shown in miles as entered (the truck's own reading, not a computed distance). | Rule 3 is about computed distances. |
+| The Loads page's `refresh()` now shares one in-flight request. Opening the Fuel page asks for the loads and the fill-ups together; before, the second call aborted the first, so the Fuel page got an empty list. | Found by the existing e2e test `fuelpage.spec.ts › rail`. |
+| Fuel-page e2e runs here need `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` (the installed Playwright wants a different browser build than the pre-installed one). | Environment note; no change to the config. |
+
 ## 2026-12-10 — Map page: elevation-first, Start button
 - Removed the routing-profile `<select>` from the route planner (Valhalla "Truck (no key)" stays the default; ORS is still selectable in Settings if present there). The planner's action row is now Stop · Swap · Route · Start.
 - New **Start** button: begins live GPS (after the safety notice) and sets `elevationExpanded`, so the elevation chart is full screen.
 - `elevationExpanded` now defaults to `true`: the Map page opens with the chart covering the map (Restore map brings it back). On phones the bottom sheet opens at `full`.
+
+### 2026-12-10 — Fill-ups are kept on this device
+| Decision | Why |
+|---|---|
+| `src/fuel/fillupStore.ts`: every successful read of the bot (the Loads page's fetch: open, Refresh, each minute while open) is merged into localStorage key `ep:fillups:v1` (`{ v, syncedAt, items }`). The Fuel page reads this copy, so it shows the fill-ups at once and when the bot cannot be reached. | The user asked for the website to keep them; "not super confidential". |
+| Merge by id, the bot's copy wins; a fill-up the bot does not return is **kept** (an empty or partial answer deletes nothing). At most 2,000 are kept, oldest dropped first. | A fill-up is a record of something that happened; the bot has no delete, and a bot reset must not wipe the history. |
+| The copy is not cleared on Log out and is shown when logged out, with "Log in on the Loads page to check for new ones". | Not confidential (user's call); logging out is about the bot's data access, not this device's list. |
+| The page says when the bot was last read, and "The bot could not be reached: these are the fill-ups saved on this device" when it fails. An older bot with no `fuelups` field changes nothing and does not move "last synced". | The person must be able to tell saved data from fresh data. |
+| The copy only changes when the bot is read, never the other way: the website does not send fill-ups to the bot, and fill-ups are only added in Telegram. | The bot stays the one place a fill-up is created. A fill-up only on this device (bot reset) is not re-uploaded. |
+
+### 2026-12-10 — One list for every fill-up (pump receipts included)
+| Decision | Why |
+|---|---|
+| The two receipts (12/04, 12/09) are **not** kept as seed data in this public repo (the other session's `src/fuel/fuelUps.ts` on branch `claude/magical-bohr-owigu2` is not merged and its separate "Fuel-ups" view is not used). They are added to the bot's list with the bot's `/import` command (private repo `load-board-bot`, `src/receipts.js`). | The user wanted one list; the data belongs with the other fill-ups, in the private repo, backed up to GitHub like them. |
+| Fill-ups may carry `retailPerGal` (pump price) and `receiptNo`. The paid (discounted) price stays in `pricePerGal`; savings are **calculated here** to the cent from the two prices, never stored. The list shows "Pump $5.079/gal · saved $122.60 · receipt #6851639" and the summary adds the total saved. | One source for the numbers; no second copy to go out of step. |
 
 ## 2026-12-10 — Phone elevation redesign (graph focus)
 - **One compact decision** (`COMPACT_QUERY`, `src/ui/compact.ts`, mirrored as `<html data-compact>`): width < 600 px, or a landscape touch screen up to 1000 × 540. Layout, navigation, Loads and the chart use it, so a rotated phone stays a phone. Portrait phone = bottom bar; rotated phone = slim 64 px rail (height is the scarce dimension).
