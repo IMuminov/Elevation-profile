@@ -96,14 +96,16 @@ const ensureTruck = () => (truckApp ??= import('./truck/ui/mount').then((m) => m
 // "Show route on map" on the Loads page: geocode the stops, fill the waypoints, then switch to the Map page.
 const showLoadRoute = (load: import('./loads/api').Load): void => {
   void Promise.all([import('./loads/openRoute'), import('./geocode/photon')])
-    .then(([r, g]) => r.openLoadRoute(load, { store, search: (q) => g.searchPlaces(q), showMap: () => shell.go('map'), toast: (m) => toast(m, { type: 'error' }) }))
+    .then(([r, g]) => r.openLoadRoute(load, { store, search: (q) => g.searchPlaces(q), showMap: () => { skipAutoOnce = true; shell.go('map'); }, toast: (m) => toast(m, { type: 'error' }) }))
     .catch(() => toast('The route could not be set', { type: 'error' }));
 };
 let loadsP: Promise<import('./loads/mount').LoadsApp> | null = null;
 const loadsApp = () => (loadsP ??= import('./loads/mount').then((m) => m.mountLoads(qs('#app'), { onShowRoute: showLoadRoute })));
 // Opening the Map during a live load puts that load's route on the map (never over a route the user made).
 let autoRouting = false;
+let skipAutoOnce = false; // the user just asked for a particular load's route: do not swap it for the live load's
 const autoLiveRoute = (): void => {
+  if (skipAutoOnce) { skipAutoOnce = false; return; }
   if (autoRouting || store.get().routeSource.kind === 'user' && store.get().waypoints.length >= 2) return;
   autoRouting = true;
   void Promise.all([import('./loads/autoRoute'), import('./loads/openRoute'), import('./geocode/photon')])
