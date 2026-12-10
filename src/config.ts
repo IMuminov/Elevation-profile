@@ -224,6 +224,30 @@ export const LOADS = {
   pollMs: 60_000,
 } as const;
 
+/** Loads page (weeks, LIVE badge). */
+export const LOADS_UI = {
+  /** How often the Loads page re-checks which load is live while it is visible. */
+  liveTickMs: 30_000,
+  /** A date with no time: pickup counts from 00:00, delivery until 23:59 that day (minutes after midnight). */
+  dateOnlyEndMinutes: 23 * 60 + 59,
+  weekOpenKey: 'ep:loads-weeks-open',
+} as const;
+
+/** One IANA time zone per US state (+ DC); split states use their most populous zone. Used to read a stop's local time. */
+export const STATE_ZONES: Readonly<Record<string, string>> = {
+  AL: 'America/Chicago', AK: 'America/Anchorage', AZ: 'America/Phoenix', AR: 'America/Chicago', CA: 'America/Los_Angeles',
+  CO: 'America/Denver', CT: 'America/New_York', DE: 'America/New_York', DC: 'America/New_York', FL: 'America/New_York',
+  GA: 'America/New_York', HI: 'Pacific/Honolulu', ID: 'America/Boise', IL: 'America/Chicago', IN: 'America/Indiana/Indianapolis',
+  IA: 'America/Chicago', KS: 'America/Chicago', KY: 'America/New_York', LA: 'America/Chicago', ME: 'America/New_York',
+  MD: 'America/New_York', MA: 'America/New_York', MI: 'America/Detroit', MN: 'America/Chicago', MS: 'America/Chicago',
+  MO: 'America/Chicago', MT: 'America/Denver', NE: 'America/Chicago', NV: 'America/Los_Angeles', NH: 'America/New_York',
+  NJ: 'America/New_York', NM: 'America/Denver', NY: 'America/New_York', NC: 'America/New_York', ND: 'America/Chicago',
+  OH: 'America/New_York', OK: 'America/Chicago', OR: 'America/Los_Angeles', PA: 'America/New_York', RI: 'America/New_York',
+  SC: 'America/New_York', SD: 'America/Chicago', TN: 'America/Chicago', TX: 'America/Chicago', UT: 'America/Denver',
+  VT: 'America/New_York', VA: 'America/New_York', WA: 'America/Los_Angeles', WV: 'America/New_York', WI: 'America/Chicago',
+  WY: 'America/Denver',
+};
+
 /** Finance page (owner-only; see docs/FINANCE.md). Same-origin API: the owner hostname serves this build and /api/finance. */
 export const FINANCE = {
   apiBase: '/api/finance',
