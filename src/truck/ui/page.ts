@@ -22,7 +22,6 @@ export interface TruckPageDeps {
   truck: TruckStore;
   settings: SettingsStore;
   client: SimulationClient;
-  onClose(): void;
 }
 
 export interface TruckPage {
@@ -65,7 +64,6 @@ export function createTruckPage(deps: TruckPageDeps): TruckPage {
   });
   window.addEventListener('ep:theme', syncTheme);
   syncTheme();
-  const back = h('button', { type: 'button', class: 'tk-back', onclick: () => deps.onClose() }, '← Map');
   const empty = h('p', { class: 'tk-empty', role: 'status' });
   const priceBtn = h('button', { type: 'button', class: 'tk-btn' }, 'Add diesel price');
   priceBtn.addEventListener('click', () => settingsPanel.open('tk-f-price'));
@@ -82,7 +80,7 @@ export function createTruckPage(deps: TruckPageDeps): TruckPage {
 
   const el = h(
     'section', { class: 'truck-page', 'aria-label': 'Truck fuel optimization', hidden: true },
-    h('header', { class: 'tk-head' }, back, h('h1', { tabindex: '-1' }, 'Truck fuel'), h('span', { class: 'tk-estimated' }, 'Estimated'), themeBtn),
+    h('header', { class: 'tk-head' }, h('h1', { tabindex: '-1' }, 'Truck fuel'), h('span', { class: 'tk-estimated' }, 'Estimated'), themeBtn),
     h('div', { class: 'tk-body' }, empty, metrics.el, priceBtn, speed.el, tripRow, compare.el, settingsPanel.el, diag.el),
   );
 
@@ -131,11 +129,6 @@ export function createTruckPage(deps: TruckPageDeps): TruckPage {
   ];
   render();
 
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape' && !el.hidden && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLSelectElement)) deps.onClose();
-  };
-  document.addEventListener('keydown', onKey);
-
   return {
     el,
     forecast,
@@ -153,7 +146,6 @@ export function createTruckPage(deps: TruckPageDeps): TruckPage {
       for (const u of unsubs) u();
       unsubSettings();
       forecast.dispose();
-      document.removeEventListener('keydown', onKey);
       el.remove();
     },
   };

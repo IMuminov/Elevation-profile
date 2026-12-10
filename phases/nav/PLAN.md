@@ -312,7 +312,7 @@ passes `{ replace: true }` (only the Recalculate button does).
 
 | Part | What | Status |
 |---|---|---|
-| 1 | Navigation shell | not started |
+| 1 | Navigation shell | done (Nav 1) |
 | 2 | Loads: weeks, gross, LIVE | not started |
 | 3 | Map menu | not started |
 | 4 | Fuel estimate per load (local) | not started — ask D1 first |

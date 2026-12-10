@@ -1,6 +1,4 @@
 /* Truck fuel page: an overlay above the map UI. The map, route, GPS and trip state stay alive underneath. */
-#app.truck-open #ui-root,
-#app.truck-open .map-status { visibility: hidden; }
 
 .truck-page {
   position: fixed;

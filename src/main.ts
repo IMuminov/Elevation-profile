@@ -6,6 +6,7 @@ import './styles/theme.css';
 import { applyTheme } from './util/theme';
 import './styles/workspace.css';
 import './styles/tolls.css';
+import './styles/nav.css';
 import { DEFERRED_EXTRAS_MS } from './config';
 import { sampleElevation } from './elevation/sampler';
 import { startLiveController } from './live/controller';
@@ -21,6 +22,7 @@ import { mountRouteLayer } from './map/routeLayer';
 import { mountTollLayer } from './map/tollLayer';
 import { TerrainControl } from './map/terrainControls';
 import { startProfileController } from './profile/controller';
+import { mountShell, type PageHandle } from './nav/shell';
 import { registerServiceWorker } from './pwa';
 import { startRoutingController } from './routing/controller';
 import { startPersistence } from './state/persist';
@@ -82,51 +84,38 @@ const openSettings = () => {
   void settings.then((d) => d.open());
 };
 
-// The Truck page is a separate chunk, loaded on first use; the map UI underneath keeps running while it is open.
+// Loads and Fuel are separate lazy chunks, mounted on first visit and then only hidden, so the map, GPS and trip state
+// survive tab switches. The shell (src/nav/shell.ts) shows and hides the three pages.
 let truckApp: Promise<import('./truck/ui/mount').TruckApp> | null = null;
-const openTruck = () => {
-  truckApp ??= import('./truck/ui/mount').then((m) => m.mountTruck(qs('#app'), store, () => {}));
-  void truckApp.then((t) => t.open()).catch(() => toast('The truck page could not load', { type: 'error' }));
-};
-const ensureTruck = () => {
-  truckApp ??= import('./truck/ui/mount').then((m) => m.mountTruck(qs('#app'), store, () => {}));
-  return truckApp;
-};
-// Finance: its own lazy chunk; same store, so the map and active route are untouched. On the owner hostname it opens the
-// Finance API page; on GitHub Pages it shows the loads saved by the Telegram load-board bot (src/loads).
-let financeApp: Promise<{ open(): void }> | null = null;
-const openFinance = () => {
-  void import('./finance/entry')
-    .then(async (e) => {
-      const mode = await e.resolveFinanceEntry();
-      financeApp ??= mode === 'live'
-        ? import('./finance/mount').then((m) => m.mountFinance(qs('#app'), store, ensureTruck))
-        : import('./loads/mount').then((m) => m.mountLoads(qs('#app')));
-      (await financeApp).open();
-    })
-    .catch(() => toast('Finance could not load', { type: 'error' }));
+const ensureTruck = () => (truckApp ??= import('./truck/ui/mount').then((m) => m.mountTruck(qs('#app'), store)));
+const lazyPage = (what: string, load: () => Promise<{ open(): void; close(): void }>): PageHandle => {
+  let app: Promise<{ open(): void; close(): void }> | null = null;
+  let wanted = false;
+  return {
+    show() {
+      wanted = true;
+      app ??= load();
+      app.then((a) => { if (wanted) a.open(); }, () => { app = null; toast(`${what} could not load`, { type: 'error' }); });
+    },
+    hide() {
+      wanted = false;
+      void app?.then((a) => a.close(), () => undefined);
+    },
+  };
 };
 // Opened from the bot's 🌐 Open Finance button in Telegram (?finance=1, with Telegram's signed login after "#"):
-// keep the login on this device, clean the address bar, open Finance.
-if (/[?&]finance=1\b/.test(location.search) || location.hash.includes('tgWebAppData=')) {
+// keep the login on this device and clean the address bar; the shell opens Loads.
+const telegramLogin = /[?&]finance=1\b/.test(location.search) || location.hash.includes('tgWebAppData=');
+if (telegramLogin) {
   void import('./loads/auth').then((a) => {
     const auth = a.fromLocation(location.hash);
     if (auth) a.saveAuth(auth);
     history.replaceState(null, '', location.pathname);
-    openFinance();
   });
-}
-// The site opens on the loads list, before the map: no probe, no waiting. "Map" in its top bar goes to the map; `?map` or a
-// shared route link (`r=`) starts on the map.
-if (!/[?&]finance=1\b/.test(location.search) && !location.hash.includes('tgWebAppData=')
-    && !/[?&](map|r)(=|&|$)/.test(location.search)) {
-  void import('./loads/mount').then((m) => m.mountLoads(qs('#app')).open()).catch(() => toast('Loads could not load', { type: 'error' }));
 }
 try {
   // a trip that was being tracked when the app closed keeps tracking: start the estimator in the background
-  if (localStorage.getItem('ep:truck:v1')?.includes('"tracking":true')) {
-    truckApp = import('./truck/ui/mount').then((m) => m.mountTruck(qs('#app'), store, () => {}));
-  }
+  if (localStorage.getItem('ep:truck:v1')?.includes('"tracking":true')) void ensureTruck();
 } catch {
   /* storage unavailable */
 }
@@ -135,8 +124,6 @@ const routePanel = mountRoutePanel(uiRoot, {
   store,
   getMap: () => mapRef,
   openSettings,
-  openTruck,
-  openFinance,
   reroute: () => routing.reroute(),
   extra: createTollPanel(store, tolls),
 });
@@ -146,12 +133,19 @@ const profilePanel = mountProfilePanel(uiRoot, {
   sync,
   retry: () => store.set({ routes: [...store.get().routes] }),
   cancel: () => profileCtl.cancel(),
-  openTruck,
-  openFinance,
 });
 const strip = createStatsStrip(store, createAheadPanel(store), profilePanel);
 const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, strip, store, getMap: () => mapRef });
 startPersistence(store);
+mountShell({
+  app: qs('#app'),
+  pages: {
+    loads: lazyPage('Loads', () => import('./loads/mount').then((m) => m.mountLoads(qs('#app')))),
+    map: { show: () => mapRef?.resize(), hide: () => undefined },
+    fuel: lazyPage('Fuel', ensureTruck),
+  },
+  onMapShown: () => requestAnimationFrame(() => mapRef?.resize()),
+});
 
 // ---- 2. the map: starts at once, attaches to the same store when ready ----------------------------------
 const mapStatus = h('div', { class: 'map-status', role: 'status', hidden: true });

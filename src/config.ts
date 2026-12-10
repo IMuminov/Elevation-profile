@@ -153,6 +153,8 @@ export const DEFERRED_EXTRAS_MS = 600;
 
 /** iPad workspace layout (CSS px). */
 export const WORKSPACE_MIN_WIDTH = 600;
+/** Navigation between the Loads, Map and Fuel pages: a bottom bar below WORKSPACE_MIN_WIDTH, a side rail from it up. */
+export const NAV = { barHeightPx: 56, railWidthPx: 92 } as const;
 /** Below this width the sidebar floats over the map instead of taking a column. */
 export const SIDEBAR_DOCK_MIN_WIDTH = 900;
 export const SIDEBAR_WIDTH = 360;

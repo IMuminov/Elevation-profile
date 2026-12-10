@@ -1,0 +1,41 @@
+/* Page navigation: bottom tab bar on phones, left rail from 600 px (see src/nav/shell.ts). Colours come from the theme tokens. */
+:root { --nav-b: 0px; --nav-l: 0px; }
+:root[data-nav='bar'] { --nav-b: calc(var(--nav-h, 56px) + env(safe-area-inset-bottom, 0px)); }
+:root[data-nav='rail'] { --nav-l: var(--nav-w, 92px); }
+
+/* the map page: everything inside #app keeps working in a smaller box */
+#app { position: relative; margin-left: var(--nav-l); height: calc(100% - var(--nav-b)); }
+/* pages other than the map cover it (it stays mounted and keeps its size) */
+#app:not([data-tab='map']) #ui-root,
+#app:not([data-tab='map']) .map-status { visibility: hidden; }
+#app > .fin-page, #app > .truck-page { inset: 0 0 var(--nav-b) var(--nav-l); }
+
+.nav-shell {
+  position: fixed; z-index: 50; display: flex; background: var(--c-panel); border: 0 solid var(--c-border);
+}
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 44px; text-decoration: none; color: var(--c-muted); font-weight: 600;
+}
+.nav-label { font-size: 12px; line-height: 1.2; }
+.nav-item[aria-current='page'] { color: var(--c-primary); }
+.nav-item:focus-visible { outline: 3px solid var(--c-primary); outline-offset: -3px; }
+
+:root[data-nav='bar'] .nav-shell {
+  left: 0; right: 0; bottom: 0; height: var(--nav-b); padding-bottom: env(safe-area-inset-bottom, 0px); border-top-width: 1px;
+}
+:root[data-nav='bar'] .nav-item { flex: 1 1 0; }
+:root[data-nav='bar'] .nav-item[aria-current='page'] { background: var(--c-primary-soft); }
+
+:root[data-nav='rail'] .nav-shell {
+  top: 0; bottom: 0; left: 0; width: var(--nav-l); flex-direction: column; align-items: center; gap: 8px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 0 12px; border-right-width: 1px;
+}
+:root[data-nav='rail'] .nav-item { width: 72px; min-height: 64px; border-radius: 14px; }
+:root[data-nav='rail'] .nav-item[aria-current='page'] { background: var(--c-primary-soft); }
+:root:not([data-nav]) .nav-shell { display: none; }
+
+/* things that are fixed to the window sit above the bar */
+.profile-panel.sheet { bottom: var(--nav-b); }
+#app:not(.workspace) .profile-panel.sheet { bottom: calc(var(--strip-h) + var(--nav-b)); }
+.toasts { bottom: calc(16px + var(--nav-b)); }

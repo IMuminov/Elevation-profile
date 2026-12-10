@@ -122,3 +122,11 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Public-site redirect to the owner hostname; SW never caches `/api/*`
 - [x] Unit + mocked e2e tests (iPad landscape/portrait/phone, axe light/dark)
 - [ ] Deployed to Cloudflare staging/production (needs owner's Cloudflare + Telegram access; see load-profit-bot docs/CUTOVER.md)
+
+## Navigation redesign (phases/nav/PLAN.md)
+- [x] Part 1 — Navigation shell: bottom tab bar (phone) / side rail (≥ 600 px), Loads · Map · Fuel, `?tab=`, history, Truck/Finance buttons removed
+- [ ] Part 2 — Loads: weeks, weekly gross, LIVE
+- [ ] Part 3 — Map menu
+- [ ] Part 4 — Fuel estimate per load
+- [ ] Part 5 — Fuel page
+- [ ] Part 6 — Polish, accessibility, docs

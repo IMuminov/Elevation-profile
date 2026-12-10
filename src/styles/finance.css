@@ -1,6 +1,4 @@
 /* Finance page: overlay above the map UI (same pattern as the Truck page). Landscape iPad first, then portrait and phone. */
-#app.finance-open #ui-root,
-#app.finance-open .map-status { visibility: hidden; }
 
 .fin-page {
   position: fixed; inset: 0; z-index: 41; overflow-y: auto; background: var(--c-bg); color: var(--c-fg);

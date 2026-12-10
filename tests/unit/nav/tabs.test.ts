@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { tabFromUrl, urlForTab } from '../../../src/nav/tabs';
+
+const at = (qs: string, hash = '') => `https://x.test/Elevation-profile/${qs}${hash}`;
+
+describe('tabFromUrl', () => {
+  it('opens Loads with no parameters', () => expect(tabFromUrl(at(''))).toBe('loads'));
+  it('reads ?tab=', () => {
+    expect(tabFromUrl(at('?tab=map'))).toBe('map');
+    expect(tabFromUrl(at('?tab=fuel'))).toBe('fuel');
+    expect(tabFromUrl(at('?tab=loads'))).toBe('loads');
+  });
+  it('ignores an unknown tab', () => expect(tabFromUrl(at('?tab=nope'))).toBe('loads'));
+  it('treats a legacy ?map or a shared route as the Map', () => {
+    expect(tabFromUrl(at('?map&debug'))).toBe('map');
+    expect(tabFromUrl(at('?r=-74.1,40.7;-87.9,43.0'))).toBe('map');
+  });
+  it('opens Loads for the Telegram login links', () => {
+    expect(tabFromUrl(at('?finance=1'))).toBe('loads');
+    expect(tabFromUrl(at('', '#tgWebAppData=abc'))).toBe('loads');
+  });
+  it('lets an explicit tab beat a route', () => expect(tabFromUrl(at('?tab=loads&r=1,2;3,4'))).toBe('loads'));
+});
+
+describe('urlForTab', () => {
+  it('drops tab for Loads and keeps other parameters', () => {
+    expect(urlForTab('loads', at('?tab=map&debug'))).toBe('/Elevation-profile/?debug');
+  });
+  it('sets tab for Map and Fuel and removes the legacy ?map', () => {
+    expect(urlForTab('map', at('?map&debug'))).toBe('/Elevation-profile/?debug&tab=map');
+    expect(urlForTab('fuel', at(''))).toBe('/Elevation-profile/?tab=fuel');
+  });
+  it('keeps the route and writes tab=loads so a reload stays on Loads', () => {
+    expect(urlForTab('loads', at('?r=1,2;3,4'))).toBe('/Elevation-profile/?r=1,2;3,4&tab=loads');
+    expect(tabFromUrl(urlForTab('loads', at('?r=1,2;3,4')))).toBe('loads');
+  });
+  it('round-trips', () => {
+    for (const t of ['loads', 'map', 'fuel'] as const) expect(tabFromUrl(urlForTab(t, at('?r=1,2;3,4&debug')))).toBe(t);
+  });
+});

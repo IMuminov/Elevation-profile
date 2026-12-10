@@ -35,7 +35,7 @@ async function setup(page: Page, withRoute = true, tile: 'flat' | 'ramp' = 'flat
 }
 
 const openTruck = async (page: Page) => {
-  await page.getByRole('button', { name: 'Truck fuel' }).click();
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
   await expect(page.locator('.truck-page')).toBeVisible();
 };
 
@@ -58,7 +58,7 @@ test('truck page: six metrics from the real engine, no NaN, route preserved', as
   // switching keeps the route and does not reload the page
   const stillThere = await page.evaluate(() => JSON.stringify(window.__store!.get().routes[0]?.distance));
   expect(stillThere).toBe(routeBefore);
-  await page.getByRole('button', { name: '← Map' }).click();
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' }).click();
   await expect(page.locator('.truck-page')).toBeHidden();
   expect(await page.evaluate(() => window.__store!.get().profileStatus)).toBe('ready');
   // existing elevation chart and stats strip still render
