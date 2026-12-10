@@ -131,3 +131,13 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Part 5 — Fuel page (This trip · By week · Truck; rail shows weeks + trip + settings together)
 - [x] Part 4b — Fuel estimates saved on the bot (website side done; bot branch `claude/fuel-storage` not yet deployed)
 - [ ] Part 6 — Polish, accessibility, docs
+
+## Trip Logger (Android recorder, `android/`; see android/README.md)
+- [x] Foreground service: GPS 1 Hz, accelerometer 50 Hz → 1 s summaries, barometer; records while charging + delay, manual override, restarts after boot/update
+- [x] Mount auto-calibration (forward/lateral from GPS), GPS-referenced gravity filter
+- [x] Local SQLite store, parked thinning, 30/120-day retention
+- [x] Batched gzip upload with backoff (format: docs/trip-logger/UPLOAD.md); GPX/CSV export to Downloads
+- [x] JVM unit tests (19), assembleDebug, lintDebug (no errors)
+- [ ] Receiving endpoint on the bot Worker (spec written; bot repo not reachable from this session)
+- [ ] Tested on the real phone in the truck
+- [ ] Web app: import/upload view of recorded trips (next step: stops, segments, speed bands)
