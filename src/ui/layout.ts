@@ -332,9 +332,13 @@ export function mountLayout(deps: LayoutDeps): Layout {
     }
   });
   // A phone with a route and no mode ever chosen opens on the graph, once. An explicit choice (or a later one) always wins.
+  // Only for a route that arrived by itself (restored, shared link): never while the user is planning one, and not for a
+  // load's route (its banner lives in the planner).
   let autoMode = false;
+  let plannerTouched = false;
+  for (const ev of ['pointerdown', 'keydown'] as const) sidePanel.addEventListener(ev, () => (plannerTouched = true), true);
   store.subscribe(['routes'], (s) => {
-    if (autoMode || s.routes.length === 0 || mode !== 'phone' || !isCompact() || s.mapMode === 'elevation') return;
+    if (autoMode || plannerTouched || s.routeSource.kind !== 'user' || s.routes.length === 0 || mode !== 'phone' || !isCompact() || s.mapMode === 'elevation') return;
     autoMode = true;
     let chosen = true;
     try { chosen = localStorage.getItem(MODE_CHOSEN_KEY) === '1'; } catch { /* storage unavailable: leave the mode alone */ }
