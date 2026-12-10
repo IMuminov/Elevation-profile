@@ -3,8 +3,7 @@ import type { TruckApp } from '../../truck/ui/mount';
 import { applyTheme } from '../../util/theme';
 import { FINANCE } from '../../config';
 import { h } from '../../ui/dom';
-import { financeApi, FinanceError, type PeriodQuery } from '../api';
-import { fetchBotState, normalizeBotUrl, type BotConnection } from '../botSource';
+import { financeApi, type PeriodQuery } from '../api';
 import { clock, periodLabel, shortDate, miles, usd, CATEGORY_LABEL } from '../format';
 import { createRefresher, type Refresher } from '../refresh';
 import type { Entry, LoadRow, Page, Summary, Category } from '../types';
@@ -12,14 +11,9 @@ import { createDetail } from './detail';
 import { openExpenseDialog } from './expenseDialog';
 import { compact, empty, entryRow, money, retryBar, badge } from './parts';
 
-export type FinanceMode = 'live' | 'bot' | 'preview';
+/** The Finance API on the owner hostname. (The Telegram bot's loads have their own page: src/loads.) */
 export interface FinanceDeps {
   store: Store; getTruck(): Promise<TruckApp>; onClose(): void;
-  /** live = Finance API; bot = the Telegram bot's stored data (read-only); preview = labelled sample data. */
-  mode: FinanceMode;
-  botUrl?: string | null;
-  onConnect?(c: BotConnection): void;
-  onDisconnect?(): void;
 }
 export interface FinancePage { el: HTMLElement; open(): void; close(): void }
 
@@ -69,53 +63,11 @@ export function createFinancePage(deps: FinanceDeps): FinancePage {
   const toolbar = h('div', { class: 'fin-toolbar' });
   const list = h('div', { class: 'fin-list' });
   const foot = h('div', { class: 'fin-foot' });
-  const main = h('div', { class: 'fin-main' }, deps.mode === 'preview' ? previewBanner() : deps.mode === 'bot' ? botBanner() : null, controls, totals, notice, tabs, toolbar, list, foot);
+  const main = h('div', { class: 'fin-main' }, controls, totals, notice, tabs, toolbar, list, foot);
   const detailHost = h('div', { class: 'fin-detail-host', hidden: true });
   const el = h('div', { class: 'fin-page', hidden: true, role: 'region', 'aria-label': 'Finance' }, head, h('div', { class: 'fin-body' }, main, detailHost));
 
-  const readOnly = deps.mode === 'bot';
-
-  function connectForm(): HTMLElement {
-    const url = h('input', { id: 'fin-bot-url', type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: FINANCE.botDefaultUrl, value: deps.botUrl ?? FINANCE.botDefaultUrl });
-    const token = h('input', { id: 'fin-bot-token', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'FINANCE_READ_TOKEN' });
-    const msg = h('p', { class: 'fin-hint', role: 'status' });
-    // after a failed Connect: the bot's own status page says which settings the Worker can see (never their values)
-    const status = h('a', { class: 'fin-hint', target: '_blank', rel: 'noopener', hidden: true }, 'Open the bot\'s status page');
-    const go = h('button', { type: 'submit', class: 'fin-btn fin-primary' }, 'Connect');
-    const form = h('form', { class: 'fin-connect' },
-      h('label', { for: 'fin-bot-url' }, 'Bot address (the Cloudflare Worker URL)'), url,
-      h('label', { for: 'fin-bot-token' }, 'Read token'), token, h('div', { class: 'fin-connect-actions' }, go), msg, status);
-    form.addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      const u = normalizeBotUrl(url.value);
-      if (!u) { msg.textContent = 'Enter the full https address of your bot.'; return; }
-      if (token.value.trim().length < 32) { msg.textContent = 'The read token is at least 32 characters.'; return; }
-      const c = { url: u, token: token.value.trim() };
-      msg.textContent = 'Checking…';
-      status.hidden = true;
-      go.disabled = true;
-      fetchBotState(c).then(() => deps.onConnect?.(c), (e: unknown) => {
-        msg.textContent = e instanceof Error ? e.message : 'Could not connect';
-        (status as HTMLAnchorElement).href = `${e instanceof FinanceError && e.code === 'unreachable' ? FINANCE.botDefaultUrl : u}${FINANCE.botStatusPath}`;
-        status.hidden = false;
-        go.disabled = false;
-      });
-    });
-    return form;
-  }
-
-  function previewBanner(): HTMLElement {
-    return h('section', { class: 'fin-preview', 'aria-label': 'Preview notice' },
-      h('strong', null, 'Preview with sample data'),
-      h('p', { class: 'fin-hint' }, 'Easiest: send /website to your bot in Telegram and tap 🌐 Open Finance. Or paste the token the bot sends into Read token below. The token is kept only on this device.'),
-      h('details', { open: true }, h('summary', null, 'Connect your Telegram bot'), connectForm()));
-  }
-
-  function botBanner(): HTMLElement {
-    return h('section', { class: 'fin-source', 'aria-label': 'Data source' },
-      h('span', null, h('strong', null, 'From your Telegram bot'), ` · read-only · ${deps.botUrl ?? ''}`),
-      h('button', { type: 'button', class: 'fin-btn', onclick: () => { if (window.confirm('Disconnect this device from the bot? The token is removed from this device.')) deps.onDisconnect?.(); } }, 'Disconnect'));
-  }
+  const readOnly = false;
 
   function reload(): void { breakdown = false; void refresher.reset(); }
 
@@ -176,7 +128,7 @@ export function createFinancePage(deps: FinanceDeps): FinancePage {
     foot.replaceChildren(...compact([
       more.cursor ? h('button', { type: 'button', class: 'fin-btn', onclick: () => void loadMore() }, 'Show more') : null,
       readOnly ? null : h('button', { type: 'button', class: 'fin-btn fin-primary', onclick: () => void addExpense() }, 'Add expense'),
-      h('a', { class: 'fin-btn', href: financeApi.exportUrl(pq(), { category: filter.category || undefined, status: filter.status || undefined, q: filter.q || undefined }), download: deps.mode === 'live' ? '' : `finance-${deps.mode === 'bot' ? 'bot' : 'sample'}.csv` }, 'Export CSV')]));
+      h('a', { class: 'fin-btn', href: financeApi.exportUrl(pq(), { category: filter.category || undefined, status: filter.status || undefined, q: filter.q || undefined }), download: '' }, 'Export CSV')]));
     const lw = d.summary.legacy.weeks;
     if (lw.length && !d.summary.summary_only) {
       const g = lw.reduce((a, w) => a + w.gross_cents, 0), n = lw.reduce((a, w) => a + w.net_cents, 0);

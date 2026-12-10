@@ -92,26 +92,27 @@ const ensureTruck = () => {
   truckApp ??= import('./truck/ui/mount').then((m) => m.mountTruck(qs('#app'), store, () => {}));
   return truckApp;
 };
-// Finance: its own lazy chunk; same store, so the map and active route are untouched. Opens the in-app page on the owner
-// hostname, otherwise sends the owner there (GitHub Pages has no Finance API).
-let financeApp: Promise<import('./finance/mount').FinanceApp> | null = null;
+// Finance: its own lazy chunk; same store, so the map and active route are untouched. On the owner hostname it opens the
+// Finance API page; on GitHub Pages it shows the loads saved by the Telegram load-board bot (src/loads).
+let financeApp: Promise<{ open(): void }> | null = null;
 const openFinance = () => {
   void import('./finance/entry')
     .then(async (e) => {
       const mode = await e.resolveFinanceEntry();
-      if (mode === 'redirected') return;
-      financeApp ??= import('./finance/mount').then((m) => m.mountFinance(qs('#app'), store, ensureTruck, mode));
+      financeApp ??= mode === 'live'
+        ? import('./finance/mount').then((m) => m.mountFinance(qs('#app'), store, ensureTruck))
+        : import('./loads/mount').then((m) => m.mountLoads(qs('#app')));
       (await financeApp).open();
     })
     .catch(() => toast('Finance could not load', { type: 'error' }));
 };
-// Opened from the bot's /website link: save the connection on this device, drop it from the address bar, open Finance.
-if (/[#&]token=/.test(location.hash)) {
-  void import('./finance/botSource').then((b) => {
-    const c = b.parseBotLink(location.hash);
-    history.replaceState(null, '', location.pathname + location.search);
-    if (!c) return toast('That Finance link is not complete. Send /website to the bot again.', { type: 'error' });
-    b.saveBotConnection(c);
+// Opened from the bot's 🌐 Open Finance button in Telegram (?finance=1, with Telegram's signed login after "#"):
+// keep the login on this device, clean the address bar, open Finance.
+if (/[?&]finance=1\b/.test(location.search) || location.hash.includes('tgWebAppData=')) {
+  void import('./loads/auth').then((a) => {
+    const auth = a.fromLocation(location.hash);
+    if (auth) a.saveAuth(auth);
+    history.replaceState(null, '', location.pathname);
     openFinance();
   });
 }

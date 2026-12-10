@@ -56,8 +56,3 @@ export const financeApi = {
     call<{ cost_cents: number | null; cost_pending: boolean; load_revision: number }>('PUT', `loads/${encodeURIComponent(loadId)}/fuel-estimate`, b),
   exportUrl: (p: PeriodQuery, o: { category?: string; status?: string; q?: string } = {}) => `${FINANCE.apiBase}/export.csv${query({ ...pq(p), ...o })}`,
 };
-
-/** On the public site (no API) the page runs on sample data. Swaps every method in place, so callers keep one import. */
-export function useFinanceSource(src: Partial<typeof financeApi>): void {
-  Object.assign(financeApi, src);
-}

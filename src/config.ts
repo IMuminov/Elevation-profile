@@ -210,20 +210,21 @@ export const GRADE_COLOR_FULL_PCT = 8;
 export const Y_MIN_SPAN_FT = 100;
 export const Y_MIN_SPAN_M = 30;
 
+/** Loads from the Telegram load-board bot (repository IMuminov/load-board-bot), shown by the Finance button on this site.
+ *  Telegram confirms who is asking ("Log in with Telegram", or opened from the bot's button), so there is nothing to set up here. */
+export const LOADS = {
+  api: 'https://load-board-bot.imuminov1-618.workers.dev/api',
+  /** The Telegram login saved on this device (Telegram's signed login, not a password). */
+  authStorageKey: 'ep:loads-auth',
+  widgetSrc: 'https://telegram.org/js/telegram-widget.js?22',
+  requestTimeoutMs: 12_000,
+  /** Refresh while the page is open and visible. */
+  pollMs: 60_000,
+} as const;
+
 /** Finance page (owner-only; see docs/FINANCE.md). Same-origin API: the owner hostname serves this build and /api/finance. */
 export const FINANCE = {
   apiBase: '/api/finance',
-  /** Optional build-time address of the owner hostname (VITE_FINANCE_URL); can also be saved in the app. */
-  // `?.` because vite.config.ts imports this file under plain Node, where import.meta.env does not exist
-  urlEnv: ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_FINANCE_URL) ?? '',
-  urlStorageKey: 'ep:finance-url',
-  /** Telegram bot read access (bot Worker address + read token), saved on this device only. */
-  botStorageKey: 'ep:finance-bot',
-  botReadPath: '/finance-read/state',
-  /** The owner's bot Worker. Cloudflare kept its first name, weekly-net (the repository is load-profit-bot), so this is
-   *  its only address: https://load-profit-bot.…workers.dev does not exist. */
-  botDefaultUrl: 'https://weekly-net.imuminov1-618.workers.dev',
-  botStatusPath: '/status',
   /** Refresh when opened / returning to the foreground, then poll while visible. */
   pollMs: 20_000,
   /** Visibility returns inside this window do not trigger an extra fetch. */
