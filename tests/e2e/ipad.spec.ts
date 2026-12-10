@@ -325,6 +325,7 @@ test('toll comparison: Youngstown OH → Jersey City NJ, official tariffs, per-c
   await setRoute(page);
   const routes = page.locator('.rp-route');
   await expect(routes).toHaveCount(3, { timeout: 15_000 });
+  await showMode(page, 'tolls');
   const row = page.locator('.toll-row');
   // the first route reaches Jersey City by the Holland Tunnel approach, which is only charged New York-bound
   await expect(row).toContainText('Estimated tolls: No tolls', { timeout: 15_000 });
@@ -381,6 +382,7 @@ test('toll comparison: a toll-avoiding candidate is added after the first route 
   await setRoute(page);
   const routes = page.locator('.rp-route');
   await expect(routes).toHaveCount(2, { timeout: 15_000 });
+  await showMode(page, 'tolls');
   await expect(page.locator('.toll-row')).toContainText('$29.49 + 1 unpriced', { timeout: 15_000 });
   await openTolls(page);
   const cands = page.locator('.toll-cand');
@@ -407,6 +409,7 @@ test('toll comparison: a toll-free trip is verified against the tariffs and send
   await page.goto('/?map&debug');
   await setRoute(page);
   await expect(page.locator('.rp-route')).toHaveCount(3, { timeout: 15_000 });
+  await showMode(page, 'tolls');
   await expect(page.locator('.toll-row')).toContainText('Estimated tolls: No tolls', { timeout: 15_000 });
   await openTolls(page);
   await expect(page.locator('.toll-kind-free')).toHaveCount(3);
