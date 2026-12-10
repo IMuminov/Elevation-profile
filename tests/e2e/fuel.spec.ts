@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { fuelView, mockGeocodeAndRoute, mockMapNetwork } from './helpers';
 
 // Part 4: each load's fuel estimate is calculated once in the background and saved.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
@@ -92,7 +92,7 @@ test('with no diesel price the gallons are saved and the cost appears once a pri
   await card.getByRole('button').first().click();
   await expect(card).toContainText('Add a diesel price on the Fuel page');
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
-  await page.getByText('Settings', { exact: true }).click();
+  await fuelView(page, 'Truck');
   await page.locator('#tk-f-price').fill('4');
   await page.locator('#tk-f-price').press('Tab');
   await expect.poll(async () => (await saved(page))['A']!.costUsd).toBeCloseTo(before.gallons * 4, 0);

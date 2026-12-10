@@ -233,6 +233,8 @@ export const LOADS_UI = {
   weekOpenKey: 'ep:loads-weeks-open',
   /** Saved fuel estimates (one JSON object keyed by load id). */
   fuelKey: 'ep:fuel:v1',
+  /** Which weeks are open on the Fuel page's By week view (per session). */
+  fuelWeekOpenKey: 'ep:fuel-weeks-open',
   /** Automatic retries per load and session after a failed estimate; then the load shows "Retry". */
   fuelRetries: 2,
   /** Wait before each automatic retry (ms), by attempt. */

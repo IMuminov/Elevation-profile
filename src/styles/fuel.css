@@ -1,0 +1,49 @@
+/* Fuel page: This trip · By week · Truck. Phone = one view at a time (segmented control); rail (>= 600 px) = weeks column
+   on the left, trip cards in a 2-column grid and the truck settings on the right. Week/row styles are shared with Loads. */
+.fuel-page { --fin-warn: #8a5200; --fin-ok: #1f6b40; --fin-bad: #b3261e; }
+:root[data-theme='dark'] .fuel-page { --fin-warn: #f2b45a; --fin-ok: #6fcf97; --fin-bad: #ff8a80; }
+.fuel-page .fin-primary { background: var(--c-primary); color: var(--c-bg); border-color: transparent; }
+.fuel-page .fin-primary:hover { background: var(--c-primary-hover); }
+
+.fp-seg { display: flex; gap: 8px; padding: 10px 16px 0; max-width: 760px; margin: 0 auto; }
+.fp-seg .tk-chip { flex: 1 1 0; align-self: stretch; }
+.fp-grid { max-width: 760px; margin: 0 auto; padding: 16px 16px 48px; }
+.fp-main { display: flex; flex-direction: column; gap: 14px; }
+.fp-cards, .fp-trip { display: flex; flex-direction: column; gap: 14px; }
+.fp-weeks .fp-weeks-list { display: flex; flex-direction: column; gap: 14px; }
+
+.fp-card { padding: 16px; border: 1px solid var(--c-border); border-radius: 18px; background: var(--c-panel); display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.fp-card[hidden], .fp-cards[hidden] { display: none; }
+.fp-card-title { margin: 0; font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--c-muted); }
+.fp-trip-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fp-trip-head .fp-card-title { text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--c-fg); }
+.fp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fp-card .tk-metric { padding: 0; background: transparent; border-radius: 0; }
+.fp-trip-card > .tk-metric .tk-value { font-size: 34px; }
+.fp-progress { display: flex; flex-direction: column; gap: 4px; }
+.fp-bar { width: 100%; height: 10px; accent-color: var(--c-primary); }
+.fp-bar-text { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.fp-track { display: flex; flex-direction: column; gap: 8px; }
+.fp-empty { align-items: flex-start; }
+.fp-empty p { margin: 0; }
+
+/* truck settings as labelled rows with the unit on the right */
+.fp-card.tk-settings .tk-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; margin: 0; padding: 4px 0; }
+.fp-card.tk-settings .tk-field > label { grid-column: 1; grid-row: 1; }
+.fp-card.tk-settings .tk-field .tk-input-row { grid-column: 2; grid-row: 1; }
+.fp-card.tk-settings .tk-field .tk-input { max-width: 120px; text-align: right; }
+.fp-card.tk-settings .tk-field-hint, .fp-card.tk-settings .tk-field-msg { grid-column: 1 / -1; }
+.fp-card.tk-settings .tk-input-unit { min-width: 44px; }
+.fp-card .tk-details { border-top: 1px solid var(--c-border); }
+
+/* phone: the segmented control picks the view */
+:root[data-nav='bar'] .fuel-page[data-view='trip'] :is(.fp-weeks, .fp-truck),
+:root[data-nav='bar'] .fuel-page[data-view='weeks'] .fp-main,
+:root[data-nav='bar'] .fuel-page[data-view='truck'] :is(.fp-weeks, .fp-trip) { display: none; }
+
+/* rail: weeks beside the trip; no segmented control */
+:root[data-nav='rail'] .fp-seg { display: none; }
+:root[data-nav='rail'] .fp-grid { max-width: 1160px; display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 20px; align-items: start; }
+:root[data-nav='rail'] .fp-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+:root[data-nav='rail'] .fp-more { grid-column: 1 / -1; }
+:root[data-nav='rail'] .fp-trip .tk-empty { grid-column: 1 / -1; }
