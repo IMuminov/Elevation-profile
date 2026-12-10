@@ -133,3 +133,6 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [ ] Part 6 — Polish, accessibility, docs
 - [x] Fuel page: **Fill-ups** view — the diesel fill-ups logged in the bot (`src/fuel/fillups.ts`, `fillupsView.ts`); needs the bot's `main` deployed to show data
 - [x] Fill-ups kept on this device (`src/fuel/fillupStore.ts`): shown offline, merged from the bot, nothing dropped
+- [x] Phone pages: separate Elevation tab (graph only, bigger live tag), Map page without chart or strip, sheet sized to content
+- [x] Stats strip: equal cells, one number size, hide/show button (chart takes the room)
+- [x] Icons for clear actions; decluttered Loads (timeline, Details) and Fuel (Details, fill-up tiles and rows); iPhone/iPad screenshots checked

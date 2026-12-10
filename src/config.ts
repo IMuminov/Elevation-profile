@@ -162,8 +162,8 @@ export const NAV = { barHeightPx: 56, railWidthPx: 92, compactRailWidthPx: 64 } 
 export const COMPACT_QUERY = `(max-width: ${WORKSPACE_MIN_WIDTH - 0.02}px), (orientation: landscape) and (pointer: coarse) and (max-width: 1000px) and (max-height: 540px)`;
 /** A chart whose box is smaller than this switches to the three-label dashboard axes (also on tablets). */
 export const CHART_CRAMPED = { width: 420, height: 220 } as const;
-/** Dashboard chart: axis numerals, profile outline and the gap kept between the top label and the plot edge. */
-export const CHART_COMPACT = { fontPx: 17, outlinePx: 3 } as const;
+/** Dashboard chart: axis numerals, profile outline and the size of the red live-elevation tag. */
+export const CHART_COMPACT = { fontPx: 17, outlinePx: 3, liveTickPx: 20 } as const;
 /** Below this width the sidebar floats over the map instead of taking a column. */
 export const SIDEBAR_DOCK_MIN_WIDTH = 900;
 export const SIDEBAR_WIDTH = 360;
@@ -181,6 +181,8 @@ export const STRIP_SCALE_MIN = 0.8;
 export const STRIP_SCALE_MAX = 2;
 export const STRIP_SCALE_STEP = 0.1;
 export const STRIP_SCALE_KEY = 'ep:strip-scale:v1';
+/** Whether the driving stats strip is hidden (its side button); the elevation chart then takes its room. */
+export const STRIP_HIDDEN_KEY = 'ep:strip-hidden:v1';
 
 // ---- tolls (estimated; see docs/TOLLS.md) ----
 /** Static tariff files built by scripts/tolls/build.mjs from official sources. */

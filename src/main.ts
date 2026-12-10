@@ -30,7 +30,7 @@ import { registerServiceWorker } from './pwa';
 import { startRoutingController } from './routing/controller';
 import { startPersistence } from './state/persist';
 import { createStore, defaultState, loadSettings, saveSettings } from './state/store';
-import { mountCompactFlag } from './ui/compact';
+import { isCompact, mountCompactFlag } from './ui/compact';
 import { createAheadPanel } from './ui/aheadPanel';
 import { h, qs } from './ui/dom';
 import { mountLayout } from './ui/layout';
@@ -193,10 +193,17 @@ const shell = mountShell({
   pages: {
     loads: lazyPage('Loads', loadsApp),
     map: { show: () => mapRef?.resize(), hide: () => undefined },
+    elevation: { show: () => undefined, hide: () => undefined },
     fuel: lazyPage('Fuel', ensureTruck),
   },
   onMapShown: () => { requestAnimationFrame(() => mapRef?.resize()); autoLiveRoute(); },
 });
+window.addEventListener('ep:go', (e) => {
+  const t = (e as CustomEvent<unknown>).detail;
+  if (t === 'map' || t === 'elevation' || t === 'loads' || t === 'fuel') shell.go(t);
+});
+// The planner's Start button on a phone: driving shows the Elevation page (the chart, full screen).
+window.addEventListener('ep:start-nav', () => { if (isCompact() && store.get().profile) shell.go('elevation'); });
 // Fuel estimates are calculated in the background whatever page is showing: fetch the loads once, after the page has
 // settled, when the app did not open on Loads (which fetches them itself).
 if (tabFromUrl(location.href) !== 'loads') window.setTimeout(() => { void loadsApp().then((a) => a.loads()).catch(() => undefined); }, 3000);

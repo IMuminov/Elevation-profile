@@ -89,10 +89,10 @@ test('weeks: gross on top, the Sat→Mon load in last week, LIVE pinned first, n
   const thisWeek = weeks.nth(0);
   const lastWeek = weeks.nth(1);
   await expect(thisWeek.locator('.week-caption')).toHaveText('This week · Dec 7 – 13');
-  await expect(thisWeek.locator('.week-gross')).toHaveText('$3,400 weekly gross');
+  await expect(thisWeek.locator('.week-gross')).toHaveText('$3,400 gross');
   await expect(thisWeek.locator('.week-line')).toHaveText('2 loads · 1,650 mi');
   await expect(lastWeek.locator('.week-caption')).toHaveText('Last week · Nov 30 – Dec 6');
-  await expect(lastWeek.locator('.week-gross')).toHaveText('$1,500 weekly gross');
+  await expect(lastWeek.locator('.week-gross')).toHaveText('$1,500 gross');
   await expect(lastWeek.locator('.week-warn')).toHaveText('1 load has no rate yet');
   // this week is open and its live load comes first; last week starts closed
   await expect(thisWeek.getByRole('article')).toHaveCount(2);
@@ -148,6 +148,8 @@ test('iPad: week list beside the selected load; the live load is selected first'
   await expect(pane).toContainText('Jersey City, NJ → Oak Creek, WI');
   await expect(pane.locator('.load-live')).toBeVisible();
   await expect(pane.locator('.stat-box')).toHaveCount(2); // Rate, Miles (no fuel estimate yet)
+  await expect(pane.locator('.load-stop')).toHaveCount(2); // pickup → delivery
+  await expect(pane.locator('.load-more')).not.toHaveAttribute('open', ''); // the rest is folded under Details
   await expect(p.locator('.load-bar[aria-pressed="true"]')).toHaveCount(1);
   // selecting another load fills the pane and does not expand the row
   await p.getByRole('article').nth(1).getByRole('button').click();

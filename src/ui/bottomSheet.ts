@@ -43,9 +43,14 @@ export function createBottomSheet(
   let fullH = 0;
   let dragging = false;
 
+  /** The sheet's natural height: a short panel never opens taller than its content. */
+  const contentH = (): number => {
+    const headerH = (root.querySelector('.pp-header') as HTMLElement | null)?.offsetHeight ?? 0;
+    return handle.offsetHeight + headerH + body.scrollHeight + 12;
+  };
   const heights = (): Record<SheetSnap, number> => ({
     collapsed: COLLAPSED_PX,
-    half: Math.round((window.innerHeight - bottomInset()) * 0.45),
+    half: Math.max(COLLAPSED_PX, Math.min(Math.round((window.innerHeight - bottomInset()) * 0.45), contentH())),
     full: fullH,
   });
 
@@ -53,8 +58,8 @@ export function createBottomSheet(
     root.style.transition = animate ? 'transform 0.25s ease' : 'none';
     root.style.height = `${fullH}px`;
     root.style.transform = `translateY(${Math.max(0, fullH - visible)}px)`;
-    const headerH = (root.querySelector('.pp-header') as HTMLElement | null)?.offsetHeight ?? 48;
-    body.style.maxHeight = `${Math.max(0, visible - headerH - 28)}px`;
+    const headerH = (root.querySelector('.pp-header') as HTMLElement | null)?.offsetHeight ?? 0;
+    body.style.maxHeight = `${Math.max(0, visible - headerH - handle.offsetHeight - 4)}px`;
     handle.setAttribute('aria-expanded', String(snap !== 'collapsed'));
     onChange();
   };

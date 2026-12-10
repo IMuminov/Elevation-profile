@@ -130,6 +130,14 @@ export async function waitForProfile(page: Page, timeout = 30_000): Promise<void
 
 /** Switch the Map page's panel: Route · Elevation · Tolls · Live (the chips under the stops card, or the rail's segmented control). */
 export async function showMode(page: Page, mode: 'route' | 'elevation' | 'tolls' | 'live'): Promise<void> {
+  // a phone has no Elevation mode on the Map: the chart is its own page; the other modes live on the Map page
+  const phone = await page.evaluate(() => 'compact' in document.documentElement.dataset);
+  if (phone) {
+    const want = mode === 'elevation' ? 'Elevation' : 'Map';
+    const link = page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: want, exact: true });
+    if ((await link.getAttribute('aria-current')) !== 'page') await link.click();
+    if (mode === 'elevation') return;
+  }
   const b = page.locator(`.map-menu [data-mode="${mode}"]`);
   if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click();
 }

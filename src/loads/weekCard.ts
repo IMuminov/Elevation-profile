@@ -1,5 +1,6 @@
 // One week: caption, weekly gross, a totals line, and its loads. Open/closed state is kept by the page.
 import { h } from '../ui/dom';
+import { icon } from '../ui/icons';
 import type { Load } from './api';
 import { miles, money } from './format';
 import { loadRow, type RowCtx } from './loadView';
@@ -29,24 +30,34 @@ export function weekCard(w: Week, ctx: WeekCtx): HTMLElement {
   const id = `${ctx.view?.idPrefix ?? 'week'}-${w.key ?? 'undated'}`;
   const open = ctx.isOpen(w.key);
   const body = h('div', { class: 'week-loads', id: `${id}-loads`, hidden: !open }, w.loads.map((l) => (ctx.view ? ctx.view.row(l) : loadRow(l, ctx))));
-  const toggle = h('button', { type: 'button', class: 'fin-btn week-toggle', 'aria-expanded': String(open), 'aria-controls': body.id },
-    open ? 'Hide' : 'Show', h('span', { class: 'sr-only' }, ` ${label.name} loads`));
+  const toggle = h('button', { type: 'button', class: 'fin-btn week-toggle', 'aria-expanded': String(open), 'aria-controls': body.id });
+  const setToggle = (on: boolean) => {
+    toggle.setAttribute('aria-expanded', String(on));
+    toggle.setAttribute('aria-label', `${on ? 'Hide' : 'Show'} ${label.name} loads`);
+    toggle.replaceChildren(icon(on ? 'chevronUp' : 'chevronDown', 22));
+  };
+  setToggle(open);
   toggle.addEventListener('click', () => {
     const now = toggle.getAttribute('aria-expanded') !== 'true';
-    toggle.setAttribute('aria-expanded', String(now));
-    toggle.firstChild!.textContent = now ? 'Hide' : 'Show';
+    setToggle(now);
     body.hidden = !now;
     ctx.onToggle(w.key, now);
   });
-  const big = ctx.view?.big(w) ?? { value: money(w.grossUsd), label: ' weekly gross' };
+  const big = ctx.view?.big(w) ?? { value: money(w.grossUsd), label: ' gross' };
   const parts = [plural(w.loads.length, 'load', 'loads'), miles(w.miles)];
-  if (!ctx.view && w.fuelUsd !== null) parts.push(`fuel est. ${money(Math.round(w.fuelUsd))}`, `after fuel ${money(Math.round(w.afterFuelUsd ?? 0))}`);
+  // fuel and what is left after it: a second line of figures, not more words on the first
+  const money2 = !ctx.view && w.fuelUsd !== null
+    ? h('p', { class: 'week-fuel' },
+      h('span', null, 'fuel est. ', h('strong', null, money(Math.round(w.fuelUsd)))),
+      h('span', null, 'after fuel ', h('strong', null, money(Math.round(w.afterFuelUsd ?? 0)))))
+    : null;
   return h('section', { class: 'week-card', 'aria-labelledby': `${id}-cap` },
     h('div', { class: 'week-head' },
       h('div', { class: 'week-sum' },
         h('h2', { class: 'week-caption', id: `${id}-cap` }, [label.name, label.range].filter(Boolean).join(' · ')),
         w.key !== null ? h('p', { class: 'week-gross' }, h('strong', null, big.value), h('span', null, big.label)) : null,
         h('p', { class: 'week-line' }, ctx.view ? ctx.view.line(w) : parts.join(' · ')),
+        money2,
         w.noRate && !ctx.view ? h('p', { class: 'week-warn' }, `${plural(w.noRate, 'load has', 'loads have')} no rate yet`) : null),
       toggle),
     body);

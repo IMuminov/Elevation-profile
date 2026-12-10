@@ -58,3 +58,38 @@
 }
 :root[data-nav='rail'] .fp-more { grid-column: 1 / -1; }
 :root[data-nav='rail'] .fp-trip .tk-empty { grid-column: 1 / -1; }
+
+/* ---- decluttered views ---- */
+h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
+.fp-seg { gap: 6px; }
+.fp-seg .tk-chip { min-width: 0; padding: 0 8px; white-space: nowrap; font-size: 14px; }
+/* the trip card: the figures only; a note shows when a figure is missing (it says why) */
+.fp-trip-card .tk-metric:not(.empty) .tk-note { display: none; }
+.fp-trip-card .fp-pair .tk-value { font-size: 26px; }
+.fp-now-card .tk-metric:not(.empty) .tk-note { display: none; }
+/* everything else under one "Details" */
+.fp-more { gap: 0; padding: 0 16px; }
+.fp-more > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 52px; cursor: pointer; font-weight: 650; color: var(--c-muted); }
+.fp-more > summary::-webkit-details-marker { display: none; }
+.fp-more[open] > summary .icon { transform: rotate(180deg); }
+.fp-more-body { display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; }
+/* fill-ups: totals as tiles, then compact rows that open for the receipt and the Maps link */
+.fp-fill-totals { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.fp-fill-list { margin: 0 -16px; border-top: 1px solid var(--c-border); }
+.fillup-place { display: inline-flex; align-items: center; gap: 4px; }
+.fillup-body { padding: 0 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+.fillup-body[hidden] { display: none; }
+.fillup-body p { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.fillup-where { gap: 6px; font-weight: 600; font-size: 14px; }
+.fp-sync { font-size: 12px; }
+.fuel-row { cursor: pointer; }
+div.fuel-row { cursor: default; }
+/* truck settings: each field's explanation shows while that field is being edited */
+.fp-card.tk-settings .tk-field-hint { display: none; }
+.fp-card.tk-settings .tk-field:focus-within .tk-field-hint { display: block; }
+/* cruising speed: the speed, the slider and three figures side by side */
+.fuel-page .tk-speed-value { font-size: 34px; }
+.fuel-page .tk-results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fuel-page .tk-results .tk-fig { font-size: 15px; }
+.fuel-page .tk-speed .tk-hint { font-size: 12px; }
+.fp-badge:empty { display: none; }

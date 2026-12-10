@@ -1,4 +1,4 @@
-import { GPS_STALE_MS, LIVE_TICK_MS } from '../config';
+import { GPS_STALE_MS, LIVE_TICK_MS, STRIP_HIDDEN_KEY } from '../config';
 import { predictGrade } from '../live/predictGrade';
 import { gradeClass } from '../profile/grades';
 import type { AppState, Store } from '../state/store';
@@ -7,6 +7,7 @@ import { formatElevation, formatSignedGrade, gradeDirection, toDisplayDistance }
 import type { AheadPanel } from './aheadPanel';
 import { h } from './dom';
 import { gradeColor } from './gradeColor';
+import { icon } from './icons';
 import { mountStripResize } from './stripResize';
 
 type Key = 'left' | 'elev' | 'grade' | 'grade3' | 'steep';
@@ -53,17 +54,22 @@ export function stripReadings(s: AppState, now: number): StripReadings {
   };
 }
 
+const readHidden = (): boolean => {
+  try { return localStorage.getItem(STRIP_HIDDEN_KEY) === '1'; } catch { return false; }
+};
+
 /**
- * One persistent driving strip at the bottom of the screen. Order is fixed:
- * Miles left · Elevation · Current grade · Plus 3 seconds · Next steep grade.
+ * One persistent driving strip at the bottom of the screen (tablet and up; phones do without it). Order is fixed:
+ * Miles left · Elevation · Grade · Grade +3 s · Next steep. Five equal cells, numbers all one size. A small button at
+ * its side hides it (the elevation chart takes the room) and brings it back; the choice is remembered.
  */
 export function createStatsStrip(store: Store, ahead: AheadPanel): HTMLElement {
   const defs: Array<{ key: Key; label: (u: AppState['units']) => string; primary?: boolean }> = [
     { key: 'left', label: (u) => (u === 'imperial' ? 'Miles left' : 'Km left') },
     { key: 'elev', label: () => 'Elevation' },
-    { key: 'grade', label: () => 'Current grade', primary: true },
-    { key: 'grade3', label: () => 'Plus 3 seconds', primary: true },
-    { key: 'steep', label: () => 'Next steep grade' },
+    { key: 'grade', label: () => 'Grade', primary: true },
+    { key: 'grade3', label: () => 'Grade +3 s', primary: true },
+    { key: 'steep', label: () => 'Next steep' },
   ];
   const cells = defs.map((d) => {
     const labelEl = h('span', { class: 'stat-label' }, d.label(store.get().units));
@@ -79,13 +85,31 @@ export function createStatsStrip(store: Store, ahead: AheadPanel): HTMLElement {
     return { ...d, el, labelEl, dir, num, sr };
   });
 
+  const toggle = h('button', { type: 'button', class: 'strip-toggle', 'aria-controls': 'strip-cells' });
+  const cellsEl = h('div', { class: 'strip-cells', id: 'strip-cells' }, ...cells.map((c) => c.el));
   const root = h(
     'section',
     { class: 'stats-strip', 'aria-label': 'Driving statistics', hidden: true },
     ahead.banner,
-    h('div', { class: 'strip-cells' }, ...cells.map((c) => c.el)),
+    cellsEl,
+    toggle,
   );
   root.prepend(mountStripResize(root));
+  const setHidden = (hide: boolean, save: boolean) => {
+    root.classList.toggle('is-collapsed', hide);
+    cellsEl.hidden = hide;
+    const label = hide ? 'Show driving statistics' : 'Hide driving statistics';
+    toggle.setAttribute('aria-label', label);
+    toggle.setAttribute('aria-expanded', String(!hide));
+    toggle.title = label;
+    toggle.replaceChildren(icon(hide ? 'chevronUp' : 'chevronDown', 18));
+    if (save) {
+      try { localStorage.setItem(STRIP_HIDDEN_KEY, hide ? '1' : '0'); } catch { /* not remembered */ }
+    }
+    window.dispatchEvent(new Event('ep:layout'));
+  };
+  toggle.addEventListener('click', () => setHidden(!root.classList.contains('is-collapsed'), true));
+  setHidden(readHidden(), false);
 
   const render = () => {
     const s = store.get();

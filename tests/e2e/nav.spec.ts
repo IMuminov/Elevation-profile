@@ -53,9 +53,8 @@ test('a shared route link (r=) opens the Map, and the map keeps its size while a
   await expect(loads(page)).toBeHidden();
   await expect(nav(page).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
   await page.waitForFunction(() => window.__store?.get().profileStatus === 'ready'); // the strip settles its height first
-  // a phone opens a shared route on its graph (no strip); Route brings the strip back
-  if (await page.evaluate(() => 'compact' in document.documentElement.dataset)) await page.locator('.map-menu [data-mode="route"]').click();
-  await expect(page.locator('.stats-strip')).toBeVisible();
+  // the strip shows beside the map on wider screens; phones have none
+  if (!(await page.evaluate(() => 'compact' in document.documentElement.dataset))) await expect(page.locator('.stats-strip')).toBeVisible();
   const before = await page.locator('#map').boundingBox();
   await nav(page).getByRole('link', { name: 'Loads' }).click();
   await expect(loads(page)).toBeVisible();
@@ -82,5 +81,7 @@ test('wide screens get the side rail, phones get the bottom bar', async ({ page 
   expect(box!.y).toBeGreaterThan(844 - 70);
   expect(box!.height).toBeGreaterThanOrEqual(44);
   await expect(page.locator('.fin-page')).toHaveCSS('left', '0px');
+  await expect(nav(page).getByRole('link')).toHaveCount(4); // phones add the Elevation page
+  await page.setViewportSize({ width: 1194, height: 834 });
   await expect(nav(page).getByRole('link')).toHaveCount(3);
 });
