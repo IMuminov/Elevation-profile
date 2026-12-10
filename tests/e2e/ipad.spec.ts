@@ -144,28 +144,27 @@ test('basemap failure offers a retry; route and elevation stay usable', async ({
     .toBeGreaterThan(0);
 });
 
-test('live start collapses the sidebar to a summary; one tap reopens it with entries and scroll intact', async ({
+test('live start shows the Live panel and shrinks the planner to its summary; one tap reopens it with entries intact', async ({
   page,
 }) => {
   await mockAll(page);
   await page.goto('/?map&debug');
   await setRoute(page);
-  const side = page.locator('.side-panel');
-  await side.evaluate((el) => (el.scrollTop = 40));
-  const before = await side.evaluate((el) => el.scrollTop);
   await startSim(page);
-  const pill = page.locator('.route-pill');
-  await expect(pill).toBeVisible();
-  await expect(pill).toContainText('Youngstown');
-  await expect(side).toBeHidden();
-  await pill.click();
+  const side = page.locator('.side-panel');
+  const panel = page.locator('.route-panel');
+  await expect(panel).toHaveClass(/collapsed/);
+  await expect(panel.locator('.rp-title')).toContainText('Youngstown');
   await expect(side).toBeVisible();
-  expect(await side.evaluate((el) => el.scrollTop)).toBe(before);
+  // the drive controls stay reachable while the planner is a summary
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
+  await panel.locator('.rp-title').click();
+  await expect(panel).not.toHaveClass(/collapsed/);
   await expect(page.locator('.route-panel input[role=combobox]').first()).toHaveValue(/Youngstown/);
-  // GPS updates keep an explicitly reopened sidebar open
+  // GPS updates keep an explicitly reopened planner open
   const d0 = await along(page);
   await expect.poll(() => along(page), { timeout: 10_000 }).toBeGreaterThan(d0);
-  await expect(side).toBeVisible();
+  await expect(panel).not.toHaveClass(/collapsed/);
 });
 
 test('stats strip: fixed order, signed grades, ≥44 px targets', async ({ page }) => {
