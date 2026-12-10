@@ -29,6 +29,8 @@ export default defineConfig({
         theme_color: '#1565c0',
         background_color: '#ffffff',
         display: 'standalone',
+        // both orientations: a dash-mounted phone is often landscape (the system rotation setting still applies)
+        orientation: 'any',
         start_url: './',
         scope: './',
         icons: [

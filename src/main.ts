@@ -8,6 +8,7 @@ import './styles/workspace.css';
 import './styles/tolls.css';
 import './styles/nav.css';
 import './styles/mapmodes.css';
+import './styles/graphfocus.css';
 import { DEFERRED_EXTRAS_MS } from './config';
 import { sampleElevation } from './elevation/sampler';
 import { startLiveController } from './live/controller';
@@ -29,6 +30,7 @@ import { registerServiceWorker } from './pwa';
 import { startRoutingController } from './routing/controller';
 import { startPersistence } from './state/persist';
 import { createStore, defaultState, loadSettings, saveSettings } from './state/store';
+import { mountCompactFlag } from './ui/compact';
 import { createAheadPanel } from './ui/aheadPanel';
 import { h, qs } from './ui/dom';
 import { mountLayout } from './ui/layout';
@@ -55,6 +57,7 @@ declare global {
 }
 
 applyTheme();
+mountCompactFlag();
 
 const store = createStore({ ...defaultState(), ...loadSettings() });
 store.subscribe(

@@ -154,7 +154,16 @@ export const DEFERRED_EXTRAS_MS = 600;
 /** iPad workspace layout (CSS px). */
 export const WORKSPACE_MIN_WIDTH = 600;
 /** Navigation between the Loads, Map and Fuel pages: a bottom bar below WORKSPACE_MIN_WIDTH, a side rail from it up. */
-export const NAV = { barHeightPx: 56, railWidthPx: 92 } as const;
+export const NAV = { barHeightPx: 56, railWidthPx: 92, compactRailWidthPx: 64 } as const;
+/**
+ * One decision for "this is a phone" (layout, navigation, Loads, chart): narrower than WORKSPACE_MIN_WIDTH, or a
+ * landscape touch screen that is short (a rotated phone). Mirrored by `data-compact` on <html>.
+ */
+export const COMPACT_QUERY = `(max-width: ${WORKSPACE_MIN_WIDTH - 0.02}px), (orientation: landscape) and (pointer: coarse) and (max-width: 1000px) and (max-height: 540px)`;
+/** A chart whose box is smaller than this switches to the three-label dashboard axes (also on tablets). */
+export const CHART_CRAMPED = { width: 420, height: 220 } as const;
+/** Dashboard chart: axis numerals, profile outline and the gap kept between the top label and the plot edge. */
+export const CHART_COMPACT = { fontPx: 17, outlinePx: 3 } as const;
 /** Below this width the sidebar floats over the map instead of taking a column. */
 export const SIDEBAR_DOCK_MIN_WIDTH = 900;
 export const SIDEBAR_WIDTH = 360;
@@ -226,6 +235,8 @@ export const LOADS = {
 
 /** Loads page (weeks, LIVE badge). */
 export const LOADS_UI = {
+  /** Master/detail needs this much page width (after the navigation) for both panes; narrower pages stay one list. */
+  splitMinWidth: 760,
   /** How often the Loads page re-checks which load is live while it is visible. */
   liveTickMs: 30_000,
   /** A date with no time: pickup counts from 00:00, delivery until 23:59 that day (minutes after midnight). */

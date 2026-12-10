@@ -18,7 +18,10 @@ test('phone: the sheet shows only the panel of the current mode', async ({ page 
   const menu = page.locator('.map-menu');
   for (const b of await menu.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
-  // Route (the default): distance, time, tolls line, alternatives, Share / GPX; no chart
+  // a phone with a route and no mode chosen yet opens on the graph (see graphfocus.spec.ts); Route is one tap away
+  await expect(menu.locator('[data-mode="elevation"]')).toHaveAttribute('aria-pressed', 'true');
+  await showMode(page, 'route');
+  // Route: distance, time, tolls line, alternatives, Share / GPX; no chart
   await expect(page.locator('.route-summary')).toBeVisible();
   await expect(page.locator('.rs-big')).toContainText('870 mi');
   await expect(page.locator('.rs-sub')).toContainText(/Tolls|Pricing|unavailable/);
@@ -28,7 +31,9 @@ test('phone: the sheet shows only the panel of the current mode', async ({ page 
   await showMode(page, 'elevation');
   await expect(page.locator('.route-summary')).toBeHidden();
   await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
-  await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toBeVisible();
+  // graph only on a phone: no summary tiles, strip, overview or legends
+  await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toBeHidden();
+  await expect(page.locator('.overview')).toBeHidden();
 
   await showMode(page, 'tolls');
   await expect(page.locator('.pp-chart-wrap')).toBeHidden();
