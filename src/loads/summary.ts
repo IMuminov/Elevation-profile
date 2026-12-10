@@ -39,12 +39,27 @@ export function barMiles(l: Load): number | null {
   return m?.loaded ?? m?.total ?? null;
 }
 
-const stamp = (l: Load): number => {
+/**
+ * When the load picks up, read from the message's own text ("12-06-2026 asap", "12/08/26 @ 21:00": month first, time optional).
+ * Null when the text has no date.
+ */
+export function pickupTime(l: Load): number | null {
+  const m = l.pickup?.when?.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b(?:[^\d]{0,6}(\d{1,2}):(\d{2}))?/);
+  if (!m) return null;
+  const month = Number(m[1]);
+  const day = Number(m[2]);
+  const year = m[3]!.length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return Date.UTC(year, month - 1, day, m[4] ? Number(m[4]) : 0, m[5] ? Number(m[5]) : 0);
+}
+
+const savedTime = (l: Load): number | null => {
   const t = Date.parse(l.addedAt ?? l.updatedAt ?? '');
-  return Number.isNaN(t) ? 0 : t;
+  return Number.isNaN(t) ? null : t;
 };
 
-/** Newest first (by when the bot saved it). Loads with no time keep the bot's order after the dated ones. */
+/** Newest pickup first. A load whose message has no pickup date sorts by when the bot saved it, after the dated ones. */
 export function newestFirst(loads: readonly Load[]): Load[] {
-  return loads.map((l, i) => ({ l, i })).sort((a, b) => stamp(b.l) - stamp(a.l) || a.i - b.i).map((x) => x.l);
+  const rank = (l: Load) => { const p = pickupTime(l); return p != null ? [1, p] : [0, savedTime(l) ?? 0]; };
+  return loads.map((l, i) => ({ l, i, r: rank(l) })).sort((a, b) => b.r[0]! - a.r[0]! || b.r[1]! - a.r[1]! || a.i - b.i).map((x) => x.l);
 }

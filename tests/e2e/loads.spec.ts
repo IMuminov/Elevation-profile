@@ -12,7 +12,7 @@ const LOAD = {
 };
 // an older load, listed after LOAD although the bot sends it first
 const OLDER = { ...LOAD, id: 'T0001', loadNo: 'T0001', rate: null, pickup: { when: '12-01-2026', address: '10 MAIN ST DALLAS, TX 75201', zip: '75201' },
-  delivery: { when: '12-02-2026', address: '500 PEACHTREE ST ATLANTA, GA 30303', zip: '30303' }, miles: { deadhead: 0, loaded: 780, total: 780 }, addedAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z' };
+  delivery: { when: '12-02-2026', address: '500 PEACHTREE ST ATLANTA, GA 30303', zip: '30303' }, miles: { deadhead: 0, loaded: 780, total: 780 }, addedAt: '2026-12-10T16:00:00Z', updatedAt: '2026-12-10T16:00:00Z' };
 
 async function mockBot(page: Page): Promise<string[]> {
   const auths: string[] = [];
@@ -51,7 +51,7 @@ test('Finance on the public site: log in with Telegram, then the bot\'s loads as
   await expect(card.locator('.load-to')).toContainText('Oak Creek');
   await expect(card.locator('.load-miles')).toHaveText('870');
   await expect(card).toContainText('$2,400');
-  // newest first: the bot sent the older load first, the page lists it second
+  // newest pickup first, whatever the saved time: the Dallas load was saved later but picks up earlier
   await expect(p.getByRole('article')).toHaveCount(2);
   await expect(p.getByRole('article').first()).toHaveAccessibleName(/Jersey City/);
   // tap the bar for the rest of the load
@@ -101,13 +101,13 @@ test('loads page layout and accessibility on phone and iPad', async ({ page }) =
   }
 });
 
-test('"← Map" leaves the loads for the map, and ?map starts there', async ({ page }) => {
+test('the Map button in the top bar leaves the loads for the map, and ?map starts there', async ({ page }) => {
   await mockBot(page);
   await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
   await boot(page, '/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await expect(page.locator('.loads-page')).toHaveCount(0);
   await page.goto('/?debug');
-  await page.locator('.loads-page').getByRole('button', { name: '← Map' }).click();
+  await page.locator('.loads-page').getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'Map' }).click();
   await expect(page.locator('.loads-page')).toBeHidden();
 });

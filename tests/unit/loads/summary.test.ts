@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Load } from '../../../src/loads/api';
-import { barMiles, newestFirst, placeOf } from '../../../src/loads/summary';
+import { barMiles, newestFirst, pickupTime, placeOf } from '../../../src/loads/summary';
 
 const stop = (address: string | null) => ({ when: null, address, zip: null });
 
@@ -25,11 +25,28 @@ describe('placeOf', () => {
 const load = (id: string, addedAt?: string, miles = { deadhead: null as number | null, loaded: null as number | null, total: null as number | null }): Load =>
   ({ id, loadNo: id, broker: null, pickup: null, delivery: null, miles, rate: null, weight: null, equipment: null, commodity: null, addedAt });
 
+const picks = (id: string, when: string | null, addedAt?: string): Load => ({ ...load(id, addedAt), pickup: { when, address: null, zip: null } });
+
+describe('pickupTime', () => {
+  it('reads the date the message writes, month first, with or without a time', () => {
+    expect(pickupTime(picks('a', '12-06-2026 asap'))).toBe(Date.UTC(2026, 11, 6));
+    expect(pickupTime(picks('b', '12/08/26 @ 21:00'))).toBe(Date.UTC(2026, 11, 8, 21, 0));
+  });
+  it('is null with no date', () => {
+    expect(pickupTime(picks('c', 'asap'))).toBeNull();
+    expect(pickupTime(picks('d', null))).toBeNull();
+    expect(pickupTime(picks('e', '13-45-2026'))).toBeNull();
+  });
+});
+
 describe('newestFirst', () => {
-  it('lists the most recently saved load first and undated ones last, without changing the input', () => {
-    const input = [load('old', '2026-12-01T00:00:00Z'), load('none'), load('new', '2026-12-10T00:00:00Z'), load('mid', '2026-12-05T00:00:00Z')];
-    expect(newestFirst(input).map((l) => l.id)).toEqual(['new', 'mid', 'old', 'none']);
-    expect(input.map((l) => l.id)).toEqual(['old', 'none', 'new', 'mid']);
+  it('orders by pickup date, newest first, whatever the saved time; undated loads last by saved time', () => {
+    const input = [
+      picks('dec1', '12-01-2026', '2026-12-10T16:00:00Z'), picks('nodate', 'asap', '2026-12-09T00:00:00Z'), picks('dec8-late', '12/08/26 @ 21:00'),
+      picks('dec6', '12-06-2026 asap'), picks('dec8-early', '12/08/2026 @ 08:00'), picks('nodate-new', null, '2026-12-10T00:00:00Z'),
+    ];
+    expect(newestFirst(input).map((l) => l.id)).toEqual(['dec8-late', 'dec8-early', 'dec6', 'dec1', 'nodate-new', 'nodate']);
+    expect(input[0]!.id).toBe('dec1');
   });
 });
 
