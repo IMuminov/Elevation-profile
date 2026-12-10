@@ -37,9 +37,19 @@
 .fp-card .tk-details { border-top: 1px solid var(--c-border); }
 
 /* phone: the segmented control picks the view */
-:root[data-nav='bar'] .fuel-page[data-view='trip'] :is(.fp-weeks, .fp-truck),
-:root[data-nav='bar'] .fuel-page[data-view='weeks'] .fp-main,
-:root[data-nav='bar'] .fuel-page[data-view='truck'] :is(.fp-weeks, .fp-trip) { display: none; }
+:root[data-nav='bar'] .fuel-page[data-view='trip'] :is(.fp-weeks, .fp-ups, .fp-truck),
+:root[data-nav='bar'] .fuel-page[data-view='weeks'] :is(.fp-main, .fp-ups),
+:root[data-nav='bar'] .fuel-page[data-view='ups'] :is(.fp-weeks, .fp-main),
+:root[data-nav='bar'] .fuel-page[data-view='truck'] :is(.fp-weeks, .fp-ups, .fp-trip) { display: none; }
+
+/* fuel-ups: receipts, newest first */
+.fp-side { display: flex; flex-direction: column; gap: 14px; }
+.fp-ups-list { display: flex; flex-direction: column; gap: 14px; }
+.fp-up-loc, .fp-up-total { margin: 0; font-size: 14px; }
+.fp-up-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin: 0; }
+.fp-up-grid dt { font-size: 12px; color: var(--c-muted); }
+.fp-up-grid dd { margin: 0; font-size: 16px; font-variant-numeric: tabular-nums; }
+.fp-up-save { color: var(--fin-ok); }
 
 /* rail: weeks beside the trip; no segmented control */
 :root[data-nav='rail'] .fp-seg { display: none; }
