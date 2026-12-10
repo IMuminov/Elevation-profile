@@ -119,7 +119,7 @@ export function defaultState(): AppState {
     liveMode: 'off',
     followMode: false,
     lookaheadMeters: 16093,
-    elevationExpanded: false,
+    elevationExpanded: true, // the elevation is the point of the app: open with the chart full screen
   };
 }
 

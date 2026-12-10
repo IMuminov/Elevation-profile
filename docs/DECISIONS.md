@@ -274,3 +274,8 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 | The odometer is shown in miles as entered (the truck's own reading, not a computed distance). | Rule 3 is about computed distances. |
 | The Loads page's `refresh()` now shares one in-flight request. Opening the Fuel page asks for the loads and the fill-ups together; before, the second call aborted the first, so the Fuel page got an empty list. | Found by the existing e2e test `fuelpage.spec.ts › rail`. |
 | Fuel-page e2e runs here need `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` (the installed Playwright wants a different browser build than the pre-installed one). | Environment note; no change to the config. |
+
+## 2026-12-10 — Map page: elevation-first, Start button
+- Removed the routing-profile `<select>` from the route planner (Valhalla "Truck (no key)" stays the default; ORS is still selectable in Settings if present there). The planner's action row is now Stop · Swap · Route · Start.
+- New **Start** button: begins live GPS (after the safety notice) and sets `elevationExpanded`, so the elevation chart is full screen.
+- `elevationExpanded` now defaults to `true`: the Map page opens with the chart covering the map (Restore map brings it back). On phones the bottom sheet opens at `full`.
