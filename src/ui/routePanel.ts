@@ -141,6 +141,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
         ? `${short(slots.start.label)} → ${short(slots.end.label)}`
         : 'US Elevation Profile';
     routeBtn.disabled = !(slots.start && slots.end);
+    startBtn.disabled = !store.get().profile;
   };
 
   const addStop = h(
@@ -171,24 +172,17 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     { type: 'button', class: 'rp-btn primary', onclick: () => deps.reroute() },
     'Route',
   );
-  const provider = h(
-    'select',
-    { 'aria-label': 'Routing profile', class: 'rp-select', title: 'Routing profile' },
-    h('option', { value: 'valhalla' }, 'Truck (no key)'),
-    h('option', { value: 'ors-hgv' }, 'Truck (ORS)'),
+  const startBtn = h(
+    'button',
+    {
+      type: 'button',
+      class: 'rp-btn primary rp-start',
+      title: 'Start live navigation and open the full-screen elevation',
+      onclick: () => window.dispatchEvent(new Event('ep:start-nav')),
+    },
+    icon('play'),
+    'Start',
   );
-  provider.value = store.get().routingProvider;
-  provider.addEventListener('change', () => {
-    const v = provider.value === 'ors-hgv' ? 'ors-hgv' : 'valhalla';
-    store.set({ routingProvider: v });
-    if (v === 'ors-hgv' && !store.get().orsApiKey) {
-      toast('Truck routing needs a free OpenRouteService key — add it in Settings', { type: 'info' });
-      deps.openSettings();
-    }
-  });
-  store.subscribe(['routingProvider'], (s) => {
-    provider.value = s.routingProvider;
-  });
   const settingsBtn = h(
     'button',
     {
@@ -245,7 +239,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
       collapseBtn,
     ),
     boxesEl,
-    h('div', { class: 'rp-actions' }, addStop, swap, provider, routeBtn),
+    h('div', { class: 'rp-actions' }, addStop, swap, routeBtn, startBtn),
   );
   parent.append(root);
   try {
@@ -254,7 +248,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     /* ignore */
   }
   renderSlots();
-  store.subscribe(['slots'], renderSlots);
+  store.subscribe(['slots', 'profile'], renderSlots);
 
   window.addEventListener('ep:set-waypoint', (e) => {
     const { role, lngLat } = (e as CustomEvent<SetWaypointDetail>).detail;

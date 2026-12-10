@@ -215,7 +215,7 @@ test('expand elevation while driving: stats keep updating, camera and chart wind
   const cam0 = await camera();
   const span = () => page.evaluate(() => window.__chart!.u!.scales.x!.max! - window.__chart!.u!.scales.x!.min!);
   const expand = page.getByRole('button', { name: 'Expand elevation' });
-  await expand.click();
+  if (await expand.isVisible()) await expand.click(); // the elevation opens expanded by default
   const restore = page.getByRole('button', { name: 'Restore map' });
   await expect(restore).toBeVisible();
   await expect(restore).toHaveAttribute('aria-pressed', 'true');
@@ -457,7 +457,8 @@ test('expanded elevation: swipe left/right on the chart pans the range; hold-and
 
   await page.getByLabel('Chart range menu').click();
   await page.getByRole('button', { name: /Show next 50 mi/ }).click();
-  await page.getByRole('button', { name: 'Expand elevation' }).click();
+  const expandBtn = page.getByRole('button', { name: 'Expand elevation' });
+  if (await expandBtn.isVisible()) await expandBtn.click(); // already expanded by default
   await expect(page.getByRole('button', { name: 'Restore map' })).toBeVisible();
   // let the expanded chart finish resizing before measuring it
   const overBox = () => page.locator('.pp-chart .u-over').boundingBox();
@@ -511,7 +512,8 @@ test('"Back to current elevation" appears after moving the chart away while driv
   const back = page.getByRole('button', { name: 'Back to current elevation' });
   await expect(back).toBeHidden(); // not driving: there is no current position
   await startSim(page);
-  await page.getByRole('button', { name: 'Expand elevation' }).click();
+  const expandBtn = page.getByRole('button', { name: 'Expand elevation' });
+  if (await expandBtn.isVisible()) await expandBtn.click();
   await expect(back).toBeHidden(); // following the truck
   // move the chart to the start of the route, away from the truck (as a swipe or the overview would)
   await page.evaluate(() => window.__chart!.setWindow(0, 5000));

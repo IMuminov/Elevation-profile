@@ -71,6 +71,14 @@ export function createLiveControls(store: Store, live: LiveController): HTMLElem
     icon('truck'),
     ' Simulate',
   );
+  // The planner's Start button: begin live GPS and show the elevation full screen.
+  window.addEventListener('ep:start-nav', () => {
+    if (store.get().profile === null || store.get().liveMode !== 'off') return;
+    withSafety(() => {
+      store.set({ elevationExpanded: true });
+      live.startGps();
+    });
+  });
   const stopBtn = h(
     'button',
     { type: 'button', class: 'pp-btn', onclick: () => live.stop() },
