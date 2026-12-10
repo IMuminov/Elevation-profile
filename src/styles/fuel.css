@@ -36,10 +36,14 @@
 .fp-card.tk-settings .tk-input-unit { min-width: 44px; }
 .fp-card .tk-details { border-top: 1px solid var(--c-border); }
 
+.fp-left { display: flex; flex-direction: column; gap: 14px; }
+.fillup-where { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: var(--c-primary); overflow-wrap: anywhere; }
+
 /* phone: the segmented control picks the view */
-:root[data-nav='bar'] .fuel-page[data-view='trip'] :is(.fp-weeks, .fp-truck),
-:root[data-nav='bar'] .fuel-page[data-view='weeks'] .fp-main,
-:root[data-nav='bar'] .fuel-page[data-view='truck'] :is(.fp-weeks, .fp-trip) { display: none; }
+:root[data-nav='bar'] .fuel-page[data-view='trip'] :is(.fp-weeks, .fp-fillups, .fp-truck),
+:root[data-nav='bar'] .fuel-page[data-view='weeks'] :is(.fp-main, .fp-fillups),
+:root[data-nav='bar'] .fuel-page[data-view='fillups'] :is(.fp-main, .fp-weeks),
+:root[data-nav='bar'] .fuel-page[data-view='truck'] :is(.fp-weeks, .fp-fillups, .fp-trip) { display: none; }
 
 /* rail: weeks beside the trip; no segmented control */
 :root[data-nav='rail'] .fp-seg { display: none; }

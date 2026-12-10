@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Fuel page: Fill-ups view — the diesel fill-ups logged with the bot's ⛽ Fill up button (date, gallons × price, total, mileage, location with a Google Maps link)
 - Finance page (owner-only): week/month revenue, expenses and net after deductions with drill-down to loads and transactions, expenses, fuel estimates from the Truck forecast, CSV export; synced with the Telegram load-profit bot (docs/FINANCE.md)
 - Truck fuel page: modelled fuel use, terrain impact and a cruising-speed comparison for a 55,000 lb tractor-trailer (estimates only, not validated against real data; see docs/truck/FINAL_REPORT.md)
 - Terrain exaggeration defaults to 50× (slider 1–100×)
