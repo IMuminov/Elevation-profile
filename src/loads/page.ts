@@ -35,9 +35,11 @@ export function createLoadsPage(deps: { onClose(): void }): LoadsPage {
   const refreshBtn = h('button', { type: 'button', class: 'fin-btn', onclick: () => void refresh() }, 'Refresh');
   const logoutBtn = h('button', { type: 'button', class: 'fin-btn', onclick: () => { saveAuth(null); render(); } }, 'Log out');
   const themeBtn = h('button', { type: 'button', class: 'fin-btn', 'aria-label': 'Toggle light and dark theme', onclick: () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark') }, '☾');
+  const nav = h('nav', { class: 'loads-nav', 'aria-label': 'Pages' },
+    h('button', { type: 'button', class: 'loads-tab', 'aria-current': 'page' }, 'Loads'),
+    h('button', { type: 'button', class: 'loads-tab', onclick: () => deps.onClose() }, 'Map'));
   const head = h('header', { class: 'fin-head' },
-    h('button', { type: 'button', class: 'fin-btn', onclick: () => deps.onClose() }, '← Map'),
-    h('h1', { tabindex: '-1' }, 'Loads'), status, refreshBtn, logoutBtn, themeBtn);
+    h('h1', { tabindex: '-1' }, 'Loads'), nav, status, refreshBtn, logoutBtn, themeBtn);
   const body = h('div', { class: 'fin-main' });
   const el = h('div', { class: 'fin-page loads-page', hidden: true, role: 'region', 'aria-label': 'Loads' }, head, h('div', { class: 'fin-body' }, body));
 
@@ -77,7 +79,7 @@ export function createLoadsPage(deps: { onClose(): void }): LoadsPage {
 
   function showLoads(): void {
     body.replaceChildren(loads.length
-      ? h('div', { class: 'loads-list' }, h('p', { class: 'fin-hint' }, `${loads.length} load${loads.length === 1 ? '' : 's'}, newest first. Forward a load to the bot to add it.`), newestFirst(loads).map(card))
+      ? h('div', { class: 'loads-list' }, h('p', { class: 'fin-hint' }, `${loads.length} load${loads.length === 1 ? '' : 's'}, newest pickup first. Forward a load to the bot to add it.`), newestFirst(loads).map(card))
       : h('p', { class: 'fin-hint' }, 'No loads yet. Forward a load from the load board to your bot in Telegram.'));
   }
 

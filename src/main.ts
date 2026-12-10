@@ -116,10 +116,11 @@ if (/[?&]finance=1\b/.test(location.search) || location.hash.includes('tgWebAppD
     openFinance();
   });
 }
-// The public site opens on the loads list; the map is one tap away ("← Map"). `?map` or a shared route link starts on the map.
+// The site opens on the loads list, before the map: no probe, no waiting. "Map" in its top bar goes to the map; `?map` or a
+// shared route link (`r=`) starts on the map.
 if (!/[?&]finance=1\b/.test(location.search) && !location.hash.includes('tgWebAppData=')
     && !/[?&](map|r)(=|&|$)/.test(location.search)) {
-  void import('./finance/entry').then(async (e) => { if ((await e.resolveFinanceEntry()) === 'loads') openFinance(); }).catch(() => {});
+  void import('./loads/mount').then((m) => m.mountLoads(qs('#app')).open()).catch(() => toast('Loads could not load', { type: 'error' }));
 }
 try {
   // a trip that was being tracked when the app closed keeps tracking: start the estimator in the background
