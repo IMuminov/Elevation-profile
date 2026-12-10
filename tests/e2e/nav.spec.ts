@@ -53,6 +53,8 @@ test('a shared route link (r=) opens the Map, and the map keeps its size while a
   await expect(loads(page)).toBeHidden();
   await expect(nav(page).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
   await page.waitForFunction(() => window.__store?.get().profileStatus === 'ready'); // the strip settles its height first
+  // a phone opens a shared route on its graph (no strip); Route brings the strip back
+  if (await page.evaluate(() => 'compact' in document.documentElement.dataset)) await page.locator('.map-menu [data-mode="route"]').click();
   await expect(page.locator('.stats-strip')).toBeVisible();
   const before = await page.locator('#map').boundingBox();
   await nav(page).getByRole('link', { name: 'Loads' }).click();
