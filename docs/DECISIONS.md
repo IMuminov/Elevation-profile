@@ -264,3 +264,8 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 | Two devices saving at the same moment: the bot's read-modify-write of one KV map is not atomic, so a rare lost update is possible; the lost one is re-uploaded by its device at the next refresh (it is then missing on the bot). | One owner, one KV write per load (free plan). A per-load key would remove it. |
 | Estimates are only refreshed from the bot when the Loads page fetches (open, Refresh, every minute while open). The Fuel page uses what was fetched last. | No new polling. |
 
+
+## 2026-12-10 — Map page: elevation-first, Start button
+- Removed the routing-profile `<select>` from the route planner (Valhalla "Truck (no key)" stays the default; ORS is still selectable in Settings if present there). The planner's action row is now Stop · Swap · Route · Start.
+- New **Start** button: begins live GPS (after the safety notice) and sets `elevationExpanded`, so the elevation chart is full screen.
+- `elevationExpanded` now defaults to `true`: the Map page opens with the chart covering the map (Restore map brings it back). On phones the bottom sheet opens at `full`.
