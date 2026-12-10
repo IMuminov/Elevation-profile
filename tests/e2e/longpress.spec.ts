@@ -4,7 +4,7 @@ import { mockMapNetwork, pressMap } from './helpers';
 test('touch: tap does nothing, hold opens popup, next tap closes it', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile-chromium', 'touch only');
   await mockMapNetwork(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   const box = (await page.locator('#map').boundingBox())!;
   const x = box.x + box.width / 2;

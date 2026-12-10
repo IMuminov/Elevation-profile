@@ -18,7 +18,7 @@ async function setup(page: Page, withRoute = true, tile: 'flat' | 'ramp' = 'flat
     );
   }
   await mockGeocodeAndRoute(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   if (!withRoute) return;
   await page.evaluate(

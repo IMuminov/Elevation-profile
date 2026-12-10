@@ -18,7 +18,7 @@ test('map, legend and 3D toggle work with mocked network', async ({ page }) => {
   await page.route('**/elevation-tiles-prod/terrarium/**', (r) =>
     r.fulfill({ body: flatTile, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' } }),
   );
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await expect(page.locator('#map canvas.maplibregl-canvas')).toBeVisible();
   await expect(page.locator('.legend')).toBeVisible();
   const btn = page.getByRole('button', { name: '3D', exact: true });
@@ -35,7 +35,7 @@ test('map, legend and 3D toggle work with mocked network', async ({ page }) => {
 test('@network real terrain screenshot (Colorado)', async ({ page }) => {
   test.skip(!process.env.E2E_NETWORK, 'set E2E_NETWORK=1');
   test.setTimeout(120_000);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await page.evaluate(() => window.__map?.jumpTo({ center: [-105.6, 39.6], zoom: 8, pitch: 60 }));
   await page.waitForTimeout(8000);
