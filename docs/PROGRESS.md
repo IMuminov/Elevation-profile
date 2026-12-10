@@ -131,8 +131,10 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Part 5 — Fuel page (This trip · By week · Truck; rail shows weeks + trip + settings together)
 - [x] Part 4b — Fuel estimates saved on the bot (website side done; bot branch `claude/fuel-storage` not yet deployed)
 - [ ] Part 6 — Polish, accessibility, docs
+- [x] Fuel page: **Fill-ups** view — the diesel fill-ups logged in the bot (`src/fuel/fillups.ts`, `fillupsView.ts`); needs the bot's `main` deployed to show data
+- [x] Fill-ups kept on this device (`src/fuel/fillupStore.ts`): shown offline, merged from the bot, nothing dropped
 
-## Trip Logger (Android recorder, `android/`; see android/README.md)
+## Trip Logger (Android recorder, `android/`; see android/README.md). Full plan and status: `phases/trip/PLAN.md`
 - [x] Foreground service: GPS 1 Hz, accelerometer 50 Hz → 1 s summaries, barometer; records while charging + delay, manual override, restarts after boot/update
 - [x] Mount auto-calibration (forward/lateral from GPS), GPS-referenced gravity filter
 - [x] Local SQLite store, parked thinning, 30/120-day retention

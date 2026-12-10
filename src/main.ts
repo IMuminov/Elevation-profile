@@ -102,6 +102,7 @@ let truckApp: Promise<import('./truck/ui/mount').TruckApp> | null = null;
 const ensureTruck = () => (truckApp ??= Promise.all([import('./truck/ui/mount'), ensureFuel()]).then(([m, fuel]) => m.mountTruck(qs('#app'), store, {
   fuel,
   loads: async () => (await loadsApp()).loads(),
+  syncFillups: async () => (await loadsApp()).sync(),
   showMap: () => shell.go('map'),
   showLoads: () => shell.go('loads'),
 })));
