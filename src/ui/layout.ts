@@ -1,9 +1,11 @@
 import type { Map as MlMap } from 'maplibre-gl';
-import { SIDEBAR_DOCK_MIN_WIDTH, SIDEBAR_TRANSITION_MS, WORKSPACE_MIN_WIDTH } from '../config';
+import { SIDEBAR_DOCK_MIN_WIDTH, SIDEBAR_TRANSITION_MS } from '../config';
 import type { Store } from '../state/store';
 import { formatDistance, formatDuration } from '../util/units';
 import { createBottomSheet, type SheetSnap } from './bottomSheet';
+import { isCompact, onCompactChange } from './compact';
 import { h } from './dom';
+import { MODE_CHOSEN_KEY } from './mapMenu';
 import { pickPillText, pillCandidates } from './pillLabel';
 import type { ProfilePanelHandle } from './profilePanel';
 import { setRoutePanelCollapsed, setRoutePanelCollapseOverride } from './routePanel';
@@ -26,6 +28,8 @@ export interface LayoutDeps {
 
 export interface Layout {
   mode(): 'workspace' | 'phone';
+  /** Phone + Map + Elevation: the chart owns the whole app rectangle. */
+  graphFocus(): boolean;
   sidebarOpen(): boolean;
   setSidebar(open: boolean): void;
   /** Call once the map exists: sizes and pads it for the current layout. */
@@ -39,11 +43,13 @@ const PILL_RIGHT_CLEARANCE = 60;
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
- * Two arrangements, chosen by viewport width (iPad landscape, portrait and Split View all qualify):
+ * Two arrangements, chosen by the shared compact decision (src/ui/compact.ts; iPad landscape, portrait and Split View
+ * stay workspace, phones in either orientation are phone):
  *
  * - workspace (≥ WORKSPACE_MIN_WIDTH): sidebar | map over a docked elevation chart, persistent stats strip
  *   below. Below SIDEBAR_DOCK_MIN_WIDTH (narrow Split View) the sidebar floats over the map.
- * - phone: top route card, elevation bottom sheet, stats strip under the sheet.
+ * - phone: top route card, elevation bottom sheet, stats strip under the sheet. In Elevation mode the chart takes the
+ *   whole app rectangle ("graph focus"): no sheet, strip, overview, legends or map, only the mode row and the chart.
  *
  * Panels are re-parented, never re-created, so text, selections, scroll position and the chart survive every
  * rotation, resize, theme switch and sidebar toggle. The map is resized only when its box changes.
@@ -72,6 +78,21 @@ export function mountLayout(deps: LayoutDeps): Layout {
   );
   uiRoot.append(offline);
 
+  // Graph focus without a route: one clear way forward. The mode row is parked here while the chart is hidden.
+  const gfBar = h('div', { class: 'gf-bar' });
+  const gfEmpty = h(
+    'div',
+    { class: 'gf-empty', hidden: true },
+    gfBar,
+    h(
+      'div',
+      { class: 'gf-empty-body' },
+      h('p', null, 'No route yet'),
+      h('button', { type: 'button', class: 'pp-btn primary gf-plan', onclick: () => store.set({ mapMode: 'route' }) }, 'Plan route'),
+    ),
+  );
+  uiRoot.append(gfEmpty);
+
   const { root, body, parts } = profile;
   const dockParts = [
     parts.status,
@@ -93,6 +114,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
 
   let mode: 'workspace' | 'phone' = 'phone';
   let open = true;
+  let graphFocus = false;
   const docked = () => mode === 'workspace' && window.innerWidth >= SIDEBAR_DOCK_MIN_WIDTH;
 
   // ---- sizing -------------------------------------------------------------------------------------------
@@ -106,6 +128,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
     const map = deps.getMap();
     if (!map) return;
     let pad = { top: 0, bottom: 0, left: 0, right: 0 };
+    if (graphFocus) return; // the map is hidden and keeps its last padding; the exit recomputes it
     if (mode === 'phone') {
       const bottom = root.hidden ? 0 : Math.ceil(sheet.visibleHeight());
       pad = { top: Math.ceil(sidePanel.getBoundingClientRect().bottom), bottom, left: 0, right: 0 };
@@ -204,14 +227,14 @@ export function mountLayout(deps: LayoutDeps): Layout {
 
   // ---- arrangement --------------------------------------------------------------------------------------
   const arrange = () => {
-    const next = window.innerWidth >= WORKSPACE_MIN_WIDTH ? 'workspace' : 'phone';
+    const next = isCompact() ? 'phone' : 'workspace';
     const changed = next !== mode;
     mode = next;
     app.classList.toggle('workspace', mode === 'workspace');
     app.classList.toggle('side-overlay', mode === 'workspace' && !docked());
     root.classList.toggle('dock', mode === 'workspace');
     root.classList.toggle('sheet', mode === 'phone');
-    sheet.enable(mode === 'phone');
+    sheet.enable(mode === 'phone' && !graphFocus);
     if (changed) {
       body.replaceChildren(...dockParts);
       if (mode === 'workspace') sidePanel.append(modeBox);
@@ -230,14 +253,51 @@ export function mountLayout(deps: LayoutDeps): Layout {
         sheet.layout();
       }
     }
+    updateFocus();
     renderPill();
     schedule();
   };
-  window.addEventListener('resize', () => {
+  // ---- graph focus --------------------------------------------------------------------------------------
+  const headActions = parts.header.querySelector('.pp-head-actions');
+  const placeMenu = () => {
+    const target = !graphFocus ? sidePanel : root.hidden ? gfBar : parts.header;
+    if (menu.parentElement === target) return;
+    const hadFocus = menu.contains(document.activeElement);
+    if (target === parts.header) parts.header.insertBefore(menu, headActions);
+    else target.append(menu);
+    if (hadFocus) menu.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+  };
+  const hasRoute = () => store.get().routes.length > 0 || store.get().routeStatus === 'loading';
+  function updateFocus(): void {
+    const want = mode === 'phone' && isCompact() && store.get().mapMode === 'elevation';
+    const changed = want !== graphFocus;
+    graphFocus = want;
+    app.classList.toggle('graph-focus', graphFocus);
+    gfEmpty.hidden = !(graphFocus && !hasRoute());
+    profile.setGraphFocus(graphFocus);
+    placeMenu();
+    if (!changed) return;
+    sheet.enable(mode === 'phone' && !graphFocus);
+    if (graphFocus) {
+      // the planner must not be open behind the chart, and it never takes focus
+      setRoutePanelCollapsed(true);
+    } else {
+      // the map is back: one valid resize, then padding for the sheet
+      requestAnimationFrame(() => {
+        deps.getMap()?.resize();
+        if (mode === 'phone') sheet.layout();
+        schedule();
+      });
+    }
+    schedule();
+  }
+  const onResize = () => {
     arrange();
     if (mode === 'phone') sheet.layout();
     schedule();
-  });
+  };
+  window.addEventListener('resize', onResize);
+  onCompactChange(onResize);
   window.addEventListener('orientationchange', () => window.setTimeout(arrange, 50));
   window.addEventListener('ep:layout', schedule);
   // the sheet is sized from the strip and the planner, so it follows when either changes height
@@ -247,8 +307,12 @@ export function mountLayout(deps: LayoutDeps): Layout {
   };
   new ResizeObserver(relayout).observe(strip);
   new ResizeObserver(relayout).observe(sidePanel);
-  new MutationObserver(schedule).observe(root, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(() => {
+    placeMenu();
+    schedule();
+  }).observe(root, { attributes: true, attributeFilter: ['hidden'] });
   arrange();
+  store.subscribe(['mapMode', 'routes', 'routeStatus'], updateFocus);
 
   // ---- state-driven behaviour ---------------------------------------------------------------------------
   store.subscribe(['slots', 'routes', 'activeRouteIndex', 'units'], renderPill);
@@ -267,6 +331,15 @@ export function mountLayout(deps: LayoutDeps): Layout {
       sheetShown = false;
     }
   });
+  // A phone with a route and no mode ever chosen opens on the graph, once. An explicit choice (or a later one) always wins.
+  let autoMode = false;
+  store.subscribe(['routes'], (s) => {
+    if (autoMode || s.routes.length === 0 || mode !== 'phone' || !isCompact() || s.mapMode === 'elevation') return;
+    autoMode = true;
+    let chosen = true;
+    try { chosen = localStorage.getItem(MODE_CHOSEN_KEY) === '1'; } catch { /* storage unavailable: leave the mode alone */ }
+    if (!chosen && s.mapMode === 'route') store.set({ mapMode: 'elevation' });
+  });
   // Driving starts → the Live panel shows and the planner shrinks to its summary, once. GPS updates never touch it, so a
   // planner the driver reopened stays open.
   let wasLive = store.get().liveMode !== 'off';
@@ -274,7 +347,8 @@ export function mountLayout(deps: LayoutDeps): Layout {
     const live = s.liveMode !== 'off';
     if (live && !wasLive) {
       // driving: show the Live panel (its Stop button must stay reachable) and shrink the planner to its summary
-      store.set({ mapMode: 'live' });
+      // a phone showing the graph keeps it (Stop is one tap away under Live); never steal the chosen mode again
+      if (!(mode === 'phone' && isCompact() && s.mapMode === 'elevation')) store.set({ mapMode: 'live' });
       if (mode === 'phone') {
         sheet.setSnap(s.elevationExpanded ? 'full' : 'half');
         setSidebar(false);
@@ -307,6 +381,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
 
   return {
     mode: () => mode,
+    graphFocus: () => graphFocus,
     sidebarOpen: () => open,
     setSidebar: (o) => setSidebar(o),
     mapReady: () => {

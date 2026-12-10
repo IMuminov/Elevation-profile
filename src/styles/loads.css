@@ -52,8 +52,8 @@
   min-width: 180px; border: 1px solid var(--c-border); border-radius: 14px; background: var(--c-panel); box-shadow: var(--shadow);
 }
 
-/* rail layout (>= 600 px): week list in a 440 px column, the selected load beside it */
-.loads-split { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 20px; align-items: start; }
+/* split layout (only when the page has room for both panes): week list in a bounded column, the selected load beside it */
+.loads-split { display: grid; grid-template-columns: minmax(300px, 440px) minmax(0, 1fr); gap: 20px; align-items: start; }
 .loads-page .fin-body:has(.loads-split) { max-width: 1160px; }
 .load-pane { position: sticky; top: 72px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px; border: 1px solid var(--c-border); border-radius: 18px; background: var(--c-panel); }
 .load-pane p { margin: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }

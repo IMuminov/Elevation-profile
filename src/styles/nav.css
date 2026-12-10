@@ -39,3 +39,9 @@
 .profile-panel.sheet { bottom: var(--nav-b); }
 #app:not(.workspace) .profile-panel.sheet { bottom: calc(var(--strip-h) + var(--nav-b)); }
 .toasts { bottom: calc(16px + var(--nav-b)); }
+
+/* a rotated phone: a slim rail that clears the notch, so the graph keeps its height and most of its width */
+:root[data-compact][data-nav='rail'] { --nav-l: calc(var(--nav-w, 64px) + env(safe-area-inset-left, 0px)); }
+:root[data-compact][data-nav='rail'] .nav-shell { padding: calc(8px + env(safe-area-inset-top, 0px)) 0 8px env(safe-area-inset-left, 0px); gap: 4px; }
+:root[data-compact][data-nav='rail'] .nav-item { width: calc(var(--nav-w, 64px) - 8px); min-height: 56px; border-radius: 12px; }
+:root[data-compact][data-nav='rail'] .nav-label { font-size: 11px; }

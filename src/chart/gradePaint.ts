@@ -8,6 +8,10 @@ import { smoothSlice, visibleRange } from './chartMath';
 export interface FillOptions {
   /** Display-unit x before which the plot is dimmed ("already driven"). */
   dimBeforeX?: number | null;
+  /** Profile outline width in CSS px (default 1.5; the dashboard chart uses a bolder line). */
+  outlinePx?: number;
+  /** Halo drawn under the outline so the line stays distinct from every grade colour. */
+  halo?: boolean;
 }
 
 export function drawGradeFill(
@@ -69,9 +73,16 @@ export function drawGradeFill(
     ctx.fillStyle = c.color;
     ctx.fill(paths[k]!);
   });
-  ctx.strokeStyle = cssVar('--c-fg');
-  ctx.lineWidth = 1.5 * dpr;
   ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  const outline = opts.outlinePx ?? 1.5;
+  if (opts.halo) {
+    ctx.strokeStyle = cssVar('--c-bg');
+    ctx.lineWidth = (outline + 3) * dpr;
+    ctx.stroke(line);
+  }
+  ctx.strokeStyle = cssVar('--c-fg');
+  ctx.lineWidth = outline * dpr;
   ctx.stroke(line);
   if (opts.dimBeforeX != null) {
     const x = u.valToPos(opts.dimBeforeX, 'x', true);
@@ -160,5 +171,21 @@ export function drawElevationTick(u: uPlot, y: number, text: string): void {
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, right - padX, py);
+  ctx.restore();
+}
+
+/** Dashboard chart: the elevation unit above the left labels and the distance unit under them, once each. */
+export function drawAxisUnits(u: uPlot, yUnit: string, xUnit: string): void {
+  const { ctx, bbox } = u;
+  const dpr = devicePixelRatio || 1;
+  const right = bbox.left - 16 * dpr;
+  ctx.save();
+  ctx.font = `600 ${14 * dpr}px system-ui, sans-serif`;
+  ctx.fillStyle = cssVar('--c-muted');
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText(yUnit, right, bbox.top - 12 * dpr);
+  ctx.textBaseline = 'middle';
+  ctx.fillText(xUnit, right, bbox.top + bbox.height + 24 * dpr);
   ctx.restore();
 }

@@ -48,7 +48,13 @@
 
 /* rail: weeks beside the trip; no segmented control */
 :root[data-nav='rail'] .fp-seg { display: none; }
-:root[data-nav='rail'] .fp-grid { max-width: 1160px; display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 20px; align-items: start; }
-:root[data-nav='rail'] .fp-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+:root[data-nav='rail'] .fp-grid { max-width: 1160px; display: grid; grid-template-columns: minmax(260px, 38%) minmax(0, 1fr); gap: 20px; align-items: start; }
+:root[data-nav='rail'] .fp-grid > * { min-width: 0; }
+/* the trip cards sit side by side only when the column itself has room; otherwise they stack */
+:root[data-nav='rail'] .fp-main { container-type: inline-size; }
+:root[data-nav='rail'] .fp-cards { display: flex; flex-direction: column; align-items: stretch; }
+@container (min-width: 520px) {
+  .fp-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
 :root[data-nav='rail'] .fp-more { grid-column: 1 / -1; }
 :root[data-nav='rail'] .fp-trip .tk-empty { grid-column: 1 / -1; }

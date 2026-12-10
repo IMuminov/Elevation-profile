@@ -1,4 +1,5 @@
 import { NAV, WORKSPACE_MIN_WIDTH } from '../config';
+import { isCompact, onCompactChange } from '../ui/compact';
 import { announce } from '../ui/announce';
 import { h } from '../ui/dom';
 import { icon, type IconName } from '../ui/icons';
@@ -27,7 +28,8 @@ const ICONS: Record<Tab, IconName> = { loads: 'list', map: 'foldedMap', fuel: 'f
 const HEADINGS: Record<Tab, string> = { loads: '.loads-page h1', map: '.rp-title', fuel: '.truck-page h1' };
 
 /**
- * One navigation bar for the three pages: a bottom tab bar on phones, a left rail from WORKSPACE_MIN_WIDTH up. Real
+ * One navigation bar for the three pages: a bottom tab bar on portrait phones, a left rail from WORKSPACE_MIN_WIDTH up
+ * (slim on a rotated phone). Real
  * links (`?tab=…`), so a middle-click opens another tab; a plain click switches in place and pushes history, so Back
  * returns to the previous page. Resizing across the breakpoint only changes `data-nav` (CSS does the rest).
  */
@@ -51,12 +53,15 @@ export function mountShell(deps: ShellDeps): Shell {
   document.body.append(nav);
 
   const layoutMode = () => {
-    root.dataset.nav = window.innerWidth >= WORKSPACE_MIN_WIDTH ? 'rail' : 'bar';
+    // portrait phone: bottom bar; rotated phone: a slim rail (height is the scarce dimension); tablet and up: the full rail
+    const rail = window.innerWidth >= WORKSPACE_MIN_WIDTH;
+    root.dataset.nav = rail ? 'rail' : 'bar';
     root.style.setProperty('--nav-h', `${NAV.barHeightPx}px`);
-    root.style.setProperty('--nav-w', `${NAV.railWidthPx}px`);
+    root.style.setProperty('--nav-w', `${rail && isCompact() ? NAV.compactRailWidthPx : NAV.railWidthPx}px`);
   };
   layoutMode();
   window.addEventListener('resize', layoutMode);
+  onCompactChange(layoutMode);
 
   function apply(next: Tab, focusHeading: boolean): void {
     for (const t of TABS) if (t !== next) pages[t].hide();
