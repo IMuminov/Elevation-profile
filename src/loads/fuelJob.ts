@@ -1,0 +1,204 @@
+// The background queue that calculates each load's fuel estimate once (PLAN §2.3). One load at a time, oldest first,
+// never two requests at once, paused while the page is hidden. Every dependency is injected.
+import type { Profile, Route } from '../types';
+import type { LngLat } from '../types';
+import type { Load, Stop } from './api';
+import { addressesHash, buildFuelRecord, withPrice, type FuelRecord, type SimSummary } from './fuelRecord';
+import type { FuelStore } from './fuelStore';
+import { stopQueries } from './openRoute';
+
+/** none: nothing to do (no addresses); queued/running: calculating; failed: gave up, offers Retry; stale: addresses changed. */
+export type FuelState = 'none' | 'queued' | 'running' | 'failed' | 'stale' | 'done';
+
+export interface FuelSettings { weightLb: number; cruiseMph: number; dieselPrice: number | null }
+
+export interface FuelJobDeps {
+  store: FuelStore;
+  settings: { get(): FuelSettings; subscribe(fn: (s: FuelSettings) => void): () => void };
+  /** The first match for a query, null when there is none. Throws on a network failure. */
+  search(query: string): Promise<LngLat | null>;
+  route(from: LngLat, to: LngLat): Promise<Route | null>;
+  profile(route: Route): Promise<Profile>;
+  /** The reference scenario (normal cruising speed). Null when the run was superseded. */
+  simulate(route: Route, profile: Profile, cruiseMph: number): Promise<SimSummary | null>;
+  now(): number;
+  setTimer(fn: () => void, ms: number): number;
+  clearTimer(id: number): void;
+  isVisible(): boolean;
+  onVisibility(fn: () => void): () => void;
+  retries: number;
+  backoffMs: readonly number[];
+  gapMs: number;
+}
+
+export interface FuelJob {
+  /** The current loads (call after every fetch). New loads with addresses are queued, oldest first. */
+  setLoads(loads: readonly Load[]): void;
+  state(id: string): FuelState;
+  /** Retry after a failure. */
+  retry(id: string): void;
+  /** Recalculate and replace the saved record (the only way an estimate is ever recalculated). */
+  recalculate(id: string): void;
+  subscribe(fn: () => void): () => void;
+  dispose(): void;
+}
+
+interface Failure { count: number; nextAt: number; gaveUp: boolean }
+
+const hasStops = (l: Load): boolean => stopQueries(l.pickup).length > 0 && stopQueries(l.delivery).length > 0;
+const savedAt = (l: Load): number => Date.parse(l.addedAt ?? l.updatedAt ?? '') || 0;
+
+export function createFuelJob(deps: FuelJobDeps): FuelJob {
+  let loads = new Map<string, Load>();
+  let order: string[] = []; // oldest saved first
+  const failures = new Map<string, Failure>();
+  const forced = new Set<string>(); // loads the user asked to recalculate
+  const subs = new Set<() => void>();
+  let running: string | null = null;
+  let timer: number | null = null;
+  let disposed = false;
+  let runToken = 0;
+
+  const emit = (): void => { for (const fn of [...subs]) fn(); };
+  const record = (id: string): FuelRecord | null => deps.store.get(id);
+
+  const wanted = (id: string): boolean => {
+    const l = loads.get(id);
+    if (!l || !hasStops(l)) return false;
+    if (forced.has(id)) return true;
+    return record(id) === null;
+  };
+
+  function state(id: string): FuelState {
+    const l = loads.get(id);
+    if (!l) return record(id) ? 'done' : 'none';
+    const r = record(id);
+    if (running === id) return 'running';
+    if (r && forced.has(id)) return failures.get(id)?.gaveUp ? 'failed' : 'queued';
+    if (r) return r.addressesHash === addressesHash(l) ? 'done' : 'stale';
+    if (!hasStops(l)) return 'none';
+    return failures.get(id)?.gaveUp ? 'failed' : 'queued';
+  }
+
+  async function locate(stop: Stop | null): Promise<{ at: LngLat; zip: boolean } | null> {
+    const queries = stopQueries(stop);
+    for (let i = 0; i < queries.length; i++) {
+      const at = await deps.search(queries[i]!);
+      if (at) return { at, zip: i > 0 || !stop?.address };
+    }
+    return null;
+  }
+
+  async function calculate(l: Load): Promise<FuelRecord> {
+    const from = await locate(l.pickup);
+    if (!from) throw new Error('pickup not found');
+    const to = await locate(l.delivery);
+    if (!to) throw new Error('delivery not found');
+    const route = await deps.route(from.at, to.at);
+    if (!route) throw new Error('no route');
+    const profile = await deps.profile(route);
+    const set = deps.settings.get();
+    const sim = await deps.simulate(route, profile, set.cruiseMph);
+    if (!sim) throw new Error('simulation superseded');
+    return buildFuelRecord({
+      load: l, sim, weightLb: set.weightLb, cruiseMph: set.cruiseMph, dieselPrice: set.dieselPrice,
+      zipOnly: from.zip || to.zip, nowIso: new Date(deps.now()).toISOString(),
+    });
+  }
+
+  function arm(ms: number): void {
+    if (timer !== null) deps.clearTimer(timer);
+    timer = deps.setTimer(() => { timer = null; pump(); }, ms);
+  }
+
+  function pump(): void {
+    if (disposed || running !== null || !deps.isVisible()) return;
+    const now = deps.now();
+    let soonest = Infinity;
+    for (const id of order) {
+      if (!wanted(id)) continue;
+      const f = failures.get(id);
+      if (f?.gaveUp) continue;
+      if (f && f.nextAt > now) { soonest = Math.min(soonest, f.nextAt); continue; }
+      void run(id);
+      return;
+    }
+    if (Number.isFinite(soonest)) arm(soonest - now);
+  }
+
+  async function run(id: string): Promise<void> {
+    const l = loads.get(id);
+    if (!l) return;
+    running = id;
+    const mine = ++runToken;
+    emit();
+    const replace = forced.has(id);
+    try {
+      const r = await calculate(l);
+      if (disposed || mine !== runToken) return;
+      await deps.store.put(r, { replace });
+      failures.delete(id);
+      forced.delete(id);
+    } catch {
+      if (disposed || mine !== runToken) return;
+      const f = failures.get(id) ?? { count: 0, nextAt: 0, gaveUp: false };
+      f.count += 1;
+      if (f.count > deps.retries) f.gaveUp = true;
+      else f.nextAt = deps.now() + (deps.backoffMs[Math.min(f.count, deps.backoffMs.length) - 1] ?? 0);
+      failures.set(id, f);
+    } finally {
+      if (mine === runToken) running = null;
+    }
+    emit();
+    arm(deps.gapMs);
+  }
+
+  // a price entered later fills the cost of records saved without one, once; gallons are never re-run
+  const fillPrices = (): void => {
+    const price = deps.settings.get().dieselPrice;
+    if (price === null) return;
+    for (const r of deps.store.all().values()) {
+      if (r.costUsd === null) void deps.store.put(withPrice(r, price), { replace: true });
+    }
+  };
+  const unsubSettings = deps.settings.subscribe(fillPrices);
+  const unsubStore = deps.store.subscribe(emit);
+  const unsubVis = deps.onVisibility(() => pump());
+  fillPrices();
+
+  return {
+    setLoads(list) {
+      loads = new Map(list.map((l) => [l.id, l]));
+      order = [...loads.keys()].sort((a, b) => savedAt(loads.get(a)!) - savedAt(loads.get(b)!));
+      for (const id of [...failures.keys()]) if (!loads.has(id)) failures.delete(id);
+      fillPrices();
+      emit();
+      pump();
+    },
+    state,
+    retry(id) {
+      failures.delete(id);
+      emit();
+      pump();
+    },
+    recalculate(id) {
+      if (!loads.has(id)) return;
+      forced.add(id);
+      failures.delete(id);
+      emit();
+      pump();
+    },
+    subscribe(fn) {
+      subs.add(fn);
+      return () => subs.delete(fn);
+    },
+    dispose() {
+      disposed = true;
+      if (timer !== null) deps.clearTimer(timer);
+      unsubSettings();
+      unsubStore();
+      unsubVis();
+      subs.clear();
+    },
+  };
+}

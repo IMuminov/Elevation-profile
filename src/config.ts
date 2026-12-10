@@ -231,6 +231,14 @@ export const LOADS_UI = {
   /** A date with no time: pickup counts from 00:00, delivery until 23:59 that day (minutes after midnight). */
   dateOnlyEndMinutes: 23 * 60 + 59,
   weekOpenKey: 'ep:loads-weeks-open',
+  /** Saved fuel estimates (one JSON object keyed by load id). */
+  fuelKey: 'ep:fuel:v1',
+  /** Automatic retries per load and session after a failed estimate; then the load shows "Retry". */
+  fuelRetries: 2,
+  /** Wait before each automatic retry (ms), by attempt. */
+  fuelBackoffMs: [15_000, 60_000],
+  /** Pause between two background estimates so the public geocoder and router are never hammered. */
+  fuelGapMs: 1_200,
 } as const;
 
 /** One IANA time zone per US state (+ DC); split states use their most populous zone. Used to read a stop's local time. */

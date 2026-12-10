@@ -24,6 +24,7 @@ import { mountTollLayer } from './map/tollLayer';
 import { TerrainControl } from './map/terrainControls';
 import { startProfileController } from './profile/controller';
 import { mountShell, type PageHandle } from './nav/shell';
+import { tabFromUrl } from './nav/tabs';
 import { registerServiceWorker } from './pwa';
 import { startRoutingController } from './routing/controller';
 import { startPersistence } from './state/persist';
@@ -100,7 +101,8 @@ const showLoadRoute = (load: import('./loads/api').Load): void => {
     .catch(() => toast('The route could not be set', { type: 'error' }));
 };
 let loadsP: Promise<import('./loads/mount').LoadsApp> | null = null;
-const loadsApp = () => (loadsP ??= import('./loads/mount').then((m) => m.mountLoads(qs('#app'), { onShowRoute: showLoadRoute })));
+const loadsApp = () => (loadsP ??= Promise.all([import('./loads/mount'), import('./loads/fuelService')])
+  .then(([m, f]) => m.mountLoads(qs('#app'), { onShowRoute: showLoadRoute, fuel: f.createFuelService(store) })));
 // Opening the Map during a live load puts that load's route on the map (never over a route the user made).
 let autoRouting = false;
 let skipAutoOnce = false; // the user just asked for a particular load's route: do not swap it for the live load's
@@ -183,6 +185,9 @@ const shell = mountShell({
   },
   onMapShown: () => { requestAnimationFrame(() => mapRef?.resize()); autoLiveRoute(); },
 });
+// Fuel estimates are calculated in the background whatever page is showing: fetch the loads once, after the page has
+// settled, when the app did not open on Loads (which fetches them itself).
+if (tabFromUrl(location.href) !== 'loads') window.setTimeout(() => { void loadsApp().then((a) => a.loads()).catch(() => undefined); }, 3000);
 
 // ---- 2. the map: starts at once, attaches to the same store when ready ----------------------------------
 const mapStatus = h('div', { class: 'map-status', role: 'status', hidden: true });
