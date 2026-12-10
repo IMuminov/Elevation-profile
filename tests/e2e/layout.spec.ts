@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile, openTripDetails } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile, showMode } from './helpers';
 
 async function setup(page: Page): Promise<void> {
   await mockMapNetwork(page);
@@ -79,12 +79,12 @@ test('layout: sheet on mobile, side panel + dock on desktop', async ({ page }, i
 test('units switch updates labels without reload', async ({ page }) => {
   await setup(page);
   await setRoute(page);
-  await openTripDetails(page);
+  await showMode(page, 'elevation');
   await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('mi');
   await page.evaluate(() => window.__store!.set({ units: 'metric' }));
-  await openTripDetails(page);
+  await showMode(page, 'elevation');
   await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('km');
-  await openTripDetails(page);
+  await showMode(page, 'elevation');
   await expect(page.locator('.pp-tile', { hasText: 'Distance' })).not.toContainText(' mi');
 });
 

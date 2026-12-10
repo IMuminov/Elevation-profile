@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile, openTripDetails } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile, showMode } from './helpers';
 
 async function setRoute(page: import('@playwright/test').Page) {
   await page.evaluate(() => {
@@ -34,9 +34,8 @@ test('profile panel, chart, hover sync and window controls (mocked network)', as
   await expect(panel).toBeVisible({ timeout: 30_000 });
   await waitForProfile(page);
   await expect(page.locator('.pp-tile')).toHaveCount(6);
-  await openTripDetails(page);
+  await showMode(page, 'elevation');
   await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('mi');
-  await page.getByRole('button', { name: 'Trip details' }).click(); // close: the popover covers the chart
   await expect(page.locator('.pp-chart canvas')).toBeVisible();
   await expect(page.locator('.pp-chip')).toHaveCount(5);
 
@@ -78,7 +77,7 @@ test('profile panel, chart, hover sync and window controls (mocked network)', as
   await page.getByLabel('Chart range menu').click();
   await expect(page.getByRole('button', { name: 'Show next 10 km' })).toBeVisible();
   await page.getByLabel('Chart range menu').click();
-  await openTripDetails(page);
+  await showMode(page, 'elevation');
   await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('km');
 
   await page.screenshot({ path: 'test-results/profile-panel.png' });

@@ -128,8 +128,8 @@ export async function waitForProfile(page: Page, timeout = 30_000): Promise<void
   await page.locator('.pp-chart canvas').first().waitFor({ state: 'visible', timeout });
 }
 
-/** Secondary trip statistics live behind the strip's "Trip details" disclosure. */
-export async function openTripDetails(page: Page): Promise<void> {
-  const b = page.getByRole('button', { name: 'Trip details' });
-  if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click();
+/** Switch the Map page's panel: Route · Elevation · Tolls · Live (the chips under the stops card, or the rail's segmented control). */
+export async function showMode(page: Page, mode: 'route' | 'elevation' | 'tolls' | 'live'): Promise<void> {
+  const b = page.locator(`.map-menu [data-mode="${mode}"]`);
+  if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click();
 }

@@ -63,7 +63,7 @@ test('truck page: six metrics from the real engine, no NaN, route preserved', as
   expect(await page.evaluate(() => window.__store!.get().profileStatus)).toBe('ready');
   // existing elevation chart and stats strip still render
   await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Trip details' })).toBeVisible();
+  await expect(page.locator('.stats-strip')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
