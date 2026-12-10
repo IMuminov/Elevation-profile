@@ -11,7 +11,7 @@ const cases: Array<[string, [number, number], number, number]> = [
 test('@network sampler matches known elevations', async ({ page }) => {
   test.skip(!process.env.E2E_NETWORK, 'set E2E_NETWORK=1');
   test.setTimeout(90_000);
-  await page.goto('/?debug=1');
+  await page.goto('/?map&debug=1');
   await page.waitForFunction(() => typeof window.__sample === 'function');
   for (const [name, ll, expected, tol] of cases) {
     const v = await page.evaluate((p) => window.__sample?.(p as [number, number], 12), ll);
@@ -37,7 +37,7 @@ test('tap does nothing; press and hold opens inspect popup (mocked tiles)', asyn
       headers: { 'access-control-allow-origin': '*' },
     }),
   );
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await pressMap(page, 80); // a click
   await page.waitForTimeout(1000);

@@ -99,7 +99,7 @@ test('planner works while the basemap style is delayed 8 s: one routing request,
 }) => {
   test.setTimeout(90_000);
   const m = await mockAll(page, 8000);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await pick(page, 0, 'Youngstown');
   await pick(page, 1, 'Jersey City');
   await page.getByRole('button', { name: 'Route', exact: true }).click();
@@ -132,7 +132,7 @@ test('basemap failure offers a retry; route and elevation stay usable', async ({
       ? r.fulfill({ status: 503, body: 'down' })
       : r.fulfill({ json: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background' }] }, headers: cors }),
   );
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await expect(page.getByRole('button', { name: 'Retry map' })).toBeVisible({ timeout: 30_000 });
   await setRoute(page);
   fail = false;
@@ -147,7 +147,7 @@ test('live start collapses the sidebar to a summary; one tap reopens it with ent
   page,
 }) => {
   await mockAll(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await setRoute(page);
   const side = page.locator('.side-panel');
   await side.evaluate((el) => (el.scrollTop = 40));
@@ -169,7 +169,7 @@ test('live start collapses the sidebar to a summary; one tap reopens it with ent
 
 test('stats strip: fixed order, signed grades, ≥44 px targets', async ({ page }) => {
   await mockAll(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await setRoute(page);
   const labels = await page.locator('.stat-label').allTextContents();
   expect(labels).toEqual([
@@ -202,7 +202,7 @@ test('stats strip: fixed order, signed grades, ≥44 px targets', async ({ page 
 test('expand elevation while driving: stats keep updating, camera and chart window restored', async ({ page }) => {
   test.setTimeout(120_000);
   await mockAll(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await setRoute(page);
   await startSim(page);
   await page.getByLabel('Chart range menu').click();
@@ -244,7 +244,7 @@ test('expand elevation while driving: stats keep updating, camera and chart wind
 test('rotate, narrow, toggle sidebar and theme during a drive: route, progress and stats survive', async ({ page }) => {
   test.setTimeout(90_000);
   await mockAll(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await setRoute(page);
   await startSim(page);
   for (const [vp, theme] of [
@@ -292,7 +292,7 @@ test('rotate, narrow, toggle sidebar and theme during a drive: route, progress a
 
 test('terrain exaggeration 1× ↔ 10× changes only terrain rendering', async ({ page }) => {
   await mockAll(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await setRoute(page);
   const snapshot = () =>
     page.evaluate(() => {
@@ -320,7 +320,7 @@ async function openTolls(page: Page): Promise<void> {
 test('toll comparison: Youngstown OH → Jersey City NJ, official tariffs, per-charge details', async ({ page }) => {
   test.setTimeout(90_000);
   const m = await mockAll(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await setRoute(page);
   const routes = page.locator('.rp-route');
   await expect(routes).toHaveCount(3, { timeout: 15_000 });
@@ -376,7 +376,7 @@ test('toll comparison: a toll-avoiding candidate is added after the first route 
     };
     return r.fulfill({ json: { trip: avoid ? d.alternates[1]!.trip : d.alternates[0]!.trip }, headers: cors });
   });
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await setRoute(page);
   const routes = page.locator('.rp-route');
   await expect(routes).toHaveCount(2, { timeout: 15_000 });
@@ -403,7 +403,7 @@ test('toll comparison: a toll-free trip is verified against the tariffs and send
     if (r.request().url().includes('exclude_tolls')) avoid++;
     return r.fulfill({ body: fixture('valhalla-yng-jc-notoll.json'), contentType: 'application/json', headers: cors });
   });
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await setRoute(page);
   await expect(page.locator('.rp-route')).toHaveCount(3, { timeout: 15_000 });
   await expect(page.locator('.toll-row')).toContainText('Estimated tolls: No tolls', { timeout: 15_000 });
@@ -418,7 +418,7 @@ test('toll comparison: a toll-free trip is verified against the tariffs and send
 test('Split View: the floating sidebar leaves the chart and its drive controls reachable', async ({ page }) => {
   await page.setViewportSize(SPLIT);
   await mockAll(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await setRoute(page);
   await expect(page.locator('#app')).toHaveClass(/side-overlay/);
   await expect(page.locator('.side-panel')).toBeVisible();
@@ -430,7 +430,7 @@ test('Split View: the floating sidebar leaves the chart and its drive controls r
 
 test('expanded elevation: swipe left/right on the chart pans the range; hold-and-drag still scrubs', async ({ page }) => {
   await mockAll(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await setRoute(page);
   const win = () => page.evaluate(() => window.__chart!.getWindow());
   const cdp = await page.context().newCDPSession(page);
@@ -502,7 +502,7 @@ test('"Back to current elevation" appears after moving the chart away while driv
   page,
 }) => {
   await mockAll(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await setRoute(page);
   const back = page.getByRole('button', { name: 'Back to current elevation' });
   await expect(back).toBeHidden(); // not driving: there is no current position

@@ -17,7 +17,7 @@ async function base(page: Page): Promise<void> {
 }
 
 async function open(page: Page): Promise<void> {
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
 }
 

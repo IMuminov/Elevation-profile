@@ -4,6 +4,7 @@ import { h } from '../ui/dom';
 import { applyTheme } from '../util/theme';
 import { fetchBotUsername, fetchLoads, LoadsError, type Load, type Stop } from './api';
 import { fromWidget, loadAuth, saveAuth } from './auth';
+import { barMiles, newestFirst, placeName, placeOf } from './summary';
 
 export interface LoadsPage { el: HTMLElement; open(): void; close(): void }
 
@@ -45,18 +46,38 @@ export function createLoadsPage(deps: { onClose(): void }): LoadsPage {
   let timer = 0;
   let isOpen = false;
 
+  // One load as a ticket-style bar: pickup on the left, delivery on the right, miles between. Tap for the rest.
   function card(l: Load): HTMLElement {
-    const title = `Load ${l.loadNo ?? '(no number)'}${l.broker ? ` · ${l.broker}` : ''}`;
-    return h('article', { class: 'loads-card', 'aria-label': title },
-      h('h2', null, title),
+    const from = placeOf(l.pickup);
+    const to = placeOf(l.delivery);
+    const miles = barMiles(l);
+    const title = `${placeName(from)} to ${placeName(to)}${miles != null ? `, ${miles.toLocaleString('en-US')} miles` : ''}`;
+    const end = (cls: string, p: ReturnType<typeof placeOf>, label: string) => h('span', { class: `load-end ${cls}` },
+      h('span', { class: 'load-label' }, label),
+      h('span', { class: 'load-city' }, p ? p.city : 'Unknown'),
+      h('span', { class: 'load-state' }, p ? p.state : ''));
+    const detail = h('div', { class: 'load-detail', id: `load-${l.id}`, hidden: true },
+      l.loadNo || l.broker ? h('p', { class: 'load-ref' }, [l.loadNo ? `Load ${l.loadNo}` : '', l.broker ?? ''].filter(Boolean).join(' · ')) : null,
       loadLines(l).map((t) => h('p', null, t)),
-      h('p', { class: 'fin-hint' }, `Saved ${saved(l.updatedAt ?? l.addedAt)}`),
+      h('p', { class: 'fin-hint' }, `Saved ${saved(l.addedAt ?? l.updatedAt)}`),
       l.text ? h('details', null, h('summary', null, 'Original message'), h('pre', null, l.text)) : null);
+    const bar = h('button', { type: 'button', class: 'load-bar', 'aria-expanded': 'false', 'aria-controls': detail.id, 'aria-label': title,
+      onclick: () => { const open = bar.getAttribute('aria-expanded') !== 'true'; bar.setAttribute('aria-expanded', String(open)); detail.hidden = !open; } },
+      end('load-from', from, 'Pickup'),
+      h('span', { class: 'load-mid', 'aria-hidden': 'true' },
+        h('span', { class: 'load-miles' }, miles != null ? miles.toLocaleString('en-US') : '—'),
+        h('span', { class: 'load-unit' }, 'miles'),
+        h('span', { class: 'load-track' })),
+      end('load-to', to, 'Delivery'));
+    return h('article', { class: 'load-item', 'aria-label': title }, bar,
+      l.rate != null || l.pickup?.when ? h('div', { class: 'load-meta' },
+        h('span', null, l.pickup?.when ?? ''), l.rate != null ? h('strong', null, money(l.rate)) : null) : null,
+      detail);
   }
 
   function showLoads(): void {
     body.replaceChildren(loads.length
-      ? h('div', { class: 'loads-list' }, h('p', { class: 'fin-hint' }, `${loads.length} load${loads.length === 1 ? '' : 's'}, newest first. Forward a load to the bot to add it.`), loads.map(card))
+      ? h('div', { class: 'loads-list' }, h('p', { class: 'fin-hint' }, `${loads.length} load${loads.length === 1 ? '' : 's'}, newest first. Forward a load to the bot to add it.`), newestFirst(loads).map(card))
       : h('p', { class: 'fin-hint' }, 'No loads yet. Forward a load from the load board to your bot in Telegram.'));
   }
 

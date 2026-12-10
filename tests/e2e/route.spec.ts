@@ -6,7 +6,7 @@ test('search two places and get a route with alternatives', async ({ page }) => 
   page.on('pageerror', (e) => errors.push(e.message));
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
 
   await page.getByPlaceholder('Start (address, place, or lat, lng)').fill('Newark');
@@ -41,7 +41,7 @@ test('search two places and get a route with alternatives', async ({ page }) => 
 test('inspect popup sets a waypoint via event and swap works', async ({ page }) => {
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await longPressMap(page, 0.6, 0.6);
   await page.getByRole('button', { name: 'Route from here' }).click();
@@ -52,7 +52,7 @@ test('inspect popup sets a waypoint via event and swap works', async ({ page }) 
 
 test('settings dialog persists units and key', async ({ page }) => {
   await mockMapNetwork(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByLabel('Metric (km, m)').check();

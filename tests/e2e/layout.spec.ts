@@ -12,7 +12,7 @@ async function setup(page: Page): Promise<void> {
     }),
   );
   await mockGeocodeAndRoute(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
 }
 

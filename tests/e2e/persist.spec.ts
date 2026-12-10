@@ -37,7 +37,7 @@ test('last route is restored from localStorage when there is no URL state', asyn
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('ep:last-route:v1')))
     .toContain('-87.9065');
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await expect.poll(() => page.evaluate(() => window.__store!.get().waypoints.length)).toBe(2);
 });
 
@@ -48,7 +48,7 @@ test('GPX import builds a route and profile without routing', async ({ page }) =
     osrmCalls++;
     return r.abort();
   });
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await page.locator('input[type=file]').setInputFiles('tests/fixtures/sample.gpx');
   await waitForProfile(page);

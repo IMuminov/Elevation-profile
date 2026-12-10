@@ -26,7 +26,7 @@ test('profile panel, chart, hover sync and window controls (mocked network)', as
     }),
   );
   await mockGeocodeAndRoute(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await setRoute(page);
 
@@ -88,7 +88,7 @@ test('profile panel, chart, hover sync and window controls (mocked network)', as
 test('@network Newark → Milwaukee profile (real OSRM + tiles)', async ({ page }) => {
   test.skip(!process.env.E2E_NETWORK, 'set E2E_NETWORK=1');
   test.setTimeout(240_000);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await page.evaluate(() => {
     const s = window.__store!;

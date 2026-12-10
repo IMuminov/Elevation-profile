@@ -14,7 +14,7 @@ async function setup(page: Page) {
     }),
   );
   await mockGeocodeAndRoute(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await page.evaluate(
     ([a, b]) => {

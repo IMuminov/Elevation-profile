@@ -50,7 +50,7 @@ async function mockFinance(page: Page): Promise<Mock> {
 async function boot(page: Page) {
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
-  await page.goto('/?debug');
+  await page.goto('/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
 }
 
