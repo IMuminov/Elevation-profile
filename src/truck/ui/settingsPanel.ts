@@ -7,7 +7,7 @@ import {
 } from '../state/truckSettings';
 
 export interface SettingsPanel {
-  el: HTMLDetailsElement;
+  el: HTMLElement;
   open(focusId?: string): void;
   sync(): void;
 }
@@ -108,9 +108,10 @@ export function createSettingsPanel(settings: SettingsStore, getProfile: () => T
   );
 
   const el = h(
-    'details', { class: 'tk-details tk-settings', id: 'tk-settings' },
-    h('summary', null, 'Settings'),
+    'section', { class: 'fp-card tk-settings', id: 'tk-settings', 'aria-label': 'Truck settings' },
+    h('h2', { class: 'fp-card-title' }, 'Truck settings'),
     ORDINARY.map(field),
+    h('p', { class: 'tk-hint' }, 'Kept on this device. A load keeps the fuel estimate it was saved with; changing these affects only loads calculated from now on.'),
     h('div', { class: 'tk-actions' }, reset),
     advanced,
   );
@@ -150,7 +151,6 @@ export function createSettingsPanel(settings: SettingsStore, getProfile: () => T
     el,
     sync,
     open(focusId) {
-      el.open = true;
       if (focusId) document.getElementById(focusId)?.focus();
     },
   };

@@ -128,5 +128,5 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Part 2 — Loads: weeks, weekly gross, LIVE (phone list + iPad rail with detail pane, Show/Open route on map)
 - [x] Part 3 — Map menu (Route · Elevation · Tolls · Live; saved choice, live load's route auto-loaded, Trip details popover removed)
 - [x] Part 4 — Fuel estimate per load (saved on this device; D1 default, Part 4b not started)
-- [ ] Part 5 — Fuel page
+- [x] Part 5 — Fuel page (This trip · By week · Truck; rail shows weeks + trip + settings together)
 - [ ] Part 6 — Polish, accessibility, docs

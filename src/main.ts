@@ -92,8 +92,16 @@ const openSettings = () => {
 
 // Loads and Fuel are separate lazy chunks, mounted on first visit and then only hidden, so the map, GPS and trip state
 // survive tab switches. The shell (src/nav/shell.ts) shows and hides the three pages.
+// One fuel service for the app: the Loads page's background estimates and the Fuel page read the same saved records.
+let fuelP: Promise<import('./loads/fuelService').FuelView & { job: import('./loads/fuelJob').FuelJob }> | null = null;
+const ensureFuel = () => (fuelP ??= import('./loads/fuelService').then((f) => f.createFuelService(store)));
 let truckApp: Promise<import('./truck/ui/mount').TruckApp> | null = null;
-const ensureTruck = () => (truckApp ??= import('./truck/ui/mount').then((m) => m.mountTruck(qs('#app'), store)));
+const ensureTruck = () => (truckApp ??= Promise.all([import('./truck/ui/mount'), ensureFuel()]).then(([m, fuel]) => m.mountTruck(qs('#app'), store, {
+  fuel,
+  loads: async () => (await loadsApp()).loads(),
+  showMap: () => shell.go('map'),
+  showLoads: () => shell.go('loads'),
+})));
 // "Show route on map" on the Loads page: geocode the stops, fill the waypoints, then switch to the Map page.
 const showLoadRoute = (load: import('./loads/api').Load): void => {
   void Promise.all([import('./loads/openRoute'), import('./geocode/photon')])
@@ -101,8 +109,8 @@ const showLoadRoute = (load: import('./loads/api').Load): void => {
     .catch(() => toast('The route could not be set', { type: 'error' }));
 };
 let loadsP: Promise<import('./loads/mount').LoadsApp> | null = null;
-const loadsApp = () => (loadsP ??= Promise.all([import('./loads/mount'), import('./loads/fuelService')])
-  .then(([m, f]) => m.mountLoads(qs('#app'), { onShowRoute: showLoadRoute, fuel: f.createFuelService(store) })));
+const loadsApp = () => (loadsP ??= Promise.all([import('./loads/mount'), ensureFuel()])
+  .then(([m, fuel]) => m.mountLoads(qs('#app'), { onShowRoute: showLoadRoute, fuel })));
 // Opening the Map during a live load puts that load's route on the map (never over a route the user made).
 let autoRouting = false;
 let skipAutoOnce = false; // the user just asked for a particular load's route: do not swap it for the live load's

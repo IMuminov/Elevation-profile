@@ -317,7 +317,7 @@ passes `{ replace: true }` (only the Recalculate button does).
 | 3 | Map menu | done (Nav 3) |
 | 4 | Fuel estimate per load (local) | done (Nav 4) — D1 default (device-only); still open |
 | 4b | Bot storage for fuel (only if D1 = a) | not started |
-| 5 | Fuel page | not started |
+| 5 | Fuel page | done (Nav 5) |
 | 6 | Polish, a11y, docs | not started |
 
 ## 7. Working rules for the agent

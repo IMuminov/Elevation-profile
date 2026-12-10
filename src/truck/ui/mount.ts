@@ -1,4 +1,5 @@
 import '../../styles/truck.css';
+import { createFuelPage, type FuelPageDeps } from '../../fuel/page';
 import type { Store } from '../../state/store';
 import { startTruckLive } from '../live/liveController';
 import { sharedSettings } from '../state/sharedSettings';
@@ -7,7 +8,7 @@ import { createTruckStore } from '../state/truckStore';
 import { createRouteWorker } from '../worker/createWorker';
 import { SimulationClient } from '../worker/simulationClient';
 import type { Forecast } from './forecast';
-import { createTruckPage } from './page';
+
 
 export interface TruckApp {
   open(): void;
@@ -21,18 +22,20 @@ export interface TruckApp {
 let instance: TruckApp | null = null;
 
 /**
- * Loaded on demand (dynamic import); the nav shell shows and hides it (the Fuel tab). Owns the truck store, the live estimator (reads the position the existing GPS
+ * Loaded on demand (dynamic import); the nav shell shows and hides it (the Fuel page). Owns the truck store, the live estimator (reads the position the existing GPS
  * controller writes; no second watcher), the worker client and the page. The page is only hidden when closed, so the
  * map, route, GPS and trip estimates all survive switching views.
  */
-export function mountTruck(app: HTMLElement, store: Store): TruckApp {
+export type FuelPageExtras = Pick<FuelPageDeps, 'fuel' | 'loads' | 'showMap' | 'showLoads'>;
+
+export function mountTruck(app: HTMLElement, store: Store, extras: FuelPageExtras): TruckApp {
   if (instance) return instance;
   const truck = createTruckStore();
   const settings = sharedSettings();
   const client = new SimulationClient(createRouteWorker);
   startTruckLive({ store, truck });
   let openNow = false;
-  const page = createTruckPage({ store, truck, settings, client });
+  const page = createFuelPage({ store, truck, settings, client, ...extras });
   app.append(page.el);
   const api: TruckApp = {
     open() {
@@ -50,9 +53,4 @@ export function mountTruck(app: HTMLElement, store: Store): TruckApp {
   };
   instance = api;
   return api;
-}
-
-/** Start only the background live tracking (for a trip that was being tracked when the app was closed). */
-export function resumeTruckTracking(app: HTMLElement, store: Store): void {
-  mountTruck(app, store);
 }

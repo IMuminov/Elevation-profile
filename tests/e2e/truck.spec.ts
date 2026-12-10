@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, showMode, waitForProfile } from './helpers';
+import { fuelView, mockGeocodeAndRoute, mockMapNetwork, showMode, waitForProfile } from './helpers';
 
 const A: [number, number] = [-74.1724, 40.7357];
 const B: [number, number] = [-87.9065, 43.035];
@@ -82,10 +82,11 @@ test('truck page: the slider updates the sentence; prices change dollars without
   await expect(sentence).toContainText('than at 70 mph');
   await expect(sentence).toContainText('gal');
   // entering a price switches the sentence to dollars
-  await page.getByText('Settings', { exact: true }).click();
+  await fuelView(page, 'Truck');
   await page.locator('#tk-f-price').fill('3.80');
   await page.locator('#tk-f-price').press('Tab');
   await expect(sentence).toContainText('$');
+  await fuelView(page, 'This trip');
   await expect(page.locator('[data-metric="tripCost"]')).toHaveText(/^\$/);
   // the detailed comparison is collapsed by default and has a table when opened
   await expect(page.locator('.tk-compare table')).toBeHidden();
@@ -97,8 +98,8 @@ test('truck page: the slider updates the sentence; prices change dollars without
 test('truck page: four ordinary settings validate and persist after reload', async ({ page }) => {
   await setup(page, false);
   await openTruck(page);
-  await expect(page.locator('.tk-empty')).toContainText('Plan a route');
-  await page.getByText('Settings', { exact: true }).click();
+  await expect(page.locator('.tk-empty')).toContainText("Open a load's route on the Map");
+  await fuelView(page, 'Truck');
   await page.locator('#tk-f-weight').fill('62000');
   await page.locator('#tk-f-weight').press('Tab');
   await page.locator('#tk-f-mpg').fill('7.5');
@@ -117,7 +118,7 @@ test('truck page: four ordinary settings validate and persist after reload', asy
   await page.reload();
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await openTruck(page);
-  await page.getByText('Settings', { exact: true }).click();
+  await fuelView(page, 'Truck');
   await expect(page.locator('#tk-f-weight')).toHaveValue('62000');
   await expect(page.locator('#tk-f-mpg')).toHaveValue('7.5');
   await expect(page.locator('#tk-f-cruise')).toHaveValue('68');
@@ -143,7 +144,8 @@ test('truck page: no serious axe violations (all sections open) and targets are 
   await setup(page);
   await openTruck(page);
   await expect(page.locator('[data-metric="tripMpg"]')).toHaveText(/^\d+\.\d$/, { timeout: 30_000 });
-  for (const t of ['Compare all speeds', 'Settings', 'Diagnostics']) await page.getByText(t, { exact: true }).click();
+  for (const t of ['Compare all speeds', 'Diagnostics']) await page.getByText(t, { exact: true }).click();
+  await fuelView(page, 'Truck');
   await page.getByText('Advanced', { exact: true }).click();
   const res = await new AxeBuilder({ page }).include('.truck-page').analyze();
   const bad = res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');

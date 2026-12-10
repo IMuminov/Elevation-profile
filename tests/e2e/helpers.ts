@@ -133,3 +133,10 @@ export async function showMode(page: Page, mode: 'route' | 'elevation' | 'tolls'
   const b = page.locator(`.map-menu [data-mode="${mode}"]`);
   if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click();
 }
+
+/** On the Fuel page: pick a view of the phone's segmented control (the rail layout shows them all, so this does nothing). */
+export async function fuelView(page: Page, name: 'This trip' | 'By week' | 'Truck'): Promise<void> {
+  await page.locator('.fuel-page').waitFor({ state: 'visible' });
+  const b = page.locator('.fp-seg').getByRole('button', { name, exact: true });
+  if (await b.isVisible()) await b.click();
+}
