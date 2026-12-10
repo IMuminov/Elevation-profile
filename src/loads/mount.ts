@@ -1,10 +1,9 @@
 import '../styles/finance.css';
 import '../styles/loads.css';
-import type { Fillup } from '../fuel/fillups';
 import type { Load } from './api';
 import { createLoadsPage, type LoadsDeps } from './page';
 
-export interface LoadsApp { open(): void; close(): void; loads(): Promise<Load[]>; fillups(): Promise<Fillup[]> }
+export interface LoadsApp { open(): void; close(): void; loads(): Promise<Load[]>; sync(): Promise<boolean> }
 
 let instance: LoadsApp | null = null;
 
@@ -15,7 +14,7 @@ export function mountLoads(app: HTMLElement, deps: LoadsDeps): LoadsApp {
     open() { page.open(); },
     close() { page.close(); },
     loads: () => page.ready(),
-    fillups: () => page.fillups(),
+    sync: () => page.sync(),
   };
   const page = createLoadsPage(deps);
   app.append(page.el);

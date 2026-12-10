@@ -132,3 +132,4 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Part 4b — Fuel estimates saved on the bot (website side done; bot branch `claude/fuel-storage` not yet deployed)
 - [ ] Part 6 — Polish, accessibility, docs
 - [x] Fuel page: **Fill-ups** view — the diesel fill-ups logged in the bot (`src/fuel/fillups.ts`, `fillupsView.ts`); needs the bot's `main` deployed to show data
+- [x] Fill-ups kept on this device (`src/fuel/fillupStore.ts`): shown offline, merged from the bot, nothing dropped
