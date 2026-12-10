@@ -4,17 +4,24 @@ import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
 
 // The Finance button on GitHub Pages: the loads from the Telegram load-board bot, after a Telegram login.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
-const LOAD = {
-  id: 'T01770893', loadNo: 'T01770893', broker: 'TRAFFIX', rate: 2400, weight: null, equipment: null, commodity: null,
-  pickup: { when: '12-06-2026 asap', address: '80 COUNTY RD JERSEY CITY, NJ 07097', zip: '07097' },
-  delivery: { when: '12-06-2026 18:30', address: '2201 E COLLEGE AVE OAK CREEK, WI 53154', zip: '53154' },
-  miles: { deadhead: 0, loaded: 870, total: 870 }, text: 'Broker: TRAFFIX\nLoad# T01770893', addedAt: '2026-12-10T15:00:00Z', updatedAt: '2026-12-10T15:00:00Z',
+const base = {
+  broker: 'TRAFFIX', weight: null, equipment: null, commodity: null, text: 'Broker: TRAFFIX\nLoad# T01770893',
+  addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z',
 };
-// an older load, listed after LOAD although the bot sends it first
-const OLDER = { ...LOAD, id: 'T0001', loadNo: 'T0001', rate: null, pickup: { when: '12-01-2026', address: '10 MAIN ST DALLAS, TX 75201', zip: '75201' },
-  delivery: { when: '12-02-2026', address: '500 PEACHTREE ST ATLANTA, GA 30303', zip: '30303' }, miles: { deadhead: 0, loaded: 780, total: 780 }, addedAt: '2026-12-10T16:00:00Z', updatedAt: '2026-12-10T16:00:00Z' };
+const JC = '80 COUNTY RD JERSEY CITY, NJ 07097';
+const OC = '2201 E COLLEGE AVE OAK CREEK, WI 53154';
+const DAL = '10 MAIN ST DALLAS, TX 75201';
+const ATL = '500 PEACHTREE ST ATLANTA, GA 30303';
+const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
+// "now" in these tests is Wed 2026-12-09 10:00 in New York (15:00Z); the week is Mon Dec 7 – Sun Dec 13
+const LIVE = { ...base, id: 'T01770893', loadNo: 'T01770893', rate: 2400, pickup: stopOf('12-08-2026 08:00', JC, '07097'), delivery: stopOf('12-10-2026 18:00', OC, '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
+const NEXT = { ...base, id: 'T2', loadNo: 'T2', rate: 1000, pickup: stopOf('12-11-2026', DAL, '75201'), delivery: stopOf('12-12-2026', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
+// Saturday pickup, Monday delivery: counts in LAST week
+const SATMON = { ...base, id: 'T3', loadNo: 'T3', rate: 1500, pickup: stopOf('12-05-2026 08:00', DAL, '75201'), delivery: stopOf('12-07-2026 09:00', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
+const OLDER = { ...base, id: 'T0001', loadNo: 'T0001', rate: null, pickup: stopOf('12-01-2026', DAL, '75201'), delivery: stopOf('12-02-2026', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
+const ALL = [OLDER, SATMON, NEXT, LIVE];
 
-async function mockBot(page: Page): Promise<string[]> {
+async function mockBot(page: Page, loads: unknown[] = ALL): Promise<string[]> {
   const auths: string[] = [];
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
   await page.route(`${API}/**`, (r) => {
@@ -24,7 +31,7 @@ async function mockBot(page: Page): Promise<string[]> {
     const auth = r.request().headers()['authorization'] ?? '';
     auths.push(auth);
     if (!auth.startsWith('tg ') && !auth.startsWith('tma ')) return r.fulfill({ status: 401, contentType: 'application/json', headers: cors, body: JSON.stringify({ message: 'Log in with Telegram again.' }) });
-    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: [OLDER, LOAD] }) });
+    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads }) });
   });
   // Telegram's login button script: a stand-in that "logs in" when clicked
   await page.route('https://telegram.org/js/telegram-widget.js**', (r) => r.fulfill({ contentType: 'text/javascript', body: `(() => {
@@ -34,34 +41,32 @@ async function mockBot(page: Page): Promise<string[]> {
 }
 
 async function boot(page: Page, path = '/?debug') {
+  await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
   await page.goto(path);
 }
 
-test('Finance on the public site: log in with Telegram, then the bot\'s loads as plain text', async ({ page }) => {
+test('log in with Telegram, then the bot\'s loads', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   const auths = await mockBot(page);
   await boot(page);
   const p = page.locator('.loads-page');
   await expect(p.getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible(); // the site opens on the loads
   await p.getByRole('button', { name: 'Log in as @my_loads_bot' }).click();
-  const card = p.getByRole('article', { name: 'Jersey City, NJ to Oak Creek, WI, 870 miles' });
-  await expect(card.locator('.load-from')).toContainText('Jersey City');
-  await expect(card.locator('.load-to')).toContainText('Oak Creek');
-  await expect(card.locator('.load-miles')).toHaveText('870');
+  const card = p.getByRole('article', { name: 'Live. Jersey City, NJ to Oak Creek, WI' });
+  await expect(card).toBeVisible();
   await expect(card).toContainText('$2,400');
-  // newest pickup first, whatever the saved time: the Dallas load was saved later but picks up earlier
-  await expect(p.getByRole('article')).toHaveCount(2);
-  await expect(p.getByRole('article').first()).toHaveAccessibleName(/Jersey City/);
-  // tap the bar for the rest of the load
+  // tap the row for the rest of the load
   await card.getByRole('button').click();
-  await expect(card).toContainText('Pickup: 12-06-2026 asap — 80 COUNTY RD JERSEY CITY, NJ 07097');
+  await expect(card).toContainText('Pickup: 12-08-2026 08:00 — 80 COUNTY RD JERSEY CITY, NJ 07097');
   await expect(card).toContainText('Load T01770893 · TRAFFIX');
   expect(auths.at(-1)).toMatch(/^tg [\w-]+$/);
-  // stays logged in after a reload; Log out returns to the login
+  // stays logged in after a reload; Log out (in the ⋯ menu) returns to the login
   await page.reload();
   await expect(card).toBeVisible();
+  await p.getByRole('button', { name: 'More' }).click();
   await p.getByRole('button', { name: 'Log out' }).click();
   await expect(p.getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible();
   // a refused login asks to log in again
@@ -71,11 +76,94 @@ test('Finance on the public site: log in with Telegram, then the bot\'s loads as
   await expect(p.getByRole('alert')).toContainText('Log in with Telegram again.');
 });
 
+const loggedIn = (page: Page) => page.addInitScript(() => { if (!sessionStorage.getItem('ep:seeded')) { sessionStorage.clear(); sessionStorage.setItem('ep:seeded', '1'); } localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })); });
+
+test('weeks: gross on top, the Sat→Mon load in last week, LIVE pinned first, no-rate warning', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockBot(page);
+  await loggedIn(page);
+  await boot(page);
+  const p = page.locator('.loads-page');
+  const weeks = p.locator('.week-card');
+  await expect(weeks).toHaveCount(2);
+  const thisWeek = weeks.nth(0);
+  const lastWeek = weeks.nth(1);
+  await expect(thisWeek.locator('.week-caption')).toHaveText('This week · Dec 7 – 13');
+  await expect(thisWeek.locator('.week-gross')).toHaveText('$3,400 weekly gross');
+  await expect(thisWeek.locator('.week-line')).toHaveText('2 loads · 1,650 mi');
+  await expect(lastWeek.locator('.week-caption')).toHaveText('Last week · Nov 30 – Dec 6');
+  await expect(lastWeek.locator('.week-gross')).toHaveText('$1,500 weekly gross');
+  await expect(lastWeek.locator('.week-warn')).toHaveText('1 load has no rate yet');
+  // this week is open and its live load comes first; last week starts closed
+  await expect(thisWeek.getByRole('article')).toHaveCount(2);
+  await expect(thisWeek.getByRole('article').first()).toHaveAccessibleName(/^Live\. Jersey City/);
+  await expect(thisWeek.locator('.load-live')).toHaveCount(1);
+  await expect(thisWeek.locator('.load-live')).toHaveText('LIVE');
+  await expect(lastWeek.locator('.load-live')).toHaveCount(0);
+  await expect(lastWeek.getByRole('article')).toHaveCount(0);
+  // open it: the Sat→Mon load is there (a Monday delivery of a Saturday pickup), the no-rate one says so
+  await lastWeek.getByRole('button', { name: /Show/ }).click();
+  await expect(lastWeek.getByRole('article')).toHaveCount(2);
+  await expect(lastWeek.getByRole('article').first()).toContainText('Sat 8 AM → Mon 9 AM');
+  await expect(lastWeek.getByRole('article').nth(1)).toContainText('No rate');
+  // the open/closed choice survives a reload (same session)
+  await page.reload();
+  await expect(lastWeek.getByRole('article')).toHaveCount(2);
+  await lastWeek.getByRole('button', { name: /Hide/ }).click();
+  await expect(lastWeek.getByRole('article')).toHaveCount(0);
+  // the live badge goes when the delivery time passes
+  // +35 h = Fri 02:00Z: the live load's delivery (Thu 18:00 Wisconsin) is over and the next pickup (Fri 00:00 Dallas) has not started
+  await page.clock.fastForward('35:00:00');
+  await page.clock.runFor(31_000);
+  await expect(p.locator('.load-live')).toHaveCount(0, { timeout: 40_000 });
+});
+
+test('phone: tapping a load expands it, one at a time, with Show route on map', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockBot(page);
+  await loggedIn(page);
+  await boot(page);
+  const p = page.locator('.loads-page');
+  const [live, next] = [p.getByRole('article').nth(0), p.getByRole('article').nth(1)];
+  await live.getByRole('button').first().click();
+  await expect(live).toContainText('Rate');
+  await expect(live.getByRole('button', { name: 'Show route on map' })).toBeVisible();
+  await next.getByRole('button').first().click();
+  await expect(live.getByRole('button', { name: 'Show route on map' })).toBeHidden();
+  await expect(next.getByRole('button', { name: 'Show route on map' })).toBeVisible();
+  await next.getByRole('button', { name: 'Show route on map' }).click();
+  await expect(page).toHaveURL(/tab=map/);
+  await expect(p).toBeHidden();
+  await page.waitForFunction(() => (window.__store?.get().waypoints.length ?? 0) === 2);
+  expect(await page.evaluate(() => window.__store!.get().routeSource)).toEqual({ kind: 'load', loadId: 'T2' });
+});
+
+test('iPad: week list beside the selected load; the live load is selected first', async ({ page }) => {
+  await page.setViewportSize({ width: 1194, height: 834 });
+  await mockBot(page);
+  await loggedIn(page);
+  await boot(page);
+  const p = page.locator('.loads-page');
+  const pane = p.getByRole('region', { name: 'Load detail' });
+  await expect(pane).toContainText('Jersey City, NJ → Oak Creek, WI');
+  await expect(pane.locator('.load-live')).toBeVisible();
+  await expect(pane.locator('.stat-box')).toHaveCount(2); // Rate, Miles (no fuel estimate yet)
+  await expect(p.locator('.load-bar[aria-pressed="true"]')).toHaveCount(1);
+  // selecting another load fills the pane and does not expand the row
+  await p.getByRole('article').nth(1).getByRole('button').click();
+  await expect(pane).toContainText('Dallas, TX → Atlanta, GA');
+  await expect(pane.locator('.load-live')).toHaveCount(0);
+  await expect(p.locator('.load-detail')).toHaveCount(0);
+  await expect(pane.getByRole('button', { name: 'Open route on the map' })).toBeVisible();
+  const col = await p.locator('.loads-list').boundingBox();
+  expect(Math.round(col!.width)).toBe(440);
+});
+
 test('opened from the bot\'s button in Telegram: logged in with no extra step', async ({ page }) => {
   const auths = await mockBot(page);
   const init = 'user=%7B%22id%22%3A7%7D&auth_date=1765000000&hash=abc';
   await boot(page, `/?finance=1#tgWebAppData=${encodeURIComponent(init)}&tgWebAppVersion=8.0`);
-  await expect(page.locator('.loads-page').getByRole('article', { name: /Jersey City, NJ to Oak Creek/ })).toBeVisible();
+  await expect(page.locator('.loads-page').getByRole('article', { name: /Jersey City, NJ to Oak Creek/ }).first()).toBeVisible();
   expect(auths.at(-1)).toBe(`tma ${init}`);
   expect(page.url()).not.toContain('tgWebAppData');
   expect(page.url()).not.toContain('finance=1');
@@ -86,11 +174,13 @@ test('loads page layout and accessibility on phone and iPad', async ({ page }) =
   await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
   await boot(page);
   const p = page.locator('.loads-page');
-  await expect(p.getByRole('article')).toHaveCount(2);
+  await p.getByRole('button', { name: /Show Last week/ }).click();
+  await expect(p.getByRole('article')).toHaveCount(4);
   for (const [w, h, name] of [[390, 844, 'phone'], [1180, 820, 'ipad-landscape']] as const) {
     await page.setViewportSize({ width: w, height: h });
+    await expect(p.locator('.loads-split')).toHaveCount(w >= 600 ? 1 : 0);
     const small = await p.locator('button:visible, summary:visible').evaluateAll((els) =>
-      els.filter((e) => { const b = e.getBoundingClientRect(); return b.height < 43.5 || b.width < 43.5; }).map((e) => (e.textContent || e.tagName).slice(0, 30)));
+      els.filter((e) => { const b = e.getBoundingClientRect(); return b.height < 43.5 || b.width < 43.5; }).map((e) => `${(e.textContent || e.tagName).slice(0, 30)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
     expect(small, `${name} small targets`).toEqual([]);
     await page.screenshot({ path: `test-results/loads-${name}.png` });
   }

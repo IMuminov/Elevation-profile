@@ -55,6 +55,8 @@ export interface AppState {
   lookaheadMeters: number;
   /** Layout state: the elevation chart fills the map workspace (camera, chart window and live follow are kept). */
   elevationExpanded: boolean;
+  /** Who set the waypoints: the user, or the app from a load (so it never replaces a route the user made). */
+  routeSource: { kind: 'user' } | { kind: 'load'; loadId: string };
 }
 
 export interface Store {
@@ -89,6 +91,7 @@ export function defaultState(): AppState {
     },
     slots: { start: null, via: [], end: null },
     pickTarget: null,
+    routeSource: { kind: 'user' },
     waypoints: [],
     routeStatus: 'idle',
     routes: [],

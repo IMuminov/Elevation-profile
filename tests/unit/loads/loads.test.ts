@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { authHeader, fromLocation, fromWidget } from '../../../src/loads/auth';
-import { loadLines } from '../../../src/loads/page';
+import { loadLines } from '../../../src/loads/format';
 import type { Load } from '../../../src/loads/api';
 
 describe('Telegram login on this device', () => {

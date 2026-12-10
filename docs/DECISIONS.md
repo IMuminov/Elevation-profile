@@ -200,3 +200,16 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 | The shell shrinks `#app` (bottom bar: `height`; rail: `margin-left`) instead of editing every map overlay's offsets; the fixed bottom sheet and toasts add `--nav-b`. Loads/Fuel pages are `position: fixed` overlays inset by the nav. | Smallest change that keeps the map, its sheet and strip working; the map is only covered, never `display:none`, so it keeps its size. |
 | Truck page: Escape no longer closes it (no back button, the nav is the way out). | Closing would leave the Fuel tab selected with an empty page. |
 | Local e2e needs `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` here: the installed Playwright wants a newer headless-shell build than the container has. | Environment only; no repo change. |
+
+### 2026-12-10 — Nav 2: Loads by week, weekly gross, LIVE (phases/nav/PLAN.md, Part 2)
+| Decision | Why |
+|---|---|
+| A date with no time: pickup counts from 00:00, delivery until 23:59 that day (`LOADS_UI.dateOnlyEndMinutes`). Times are read in the stop's state zone (`STATE_ZONES`); an unknown state uses the device zone. | PLAN §2.2 / §4.2. No unknown state occurs in the fixtures. |
+| `parseStopWhen` also accepts am/pm and a range (`08:00-14:00`, first time = start, last = end). The bot repo's fixtures (`load-board-bot/tests/fixtures`) are not reachable from this repo, so the formats come from `tests/unit/loads` and the e2e fixtures (`12-06-2026 asap`, `12/08/26 @ 21:00`, date only). Anything else is null (not live / undated). | PLAN §4.2 asked to collect the bot's fixtures; re-check the formats when the bot repo is next opened. |
+| The "Undated" group is ordered by when the bot saved the load, newest first, and shows no weekly gross. | PLAN §2.1 says "ordered by when the bot saved it" without a direction; a group that is not a week has no weekly gross. |
+| No fuel lines until a saved estimate exists (Part 4): the rows show Rate only, and the week line has no fuel/after-fuel. No placeholder text ships. | PLAN §Part 2.2 allows this instead of "coming soon". `LoadsDeps.fuel` is the hook for Part 4. |
+| The rail's right pane has no route preview (omitted, as PLAN §Part 2.3 allows). | Needs the saved route geometry from Part 4. |
+| Added `routeSource` to the store now (not persisted; set to `{kind:'load'}` by "Show route on map"). It is not reset when the user edits the route by hand; Part 3 must do that when it starts using it. | "Show route on map" needs it (PLAN §4.3). |
+| "Show route on map" replaces the map's route without asking. | The user tapped it for that load. |
+| LIVE badge classes are `load-live` / `load-live-dot`. | `.live-badge` already exists in the map's live controls (opacity, colours) and bled into the new badge. |
+| `pickupTime` / `newestFirst` removed from `summary.ts` (replaced by `time.ts` / `weeks.ts`). The "Dark / light theme" and "Log out" buttons moved into the header's ⋯ menu. | PLAN §4.1, §Part 2.2. |

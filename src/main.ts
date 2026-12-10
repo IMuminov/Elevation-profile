@@ -88,6 +88,12 @@ const openSettings = () => {
 // survive tab switches. The shell (src/nav/shell.ts) shows and hides the three pages.
 let truckApp: Promise<import('./truck/ui/mount').TruckApp> | null = null;
 const ensureTruck = () => (truckApp ??= import('./truck/ui/mount').then((m) => m.mountTruck(qs('#app'), store)));
+// "Show route on map" on the Loads page: geocode the stops, fill the waypoints, then switch to the Map page.
+const showLoadRoute = (load: import('./loads/api').Load): void => {
+  void Promise.all([import('./loads/openRoute'), import('./geocode/photon')])
+    .then(([r, g]) => r.openLoadRoute(load, { store, search: (q) => g.searchPlaces(q), showMap: () => shell.go('map'), toast: (m) => toast(m, { type: 'error' }) }))
+    .catch(() => toast('The route could not be set', { type: 'error' }));
+};
 const lazyPage = (what: string, load: () => Promise<{ open(): void; close(): void }>): PageHandle => {
   let app: Promise<{ open(): void; close(): void }> | null = null;
   let wanted = false;
@@ -137,10 +143,10 @@ const profilePanel = mountProfilePanel(uiRoot, {
 const strip = createStatsStrip(store, createAheadPanel(store), profilePanel);
 const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, strip, store, getMap: () => mapRef });
 startPersistence(store);
-mountShell({
+const shell = mountShell({
   app: qs('#app'),
   pages: {
-    loads: lazyPage('Loads', () => import('./loads/mount').then((m) => m.mountLoads(qs('#app')))),
+    loads: lazyPage('Loads', () => import('./loads/mount').then((m) => m.mountLoads(qs('#app'), { onShowRoute: showLoadRoute }))),
     map: { show: () => mapRef?.resize(), hide: () => undefined },
     fuel: lazyPage('Fuel', ensureTruck),
   },
