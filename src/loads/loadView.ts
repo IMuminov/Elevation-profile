@@ -63,7 +63,7 @@ export function loadPane(l: Load | null, ctx: RowCtx): HTMLElement {
   if (!l) return h('section', { class: 'load-pane', 'aria-label': 'Load detail' }, h('p', { class: 'fin-hint' }, 'Select a load to see it here.'));
   const fuel = fuelOf(l, ctx);
   const mi = barMiles(l);
-  const stat = (label: string, value: string) => h('div', { class: 'stat-box' }, h('span', { class: 'stat-label' }, label), h('strong', null, value));
+  const stat = (label: string, value: string) => h('div', { class: 'stat-box' }, h('span', { class: 'pane-stat-label' }, label), h('strong', null, value));
   return h('section', { class: 'load-pane', 'aria-label': 'Load detail' },
     ctx.live.has(l.id) ? liveBadge() : null,
     h('h2', { class: 'pane-title' }, routeTitle(l)),
