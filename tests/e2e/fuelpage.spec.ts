@@ -118,7 +118,7 @@ test("a load's saved estimate is the trip cost when its route is on the map", as
 
 // Diesel fill-ups logged in the bot ("Fill up" button) are listed on the Fuel page.
 const FILLUPS = [
-  { id: 'F1', gallons: 100, pricePerGal: 4, totalUsd: 400, odometer: null, when: '2026-12-02', whenIsNow: false, location: { lat: null, lng: null, label: '68801', source: 'place' }, addedAt: '2026-12-03T10:00:00Z' },
+  { id: 'F1', gallons: 100, pricePerGal: 4, totalUsd: 400, retailPerGal: 4.5, receiptNo: '777', odometer: null, when: '2026-12-02', whenIsNow: false, location: { lat: null, lng: null, label: '68801', source: 'place' }, addedAt: '2026-12-03T10:00:00Z' },
   { id: 'F2', gallons: 112.4, pricePerGal: 3.459, totalUsd: 388.79, odometer: 812345, when: '2026-12-08T15:45', whenIsNow: false, location: { lat: 40.92, lng: -98.34, label: 'Grand Island, NE', source: 'place' }, addedAt: '2026-12-08T21:00:00Z' },
 ];
 
@@ -134,7 +134,7 @@ test('phone: the Fill-ups view lists the bot\'s fill-ups, newest first, with tot
   await expect(page.locator('.fp-trip')).toBeHidden();
   const rows = page.locator('.fp-fillups article');
   await expect(rows).toHaveCount(2);
-  await expect(page.locator('.fp-fillups .fin-hint').first()).toHaveText('2 fill-ups · 212 gal · $788.79 · avg $3.714/gal');
+  await expect(page.locator('.fp-fillups .fin-hint').first()).toHaveText('2 fill-ups · 212 gal · $788.79 · avg $3.714/gal · saved $50.00');
   await expect(rows.nth(0)).toContainText('Dec 8 · 3:45 PM');
   await expect(rows.nth(0)).toContainText('112.4 gal × $3.459 · 812,345 mi');
   await expect(rows.nth(0)).toContainText('$388.79');
@@ -142,6 +142,7 @@ test('phone: the Fill-ups view lists the bot\'s fill-ups, newest first, with tot
   await expect(link).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=40.92,-98.34');
   await expect(rows.nth(1)).toContainText('Dec 2');
   await expect(rows.nth(1)).toContainText('68801');
+  await expect(rows.nth(1)).toContainText('Pump $4.500/gal · saved $50.00 · receipt #777');
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   // the other views do not show them
   await seg.getByRole('button', { name: 'By week' }).click();

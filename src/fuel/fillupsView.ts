@@ -1,7 +1,7 @@
 // The Fuel page's "Fill-ups" view: diesel fill-ups logged in the bot, newest first.
 import { savedLabel } from '../loads/format';
 import { h } from '../ui/dom';
-import { detailLine, fillupTotals, mapsUrl, placeText, usd, whenLabel, type Fillup } from './fillups';
+import { detailLine, fillupTotals, mapsUrl, placeText, receiptLine, usd, whenLabel, type Fillup } from './fillups';
 
 export interface FillupsInput {
   fillups: readonly Fillup[];
@@ -34,7 +34,7 @@ export function renderFillups(inp: FillupsInput): HTMLElement {
     : offline ? `The bot could not be reached: these are the fill-ups saved on this device${synced ? ` (last synced ${synced})` : ''}.`
       : synced ? `Saved on this device · last synced ${synced}` : '';
   const t = fillupTotals(inp.fillups);
-  const summary = [`${t.count} fill-up${t.count === 1 ? '' : 's'}`, `${Math.round(t.gallons).toLocaleString('en-US')} gal`, usd(t.spendUsd), ...(t.avgPrice !== null ? [`avg $${t.avgPrice.toFixed(3)}/gal`] : [])].join(' · ');
+  const summary = [`${t.count} fill-up${t.count === 1 ? '' : 's'}`, `${Math.round(t.gallons).toLocaleString('en-US')} gal`, usd(t.spendUsd), ...(t.avgPrice !== null ? [`avg $${t.avgPrice.toFixed(3)}/gal`] : []), ...(t.savedUsd > 0 ? [`saved ${usd(t.savedUsd)}`] : [])].join(' · ');
   const row = (f: Fillup): HTMLElement => {
     const url = mapsUrl(f.location);
     const place = placeText(f.location);
@@ -43,6 +43,7 @@ export function renderFillups(inp: FillupsInput): HTMLElement {
         h('span', { class: 'load-main' },
           h('span', { class: 'load-route' }, whenLabel(f, inp.now)),
           h('span', { class: 'load-times' }, detailLine(f)),
+          receiptLine(f) ? h('span', { class: 'load-times' }, receiptLine(f)) : null,
           url
             ? h('a', { class: 'fillup-where', href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${place}, open in Google Maps` }, `📍 ${place}`)
             : h('span', { class: 'load-times' }, `📍 ${place}`)),

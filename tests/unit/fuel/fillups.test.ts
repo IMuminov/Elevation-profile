@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { detailLine, fillupTotals, mapsUrl, parseFillups, placeText, usd, whenLabel, wallClock } from '../../../src/fuel/fillups';
+import { detailLine, fillupTotals, mapsUrl, parseFillups, placeText, receiptLine, savingsUsd, usd, whenLabel, wallClock } from '../../../src/fuel/fillups';
 import { FillupStore } from '../../../src/fuel/fillupStore';
 import { renderFillups } from '../../../src/fuel/fillupsView';
 
@@ -159,5 +159,38 @@ describe('FillupStore', () => {
     const full = new FillupStore({ getItem: () => null, setItem: () => { throw new Error('quota'); } });
     expect(() => full.merge(parseFillups([rec()]), T1)).not.toThrow();
     expect(full.all()).toHaveLength(1); // kept in memory for this visit
+  });
+});
+
+describe('receipts: pump price, receipt number, savings', () => {
+  const receipt = (over: Record<string, unknown> = {}) => rec({ id: 'R6851639', gallons: 139.478, pricePerGal: 4.2, totalUsd: 585.81, retailPerGal: 5.079, receiptNo: '6851639', when: '2026-12-04', odometer: null, ...over });
+  it('reads the optional fields and ignores bad ones', () => {
+    const [a] = parseFillups([receipt()]);
+    expect([a!.retailPerGal, a!.receiptNo]).toEqual([5.079, '6851639']);
+    const [b] = parseFillups([rec()]);
+    expect([b!.retailPerGal, b!.receiptNo]).toEqual([null, null]);
+    expect(parseFillups([receipt({ retailPerGal: 'x', receiptNo: 5 })])[0]).toMatchObject({ retailPerGal: null, receiptNo: null });
+    expect(parseFillups([receipt({ retailPerGal: -1 })])[0]!.retailPerGal).toBeNull();
+  });
+  it('works out the savings to the cent', () => {
+    const list = parseFillups([receipt(), receipt({ id: 'R1448858', gallons: 127.081, pricePerGal: 3.92, retailPerGal: 5.039, receiptNo: '1448858', when: '2026-12-09' })]);
+    const a = list.find((f) => f.id === 'R6851639')!;
+    const b = list.find((f) => f.id === 'R1448858')!;
+    expect(list[0]).toBe(b); // newest first
+    expect(savingsUsd(a)).toBe(122.6);
+    expect(savingsUsd(b)).toBe(142.2);
+    expect(savingsUsd({ gallons: 100, pricePerGal: 4, retailPerGal: null })).toBeNull();
+    expect(savingsUsd({ gallons: 100, pricePerGal: 4, retailPerGal: 4 })).toBeNull();
+    expect(fillupTotals([a, b]).savedUsd).toBe(264.8);
+    expect(receiptLine(a)).toBe('Pump $5.079/gal · saved $122.60 · receipt #6851639');
+    expect(receiptLine(parseFillups([rec()])[0]!)).toBe('');
+    expect(receiptLine(parseFillups([rec({ receiptNo: '9' })])[0]!)).toBe('receipt #9');
+  });
+  it('shows them in the same list, and the total saved', () => {
+    const el = renderFillups({ now: NOW, openLoads: () => undefined, syncedAt: null, botReached: true, loggedIn: true, fillups: parseFillups([receipt(), rec()]) });
+    expect(el.querySelector('.fin-hint')?.textContent).toContain('saved $122.60');
+    const rows = [...el.querySelectorAll('article')];
+    expect(rows.find((r) => r.textContent!.includes('Dec 4'))!.textContent).toContain('Pump $5.079/gal · saved $122.60 · receipt #6851639');
+    expect(rows.find((r) => r.textContent!.includes('Dec 8'))!.textContent).not.toContain('Pump');
   });
 });

@@ -9,6 +9,10 @@ export interface Fillup {
   /** Discounted price per gallon. */
   pricePerGal: number;
   totalUsd: number;
+  /** The pump (retail) price per gallon, when known (receipts); the discounted price above is what was paid. */
+  retailPerGal: number | null;
+  /** The receipt number, when known. */
+  receiptNo: string | null;
   odometer: number | null;
   /** The bot's moment: an ISO instant when the person tapped Now, else what they typed ("2026-12-08" or "2026-12-08T15:45", no zone). */
   when: string;
@@ -35,6 +39,8 @@ export function parseFillups(raw: unknown): Fillup[] {
     out.push({
       id, gallons: r.gallons, pricePerGal: r.pricePerGal,
       totalUsd: num(r.totalUsd) ? r.totalUsd : Math.round(r.gallons * r.pricePerGal * 100) / 100,
+      retailPerGal: num(r.retailPerGal) && r.retailPerGal > 0 ? r.retailPerGal : null,
+      receiptNo: text(r.receiptNo),
       odometer: num(r.odometer) ? r.odometer : null,
       when, whenIsNow: r.whenIsNow === true,
       location: { lat: geo ? (loc.lat as number) : null, lng: geo ? (loc.lng as number) : null, label: text(loc.label) },
@@ -82,13 +88,26 @@ export const usd = (n: number): string => '$' + n.toLocaleString('en-US', { mini
 export const pricePerGal = (n: number): string => '$' + n.toFixed(3);
 const trim = (n: number): string => String(Math.round(n * 10) / 10);
 
+/** What the discount saved against the pump price, in dollars (to the cent); null without a pump price above the paid price. */
+export function savingsUsd(f: Pick<Fillup, 'gallons' | 'pricePerGal' | 'retailPerGal'>): number | null {
+  if (f.retailPerGal === null || f.retailPerGal <= f.pricePerGal) return null;
+  return (Math.round(f.gallons * f.retailPerGal * 100) - Math.round(f.gallons * f.pricePerGal * 100)) / 100;
+}
+
+/** "Pump $5.079/gal · saved $122.60 · receipt #6851639" (whatever parts are known); '' when none. */
+export function receiptLine(f: Fillup): string {
+  const saved = savingsUsd(f);
+  return [f.retailPerGal !== null ? `Pump ${pricePerGal(f.retailPerGal)}/gal` : '', saved !== null ? `saved ${usd(saved)}` : '', f.receiptNo ? `receipt #${f.receiptNo}` : ''].filter(Boolean).join(' · ');
+}
+
 /** "112.4 gal × $3.459/gal · 812,345 mi". */
 export const detailLine = (f: Fillup): string =>
   [`${trim(f.gallons)} gal × ${pricePerGal(f.pricePerGal)}`, f.odometer !== null ? `${Math.round(f.odometer).toLocaleString('en-US')} mi` : ''].filter(Boolean).join(' · ');
 
-export interface FillupTotals { count: number; gallons: number; spendUsd: number; avgPrice: number | null }
+export interface FillupTotals { count: number; gallons: number; spendUsd: number; avgPrice: number | null; savedUsd: number }
 export function fillupTotals(list: readonly Fillup[]): FillupTotals {
   const gallons = list.reduce((s, f) => s + f.gallons, 0);
   const spendUsd = list.reduce((s, f) => s + f.totalUsd, 0);
-  return { count: list.length, gallons, spendUsd, avgPrice: gallons > 0 ? spendUsd / gallons : null };
+  const savedUsd = Math.round(list.reduce((sum, f) => sum + (savingsUsd(f) ?? 0), 0) * 100) / 100;
+  return { count: list.length, gallons, spendUsd, avgPrice: gallons > 0 ? spendUsd / gallons : null, savedUsd };
 }

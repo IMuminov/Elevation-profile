@@ -288,3 +288,9 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 | The copy is not cleared on Log out and is shown when logged out, with "Log in on the Loads page to check for new ones". | Not confidential (user's call); logging out is about the bot's data access, not this device's list. |
 | The page says when the bot was last read, and "The bot could not be reached: these are the fill-ups saved on this device" when it fails. An older bot with no `fuelups` field changes nothing and does not move "last synced". | The person must be able to tell saved data from fresh data. |
 | The copy only changes when the bot is read, never the other way: the website does not send fill-ups to the bot, and fill-ups are only added in Telegram. | The bot stays the one place a fill-up is created. A fill-up only on this device (bot reset) is not re-uploaded. |
+
+### 2026-12-10 — One list for every fill-up (pump receipts included)
+| Decision | Why |
+|---|---|
+| The two receipts (12/04, 12/09) are **not** kept as seed data in this public repo (the other session's `src/fuel/fuelUps.ts` on branch `claude/magical-bohr-owigu2` is not merged and its separate "Fuel-ups" view is not used). They are added to the bot's list with the bot's `/import` command (private repo `load-board-bot`, `src/receipts.js`). | The user wanted one list; the data belongs with the other fill-ups, in the private repo, backed up to GitHub like them. |
+| Fill-ups may carry `retailPerGal` (pump price) and `receiptNo`. The paid (discounted) price stays in `pricePerGal`; savings are **calculated here** to the cent from the two prices, never stored. The list shows "Pump $5.079/gal · saved $122.60 · receipt #6851639" and the summary adds the total saved. | One source for the numbers; no second copy to go out of step. |
