@@ -1,6 +1,12 @@
-/** The three pages and how they map to the address bar. Pure, so it is unit-tested. */
-export type Tab = 'loads' | 'map' | 'fuel';
-export const TABS: readonly Tab[] = ['loads', 'map', 'fuel'];
+/**
+ * The pages and how they map to the address bar. Pure, so it is unit-tested. Elevation is a phone-only page (the map's
+ * full-screen graph); wider screens show the elevation docked under the map and treat it as the Map.
+ */
+export type Tab = 'loads' | 'map' | 'elevation' | 'fuel';
+export const TABS: readonly Tab[] = ['loads', 'map', 'elevation', 'fuel'];
+
+/** The tab a screen actually shows: Elevation exists only on phones. */
+export const effectiveTab = (tab: Tab, compact: boolean): Tab => (tab === 'elevation' && !compact ? 'map' : tab);
 
 const isTab = (v: string | null): v is Tab => v !== null && (TABS as readonly string[]).includes(v);
 const toUrl = (url: string | URL): URL => (typeof url === 'string' ? new URL(url, 'http://app.invalid/') : url);

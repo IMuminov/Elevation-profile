@@ -18,9 +18,10 @@ test('phone: the sheet shows only the panel of the current mode', async ({ page 
   const menu = page.locator('.map-menu');
   for (const b of await menu.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
-  // a phone with a route and no mode chosen yet opens on the graph (see graphfocus.spec.ts); Route is one tap away
-  await expect(menu.locator('[data-mode="elevation"]')).toHaveAttribute('aria-pressed', 'true');
-  await showMode(page, 'route');
+  // a phone's Map page has Route · Tolls · Live; the chart is the Elevation page (see graphfocus.spec.ts)
+  await expect(menu.locator('[data-mode="elevation"]')).toBeHidden();
+  await expect(menu.locator('[data-mode="route"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.stats-strip .strip-cells')).toBeHidden();
   // Route: distance, time, tolls line, alternatives, Share / GPX; no chart
   await expect(page.locator('.route-summary')).toBeVisible();
   await expect(page.locator('.rs-big')).toContainText('870 mi');
@@ -28,7 +29,7 @@ test('phone: the sheet shows only the panel of the current mode', async ({ page 
   await expect(page.getByRole('button', { name: 'Share' })).toBeVisible();
   await expect(page.locator('.pp-chart-wrap')).toBeHidden();
 
-  await showMode(page, 'elevation');
+  await showMode(page, 'elevation'); // the Elevation page
   await expect(page.locator('.route-summary')).toBeHidden();
   await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
   // graph only on a phone: no summary tiles, strip, overview or legends

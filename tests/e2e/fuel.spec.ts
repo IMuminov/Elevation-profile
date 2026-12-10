@@ -78,7 +78,7 @@ test('each load is estimated once in the background and saved; a reload does not
   await expect(card).toContainText('Calculated once');
   await expect(card).toContainText('mpg');
   // the week line carries the fuel total
-  await expect(p.locator('.week-line').first()).toContainText('fuel est.');
+  await expect(p.locator('.week-fuel').first()).toContainText('fuel est.');
   const routesBefore = n.routes;
   expect(routesBefore).toBeGreaterThanOrEqual(2);
   await page.reload();

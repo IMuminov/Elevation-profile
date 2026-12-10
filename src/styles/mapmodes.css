@@ -23,8 +23,7 @@
   padding: 12px; border-radius: var(--radius); border: 1px solid var(--c-border); background: var(--c-glass);
   color: var(--c-fg); box-shadow: var(--shadow);
 }
-/* on a phone the box sits in the elevation sheet; the chart belongs to the Elevation mode only */
-#app:not(.workspace):not([data-map-mode='elevation']) :is(.pp-chart-wrap, .pp-legend, .overview) { display: none; }
+/* on a phone the box sits in the Map page's sheet; the chart is on the Elevation page (graphfocus.css) */
 #app:not(.workspace) .mode-box { padding: 4px 0 12px; }
 
 /* Route card */

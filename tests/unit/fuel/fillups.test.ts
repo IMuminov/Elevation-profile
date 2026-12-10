@@ -74,7 +74,9 @@ describe('renderFillups', () => {
   const base = { now: NOW, openLoads: () => undefined, syncedAt: '2026-12-10T15:05:00.000Z', botReached: true as boolean | null };
   it('lists the fill-ups with a summary and a Maps link', () => {
     const el = renderFillups({ ...base, loggedIn: true, fillups: parseFillups([rec(), rec({ id: 'F2', when: '2026-12-02', location: { lat: null, lng: null, label: null } })]) });
-    expect(el.querySelector('.fin-hint')?.textContent).toBe('2 fill-ups · 225 gal · $777.58 · avg $3.459/gal');
+    // totals as tiles: spent (and how many), diesel, average price; no "Saved" tile without receipts
+    const tiles = [...el.querySelectorAll('.fp-fill-totals .stat-box')].map((t) => t.textContent);
+    expect(tiles).toEqual(['Spent$777.582 fill-ups', 'Diesel225 gal', 'Average$3.459per gal']);
     const rows = el.querySelectorAll('article');
     expect(rows).toHaveLength(2);
     expect(rows[0]!.textContent).toContain('Dec 8 · 3:45 PM');
@@ -188,7 +190,7 @@ describe('receipts: pump price, receipt number, savings', () => {
   });
   it('shows them in the same list, and the total saved', () => {
     const el = renderFillups({ now: NOW, openLoads: () => undefined, syncedAt: null, botReached: true, loggedIn: true, fillups: parseFillups([receipt(), rec()]) });
-    expect(el.querySelector('.fin-hint')?.textContent).toContain('saved $122.60');
+    expect(el.querySelector('.fp-fill-totals')?.textContent).toContain('Saved$122.60');
     const rows = [...el.querySelectorAll('article')];
     expect(rows.find((r) => r.textContent!.includes('Dec 4'))!.textContent).toContain('Pump $5.079/gal · saved $122.60 · receipt #6851639');
     expect(rows.find((r) => r.textContent!.includes('Dec 8'))!.textContent).not.toContain('Pump');

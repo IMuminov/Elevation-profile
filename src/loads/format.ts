@@ -31,6 +31,12 @@ export function timesLine(l: Load): string {
   return [from || to ? `${from || '?'} → ${to || '?'}` : '', mi != null ? miles(mi) : ''].filter(Boolean).join(' · ');
 }
 
+/** "$2.76/mi" from the rate and the load's miles; empty when either is missing. */
+export function ratePerMile(l: Load): string {
+  const mi = barMiles(l);
+  return l.rate != null && mi ? `$${(l.rate / mi).toFixed(2)}/mi` : '';
+}
+
 export function savedLabel(iso?: string): string {
   const d = iso ? new Date(iso) : null;
   return d && !Number.isNaN(d.getTime()) ? d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';

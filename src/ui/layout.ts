@@ -2,10 +2,10 @@ import type { Map as MlMap } from 'maplibre-gl';
 import { SIDEBAR_DOCK_MIN_WIDTH, SIDEBAR_TRANSITION_MS } from '../config';
 import type { Store } from '../state/store';
 import { formatDistance, formatDuration } from '../util/units';
-import { createBottomSheet, type SheetSnap } from './bottomSheet';
+import { createBottomSheet } from './bottomSheet';
 import { isCompact, onCompactChange } from './compact';
 import { h } from './dom';
-import { MODE_CHOSEN_KEY } from './mapMenu';
+import { icon } from './icons';
 import { pickPillText, pillCandidates } from './pillLabel';
 import type { ProfilePanelHandle } from './profilePanel';
 import { setRoutePanelCollapsed, setRoutePanelCollapseOverride } from './routePanel';
@@ -48,8 +48,9 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
  *
  * - workspace (≥ WORKSPACE_MIN_WIDTH): sidebar | map over a docked elevation chart, persistent stats strip
  *   below. Below SIDEBAR_DOCK_MIN_WIDTH (narrow Split View) the sidebar floats over the map.
- * - phone: top route card, elevation bottom sheet, stats strip under the sheet. In Elevation mode the chart takes the
- *   whole app rectangle ("graph focus"): no sheet, strip, overview, legends or map, only the mode row and the chart.
+ * - phone: two pages. Map: top route card and a bottom sheet with the panel of the current mode (Route · Tolls · Live),
+ *   no chart and no stats strip. Elevation (the shell's tab): the chart takes the whole app rectangle ("graph focus"):
+ *   no sheet, strip, overview, legends or map.
  *
  * Panels are re-parented, never re-created, so text, selections, scroll position and the chart survive every
  * rotation, resize, theme switch and sidebar toggle. The map is resized only when its box changes.
@@ -78,17 +79,19 @@ export function mountLayout(deps: LayoutDeps): Layout {
   );
   uiRoot.append(offline);
 
-  // Graph focus without a route: one clear way forward. The mode row is parked here while the chart is hidden.
-  const gfBar = h('div', { class: 'gf-bar' });
+  // Graph focus without a route: one clear way forward (the route is planned on the Map page).
   const gfEmpty = h(
     'div',
     { class: 'gf-empty', hidden: true },
-    gfBar,
     h(
       'div',
       { class: 'gf-empty-body' },
+      icon('mountain', 40),
       h('p', null, 'No route yet'),
-      h('button', { type: 'button', class: 'pp-btn primary gf-plan', onclick: () => store.set({ mapMode: 'route' }) }, 'Plan route'),
+      h('button', { type: 'button', class: 'pp-btn primary gf-plan', onclick: () => {
+        store.set({ mapMode: 'route' });
+        window.dispatchEvent(new CustomEvent('ep:go', { detail: 'map' }));
+      } }, icon('route', 18), 'Plan route on the map'),
     ),
   );
   uiRoot.append(gfEmpty);
@@ -257,25 +260,18 @@ export function mountLayout(deps: LayoutDeps): Layout {
     renderPill();
     schedule();
   };
-  // ---- graph focus --------------------------------------------------------------------------------------
-  const headActions = parts.header.querySelector('.pp-head-actions');
-  const placeMenu = () => {
-    const target = !graphFocus ? sidePanel : root.hidden ? gfBar : parts.header;
-    if (menu.parentElement === target) return;
-    const hadFocus = menu.contains(document.activeElement);
-    if (target === parts.header) parts.header.insertBefore(menu, headActions);
-    else target.append(menu);
-    if (hadFocus) menu.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
-  };
+  // ---- graph focus ----------------------------------------------------------------------------------------
+  // Phone + Elevation page: the chart owns the app rectangle. The Map page's modes never include Elevation on a phone.
   const hasRoute = () => store.get().routes.length > 0 || store.get().routeStatus === 'loading';
   function updateFocus(): void {
-    const want = mode === 'phone' && isCompact() && store.get().mapMode === 'elevation';
+    const phone = mode === 'phone' && isCompact();
+    if (phone && store.get().mapMode === 'elevation') store.set({ mapMode: 'route' });
+    const want = phone && app.dataset.tab === 'elevation';
     const changed = want !== graphFocus;
     graphFocus = want;
     app.classList.toggle('graph-focus', graphFocus);
     gfEmpty.hidden = !(graphFocus && !hasRoute());
     profile.setGraphFocus(graphFocus);
-    placeMenu();
     if (!changed) return;
     sheet.enable(mode === 'phone' && !graphFocus);
     if (graphFocus) {
@@ -291,6 +287,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
     }
     schedule();
   }
+  window.addEventListener('ep:tab', () => updateFocus());
   const onResize = () => {
     arrange();
     if (mode === 'phone') sheet.layout();
@@ -307,10 +304,8 @@ export function mountLayout(deps: LayoutDeps): Layout {
   };
   new ResizeObserver(relayout).observe(strip);
   new ResizeObserver(relayout).observe(sidePanel);
-  new MutationObserver(() => {
-    placeMenu();
-    schedule();
-  }).observe(root, { attributes: true, attributeFilter: ['hidden'] });
+  new ResizeObserver(relayout).observe(modeBox); // the sheet opens to its content's height
+  new MutationObserver(() => schedule()).observe(root, { attributes: true, attributeFilter: ['hidden'] });
   arrange();
   store.subscribe(['mapMode', 'routes', 'routeStatus'], updateFocus);
 
@@ -322,7 +317,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
     const has = s.routeStatus === 'loading' || s.routes.length > 0;
     if (has && !sheetShown) {
       sheetShown = true;
-      sheet.setSnap(store.get().elevationExpanded ? 'full' : 'half');
+      sheet.setSnap('half'); // the sheet opens to its content (at most half the screen)
       setRoutePanelCollapsed(true);
     }
     if (!has) sheetShown = false;
@@ -331,19 +326,6 @@ export function mountLayout(deps: LayoutDeps): Layout {
       sheetShown = false;
     }
   });
-  // A phone with a route and no mode ever chosen opens on the graph, once. An explicit choice (or a later one) always wins.
-  // Only for a route that arrived by itself (restored, shared link): never while the user is planning one, and not for a
-  // load's route (its banner lives in the planner).
-  let autoMode = false;
-  let plannerTouched = false;
-  for (const ev of ['pointerdown', 'keydown'] as const) sidePanel.addEventListener(ev, () => (plannerTouched = true), true);
-  store.subscribe(['routes'], (s) => {
-    if (autoMode || plannerTouched || s.routeSource.kind !== 'user' || s.routes.length === 0 || mode !== 'phone' || !isCompact() || s.mapMode === 'elevation') return;
-    autoMode = true;
-    let chosen = true;
-    try { chosen = localStorage.getItem(MODE_CHOSEN_KEY) === '1'; } catch { /* storage unavailable: leave the mode alone */ }
-    if (!chosen && s.mapMode === 'route') store.set({ mapMode: 'elevation' });
-  });
   // Driving starts → the Live panel shows and the planner shrinks to its summary, once. GPS updates never touch it, so a
   // planner the driver reopened stays open.
   let wasLive = store.get().liveMode !== 'off';
@@ -351,27 +333,19 @@ export function mountLayout(deps: LayoutDeps): Layout {
     const live = s.liveMode !== 'off';
     if (live && !wasLive) {
       // driving: show the Live panel (its Stop button must stay reachable) and shrink the planner to its summary
-      // a phone showing the graph keeps it (Stop is one tap away under Live); never steal the chosen mode again
-      if (!(mode === 'phone' && isCompact() && s.mapMode === 'elevation')) store.set({ mapMode: 'live' });
+      // (a phone on its Elevation page keeps the graph: the Live panel waits on the Map page)
+      store.set({ mapMode: 'live' });
       if (mode === 'phone') {
-        sheet.setSnap(s.elevationExpanded ? 'full' : 'half');
+        sheet.setSnap('half');
         setSidebar(false);
       } else setRoutePanelCollapsed(true);
     }
     wasLive = live;
   });
-  // Expanded elevation is layout state; on phones it maps to the full sheet and restores the previous snap.
-  let snapBefore: SheetSnap = 'half';
+  // Expanded elevation is a tablet layout state (phones have their own Elevation page).
   app.classList.toggle('elev-expanded', store.get().elevationExpanded);
-  if (mode === 'phone' && store.get().elevationExpanded) sheet.setSnap('full');
   store.subscribe(['elevationExpanded'], (s) => {
     app.classList.toggle('elev-expanded', s.elevationExpanded);
-    if (mode === 'phone') {
-      if (s.elevationExpanded) {
-        snapBefore = sheet.getSnap();
-        sheet.setSnap('full');
-      } else sheet.setSnap(snapBefore);
-    }
     schedule();
   });
 

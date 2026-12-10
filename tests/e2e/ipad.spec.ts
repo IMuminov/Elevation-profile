@@ -175,9 +175,9 @@ test('stats strip: fixed order, signed grades, ≥44 px targets', async ({ page 
   expect(labels).toEqual([
     'Miles left',
     'Elevation',
-    'Current grade',
-    'Plus 3 seconds',
-    'Next steep grade',
+    'Grade',
+    'Grade +3 s',
+    'Next steep',
   ]);
   await startSim(page);
   await expect(stat(page, 'grade3')).toHaveText(/^[+\u2212\u2007]\d+\.\d%$/, { timeout: 10_000 });
@@ -529,4 +529,29 @@ test('"Back to current elevation" appears after moving the chart away while driv
   // it stays on the truck: follow resumed at once, not after the 10 s pause
   await page.waitForTimeout(1500);
   await expect(back).toBeHidden();
+});
+
+test('stats strip: five equal cells with one number size; its side button hides it and the chart takes the room', async ({ page }) => {
+  await page.setViewportSize({ width: 1194, height: 834 });
+  await mockAll(page);
+  await page.goto('/?map&debug');
+  await setRoute(page);
+  const strip = page.locator('.stats-strip');
+  await expect(strip).toBeVisible();
+  const cells = await page.locator('.stat').evaluateAll((els) => els.map((e) => ({
+    w: Math.round(e.getBoundingClientRect().width), f: getComputedStyle(e.querySelector('.stat-num')!).fontSize,
+  })));
+  expect(cells).toHaveLength(5);
+  expect(Math.max(...cells.map((c) => c.w)) - Math.min(...cells.map((c) => c.w))).toBeLessThanOrEqual(1);
+  expect(new Set(cells.map((c) => c.f)).size).toBe(1);
+  const toggle = strip.getByRole('button', { name: 'Hide driving statistics' });
+  const chartBefore = (await page.locator('.pp-chart').boundingBox())!.height;
+  expect((await toggle.boundingBox())!.width).toBeLessThan(48); // small, at the side
+  await toggle.click();
+  await expect(page.locator('.stat').first()).toBeHidden();
+  await expect.poll(async () => (await page.locator('.pp-chart').boundingBox())!.height).toBeGreaterThan(chartBefore + 40);
+  // remembered for the next visit; the corner button brings it back
+  expect(await page.evaluate(() => localStorage.getItem('ep:strip-hidden:v1'))).toBe('1');
+  await page.getByRole('button', { name: 'Show driving statistics' }).click();
+  await expect(page.locator('.stat').first()).toBeVisible();
 });

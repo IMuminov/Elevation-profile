@@ -153,8 +153,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
       'aria-label': 'Add stop',
       onclick: () => addViaSlot(store),
     },
-    icon('plus'),
-    'Stop',
+    icon('plus', 20),
   );
   const swap = h(
     'button',
@@ -162,14 +161,14 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
       type: 'button',
       class: 'rp-btn',
       title: 'Swap start and destination',
+      'aria-label': 'Swap start and destination',
       onclick: () => { store.set({ routeSource: { kind: 'user' } }); commitSlots(store, swapSlots(store.get().slots)); },
     },
-    icon('swap'),
-    'Swap',
+    icon('swap', 20),
   );
   const routeBtn = h(
     'button',
-    { type: 'button', class: 'rp-btn primary', onclick: () => deps.reroute() },
+    { type: 'button', class: 'rp-btn primary rp-go', onclick: () => deps.reroute() },
     'Route',
   );
   const startBtn = h(
