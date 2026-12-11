@@ -17,6 +17,11 @@ import { renderDetentions, renderIntervals } from './tripTables';
 import type { TripStore } from './tripStore';
 import type { DaySummary } from './types';
 import type { LoadPlaces } from './loadLink';
+import { computeTripWeather, type TripWeather } from './tripWeather';
+import { renderWeather } from './weatherSection';
+import { loadWeather } from '../weather/service';
+import type { WeatherField } from '../weather/field';
+import type { Step } from './steps';
 
 export interface TripsViewDeps {
   store: Promise<TripStore>;
@@ -27,6 +32,8 @@ export interface TripsViewDeps {
   showMap(): void;
   /** Switch to the Recorded view (import days there). */
   openRecorded(): void;
+  /** The weather for a track (Open-Meteo, then airports); injectable for tests. */
+  weather?(steps: readonly Step[], signal?: AbortSignal): Promise<WeatherField>;
 }
 export interface TripsView { el: HTMLElement; refresh(): void }
 
@@ -38,6 +45,12 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
   const analysed = new Map<string, DayData>(); // key + savedAt → analysed day
   const geo: GeoCache = new Map();
   let result: TripResult | null = null;
+  let wx: TripWeather | null = null;
+  let wxState: 'loading' | 'failed' | 'ready' = 'loading';
+  let wxAbort: AbortController | null = null;
+  let wxField: WeatherField | null = null;
+  const fields = new Map<string, WeatherField>(); // the days' weather, kept while the page lives
+  const getWeather = deps.weather ?? ((steps, signal) => loadWeather(steps, undefined, signal));
   let run = 0;
 
   const status = h('p', { class: 'tr-status', role: 'status', 'aria-live': 'polite' });
@@ -103,6 +116,7 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
     deps.showMap();
   }
 
+  let lastPlaces: readonly LoadPlaces[] = [];
   let loadsCache: Load[] | null = null;
   let geoLock: Promise<unknown> = Promise.resolve(); // lookups run one run at a time, so a second run finds them cached
   const locked = <T>(fn: () => Promise<T>): Promise<T> => { const p = geoLock.then(fn, fn); geoLock = p.catch(() => undefined); return p; };
@@ -128,24 +142,53 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
       if (!days.length) { toast('Those days are not saved on this device any more.', { type: 'error' }); body.replaceChildren(); setStatus(''); return; }
       let loadPlaces: LoadPlaces[] = [];
       const first = computeTrip({ days, fillups: deps.fillups.all(), loads: loadPlaces });
+      void startWeather(first, my); // memory hit: ready before the first draw; else it redraws when it arrives
       draw(first, loadPlaces);
       if (my !== run) return;
       setStatus('Matching loads…');
       loadPlaces = await places(first);
       if (my !== run) return;
-      if (loadPlaces.length) draw(computeTrip({ days, fillups: deps.fillups.all(), loads: loadPlaces }), loadPlaces);
+      if (loadPlaces.length) {
+        const second = computeTrip({ days, fillups: deps.fillups.all(), loads: loadPlaces });
+        if (wxField) wx = computeTripWeather(second, wxField);
+        draw(second, loadPlaces);
+      }
       setStatus('');
     } catch (e) {
       if (my === run) { setStatus(''); toast(e instanceof Error ? e.message : 'The trip could not be worked out.', { type: 'error' }); }
     }
   }
 
+  const wxKey = (r: TripResult): string => r.days.map((d) => `${d.day.deviceId}:${d.day.date}:${d.steps.length}`).join('|');
+  /** Weather for the days of `r`: from this page's memory at once, else fetched and the view redrawn when it arrives. */
+  async function startWeather(r: TripResult, my: number): Promise<void> {
+    wxAbort?.abort();
+    const key = wxKey(r);
+    wxField = fields.get(key) ?? null;
+    if (wxField) { wx = computeTripWeather(r, wxField); wxState = 'ready'; return; }
+    wx = null; wxState = 'loading';
+    const ctl = (wxAbort = new AbortController());
+    try {
+      const field = await getWeather(r.days.flatMap((d) => d.steps), ctl.signal);
+      if (my !== run) return;
+      fields.set(key, field);
+      wxField = field; wxState = 'ready';
+      if (result) wx = computeTripWeather(result, field);
+    } catch {
+      if (ctl.signal.aborted || my !== run) return;
+      wxState = 'failed';
+      toast('The weather could not be loaded. The trip is shown without it.', { type: 'error' });
+    }
+    if (result) draw(result, lastPlaces);
+  }
+
   function draw(r: TripResult, loadPlaces: readonly LoadPlaces[]): void {
     result = r;
+    lastPlaces = loadPlaces;
     const fills = deps.fillups.all();
     const loadNos = new Map(loadPlaces.map((l) => [l.loadId, l.loadNo]));
     body.replaceChildren(...[
-      renderStats(r.stats), renderTimeline(r, fills, loadNos), renderNotes(r, loadNos),
+      renderStats(r.stats), renderWeather(wx, wxState, () => { void startWeather(r, run); draw(r, lastPlaces); }), renderTimeline(r, fills, loadNos, wx), renderNotes(r, loadNos),
       renderIntervals(r.intervals, fills, r.tz), renderDetentions(r.links.detentions),
     ].filter((x): x is HTMLElement => x !== null));
   }

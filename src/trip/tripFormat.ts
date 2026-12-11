@@ -1,4 +1,5 @@
 // Display text for the Trips view (pure). Distances arrive in metres and leave in miles (imperial, like the Fuel page).
+import { MPS_PER_MPH } from '../truck/config';
 import { M_PER_MI } from '../util/units';
 
 export const fmtMiles = (m: number): string => {
@@ -29,3 +30,10 @@ export const fmtDayClock = (ts: number, tz: string | null): string =>
 /** "9 AM" for a timeline tick. */
 export const fmtHour = (ts: number, tz: string | null): string =>
   new Intl.DateTimeFormat('en-US', { hour: 'numeric', ...(tz ? { timeZone: tz } : {}) }).format(ts);
+
+/** m/s → "12 mph" (one decimal under 10). */
+export const fmtWind = (mps: number): string => `${(mps / MPS_PER_MPH).toFixed(mps / MPS_PER_MPH < 10 ? 1 : 0)} mph`;
+export const fmtTempF = (c: number): string => `${Math.round(c * 1.8 + 32)}°F`;
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
+/** 225 → "SW": the compass point a direction falls in. */
+export const compass = (deg: number): string => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8]!;

@@ -6,20 +6,15 @@ import { dateLabel } from './dayList';
 import { fmtClock, fmtDur, fmtHour, fmtMiles, fmtMph, fmtRange } from './tripFormat';
 import type { TripResult } from './tripData';
 import type { TripStats } from './tripStats';
+import type { TripWeather } from './tripWeather';
 import type { DriveMode, Stop, StopKind } from './types';
+import { renderWindRow } from './weatherSection';
+import { tile } from './tripTile';
 
 const title = (text: string) => h('h2', { class: 'fp-card-title' }, text);
 
 export const MODE_TEXT: Record<DriveMode, string> = { cruise: 'Cruise', 'highway-slow': 'Highway, slower', city: 'City, stop-and-go', creep: 'Crawling' };
 const MODES: DriveMode[] = ['cruise', 'highway-slow', 'city', 'creep'];
-
-function tile(label: string, value: string, kind: 'measured' | 'estimated', source: string, note?: string): HTMLElement {
-  return h('div', { class: 'tr-tile' },
-    h('span', { class: 'tr-tile-label' }, label),
-    h('span', { class: 'tr-tile-value' }, value),
-    note ? h('span', { class: 'tr-tile-note' }, note) : null,
-    h('span', { class: 'tr-tile-src' }, h('b', { class: `tr-tag tr-${kind}` }, kind === 'measured' ? 'Measured' : 'Estimated'), ` ${source}`));
-}
 
 export function renderStats(s: TripStats): HTMLElement {
   const idle = s.idle;
@@ -53,7 +48,7 @@ function engineText(s: Stop): string {
   return `Engine ${parts.join(', ') || 'unknown'} (${SOURCE_TEXT[s.engineSource]})`;
 }
 
-export function renderTimeline(r: TripResult, fills: readonly Fillup[], loadNos: ReadonlyMap<string, string | null>): HTMLElement {
+export function renderTimeline(r: TripResult, fills: readonly Fillup[], loadNos: ReadonlyMap<string, string | null>, wx: TripWeather | null = null): HTMLElement {
   const byId = new Map(fills.map((f) => [f.id, f]));
   const stops = r.links.stops;
   const tz = r.tz;
@@ -70,13 +65,16 @@ export function renderTimeline(r: TripResult, fills: readonly Fillup[], loadNos:
         return el;
       }));
     const ticks = h('div', { class: 'tr-ticks', 'aria-hidden': 'true' }, row.ticks.map((t) => h('span', { style: { left: `${(t.at * 100).toFixed(2)}%` } }, fmtHour(t.ts, r.days.find((d) => d.day.date === row.date)?.day.tz ?? tz))));
-    return h('div', { class: 'tr-trow' }, h('h3', { class: 'tr-date' }, dateLabel(row.date)), bar, ticks);
+    const rowTz = r.days.find((d) => d.day.date === row.date)?.day.tz ?? tz;
+    const wind = wx ? renderWindRow(wx, row.ticks, (ts) => fmtHour(ts, rowTz)) : null;
+    return h('div', { class: 'tr-trow' }, h('h3', { class: 'tr-date' }, dateLabel(row.date)), bar, ticks, wind);
   });
 
   const bands = r.stats.bands;
   const legend = h('ul', { class: 'tr-legend', 'aria-label': 'Legend' }, [
     ...MODES.map((m) => h('li', null, h('i', { class: `tr-sw tr-drive-${m}`, 'aria-hidden': 'true' }), `${MODE_TEXT[m]} ${bands[m].s > 0 ? `· ${fmtDur(bands[m].s)} · ${fmtMiles(bands[m].m)}` : '· none'}`)),
     h('li', null, h('i', { class: 'tr-sw tr-stop-unknown', 'aria-hidden': 'true' }), 'Stop (numbered)'),
+    wx ? h('li', null, h('span', { class: 'tr-arrow', 'aria-hidden': 'true' }, '↑'), 'Wind row: the arrow points the way the wind blows; estimated from the weather data') : null,
   ]);
 
   const list = h('ol', { class: 'tr-stops', 'aria-label': 'Stops' }, stops.map((s, i) => {
