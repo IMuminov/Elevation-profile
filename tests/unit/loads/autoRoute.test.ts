@@ -56,4 +56,29 @@ describe('autoLoadLiveRoute', () => {
     t.open.mockResolvedValue(false);
     expect(await t.run()).toBeNull();
   });
+
+  describe('at app start', () => {
+    const start = (t: ReturnType<typeof setup>) => autoLoadLiveRoute({ store: t.store, loads: t.fetch, now: () => NOW, open: t.open, startup: true });
+    it('replaces the restored last route with the live load\'s', async () => {
+      const t = setup({ waypoints: wps, routeSource: { kind: 'user' } }, [LIVE]);
+      expect(await start(t)).toBe(LIVE);
+      expect(t.open).toHaveBeenCalledWith(LIVE);
+    });
+    it('still replaces it when only its labels changed meanwhile', async () => {
+      const t = setup({ waypoints: wps, routeSource: { kind: 'user' } }, [LIVE]);
+      t.fetch.mockImplementation(async () => { t.store.set({ waypoints: wps.map((w) => ({ ...w, label: 'x' })) }); return [LIVE]; });
+      expect(await start(t)).toBe(LIVE);
+    });
+    it('gives up if the user changed the stops while the loads were loading', async () => {
+      const t = setup({ waypoints: wps, routeSource: { kind: 'user' } }, [LIVE]);
+      t.fetch.mockImplementation(async () => { t.store.set({ waypoints: [wps[0]!, makeWaypoint([2, 2], 'c')] }); return [LIVE]; });
+      expect(await start(t)).toBeNull();
+      expect(t.open).not.toHaveBeenCalled();
+    });
+    it('does nothing without a live load', async () => {
+      const t = setup({ waypoints: wps, routeSource: { kind: 'user' } }, [OLD]);
+      expect(await start(t)).toBeNull();
+      expect(t.open).not.toHaveBeenCalled();
+    });
+  });
 });
