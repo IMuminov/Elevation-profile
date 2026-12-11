@@ -210,7 +210,6 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
       timer = window.setInterval(onVisible, LOADS.pollMs);
       window.clearInterval(tick);
       tick = window.setInterval(checkLive, LOADS_UI.liveTickMs);
-      el.querySelector<HTMLElement>('h1')?.focus();
     },
     close() { isOpen = false; el.hidden = true; ctl?.abort(); window.clearInterval(timer); window.clearInterval(tick); },
   };
