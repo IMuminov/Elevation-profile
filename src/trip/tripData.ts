@@ -30,12 +30,27 @@ export function computeTrip({ days, fillups, loads }: TripInput): TripResult {
   const sorted = [...days].sort((a, b) => a.day.date.localeCompare(b.day.date));
   const steps = sorted.flatMap((d) => d.steps);
   const tz = sorted.find((d) => d.day.tz)?.day.tz ?? null;
-  const links = linkTrip({ stops: sorted.flatMap((d) => d.analysis.stops), steps, fillups, loads, tz });
+  const links = linkTrip({ stops: sorted.flatMap((d) => d.analysis.stops), steps, fillups, loads, tz: zoneByDate(sorted) ?? tz });
   const segments = sorted.flatMap((d) => d.analysis.segments);
   const rows = sorted.map((d) => timelineRow(d.day.date, d.day.tz, segments, links.stops)).filter((r): r is TimelineRow => r !== null);
   const range: [number, number] | null = steps.length ? [Math.min(...steps.map((s) => s.t0)), Math.max(...steps.map((s) => s.t1))] : null;
   const intervals = range ? links.intervals.filter((i) => i.toTs >= range[0] && i.fromTs <= range[1]) : [];
   return { days: sorted, stats: combineStats(sorted.map((d) => d.analysis)), links, rows, intervals, tz, range };
+}
+
+/**
+ * The zone of each local date: the recorded day's own zone, else the zone of the nearest recorded date. A trip that crosses
+ * time zones reads each fill-up in the zone the truck was in that day, not in the first day's. Null when no day has a zone.
+ */
+export function zoneByDate(days: readonly DayData[]): ((date: string) => string | null) | null {
+  const zoned = days.filter((d) => d.day.tz).map((d) => ({ date: d.day.date, tz: d.day.tz!, t: Date.parse(`${d.day.date}T12:00:00Z`) }));
+  if (!zoned.length) return null;
+  return (date) => {
+    const t = Date.parse(`${date}T12:00:00Z`);
+    let best = zoned[0]!;
+    for (const z of zoned) if (Math.abs(z.t - t) < Math.abs(best.t - t)) best = z;
+    return best.tz;
+  };
 }
 
 /** The selected days as one recorded day, for "Show on map" (the map draws one day; a gap over 5 min breaks the line). */

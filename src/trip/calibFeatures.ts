@@ -19,7 +19,7 @@ export const FEATURE_TEXT: Record<FeatureKey, { label: string; unit: string; wha
   roll: { label: 'Rolling resistance', unit: '× model', what: 'Tyres on the road (m·g·Crr, more when wet). 1.00 = the model.' },
   climb: { label: 'Climbing (engine efficiency)', unit: '× model', what: 'Fuel per unit of climbing work: it sets how efficiently the engine turns fuel into motion. Above 1.00 = burns more than the model.' },
   kinetic: { label: 'Speeding up', unit: '× model', what: 'Fuel to get the truck back up to speed after every slowdown (stop-and-go).' },
-  idle: { label: 'Idling', unit: 'gal/h', what: 'Fuel burned standing with the engine on.' },
+  idle: { label: 'Idling', unit: 'gal/h', what: 'Fuel burned at idle: standing with the engine on, and rolling with no load on the engine (coasting downhill or slowing down).' },
   move: { label: 'Engine base load while rolling', unit: 'gal/h', what: 'The engine\'s own fuel and accessories while the truck is moving, before any road load.' },
 };
 
@@ -39,37 +39,44 @@ export function auxGalPerH(p: TruckProfile): number {
 export const idleRate = (p: TruckProfile): number => p.idleFuelGalPerH;
 export const moveRate = (p: TruckProfile): number => p.idleFuelGalPerH + auxGalPerH(p);
 
-/** Joules of road work by cause over the steps where the engine pulls, and seconds moving and standing. */
-export interface WorkSums { aeroJ: number; rollJ: number; climbJ: number; kineticJ: number; movingS: number; standingS: number }
-export const emptyWork = (): WorkSums => ({ aeroJ: 0, rollJ: 0, climbJ: 0, kineticJ: 0, movingS: 0, standingS: 0 });
+/**
+ * Joules of road work by cause over the steps where the engine pulls, and seconds moving and standing. `coastS` is the
+ * part of `movingS` with no load on the engine (coasting, braking, a zero speed): the model burns idle fuel only there,
+ * not idle + accessories, so those seconds count at the idle rate.
+ */
+export interface WorkSums { aeroJ: number; rollJ: number; climbJ: number; kineticJ: number; movingS: number; standingS: number; coastS: number }
+export const emptyWork = (): WorkSums => ({ aeroJ: 0, rollJ: 0, climbJ: 0, kineticJ: 0, movingS: 0, standingS: 0, coastS: 0 });
 
 export function addWork(a: WorkSums, b: WorkSums): WorkSums {
   return {
     aeroJ: a.aeroJ + b.aeroJ, rollJ: a.rollJ + b.rollJ, climbJ: a.climbJ + b.climbJ, kineticJ: a.kineticJ + b.kineticJ,
-    movingS: a.movingS + b.movingS, standingS: a.standingS + b.standingS,
+    movingS: a.movingS + b.movingS, standingS: a.standingS + b.standingS, coastS: a.coastS + b.coastS,
   };
 }
 
 /** One segment's work at the given mass (kg). Uses the same forces as the model: wind, density, wet road, yaw drag. */
-export function segmentWork(seg: TraceSegment, profile: TruckProfile, massKg: number, params: Pick<TraceParams, 'yawDragK' | 'wetCrrFactor'>): WorkSums {
+export function segmentWork(seg: TraceSegment, profile: TruckProfile, massKg: number, params: Pick<TraceParams, 'yawDragK' | 'wetCrrFactor' | 'maxAccelMps2'>): WorkSums {
   const w = emptyWork();
   const meff = effectiveMass(massKg, profile.rotatingMassFraction);
   const crrFactor = seg.wet ? params.wetCrrFactor : 1;
   for (let i = 0; i < seg.dt.length; i++) {
     const dt = seg.dt[i]!;
     if (!seg.moving[i]) { w.standingS += dt; continue; }
+    if (!(dt > 0)) continue;
     w.movingS += dt;
     const v0 = seg.v0[i]!, v1 = seg.v1[i]!, vm = (v0 + v1) / 2;
-    if (vm <= 0) continue;
+    if (vm <= 0) { w.coastS += dt; continue; } // the model runs a zero speed at idle
     const f = roadForces({
       massKg, speedMps: vm, gradeFraction: seg.grade[i]!, crr: profile.crr, cdA: profile.cdA, airDensity: seg.rho,
       headwindMps: seg.headMps, crosswindMps: seg.crossMps, yawDragK: params.yawDragK, crrFactor, accelMps2: 0,
     });
-    if (!f) continue;
+    if (!f) { w.coastS += dt; continue; }
     const d = vm * dt;
-    const kineticJ = 0.5 * meff * (v1 * v1 - v0 * v0); // = meff · Δv · v̄
+    // the model limits the acceleration (GPS speed jumps); unclamped this is ½·m_eff·(v₁² − v₀²)
+    const accel = Math.max(-params.maxAccelMps2, Math.min(params.maxAccelMps2, (v1 - v0) / dt));
+    const kineticJ = meff * accel * vm * dt;
     const demandN = f.roll + f.aero + f.grade + kineticJ / d;
-    if (demandN <= 0) continue; // coasting: the model burns idle only
+    if (demandN <= 0) { w.coastS += dt; continue; } // coasting: the model burns idle only
     // the model never burns more than the engine's rated power: scale the work to what that power can do
     const wheelW = demandN * vm, ceilingW = (profile.ratedPowerW - profile.auxPowerW) * profile.drivetrainEfficiency;
     const k = wheelW > ceilingW ? Math.max(0, ceilingW) / wheelW : 1;
@@ -83,7 +90,7 @@ export function featureVec(w: WorkSums, idleExtraS: number, profile: TruckProfil
   const g = galPerWheelJoule(profile);
   return [
     w.aeroJ * g, w.rollJ * g, w.climbJ * g, w.kineticJ * g,
-    ((w.standingS + idleExtraS) / 3600) * idleRate(profile),
-    (w.movingS / 3600) * moveRate(profile),
+    ((w.standingS + w.coastS + idleExtraS) / 3600) * idleRate(profile),
+    ((w.movingS - w.coastS) / 3600) * moveRate(profile),
   ];
 }

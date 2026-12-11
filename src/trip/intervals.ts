@@ -2,10 +2,10 @@
 // gallons are what the truck burned since the earlier one. Miles are counted three ways; MPG is on ground miles.
 import { TRIP } from '../config';
 import type { Fillup } from '../fuel/fillups';
-import { fillupInstant } from './fillupLink';
+import { fillupInstant, type ZoneOf } from './fillupLink';
 import type { Step } from './steps';
+import { M_PER_MI as M_PER_MILE } from '../util/units';
 
-const M_PER_MILE = 1609.344;
 
 export type IntervalFlagKind = 'mpg-low' | 'mpg-high' | 'odo-gps-mismatch' | 'odometer-backwards' | 'time-approximate' | 'low-coverage' | 'no-miles';
 export interface IntervalFlag { kind: IntervalFlagKind; message: string }
@@ -30,11 +30,35 @@ export interface FillupInterval {
 
 const r1 = (n: number): number => Math.round(n * 10) / 10;
 
+type Timed = { f: Fillup; inst: { ts: number; exact: boolean } };
+
+/**
+ * One fill split over two receipts (two tanks, two pumps, a pump limit) is one fill: receipts within `splitFillMin`
+ * minutes whose odometers do not differ are joined. The joined fill keeps the LAST receipt's id and time (the tanks are
+ * full after it) and the sum of the gallons. Without this the second receipt makes a 0-mile interval and the interval
+ * before it loses part of its gallons, so both are flagged and lost.
+ */
+export function mergeSplitFills(list: readonly Timed[]): Timed[] {
+  const out: Timed[] = [];
+  for (const x of list) {
+    const last = out[out.length - 1];
+    const close = last && x.inst.ts - last.inst.ts <= TRIP.link.splitFillMin * 60_000;
+    const sameOdo = last && (last.f.odometer === null || x.f.odometer === null || Math.abs(x.f.odometer - last.f.odometer) <= TRIP.link.splitFillOdoMi);
+    if (last && close && sameOdo) {
+      out[out.length - 1] = {
+        f: { ...x.f, gallons: last.f.gallons + x.f.gallons, odometer: x.f.odometer ?? last.f.odometer },
+        inst: { ts: x.inst.ts, exact: x.inst.exact && last.inst.exact },
+      };
+    } else out.push(x);
+  }
+  return out;
+}
+
 /** Intervals between the fill-ups in time order; fill-ups with unreadable times are skipped. */
-export function fillupIntervals(fillups: readonly Fillup[], steps: readonly Step[], tz: string | null): FillupInterval[] {
+export function fillupIntervals(fillups: readonly Fillup[], steps: readonly Step[], tz: ZoneOf): FillupInterval[] {
   const L = TRIP.link;
-  const list = fillups.map((f) => ({ f, inst: fillupInstant(f, tz) })).filter((x): x is { f: Fillup; inst: NonNullable<typeof x.inst> } => x.inst !== null)
-    .sort((a, b) => a.inst.ts - b.inst.ts);
+  const list = mergeSplitFills(fillups.map((f) => ({ f, inst: fillupInstant(f, tz) })).filter((x): x is { f: Fillup; inst: NonNullable<typeof x.inst> } => x.inst !== null)
+    .sort((a, b) => a.inst.ts - b.inst.ts));
   const out: FillupInterval[] = [];
   for (let i = 1; i < list.length; i++) {
     const a = list[i - 1]!, b = list[i]!;

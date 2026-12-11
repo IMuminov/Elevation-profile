@@ -98,7 +98,7 @@ const xOf = (iv: Synth[]): number[] => {
 };
 function rowOf(i: number, iv: Synth[], gal: number, over: Partial<CalibRow> = {}): CalibRow {
   return { key: `f${i}>f${i + 1}`, fromTs: i * 1e6, toTs: (i + 1) * 1e6, measuredGal: gal, x: xOf(iv), miles: 600, usable: true,
-    gradeGapShare: 0, noWeatherShare: 0, massKnownShare: 1, assumedCargoShare: 0, basis: 'b', savedAt: 0, ...over };
+    gradeGapShare: 0, noWeatherShare: 0, massKnownShare: 1, assumedCargoShare: 0, unknownIdleGal: 0, basis: 'b', savedAt: 0, ...over };
 }
 
 describe('features reproduce the prior model', () => {

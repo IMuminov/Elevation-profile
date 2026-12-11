@@ -1,13 +1,13 @@
 // Fill-up intervals → calibration rows (PLAN Part 9, pure): the model's per-segment road work added up over each usable
 // interval, plus the engine-on stop time as idle, with the quality shares the fit's "good interval" test needs.
 import type { TruckProfile } from '../truck/physics/profile';
-import { addWork, emptyWork, featureVec } from './calibFeatures';
+import { M_PER_MI as M_PER_MILE } from '../util/units';
+import { addWork, emptyWork, featureVec, idleRate } from './calibFeatures';
 import type { CalibRow } from './calibrate';
 import { stopSeconds } from './modelTotals';
 import type { TripResult } from './tripData';
 import type { TripModelRun } from './tripModel';
 
-const M_PER_MILE = 1609.344;
 
 /** One row per usable interval of the trip. `prior` is the prior profile the run's `basis` was made from. */
 export function intervalRows(run: TripModelRun, r: TripResult, prior: TruckProfile, now: number): CalibRow[] {
@@ -25,13 +25,14 @@ export function intervalRows(run: TripModelRun, r: TripResult, prior: TruckProfi
       if (s.massKind === 'loaded-assumed') assumedS += sec;
       gradeM += s.gradeTotalM; gapM += s.gradeMissingM; distM += s.distanceM;
     }
-    const { onS } = stopSeconds(r.links.stops, i.fromTs, i.toTs);
+    const { onS, unknownS } = stopSeconds(r.links.stops, i.fromTs, i.toTs);
     const miles = i.mpgSource === 'odometer' && i.milesOdometer !== null ? i.milesOdometer : (i.milesGps ?? distM / M_PER_MILE);
     out.push({
       key: `${i.fromFillupId}>${i.toFillupId}`, fromTs: i.fromTs, toTs: i.toTs, measuredGal: i.gallonsMeasured,
       x: featureVec(work, onS, prior), miles, usable: i.usable,
       gradeGapShare: gradeM > 0 ? gapM / gradeM : 0, noWeatherShare: allS > 0 ? noWxS / allS : 1,
       massKnownShare: allS > 0 ? knownS / allS : 0, assumedCargoShare: allS > 0 ? assumedS / allS : 0,
+      unknownIdleGal: (unknownS / 3600) * idleRate(prior),
       basis: run.basis, savedAt: now,
     });
   }

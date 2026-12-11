@@ -22,6 +22,8 @@ function shown(k: FeatureKey, v: number, prior: TruckProfile): string {
 
 export function renderCalibration(v: CalibView, prior: TruckProfile, a: CalibActions, o: { forgetArmed: boolean; matchedLoads: number; hasSaved: boolean }): HTMLElement {
   const need = v.status.needed, have = v.status.goodCount;
+  const cal = v.fit ? calibratedProfile(prior, v.fit.theta) : null;
+  const usedFit = v.active && cal !== null && cal.applied;
   const title = h('h2', { class: 'fp-card-title' }, 'Calibrating the truck model');
   const kids: Array<HTMLElement | null> = [title];
 
@@ -40,7 +42,9 @@ export function renderCalibration(v: CalibView, prior: TruckProfile, a: CalibAct
   kids.push(h('div', { class: 'tr-calib-switch' },
     h('label', { for: 'tr-calib-switch', class: 'tr-calib-label' }, sw, h('span', null, 'Use the calibrated truck profile')),
     h('p', { class: 'tr-meta' }, v.status.ready
-      ? (v.active ? 'On: the fuel model above runs with the fitted values. Turn it off to see the priors again.' : 'Off: the fuel model above runs with the priors. The fitted values below are only a preview.')
+      ? (usedFit ? 'On: the fuel model above runs with the fitted values. Turn it off to see the priors again.'
+        : v.active ? '⚑ On, but the fitted values give a truck outside the physical limits, so the fuel model above still runs with the priors. Check the loads\' weights and the fill-up log.'
+          : 'Off: the fuel model above runs with the priors. The fitted values below are only a preview.')
       : `Off until ${need} good intervals exist (${have} now). The priors stay available either way.`)));
 
   if (!have) {
@@ -59,15 +63,21 @@ export function renderCalibration(v: CalibView, prior: TruckProfile, a: CalibAct
     kids.push(h('p', { class: 'tr-calib-acc' }, tag('estimated'), ' ',
       h('b', null, `Model vs measured over ${fit.n} intervals: priors off by ${(fit.priorMae * 100).toFixed(1)} % on average (${pct(fit.priorBias)} bias), honest accuracy after calibration ${(fit.looMae * 100).toFixed(1)} % (${pct(fit.looBias)} bias)`),
       h('span', { class: 'tr-meta' }, ` · "honest" = each interval predicted by a fit made without it; the fit's own error is ${(fit.fitMae * 100).toFixed(1)} %, which flatters it`)));
-    const cal = calibratedProfile(prior, fit.theta);
-    if (cal.clamped.length) kids.push(h('p', { class: 'tr-hint tr-flag' }, `⚑ ${cal.clamped.map((k) => FEATURE_TEXT[k as FeatureKey]?.label ?? k).join(', ')} moved outside ${TRIP.calib.multMin}–${TRIP.calib.multMax} × the prior; the profile keeps it at the limit. Check the loads' weights and the fill-up log.`));
+    const tangled: string[] = [];
+    for (let i = 0; i < FEATURES.length; i++) for (let j = i + 1; j < FEATURES.length; j++) {
+      const c = fit.corr[i]![j]!;
+      if (Math.abs(c) >= TRIP.calib.tangledCorr) tangled.push(`${FEATURE_TEXT[FEATURES[i]!].label} and ${FEATURE_TEXT[FEATURES[j]!].label} (correlation ${c.toFixed(2)})`);
+    }
+    if (tangled.length) kids.push(h('p', { class: 'tr-hint' }, `These causes cannot be told apart by the intervals so far: ${tangled.join('; ')}. Their combined effect is reliable; how it is split between them mostly comes from the priors.`));
+    if (cal && cal.clamped.length) kids.push(h('p', { class: 'tr-hint tr-flag' }, `⚑ ${cal.clamped.map((k) => FEATURE_TEXT[k as FeatureKey]?.label ?? k).join(', ')} hit a limit (${TRIP.calib.multMin}–${TRIP.calib.multMax} × the prior, or the truck's physical range); the profile keeps it at the limit, so the model does not follow the fit there and the accuracy above is better than the model in use. Check the loads' weights and the fill-up log.`));
   }
 
   const ex = v.status.excluded;
-  if (ex.length || v.status.staleCount) {
-    kids.push(h('details', { class: 'tr-wf-what' }, h('summary', null, `Left out of the fit (${ex.length + v.status.staleCount})`),
+  if (ex.length || v.status.staleCount || v.status.supersededCount) {
+    kids.push(h('details', { class: 'tr-wf-what' }, h('summary', null, `Left out of the fit (${ex.length + v.status.staleCount + v.status.supersededCount})`),
       h('ul', { class: 'tr-notes' },
         ...ex.map((e) => h('li', null, `${e.key.replace('>', ' → ')}: ${e.reasons.join('; ')}`)),
+        v.status.supersededCount ? h('li', null, `${v.status.supersededCount} older saved interval${v.status.supersededCount === 1 ? '' : 's'} replaced by newer ones over the same time (a fill-up was changed or removed since).`) : null,
         v.status.staleCount ? h('li', null, `${v.status.staleCount} saved interval${v.status.staleCount === 1 ? '' : 's'} made with other truck settings (open those days again to redo them).`) : null)));
   }
   if (!o.matchedLoads) kids.push(h('p', { class: 'tr-hint' }, 'No load is matched to these days, so the truck\'s weight is unknown: the Truck page\'s weight is used and these intervals cannot be used for calibration. Sign in to the loads and pick days with a pickup and delivery.'));

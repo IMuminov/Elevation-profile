@@ -8,16 +8,21 @@ import { haversine } from '../util/geo';
 import type { Step } from './steps';
 import type { Stop } from './types';
 
+/** The zone fill-up times are read in: one zone, null (this device's), or the zone of each local date (a trip that
+ *  crosses time zones: the bot's times are local wall-clock times where the truck was). */
+export type ZoneOf = string | null | ((date: string) => string | null);
+export const zoneOn = (tz: ZoneOf, date: string): string | undefined => (typeof tz === 'function' ? tz(date) : tz) ?? undefined;
+
 export interface FillupInstant { ts: number; /** false: only the date was given. */ exact: boolean }
 
 /** When a fill-up happened, as epoch ms. Null when the bot's time is unreadable. */
-export function fillupInstant(f: Pick<Fillup, 'when' | 'whenIsNow'>, tz: string | null): FillupInstant | null {
+export function fillupInstant(f: Pick<Fillup, 'when' | 'whenIsNow'>, tz: ZoneOf): FillupInstant | null {
   const w = wallClock(f);
   if (!w) return null;
   const exact = f.whenIsNow || /T\d{2}:\d{2}/.test(f.when);
   if (f.whenIsNow) return { ts: Date.parse(f.when), exact: true };
   const minutes = exact ? Number(w.slice(11, 13)) * 60 + Number(w.slice(14, 16)) : TRIP.link.dateOnlyHour * 60;
-  return { ts: wallToEpoch(w.slice(0, 10), minutes, tz ?? undefined), exact };
+  return { ts: wallToEpoch(w.slice(0, 10), minutes, zoneOn(tz, w.slice(0, 10))), exact };
 }
 
 export type LinkFlagKind = 'unlogged-fillup' | 'fillup-no-stop';
@@ -26,10 +31,10 @@ export interface LinkFlag { kind: LinkFlagKind; message: string; ts: number; fil
 const fillupAt = (f: Fillup): LngLat | null => (f.location.lat !== null && f.location.lng !== null ? [f.location.lng, f.location.lat] : null);
 
 /** The window a fill-up can fall in: ± the configured minutes, the whole local day when only the date is known. */
-function windowOf(f: Fillup, inst: FillupInstant, tz: string | null): [number, number] {
+function windowOf(f: Fillup, inst: FillupInstant, tz: ZoneOf): [number, number] {
   if (inst.exact) { const w = TRIP.link.fillupWindowMin * 60_000; return [inst.ts - w, inst.ts + w]; }
   const day = wallClock(f)!.slice(0, 10);
-  const start = wallToEpoch(day, 0, tz ?? undefined);
+  const start = wallToEpoch(day, 0, zoneOn(tz, day));
   return [start, start + 86_400_000];
 }
 
@@ -41,7 +46,7 @@ export interface FillupLinkResult { stops: Stop[]; flags: LinkFlag[]; linked: Ma
  * track covers the time of a fill-up that has no stop.
  */
 export function linkFillups(
-  stops: readonly Stop[], fillups: readonly Fillup[], steps: readonly Step[], tz: string | null, fuelPlaces: readonly LngLat[] = [],
+  stops: readonly Stop[], fillups: readonly Fillup[], steps: readonly Step[], tz: ZoneOf, fuelPlaces: readonly LngLat[] = [],
 ): FillupLinkResult {
   const out = stops.map((s) => ({ ...s }));
   const flags: LinkFlag[] = [];
