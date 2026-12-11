@@ -51,8 +51,8 @@ figure is labelled *estimated*; every measured one says where it came from.
   - SQLite on the phone;
   - **Export today / yesterday** writes to `Downloads/TripLogger/`: `trip-YYYY-MM-DD.gpx`, `…-points.csv`, `…-motion.csv`.
     The CSV columns are those in `docs/trip-logger/UPLOAD.md`;
-  - upload (gzip JSON, bearer token): the format is specified in `docs/trip-logger/UPLOAD.md`. **The receiver does not
-    exist yet** (Part 2), so the owner exports files for now.
+  - upload (gzip JSON, bearer token): the format is specified in `docs/trip-logger/UPLOAD.md`. The receiver is built
+    (Part 2, `load-board-bot` branch `claude/trip-receiver`) but not deployed as of 2026-12-11.
 - **Size, measured:** about 12 MB of database per driving day; upload about 2.3 MB/day gzipped; a year is about 3.7 GB if
   everything is kept.
 - **Retention:** uploaded rows are deleted after 30 days; rows never uploaded are kept whatever their age (0.2.0).
@@ -394,7 +394,7 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 |---|---|---|
 | 0 | Android logger v0.1.0 (`android/`), upload spec | ✅ built 2026-12-10; installed by the owner; **not yet verified on device** |
 | 1 | Logger hardening: keep un-uploaded, range export/share, cruise thinning, release signing, idle vibration detector, engine on/off labels | ✅ 2026-12-11, app 0.2.1 (handling fix from the first real export; cruise thinning built but **off** until real exports are checked; not yet verified on device) |
-| 2 | Bot receiver (`load-board-bot`): R2 batches, day index, read API | ☐ |
+| 2 | Bot receiver (`load-board-bot`): R2 batches, day index, read API | ✅ 2026-12-11, branch `claude/trip-receiver` in `load-board-bot`; **owner must merge/deploy, create the R2 bucket and set `TRIP_LOGGER_TOKEN`**; replayed locally, no real upload received yet |
 | 2b | "Filled to full" on fill-ups | dropped: the owner always fills to full |
 | 3 | Web: trip data parsers, IndexedDB store, import, map track | ☐ |
 | 4 | Stops, engine state, driving modes, speed report, harsh events | ☐ |
@@ -407,16 +407,20 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 | 11 | Engine data (optional) | ☐ |
 
 **Next step for the next session:**
-1. Part 2 (bot receiver, repo `IMuminov/load-board-bot`): it must accept upload `v: 1` and `v: 2` (the `vibration`
-   table, `docs/trip-logger/UPLOAD.md`).
-   The first real export (0.1.0, mostly parked) was analysed on 2026-12-11; findings and the 0.2.1 handling fix are in
-   DECISIONS.md. Harsh events will use 1 s means, not per-sample extremes.
-2. Ask the owner for exported days from **0.2.1** (Share → one zip), including a few days of **Engine on/off** taps.
+1. Check that Part 2 is live: the owner has deployed `load-board-bot` (branch `claude/trip-receiver`), `/status`
+   says "Trip Logger uploads: ready", and the phone (0.2.1, Settings → Upload address + token) has uploaded: its status
+   line shows "ok, N rows" and `GET /api/trip/days` lists days. If not, help with that first.
+2. Part 3 (web: parsers, IndexedDB store, import, map track). Read from the bot with
+   `GET /api/trip/day/:date?raw=1` + `GET /api/trip/object?key=` and merge on the page (one row per ts, columns by
+   name; both object kinds described in `docs/trip-logger/UPLOAD.md` → Receiver): a merged full day costs the Worker
+   ~0.2 s CPU, too much for Workers Free. Plain `GET /api/trip/day/:date` is fine if the owner is on Workers Paid.
+3. Ask the owner for exported days from **0.2.1** (Share → one zip), including a few days of **Engine on/off** taps.
    Check: the logger survived day and night on *Record all the time*; `vibration.csv` rate_hz (did the phone give
    ~200 Hz?), and whether `mag_std` / `band_high` / `peak_hz` separate the labelled engine-on and engine-off stops.
    Look at steady highway stretches in `points.csv` and decide whether to switch on cruise thinning.
-3. Use those files for the Part 3 fixtures. Trim them and keep them small; ask the owner before committing a real
+   Once uploads work, the same data is in the bot; exports are still handy as files.
+4. Use those files for the Part 3 fixtures. Trim them and keep them small; ask the owner before committing a real
    track, since it is their location history.
-4. Building the Android app again needs the owner's keystore: they attach `triplogger-release.p12` and
+5. Building the Android app again needs the owner's keystore: they attach `triplogger-release.p12` and
    `signing.properties`; copy the four lines into `~/.gradle/gradle.properties` with the keystore path. Never commit
    either file.

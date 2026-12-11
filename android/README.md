@@ -63,9 +63,11 @@ the app learns which way is forward from GPS speed changes during the first few 
 ## Upload and export
 
 Set **Upload address** (must be `https://`) and **Upload token** in Settings. Leave the address empty to keep
-everything on the phone. The request format is in `docs/trip-logger/UPLOAD.md`.
+everything on the phone. The request format is in `docs/trip-logger/UPLOAD.md`. The receiver is the load-board bot:
+address `https://load-board-bot.imuminov1-618.workers.dev/api/trip/batch`, token = the bot's secret
+`TRIP_LOGGER_TOKEN` (setup steps in that repo's README, "Trip Logger uploads").
 
-Until the receiving endpoint exists:
+Exports (they keep working with uploads on; only auto-export stops once an upload address is set):
 - **Auto-export:** while no upload address is set, each finished day is written to `Downloads/TripLogger/` shortly
   after midnight (missed days, e.g. phone off, are caught up, up to a week).
 - **Export today / yesterday**, or pick **From** and **To** dates and **Export these days to Downloads**.
