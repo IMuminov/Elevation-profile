@@ -55,6 +55,7 @@ class MainActivity : Activity() {
     private lateinit var everyInput: EditText
     private lateinit var modeGroup: RadioGroup
     private lateinit var thinBox: CheckBox
+    private lateinit var weatherBox: CheckBox
     private lateinit var fromButton: Button
     private lateinit var toButton: Button
     private var rangeFrom: LocalDate = LocalDate.now().minusDays(1)
@@ -165,6 +166,12 @@ class MainActivity : Activity() {
             minHeight = dp(48)
         }
         col.addView(thinBox)
+        weatherBox = CheckBox(this).apply {
+            text = "Log the weather every 15 minutes (wind, temperature, rain, snow; from Open-Meteo, free, sends only a ~10 km area)"
+            isChecked = settings.logWeather
+            minHeight = dp(48)
+        }
+        col.addView(weatherBox)
         delayInput = field(col, "Keep recording after unplugging (minutes)", settings.stopDelayMin.toString(), InputType.TYPE_CLASS_NUMBER)
         everyInput = field(col, "Upload every (minutes)", settings.uploadEveryMin.toString(), InputType.TYPE_CLASS_NUMBER)
         urlInput = field(col, "Upload address (https://…), empty = keep on phone", settings.uploadUrl, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
@@ -290,6 +297,7 @@ class MainActivity : Activity() {
         settings.uploadUrl = url
         settings.uploadToken = tokenInput.text.toString()
         settings.cruiseThinning = thinBox.isChecked
+        settings.logWeather = weatherBox.isChecked
         if (LoggerStatus.running) LoggerService.send(this, LoggerService.ACTION_SETTINGS_CHANGED)
         toast("Saved")
     }
@@ -388,13 +396,28 @@ class MainActivity : Activity() {
                     "%.3f m/s²".format(std) + (s.lastVibrationPeakHz?.let { " · peak %.1f Hz".format(it) } ?: "")
                 } ?: "–",
             ).append('\n')
+            append("Weather      ").append(weatherLine(now)).append('\n')
             append("Engine label ").append(s.lastEngineLabel ?: "none yet").append('\n')
             if (settings.cruiseThinning) append("Cruise thin  ").append(s.cruiseDropped).append(" rows skipped\n")
             append("Auto-export  ").append(if (settings.uploadUrl.isEmpty()) s.lastAutoExport else "off (uploading)")
         }
     }
 
+    private fun weatherLine(now: Long): String {
+        if (!settings.logWeather) return "off"
+        val w = LoggerStatus.lastWeather
+        val got = w?.let { r ->
+            val f = r.tempC?.let { "%.0f°F".format(it * 9 / 5 + 32) } ?: "–"
+            val wind = r.windMps?.let { "%.0f mph".format(it / MPS_PER_MPH) } ?: "–"
+            val from = r.windDirDeg?.let { " from " + COMPASS[((it / 45.0).roundToInt() % 8 + 8) % 8] } ?: ""
+            val wet = if ((r.precipMm ?: 0.0) > 0.0) " · rain/snow" else ""
+            "$f, wind $wind$from$wet (${(now - r.tsMs) / 60_000} min ago)"
+        } ?: "none yet"
+        return LoggerStatus.lastWeatherProblem?.let { "$got · last try failed: $it" } ?: got
+    }
+
     companion object {
+        private val COMPASS = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
         private const val MPS_PER_MPH = 0.44704
         private const val M_PER_FT = 0.3048
     }

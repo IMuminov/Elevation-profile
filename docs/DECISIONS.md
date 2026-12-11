@@ -493,3 +493,31 @@ No real logger data was attached this session, so nothing in Parts 4 and 5 could
 - On first open or reload, if a load is live now (`isLive`), its pickup → delivery route is set (`autoLoadLiveRoute` with `startup: true`) and, once the route and its elevation profile are ready (`waitForLoadProfile`, `src/loads/autoNav.ts`), live GPS navigation starts (`ep:start-nav`). A phone opened on the Map goes to the Elevation page; opened on Loads or Fuel it stays there (GPS still starts).
 - **Deviation:** at start the live load *replaces* the restored last route (`?r=` / last-route storage). A reload always carries the last route in its address, so "a route the user made" cannot be told apart from it at start. A route the user makes after start is still never replaced.
 - Gives up quietly (no live load, logged out, geocoding/routing fails, the user changes the stops meanwhile, or not ready within `LOADS_UI.autoNavTimeoutMs`). The one-time safety notice still shows before GPS starts if it was never acknowledged; the browser asks for location permission as usual.
+
+### 2026-12-11 — Trip Logger 0.3.0: live weather every 15 minutes, backfill for the gaps (PLAN Part 7)
+Owner's request: log the weather with the GPS, updated every 15 minutes, only what moves fuel use.
+- **Source on the phone: Open-Meteo Forecast API, `current=`** (free, no key, CC BY 4.0; the owner's non-commercial
+  use is within its terms, PLAN §3 answer 4). A phone has no wind or temperature sensor (the barometer is already
+  logged with every point), so "no API at all" is not possible; this is the keyless option. Fields: temperature,
+  humidity, surface pressure, wind speed/direction/gusts at 10 m, precipitation, rain, snowfall, WMO code.
+- **Timing:** one fetch per 15 min (Open-Meteo's own 15-minute step in North America) while recording and with a fix
+  under 10 min old; a failed try (no signal) waits 2 min, not every 10 s tick; the clock carries over restarts. About
+  100 calls a day. Setting **Log the weather** (on by default).
+- **Privacy — deviation from PLAN §6.6 (0.25° cells):** the phone asks for the **0.1° cell** (~10 km). The live reading
+  is only worth having if it is close to the truck (rain and wind are local; Open-Meteo's North-America model is ~3 km),
+  and 0.25° (~25 km) would blur it. Still never the exact fix. `WeatherPolicy.CELL_DEG`; the web backfill keeps 0.25°.
+- **Storage/upload:** DB version 4 `weather` table; upload **v3** adds a `weather` table (UPLOAD.md). The bot accepts
+  v1–v3; its hourly summaries gain an 8th slot (weather count) *after* the old seven, so summaries written before read
+  the same. **Rollout safety:** if the receiver answers 400 to a v3 batch (bot not yet deployed), the phone resends the
+  same rows as v2 without weather and keeps the weather rows pending, so the queue never stalls.
+- **Web app:** `src/weather/live.ts` — the phone's readings first (a reading counts within 20 min and 40 km; two
+  readings ≤ 40 min apart are interpolated as wind vectors; 15-min rain × 4 = mm/h for the wet-road rule), and the
+  existing Part 7 backfill (Open-Meteo history → archive → IEM airports) for anything else. If the phone covers the
+  whole track, no history call is made; if the history fails, the phone's readings are still used. The weather card
+  says which share came from the phone. Thresholds in `WEATHER.live`.
+- Note: the phone's value and the backfill come from the same weather model family, so they mostly agree. The phone
+  reading's gains: it exists without a later network call, it is the 15-minute value at the truck's cell at that
+  moment (not hourly), and it carries humidity, snow and the weather code too.
+- Not verified on a device: the cloud session has no emulator, and Open-Meteo answered "daily limit exceeded" to this
+  shared cloud address, so the parser is tested against the documented answer shape. Check the first real
+  `-weather.csv` export.

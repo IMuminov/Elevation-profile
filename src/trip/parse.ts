@@ -1,12 +1,12 @@
 // Parsers for the Trip Logger's data (pure): the exported CSV files and the bot's stored objects / day JSON.
 // Columns are always read by NAME (UPLOAD.md: older apps lack some, e.g. motion "handled" before 0.2.1).
-import type { LoggerEvent, MotionSample, RecordedDay, TrackPoint, VibrationSample } from './types';
+import type { LiveWeather, LoggerEvent, MotionSample, RecordedDay, TrackPoint, VibrationSample } from './types';
 
-export type Table = 'points' | 'motion' | 'events' | 'vibration';
-export const TABLES: readonly Table[] = ['points', 'motion', 'events', 'vibration'];
+export type Table = 'points' | 'motion' | 'events' | 'vibration' | 'weather';
+export const TABLES: readonly Table[] = ['points', 'motion', 'events', 'vibration', 'weather'];
 
-export interface DayRows { points: TrackPoint[]; motion: MotionSample[]; events: LoggerEvent[]; vibration: VibrationSample[] }
-export const emptyRows = (): DayRows => ({ points: [], motion: [], events: [], vibration: [] });
+export interface DayRows { points: TrackPoint[]; motion: MotionSample[]; events: LoggerEvent[]; vibration: VibrationSample[]; weather: LiveWeather[] }
+export const emptyRows = (): DayRows => ({ points: [], motion: [], events: [], vibration: [], weather: [] });
 
 /** Thrown when a file or answer is not Trip Logger data at all (a bad row is skipped instead). */
 export class TripParseError extends Error {
@@ -54,7 +54,7 @@ const getterFor = (columns: readonly string[]): Getter => {
   return (row, name) => { const i = at.get(name); return i === undefined ? undefined : row[i]; };
 };
 
-const REQUIRED: Record<Table, string[]> = { points: ['ts', 'lng', 'lat'], motion: ['ts'], events: ['ts', 'type'], vibration: ['ts'] };
+const REQUIRED: Record<Table, string[]> = { points: ['ts', 'lng', 'lat'], motion: ['ts'], events: ['ts', 'type'], vibration: ['ts'], weather: ['ts', 'lng', 'lat'] };
 
 /** One table's rows (arrays, values as numbers/strings/null) with its column names -> typed records, sorted by ts. */
 export function tableRows<T extends Table>(table: T, columns: readonly string[], rows: readonly (readonly unknown[])[]): DayRows[T] {
@@ -78,6 +78,13 @@ export function tableRows<T extends Table>(table: T, columns: readonly string[],
     } else if (table === 'events') {
       const type = str(g(r, 'type'));
       if (type) out.push({ ts, type, detail: str(g(r, 'detail')) });
+    } else if (table === 'weather') {
+      const lng = n('lng'), lat = n('lat');
+      if (lng === null || lat === null || Math.abs(lng) > 180 || Math.abs(lat) > 90) continue;
+      out.push({
+        ts, validTs: n('valid_ts'), intervalS: n('interval_s'), lng, lat, tempC: n('temp_c'), rhPct: n('rh_pct'), pressureHpa: n('pressure_hpa'),
+        windMps: n('wind_mps'), windDirDeg: n('wind_dir_deg'), gustMps: n('gust_mps'), precipMm: n('precip_mm'), rainMm: n('rain_mm'), snowCm: n('snow_cm'), code: n('code'),
+      });
     } else {
       out.push({ ts, n: n('n') ?? 0, rateHz: n('rate_hz'), magStd: n('mag_std'), bandLow: n('band_low'), bandMid: n('band_mid'), bandHigh: n('band_high'), peakHz: n('peak_hz'), peakAmp: n('peak_amp') });
     }
@@ -95,7 +102,7 @@ export function parseCsvTable<T extends Table>(table: T, text: string): DayRows[
 
 /** Which table and day an exported file name holds: trip-2026-12-10-points.csv → points, 2026-12-10. */
 export function exportFileName(name: string): { date: string; table: Table } | null {
-  const m = /(?:^|\/)trip-(\d{4}-\d{2}-\d{2})-(points|motion|events|vibration)\.csv$/i.exec(name);
+  const m = /(?:^|\/)trip-(\d{4}-\d{2}-\d{2})-(points|motion|events|vibration|weather)\.csv$/i.exec(name);
   return m ? { date: m[1]!, table: m[2]!.toLowerCase() as Table } : null;
 }
 
@@ -136,7 +143,7 @@ export function parseColumnar(body: unknown): DayRows {
   return out;
 }
 
-export interface BotDayInfo { date: string; device: string; points: number; motion: number; events: number; vibration: number; distanceM: number; firstTs: number | null; lastTs: number | null }
+export interface BotDayInfo { date: string; device: string; points: number; motion: number; events: number; vibration: number; weather: number; distanceM: number; firstTs: number | null; lastTs: number | null }
 
 /** GET /api/trip/days → its days (unknown fields ignored, bad entries skipped). */
 export function parseBotDays(body: unknown): { tz: string | null; days: BotDayInfo[] } {
@@ -145,7 +152,7 @@ export function parseBotDays(body: unknown): { tz: string | null; days: BotDayIn
   for (const d of body.days) {
     if (!isObj(d) || typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date) || typeof d.device !== 'string' || !d.device) continue;
     const n = (k: string) => num(d[k]) ?? 0;
-    days.push({ date: d.date, device: d.device, points: n('points'), motion: n('motion'), events: n('events'), vibration: n('vibration'), distanceM: n('distanceM'), firstTs: num(d.firstTs), lastTs: num(d.lastTs) });
+    days.push({ date: d.date, device: d.device, points: n('points'), motion: n('motion'), events: n('events'), vibration: n('vibration'), weather: n('weather'), distanceM: n('distanceM'), firstTs: num(d.firstTs), lastTs: num(d.lastTs) });
   }
   return { tz: typeof body.tz === 'string' ? body.tz : null, days };
 }

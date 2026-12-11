@@ -43,5 +43,5 @@ export function mergedDay(days: readonly RecordedDay[]): RecordedDay | null {
   const first = [...days].sort((a, b) => a.date.localeCompare(b.date))[0];
   if (!first) return null;
   const by = [...days].sort((a, b) => a.date.localeCompare(b.date));
-  return { ...first, points: by.flatMap((d) => d.points).sort((a, b) => a.ts - b.ts), motion: [], events: [], vibration: [] };
+  return { ...first, points: by.flatMap((d) => d.points).sort((a, b) => a.ts - b.ts), motion: [], events: [], vibration: [], weather: by.flatMap((d) => d.weather ?? []).sort((a, b) => a.ts - b.ts) };
 }

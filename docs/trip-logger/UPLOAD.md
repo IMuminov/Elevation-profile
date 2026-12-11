@@ -1,4 +1,4 @@
-# Trip Logger upload format (v2; v1 still accepted)
+# Trip Logger upload format (v3; v1 and v2 still accepted)
 
 The Android logger (`android/`) POSTs batches to the address set in the app.
 
@@ -15,22 +15,25 @@ server stored them), so the receiver must upsert on `(device, ts)` per table.
 ## Body
 ```json
 {
-  "v": 2,
+  "v": 3,
   "device": "random install id (UUID)",
   "batch": "random batch id (UUID)",
   "sent_at": 1765400000000,
   "app": "0.2.0",
-  "columns": { "points": [...], "motion": [...], "events": [...], "vibration": [...] },
+  "columns": { "points": [...], "motion": [...], "events": [...], "vibration": [...], "weather": [...] },
   "points": [[ts, lng, lat, alt_m, speed_mps, bearing_deg, hacc_m, vacc_m, speedacc_mps, pressure_hpa], ...],
   "motion": [[ts, n, lin_x, lin_y, lin_z, grav_x, grav_y, grav_z, long, lat, vert, long_max, long_min, lat_abs_max, vert_std, handled], ...],
   "events": [[ts, "type", "detail"], ...],
-  "vibration": [[ts, n, rate_hz, mag_std, band_low, band_mid, band_high, peak_hz, peak_amp], ...]
+  "vibration": [[ts, n, rate_hz, mag_std, band_low, band_mid, band_high, peak_hz, peak_amp], ...],
+  "weather": [[ts, valid_ts, interval_s, lng, lat, temp_c, rh_pct, pressure_hpa, wind_mps, wind_dir_deg, gust_mps, precip_mm, rain_mm, snow_cm, code], ...]
 }
 ```
 **Versions.** `v: 1` (app 0.1.0) has no `vibration` key and no motion `handled` column. `v: 2` (app 0.2.0+) adds the
 `vibration` table; 0.2.1 adds `handled` as the last motion column (no receiver existed yet, so the version number was
-not bumped again). Receivers must accept both:
-treat a missing `vibration` as empty, and read columns by name from `columns` rather than by position.
+not bumped again). `v: 3` (app 0.3.0+) adds the `weather` table. Receivers must accept all three:
+treat a missing `vibration` or `weather` as empty, and read columns by name from `columns` rather than by position.
+**A receiver that answers 400 to a v3 batch** makes the phone resend the same rows as `v: 2` without the `weather` key
+(weather rows then wait on the phone until the receiver takes v3).
 Up to 1,200 rows per table per request. Times are Unix **milliseconds UTC**. Any value except `ts`, `lng`, `lat`, `n`
 and the event strings may be `null`. Units: metres, m/s, m/s², degrees, hPa. Coordinates are `[lng, lat]` order.
 
@@ -66,6 +69,23 @@ summarised. `ts` is the window start.
   half the sample rate. A DD15 idling at 600–700 rpm fires at about 30–35 Hz (rpm / 20), i.e. in the high band.
 - `peak_hz` / `peak_amp`: strongest frequency between 5 Hz and 0.45 × `rate_hz` (≤ 95 Hz), and its amplitude.
 
+### weather (v3: live weather, one row per 15 minutes while recording)
+The weather model's *current* values from Open-Meteo's Forecast API (`current=…`, 15-minute data in North America;
+free, no key, CC BY 4.0), for the **0.1° cell** (about 10 km) the latest GPS fix was in. Only the cell is sent to
+Open-Meteo, never the fix. Fetched only while recording, with a fix under 10 minutes old; after a failure (no signal) the
+next try is 2 minutes later. The 15-minute clock survives a restart (it starts from the newest stored row).
+- `ts`: when the phone fetched it (the truck was in the cell then). `valid_ts`: the model's own time for the values
+  (start of its 15-minute interval), `interval_s` its length (900).
+- `lng`, `lat`: the cell centre that was asked for (3 decimals), not the truck's position.
+- `temp_c` (°C, 2 m), `rh_pct` (%), `pressure_hpa`: **surface** pressure (at the ground's height, what air density
+  needs; not sea level).
+- `wind_mps`, `gust_mps` (m/s at 10 m), `wind_dir_deg`: where the wind comes FROM (meteorological, 0 = north).
+- `precip_mm`, `rain_mm` (mm over the interval), `snow_cm` (cm over the interval), `code`: WMO weather code (0 clear,
+  61–65 rain, 71–75 snow, 95 thunderstorm…).
+
+Exported as `trip-YYYY-MM-DD-weather.csv`. The web app uses these readings first (`src/weather/live.ts`) and fills
+gaps from Open-Meteo's history (PLAN Part 7).
+
 ### events
 `service_start`, `service_stop`, `power_on`, `power_off`, `record_start`, `record_stop`, `gps_enabled`,
 `gps_disabled`, `manual` (detail `ON`/`OFF`), `engine_label` (detail `on`/`off`: the owner's tap on **Engine on** /
@@ -94,16 +114,17 @@ cruise (speed within 1 mph and heading within 10° for 30 s, at 20 mph or more) 
 Storage: R2 bucket `load-board-bot-trip`:
 `trip/<device>/<UTC date>/<first ts>-<batch>.json.gz` (a batch is split by **UTC** date, so any time zone can be read
 later), `trip/<device>/<UTC date>/index.json` (per object: counts, first/last ts per table, hourly counts and distance),
-`trip/<device>/days.json` (per UTC date, hourly `[points, motion, events, vibration, metres, first ts, last ts]`).
+`trip/<device>/days.json` (per UTC date, hourly `[points, motion, events, vibration, metres, first ts, last ts, weather]`;
+summaries written before v3 have no 8th slot: read it as 0).
 Most objects are the upload exactly as sent; merged or split ones are `{"format":1,"columns":{…},"points":[…],…}` in
-the v2 column order above (a v1 motion row gets `handled: null`).
+the v3 column order above (a v1 motion row gets `handled: null`).
 
 Reading (owner's Telegram login, same `Authorization: tg …` / `tma …` header and CORS as `GET /api/loads`):
 - `GET /api/trip/days?tz=America/Chicago` → `{ tz, devices: [{device, lastUploadAt, app}], days: [{date, device,
-  points, motion, events, vibration, distanceM, firstTs, lastTs}] }`, newest first. `tz` defaults to the bot's
+  points, motion, events, vibration, weather, distanceM, firstTs, lastTs}] }`, newest first. `tz` defaults to the bot's
   `TIMEZONE`. `distanceM` is a rough figure (fixes with hAcc ≤ 50 m, jumps over 60 m/s dropped), for the list only.
 - `GET /api/trip/day/2026-12-10?tz=…&device=…` → `{ date, tz, device, devices, from, to, columns, points, motion,
-  events, vibration }`: rows with `from ≤ ts < to` (that local day), canonical v2 columns, sorted, one per ts.
+  events, vibration, weather }`: rows with `from ≤ ts < to` (that local day), canonical v3 columns, sorted, one per ts.
   `device` defaults to the one with the most points that day.
 - `?raw=1` on the same path → `{ …, objects: [{key, at}] }` (oldest upload first), and
   `GET /api/trip/object?key=<key>` returns each object as stored (`Content-Encoding: gzip`, so `fetch` decodes it).

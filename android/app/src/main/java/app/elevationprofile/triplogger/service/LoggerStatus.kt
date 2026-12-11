@@ -28,4 +28,7 @@ object LoggerStatus {
     @Volatile var lastVibrationPeakHz: Double? = null
     @Volatile var lastEngineLabel: String? = null
     @Volatile var cruiseDropped = 0L
+    /** The last live weather reading, or why the last fetch failed (for the status screen). */
+    @Volatile var lastWeather: app.elevationprofile.triplogger.core.WeatherReading? = null
+    @Volatile var lastWeatherProblem: String? = null
 }

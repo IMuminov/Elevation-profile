@@ -59,7 +59,7 @@ describe('store and list', () => {
   it('rows: local and bot days joined by device + date; the bot counts as newer when it has more rows', async () => {
     const s = new TripStore(memoryDayDb());
     const [sum] = await s.save([{ ...day('2026-12-10', 'dev-1'), source: 'bot' }]);
-    const bot = (date: string, n: number) => ({ date, device: 'dev-1', points: n, motion: 0, events: 0, vibration: 0, distanceM: 1609.344 * 12.4, firstTs: 0, lastTs: 3.6e6 * 2.5 });
+    const bot = (date: string, n: number) => ({ date, device: 'dev-1', points: n, motion: 0, events: 0, vibration: 0, weather: 0, distanceM: 1609.344 * 12.4, firstTs: 0, lastTs: 3.6e6 * 2.5 });
     let rows = dayRows([sum!], [bot('2026-12-10', 368), bot('2026-12-11', 50)]);
     expect(rows.map((r) => [r.date, !!r.local, !!r.bot, r.botNewer])).toEqual([['2026-12-11', false, true, true], ['2026-12-10', true, true, false]]);
     expect(whereLabel(rows[1]!)).toBe('Saved here · on the bot');

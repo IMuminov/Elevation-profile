@@ -19,7 +19,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * Writes recorded days as files: a GPX track plus CSV files with every column (points, motion, events, vibration).
+ * Writes recorded days as files: a GPX track plus CSV files with every column (points, motion, events, vibration,
+ * weather).
  * - [exportDays]: one set of files per day into Downloads/TripLogger.
  * - [shareIntent]: all the days in one zip, handed to the system share sheet through [ShareProvider].
  */
@@ -37,6 +38,7 @@ object Exporter {
         val vibration = db.vibrationBetween(from, to)
         if (points.isEmpty() && motion.isEmpty() && vibration.isEmpty()) return null
         val events = db.eventsBetween(from, to)
+        val weather = db.weatherBetween(from, to)
         val base = "trip-$day"
         return listOf(
             Triple("$base.gpx", "application/gpx+xml") { w: Writer -> Exports.writeGpx(w, "Trip $day", points) },
@@ -44,6 +46,7 @@ object Exporter {
             Triple("$base-motion.csv", "text/csv") { w: Writer -> Exports.writeMotionCsv(w, motion) },
             Triple("$base-events.csv", "text/csv") { w: Writer -> Exports.writeEventsCsv(w, events) },
             Triple("$base-vibration.csv", "text/csv") { w: Writer -> Exports.writeVibrationCsv(w, vibration) },
+            Triple("$base-weather.csv", "text/csv") { w: Writer -> Exports.writeWeatherCsv(w, weather) },
         )
     }
 

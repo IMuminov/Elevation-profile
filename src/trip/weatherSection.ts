@@ -8,10 +8,23 @@ import type { TripWeather } from './tripWeather';
 import { tile } from './tripTile';
 import { heightFactor } from '../weather/vector';
 
-const credit = (src: TripWeather['source']): HTMLElement =>
-  src === 'iem'
-    ? h('p', { class: 'tr-hint tr-credit' }, 'Airport weather observations: Iowa Environmental Mesonet.')
-    : h('p', { class: 'tr-hint tr-credit' }, 'Weather data by ', h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, 'Open-Meteo.com'), ' (CC BY 4.0).');
+const credit = (w: TripWeather): HTMLElement => {
+  const meteo = w.source !== 'iem' || (w.backfill !== null && w.backfill !== 'iem');
+  const iem = w.source === 'iem' || w.backfill === 'iem';
+  return h('p', { class: 'tr-hint tr-credit' },
+    meteo ? ['Weather data by ', h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, 'Open-Meteo.com'), ' (CC BY 4.0).'] : null,
+    meteo && iem ? ' ' : null,
+    iem ? 'Airport weather observations: Iowa Environmental Mesonet.' : null);
+};
+
+/** Where the figures come from, in words. */
+function sourceText(w: TripWeather): string {
+  if (w.source === 'iem') return 'airport observations (not at the truck)';
+  if (w.source !== 'phone') return 'weather model (Open-Meteo)';
+  const share = w.summary.liveShare, noWx = w.summary.noWeatherShare;
+  if (share >= 0.99 - noWx || w.backfill === null) return 'logged by the phone every 15 min (Open-Meteo model)';
+  return `logged by the phone for ${Math.round(share * 100)}% of the time, the rest from ${w.backfill === 'iem' ? 'airport observations' : 'Open-Meteo history'}`;
+}
 
 export function renderWeather(w: TripWeather | null, state: 'loading' | 'failed' | 'ready', retry: () => void): HTMLElement {
   const title = h('h2', { class: 'fp-card-title' }, 'Weather along the track');
@@ -22,7 +35,7 @@ export function renderWeather(w: TripWeather | null, state: 'loading' | 'failed'
     return h('section', { class: 'fp-card tr-sec', 'aria-label': 'Weather' }, title, h('p', { class: 'tr-hint' }, 'The weather could not be loaded. The rest of the trip is not affected.'), b);
   }
   const s = w.summary, kind = w.source === 'iem' ? 'measured' : 'estimated';
-  const src = w.source === 'iem' ? 'airport observations (not at the truck)' : 'weather model (Open-Meteo)';
+  const src = sourceText(w);
   const factor = heightFactor().toFixed(2);
   const head = s.headMps;
   return h('section', { class: 'fp-card tr-sec', 'aria-label': 'Weather' }, title,
@@ -33,7 +46,7 @@ export function renderWeather(w: TripWeather | null, state: 'loading' | 'failed'
       tile('Air density', s.rho === null ? '—' : `${s.rho.toFixed(3)} kg/m³`, 'estimated', 'from temperature and pressure of the weather data', airDensityText(s.rho)),
       tile('Wet road', s.wetS > 0 ? fmtDur(s.wetS) : 'None', 'estimated', `hours with at least ${WEATHER.wetMm} mm of rain in the weather data`)),
     s.noWeatherShare > 0.01 && s.windMps !== null ? h('p', { class: 'tr-hint' }, `For ${Math.round(s.noWeatherShare * 100)}% of the driving no weather was found; still air is assumed there.`) : null,
-    credit(w.source));
+    credit(w));
 }
 
 /** The wind row under a timeline bar: one reading under each tick. */

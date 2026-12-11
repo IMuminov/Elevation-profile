@@ -25,6 +25,25 @@ export interface VibrationSample {
   bandLow: number | null; bandMid: number | null; bandHigh: number | null; peakHz: number | null; peakAmp: number | null;
 }
 
+/**
+ * A live weather reading the phone logged every 15 minutes (upload v3, app 0.3.0+): the weather model's current value
+ * for the 0.1° cell the truck was in. Units: m/s, degrees (wind FROM), °C, %, hPa, mm, cm.
+ */
+export interface LiveWeather {
+  /** When the phone fetched it (the truck was in the cell then). */
+  ts: number;
+  /** The model's own time for the values (start of its interval), or null. */
+  validTs: number | null;
+  /** Length of that interval (s): `precipMm` is the amount over it. */
+  intervalS: number | null;
+  lng: number; lat: number;
+  tempC: number | null; rhPct: number | null; pressureHpa: number | null;
+  windMps: number | null; windDirDeg: number | null; gustMps: number | null;
+  precipMm: number | null; rainMm: number | null; snowCm: number | null;
+  /** WMO weather code. */
+  code: number | null;
+}
+
 export interface RecordedDay {
   /** Local calendar date, YYYY-MM-DD. */
   date: string;
@@ -38,6 +57,8 @@ export interface RecordedDay {
   motion: MotionSample[];
   events: LoggerEvent[];
   vibration: VibrationSample[];
+  /** Live weather readings (app 0.3.0+); absent on days saved before. */
+  weather?: LiveWeather[];
 }
 
 /** What the day list shows without loading a whole day. */

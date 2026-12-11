@@ -44,6 +44,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_CRUISE_THIN, false)
         set(v) = prefs.edit().putBoolean(KEY_CRUISE_THIN, v).apply()
 
+    /** Live weather: one Open-Meteo reading every 15 minutes while recording (sends only a 0.1° cell). */
+    var logWeather: Boolean
+        get() = prefs.getBoolean(KEY_LOG_WEATHER, true)
+        set(v) = prefs.edit().putBoolean(KEY_LOG_WEATHER, v).apply()
+
     /** Last day written by the midnight auto-export (ISO date), or null before the first one. */
     var lastAutoExport: LocalDate?
         get() = prefs.getString(KEY_LAST_AUTO_EXPORT, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -51,6 +56,7 @@ class Settings(context: Context) {
 
     companion object {
         private const val KEY_CRUISE_THIN = "cruise_thinning"
+        private const val KEY_LOG_WEATHER = "log_weather"
         private const val KEY_LAST_AUTO_EXPORT = "last_auto_export"
         private const val KEY_DEVICE = "device_id"
         private const val KEY_MODE = "mode"

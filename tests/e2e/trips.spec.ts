@@ -66,12 +66,12 @@ async function boot(page: Page, opts: { geocoder?: 'ok' | 'down'; weather?: 'ok'
   return asked;
 }
 
-async function openTrips(page: Page, rail: boolean): Promise<void> {
+async function openTrips(page: Page, rail: boolean, files: string[] = [`${FX}trip-story-2026-12-09.zip`]): Promise<void> {
   await page.goto(`/?debug${rail ? '&tab=fuel' : ''}`);
   if (!rail) await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
   await expect(page.locator('.fuel-page')).toBeVisible();
   await fuelView(page, 'Recorded');
-  await page.locator('.tr-card input[type=file]').first().setInputFiles(`${FX}trip-story-2026-12-09.zip`);
+  await page.locator('.tr-card input[type=file]').first().setInputFiles(files);
   await expect(page.getByRole('article', { name: 'Recorded day Wed, Dec 9' })).toBeVisible();
   await fuelView(page, 'Trips');
 }
@@ -243,6 +243,22 @@ test.describe('phone', () => {
     await bigEnough(page.getByRole('region', { name: 'Weather' }).getByRole('button'));
     await new AxeBuilder({ page }).include('.tr-trips').analyze().then((r) => expect(r.violations).toEqual([]));
     await card.screenshot({ path: 'tests/e2e/shots/trips-phone-weather-down.png' });
+  });
+
+  test('the phone logged the weather all day (app 0.3.0): its readings are used and Open-Meteo history is not asked', async ({ page }) => {
+    await boot(page);
+    // trip-2026-12-09-weather.csv: a reading every 15 min along the story track, 4 m/s from the north, -2 °C (synthetic)
+    await openTrips(page, false, [`${FX}trip-story-2026-12-09.zip`, `${FX}trip-2026-12-09-weather.csv`]);
+    const weather = page.getByRole('region', { name: 'Weather' });
+    await expect(weather.locator('.tr-tile').filter({ has: page.locator('.tr-tile-label', { hasText: /^Temperature$/ }) })).toContainText('28°F');
+    await expect(weather).toContainText('logged by the phone every 15 min');
+    await expect(weather.locator('.tr-tile').filter({ hasText: 'Wind at the truck' })).toContainText(/6\.\d mph|7 mph/); // 4 m/s × 0.74 ≈ 6.6 mph
+    await expect(weather.getByRole('link', { name: 'Open-Meteo.com' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Timeline' }).getByRole('img', { name: /Weather under the bar\./ })).toHaveAttribute('aria-label', /from the N, 28°F/);
+    expect(await page.evaluate(() => (window as unknown as { __weatherCalls(): Promise<number> }).__weatherCalls())).toBe(0);
+    await expect(page.getByRole('region', { name: 'Where the fuel went' })).toContainText('Modelled total');
+    await weather.scrollIntoViewIfNeeded();
+    await weather.screenshot({ path: 'tests/e2e/shots/trips-phone-weather-live.png' });
   });
 
   test('with no recorded days it says so and offers Recorded', async ({ page }) => {

@@ -15,7 +15,8 @@ export interface WeatherSample {
   pressureHpa: number | null;
 }
 
-export type WeatherSourceName = 'open-meteo' | 'open-meteo-archive' | 'iem';
+/** `phone`: readings the Trip Logger logged live every 15 minutes (Open-Meteo's current values, app 0.3.0+). */
+export type WeatherSourceName = 'phone' | 'open-meteo' | 'open-meteo-archive' | 'iem';
 
 /** Readings for one place, oldest first. */
 export interface WeatherSeries { lngLat: LngLat; samples: WeatherSample[]; source: WeatherSourceName }
@@ -33,4 +34,13 @@ export interface WeatherAt {
   speedMps: number; dirDeg: number;
   gustMps: number | null;
   tempC: number | null; precipMm: number | null; pressureHpa: number | null;
+  /** Which source gave it (a combined field mixes the phone's readings with a backfill). */
+  source?: WeatherSourceName;
+}
+
+/** Weather at any place and time: one source's field, or the phone's live readings with a backfill for the gaps. */
+export interface WeatherLookup {
+  /** The main source (null with no data at all). */
+  readonly source: WeatherSourceName | null;
+  at(lng: number, lat: number, ts: number): WeatherAt | null;
 }
