@@ -1,0 +1,206 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+
+// Finance page: the week, the load sheet, the costs. "Now" is Wed 2026-12-09 10:00 in New York; the week is Dec 7 – 13.
+const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const base = { broker: 'TRAFFIX', weight: null, equipment: null, commodity: null, text: 'Load# x', addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
+const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
+const JC = '80 COUNTY RD JERSEY CITY, NJ 07097';
+const OC = '2201 E COLLEGE AVE OAK CREEK, WI 53154';
+const DAL = '10 MAIN ST DALLAS, TX 75201';
+const ATL = '500 PEACHTREE ST ATLANTA, GA 30303';
+// the story load: $2,400 gross, measured fuel below, so its net is $2,400 − 12% − $500 − $15 = $1,597
+const STORY = { ...base, id: 'T01770893', loadNo: 'T01770893', rate: 2400, pickup: stopOf('12-08-2026 08:00', JC, '07097'), delivery: stopOf('12-10-2026 18:00', OC, '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
+// no fuel yet: its net is pending, never $0 fuel
+const NEXT = { ...base, id: 'T2', loadNo: 'T2', rate: 1000, pickup: stopOf('12-11-2026', DAL, '75201'), delivery: stopOf('12-12-2026', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
+const LAST = { ...base, id: 'T3', loadNo: 'T3', rate: 1500, pickup: stopOf('12-02-2026 08:00', DAL, '75201'), delivery: stopOf('12-03-2026 09:00', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
+const MEASURED = { T01770893: { fuelGal: 130, fuelUsd: 500, defUsd: 15, loadedMiles: 870 } };
+
+async function boot(page: Page, opts: { loggedIn?: boolean; path?: string } = {}) {
+  await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
+  await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
+  await page.route(`${API}/**`, (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: [LAST, NEXT, STORY] }) });
+  });
+  await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await mockMapNetwork(page);
+  await mockGeocodeAndRoute(page);
+  await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1')); // the story load is live: live navigation would ask
+  if (opts.loggedIn !== false) {
+    await page.addInitScript((m) => {
+      localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
+      localStorage.setItem('ep:money-measured', JSON.stringify(m));
+    }, MEASURED);
+  }
+  await page.goto(opts.path ?? '/?tab=finance');
+}
+
+const fin = (page: Page) => page.locator('.ns-page[data-page="finance"]');
+const hero = (page: Page) => fin(page).locator('.ns-hero-value').first();
+
+async function noOverflow(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  const over = await fin(page).evaluate((el) => [...el.querySelectorAll<HTMLElement>('.ns-row, .ns-hero, .ns-tile')].filter((n) => n.scrollWidth > n.clientWidth + 1).length);
+  expect(over).toBe(0);
+}
+async function tapTargets(page: Page) {
+  for (const b of await fin(page).locator('button').all()) if (await b.isVisible()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+}
+
+test.describe('phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the week shows the net of the story load, and the load sheet adds up to the same number', async ({ page }) => {
+    await boot(page);
+    await expect(fin(page).getByRole('heading', { name: 'Finance', level: 1 })).toBeVisible();
+    await expect(hero(page)).toHaveText('$1,597');
+    await expect(fin(page)).toContainText('from $3,400 gross · 2 loads · 1 waiting for fuel');
+    const row = fin(page).getByRole('button', { name: /Jersey City, NJ → Oak Creek, WI/ });
+    await expect(row).toContainText('$2,400');
+    await expect(row).toContainText('net $1,597');
+    await expect(fin(page).getByRole('button', { name: /Dallas, TX → Atlanta, GA/ })).toContainText('net —'); // fuel pending, not $0 fuel
+    await noOverflow(page);
+    await tapTargets(page);
+    await page.screenshot({ path: 'tests/e2e/shots/finance-week-phone.png' });
+
+    await row.click();
+    const dlg = page.getByRole('dialog', { name: /Jersey City/ });
+    await expect(dlg).toBeVisible();
+    await expect(dlg).toContainText('$2,400.00');
+    await expect(dlg).toContainText('− $288.00');
+    await expect(dlg).toContainText('− $500.00');
+    await expect(dlg).toContainText('$1,597.00');
+    await expect(dlg).toContainText('Net per mile');
+    await page.screenshot({ path: 'tests/e2e/shots/finance-load-phone.png' });
+
+    // tolls: Add › → type → the receipt, the row and the hero follow
+    await dlg.getByRole('button', { name: /Tolls/ }).click();
+    await dlg.getByLabel('Tolls paid on this load ($)').fill('20');
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toContainText('$1,577.00');
+    await page.keyboard.press('Escape');
+    await expect(dlg).toHaveCount(0);
+    await expect(hero(page)).toHaveText('$1,577');
+
+    // the Loads page says the same for the same load
+    await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Loads' }).click();
+    await page.locator('.loads-page').getByRole('article', { name: /Jersey City, NJ to Oak Creek, WI/ }).getByRole('button').first().click();
+    await expect(page.locator('.loads-page')).toContainText('$1,577');
+  });
+
+  test('typed insurance changes the net; a custom weekly row and a one-off cost persist', async ({ page }) => {
+    await boot(page);
+    await expect(hero(page)).toHaveText('$1,597');
+    await fin(page).getByRole('tab', { name: 'Costs' }).click();
+    await fin(page).getByRole('button', { name: /Insurance/ }).click();
+    await page.getByLabel('Dollars per week').fill('700');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(fin(page).locator('.ns-hero-value').first()).toHaveText('$700');
+    await expect(fin(page)).toContainText('$100 a day');
+    await fin(page).getByRole('button', { name: 'Add a weekly cost' }).click();
+    await page.getByLabel('Name').fill('ELD subscription');
+    await page.getByLabel('Dollars per week').fill('35');
+    await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(fin(page).getByRole('button', { name: /ELD subscription/ })).toContainText('$35');
+    await expect(fin(page).locator('.ns-hero-value').first()).toHaveText('$735');
+    await page.screenshot({ path: 'tests/e2e/shots/finance-costs-phone.png' });
+
+    // Wednesday: 3 of 7 days are counted: $1,597 − $735 × 3/7 = $1,282
+    await fin(page).getByRole('tab', { name: 'Week' }).click();
+    await expect(hero(page)).toHaveText('$1,282');
+
+    // a one-off cost from the + button
+    await fin(page).getByRole('button', { name: 'Add a cost' }).click();
+    await page.getByLabel('What was it').fill('Tire repair');
+    await page.getByLabel('Amount ($)').fill('82');
+    await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(hero(page)).toHaveText('$1,200');
+
+    await page.reload();
+    await expect(fin(page).getByRole('tab', { name: 'Week' })).toHaveAttribute('aria-selected', 'true');
+    await expect(hero(page)).toHaveText('$1,200');
+    await fin(page).getByRole('tab', { name: 'Costs' }).click();
+    await expect(fin(page).getByRole('button', { name: /ELD subscription/ })).toBeVisible();
+  });
+
+  test('the week stepper reaches last week; Month lists months and opens its weeks', async ({ page }) => {
+    await boot(page);
+    await fin(page).getByRole('button', { name: 'Older week' }).click();
+    await expect(fin(page)).toContainText('Last week');
+    await expect(fin(page)).toContainText('net —'); // the old load has no fuel
+    await fin(page).getByRole('tab', { name: 'Month' }).click();
+    const month = fin(page).getByRole('button', { name: /December 2026/ });
+    // $3,400 this week + 6/7 of last week's $1,500 (the week of Nov 30 is split by days)
+    await expect(month).toContainText('$4,686 gross');
+    await month.click();
+    const layer = fin(page).locator('.ns-layer');
+    await expect(layer.getByRole('heading', { name: 'December 2026' })).toBeVisible();
+    await layer.getByRole('button', { name: /This week/ }).click();
+    await expect(fin(page).getByRole('tab', { name: 'Week' })).toHaveAttribute('aria-selected', 'true');
+    await expect(hero(page)).toHaveText('$1,597');
+  });
+
+  test('logged out: an invitation to log in on Loads', async ({ page }) => {
+    await boot(page, { loggedIn: false });
+    await expect(fin(page)).toContainText('Log in on the Loads page to see your money.');
+    await fin(page).getByRole('button', { name: 'Open Loads' }).click();
+    await expect(page.locator('.loads-page')).toBeVisible();
+    await page.goto('/?tab=finance');
+    await fin(page).getByRole('tab', { name: 'Costs' }).click(); // costs do not need a login
+    await expect(fin(page).getByRole('button', { name: /Insurance/ })).toBeVisible();
+  });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`axe-clean: week, load sheet, costs (${theme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await boot(page);
+      await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+      const check = async () => {
+        const r = await new AxeBuilder({ page }).include('.ns-page[data-page="finance"], .ns-sheet-root').analyze();
+        expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+      };
+      await expect(hero(page)).toHaveText('$1,597');
+      await check();
+      await fin(page).getByRole('button', { name: /Jersey City/ }).click();
+      await page.waitForTimeout(350);
+      await check();
+      await page.keyboard.press('Escape');
+      await fin(page).getByRole('tab', { name: 'Costs' }).click();
+      await check();
+      await tapTargets(page);
+      await noOverflow(page);
+    });
+  }
+});
+
+test.describe('iPad', () => {
+  test.use({ viewport: { width: 1194, height: 834 }, hasTouch: true });
+  test.skip(({ isMobile }) => isMobile, 'iPad checks run once, in the desktop project with an iPad viewport');
+
+  test('weeks on the left, the week on the right; the same net as the phone', async ({ page }) => {
+    await boot(page);
+    const list = fin(page).getByRole('group', { name: 'Weeks' });
+    await expect(list).toBeVisible();
+    await expect(hero(page)).toHaveText('$1,597');
+    const [a, b] = [(await list.boundingBox())!, (await hero(page).boundingBox())!];
+    expect(b.x).toBeGreaterThan(a.x + a.width - 1); // side by side
+    await expect(list.getByRole('button', { name: /This week/ })).toContainText('$1,597');
+    await list.getByRole('button', { name: /Last week/ }).click();
+    await expect(fin(page).locator('.ns-hero-value').first()).toHaveText('—');
+    await list.getByRole('button', { name: /This week/ }).click();
+    await fin(page).getByRole('button', { name: /Jersey City/ }).click();
+    const dlg = page.getByRole('dialog', { name: /Jersey City/ });
+    await expect(dlg).toContainText('$1,597.00');
+    const box = (await dlg.boundingBox())!;
+    expect(box.x).toBeGreaterThan(100); // centred, not a bottom sheet
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: 'tests/e2e/shots/finance-load-ipad.png' });
+    await page.keyboard.press('Escape');
+    await noOverflow(page);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: 'tests/e2e/shots/finance-week-ipad.png' });
+  });
+});

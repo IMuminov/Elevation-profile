@@ -68,6 +68,8 @@
 .ns-row-v2 { font-size: 13px; color: var(--c-muted); }
 .ns-row-value[data-tone='ok'] .ns-row-v1, .ns-row-value[data-tone='ok'] .ns-row-v2 { color: var(--c-ok); }
 .ns-row-value[data-tone='bad'] .ns-row-v1, .ns-row-value[data-tone='bad'] .ns-row-v2 { color: var(--c-bad); }
+.ns-row-value[data-subtone='ok'] .ns-row-v2 { color: var(--c-ok); }
+.ns-row-value[data-subtone='bad'] .ns-row-v2 { color: var(--c-bad); }
 .ns-row-chev { flex: none; display: inline-flex; color: var(--c-muted); }
 .ns-switch { flex: none; position: relative; width: 51px; height: 31px; border-radius: 16px; background: var(--c-field-hover); border: 1px solid var(--c-border); transition: background .15s; }
 .ns-switch-knob { position: absolute; top: 1px; left: 1px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); transition: transform .15s; }
@@ -110,3 +112,40 @@
 .ns-demo-actions { display: flex; flex-direction: column; gap: 12px; }
 .ns-demo-actions button.ns-btn { min-height: 44px; border-radius: 12px; border: 1px solid var(--c-border); background: var(--c-field); }
 .ns-demo { display: flex; flex-direction: column; gap: 16px; }
+
+/* ---- Finance page ---- */
+.ns-row-value[data-subtone='muted'] .ns-row-v2 { color: var(--c-muted); }
+.ns-stepper { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ns-stepper .ns-icon-btn:disabled { opacity: .3; }
+.ns-stepper-label { display: flex; flex-direction: column; align-items: center; font-variant-numeric: tabular-nums; }
+.ns-stepper-label span { font-size: 13px; color: var(--c-muted); }
+.ns-week, .ns-week-wrap, .ns-costs, .ns-months, .ns-fin-body { display: flex; flex-direction: column; gap: 16px; }
+.ns-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ns-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--c-card); border: 1px solid var(--c-border); font-variant-numeric: tabular-nums; }
+.ns-tile-l { font-size: 13px; color: var(--c-muted); }
+.ns-tile-v { font-size: 20px; font-weight: 700; }
+.ns-load-sheet { display: flex; flex-direction: column; gap: 14px; }
+.ns-inline-edit { padding: 4px 16px 12px; background: var(--c-card); }
+.ns-form { display: flex; flex-direction: column; gap: 12px; }
+.ns-field { display: flex; flex-direction: column; gap: 4px; }
+.ns-field label { font-size: 14px; font-weight: 600; }
+.ns-input { min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--c-border); background: var(--c-field); color: var(--c-fg); font: inherit; font-size: 16px; }
+.ns-field-hint { font-size: 13px; color: var(--c-muted); }
+.ns-form-error { margin: 0; min-height: 0; font-size: 14px; color: var(--c-bad); }
+.ns-form-error:empty { display: none; }
+.ns-form-actions { display: flex; gap: 10px; }
+.ns-btn { min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--c-border); background: var(--c-field); font-weight: 600; cursor: pointer; }
+.ns-btn-primary { background: var(--c-primary); border-color: var(--c-primary); color: #fff; }
+.ns-btn-danger { color: var(--c-bad); }
+.ns-form-actions .ns-btn { flex: 1 1 0; }
+.ns-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 14px; background: var(--c-card); border: 1px solid var(--c-border); }
+.ns-empty p { margin: 0; }
+.ns-skeleton { display: flex; flex-direction: column; gap: 10px; }
+.ns-skeleton span { height: 56px; border-radius: 14px; background: var(--c-field); animation: ns-pulse 1.2s ease-in-out infinite; }
+@keyframes ns-pulse { 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .ns-skeleton span { animation: none; } }
+.ns-content.is-wide { max-width: none; }
+.ns-split { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ns-split-master .ns-list { max-height: calc(100vh - 220px); overflow-y: auto; }
+.ns-weeks-list .ns-row.is-selected { background: var(--c-field-hover); }
+.ns-seg-wrap .ns-seg { max-width: 420px; }
