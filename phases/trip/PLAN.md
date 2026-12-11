@@ -404,13 +404,17 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 | 8 | Model the recorded trip: wind/density physics, attribution waterfall | ✅ 2026-12-11: `src/truck/simulation/drivenTrace.ts`, `src/trip/tripModel.ts` + Trips → "Where the fuel went"; priors only (uncalibrated), synthetic data only |
 | 9 | Calibration from fill-up intervals | ✅ 2026-12-11: `src/trip/calibrate.ts` + `calibFeatures`, `calibRows`, `calibLink`, `calibStore`, `loadMass`; Trips → "Calibrating the truck model"; synthetic intervals only, **needs ≥ 15 good real intervals before the switch can go on** |
 | 10 | Insights and money: weekly card, per-load cost, cost/mile (IFTA reports deferred, per diem low priority) | ✅ 2026-12-11: `src/trip/insights.ts`, `costSettings.ts`, `insightsSection.ts`; Trips → Week and money / Cost per load / Costs you enter; items 4–6 (IFTA, per diem, fuel-stop planner) not built |
-| 11 | Engine data (optional) | ☐ |
+| 11 | Engine data (optional) | not started: the owner has no engine data access (2026-12-11); the section is wrapped up without it |
 
-**Next step for the next session:**
-1. Parts 1–10 are built. Part 11 (engine data) is optional: only if the owner asks. Otherwise the useful work is **real data**: the owner sends a Share zip (a highway day, some Engine on/off taps) and enters their fixed costs in Trips → Costs you enter; then tune the thresholds below, check the money numbers against their own books, and let the calibration collect 15 good intervals (open every day of each fill-up interval in Trips, loads signed in). Part 10 uses the calibrated profile once the switch is on (`effectiveProfile`); until then its fuel is the prior model's. Tolls are typed per load (no toll record per load exists yet); the DEF share (3 %) and DEF price ($3.50) are assumptions.
-2. **Tune Part 4 and Part 5 on real data** (still untuned: stop radius, mode thresholds, harsh thresholds, the `vert_std` engine rule, fill-up time window, 500 m radius, 3 km load radius). Ask the owner for a Share zip with a highway day and some Engine on/off taps. Never commit the real files; make small trimmed fixtures and ask first. Part 8's priors (yaw k = 8, wet Crr × 1.15, cap 72 mph GPS) and Part 9's ridge strengths (`TRIP.calib.priorSd`, noise) also wait for real intervals: the story-day card shows the model about 20 % under the measured fuel, which is a synthetic day and means nothing yet.
-3. The IEM "model vs airport" diagnostic is still to do once real days exist.
-4. The owner can see recorded days: web app → Fuel → Recorded → Check the bot → Show on map; and Fuel → Trips for the figures, weather and the fuel waterfall.
-5. Building the Android app again needs the owner's keystore: they attach `triplogger-release.p12` and
-   `signing.properties`; copy the four lines into `~/.gradle/gradle.properties` with the keystore path. Never commit
-   either file.
+**Section status (2026-12-11): wrapped up. Parts 1–10 are built; Part 11 is not started (no engine data available).**
+What is left is data, not code. In order of how much each improves accuracy:
+1. Keep the logger recording for weeks and **log every fill-up in the bot** (filled to full, with the odometer). Each full-to-full interval is the only measured fuel; the calibration needs 15 good ones.
+2. **Open every day of each interval in Trips** (All days, signed in to the loads) so the interval is saved; the "Calibrating the truck model" card says what is left out and why.
+3. **Keep load weights readable** in the bot ("42,000 lbs"); unreadable weights are assumed 20,000 lb of cargo. Weight is the biggest confounder.
+4. **Tap Engine on / Engine off** for a few days, then send a Share zip so the engine-state rule can be tuned.
+5. **Send a highway-day Share zip** so the stop radius, driving modes, harsh thresholds and the 72 mph cap can be tuned; check the cruise-speed figure against the dash.
+6. **Enter fixed costs** in Trips → Costs you enter, plus tolls per load and the DEF price.
+7. Once the calibration has 15 good intervals, switch it on and compare its "honest accuracy" with the priors.
+8. Only if wanted later: engine data (Part 11), automatic tolls per load, IFTA reports, the IEM airport wind cross-check.
+Still-untuned numbers (all in `src/config.ts`): stop radius and minimum time, mode thresholds, harsh thresholds, the `vert_std` engine rule, fill-up time window, 500 m and 3 km radii, yaw drag k 8, wet Crr × 1.15, DEF 3 % at $3.50, the calibration ridge strengths and noise.
+Android rebuilds need the owner's keystore: attach `triplogger-release.p12` and `signing.properties`; copy the four lines into `~/.gradle/gradle.properties`. Never commit either file.
