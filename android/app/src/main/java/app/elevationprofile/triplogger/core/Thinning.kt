@@ -50,132 +50,98 @@ class Thinning(
 }
 
 /**
- * Steady-cruise thinning (Part 1.3). While the truck has held its speed within [spreadMps] (1 mph) and its heading
- * within [headingSpreadDeg] for [steadyMs] (30 s), keep only one GPS fix and one motion row every [everyMs] (5 s).
- * Full rate is always kept around a change: decisions are delayed by [guardMs], and a record is thinned only if the
- * steady window also holds for [guardMs] after it and no harsh motion (|long| > [harshMps2]) falls within [guardMs].
- * Stops are never thinned here (speed under [minSpeedMps]); [Thinning] handles parked time.
- *
- * Records come out in order, [guardMs] + [lagMs] late; [drain] releases everything (call it when recording stops).
+ * Driving thinning (DECISIONS 2026-12-12, checked on the 447-mile 2026-12-11 export). The MPG model needs speed, time
+ * and position; at a steady highway speed most 1 s fixes repeat the last one. A fix is kept when:
+ * - the truck is slower than [fullRateBelowMps] (20 mph: starts, stops, ramps keep every second),
+ * - its speed differs from the last kept fix by [speedStepMps] (1 mph) or more, or its heading by [headingStepDeg],
+ * - [maxGapMs] has passed since the last kept fix, or the fix follows a hole in the GPS ([holeMs]), or has no speed.
+ * On the real day this kept 4,422 of 23,338 fixes; distance changed by 0.06 % and the modelled engine work by 0.4 %.
+ * Decisions are immediate (no look-ahead), so nothing is held back.
  */
 class CruiseThinning(
-    private val steadyMs: Long = 30_000,
-    private val spreadMps: Double = 0.447,
-    private val headingSpreadDeg: Double = 10.0,
-    private val minSpeedMps: Double = 8.9,
-    private val everyMs: Long = 5_000,
-    private val guardMs: Long = 10_000,
-    private val harshMps2: Double = 1.5,
-    private val maxGapMs: Long = 3_000,
-    /** Extra delay so a motion second (stamped at its start, emitted about 1 s later) is seen before nearby records go. */
-    private val lagMs: Long = 2_000,
+    private val fullRateBelowMps: Double = 8.9,
+    private val speedStepMps: Double = 0.447,
+    private val headingStepDeg: Double = 5.0,
+    private val maxGapMs: Long = 15_000,
+    private val holeMs: Long = 3_000,
 ) {
-    private val pendingFixes = ArrayDeque<Fix>()
-    private val pendingMotion = ArrayDeque<MotionSecond>()
-    private val history = ArrayDeque<Fix>()
-    private val harsh = ArrayDeque<Long>()
-    private var newestMs = Long.MIN_VALUE
-    private var lastKeptFixMs = Long.MIN_VALUE / 2
-    private var lastKeptMotionMs = Long.MIN_VALUE / 2
+    private var lastKept: Fix? = null
+    private var prevTs = Long.MIN_VALUE / 2
 
-    /** Released records, in order. The caller takes them with [takeFixes] / [takeMotion]. */
-    private val outFixes = ArrayList<Fix>()
-    private val outMotion = ArrayList<MotionSecond>()
-
-    var droppedFixes = 0L
-        private set
-    var droppedMotion = 0L
+    var dropped = 0L
         private set
 
-    fun addFix(f: Fix) {
-        pendingFixes.addLast(f)
-        history.addLast(f)
-        newestMs = maxOf(newestMs, f.tsMs)
-        release(false)
-    }
-
-    fun addMotion(m: MotionSecond) {
-        if (isHarsh(m)) harsh.addLast(m.tsMs)
-        pendingMotion.addLast(m)
-        newestMs = maxOf(newestMs, m.tsMs)
-        release(false)
-    }
-
-    fun drain() = release(true)
-
-    fun takeFixes(): List<Fix> = ArrayList(outFixes).also { outFixes.clear() }
-    fun takeMotion(): List<MotionSecond> = ArrayList(outMotion).also { outMotion.clear() }
-
-    private fun isHarsh(m: MotionSecond): Boolean {
-        val hi = m.longMax ?: m.longitudinal
-        val lo = m.longMin ?: m.longitudinal
-        return (hi != null && abs(hi) > harshMps2) || (lo != null && abs(lo) > harshMps2)
-    }
-
-    private fun release(all: Boolean) {
-        val limit = if (all) Long.MAX_VALUE else newestMs - guardMs - lagMs
-        while (pendingFixes.isNotEmpty() && pendingFixes.first().tsMs <= limit) {
-            val f = pendingFixes.removeFirst()
-            if (!all && steady(f.tsMs) && f.tsMs - lastKeptFixMs < everyMs) {
-                droppedFixes++
-            } else {
-                lastKeptFixMs = f.tsMs
-                outFixes.add(f)
-            }
-        }
-        while (pendingMotion.isNotEmpty() && pendingMotion.first().tsMs <= limit) {
-            val m = pendingMotion.removeFirst()
-            if (!all && steady(m.tsMs) && m.tsMs - lastKeptMotionMs < everyMs) {
-                droppedMotion++
-            } else {
-                lastKeptMotionMs = m.tsMs
-                outMotion.add(m)
-            }
-        }
-        val keepFrom = (if (all) newestMs else limit) - steadyMs - guardMs
-        while (history.isNotEmpty() && history.first().tsMs < keepFrom) history.removeFirst()
-        while (harsh.isNotEmpty() && harsh.first() < keepFrom) harsh.removeFirst()
-    }
-
-    /** True when every fix in [t − steadyMs, t + guardMs] is fast, steady and unbroken, and no harsh motion is near. */
-    private fun steady(t: Long): Boolean {
-        val from = t - steadyMs
-        val to = t + guardMs
-        if (harsh.any { it in (t - guardMs)..(t + guardMs) }) return false
-        var first: Long? = null
-        var prev = Long.MIN_VALUE
-        var lo = Double.MAX_VALUE
-        var hi = -Double.MAX_VALUE
-        val bearings = ArrayList<Double>()
-        for (f in history) {
-            if (f.tsMs < from) continue
-            if (f.tsMs > to) break
-            val s = f.speedMps ?: return false
-            if (s < minSpeedMps) return false
-            if (first == null) first = f.tsMs else if (f.tsMs - prev > maxGapMs) return false
-            prev = f.tsMs
-            lo = minOf(lo, s)
-            hi = maxOf(hi, s)
-            if (hi - lo >= spreadMps) return false
-            f.bearingDeg?.let { bearings.add(it) }
-        }
-        if (first == null || first - from > maxGapMs || to - prev > maxGapMs) return false
-        return headingSpread(bearings) < headingSpreadDeg
+    fun keep(f: Fix): Boolean {
+        val last = lastKept
+        val s = f.speedMps
+        val keep = last == null || s == null || last.speedMps == null || s < fullRateBelowMps ||
+            abs(s - last.speedMps) >= speedStepMps ||
+            headingDelta(last.bearingDeg, f.bearingDeg) >= headingStepDeg ||
+            f.tsMs - last.tsMs >= maxGapMs || f.tsMs - prevTs > holeMs
+        prevTs = f.tsMs
+        if (keep) lastKept = f else dropped++
+        return keep
     }
 
     companion object {
-        /** Largest angular distance of any bearing from the first one (handles the 359°→0° wrap). */
-        fun headingSpread(bearings: List<Double>): Double {
-            if (bearings.isEmpty()) return 0.0
-            val ref = bearings[0]
-            var lo = 0.0
-            var hi = 0.0
-            for (b in bearings) {
-                val d = ((b - ref + 540.0) % 360.0) - 180.0
-                lo = minOf(lo, d)
-                hi = maxOf(hi, d)
-            }
-            return hi - lo
+        /** Angle between two bearings (0–180°), handling 359° → 0°; 0 when either is missing. */
+        fun headingDelta(a: Double?, b: Double?): Double =
+            if (a == null || b == null) 0.0 else abs(((b - a + 540.0) % 360.0) - 180.0)
+    }
+}
+
+/**
+ * Motion rows while driving: one per [everyMs] (5 s), plus every second the web app may count as a harsh event
+ * (|long| ≥ [longKeepMps2] or |lat| ≥ [latKeepMps2], below its −2.5 / +2.0 / 2.5 thresholds) and every second the
+ * phone was handled. Harsh events and engine state only read the 1 s means, so the other rows add nothing.
+ */
+class MotionThinning(
+    private val everyMs: Long = 5_000,
+    private val longKeepMps2: Double = 1.0,
+    private val latKeepMps2: Double = 1.5,
+) {
+    private var lastKeptMs = Long.MIN_VALUE / 2
+
+    var dropped = 0L
+        private set
+
+    fun keep(m: MotionSecond): Boolean {
+        val strong = abs(m.longitudinal ?: 0.0) >= longKeepMps2 || abs(m.lateral ?: 0.0) >= latKeepMps2
+        val keep = strong || m.handled || m.tsMs - lastKeptMs >= everyMs
+        if (keep) lastKeptMs = m.tsMs else dropped++
+        return keep
+    }
+}
+
+/** The barometer changes slowly: keep its reading on one fix per [everyMs] (30 s), null on the others. */
+class PressureEvery(private val everyMs: Long = 30_000) {
+    private var lastMs = Long.MIN_VALUE / 2
+
+    fun apply(f: Fix): Fix {
+        if (f.pressureHpa == null) return f
+        if (f.tsMs - lastMs >= everyMs) {
+            lastMs = f.tsMs
+            return f
         }
+        return f.copy(pressureHpa = null)
+    }
+}
+
+/**
+ * Passes accelerometer samples at about one per [periodNs] (50 Hz), whatever rate the phone delivers. Android raises
+ * the rate when another app asks for more (125 Hz on the 2026-12-11 export), and the web app reads the engine state
+ * from `vert_std` only at the nominal rate. A sample up to a quarter period early still counts, so 50 Hz with jitter
+ * is not halved.
+ */
+class RateGate(private val periodNs: Long = 20_000_000L) {
+    private var nextNs = Long.MIN_VALUE
+
+    fun accept(nanos: Long): Boolean {
+        val next = nextNs
+        if (next != Long.MIN_VALUE && nanos < next - periodNs / 4) return false
+        // Never fall more than a quarter period behind the samples, so a slow phone does not bank a burst.
+        val early = periodNs / 4
+        nextNs = if (next == Long.MIN_VALUE) nanos + periodNs else maxOf(next + periodNs, nanos + periodNs - early)
+        return true
     }
 }

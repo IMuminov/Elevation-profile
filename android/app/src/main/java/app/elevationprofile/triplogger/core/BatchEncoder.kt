@@ -6,11 +6,13 @@ package app.elevationprofile.triplogger.core
  * the body.
  */
 object BatchEncoder {
-    val POINT_COLUMNS = listOf("ts", "lng", "lat", "alt_m", "speed_mps", "bearing_deg", "hacc_m", "vacc_m", "speedacc_mps", "pressure_hpa")
-    val MOTION_COLUMNS = listOf(
-        "ts", "n", "lin_x", "lin_y", "lin_z", "grav_x", "grav_y", "grav_z",
-        "long", "lat", "vert", "long_max", "long_min", "lat_abs_max", "vert_std", "handled",
-    )
+    /**
+     * Only what the web app reads (0.4.0): grade comes from the elevation map, not GPS altitude; bearing is used on
+     * the phone only; the raw phone-frame means and per-sample extremes were debugging aids. Receivers read columns
+     * by name, so older uploads with more columns still read the same.
+     */
+    val POINT_COLUMNS = listOf("ts", "lng", "lat", "speed_mps", "hacc_m", "pressure_hpa")
+    val MOTION_COLUMNS = listOf("ts", "n", "long", "lat", "vert_std", "handled")
     val EVENT_COLUMNS = listOf("ts", "type", "detail")
     val VIBRATION_COLUMNS = listOf(
         "ts", "n", "rate_hz", "mag_std", "band_low", "band_mid", "band_high", "peak_hz", "peak_amp",
@@ -26,18 +28,15 @@ object BatchEncoder {
     /** The version of a batch without weather rows, for a receiver that does not take v3 yet. */
     const val VERSION_NO_WEATHER = 2
 
+    /** 5 decimals ≈ 1 m, finer than the GPS accuracy; accuracy in whole metres. */
     fun pointRow(f: Fix): String = listOf(
-        f.tsMs.toString(), Json.num(f.lng, 7), Json.num(f.lat, 7), Json.num(f.altM, 1),
-        Json.num(f.speedMps, 2), Json.num(f.bearingDeg, 1), Json.num(f.hAccM, 1), Json.num(f.vAccM, 1),
-        Json.num(f.speedAccMps, 2), Json.num(f.pressureHpa, 2),
+        f.tsMs.toString(), Json.num(f.lng, 5), Json.num(f.lat, 5),
+        Json.num(f.speedMps, 2), Json.num(f.hAccM, 0), Json.num(f.pressureHpa, 1),
     ).joinToString(",", "[", "]")
 
     fun motionRow(m: MotionSecond): String = listOf(
         m.tsMs.toString(), m.samples.toString(),
-        Json.num(m.linear.x, 3), Json.num(m.linear.y, 3), Json.num(m.linear.z, 3),
-        Json.num(m.gravity.x, 3), Json.num(m.gravity.y, 3), Json.num(m.gravity.z, 3),
-        Json.num(m.longitudinal, 3), Json.num(m.lateral, 3), Json.num(m.vertical, 3),
-        Json.num(m.longMax, 3), Json.num(m.longMin, 3), Json.num(m.latAbsMax, 3), Json.num(m.vertStd, 3),
+        Json.num(m.longitudinal, 3), Json.num(m.lateral, 3), Json.num(m.vertStd, 3),
         if (m.handled) "1" else "0",
     ).joinToString(",", "[", "]")
 
