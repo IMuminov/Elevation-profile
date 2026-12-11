@@ -347,4 +347,145 @@ export const TRIP = {
   trackSpeedBucketMph: 5,
   /** The rough day distance ignores steps implying more than this speed (GPS jumps). */
   maxStepMps: 60,
+  // ---- Part 4: stops, engine state, driving modes, harsh events (thresholds start as priors; tune on real days) ----
+  /** Stay-point detection (PLAN Part 4.1): fixes within the radius of the first fix for at least this long. */
+  stopHAccM: 30,
+  stopRadiusM: 150,
+  stopMinS: 180,
+  /** Stops closer than this in time and place are one stop. A hole in the fixes longer than stopMaxGapS ends a stop. */
+  stopMergeS: 120,
+  stopMaxGapS: 15 * 60,
+  /** Stop kinds that need no outside data: under 10 min 'traffic', 30 min or more 'rest'; Part 5 refines the rest. */
+  stopTrafficMaxS: 10 * 60,
+  stopRestMinS: 30 * 60,
+  /** Engine state while parked (first labelled data, DECISIONS 2026-12-11): rolling median of vert_std. */
+  engine: {
+    onAboveVertStd: 0.1,
+    offBelowVertStd: 0.06,
+    /** Rows needed in the rolling window, and the window's half width (30 s parked rows: 5 rows = 2.5 min). */
+    minRows: 5,
+    halfWindowS: 75,
+    maxWindowS: 300,
+    /** vert_std grows with the sample rate: only rows with about 50 samples a second are comparable. */
+    nominalN: [35, 70] as readonly [number, number],
+    /** A hole in the rows longer than twice this is 'unknown'. */
+    rowReachS: 60,
+    /** An Engine on/off tap counts from this long before the stop began. */
+    labelLeadS: 5 * 60,
+    /** With no usable rows: stops over nightMinH hours around the night are off, under shortStopMin on. */
+    nightFromH: 22,
+    nightToH: 6,
+    nightMinH: 2,
+    shortStopMin: 15,
+  },
+  /** Driving modes on 60 s windows of GPS speed (PLAN Part 4.3). */
+  mode: {
+    windowS: 60,
+    minLastWindowS: 30,
+    /** A hole in the fixes longer than this inside a moving stretch ends the stretch. */
+    driveGapS: 15,
+    /** Below this GPS speed the truck counts as standing. */
+    movingMps: 1,
+    cruiseMinMph: 60,
+    cruiseSpreadMph: 5,
+    slowMinMph: 45,
+    creepMaxMph: 10,
+    cityStopStartsPerKm: 1,
+  },
+  /** Cruise speed is reported in GPS mph; the dash reads more (75 indicated = 71.5 ground, owner's milepost check). */
+  dashMphPerGpsMph: 75 / 71.5,
+  /** Part 5: linking fill-ups and loads to stops, detention, fill-up intervals (PLAN Part 5). */
+  link: {
+    /** A fill-up matches a stop that overlaps its time ± this (the bot's time is typed by hand or tapped "Now"). */
+    fillupWindowMin: 30,
+    /** …and lies within this of the fill-up's saved place (when it has one). */
+    fillupRadiusM: 500,
+    /** A stop of this length at a known fuel place, with no fill-up, is flagged "possible unlogged fill-up". */
+    fuelStopMinMin: 10,
+    fuelStopMaxMin: 60,
+    /** A load's address is often only a ZIP centre: a stop this close to it can be the pickup/delivery. */
+    loadRadiusM: 3000,
+    /** The stop's time must fall within the appointment window widened by this (hours). */
+    loadSlackH: 24,
+    /** Time on site beyond this is detention (hours). */
+    detentionFreeH: 2,
+    /** Stops split at midnight (one per recorded day) are joined when closer than this in time. */
+    joinGapS: 10 * 60,
+    /** A date-only fill-up is placed at this local hour (and marked approximate). */
+    dateOnlyHour: 12,
+    /** Measured MPG (ground miles) outside this is suspicious: an unlogged fill-up or a typo. */
+    mpgLow: 4.5,
+    mpgHigh: 11,
+    /** Odometer vs GPS ground miles disagreeing by more than this share flags the interval. */
+    odoGpsTolerance: 0.05,
+    /** Intervals with less track coverage than this are shown but left out of calibration. */
+    minCoverage: 0.9,
+    /** Dash odometer miles → ground miles (owner's check, same as src/truck/config.ts). */
+    groundMilesPerDashMile: 33 / 34.5,
+  },
+  /** Part 6: the Trips view. */
+  ui: {
+    /** Days listed in the picker (newest first). */
+    maxDaysListed: 31,
+    /** A timeline row covers at least this many hours (rounded out to whole hours) and shows at most this many ticks. */
+    minRowH: 3,
+    maxTicks: 6,
+    /** Load addresses are looked up one after the other, at most this many loads per view. */
+    maxLoadsGeocoded: 8,
+  },
+  /** Part 8: the truck model run on the recorded drive. */
+  model: {
+    /** The owner's clear-road target (GPS mph; "71–72", PLAN §3): the "speed" counterfactual holds speeds at or under it. */
+    targetGpsMph: 72,
+    /** The DEM is sampled about this often along the driven track (m); coarser than a tile pixel gains nothing. */
+    demSpacingM: 50,
+    /** DEM grades missing for more than this share of the miles are flagged in the waterfall. */
+    maxGradeGapShare: 0.1,
+    /** Segment results kept in memory (six run totals each). */
+    cacheMax: 4000,
+    /** An interval's modelled and measured gallons further apart than this share are flagged "far apart" (uncalibrated model). */
+    farApartShare: 0.25,
+  },
+  /** Harsh events on the 1 s mean accelerations (m/s²), only while the truck moves and the phone is not handled. */
+  harsh: { brakeMps2: -2.5, accelMps2: 2, lateralMps2: 2.5, mergeS: 3, minTruckMps: 1, fixReachS: 5 },
+} as const;
+
+/** Weather along recorded trips (phases/trip/PLAN.md Part 7). Free sources, no key; calls send only 0.25° cells and hours. */
+export const WEATHER = {
+  openMeteo: {
+    /** Recent days (the model's own forecasts as they were issued). */
+    historical: 'https://historical-forecast-api.open-meteo.com/v1/forecast',
+    /** Older days, or a second try: reanalysis with a lag of a few days. */
+    archive: 'https://archive-api.open-meteo.com/v1/archive',
+    hourly: 'wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,precipitation,surface_pressure',
+    /** Points per call (the URL carries them all). */
+    maxPointsPerCall: 40,
+  },
+  iem: {
+    asos: 'https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py',
+    network: (state: string): string => `https://mesonet.agron.iastate.edu/geojson/network/${state}_ASOS.geojson`,
+    /** A station farther than this from a point is not used for it. */
+    maxStationKm: 150,
+  },
+  requestTimeoutMs: 20_000,
+  /** One sample point per this much driven track, snapped to a grid of this many degrees (privacy and caching). */
+  sampleSpacingM: 25_000,
+  cellDeg: 0.25,
+  /** Wind at 10 m → the truck's height: × ln(truck/z0) / ln(10/z0), z0 a prior (PLAN Part 7.2). */
+  windRefHeightM: 10,
+  truckHeightM: 3,
+  roughnessM: 0.1,
+  /** Spatial blend: the nearest series within this distance, inverse-distance weighted. */
+  blendCount: 3,
+  blendMaxKm: 120,
+  /** Hourly rain at or above this wets the road (mm/h). */
+  wetMm: 0.1,
+  /** Dry air gas constant (J/kg/K) and the standard density the model used before Part 7 (kg/m³). */
+  gasConstant: 287.05,
+  stdDensity: 1.225,
+  /** Weather rows older than a day are kept this long in IndexedDB (ms). */
+  cacheDb: 'ep-weather',
+  cacheTtlMs: 30 * 24 * 3_600_000,
+  /** A timeline tick shows weather only with a GPS fix this close in time (ms). */
+  tickReachMs: 45 * 60_000,
 } as const;

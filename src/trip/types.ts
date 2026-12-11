@@ -59,3 +59,42 @@ export interface DaySummary {
 }
 
 export const dayKey = (deviceId: string, date: string): string => `trip:day:${deviceId}:${date}`;
+
+// ---- Part 4: analysis results ----
+export type StopKind = 'pickup' | 'delivery' | 'fuel' | 'rest' | 'traffic' | 'weigh' | 'unknown';
+export type EngineState = 'on' | 'off' | 'unknown';
+export type EngineSource = 'label' | 'sensor' | 'heuristic';
+
+export interface EngineSpan { startTs: number; endTs: number; state: EngineState }
+
+export interface Stop {
+  startTs: number; endTs: number; lng: number; lat: number; kind: StopKind;
+  /** The state that holds more than half of the stop, else 'unknown'. */
+  engine: EngineState;
+  engineSource: EngineSource;
+  engineSpans: EngineSpan[];
+  /** Seconds of the stop in each engine state (they add up to the stop's length). */
+  onS: number; offS: number; unknownS: number;
+  loadId?: string; fillupId?: string; placeLabel?: string;
+}
+
+export type DriveMode = 'cruise' | 'highway-slow' | 'city' | 'creep';
+
+/** Consecutive 60 s windows of one mode. Climb comes from the DEM in Part 8 and is added there. */
+export interface Segment {
+  startTs: number; endTs: number; mode: DriveMode; distanceM: number; movingS: number; windows: number;
+  meanSpeedMps: number;
+  /** Σ of speed increases ½(v₁² − v₀²) per kg: multiply by the mass for joules (Part 9). */
+  posAccelJPerKg: number;
+  harshEvents: number;
+}
+
+/** One 60 s window of GPS speed. */
+export interface DriveWindow {
+  startTs: number; endTs: number; durS: number; distanceM: number; meanMps: number;
+  /** 90th minus 10th percentile of the 1 s speeds (mph). */
+  spreadMph: number; stopStarts: number; mode: DriveMode;
+}
+
+export type HarshKind = 'brake' | 'accel' | 'corner';
+export interface HarshEvent { ts: number; kind: HarshKind; peakMps2: number }

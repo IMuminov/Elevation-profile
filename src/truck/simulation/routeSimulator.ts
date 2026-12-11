@@ -17,7 +17,7 @@ const HYPOTHETICAL = ' Speeds are hypothetical targets (no speed-limit data), no
 const finite = (x: number | undefined): x is number => x !== undefined && Number.isFinite(x);
 
 /** Grade (fraction) for segment i: mean of the node responsive grades, falling back to fuel then sustained grade. */
-function segmentGrade(t: TruckTerrain, i: number): number {
+export function segmentGrade(t: TruckTerrain, i: number): number {
   for (const arr of [t.responsiveGrade, t.fuelGrade, t.sustainedGrade]) {
     const a = arr[i];
     const b = arr[i + 1];

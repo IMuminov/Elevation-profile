@@ -1,0 +1,72 @@
+// The Trips view's fill-up intervals table and detention blocks.
+import { TRIP } from '../config';
+import type { Fillup } from '../fuel/fillups';
+import { h } from '../ui/dom';
+import { toast } from '../ui/toast';
+import type { Detention, FillupInterval } from './link';
+import { fmtDayClock, fmtDur } from './tripFormat';
+
+const title = (text: string) => h('h2', { class: 'fp-card-title' }, text);
+const miles = (v: number | null): string => (v === null ? '—' : v.toLocaleString('en-US', { maximumFractionDigits: 0 }));
+
+export function renderIntervals(intervals: readonly FillupInterval[], fills: readonly Fillup[], tz: string | null): HTMLElement {
+  const byId = new Map(fills.map((f) => [f.id, f]));
+  const cell = (label: string, ...kids: Array<Node | string | null>) => h('td', { 'data-label': label }, ...kids);
+  const rows = intervals.map((i) => {
+    const to = byId.get(i.toFillupId);
+    const approx = i.flags.some((f) => f.kind === 'time-approximate');
+    const check = i.usable
+      ? h('span', { class: 'tr-usable' }, '✓ Usable for calibration')
+      : h('span', { class: 'tr-notused' }, h('b', null, 'Not used'), i.flags.map((f) => h('span', { class: 'tr-flag' }, `⚑ ${f.message}`)));
+    return h('tr', { class: i.usable ? 'tr-ok' : '' },
+      cell('Fill-ups', `${fmtDayClock(i.fromTs, tz)}${approx ? ' (date only)' : ''} → ${fmtDayClock(i.toTs, tz)}`, to?.location.label ? h('span', { class: 'tr-meta' }, to.location.label) : null),
+      cell('Gallons', i.gallonsMeasured.toFixed(1)),
+      cell('Odometer miles', miles(i.milesOdometer)),
+      cell('GPS miles', miles(i.milesGps)),
+      cell('Track coverage', `${Math.round(i.coverage * 100)} %`),
+      cell('Measured MPG', i.mpg === null ? '—' : h('span', null, h('b', null, i.mpg.toFixed(2)), h('span', { class: 'tr-meta' }, i.mpgSource === 'odometer' ? 'gallons ÷ odometer miles' : 'gallons ÷ GPS miles'))),
+      cell('Check', check));
+  });
+  const head = ['Fill-ups', 'Gallons', 'Odometer miles', 'GPS miles', 'Track coverage', 'Measured MPG', 'Check'];
+  return h('section', { class: 'fp-card tr-sec', 'aria-label': 'Fill-up intervals' },
+    title('Fill-up intervals'),
+    h('p', { class: 'tr-hint' }, 'Measured: the gallons are the later fill-up\'s (every fill-up is full); odometer miles are dash miles × 33 / 34.5 to ground miles (an estimate); GPS miles are from the track while moving.'),
+    rows.length
+      ? h('table', { class: 'tr-table' }, h('thead', null, h('tr', null, head.map((c) => h('th', { scope: 'col' }, c)))), h('tbody', null, rows))
+      : h('p', { class: 'tr-empty' }, 'No two fill-ups fall within these days yet. Log fill-ups in the bot, or pick more days.'));
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+}
+
+function block(d: Detention, copy: (t: string) => Promise<boolean>): HTMLElement {
+  const pre = h('pre', { class: 'tr-pre' }, d.text);
+  const btn = h('button', { type: 'button', class: 'fin-btn fin-primary', 'aria-label': `Copy the ${d.kind} detention text for ${d.label}` }, 'Copy');
+  btn.addEventListener('click', () => {
+    void copy(d.text).then((ok) => {
+      if (ok) toast('Copied.', { type: 'success' });
+      else {
+        const sel = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(pre);
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+        toast('Could not copy automatically. The text is selected: copy it by hand.', { type: 'error' });
+      }
+    });
+  });
+  const owed = d.detentionS > 0;
+  return h('article', { class: 'tr-detention', 'aria-label': `${d.kind === 'pickup' ? 'Pickup' : 'Delivery'} ${d.label}` },
+    h('div', { class: 'tr-det-head' },
+      h('strong', null, `${d.kind === 'pickup' ? 'Pickup' : 'Delivery'} · ${d.label}${d.loadNo ? ` · load ${d.loadNo}` : ''}`),
+      h('span', { class: owed ? 'tr-det-owed' : 'tr-meta' }, owed ? `Detention ${fmtDur(d.detentionS)}` : `On site ${fmtDur(d.onSiteS)}: within free time`)),
+    pre, btn);
+}
+
+export function renderDetentions(list: readonly Detention[], copy: (t: string) => Promise<boolean> = copyText): HTMLElement {
+  return h('section', { class: 'fp-card tr-sec', 'aria-label': 'Detention' },
+    title('Detention'),
+    h('p', { class: 'tr-hint' }, `Measured: arrival and departure are the first and last GPS fixes at the place. Time on site counts from arrival; the free time is ${TRIP.link.detentionFreeH} hours.`),
+    list.length ? list.map((d) => block(d, copy)) : h('p', { class: 'tr-empty' }, 'No pickup or delivery of a saved load was found in these days. Log in on the Loads page so the loads can be matched.'));
+}

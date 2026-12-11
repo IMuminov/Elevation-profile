@@ -1,0 +1,99 @@
+{
+ "places": {
+  "pickup": [
+   -101.76201408784925,
+   35.19
+  ],
+  "delivery": [
+   -98.53945918351783,
+   35.19
+  ],
+  "fuel1": [
+   -102.1,
+   35.19
+  ],
+  "fuel2": [
+   -99.99263396412597,
+   35.19
+  ]
+ },
+ "groundMiles": 119,
+ "fillups": [
+  {
+   "id": "f0",
+   "gallons": 90.2,
+   "pricePerGal": 3.4,
+   "totalUsd": 306.68,
+   "retailPerGal": 3.8,
+   "receiptNo": null,
+   "odometer": 512000,
+   "when": "2026-12-08",
+   "whenIsNow": false,
+   "location": {
+    "lat": 35.19,
+    "lng": -102.1,
+    "label": "Pilot, Amarillo TX"
+   },
+   "addedAt": "2026-12-09T14:00:00.000Z"
+  },
+  {
+   "id": "f1",
+   "gallons": 95.5,
+   "pricePerGal": 3.4,
+   "totalUsd": 324.7,
+   "retailPerGal": 3.8,
+   "receiptNo": null,
+   "odometer": 512340,
+   "when": "2026-12-09T14:12:00.000Z",
+   "whenIsNow": true,
+   "location": {
+    "lat": 35.19,
+    "lng": -102.1,
+    "label": "Pilot, Amarillo TX"
+   },
+   "addedAt": "2026-12-09T14:00:00.000Z"
+  },
+  {
+   "id": "f2",
+   "gallons": 17,
+   "pricePerGal": 3.4,
+   "totalUsd": 57.8,
+   "retailPerGal": 3.8,
+   "receiptNo": null,
+   "odometer": 512464,
+   "when": "2026-12-09T17:40:00.000Z",
+   "whenIsNow": true,
+   "location": {
+    "lat": 35.19,
+    "lng": -99.99263396412597,
+    "label": "Love's, Vega TX"
+   },
+   "addedAt": "2026-12-09T14:00:00.000Z"
+  }
+ ],
+ "load": {
+  "id": "L1",
+  "loadNo": "4471",
+  "broker": "Synthetic Freight",
+  "rate": 1800,
+  "weight": "38,000 lbs",
+  "equipment": "Dry van",
+  "commodity": "Boxes",
+  "pickup": {
+   "when": "12-09-2026 08:45",
+   "address": "100 N MAIN ST AMARILLO, TX 79101",
+   "zip": "79101"
+  },
+  "delivery": {
+   "when": "12-09-2026 13:00",
+   "address": "200 AIRPORT RD WICHITA FALLS, TX 76301",
+   "zip": "76301"
+  },
+  "miles": {
+   "deadhead": 0,
+   "loaded": 204,
+   "total": 204
+  },
+  "addedAt": "2026-12-09T14:00:00.000Z"
+ }
+}
