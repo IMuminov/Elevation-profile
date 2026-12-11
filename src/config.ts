@@ -259,6 +259,8 @@ export const FILLUPS = {
 
 /** Loads page (weeks, LIVE badge). */
 export const LOADS_UI = {
+  /** Share of every load's rate kept by the company the truck is leased on (percent); taken off before fuel. */
+  companyCutPercent: 12,
   /** Master/detail needs this much page width (after the navigation) for both panes; narrower pages stay one list. */
   splitMinWidth: 760,
   /** How often the Loads page re-checks which load is live while it is visible. */

@@ -1,5 +1,6 @@
 // Groups loads into Monday–Sunday weeks (PLAN §2.1) and totals them. Pure.
 import type { Load } from './api';
+import { LOADS_UI } from '../config';
 import { isLive } from './live';
 import { barMiles } from './summary';
 import { parseStopWhen, stopInstant } from './time';
@@ -48,6 +49,9 @@ export interface Week {
   miles: number;
   /** Sum of the saved fuel costs; null while no load of the week has one. */
   fuelUsd: number | null;
+  /** The company's share of the gross (LOADS_UI.companyCutPercent of each load's rate). */
+  companyUsd: number;
+  /** What is left: gross, minus the company's share of each load, minus the saved fuel costs. */
   afterFuelUsd: number | null;
   hasLive: boolean;
 }
@@ -69,11 +73,12 @@ export function groupByWeek(loads: readonly Load[], fuel: FuelLookup, now: numbe
       : [...list].sort((a, b) => Number(live.has(b.id)) - Number(live.has(a.id)) || pickupAt(b) - pickupAt(a) || savedAt(b) - savedAt(a));
     const costs = sorted.map((l) => fuel.get(l.id)?.costUsd).filter((c): c is number => typeof c === 'number');
     const grossUsd = sorted.reduce((s, l) => s + (l.rate ?? 0), 0);
+    const companyUsd = sorted.reduce((s, l) => s + (l.rate ?? 0) * (LOADS_UI.companyCutPercent / 100), 0);
     const fuelUsd = costs.length ? costs.reduce((s, c) => s + c, 0) : null;
     return {
       key, loads: sorted, grossUsd, noRate: sorted.filter((l) => l.rate == null).length,
-      miles: sorted.reduce((s, l) => s + (barMiles(l) ?? 0), 0), fuelUsd,
-      afterFuelUsd: fuelUsd === null ? null : grossUsd - fuelUsd, hasLive: live.size > 0,
+      companyUsd, miles: sorted.reduce((s, l) => s + (barMiles(l) ?? 0), 0), fuelUsd,
+      afterFuelUsd: fuelUsd === null ? null : grossUsd - companyUsd - fuelUsd, hasLive: live.size > 0,
     };
   };
   const dated = [...groups.keys()].filter((k): k is string => k !== null).sort().reverse().map((k) => build(k, groups.get(k)!));
