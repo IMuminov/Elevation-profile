@@ -3,7 +3,11 @@ import { LOADS } from '../config';
 import { fetchResponse, HttpError } from '../util/http';
 import { authHeader, type LoadsAuth } from './auth';
 
-export interface Stop { when: string | null; address: string | null; zip: string | null }
+/** One stop as the bot read it. `street`/`city`/`state`/`issues` are missing on loads saved by an older bot (see `placeOf`). */
+export interface Stop {
+  when: string | null; address: string | null; zip: string | null;
+  street?: string | null; city?: string | null; state?: string | null; issues?: string[];
+}
 export interface Load {
   id: string; loadNo: string | null; broker: string | null;
   pickup: Stop | null; delivery: Stop | null;

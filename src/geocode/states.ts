@@ -1,5 +1,5 @@
 /** US state (and DC) names to their two-letter codes, for the short "City, ST" form. */
-const STATES: Record<string, string> = {
+export const STATE_NAMES: Record<string, string> = {
   Alabama: 'AL', Alaska: 'AK', Arizona: 'AZ', Arkansas: 'AR', California: 'CA', Colorado: 'CO', Connecticut: 'CT', Delaware: 'DE',
   'District of Columbia': 'DC', Florida: 'FL', Georgia: 'GA', Hawaii: 'HI', Idaho: 'ID', Illinois: 'IL', Indiana: 'IN', Iowa: 'IA',
   Kansas: 'KS', Kentucky: 'KY', Louisiana: 'LA', Maine: 'ME', Maryland: 'MD', Massachusetts: 'MA', Michigan: 'MI', Minnesota: 'MN',
@@ -13,7 +13,7 @@ const STATES: Record<string, string> = {
 export function stateCode(state: string | null | undefined): string | null {
   const s = state?.trim();
   if (!s) return null;
-  if (STATES[s]) return STATES[s]!;
+  if (STATE_NAMES[s]) return STATE_NAMES[s]!;
   const up = s.toUpperCase();
-  return Object.values(STATES).includes(up) ? up : null;
+  return Object.values(STATE_NAMES).includes(up) ? up : null;
 }
