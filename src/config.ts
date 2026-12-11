@@ -157,6 +157,20 @@ export const DEFERRED_EXTRAS_MS = 600;
 export const WORKSPACE_MIN_WIDTH = 600;
 /** Navigation between the Loads, Map and Fuel pages: a bottom bar below WORKSPACE_MIN_WIDTH, a side rail from it up. */
 export const NAV = { barHeightPx: 56, railWidthPx: 92, compactRailWidthPx: 64 } as const;
+/** The native-feeling UI kit (src/ui/stack.ts, sheet.ts, largeTitle.ts). */
+export const NATIVE = {
+  /** A back swipe starts within this many px of the left edge and must travel at least this far (and further across than down). */
+  edgeSwipeStartPx: 24,
+  edgeSwipeMinPx: 80,
+  /** A sheet is dismissed by dragging it down this far, or faster than the velocity (px/ms). */
+  sheetDismissPx: 80,
+  sheetDismissVelocity: 0.6,
+  pushMs: 250,
+  /** Height of the thin bar that the large title collapses into. */
+  barHeightPx: 44,
+  /** Where a segmented control remembers its value (localStorage key prefix). */
+  segmentKeyPrefix: 'ep:seg:',
+} as const;
 /**
  * One decision for "this is a phone" (layout, navigation, Loads, chart): narrower than WORKSPACE_MIN_WIDTH, or a
  * landscape touch screen that is short (a rotated phone), or a touch device whose screen's short side is at most

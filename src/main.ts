@@ -7,6 +7,7 @@ import { applyTheme } from './util/theme';
 import './styles/workspace.css';
 import './styles/tolls.css';
 import './styles/nav.css';
+import './styles/native.css';
 import './styles/mapmodes.css';
 import './styles/graphfocus.css';
 import { DEFERRED_EXTRAS_MS } from './config';
@@ -208,12 +209,14 @@ const shell = mountShell({
     map: { show: () => mapRef?.resize(), hide: () => undefined },
     elevation: { show: () => undefined, hide: () => undefined },
     fuel: lazyPage('Fuel', ensureTruck),
+    finance: lazyPage('Finance', () => import('./finance-page/page').then((m) => m.mountFinancePage(qs('#app'), { showSettings: () => shell.go('settings') }))),
+    settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app')))),
   },
   onMapShown: () => { requestAnimationFrame(() => mapRef?.resize()); autoLiveRoute(); },
 });
 window.addEventListener('ep:go', (e) => {
   const t = (e as CustomEvent<unknown>).detail;
-  if (t === 'map' || t === 'elevation' || t === 'loads' || t === 'fuel') shell.go(t);
+  if (t === 'map' || t === 'elevation' || t === 'loads' || t === 'fuel' || t === 'finance' || t === 'settings') shell.go(t);
 });
 // The planner's Start button on a phone: driving shows the Elevation page (the chart, full screen).
 window.addEventListener('ep:start-nav', (e) => {

@@ -10,6 +10,8 @@ describe('tabFromUrl', () => {
     expect(tabFromUrl(at('?tab=fuel'))).toBe('fuel');
     expect(tabFromUrl(at('?tab=loads'))).toBe('loads');
     expect(tabFromUrl(at('?tab=elevation'))).toBe('elevation');
+    expect(tabFromUrl(at('?tab=finance'))).toBe('finance');
+    expect(tabFromUrl(at('?tab=settings'))).toBe('settings');
   });
   it('ignores an unknown tab', () => expect(tabFromUrl(at('?tab=nope'))).toBe('loads'));
   it('treats a legacy ?map or a shared route as the Map', () => {
@@ -36,7 +38,7 @@ describe('urlForTab', () => {
     expect(tabFromUrl(urlForTab('loads', at('?r=1,2;3,4')))).toBe('loads');
   });
   it('round-trips', () => {
-    for (const t of ['loads', 'map', 'elevation', 'fuel'] as const) expect(tabFromUrl(urlForTab(t, at('?r=1,2;3,4&debug')))).toBe(t);
+    for (const t of ['loads', 'map', 'elevation', 'fuel', 'finance', 'settings'] as const) expect(tabFromUrl(urlForTab(t, at('?r=1,2;3,4&debug')))).toBe(t);
   });
 });
 

@@ -1,0 +1,30 @@
+import { h } from './dom';
+import { createLargeTitle } from './largeTitle';
+import { createStack, type Stack } from './stack';
+
+export interface TitledPage {
+  /** The page element for the shell (`hidden` toggles it). */
+  el: HTMLElement;
+  /** Where the page's content goes (under the large title). */
+  content: HTMLElement;
+  stack: Stack;
+  open(): void;
+  close(): void;
+}
+
+/**
+ * A page for the new design: a scroller with a large collapsing title, and a stack so screens can be pushed over it.
+ * `page` names it for tests and styles (`data-page`).
+ */
+export function createTitledPage(opts: { page: string; title: string; actions?: HTMLElement[] }): TitledPage {
+  const lt = createLargeTitle(opts.title, opts.actions);
+  const content = h('div', { class: 'ns-content' });
+  const scroller = h('div', { class: 'ns-scroll' }, lt.bar, lt.heading, content);
+  const stack = createStack(scroller);
+  const el = h('section', { class: 'ns-page', 'data-page': opts.page, 'aria-label': opts.title, hidden: true }, stack.el);
+  return {
+    el, content, stack,
+    open() { el.hidden = false; },
+    close() { el.hidden = true; stack.reset(); },
+  };
+}

@@ -47,3 +47,14 @@
 :root[data-compact][data-nav='rail'] .nav-shell { padding: calc(8px + env(safe-area-inset-top, 0px)) 0 8px env(safe-area-inset-left, 0px); gap: 4px; }
 :root[data-compact][data-nav='rail'] .nav-item { width: calc(var(--nav-w, 64px) - 8px); min-height: 56px; border-radius: 12px; }
 :root[data-compact][data-nav='rail'] .nav-label { font-size: 11px; }
+
+/* five pages in the phone bar (Settings is rail-only: the gear in a page header opens it on phones) */
+:root[data-nav='bar'] .nav-item[data-tab='settings'] { display: none; }
+:root[data-nav='bar'] .nav-label { font-size: 11px; white-space: nowrap; }
+:root[data-nav='rail'] .nav-item[data-tab='settings'] { margin-top: auto; }
+/* a rotated phone is short: icons only, tighter rail */
+@media (max-height: 420px) {
+  :root[data-nav='rail'] .nav-label { display: none; }
+  :root[data-nav='rail'] .nav-item, :root[data-compact][data-nav='rail'] .nav-item { min-height: 44px; }
+  :root[data-nav='rail'] .nav-shell { gap: 2px; }
+}
