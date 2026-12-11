@@ -77,38 +77,36 @@ While parked, points and motion are kept every 30 s. With **Thin steady highway 
 cruise (speed within 1 mph and heading within 10° for 30 s, at 20 mph or more) keeps one point and one motion row per
 5 s; full rate is kept from 10 s before any change or harsh event (|long| > 1.5 m/s²) until the speed is steady again.
 
-## Suggested receiver (Cloudflare Worker + D1, for the bot repo)
+## Receiver (built: `IMuminov/load-board-bot`, `src/trip.js`; Trip Part 2)
 
-Not deployed; the bot lives in another repository. Sketch:
+`POST https://load-board-bot.imuminov1-618.workers.dev/api/trip/batch`, bearer token = the Worker secret
+`TRIP_LOGGER_TOKEN` (never in either repo). Answers:
+- `200 {"ok":true,"stored":n,"rejected":{"points":0,…},"days":["YYYY-MM-DD",…]}`: stored (UTC dates touched).
+  Rows that fail the checks (ts not an integer between 2024 and two days ahead, lng/lat out of range, a non-number
+  value, a row of the wrong length, an empty event type) are dropped and counted, never stored: one bad row must not
+  block the phone's queue.
+- `400`: not gzip/JSON, or not a Trip Logger batch (version other than 1/2, bad device/batch id, a table that is not a
+  list, missing `ts`/`lng`/`lat`/`n`/event columns, more than 1,200 rows in a table). `401`: wrong token. `413`: body
+  over 8 MB. `503`: the Worker is not set up (R2 binding or secret missing), so the phone keeps its rows.
+- Upsert on `(device, ts)` per table (`(device, ts, type)` for events): a batch whose time range overlaps an already
+  stored one is merged with it, and the later upload wins.
 
-```sql
-CREATE TABLE trip_points (device TEXT, ts INTEGER, lng REAL, lat REAL, alt REAL, spd REAL, brg REAL,
-  hacc REAL, vacc REAL, sacc REAL, prs REAL, PRIMARY KEY (device, ts));
-CREATE TABLE trip_motion (device TEXT, ts INTEGER, n INTEGER, lx REAL, ly REAL, lz REAL, gx REAL, gy REAL, gz REAL,
-  lon REAL, lat REAL, vrt REAL, lmax REAL, lmin REAL, latmax REAL, vstd REAL, hnd INTEGER, PRIMARY KEY (device, ts));
-CREATE TABLE trip_events (device TEXT, ts INTEGER, type TEXT, detail TEXT, PRIMARY KEY (device, ts, type));
-CREATE TABLE trip_vibration (device TEXT, ts INTEGER, n INTEGER, rate REAL, std REAL, blo REAL, bmid REAL, bhi REAL,
-  pkhz REAL, pkamp REAL, PRIMARY KEY (device, ts));
-```
+Storage: R2 bucket `load-board-bot-trip`:
+`trip/<device>/<UTC date>/<first ts>-<batch>.json.gz` (a batch is split by **UTC** date, so any time zone can be read
+later), `trip/<device>/<UTC date>/index.json` (per object: counts, first/last ts per table, hourly counts and distance),
+`trip/<device>/days.json` (per UTC date, hourly `[points, motion, events, vibration, metres, first ts, last ts]`).
+Most objects are the upload exactly as sent; merged or split ones are `{"format":1,"columns":{…},"points":[…],…}` in
+the v2 column order above (a v1 motion row gets `handled: null`).
 
-```ts
-// POST /api/trip/batch
-async function tripBatch(req: Request, env: Env): Promise<Response> {
-  if (req.headers.get('Authorization') !== `Bearer ${env.TRIP_LOGGER_TOKEN}`) return new Response('no', { status: 401 });
-  const stream = req.headers.get('Content-Encoding') === 'gzip'
-    ? req.body!.pipeThrough(new DecompressionStream('gzip')) : req.body!;
-  const body: unknown = await new Response(stream).json();
-  // validate: body.v === 1 or 2 (2 adds "vibration"), device is a string, every row an array of the documented length with numeric ts …
-  const b = body as { device: string; points: unknown[][]; motion: unknown[][]; events: unknown[][] };
-  const stmts = [
-    ...b.points.map((r) => env.DB.prepare('INSERT OR REPLACE INTO trip_points VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(b.device, ...r)),
-    ...b.motion.map((r) => env.DB.prepare('INSERT OR REPLACE INTO trip_motion VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(b.device, ...r)),
-    ...b.events.map((r) => env.DB.prepare('INSERT OR REPLACE INTO trip_events VALUES (?,?,?,?)').bind(b.device, ...r)),
-  ];
-  for (let i = 0; i < stmts.length; i += 500) await env.DB.batch(stmts.slice(i, i + 500));
-  return Response.json({ ok: true });
-}
-```
-Store the token as a Worker secret (`wrangler secret put TRIP_LOGGER_TOKEN`), never in either repo. Volume: a full
-driving day is roughly 40,000 points + 40,000 motion rows (a few MB before compression); D1's batch and row limits
-should be checked against the plan in use, or the raw batches stored in R2 and only summaries in D1.
+Reading (owner's Telegram login, same `Authorization: tg …` / `tma …` header and CORS as `GET /api/loads`):
+- `GET /api/trip/days?tz=America/Chicago` → `{ tz, devices: [{device, lastUploadAt, app}], days: [{date, device,
+  points, motion, events, vibration, distanceM, firstTs, lastTs}] }`, newest first. `tz` defaults to the bot's
+  `TIMEZONE`. `distanceM` is a rough figure (fixes with hAcc ≤ 50 m, jumps over 60 m/s dropped), for the list only.
+- `GET /api/trip/day/2026-12-10?tz=…&device=…` → `{ date, tz, device, devices, from, to, columns, points, motion,
+  events, vibration }`: rows with `from ≤ ts < to` (that local day), canonical v2 columns, sorted, one per ts.
+  `device` defaults to the one with the most points that day.
+- `?raw=1` on the same path → `{ …, objects: [{key, at}] }` (oldest upload first), and
+  `GET /api/trip/object?key=<key>` returns each object as stored (`Content-Encoding: gzip`, so `fetch` decodes it).
+  Merge them on the page with the same rules (columns by name; one row per ts, later object wins; keep
+  `from ≤ ts < to`). Use this when the merged call fails: a full driving day merged on the Worker costs about 0.2 s of
+  CPU, which Workers Free does not allow per request.
