@@ -77,10 +77,10 @@ test('truck page: the slider updates the sentence; prices change dollars without
   const sentence = page.locator('[data-sentence]');
   await expect(sentence).toContainText('mph');
   await page.locator('#tk-speed').focus();
-  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
   await expect(page.locator('.tk-speed-value')).toHaveText('65 mph');
   await expect(sentence).toContainText('At 65 mph', { timeout: 30_000 });
-  await expect(sentence).toContainText('than at 70 mph');
+  await expect(sentence).toContainText('than at 69 mph');
   await expect(sentence).toContainText('gal');
   // entering a price switches the sentence to dollars
   await fuelView(page, 'Truck');
@@ -93,7 +93,7 @@ test('truck page: the slider updates the sentence; prices change dollars without
   await expect(page.locator('.tk-compare table')).toBeHidden();
   await page.locator('.fp-more > summary').click(); // the comparison sits under Details
   await page.getByText('Compare all speeds').click();
-  await expect(page.locator('.tk-table tbody tr')).toHaveCount(5);
+  await expect(page.locator('.tk-table tbody tr')).toHaveCount(6); // 55–75 mph plus the 69 mph normal cruise
   await expect(page.locator('.tk-table tr.selected')).toHaveCount(1);
 });
 
@@ -168,7 +168,7 @@ test('truck page screenshots (light and dark)', async ({ page }, info) => {
   await openTruck(page);
   await expect(page.locator('[data-metric="tripMpg"]')).toHaveText(/^\d+\.\d$/, { timeout: 30_000 });
   await page.locator('#tk-speed').focus();
-  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
   await expect(page.locator('[data-sentence]')).toContainText('At 65 mph', { timeout: 30_000 });
   await page.screenshot({ path: `test-results/truck-${info.project.name}-light.png`, fullPage: false });
   await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
