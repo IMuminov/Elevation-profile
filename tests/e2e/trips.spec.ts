@@ -173,6 +173,90 @@ async function axe(page: Page): Promise<void> {
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
 }
 
+/** Trip Part 9: calibration. Synthetic only: the one real-looking interval is the story day's; 14 more are made from it (±8 % fuel). */
+/** A tall card under the sticky header and bottom bar: capture the viewport (top of the card, then further down), not the element. */
+async function shootCard(page: Page, card: Locator, path: string): Promise<void> {
+  await card.scrollIntoViewIfNeeded();
+  await card.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await page.evaluate(() => window.scrollBy(0, -70));
+  await page.screenshot({ path: `${path}.png` });
+  await page.evaluate(() => window.scrollBy(0, Math.round(window.innerHeight * 0.75)));
+  await page.screenshot({ path: `${path}-2.png` });
+}
+
+async function calibrationFlow(page: Page, rail: boolean, shot: string): Promise<void> {
+  await boot(page);
+  await openTrips(page, rail);
+  const cal = page.getByRole('region', { name: 'Calibration' });
+  await expect(cal).toContainText('1 of 15 good intervals so far');
+  await expect(cal).toContainText('14 more needed; until then the model keeps using its priors');
+  const sw = cal.getByRole('switch', { name: 'Use the calibrated truck profile' });
+  await expect(sw).toBeDisabled();
+  await expect(cal.getByRole('table')).toBeVisible(); // a preview of what one interval says
+  await expect(cal).toContainText('a preview, not applied');
+  const model = page.getByRole('region', { name: 'Where the fuel went' });
+  await expect(model.getByRole('article', { name: /Between two fill-ups/ })).toContainText('Honest accuracy');
+  await expect(model.getByRole('article', { name: /Between two fill-ups/ })).toContainText('(priors)');
+  await shootCard(page, cal, `tests/e2e/shots/${shot}-calib-1of15`);
+
+  // the saved row, copied 14 times with other fuel: the calibration must survive a reload and not be recomputed
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ep:trip-calibration') ?? 'null') as { rows: Record<string, { key: string; x: number[]; measuredGal: number; fromTs: number; toTs: number }> });
+  const rows = Object.values(saved.rows);
+  expect(rows).toHaveLength(1);
+  const more: Record<string, unknown> = {};
+  for (let i = 0; i < 14; i++) {
+    const key = `synthetic${i}>synthetic${i + 1}`;
+    more[key] = { ...rows[0], key, fromTs: i * 1e6, toTs: (i + 1) * 1e6, measuredGal: rows[0]!.x.reduce((t, v) => t + v, 0) * (1.1 + ((i % 5) - 2) * 0.04) };
+  }
+  await page.evaluate((m) => {
+    const cur = JSON.parse(localStorage.getItem('ep:trip-calibration') ?? '{}') as { rows: object };
+    localStorage.setItem('ep:trip-calibration', JSON.stringify({ ...cur, rows: { ...cur.rows, ...m } }));
+  }, more);
+  await page.reload();
+  if (!rail) await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
+  await fuelView(page, 'Trips');
+  await expect(cal).toContainText('15 of 15 good intervals so far');
+  await expect(cal).toContainText('enough to calibrate');
+  await expect(sw).toBeEnabled();
+  await expect(sw).not.toBeChecked();
+  await expect(cal).toContainText('Off: the fuel model above runs with the priors');
+  for (const name of ['Air drag', 'Rolling resistance', 'Climbing', 'Speeding up', 'Idling', 'Engine base load']) await expect(cal.getByRole('rowheader', { name: new RegExp(name) })).toBeVisible();
+  await expect(cal.getByRole('table')).toContainText('gal/h');
+  await expect(cal).toContainText(/Model vs measured over 15 intervals: priors off by \d+\.\d %/);
+  await expect(cal).toContainText('honest accuracy after calibration');
+
+  // the owner's switch: on → the model runs calibrated; it survives another reload
+  await sw.check();
+  await expect(cal).toContainText('On: the fuel model above runs with the fitted values');
+  await expect(model.getByRole('article', { name: /Between two fill-ups/ })).toContainText('(calibrated)');
+  await expect(model.getByRole('article', { name: /Between two fill-ups/ })).toContainText(/Honest accuracy [+−]?\d+ %/);
+  await page.reload();
+  if (!rail) await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
+  await fuelView(page, 'Trips');
+  await expect(sw).toBeChecked();
+  await expect(model.getByRole('article', { name: /Between two fill-ups/ })).toContainText('(calibrated)');
+  await expect(page.getByRole('region', { name: 'Fill-up intervals' })).toBeVisible();
+
+  const targets = cal.locator('button:visible, .tr-calib-label');
+  for (const t of await targets.all()) expect((await t.boundingBox())!.height, await t.innerText()).toBeGreaterThanOrEqual(43.5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await cal.scrollIntoViewIfNeeded();
+  await shootCard(page, cal, `tests/e2e/shots/${shot}-calib-on`);
+  await axe(page);
+  await page.locator('.tk-theme').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await axe(page);
+  await shootCard(page, cal, `tests/e2e/shots/${shot}-calib-on-dark`);
+  await shootCard(page, model.getByRole('article', { name: /Between two fill-ups/ }), `tests/e2e/shots/${shot}-calib-card-dark`);
+
+  // forget: two taps, then it is back to the priors and the count starts over
+  await cal.getByRole('button', { name: 'Forget saved calibration' }).click();
+  await cal.getByRole('button', { name: 'Tap again to forget everything saved' }).click();
+  await expect(page.getByText('The saved calibration was forgotten.')).toBeVisible();
+  await expect(cal).toContainText(/[01] of 15 good intervals so far/);
+  await expect(sw).toBeDisabled();
+}
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 
@@ -205,6 +289,8 @@ test.describe('phone', () => {
     await page.getByRole('region', { name: 'Where the fuel went' }).locator('h2').scrollIntoViewIfNeeded();
     await page.screenshot({ path: 'tests/e2e/shots/trips-phone-dark-model.png' });
   });
+
+  test('calibration: 1 of 15, then 15 of 15 with the switch, kept over reloads', async ({ page }) => { await calibrationFlow(page, false, 'trips-phone'); });
 
   test('Show track on map draws the day and switches to the map', async ({ page }) => {
     await boot(page);
@@ -258,6 +344,8 @@ test.describe('phone', () => {
 
 test.describe('iPad', () => {
   test.use({ viewport: { width: 1194, height: 834 }, deviceScaleFactor: 2 });
+
+  test('calibration: 1 of 15, then 15 of 15 with the switch, kept over reloads', async ({ page }) => { await calibrationFlow(page, true, 'trips-ipad'); });
 
   test('the rail layout shows the Trips view beside the others; axe clean in light and dark', async ({ page }) => {
     await boot(page);
