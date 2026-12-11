@@ -48,8 +48,14 @@ function engineText(s: Stop): string {
   return `Engine ${parts.join(', ') || 'unknown'} (${SOURCE_TEXT[s.engineSource]})`;
 }
 
-export function renderTimeline(r: TripResult, fills: readonly Fillup[], loadNos: ReadonlyMap<string, string | null>, wx: TripWeather | null = null): HTMLElement {
-  const byId = new Map(fills.map((f) => [f.id, f]));
+export interface TimelineOptions {
+  /** The colour legend under the bars (the Day screen leaves it out). */
+  legend?: boolean;
+  /** The numbered stop list under the bars (it has its own screen). */
+  list?: boolean;
+}
+
+export function renderTimeline(r: TripResult, fills: readonly Fillup[], loadNos: ReadonlyMap<string, string | null>, wx: TripWeather | null = null, o: TimelineOptions = {}): HTMLElement {
   const stops = r.links.stops;
   const tz = r.tz;
   const flagged = new Set(r.links.flags.filter((f) => f.stopStartTs !== undefined).map((f) => f.stopStartTs));
@@ -70,13 +76,43 @@ export function renderTimeline(r: TripResult, fills: readonly Fillup[], loadNos:
     return h('div', { class: 'tr-trow' }, h('h3', { class: 'tr-date' }, dateLabel(row.date)), bar, ticks, wind);
   });
 
+  return h('section', { class: 'fp-card tr-sec', 'aria-label': 'Timeline' },
+    title('Timeline'),
+    rows.length ? rows : h('p', { class: 'tr-empty' }, 'These days have no drivable track.'),
+    o.legend === false ? null : renderLegend(r, wx),
+    o.list === false ? null : renderStopList(r, fills, loadNos));
+}
+
+/** What the colours of the timeline bars mean, with the time and miles in each driving mode. */
+export function renderLegend(r: TripResult, wx: TripWeather | null): HTMLElement {
   const bands = r.stats.bands;
-  const legend = h('ul', { class: 'tr-legend', 'aria-label': 'Legend' }, [
+  return h('ul', { class: 'tr-legend', 'aria-label': 'Legend' }, [
     ...MODES.map((m) => h('li', null, h('i', { class: `tr-sw tr-drive-${m}`, 'aria-hidden': 'true' }), `${MODE_TEXT[m]} ${bands[m].s > 0 ? `· ${fmtDur(bands[m].s)} · ${fmtMiles(bands[m].m)}` : '· none'}`)),
     h('li', null, h('i', { class: 'tr-sw tr-stop-unknown', 'aria-hidden': 'true' }), 'Stop (numbered)'),
     wx ? h('li', null, h('span', { class: 'tr-arrow', 'aria-hidden': 'true' }, '↑'), 'Wind row: the arrow points the way the wind blows; estimated from the weather data') : null,
   ]);
+}
 
+const CHIP_TEXT: Record<StopKind, string> = { pickup: 'Pickup', delivery: 'Delivery', fuel: 'Fuel', rest: 'Rest', traffic: 'Short stop', weigh: 'Weigh', unknown: 'Stop' };
+
+/** One row of chips under the timeline: `1 Fuel 25 min`. A stop that ran into detention is amber (and says so). */
+export function renderStopChips(r: TripResult): HTMLElement | null {
+  const stops = r.links.stops;
+  if (!stops.length) return null;
+  const owed = new Set(r.links.detentions.filter((d) => d.detentionS > 0).map((d) => d.stopStartTs));
+  return h('ul', { class: 'fp-chips', 'aria-label': 'Stop summary' }, stops.map((s, i) => {
+    const late = owed.has(s.startTs);
+    return h('li', { class: `fp-chip${late ? ' fp-chip-warn' : ''}` },
+      h('span', { class: 'fp-chip-n', 'aria-hidden': 'true' }, String(i + 1)),
+      h('span', {}, `${CHIP_TEXT[s.kind]} ${fmtDur((s.endTs - s.startTs) / 1000)}`, late ? h('span', { class: 'sr-only' }, ', detention') : null));
+  }));
+}
+
+/** The numbered stops of the picked days, with their times, engine state and flags. */
+export function renderStopList(r: TripResult, fills: readonly Fillup[], loadNos: ReadonlyMap<string, string | null>): HTMLElement {
+  const byId = new Map(fills.map((f) => [f.id, f]));
+  const stops = r.links.stops;
+  const tz = r.tz;
   const list = h('ol', { class: 'tr-stops', 'aria-label': 'Stops' }, stops.map((s, i) => {
     const flags = r.links.flags.filter((f) => f.stopStartTs === s.startTs);
     const loadNo = s.loadId ? loadNos.get(s.loadId) : null;
@@ -88,11 +124,7 @@ export function renderTimeline(r: TripResult, fills: readonly Fillup[], loadNos:
         h('span', { class: 'tr-meta' }, engineText(s)),
         flags.map((f) => h('span', { class: 'tr-flag' }, `⚑ ${f.message}`))));
   }));
-  return h('section', { class: 'fp-card tr-sec', 'aria-label': 'Timeline' },
-    title('Timeline'),
-    rows.length ? rows : h('p', { class: 'tr-empty' }, 'These days have no drivable track.'),
-    legend,
-    stops.length ? list : h('p', { class: 'tr-hint' }, 'No stops of three minutes or more were found.'));
+  return stops.length ? list : h('p', { class: 'tr-hint' }, 'No stops of three minutes or more were found.');
 }
 
 /** Flags that belong to no stop, and loads that found no stop. */

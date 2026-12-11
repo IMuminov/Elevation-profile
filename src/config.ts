@@ -168,6 +168,8 @@ export const MONEY_UI = {
 export const FUEL_UI = {
   /** Remembered segment key of the Fuel page. */
   segmentKey: 'fuel',
+  /** Days: the list and the Day screen sit side by side from this page width (px), and never on a phone. */
+  splitMinWidth: 640,
 } as const;
 export const NATIVE = {
   /** A back swipe starts within this many px of the left edge and must travel at least this far (and further across than down). */
