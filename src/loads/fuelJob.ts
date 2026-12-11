@@ -3,18 +3,18 @@
 import type { Profile, Route } from '../types';
 import type { LngLat } from '../types';
 import type { Load, Stop } from './api';
-import { addressesHash, buildFuelRecord, withPrice, type FuelRecord, type SimSummary } from './fuelRecord';
+import { addressesHash, buildFuelRecord, type FuelRecord, type SimSummary } from './fuelRecord';
 import type { FuelStore } from './fuelStore';
 import { stopQueries } from './openRoute';
 
 /** none: nothing to do (no addresses); queued/running: calculating; failed: gave up, offers Retry; stale: addresses changed. */
 export type FuelState = 'none' | 'queued' | 'running' | 'failed' | 'stale' | 'done';
 
-export interface FuelSettings { weightLb: number; cruiseMph: number; dieselPrice: number | null }
+export interface FuelSettings { weightLb: number; cruiseMph: number }
 
 export interface FuelJobDeps {
   store: FuelStore;
-  settings: { get(): FuelSettings; subscribe(fn: (s: FuelSettings) => void): () => void };
+  settings: { get(): FuelSettings };
   /** The first match for a query, null when there is none. Throws on a network failure. */
   search(query: string): Promise<LngLat | null>;
   route(from: LngLat, to: LngLat): Promise<Route | null>;
@@ -101,7 +101,7 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     const sim = await deps.simulate(route, profile, set.cruiseMph);
     if (!sim) throw new Error('simulation superseded');
     return buildFuelRecord({
-      load: l, sim, weightLb: set.weightLb, cruiseMph: set.cruiseMph, dieselPrice: set.dieselPrice,
+      load: l, sim, weightLb: set.weightLb, cruiseMph: set.cruiseMph,
       zipOnly: from.zip || to.zip, nowIso: new Date(deps.now()).toISOString(),
     });
   }
@@ -153,25 +153,14 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     arm(deps.gapMs);
   }
 
-  // a price entered later fills the cost of records saved without one, once; gallons are never re-run
-  const fillPrices = (): void => {
-    const price = deps.settings.get().dieselPrice;
-    if (price === null) return;
-    for (const r of deps.store.all().values()) {
-      if (r.costUsd === null) void deps.store.put(withPrice(r, price), { replace: true });
-    }
-  };
-  const unsubSettings = deps.settings.subscribe(fillPrices);
   const unsubStore = deps.store.subscribe(emit);
   const unsubVis = deps.onVisibility(() => pump());
-  fillPrices();
 
   return {
     setLoads(list) {
       loads = new Map(list.map((l) => [l.id, l]));
       order = [...loads.keys()].sort((a, b) => savedAt(loads.get(a)!) - savedAt(loads.get(b)!));
       for (const id of [...failures.keys()]) if (!loads.has(id)) failures.delete(id);
-      fillPrices();
       emit();
       pump();
     },
@@ -195,7 +184,6 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     dispose() {
       disposed = true;
       if (timer !== null) deps.clearTimer(timer);
-      unsubSettings();
       unsubStore();
       unsubVis();
       subs.clear();

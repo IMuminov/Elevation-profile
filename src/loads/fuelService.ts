@@ -5,6 +5,9 @@ import type { Store } from '../state/store';
 import { sharedSettings } from '../truck/state/sharedSettings';
 import type { Load } from './api';
 import { createFuelJob, type FuelJob, type FuelState } from './fuelJob';
+import { sharedFillups } from '../fuel/fillupStore';
+import type { FuelRecord } from './fuelRecord';
+import { priceRecord } from './fuelPrice';
 import { loadAuth } from './auth';
 import { postFuel } from './api';
 import { BotFuelStore } from './botFuelStore';
@@ -32,6 +35,15 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
     { auth: loadAuth, send: (auth, id, record, replace) => postFuel(auth, id, record, replace) },
   );
   const settings = sharedSettings();
+  const fillups = sharedFillups();
+  let loads = new Map<string, Load>();
+  // every cost is gallons × the fill-up price before that load's delivery, worked out when read (never saved)
+  const priced = (r: FuelRecord, list: ReturnType<typeof fillups.all>, now: number): FuelRecord => priceRecord(r, loads.get(r.loadId), list, now);
+  const pricedAll = (): Map<string, FuelRecord> => {
+    const list = fillups.all();
+    const now = Date.now();
+    return new Map([...store.all()].map(([id, r]) => [id, priced(r, list, now)]));
+  };
   let client: import('../truck/worker/simulationClient').SimulationClient | null = null; // its own: run() cancels the previous run
 
   const job = createFuelJob({
@@ -72,14 +84,14 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
 
   return {
     job,
-    lookup: () => store.all(),
-    lookupRecords: () => store.all(),
+    lookup: pricedAll,
+    lookupRecords: pricedAll,
     state: (id) => job.state(id),
     hydrate: (remote) => store.hydrate(remote),
-    setLoads: (l) => job.setLoads(l),
+    setLoads: (l) => { loads = new Map(l.map((x) => [x.id, x])); job.setLoads(l); },
     retry: (id) => job.retry(id),
     recalculate: (id) => job.recalculate(id),
-    subscribe: (fn) => job.subscribe(fn),
-    record: (id) => store.get(id),
+    subscribe: (fn) => { const a = job.subscribe(fn); const b = fillups.subscribe(fn); return () => { a(); b(); }; },
+    record: (id) => { const r = store.get(id); return r ? priced(r, fillups.all(), Date.now()) : null; },
   };
 }

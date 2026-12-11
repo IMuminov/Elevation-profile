@@ -89,7 +89,7 @@ export function buildMetrics(m: MetricInputs): Metric[] {
     speedMetric(m.live, m.liveOn),
     {
       id: 'tripCost', label: 'Trip fuel cost', value: cost === null ? DASH : fmtUsd(cost), unit: '', empty: cost === null,
-      note: m.dieselPrice === null ? 'Add a diesel price in Settings' : !ref ? waiting : 'At your diesel price',
+      note: m.dieselPrice === null ? 'No fill-ups yet: log one in the bot' : !ref ? waiting : 'At your fill-up price (last 7 days)',
     },
     {
       id: 'terrainImpact', label: 'Terrain impact', value: impactOk ? fmtSignedGal(impactOk.fuelGal) : DASH, unit: '',
