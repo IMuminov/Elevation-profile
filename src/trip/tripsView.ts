@@ -32,7 +32,7 @@ import { profileFromSettings } from '../truck/state/truckSettings';
 import { sharedSettings } from '../truck/state/sharedSettings';
 import type { TruckProfile } from '../truck/physics/profile';
 import { sharedCalibStore, type CalibStore } from './calibStore';
-import { calibSignature, effectiveProfile, saveIntervals, tripMass, viewFor, type TripMass } from './calibLink';
+import { calibSignature, effectiveProfile, fitInUse, saveIntervals, tripMass, viewFor, type TripMass } from './calibLink';
 import { renderCalibration } from './calibSection';
 import { sharedCostStore, type CostStore } from './costSettings';
 import { loadInsights, weekInsights } from './insights';
@@ -249,7 +249,7 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
     if (!model || !ready || modelState !== 'ready') return [];
     const loads = loadsCache ?? [];
     return [
-      renderWeeks(weekInsights(model, r, fills, loads, costs.get()), localDate(Date.now())),
+      renderWeeks(weekInsights(model, r, fills, loads, costs.get(), localDate(Date.now())), localDate(Date.now())),
       renderLoadCosts(loadInsights(model, r, fills, loads, costs.get()), (id, usd) => { const c = costs.get(); const tolls = { ...c.tolls }; if (usd === null) delete tolls[id]; else tolls[id] = usd; costs.set({ ...c, tolls }); }),
       renderCostForm(costs.get(), (n) => { costs.set(n); }),
     ];
@@ -268,7 +268,7 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
     body.replaceChildren(...[
       renderStats(r.stats), renderWeather(wx, wxState, () => { void startWeather(r, run); draw(r, lastPlaces); }), renderTimeline(r, fills, loadNos, wx), renderNotes(r, loadNos),
       renderIntervals(withModelled(r.intervals, cards), fills, r.tz),
-      renderModel(cards, modelState, { tz: r.tz, gradeGapShare: model?.gradeGapShare ?? 0, weatherMissing: wxState === 'failed', calibrated: cv.active, retry: () => { modelKey = ''; ensureModel(r); draw(r, lastPlaces); } }),
+      renderModel(cards, modelState, { tz: r.tz, gradeGapShare: model?.gradeGapShare ?? 0, weatherMissing: wxState === 'failed', calibrated: fitInUse(cv, prior), retry: () => { modelKey = ''; ensureModel(r); draw(r, lastPlaces); } }),
       ...insights(r, cards.length > 0, fills),
       renderCalibration(cv, prior, actions, { forgetArmed, matchedLoads: mass.matchedLoads, hasSaved: Object.keys(calib.get().rows).length > 0 }),
       renderDetentions(r.links.detentions),

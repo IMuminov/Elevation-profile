@@ -267,12 +267,13 @@ async function insightsFlow(page: Page, rail: boolean, shot: string): Promise<vo
   await expect(week).toContainText('1 day recorded');
   await expect(week).toContainText('Fixed costs are 0 until you enter them');
   await expect(week.getByText('Break-even rate', { exact: true })).toHaveCount(1);
-  for (const t of await week.locator('.tr-tag').all()) await expect(t).toHaveText(/Measured|Estimated|Entered/);
+  for (const t of await week.locator('.tr-tag').all()) await expect(t).toHaveText(/Measured|Estimated|Entered|Load board/);
 
   const load = page.getByRole('region', { name: 'Cost per load' }).getByRole('article', { name: 'Load 4471' });
   await expect(load).toContainText('loaded +',);
   await expect(load).toContainText('$1,800');
-  await expect(load).toContainText('Net after those and tolls');
+  await expect(load).toContainText('Net after the cut, those and tolls');
+  await expect(load).toContainText('Company cut (12 %)');
   await expect(load).toContainText('Per hour');
   await load.getByLabel('Tolls paid on this load ($)').fill('25');
   await load.getByLabel('Tolls paid on this load ($)').press('Enter');
@@ -283,7 +284,7 @@ async function insightsFlow(page: Page, rail: boolean, shot: string): Promise<vo
   await form.getByLabel('Insurance ($ per week)').press('Enter');
   await form.getByLabel('Maintenance reserve ($ per mile)').fill('0.12');
   await form.getByLabel('Maintenance reserve ($ per mile)').press('Enter');
-  await expect(week).toContainText('1 recorded day of 7');
+  await expect(week).toContainText(/Fixed costs.*\((the whole week|\d days? of 7 so far)\)/);
   await expect(week).not.toContainText('Fixed costs are 0 until');
   await expect(week.getByText('Break-even rate', { exact: true }).locator('xpath=following-sibling::dd[1]')).toContainText(/\$\d+\.\d\d per loaded mile/);
   await expect(week).toContainText(/Loads delivered this week paid \$\d+\.\d\d per loaded mile (under|over) the break-even rate/);

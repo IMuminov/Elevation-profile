@@ -60,10 +60,12 @@ const hashJson = (x: unknown): string => {
   return h.toString(36);
 };
 
-/** Fingerprint of everything the Part 9 features depend on besides the track: the prior profile and the model parameters. */
+/** Fingerprint of everything the Part 9 features depend on besides the track: the feature code version, the prior
+ *  profile, the model parameters and the weights; rows made under another basis are not mixed into the fit. */
 export function modelBasis(prior: TruckProfile): string {
   const params = defaultTraceParams(mphToMps(TRIP.model.targetGpsMph));
-  return `${hashJson(physicsOnly(prior))}:${hashJson([params.yawDragK, params.wetCrrFactor, params.stillRho])}`;
+  const C = TRIP.calib;
+  return `v${C.featureVersion}:${hashJson(physicsOnly(prior))}:${hashJson([params.yawDragK, params.wetCrrFactor, params.stillRho, params.maxAccelMps2, C.tareLb, C.typicalCargoLb])}`;
 }
 
 /** Null when superseded (a newer run was started) or cancelled. Throws when the DEM or the worker fails. */

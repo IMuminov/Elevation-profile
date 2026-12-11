@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { TRIP } from '../../../src/config';
+import { LOADS_UI, TRIP } from '../../../src/config';
 import type { Fillup } from '../../../src/fuel/fillups';
 import type { Load } from '../../../src/loads/api';
 import { tripMass } from '../../../src/trip/calibLink';
@@ -32,12 +32,13 @@ beforeAll(async () => {
   run = (await runTripModel(result, null, deps, undefined, tripMass(result, [story.load], places, prior.massKg).at))!;
 });
 
+const DONE = '2026-12-20'; // a day after the story week ended: its fixed costs count all 7 days
 const costs = (over: Partial<CostSettings> = {}): CostSettings => ({ ...defaultCosts(), ...over });
 
 describe('the weekly card', () => {
   it('finds the Monday–Sunday week of the recorded day and its miles, loaded and empty', () => {
-    const [w] = weekInsights(run, result, story.fillups, [story.load], costs());
-    expect(weekInsights(run, result, story.fillups, [story.load], costs())).toHaveLength(1);
+    const [w] = weekInsights(run, result, story.fillups, [story.load], costs(), DONE);
+    expect(weekInsights(run, result, story.fillups, [story.load], costs(), DONE)).toHaveLength(1);
     expect(w!.key).toBe('2026-12-07');
     expect(w!.days).toBe(1);
     expect(w!.miles).toBeGreaterThan(100);
@@ -45,38 +46,41 @@ describe('the weekly card', () => {
     expect(w!.loadedMiles + w!.deadheadMiles + w!.unknownMiles).toBeCloseTo(w!.miles, 6);
   });
   it('the mpg losses add up to the gap between the baseline and the as-driven mpg', () => {
-    const w = weekInsights(run, result, story.fillups, [story.load], costs())[0]!;
+    const w = weekInsights(run, result, story.fillups, [story.load], costs(), DONE)[0]!;
     const l = w.loss!;
     expect(l.wind + l.terrain + l.idle + l.speed + l.stopGo).toBeCloseTo(w.baselineMpg! - w.mpg!, 9);
     expect(w.baselineMpg!).toBeGreaterThanOrEqual(w.mpg! - 1e-9);
   });
-  it('costs add up: fuel at the fill-up price + DEF + tolls + maintenance + fixed shared over the recorded days', () => {
+  it('costs add up: fuel at the fill-up price + DEF + tolls + maintenance + fixed for the days of the week so far', () => {
     const c = costs({ fixedWeekly: { truckPayment: 700, insurance: 140, permits: 0, iftaFee: 70, other: 0 }, maintPerMile: 0.1, defPerGal: 3, tolls: { L1: 25 } });
-    const w = weekInsights(run, result, story.fillups, [story.load], c)[0]!;
+    const w = weekInsights(run, result, story.fillups, [story.load], c, DONE)[0]!;
     const m = w.costs!;
     expect(w.pricePerGal).toBeCloseTo(3.4, 6);
     expect(m.fuel).toBeCloseTo(w.gal * 3.4, 6);
     expect(m.def).toBeCloseTo(w.gal * TRIP.costs.defShareOfDiesel * 3, 6);
     expect(m.tolls).toBe(25);
     expect(m.maint).toBeCloseTo(w.miles * 0.1, 6);
-    expect(m.fixed).toBeCloseTo((910 / 7) * 1, 6); // one recorded day of seven
+    expect(m.fixed).toBeCloseTo(910, 6); // the week is over: all of it, however many days were recorded
+    expect(weekInsights(run, result, story.fillups, [story.load], c, '2026-12-09')[0]!.costs!.fixed).toBeCloseTo((910 / 7) * 3, 6); // Wednesday: Mon–Wed
     expect(m.total).toBeCloseTo(m.fuel! + m.def! + 25 + m.maint + m.fixed, 6);
     expect(w.costPerMile).toBeCloseTo(m.total! / w.miles, 9);
     expect(w.breakEvenPerLoadedMile!).toBeGreaterThan(w.breakEvenPerMile!); // fewer loaded miles than miles
-    expect(w.revenue).toMatchObject({ usd: 1800, loads: 1 });
-    expect(w.revenue!.perLoadedMile).toBeCloseTo(1800 / w.loadedMiles, 9);
+    expect(w.revenue).toMatchObject({ grossUsd: 1800, usd: 1800 * (1 - LOADS_UI.companyCutPercent / 100), loads: 1 });
+    expect(w.revenue!.perLoadedMile).toBeCloseTo(w.revenue!.usd / w.loadedMiles, 6);
   });
   it('without a fill-up price there are gallons but no dollars', () => {
-    const w = weekInsights(run, result, [], [story.load], costs())[0]!;
+    const w = weekInsights(run, result, [], [story.load], costs(), DONE)[0]!;
     expect(w.pricePerGal).toBeNull();
     expect(w.costs!.total).toBeNull();
     expect(w.breakEvenPerLoadedMile).toBeNull();
   });
   it('the sentence uses only the week\'s numbers', () => {
-    const w = weekInsights(run, result, story.fillups, [story.load], costs())[0]!;
+    const w = weekInsights(run, result, story.fillups, [story.load], costs(), DONE)[0]!;
     const t = weekSentence(w);
     expect(t).toContain(`${w.mpg!.toFixed(1)} mpg (ground) vs ${w.baselineMpg!.toFixed(1)} baseline`);
-    expect(t).toMatch(/Terrain -?\d+\.\d gal \(\$-?\d+\)\./);
+    expect(/terrain \(-?\d+\.\d gal, \$-?\d+\)/.test(t)).toBe(Math.abs(w.terrain.gal) >= 0.05); // flat DEM here: none
+    const hilly = weekSentence({ ...w, terrain: { gal: 21, usd: 80 }, loss: { ...w.loss!, terrain: 0.2 } });
+    expect(hilly).toContain('−0.20 terrain (21.0 gal, $80)');
     expect(weekSentence({ ...w, loss: null })).toContain('Not enough driving');
   });
 });
@@ -86,11 +90,11 @@ describe('the cost of a load', () => {
     const c = costs({ maintPerMile: 0.05, tolls: { L1: 30 } });
     const [l] = loadInsights(run, result, story.fillups, [story.load], c);
     expect(loadInsights(run, result, story.fillups, [story.load], c)).toHaveLength(1);
-    expect(l).toMatchObject({ loadId: 'L1', loadNo: '4471', rate: 1800, tolls: 30 });
+    expect(l).toMatchObject({ loadId: 'L1', loadNo: '4471', rate: 1800, cut: 1800 * LOADS_UI.companyCutPercent / 100, tolls: 30 });
     expect(l!.loadedMiles).toBeGreaterThan(50);
     expect(l!.gal).toBeGreaterThan(5);
     const variable = l!.fuel! + l!.def! + 30 + l!.maint;
-    expect(l!.net).toBeCloseTo(1800 - variable, 6);
+    expect(l!.net).toBeCloseTo(1800 - l!.cut! - variable, 6);
     expect(l!.netPerMile).toBeCloseTo(l!.net! / (l!.loadedMiles + l!.deadheadMiles), 9);
     expect(l!.netPerLoadedMile!).toBeGreaterThan(l!.netPerMile! - 1e-9);
     expect(l!.hours).toBeGreaterThan(3);

@@ -19,9 +19,11 @@ export function parseCargoLb(text: string | null | undefined): number | null {
   return lb >= 100 && lb <= TRIP.calib.maxCargoLb ? Math.round(lb) : null;
 }
 
-export interface LoadWeight { loadId: string; cargoLb: number | null }
+/** `appt`: the load's appointment span (pickup window start → delivery window end) when the message gives one. */
+export interface LoadWeight { loadId: string; cargoLb: number | null; appt?: [number, number] | null }
 export type MassKind = 'loaded' | 'loaded-assumed' | 'deadhead' | 'unknown';
-export interface LoadWindow { loadId: string; fromTs: number; toTs: number; cargoLb: number; assumed: boolean }
+/** `unknown`: a load whose stops were not found on the track; while its appointment span lasts the weight is unknown. */
+export interface LoadWindow { loadId: string; fromTs: number; toTs: number; cargoLb: number; assumed: boolean; unknown?: boolean }
 
 /**
  * Loaded windows: [pickup departure, delivery arrival] per load. A delivery with no pickup stop on the track starts
@@ -32,7 +34,11 @@ export function loadWindows(stops: readonly Stop[], weights: readonly LoadWeight
   for (const w of weights) {
     const pick = stops.find((s) => s.kind === 'pickup' && s.loadId === w.loadId);
     const del = stops.find((s) => s.kind === 'delivery' && s.loadId === w.loadId);
-    if (!pick && !del) continue;
+    if (!pick && !del) {
+      // not matched to any stop: the truck may have carried it, so its appointment span is not "empty" (deadhead)
+      if (w.appt && w.appt[1] > w.appt[0]) out.push({ loadId: w.loadId, fromTs: w.appt[0], toTs: w.appt[1], cargoLb: 0, assumed: false, unknown: true });
+      continue;
+    }
     const fromTs = pick ? pick.endTs : trackFrom, toTs = del ? del.startTs : trackTo;
     if (toTs <= fromTs) continue;
     const cargo = w.cargoLb ?? TRIP.calib.typicalCargoLb;
@@ -45,8 +51,10 @@ export interface MassAt { massKg: number; kind: MassKind }
 /** Mass at a time. With no window at all the state is unknown and the fallback (the Truck page's weight) is used. */
 export function massLookup(windows: readonly LoadWindow[], fallbackKg: number, loadsKnown: boolean): (ts: number) => MassAt {
   const tare = TRIP.calib.tareLb;
+  const loaded = windows.filter((x) => !x.unknown), unknown = windows.filter((x) => x.unknown);
   return (ts) => {
-    const w = windows.find((x) => ts >= x.fromTs && ts <= x.toTs);
+    const w = loaded.find((x) => ts >= x.fromTs && ts <= x.toTs);
+    if (!w && unknown.some((x) => ts >= x.fromTs && ts <= x.toTs)) return { massKg: fallbackKg, kind: 'unknown' };
     if (w) return { massKg: lbToKg(tare + w.cargoLb), kind: w.assumed ? 'loaded-assumed' : 'loaded' };
     return loadsKnown ? { massKg: lbToKg(tare), kind: 'deadhead' } : { massKg: fallbackKg, kind: 'unknown' };
   };

@@ -26,7 +26,7 @@ const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFin
 export function parseRow(raw: unknown): CalibRow | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
-  const nums = ['fromTs', 'toTs', 'measuredGal', 'miles', 'gradeGapShare', 'noWeatherShare', 'massKnownShare', 'assumedCargoShare', 'savedAt'] as const;
+  const nums = ['fromTs', 'toTs', 'measuredGal', 'miles', 'gradeGapShare', 'noWeatherShare', 'massKnownShare', 'assumedCargoShare', 'unknownIdleGal', 'savedAt'] as const;
   if (typeof r.key !== 'string' || typeof r.basis !== 'string' || typeof r.usable !== 'boolean') return null;
   if (!nums.every((k) => isNum(r[k]))) return null;
   if (!Array.isArray(r.x) || r.x.length !== FEATURES.length || !r.x.every(isNum)) return null;
