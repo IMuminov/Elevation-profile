@@ -1,6 +1,7 @@
 // One load as a row (phone: tap to expand; rail: tap to select) and as the rail's detail pane. Both read the same way:
 // the money first (rate, fuel, after fuel, miles), then the two stops, the route button, and everything else under
 // "Details" (load #, broker, full addresses, the message's extras, the fuel arithmetic, the original text).
+import { LOADS_UI } from '../config';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import type { Load, Stop } from './api';
@@ -35,13 +36,15 @@ const fuelOf = (l: Load, ctx: RowCtx): number | null => ctx.fuel.get(l.id)?.cost
  */
 function statBoxes(l: Load, ctx: RowCtx, brief: boolean): HTMLElement | null {
   const fuel = fuelOf(l, ctx);
+  const cut = LOADS_UI.companyCutPercent;
   const mi = barMiles(l);
   if (brief && fuel === null) return null;
   const stat = (label: string, value: string, cls = '', sub = '') =>
     h('div', { class: `stat-box ${cls}` }, h('span', { class: 'pane-stat-label' }, label), h('strong', null, value), sub ? h('small', null, sub) : null);
   return h('div', { class: 'stat-boxes' },
     brief ? null : stat('Rate', l.rate != null ? money(l.rate) : '—', '', ratePerMile(l)),
-    fuel !== null ? [stat('Fuel (estimate)', `− ${money(fuel)}`, 'is-fuel'), stat('After fuel', l.rate != null ? money(l.rate - fuel) : '—', 'is-after')] : null,
+    fuel !== null && l.rate != null ? stat(`Company ${cut}%`, `− ${money(l.rate * cut / 100)}`, 'is-fuel') : null,
+    fuel !== null ? [stat('Fuel (estimate)', `− ${money(fuel)}`, 'is-fuel'), stat('After fuel', l.rate != null ? money(l.rate * (1 - cut / 100) - fuel) : '—', 'is-after')] : null,
     brief ? null : stat('Miles', mi != null ? mi.toLocaleString('en-US') : '—'));
 }
 
