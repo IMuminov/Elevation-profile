@@ -87,7 +87,10 @@ const LIVE = {
 };
 async function withLoads(page: Page): Promise<void> {
   await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
-  await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
+  await page.addInitScript(() => {
+    localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
+    localStorage.setItem('ep:safety-ack', '1'); // live navigation starts on its own during a live load
+  });
   await page.route('https://load-board-bot.imuminov1-618.workers.dev/api/**', (r) => r.fulfill({
     contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' },
     body: JSON.stringify({ loads: [LIVE] }),
@@ -107,14 +110,35 @@ test('opening the Map during a live load puts that load\'s route on it, with the
   await expect(page.locator('.loads-page')).toBeVisible();
 });
 
-test('a route the user made is not replaced by the live load', async ({ page }) => {
+test('reload during a live load: its route replaces the restored one and live navigation starts', async ({ page, context }) => {
   await withLoads(page);
-  await open(page, `?map&debug&r=${ROUTE}`);
-  await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
-  await expect.poll(() => page.evaluate(() => window.__store!.get().waypoints.length)).toBe(2);
-  await page.waitForTimeout(1500);
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 40.7357, longitude: -74.1724 });
+  // the address a reload carries: the last route (?r=…)
+  await open(page, `?map&debug&r=${ROUTE.replace('-87.90650,43.03500', '-80.00000,40.00000')}`);
+  await expect.poll(() => page.evaluate(() => window.__store!.get().routeSource), { timeout: 20_000 }).toEqual({ kind: 'load', loadId: 'L1' });
+  await expect.poll(() => page.evaluate(() => window.__store!.get().liveMode), { timeout: 30_000 }).toBe('gps');
   const wps = await page.evaluate(() => window.__store!.get().waypoints.map((w) => w.lngLat));
-  expect(wps[0]![0]).toBeCloseTo(-74.1724, 3);
+  expect(wps).toHaveLength(2);
+  expect(wps[1]![0]).not.toBeCloseTo(-80, 1);
+  // a phone shows the Elevation page (the chart, full screen); a wider screen expands the docked chart
+  if (await page.evaluate(() => matchMedia('(max-width: 600px)').matches)) await expect(page.locator('#app')).toHaveAttribute('data-tab', 'elevation');
+  else expect(await page.evaluate(() => window.__store!.get().elevationExpanded)).toBe(true);
+});
+
+test('a route the user makes after start is not replaced by the live load', async ({ page }) => {
+  await withLoads(page);
+  await open(page, '?tab=map&debug');
+  await expect.poll(() => page.evaluate(() => window.__store!.get().routeSource), { timeout: 20_000 }).toEqual({ kind: 'load', loadId: 'L1' });
+  await page.evaluate(() => {
+    const s = window.__store!;
+    const [a, b] = s.get().waypoints;
+    s.set({ routeSource: { kind: 'user' }, waypoints: [b!, a!] });
+  });
+  // leave the Map and come back: the route the user made stays
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'loads' })));
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'map' })));
+  await page.waitForTimeout(1500);
   expect(await page.evaluate(() => window.__store!.get().routeSource)).toEqual({ kind: 'user' });
   await expect(page.locator('.live-load-banner')).toBeHidden();
 });
