@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { fuelView, mockMapNetwork } from './helpers';
+import { hillTile } from './hillTile';
 
 // Trip Part 6: the Trips view on the Fuel page. All network mocked; the recorded day is the synthetic "story" day
 // (tests/fixtures/trip, scripts/make-trip-story-fixture.mjs): fuel stop, pickup, highway, fuel stop, delivery with detention.
@@ -46,6 +47,8 @@ async function boot(page: Page, opts: { geocoder?: 'ok' | 'down'; weather?: 'ok'
   await page.clock.install({ time: new Date('2026-12-11T15:00:00Z') });
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await mockMapNetwork(page);
+  // rolling terrain under the track (the default mock is flat): gentle rolling hills, so the model has some grade to charge
+  await page.route('**/elevation-tiles-prod/terrarium/**', (r) => r.fulfill({ body: hillTile(), contentType: 'image/png', headers: cors }));
   await page.route(`${API}/**`, (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     const body = new URL(r.request().url()).pathname.endsWith('/trip/days') ? { tz: 'America/Chicago', days: [] } : { loads: [story.load], fuelups: story.fillups };
@@ -136,6 +139,23 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   await expect(timeline.getByRole('img', { name: /Weather under the bar\./ })).toHaveAttribute('aria-label', /wind \d+(\.\d)? mph from the W, 41°F/);
   expect(await page.evaluate(() => (window as unknown as { __weatherCalls(): Promise<number> }).__weatherCalls())).toBeGreaterThan(0);
 
+  // where the fuel went (Part 8): measured next to modelled, parts that add up, everything modelled is Estimated
+  const model = page.getByRole('region', { name: 'Where the fuel went' });
+  await expect(model.getByRole('article', { name: /The selected days/ })).toBeVisible();
+  const card = model.getByRole('article', { name: /Between two fill-ups/ });
+  await expect(card).toContainText('Measured');
+  await expect(card).toContainText('from your fill-up log');
+  await expect(card).toContainText(/Model vs measured/);
+  await expect(card).toContainText('/gal');
+  for (const name of ['Baseline', 'Terrain', 'Wind and weather', 'Idle', 'Speed over 72 mph', 'Stop-and-go']) await expect(card.getByRole('rowheader', { name: new RegExp(name) })).toBeVisible();
+  await expect(card.getByRole('rowheader', { name: /Modelled total/ })).toContainText('Estimated');
+  const gal = async (r: Locator): Promise<number> => Number((await r.locator('td').first().innerText()).replace(/[+,]/g, '').replace('−', '-'));
+  let sum = 0;
+  for (const name of ['Baseline', 'Terrain', 'Wind and weather', 'Idle', 'Speed over 72 mph', 'Stop-and-go']) sum += await gal(card.locator('tbody tr').filter({ has: page.getByRole('rowheader', { name: new RegExp(name) }) }));
+  expect(Math.abs(sum - (await gal(card.locator('tfoot tr'))))).toBeLessThan(0.051);
+  await expect(model.locator('.tr-wf-measured .tr-tag')).toHaveText('Measured');
+  expect(await model.locator('.tr-wf-modelled .tr-tag').count()).toBe(await model.getByRole('article').count());
+
   await bigEnough(trips.locator('button:visible'));
   await page.screenshot({ path: `tests/e2e/shots/${shot}-top.png` });
   await figures.scrollIntoViewIfNeeded();
@@ -144,6 +164,8 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   await det.screenshot({ path: `tests/e2e/shots/${shot}-detention.png` });
   await weather.scrollIntoViewIfNeeded();
   await weather.screenshot({ path: `tests/e2e/shots/${shot}-weather.png` });
+  await model.locator('h2').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `tests/e2e/shots/${shot}-model.png` });
 }
 
 async function axe(page: Page): Promise<void> {
@@ -180,6 +202,8 @@ test.describe('phone', () => {
     await axe(page);
     await page.screenshot({ path: 'tests/e2e/shots/trips-phone-dark-top.png' });
     await page.getByRole('region', { name: 'Fill-up intervals' }).screenshot({ path: 'tests/e2e/shots/trips-phone-dark-intervals.png' });
+    await page.getByRole('region', { name: 'Where the fuel went' }).locator('h2').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'tests/e2e/shots/trips-phone-dark-model.png' });
   });
 
   test('Show track on map draws the day and switches to the map', async ({ page }) => {
@@ -237,5 +261,7 @@ test.describe('iPad', () => {
     await page.locator('.tk-theme').click();
     await axe(page);
     await page.getByRole('region', { name: 'Timeline' }).screenshot({ path: 'tests/e2e/shots/trips-ipad-dark-timeline.png' });
+    await page.getByRole('region', { name: 'Where the fuel went' }).locator('h2').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'tests/e2e/shots/trips-ipad-dark-model.png' });
   });
 });

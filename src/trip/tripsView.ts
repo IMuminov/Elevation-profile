@@ -22,6 +22,15 @@ import { renderWeather } from './weatherSection';
 import { loadWeather } from '../weather/service';
 import type { WeatherField } from '../weather/field';
 import type { Step } from './steps';
+import { demSampler, type ElevationSampler } from './trackGrade';
+import { newSegmentCache, runTripModel, type TripModelRun } from './tripModel';
+import { waterfalls } from './modelTotals';
+import { renderModel, type ModelState } from './modelSection';
+import { TripModelClient } from '../truck/worker/tripModelClient';
+import { createRouteWorker } from '../truck/worker/createWorker';
+import { profileFromSettings } from '../truck/state/truckSettings';
+import { sharedSettings } from '../truck/state/sharedSettings';
+import type { TruckProfile } from '../truck/physics/profile';
 
 export interface TripsViewDeps {
   store: Promise<TripStore>;
@@ -34,6 +43,8 @@ export interface TripsViewDeps {
   openRecorded(): void;
   /** The weather for a track (Open-Meteo, then airports); injectable for tests. */
   weather?(steps: readonly Step[], signal?: AbortSignal): Promise<WeatherField>;
+  /** The fuel model's elevation source, worker and truck profile; injectable for tests. */
+  model?: { sampler?: ElevationSampler; client?: Pick<TripModelClient, 'run'>; profile?(): TruckProfile };
 }
 export interface TripsView { el: HTMLElement; refresh(): void }
 
@@ -52,6 +63,18 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
   const fields = new Map<string, WeatherField>(); // the days' weather, kept while the page lives
   const getWeather = deps.weather ?? ((steps, signal) => loadWeather(steps, undefined, signal));
   let run = 0;
+  let model: TripModelRun | null = null;
+  let modelState: ModelState = 'loading';
+  let modelKey = '';
+  let modelAbort: AbortController | null = null;
+  const modelCache = newSegmentCache();
+  let modelClient: Pick<TripModelClient, 'run'> | null = null;
+  const modelDeps = () => ({
+    sampler: deps.model?.sampler ?? demSampler,
+    client: deps.model?.client ?? (modelClient ??= new TripModelClient(createRouteWorker)),
+    profile: deps.model?.profile ?? (() => profileFromSettings(sharedSettings().get()).profile),
+    cache: modelCache,
+  });
 
   const status = h('p', { class: 'tr-status', role: 'status', 'aria-live': 'polite' });
   const picker = h('div', { class: 'tr-days', role: 'group', 'aria-label': 'Days to show' });
@@ -182,6 +205,28 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
     if (result) draw(result, lastPlaces);
   }
 
+  /** Runs the fuel model once the weather is settled (loaded or failed); the view redraws when it is done. */
+  function ensureModel(r: TripResult): void {
+    if (wxState === 'loading') return;
+    const key = `${wxKey(r)}|${wx ? wx.segs.length : 'none'}|${wxState}|${r.days.map((d) => d.day.points.length).join(',')}`;
+    if (key === modelKey) return;
+    modelKey = key;
+    modelAbort?.abort();
+    const ctl = (modelAbort = new AbortController());
+    model = null; modelState = 'loading';
+    const my = run;
+    runTripModel(r, wx, modelDeps(), ctl.signal).then((m) => {
+      if (ctl.signal.aborted || my !== run || !m) return;
+      model = m; modelState = 'ready';
+      if (result) draw(result, lastPlaces);
+    }, () => {
+      if (ctl.signal.aborted || my !== run) return;
+      modelState = 'failed'; modelKey = '';
+      toast('The fuel model could not be run. The trip is shown without it.', { type: 'error' });
+      if (result) draw(result, lastPlaces);
+    });
+  }
+
   function draw(r: TripResult, loadPlaces: readonly LoadPlaces[]): void {
     result = r;
     lastPlaces = loadPlaces;
@@ -189,8 +234,11 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
     const loadNos = new Map(loadPlaces.map((l) => [l.loadId, l.loadNo]));
     body.replaceChildren(...[
       renderStats(r.stats), renderWeather(wx, wxState, () => { void startWeather(r, run); draw(r, lastPlaces); }), renderTimeline(r, fills, loadNos, wx), renderNotes(r, loadNos),
-      renderIntervals(r.intervals, fills, r.tz), renderDetentions(r.links.detentions),
+      renderIntervals(r.intervals, fills, r.tz),
+      renderModel(model && modelState === 'ready' ? waterfalls(model, r, fills) : [], modelState, { tz: r.tz, gradeGapShare: model?.gradeGapShare ?? 0, weatherMissing: wxState === 'failed', retry: () => { modelKey = ''; ensureModel(r); draw(r, lastPlaces); } }),
+      renderDetentions(r.links.detentions),
     ].filter((x): x is HTMLElement => x !== null));
+    ensureModel(r);
   }
 
   async function refreshList(): Promise<void> {
