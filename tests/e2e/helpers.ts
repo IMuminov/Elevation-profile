@@ -142,9 +142,14 @@ export async function showMode(page: Page, mode: 'route' | 'elevation' | 'tolls'
   if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click();
 }
 
-/** On the Fuel page: pick a view of the phone's segmented control (the rail layout shows them all, so this does nothing). */
-export async function fuelView(page: Page, name: 'This trip' | 'By week' | 'Fill-ups' | 'Recorded' | 'Trips' | 'Truck'): Promise<void> {
+/** On the Fuel page: pick a view of its segmented control (Now · Fill-ups · Days). */
+export async function fuelView(page: Page, name: 'Now' | 'Fill-ups' | 'Days'): Promise<void> {
   await page.locator('.fuel-page').waitFor({ state: 'visible' });
-  const b = page.locator('.fp-seg').getByRole('button', { name, exact: true });
-  if (await b.isVisible()) await b.click();
+  await page.locator('.fuel-page .ns-seg').getByRole('tab', { name, exact: true }).click();
+}
+
+/** Opens the Settings page (Truck settings and Recorded days live there until Part 6), on a phone or the rail. */
+export async function openSettings(page: Page): Promise<void> {
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'settings' })));
+  await page.locator('.ns-page[data-page="settings"]').waitFor({ state: 'visible' });
 }

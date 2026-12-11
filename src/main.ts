@@ -107,6 +107,8 @@ const ensureTruck = () => (truckApp ??= Promise.all([import('./truck/ui/mount'),
   syncFillups: async () => (await loadsApp()).sync(),
   showMap: () => shell.go('map'),
   showLoads: () => shell.go('loads'),
+  showSettings: () => shell.go('settings'),
+  debug,
 })));
 // "Show route on map" on the Loads page: geocode the stops, fill the waypoints, then switch to the Map page.
 const showLoadRoute = (load: import('./loads/api').Load): void => {
@@ -212,7 +214,7 @@ const shell = mountShell({
     finance: lazyPage('Finance', () => Promise.all([import('./finance-page/page'), ensureFuel(), loadsApp()]).then(([m, fuel, loadsPage]) => m.mountFinancePage(qs('#app'), {
       showSettings: () => shell.go('settings'), showLoads: () => shell.go('loads'), loads: () => loadsPage.loads(), sync: () => loadsPage.sync(), fuel,
     }))),
-    settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app')))),
+    settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app'), { showMap: () => shell.go('map'), showLoads: () => shell.go('loads') }))),
   },
   onMapShown: () => { requestAnimationFrame(() => mapRef?.resize()); autoLiveRoute(); },
 });

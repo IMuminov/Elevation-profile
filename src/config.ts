@@ -165,6 +165,10 @@ export const MONEY_UI = {
   /** Remembered segment key of the Finance page. */
   segmentKey: 'finance',
 } as const;
+export const FUEL_UI = {
+  /** Remembered segment key of the Fuel page. */
+  segmentKey: 'fuel',
+} as const;
 export const NATIVE = {
   /** A back swipe starts within this many px of the left edge and must travel at least this far (and further across than down). */
   edgeSwipeStartPx: 24,

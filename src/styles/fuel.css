@@ -1,16 +1,15 @@
-/* Fuel page: This trip · By week · Truck. Phone = one view at a time (segmented control); rail (>= 600 px) = weeks column
-   on the left, trip cards in a 2-column grid and the truck settings on the right. Week/row styles are shared with Loads. */
-.fuel-page { --fin-warn: #8a5200; --fin-ok: #1f6b40; --fin-bad: #b3261e; }
-:root[data-theme='dark'] .fuel-page { --fin-warn: #f2b45a; --fin-ok: #6fcf97; --fin-bad: #ff8a80; }
-.fuel-page .fin-primary { background: var(--c-primary); color: var(--c-bg); border-color: transparent; }
-.fuel-page .fin-primary:hover { background: var(--c-primary-hover); }
+/* Fuel page: Now · Fill-ups · Days under the large title (src/styles/native.css has the kit). The truck settings and the
+   recorded days are on the Settings page for now. */
+.fuel-page, .ns-page[data-page='settings'] { --fin-warn: #8a5200; --fin-ok: #1f6b40; --fin-bad: #b3261e; }
+:root[data-theme='dark'] :is(.fuel-page, .ns-page[data-page='settings']) { --fin-warn: #f2b45a; --fin-ok: #6fcf97; --fin-bad: #ff8a80; }
+:is(.fuel-page, .ns-page[data-page='settings']) .fin-primary { background: var(--c-primary); color: var(--c-bg); border-color: transparent; }
+:is(.fuel-page, .ns-page[data-page='settings']) .fin-primary:hover { background: var(--c-primary-hover); }
 
-.fp-seg { display: flex; gap: 6px; padding: 10px 12px 0; max-width: 760px; margin: 0 auto; }
-.fp-seg .tk-chip { flex: 1 1 0; align-self: stretch; }
-.fp-grid { max-width: 760px; margin: 0 auto; padding: 16px 16px 48px; }
-.fp-main { display: flex; flex-direction: column; gap: 14px; }
-.fp-cards, .fp-trip { display: flex; flex-direction: column; gap: 14px; }
-.fp-weeks .fp-weeks-list { display: flex; flex-direction: column; gap: 14px; }
+.fp-cards, .fp-trip, .fp-fillups, .fp-now, .fp-today { display: flex; flex-direction: column; gap: 16px; }
+.fp-now[hidden], .fp-fillups[hidden], .fp-trips[hidden], .fp-today[hidden] { display: none; }
+.fp-pushed { padding-top: 12px; }
+.ns-hero[hidden], .ns-empty[hidden], .ns-row[hidden] { display: none; }
+.fp-fillups > section.ns-fillups, .ns-fillups { display: flex; flex-direction: column; gap: 16px; }
 
 .fp-card { padding: 16px; border: 1px solid var(--c-border); border-radius: 18px; background: var(--c-panel); display: flex; flex-direction: column; gap: 12px; margin: 0; }
 .fp-card[hidden], .fp-cards[hidden] { display: none; }
@@ -18,7 +17,7 @@
 .fp-trip-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .fp-trip-head .fp-card-title { text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--c-fg); }
 .fp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.fp-card .tk-metric { padding: 0; background: transparent; border-radius: 0; }
+:is(.fp-card, .ns-hero) .tk-metric { padding: 0; background: transparent; border-radius: 0; }
 .fp-trip-card > .tk-metric .tk-value { font-size: 34px; }
 .fp-progress { display: flex; flex-direction: column; gap: 4px; }
 .fp-bar { width: 100%; height: 10px; accent-color: var(--c-primary); }
@@ -50,50 +49,17 @@
 .tr-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 .tr-buttons .fin-btn, .tr-actions .fin-btn { min-height: 44px; }
 
-/* phone: the segmented control picks the view */
-:root[data-nav='bar'] .fuel-page[data-view='trip'] :is(.fp-weeks, .fp-fillups, .fp-recorded, .fp-trips, .fp-truck),
-:root[data-nav='bar'] .fuel-page[data-view='weeks'] :is(.fp-main, .fp-fillups, .fp-recorded, .fp-trips),
-:root[data-nav='bar'] .fuel-page[data-view='fillups'] :is(.fp-main, .fp-weeks, .fp-recorded, .fp-trips),
-:root[data-nav='bar'] .fuel-page[data-view='recorded'] :is(.fp-main, .fp-weeks, .fp-fillups, .fp-trips),
-:root[data-nav='bar'] .fuel-page[data-view='trips'] :is(.fp-main, .fp-weeks, .fp-fillups, .fp-recorded),
-:root[data-nav='bar'] .fuel-page[data-view='truck'] :is(.fp-weeks, .fp-fillups, .fp-recorded, .fp-trips, .fp-trip) { display: none; }
-
-/* rail: weeks beside the trip; no segmented control */
-:root[data-nav='rail'] .fp-seg { display: none; }
-:root[data-nav='rail'] .fp-grid { max-width: 1160px; display: grid; grid-template-columns: minmax(260px, 38%) minmax(0, 1fr); gap: 20px; align-items: start; }
-:root[data-nav='rail'] .fp-grid > * { min-width: 0; }
-/* the trip cards sit side by side only when the column itself has room; otherwise they stack */
-:root[data-nav='rail'] .fp-main { container-type: inline-size; }
-:root[data-nav='rail'] .fp-cards { display: flex; flex-direction: column; align-items: stretch; }
-@container (min-width: 520px) {
-  .fp-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-}
-:root[data-nav='rail'] .fp-more { grid-column: 1 / -1; }
-:root[data-nav='rail'] .fp-trip .tk-empty { grid-column: 1 / -1; }
-
 /* ---- decluttered views ---- */
 h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
-.fp-seg { gap: 6px; flex-wrap: wrap; }
-.fp-seg .tk-chip { min-width: 0; flex: 1 1 calc(33.333% - 6px); padding: 0 clamp(2px, 1vw, 8px); white-space: nowrap; font-size: min(14px, 3.5vw); }
 /* the trip card: the figures only; a note shows when a figure is missing (it says why) */
 .fp-trip-card .tk-metric:not(.empty) .tk-note { display: none; }
 .fp-trip-card .fp-pair .tk-value { font-size: 26px; }
 .fp-now-card .tk-metric:not(.empty) .tk-note { display: none; }
-/* everything else under one "Details" */
-.fp-more { gap: 0; padding: 0 16px; }
-.fp-more > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 52px; cursor: pointer; font-weight: 650; color: var(--c-muted); }
-.fp-more > summary::-webkit-details-marker { display: none; }
-.fp-more[open] > summary .icon { transform: rotate(180deg); }
-.fp-more-body { display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; }
-/* fill-ups: totals as tiles, then compact rows that open for the receipt and the Maps link */
-.fp-fill-totals { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
-.fp-fill-list { margin: 0 -16px; border-top: 1px solid var(--c-border); }
-.fillup-place { display: inline-flex; align-items: center; gap: 4px; }
-.fillup-body { padding: 0 16px 12px; display: flex; flex-direction: column; gap: 4px; }
-.fillup-body[hidden] { display: none; }
-.fillup-body p { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+/* fill-ups: the sheet of one fill-up */
+.fp-fillup-sheet { display: flex; flex-direction: column; gap: 6px; font-variant-numeric: tabular-nums; }
+.fp-fillup-sheet p { margin: 0; }
+.fp-fillup-total { font-size: 34px; font-weight: 750; }
 .fillup-where { gap: 6px; font-weight: 600; font-size: 14px; }
-.fp-sync { font-size: 12px; }
 .fuel-row { cursor: pointer; }
 div.fuel-row { cursor: default; }
 /* truck settings: each field's explanation shows while that field is being edited */

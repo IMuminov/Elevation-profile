@@ -1,3 +1,12 @@
+import '../styles/truck.css';
+import '../styles/finance.css';
+import '../styles/loads.css';
+import '../styles/fuel.css';
+import { createRecordedView } from '../trip/recordedView';
+import { sharedTripStore, type TripStore } from '../trip/tripStore';
+import { sharedSettings } from '../truck/state/sharedSettings';
+import { profileFromSettings, type SettingsStore } from '../truck/state/truckSettings';
+import { createSettingsPanel } from '../truck/ui/settingsPanel';
 import { h } from '../ui/dom';
 import { hero } from '../ui/hero';
 import { infoRow } from '../ui/infoSheet';
@@ -6,13 +15,26 @@ import { createSegmented } from '../ui/segmented';
 import { openSheet } from '../ui/sheet';
 import { createTitledPage } from '../ui/titledPage';
 
-/** The Settings page (Truck, Trip recorder, Appearance, Account). Part 1 ships the empty shell; Part 6 fills it. */
-export function mountSettingsPage(app: HTMLElement): { open(): void; close(): void } {
+export interface SettingsPageDeps {
+  showMap(): void;
+  showLoads(): void;
+  settings?: SettingsStore;
+  tripStore?: Promise<TripStore>;
+}
+
+/**
+ * The Settings page (Truck, Trip recorder, Appearance, Account). Part 4 moved the truck settings and the recorded days
+ * here as they were (the existing cards); Part 6 gives them their final layout.
+ */
+export function mountSettingsPage(app: HTMLElement, deps: SettingsPageDeps): { open(): void; close(): void } {
   const page = createTitledPage({ page: 'settings', title: 'Settings' });
-  page.content.append(h('p', { class: 'ns-note' }, 'Truck, trip recorder and appearance settings are moving here.'));
+  const settings = deps.settings ?? sharedSettings();
+  const truck = createSettingsPanel(settings, () => profileFromSettings(settings.get()).profile);
+  const recorded = createRecordedView({ store: deps.tripStore ?? sharedTripStore(), showMap: deps.showMap, showLoads: deps.showLoads });
+  page.content.append(h('div', { class: 'fp-truck' }, truck.el), h('div', { class: 'fp-recorded' }, recorded.el));
   if (/[?&]debug\b/.test(location.search)) page.content.append(demo(page));
   app.append(page.el);
-  return page;
+  return { open() { page.open(); recorded.refresh(); }, close() { page.close(); } };
 }
 
 /** A test-only (`?debug`) demo of the UI kit: segmented control, push, sheet, switch row, hero. */

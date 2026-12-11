@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { fuelView, mockMapNetwork } from './helpers';
+import { mockMapNetwork, openSettings } from './helpers';
 
 // Trip Part 3: recorded days from the Trip Logger phone — imported from the exported files, or read from the bot —
 // saved in IndexedDB and drawn on the map. Synthetic fixtures (tests/fixtures/trip, scripts/make-trip-fixtures.mjs).
@@ -29,10 +29,8 @@ async function boot(page: Page, opts: { loggedIn?: boolean; tab?: string } = {})
   await page.goto(`/?debug${opts.tab ?? ''}`);
   return asked;
 }
-const openFuel = async (page: Page) => {
-  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
-  await expect(page.locator('.fuel-page')).toBeVisible();
-};
+// The recorded days live on the Settings page until Part 6 gives them their final layout.
+const openFuel = openSettings;
 /** Features in the map's trip-track source, and the largest speed in them. */
 const track = (page: Page) => page.evaluate(() => {
   const m = window.__map!;
@@ -47,14 +45,8 @@ test('phone: import the exported CSVs, see the day, draw it on the map; it is st
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page);
   await openFuel(page);
-  await fuelView(page, 'Recorded');
   const card = page.locator('.tr-card');
   await expect(card).toBeVisible();
-  await expect(page.locator('.fp-weeks')).toBeHidden();
-  // every view's label fits in its chip
-  for (const chip of await page.locator('.fp-seg .tk-chip').all()) {
-    expect(await chip.evaluate((b) => b.scrollWidth <= b.clientWidth + 1)).toBe(true);
-  }
   await expect(card).toContainText('No recorded days yet.');
   await expect(card.getByRole('button', { name: 'Check the bot' })).toBeHidden(); // not logged in
   await card.locator('input[type=file]').setInputFiles(['points', 'motion', 'events', 'vibration'].map((t) => `${FX}trip-2026-12-10-${t}.csv`));
@@ -69,7 +61,7 @@ test('phone: import the exported CSVs, see the day, draw it on the map; it is st
   await page.screenshot({ path: 'tests/e2e/shots/trip-recorded-phone.png' });
 
   await day.getByRole('button', { name: 'Show on map' }).click();
-  await expect(page.locator('.fuel-page')).toBeHidden();
+  await expect(page.locator('.ns-page[data-page="settings"]')).toBeHidden();
   await expect.poll(async () => (await track(page)).count).toBeGreaterThan(2);
   const t = await track(page);
   expect(t.layer).toBe(true);
@@ -79,7 +71,6 @@ test('phone: import the exported CSVs, see the day, draw it on the map; it is st
 
   await page.reload();
   await openFuel(page);
-  await fuelView(page, 'Recorded');
   await expect(page.locator('.tr-card').getByRole('article', { name: 'Recorded day Thu, Dec 10' })).toBeVisible();
   await page.locator('.tr-card').getByRole('button', { name: 'Remove Thu, Dec 10 from this device' }).click();
   await expect(page.locator('.tr-card')).toContainText('No recorded days yet.');
@@ -89,16 +80,15 @@ test('the Share zip imports the same day', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page);
   await openFuel(page);
-  await fuelView(page, 'Recorded');
   await page.locator('.tr-card input[type=file]').setInputFiles(`${FX}trip-2026-12-10.zip`);
   await expect(page.locator('.tr-card').getByRole('article', { name: 'Recorded day Thu, Dec 10' })).toContainText('368 GPS fixes');
 });
 
 test('logged in on the rail (iPad): the bot\'s days are listed; Show on map reads the day as stored objects and saves it', async ({ page }) => {
   await page.setViewportSize({ width: 1194, height: 834 });
-  const asked = await boot(page, { loggedIn: true, tab: '&tab=fuel' });
+  const asked = await boot(page, { loggedIn: true, tab: '&tab=settings' });
   const card = page.locator('.tr-card');
-  await expect(card).toBeVisible(); // the rail shows every view at once
+  await expect(card).toBeVisible();
   const day = card.getByRole('article', { name: 'Recorded day Thu, Dec 10' });
   await expect(day).toContainText('On the bot');
   await expect(day).toContainText('6.5 mi');
@@ -111,7 +101,7 @@ test('logged in on the rail (iPad): the bot\'s days are listed; Show on map read
   await page.screenshot({ path: 'tests/e2e/shots/trip-recorded-ipad.png' });
 
   await day.getByRole('button', { name: 'Show on map' }).click();
-  await expect(page.locator('.fuel-page')).toBeHidden();
+  await expect(page.locator('.ns-page[data-page="settings"]')).toBeHidden();
   await expect.poll(async () => (await track(page)).count).toBeGreaterThan(2);
   expect(asked.filter((a) => a.startsWith('/api/trip/object?key=')).length).toBe(2);
   expect(asked.some((a) => a.includes('/api/trip/day/2026-12-10?') && a.includes('raw=1') && a.includes('device=dev-1'))).toBe(true);
@@ -123,6 +113,6 @@ test('logged in on the rail (iPad): the bot\'s days are listed; Show on map read
   await expect(day).toContainText('Saved here · on the bot');
   const before = asked.length;
   await day.getByRole('button', { name: 'Show on map' }).click();
-  await expect(page.locator('.fuel-page')).toBeHidden();
+  await expect(page.locator('.ns-page[data-page="settings"]')).toBeHidden();
   expect(asked.slice(before).filter((a) => a.includes('/object')).length).toBe(0);
 });

@@ -1,8 +1,9 @@
-// The "This trip" cards: trip cost, right now, cruising speed, and the collapsed detail. They only lay out the existing
-// truck pieces (metric tiles, speed slider, comparison, diagnostics); the page feeds them.
+// Fuel → Now: the current route's hero (fuel $, gallons, mpg, a used/to-go bar while driving), the Drive list (track
+// this drive, speed vs fuel, compare routes, diagnostics) and the last fill-up. They only lay out the existing truck
+// pieces (metric tiles, speed slider, comparison, diagnostics); the page feeds them.
 import { liveBadge } from '../loads/loadView';
 import { h } from '../ui/dom';
-import { icon } from '../ui/icons';
+import { row, rowGroup } from '../ui/listRow';
 import type { ComparisonPanel } from '../truck/ui/comparisonPanel';
 import type { Diagnostics } from '../truck/ui/diagnostics';
 import type { MetricsView } from '../truck/ui/metricsView';
@@ -18,6 +19,10 @@ export interface TripCards {
   setEmpty(text: string | null): void;
   /** "Right now" (current MPG, speed, terrain) only means something while driving. */
   setLive(on: boolean): void;
+  /** The state of "Track fuel on this drive" and its one-line trip summary; `hasTrip` shows Reset trip. */
+  setTracking(on: boolean, text: string, hasTrip: boolean): void;
+  /** The last fill-up row; null hides it. */
+  setLastFillup(f: { place: string; when: string; total: string; gallons: string } | null): void;
 }
 
 const usd = (n: number): string => `$${Math.round(n).toLocaleString('en-US')}`;
@@ -27,35 +32,46 @@ export interface TripCardParts {
   speed: SpeedPanel;
   compare: ComparisonPanel;
   diag: Diagnostics;
-  tracking: HTMLElement;
+  /** The Diagnostics row shows only with `?debug`. */
+  debug: boolean;
   openMap(): void;
+  /** Slides a screen in over the page (the page's stack). */
+  push(title: string, content: Node): void;
+  setTracking(on: boolean): void;
+  resetTrip(): void;
+  openFillups(): void;
 }
 
 export function createTripCards(p: TripCardParts): TripCards {
   const emptyText = h('p', { role: 'status' });
-  const empty = h('section', { class: 'fp-card tk-empty', hidden: true, 'aria-label': 'No route' }, emptyText,
-    h('button', { type: 'button', class: 'fin-btn fin-primary', onclick: p.openMap }, 'Open the Map'));
+  const empty = h('section', { class: 'ns-empty tk-empty', hidden: true, 'aria-label': 'No route' }, emptyText,
+    h('button', { type: 'button', class: 'ns-btn ns-btn-primary', onclick: p.openMap }, 'Open the Map'));
 
   const title = h('h2', { class: 'fp-card-title' }, 'Current route');
   const badgeSlot = h('span', { class: 'fp-badge' });
   const bar = h('progress', { class: 'fp-bar', max: '1', value: '0', 'aria-label': 'Fuel used so far on this drive' });
   const barText = h('p', { class: 'fp-bar-text' });
   const progress = h('div', { class: 'fp-progress', hidden: true }, bar, barText);
-  const tripCard = h('section', { class: 'fp-card fp-trip-card', 'aria-label': 'This trip' },
+  const tripCard = h('section', { class: 'ns-hero fp-trip-card', 'aria-label': 'This trip' },
     h('div', { class: 'fp-trip-head' }, badgeSlot, title),
     p.metrics.tile('tripCost'),
     h('div', { class: 'fp-pair' }, p.metrics.tile('totalFuel'), p.metrics.tile('tripMpg')),
-    progress);
-  const nowCard = h('section', { class: 'fp-card fp-now-card', 'aria-label': 'Right now', hidden: true },
+    progress, p.metrics.el);
+  const nowCard = h('section', { class: 'ns-hero fp-now-card', 'aria-label': 'Right now', hidden: true },
     h('h2', { class: 'fp-card-title' }, 'Right now'),
     h('div', { class: 'fp-pair' }, p.metrics.tile('currentMpg'), p.metrics.tile('currentSpeed')),
     p.metrics.tile('terrainImpact'));
-  p.speed.el.classList.add('fp-card');
-  // the data quality line, trip tracking, the speed comparison and diagnostics: folded under one "Details"
-  const more = h('details', { class: 'fp-card fp-more' },
-    h('summary', { class: 'fp-more-sum' }, h('span', null, 'Details'), icon('chevronDown', 18)),
-    h('div', { class: 'fp-more-body' }, p.metrics.el, p.tracking, p.compare.el, p.diag.el));
-  const cards = h('div', { class: 'fp-cards' }, tripCard, nowCard, p.speed.el, more);
+
+  const track = row({ title: 'Track fuel on this drive', subtitle: 'No trip tracked yet', toggle: { checked: false, onChange: p.setTracking } });
+  const reset = row({ title: 'Reset trip', onClick: p.resetTrip });
+  reset.hidden = true;
+  const speedRow = row({ title: 'Speed vs fuel', subtitle: 'See what a different cruising speed costs', icon: 'gauge', onClick: () => p.push('Speed vs fuel', p.speed.el) });
+  const compareRow = row({ title: 'Compare routes', subtitle: 'Fuel and time for each route', icon: 'route', onClick: () => p.push('Compare routes', p.compare.el) });
+  const diagRow = p.debug ? row({ title: 'Diagnostics', subtitle: 'What the estimator sees', icon: 'layers', onClick: () => p.push('Diagnostics', p.diag.el) }) : null;
+  const drive = rowGroup([track, reset, speedRow, compareRow, diagRow].filter((r): r is HTMLElement => r !== null), { heading: 'Drive' });
+  const todaySlot = h('div', { class: 'fp-today', hidden: true });
+
+  const cards = h('div', { class: 'fp-cards' }, tripCard, nowCard, drive, todaySlot);
   const el = h('div', { class: 'fp-trip' }, empty, cards);
 
   return {
@@ -78,6 +94,17 @@ export function createTripCards(p: TripCardParts): TripCards {
       empty.hidden = text === null;
       cards.hidden = text !== null;
       if (text !== null) emptyText.textContent = text;
+    },
+    setTracking(on, text, hasTrip) {
+      track.setAttribute('aria-checked', String(on));
+      const sub = track.querySelector('.ns-row-sub');
+      if (sub) sub.textContent = text;
+      reset.hidden = !hasTrip;
+    },
+    setLastFillup(f) {
+      todaySlot.hidden = f === null;
+      if (!f) return;
+      todaySlot.replaceChildren(rowGroup([row({ title: 'Last fill-up', subtitle: `${f.place} · ${f.when}`, value: f.total, valueSub: f.gallons, onClick: p.openFillups })], { heading: 'Today' }));
     },
   };
 }

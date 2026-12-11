@@ -72,20 +72,24 @@ describe('text', () => {
 
 describe('renderFillups', () => {
   const base = { now: NOW, openLoads: () => undefined, syncedAt: '2026-12-10T15:05:00.000Z', botReached: true as boolean | null };
-  it('lists the fill-ups with a summary and a Maps link', () => {
+  it('shows this week: the spend as the hero, the figures, and one row per fill-up', () => {
     const el = renderFillups({ ...base, loggedIn: true, fillups: parseFillups([rec(), rec({ id: 'F2', when: '2026-12-02', location: { lat: null, lng: null, label: null } })]) });
-    // totals as tiles: spent (and how many), diesel, average price; no "Saved" tile without receipts
-    const tiles = [...el.querySelectorAll('.fp-fill-totals .stat-box')].map((t) => t.textContent);
-    expect(tiles).toEqual(['Spent$777.582 fill-ups', 'Diesel225 gal', 'Average$3.46per gal']);
-    const rows = el.querySelectorAll('article');
-    expect(rows).toHaveLength(2);
+    expect(el.querySelector('.ns-stepper-label')?.textContent).toContain('This week');
+    expect(el.querySelector('.ns-hero-value')?.textContent).toBe('$389');
+    expect(el.querySelector('.ns-hero-sub')?.textContent).toBe('1 fill-up · 112 gal');
+    expect([...el.querySelectorAll('.ns-fig')].map((f) => f.textContent)).toEqual(['Avg price$3.46', 'Fill-ups1']);
+    const rows = el.querySelectorAll('.ns-row-btn');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.textContent).toContain('Grand Island, NE');
     expect(rows[0]!.textContent).toContain('Dec 8 · 3:45 PM');
-    expect(rows[0]!.textContent).toContain('$388.79');
-    const link = rows[0]!.querySelector('a')!;
-    expect(link.getAttribute('href')).toContain('query=40.92,-98.34');
-    expect(link.getAttribute('rel')).toContain('noopener');
-    expect(rows[1]!.querySelector('a')).toBeNull();
-    expect(rows[1]!.textContent).toContain('Location not set');
+  });
+  it('steps to an older week, and an empty week says so', () => {
+    const fillups = parseFillups([rec(), rec({ id: 'F2', when: '2026-11-24', location: { lat: null, lng: null, label: null } })]);
+    const empty = renderFillups({ ...base, loggedIn: true, fillups, weekKey: '2026-11-30' });
+    expect(empty.querySelector('.ns-stepper-label')?.textContent).toContain('Last week');
+    expect(empty.querySelector('.ns-hero-sub')?.textContent).toBe('No fill-ups this week');
+    const older = renderFillups({ ...base, loggedIn: true, fillups, weekKey: '2026-11-23' });
+    expect(older.querySelector('.ns-row-btn')?.textContent).toContain('Location not set');
   });
   it('says what to do when there is nothing to show', () => {
     expect(renderFillups({ ...base, loggedIn: true, fillups: [] }).textContent).toContain('Tap ⛽ Fill up in your bot');
@@ -105,12 +109,12 @@ describe('renderFillups: what is said about the saved copy', () => {
   });
   it('shows the saved fill-ups and says so when the bot cannot be reached', () => {
     const el = renderFillups({ ...base, loggedIn: true, botReached: false });
-    expect(el.querySelectorAll('article')).toHaveLength(1);
+    expect(el.querySelectorAll('.ns-row-btn')).toHaveLength(1);
     expect(el.querySelector('.fp-offline')?.textContent).toContain('The bot could not be reached: these are the fill-ups saved on this device');
   });
   it('logged out: still shows the saved ones, without claiming the bot is down', () => {
     const el = renderFillups({ ...base, loggedIn: false, botReached: false });
-    expect(el.querySelectorAll('article')).toHaveLength(1);
+    expect(el.querySelectorAll('.ns-row-btn')).toHaveLength(1);
     expect(el.textContent).toContain('Log in on the Loads page to check for new ones');
     expect(el.querySelector('.fp-offline')).toBeNull();
   });
@@ -188,11 +192,11 @@ describe('receipts: pump price, receipt number, savings', () => {
     expect(receiptLine(parseFillups([rec()])[0]!)).toBe('');
     expect(receiptLine(parseFillups([rec({ receiptNo: '9' })])[0]!)).toBe('receipt #9');
   });
-  it('shows them in the same list, and the total saved', () => {
-    const el = renderFillups({ now: NOW, openLoads: () => undefined, syncedAt: null, botReached: true, loggedIn: true, fillups: parseFillups([receipt(), rec()]) });
-    expect(el.querySelector('.fp-fill-totals')?.textContent).toContain('Saved$122.60');
-    const rows = [...el.querySelectorAll('article')];
-    expect(rows.find((r) => r.textContent!.includes('Dec 4'))!.textContent).toContain('Pump $5.08/gal · saved $122.60 · receipt #6851639');
-    expect(rows.find((r) => r.textContent!.includes('Dec 8'))!.textContent).not.toContain('Pump');
+  it('shows the total saved in the week, and the receipt in the fill-up\'s sheet', () => {
+    const el = renderFillups({ now: NOW, openLoads: () => undefined, syncedAt: null, botReached: true, loggedIn: true, fillups: parseFillups([receipt(), rec()]), weekKey: '2026-11-30' });
+    expect([...el.querySelectorAll('.ns-fig')].map((f) => f.textContent)).toContain('Saved$123');
+    el.querySelector<HTMLElement>('.ns-row-btn')!.click();
+    expect(document.body.textContent).toContain('Pump $5.08/gal · saved $122.60 · receipt #6851639');
+    expect(renderFillups({ now: NOW, openLoads: () => undefined, syncedAt: null, botReached: true, loggedIn: true, fillups: parseFillups([receipt(), rec()]) }).textContent).not.toContain('Pump');
   });
 });

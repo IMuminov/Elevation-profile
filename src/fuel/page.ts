@@ -1,9 +1,10 @@
-// The Fuel page: This trip · By week · Fill-ups · Recorded · Truck. A phone shows one view at a time (segmented control); the rail layout shows
-// the weeks beside the trip cards and the truck settings (CSS, src/styles/fuel.css). Wraps the existing truck pieces.
+// The Fuel page: Now · Fill-ups · Days (one segmented control under the large title). Money is on Finance; the truck
+// settings and the recorded days are on Settings. Wraps the existing truck pieces.
 import { currentDieselPrice } from './currentPrice';
 import '../styles/finance.css';
 import '../styles/loads.css';
 import '../styles/fuel.css';
+import { FUEL_UI } from '../config';
 import { loadAuth } from '../loads/auth';
 import type { Load } from '../loads/api';
 import { routeTitle } from '../loads/format';
@@ -11,6 +12,9 @@ import type { FuelView } from '../loads/fuelService';
 import { isLive } from '../loads/live';
 import type { Store } from '../state/store';
 import { h } from '../ui/dom';
+import { icon } from '../ui/icons';
+import { createSegmented } from '../ui/segmented';
+import { createTitledPage } from '../ui/titledPage';
 import { summarizeTrip } from '../truck/live/tripTracker';
 import { defaultDrivetrain } from '../truck/physics/transmissionModel';
 import { M_PER_MILE } from '../truck/physics/units';
@@ -22,18 +26,16 @@ import { createDiagnostics } from '../truck/ui/diagnostics';
 import { createForecast, type Forecast } from '../truck/ui/forecast';
 import { fmtGal, fmtMpg } from '../truck/ui/format';
 import { createMetricsView } from '../truck/ui/metricsView';
-import { createSettingsPanel } from '../truck/ui/settingsPanel';
 import { createSpeedPanel } from '../truck/ui/speedPanel';
 import { buildMetrics, qualityIndicator, type Metric } from '../truck/ui/viewModel';
 import type { SimulationClient } from '../truck/worker/simulationClient';
 import { searchPlaces, type Place } from '../geocode/photon';
-import { createRecordedView } from '../trip/recordedView';
 import { createTripsView } from '../trip/tripsView';
 import { sharedTripStore, type TripStore } from '../trip/tripStore';
-import { applyTheme, saveTheme } from '../util/theme';
-import { renderByWeek } from './byWeek';
+import { todayKey } from '../loads/weeks';
 import { sharedFillups, type FillupStore } from './fillupStore';
 import { renderFillups } from './fillupsView';
+import { placeText, usd as usdCents, whenLabel } from './fillups';
 import { createTripCards } from './tripCards';
 import { savedMetrics } from './savedMetrics';
 
@@ -56,6 +58,9 @@ export interface FuelPageDeps {
   search?(q: string): Promise<Place[]>;
   showMap(): void;
   showLoads(): void;
+  showSettings(): void;
+  /** Show the developer rows (Diagnostics). */
+  debug?: boolean;
 }
 
 export interface FuelPage {
@@ -67,11 +72,7 @@ export interface FuelPage {
   destroy(): void;
 }
 
-type View = 'trip' | 'weeks' | 'fillups' | 'recorded' | 'trips' | 'truck';
-const VIEWS: Array<{ id: View; label: string }> = [
-  { id: 'trip', label: 'This trip' }, { id: 'weeks', label: 'By week' }, { id: 'fillups', label: 'Fill-ups' },
-  { id: 'recorded', label: 'Recorded' }, { id: 'trips', label: 'Trips' }, { id: 'truck', label: 'Truck' },
-];
+type Seg = 'now' | 'fillups' | 'days';
 
 export function createFuelPage(deps: FuelPageDeps): FuelPage {
   const { store, truck, settings, fuel } = deps;
@@ -80,69 +81,50 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
   const syncProfile = (): void => truck.set({ profile: getProfile() });
   syncProfile();
   const unsubSettings = settings.subscribe(syncProfile);
+  const debug = deps.debug === true;
 
   const forecast = createForecast({ store, settings, getProfile, client: deps.client });
   const metrics = createMetricsView();
   const speed = createSpeedPanel(settings);
   const compare = createComparisonPanel(settings);
-  const settingsPanel = createSettingsPanel(settings, getProfile);
   const diag = createDiagnostics();
 
-  const themeBtn = h('button', { type: 'button', class: 'tk-back tk-theme' });
-  const syncTheme = () => {
-    const dark = document.documentElement.dataset.theme === 'dark';
-    themeBtn.textContent = dark ? '☀' : '☾';
-    themeBtn.title = dark ? 'Switch to light mode' : 'Switch to night mode';
-    themeBtn.setAttribute('aria-label', themeBtn.title);
-  };
-  themeBtn.addEventListener('click', () => {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    applyTheme(next);
-    saveTheme(next);
-    window.dispatchEvent(new Event('ep:theme'));
+  const gear = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Settings', onclick: deps.showSettings }, icon('settings', 22));
+  const page = createTitledPage({ page: 'fuel', title: 'Fuel', actions: [gear] });
+  page.el.classList.add('fuel-page');
+  const scroller = page.content.parentElement as HTMLElement;
+
+  const cards = createTripCards({
+    metrics, speed, compare, diag, debug, openMap: deps.showMap,
+    push: (title, content) => page.stack.push({ title, backLabel: 'Fuel', content: h('div', { class: 'ns-content fp-pushed' }, content) }),
+    setTracking: (on) => truck.set({ tracking: on }),
+    resetTrip: () => truck.resetTrip(Date.now()),
+    openFillups: () => seg.set('fillups', true),
   });
-  window.addEventListener('ep:theme', syncTheme);
-  syncTheme();
-
-  const track = h('input', { id: 'tk-track', type: 'checkbox' });
-  track.addEventListener('change', () => truck.set({ tracking: track.checked }));
-  const tripText = h('span', { class: 'tk-trip-text', 'aria-live': 'polite' });
-  const resetTrip = h('button', { type: 'button', class: 'tk-btn' }, 'Reset trip');
-  resetTrip.addEventListener('click', () => truck.resetTrip(Date.now()));
-  const tracking = h('div', { class: 'tk-trip' },
-    h('label', { class: 'tk-check', for: 'tk-track' }, track, ' Track fuel on this drive'), tripText, resetTrip);
-
-  const cards = createTripCards({ metrics, speed, compare, diag, tracking: h('div', { class: 'fp-track' }, tracking), openMap: deps.showMap });
-  const weeksBox = h('section', { class: 'fp-weeks', 'aria-label': 'Fuel by week' });
+  const nowBox = h('section', { class: 'fp-now', 'aria-label': 'Now' }, cards.el);
   const fillupsBox = h('section', { class: 'fp-fillups', 'aria-label': 'Fill-ups' });
   const tripStore = deps.tripStore ?? sharedTripStore();
   const fillupStore = deps.fillupStore ?? sharedFillups();
-  const recorded = createRecordedView({ store: tripStore, showMap: deps.showMap, showLoads: deps.showLoads });
-  const recordedBox = h('div', { class: 'fp-recorded' }, recorded.el);
-  const trips = createTripsView({ store: tripStore, fillups: fillupStore, loads: deps.loads, search: deps.search ?? ((q) => searchPlaces(q)), showMap: deps.showMap, openRecorded: () => setView('recorded') });
-  const tripsBox = h('div', { class: 'fp-trips' }, trips.el);
-  let recordedAsked = false; // the bot's day list is read when the view is first seen on each visit
-  const refreshRecorded = (): void => {
-    if (recordedAsked || el.hidden) return;
-    if (el.dataset.view !== 'recorded' && el.dataset.view !== 'trips' && document.documentElement.dataset.nav !== 'rail') return;
-    recordedAsked = true;
-    recorded.refresh();
-    trips.refresh();
-  };
-  const truckBox = h('div', { class: 'fp-truck' }, settingsPanel.el);
-  const segButtons = VIEWS.map((v) => h('button', { type: 'button', class: 'tk-chip', 'data-view': v.id, 'aria-pressed': 'false', onclick: () => setView(v.id) }, v.label));
-  const seg = h('div', { class: 'fp-seg', role: 'group', 'aria-label': 'Fuel views' }, segButtons);
-  const el = h('section', { class: 'truck-page fuel-page', 'aria-label': 'Fuel', hidden: true, 'data-view': 'trip' },
-    h('header', { class: 'tk-head' }, h('h1', { tabindex: '-1' }, 'Fuel'), h('span', { class: 'tk-estimated' }, 'Estimated'), themeBtn),
-    seg,
-    h('div', { class: 'fp-grid' }, h('div', { class: 'fp-left' }, weeksBox, fillupsBox, recordedBox, tripsBox), h('div', { class: 'fp-main' }, cards.el, truckBox)));
+  const trips = createTripsView({ store: tripStore, fillups: fillupStore, loads: deps.loads, search: deps.search ?? ((q) => searchPlaces(q)), showMap: deps.showMap, openRecorded: deps.showSettings });
+  const daysBox = h('div', { class: 'fp-trips', 'aria-label': 'Days' }, trips.el);
+  const boxes: Record<Seg, HTMLElement> = { now: nowBox, fillups: fillupsBox, days: daysBox };
 
-  function setView(v: View): void {
-    el.dataset.view = v;
-    for (const b of segButtons) b.setAttribute('aria-pressed', String(b.dataset.view === v));
-    refreshRecorded();
-  }
-  setView('trip');
+  const scrolls = new Map<Seg, number>(); // the scroll position of each segment, kept while the app is open
+  let current: Seg = 'now';
+  const show = (id: Seg): void => {
+    scrolls.set(current, scroller.scrollTop);
+    current = id;
+    for (const [k, box] of Object.entries(boxes)) box.hidden = k !== id;
+    scroller.scrollTop = scrolls.get(id) ?? 0;
+  };
+  const seg = createSegmented<Seg>({
+    items: [{ id: 'now', label: 'Now' }, { id: 'fillups', label: 'Fill-ups' }, { id: 'days', label: 'Days' }],
+    label: 'Fuel views', key: FUEL_UI.segmentKey, onChange: show,
+  });
+  page.content.append(seg.el, nowBox, fillupsBox, daysBox);
+  current = seg.value();
+  for (const [k, box] of Object.entries(boxes)) box.hidden = k !== current;
+  const el = page.el;
 
   let loads: Load[] = [];
   let loadsAsked = false;
@@ -151,18 +133,20 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
   };
 
   let botReached: boolean | null = null; // null until the first try after this page was opened
+  let fillupWeek: string | null = null; // the Monday of the week shown on Fill-ups; null = this week
   const refreshFillups = (): void => {
     void deps.syncFillups().then((ok) => { botReached = ok; renderFillupsBox(); }, () => { botReached = false; renderFillupsBox(); });
   };
-  const fillupOpen = new Set<string>();
+  let fillupsKey = '';
   const renderFillupsBox = (): void => {
+    // render only when something shown changed, so a row that opened a sheet is still there when the sheet closes
+    const key = JSON.stringify([fillupStore.all(), fillupStore.syncedAt(), botReached, loadAuth() !== null, fillupWeek, todayKey(Date.now())]);
+    if (key === fillupsKey) return;
+    fillupsKey = key;
     fillupsBox.replaceChildren(renderFillups({
-      fillups: fillupStore.all(), syncedAt: fillupStore.syncedAt(), botReached, now: new Date(), loggedIn: loadAuth() !== null, openLoads: deps.showLoads, open: fillupOpen,
+      fillups: fillupStore.all(), syncedAt: fillupStore.syncedAt(), botReached, now: new Date(), loggedIn: loadAuth() !== null, openLoads: deps.showLoads,
+      weekKey: fillupWeek, onWeek: (k) => { fillupWeek = k === todayKey(Date.now()) ? null : k; renderFillupsBox(); },
     }));
-  };
-
-  const renderWeeks = (): void => {
-    weeksBox.replaceChildren(renderByWeek({ loads, records: fuel.lookupRecords(), now: Date.now(), loggedIn: loadAuth() !== null, openLoads: deps.showLoads }));
   };
 
   let queued = false;
@@ -195,12 +179,13 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
     const noRoute = f.status === 'noRoute' || f.status === 'error';
     cards.setEmpty(!noRoute ? null : f.status === 'error' ? (f.message ?? 'The forecast could not be calculated.') : "Open a load's route on the Map to see its fuel.");
     cards.setProgress(t.tracking && price !== null && remaining?.covered ? { usedUsd: t.trip.fuelGal * price, leftUsd: remaining.remainingFuelGal * price } : null);
-    track.checked = t.tracking;
     const sum = summarizeTrip(t.trip);
-    tripText.textContent = t.tracking || sum.distanceMiles > 0
+    const hasTrip = t.tracking || sum.distanceMiles > 0;
+    cards.setTracking(t.tracking, hasTrip
       ? `${fmtGal(sum.fuelGal)} gal over ${(t.trip.distanceM / M_PER_MILE).toFixed(1)} mi${sum.tripMpg ? ` (${fmtMpg(sum.tripMpg)} mpg)` : ''}${sum.partial ? ', partial' : ''}`
-      : 'No trip tracked yet';
-    renderWeeks();
+      : 'No trip tracked yet', hasTrip);
+    const last = fillupStore.all()[0];
+    cards.setLastFillup(last ? { place: placeText(last.location), when: whenLabel(last, new Date()), total: usdCents(last.totalUsd), gallons: `${Math.round(last.gallons)} gal` } : null);
     renderFillupsBox();
   };
   const schedule = (): void => {
@@ -218,18 +203,16 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
     el,
     forecast,
     open() {
-      el.hidden = false;
+      page.open();
       truck.set({ pageActive: true });
       if (!loadsAsked || !loads.length) refreshLoads();
       botReached = null;
-      recordedAsked = false;
-      refreshRecorded();
       refreshFillups(); // a fill-up may have been logged since the page was last open; the saved copy shows meanwhile
       render();
       el.querySelector<HTMLElement>('h1')?.focus();
     },
     close() {
-      el.hidden = true;
+      page.close();
       truck.set({ pageActive: false });
     },
     destroy() {
