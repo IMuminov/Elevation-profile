@@ -12,6 +12,8 @@ export interface TraceBuild {
   /** Metres of the day's driving whose DEM grade was missing (run as flat). */
   gradeMissingM: number;
   gradeTotalM: number;
+  /** The same per segment (metres driven, and of those with no DEM grade). */
+  segGrade: Array<{ totalM: number; missingM: number }>;
 }
 
 /** Index of the first step that starts at or after `ts` (steps are in time order). */
@@ -28,6 +30,7 @@ function firstFrom(steps: readonly Step[], ts: number): number {
 export function traceSegments(day: DayData, wx: ReadonlyArray<SegmentWeather | undefined>, grades: ArrayLike<number>): TraceBuild {
   const steps = day.steps;
   let gradeMissingM = 0, gradeTotalM = 0;
+  const segGrade: Array<{ totalM: number; missingM: number }> = [];
   const segs = day.analysis.segments.map((seg, k): TraceSegment => {
     const from = firstFrom(steps, seg.startTs);
     let to = from;
@@ -35,6 +38,7 @@ export function traceSegments(day: DayData, wx: ReadonlyArray<SegmentWeather | u
     const n = to - from;
     const dt = new Float64Array(n), v0 = new Float64Array(n), v1 = new Float64Array(n), grade = new Float64Array(n);
     const moving = new Uint8Array(n);
+    const sg = { totalM: 0, missingM: 0 };
     for (let j = 0; j < n; j++) {
       const i = from + j, s = steps[i]!, prev = i > 0 ? steps[i - 1]! : null;
       dt[j] = s.dt;
@@ -43,11 +47,12 @@ export function traceSegments(day: DayData, wx: ReadonlyArray<SegmentWeather | u
       moving[j] = s.moving ? 1 : 0;
       const g = grades[i] ?? NaN;
       if (s.moving) {
-        gradeTotalM += s.driveM;
-        if (!Number.isFinite(g)) gradeMissingM += s.driveM;
+        gradeTotalM += s.driveM; sg.totalM += s.driveM;
+        if (!Number.isFinite(g)) { gradeMissingM += s.driveM; sg.missingM += s.driveM; }
       }
       grade[j] = Number.isFinite(g) && s.moving ? g : 0;
     }
+    segGrade.push(sg);
     const w = wx[k];
     const air = w && !w.noWeather;
     return {
@@ -55,7 +60,7 @@ export function traceSegments(day: DayData, wx: ReadonlyArray<SegmentWeather | u
       headMps: air ? w.headMps : 0, crossMps: air ? w.crossMps : 0, rho: air ? w.rho : WEATHER.stdDensity, wet: air ? w.wet : false,
     };
   });
-  return { segs, gradeMissingM, gradeTotalM };
+  return { segs, gradeMissingM, gradeTotalM, segGrade };
 }
 
 const FNV = 16777619;
