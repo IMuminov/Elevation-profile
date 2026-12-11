@@ -423,6 +423,7 @@ test('Split View: the floating sidebar leaves the chart and its drive controls r
   await mockAll(page);
   await page.goto('/?map&debug');
   await setRoute(page);
+  await page.getByRole('button', { name: 'Restore map' }).click(); // the chart opens expanded; this checks the side-by-side layout
   await expect(page.locator('#app')).toHaveClass(/side-overlay/);
   await expect(page.locator('.side-panel')).toBeVisible();
   const side = (await page.locator('.side-panel').boundingBox())!;

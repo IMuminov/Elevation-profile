@@ -49,6 +49,7 @@ test('layout: sheet on mobile, side panel + dock on desktop', async ({ page }, i
   } else {
     await expect(page.locator('.side-panel')).toBeVisible();
     await setRoute(page);
+    await page.getByRole('button', { name: 'Restore map' }).click(); // the chart opens expanded; this checks the docked layout
     const dock = (await page.locator('.profile-panel').boundingBox())!;
     const vp = page.viewportSize()!;
     const strip = (await page.locator('.stats-strip').boundingBox())!;
