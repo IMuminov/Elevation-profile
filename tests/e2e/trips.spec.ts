@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { fuelView, mockMapNetwork } from './helpers';
+import { fuelView, mockMapNetwork, openSettings } from './helpers';
 import { hillTile } from './hillTile';
 
 // Trip Part 6: the Trips view on the Fuel page. All network mocked; the recorded day is the synthetic "story" day
@@ -66,14 +66,21 @@ async function boot(page: Page, opts: { geocoder?: 'ok' | 'down'; weather?: 'ok'
   return asked;
 }
 
-async function openTrips(page: Page, rail: boolean, files: string[] = [`${FX}trip-story-2026-12-09.zip`]): Promise<void> {
-  await page.goto(`/?debug${rail ? '&tab=fuel' : ''}`);
-  if (!rail) await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
-  await expect(page.locator('.fuel-page')).toBeVisible();
-  await fuelView(page, 'Recorded');
+/** The Fuel page on its Days segment (the recorded days are on Settings until Part 6). */
+async function goFuel(page: Page): Promise<void> {
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'fuel' })));
+  await fuelView(page, 'Days');
+}
+async function darkTheme(page: Page): Promise<void> {
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; window.dispatchEvent(new Event('ep:theme')); });
+}
+
+async function openTrips(page: Page, _rail: boolean, files: string[] = [`${FX}trip-story-2026-12-09.zip`]): Promise<void> {
+  await page.goto('/?debug');
+  await openSettings(page);
   await page.locator('.tr-card input[type=file]').first().setInputFiles(files);
   await expect(page.getByRole('article', { name: 'Recorded day Wed, Dec 9' })).toBeVisible();
-  await fuelView(page, 'Trips');
+  await goFuel(page);
 }
 
 const bigEnough = async (...els: Locator[]): Promise<void> => {
@@ -213,8 +220,7 @@ async function calibrationFlow(page: Page, rail: boolean, shot: string): Promise
     localStorage.setItem('ep:trip-calibration', JSON.stringify({ ...cur, rows: { ...cur.rows, ...m } }));
   }, more);
   await page.reload();
-  if (!rail) await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
-  await fuelView(page, 'Trips');
+  await goFuel(page);
   await expect(cal).toContainText('15 of 15 good intervals so far');
   await expect(cal).toContainText('enough to calibrate');
   await expect(sw).toBeEnabled();
@@ -231,8 +237,7 @@ async function calibrationFlow(page: Page, rail: boolean, shot: string): Promise
   await expect(model.getByRole('article', { name: /Between two fill-ups/ })).toContainText('(calibrated)');
   await expect(model.getByRole('article', { name: /Between two fill-ups/ })).toContainText(/Honest accuracy [+−]?\d+ %/);
   await page.reload();
-  if (!rail) await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
-  await fuelView(page, 'Trips');
+  await goFuel(page);
   await expect(sw).toBeChecked();
   await expect(model.getByRole('article', { name: /Between two fill-ups/ })).toContainText('(calibrated)');
   await expect(page.getByRole('region', { name: 'Fill-up intervals' })).toBeVisible();
@@ -243,7 +248,7 @@ async function calibrationFlow(page: Page, rail: boolean, shot: string): Promise
   await cal.scrollIntoViewIfNeeded();
   await shootCard(page, cal, `tests/e2e/shots/${shot}-calib-on`);
   await axe(page);
-  await page.locator('.tk-theme').click();
+  await darkTheme(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await axe(page);
   await shootCard(page, cal, `tests/e2e/shots/${shot}-calib-on-dark`);
@@ -293,8 +298,7 @@ async function insightsFlow(page: Page, rail: boolean, shot: string): Promise<vo
   await expect(page.getByText('Enter a dollar amount, 0 or more.')).toBeVisible();
 
   await page.reload();
-  if (!rail) await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
-  await fuelView(page, 'Trips');
+  await goFuel(page);
   await expect(page.getByRole('region', { name: 'Costs you enter' }).getByLabel('Insurance ($ per week)')).toHaveValue('700');
   await expect(page.getByRole('region', { name: 'Cost per load' }).getByLabel('Tolls paid on this load ($)')).toHaveValue('25');
 
@@ -303,7 +307,7 @@ async function insightsFlow(page: Page, rail: boolean, shot: string): Promise<vo
   await shootCard(page, week, `tests/e2e/shots/${shot}-money`);
   await shootCard(page, page.getByRole('region', { name: 'Cost per load' }), `tests/e2e/shots/${shot}-load-cost`);
   await axe(page);
-  await page.locator('.tk-theme').click();
+  await darkTheme(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await axe(page);
   await shootCard(page, page.getByRole('region', { name: 'Weekly insights' }), `tests/e2e/shots/${shot}-money-dark`);
@@ -322,8 +326,6 @@ test.describe('phone', () => {
     // pickup and delivery, the street address found at once (no ZIP fallback); the Loads page's own fuel job asks the same two
     expect(new Set(asked).size).toBe(2);
     expect(asked.length).toBeLessThanOrEqual(4);
-    // all six chips fit on the phone, wrapped in two rows
-    for (const chip of await page.locator('.fp-seg .tk-chip').all()) expect(await chip.evaluate((b) => b.scrollWidth <= b.clientWidth + 1)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
     const det = page.getByRole('article', { name: 'Delivery Wichita Falls, TX' });
@@ -334,7 +336,7 @@ test.describe('phone', () => {
     expect(text).toContain('Detention: 1 h');
 
     await axe(page);
-    await page.locator('.tk-theme').click();
+    await darkTheme(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await axe(page);
     await page.screenshot({ path: 'tests/e2e/shots/trips-phone-dark-top.png' });
@@ -402,13 +404,13 @@ test.describe('phone', () => {
     await weather.screenshot({ path: 'tests/e2e/shots/trips-phone-weather-live.png' });
   });
 
-  test('with no recorded days it says so and offers Recorded', async ({ page }) => {
+  test('with no recorded days it says so and offers Settings', async ({ page }) => {
     await boot(page);
     await page.goto('/?debug');
     await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
-    await fuelView(page, 'Trips');
-    await expect(page.locator('.tr-trips').getByRole('button', { name: 'Open Recorded' })).toBeVisible();
-    await page.getByRole('button', { name: 'Open Recorded' }).click();
+    await fuelView(page, 'Days');
+    await expect(page.locator('.tr-trips').getByRole('button', { name: 'Open Settings' })).toBeVisible();
+    await page.getByRole('button', { name: 'Open Settings' }).click();
     await expect(page.locator('.tr-card')).toBeVisible();
   });
 });
@@ -424,9 +426,8 @@ test.describe('iPad', () => {
     await boot(page);
     await openTrips(page, true);
     await checkTrip(page, 'trips-ipad');
-    await expect(page.locator('.fp-weeks')).toBeVisible();
     await axe(page);
-    await page.locator('.tk-theme').click();
+    await darkTheme(page);
     await axe(page);
     await page.getByRole('region', { name: 'Timeline' }).screenshot({ path: 'tests/e2e/shots/trips-ipad-dark-timeline.png' });
     await page.getByRole('region', { name: 'Where the fuel went' }).locator('h2').scrollIntoViewIfNeeded();

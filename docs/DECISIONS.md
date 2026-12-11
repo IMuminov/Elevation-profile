@@ -620,3 +620,34 @@ saving the mount calibration across restarts, diagnostic events, GPS-based harsh
 | iPad (≥ 640 px wide page, not a phone screen): weeks list (net over gross) on the left, the week on the right; the load sheet is the existing centred sheet. Threshold: `MONEY_UI.splitMinWidth`. The Finance page also loads the Loads page module (hidden) to read and sync the loads; it refreshes from the bot when opened. | Plan §2.4. |
 | `NET_EXPLANATION` (the "How net is worked out" sheet) is the first of the info sheets; it explains fuel pending, measured vs estimated fuel, DEF and the week's fixed/maintenance/one-off costs. | Plan §2.2 rule 3. |
 | e2e `finance-page.spec.ts` seeds the measured fuel of the story load in `localStorage` (`ep:money-measured`) instead of running the Trips model, and sets `ep:safety-ack` (the story load is live, so live navigation would ask). | Deterministic, and no network. |
+
+## 2026-12-11 · Fuel+Finance Part 4 · Fuel → Now and Fill-ups
+
+| What | Why |
+|---|---|
+| The Fuel page is a `createTitledPage` (class `fuel-page`; the old `truck-page` class is gone, `shell.ts` and the specs look for `.fuel-page`). Segments `Now · Fill-ups · Days`, remembered under `FUEL_UI.segmentKey`; the scroll position of each segment is kept in memory. The gear opens Settings. | Plan §2.1, §2.5. |
+| **Days is still the whole Trips view** (the old `tripsView`, with its "Open Recorded" button now reading "Open Settings"). The split into controller + Day screens is Part 5. | Plan Part 5. |
+| **Truck settings and Recorded days are on the Settings page as the old cards** (`createSettingsPanel`, `createRecordedView`), with no new layout, until Part 6. `mountSettingsPage` now takes `{showMap, showLoads}`. The `?debug` UI-kit demo is still there. | Plan Part 4 says "until then, link to Settings"; removing them without a home would lose the truck settings and the import. |
+| **Now**: the old trip card became the hero (route title, fuel $, gallons, mpg, used/to-go bar, the quality line as one note); "Right now" (live only) is a second hero. The Drive list holds *Track fuel on this drive* (a switch row; its subtitle is the trip summary; *Reset trip* appears once there is a trip), *Speed vs fuel ›*, *Compare routes ›*, and *Diagnostics ›* only with `?debug` (main.ts passes `debug`; the URL is rewritten before the page is built, so the page cannot read it itself). The `Today` group holds the *Last fill-up* row (opens Fill-ups). The old "Details" disclosure is gone. | Plan §2.3 `[p1]`. |
+| **Fill-ups**: week stepper (Monday–Sunday of the day the person saw; empty weeks between the first fill-up and today are kept), hero = the week's spend, figures *Avg price · Fill-ups · Saved* (Saved only when > 0), rows with place / day and time / $ / gal; a row opens a sheet (total, gal × price · odometer, place, pump price · saved · receipt, Maps link). Grouping is `src/fuel/fillupWeeks.ts` (unit-tested). The page re-renders the list only when its inputs changed, so the row that opened a sheet is still there when the sheet closes (focus goes back to it). | Plan §2.3 `[p2]`. |
+| **Deferred to Part 5:** the hero's measured *MPG* and the fill-up interval table inside the fill-up sheet. Both need the intervals that the trip controller will expose. The intervals stay reachable in Days → *Fill-up intervals*. | Plan §3.3: the controller is built in Part 5; computing intervals here would duplicate the model run. |
+| Removed: `src/fuel/byWeek.ts`, `weekStats.ts` (and its `weekFuel` tests; `savedMetrics` tests moved to `savedMetrics.test.ts`), the theme button and `Estimated` pill of the Fuel header, the segmented chips CSS and the rail grid CSS of the old page. The theme can still be changed on Loads and the Map until Part 6 adds *Appearance*. `.truck-page`/`.tk-head` rules in `truck.css` are now unused and are left for the Part 7 clean-up. | Plan §2.1. |
+| iPad (rail): Part 4 uses the same single column with a segmented control (plan §2.4 two panes come with Part 5). | Master/detail needs the Day screen. |
+| e2e: `fuelView(page, 'Now' \| 'Fill-ups' \| 'Days')` and `openSettings(page)` (dispatches `ep:go`) in `helpers.ts`; `fuelpage.spec.ts` sets `ep:safety-ack` (load B is live on that day, and the safety dialog stole clicks). The test "a load's saved estimate is the trip cost…" is one of the known pre-existing failures and is unchanged. | Keeps assertions, moves the way to reach them. |
+
+Where things moved (old → new):
+
+| Old location | New location |
+|---|---|
+| Fuel → This trip | Fuel → Now |
+| Fuel → This trip → Details → quality line | Now hero (note line) |
+| Details → Track fuel / Reset trip | Now → Drive list (switch row, Reset trip row) |
+| Details → Compare / Diagnostics | Now → Drive → Compare routes ›, Diagnostics › (`?debug`) |
+| Cruising speed card | Now → Drive → Speed vs fuel › |
+| Fuel → By week | Finance → Week (Part 3) |
+| Fuel → Fill-ups (totals tiles + expandable rows) | Fuel → Fill-ups (stepper, hero, rows → sheet) |
+| Fuel → Recorded | Settings (as is; Part 6 → Settings → Trip recorder) |
+| Fuel → Trips | Fuel → Days (as is; Part 5 splits it) |
+| Fuel → Truck | Settings (as is; Part 6 → Settings → Truck) |
+| Fuel header: theme button, `Estimated` pill | removed (Part 6: Settings → Appearance) |
+

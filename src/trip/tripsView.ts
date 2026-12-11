@@ -103,7 +103,7 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
   const picker = h('div', { class: 'tr-days', role: 'group', 'aria-label': 'Days to show' });
   const mapBtn = h('button', { type: 'button', class: 'fin-btn fin-primary' }, 'Show track on map');
   const allBtn = h('button', { type: 'button', class: 'fin-btn' }, 'All days');
-  const goRecorded = h('button', { type: 'button', class: 'fin-btn' }, 'Open Recorded');
+  const goRecorded = h('button', { type: 'button', class: 'fin-btn' }, 'Open Settings');
   const body = h('div', { class: 'tr-body' });
   const head = h('section', { class: 'fp-card tr-sec', 'aria-label': 'Trips' },
     h('h2', { class: 'fp-card-title' }, 'Trips'),

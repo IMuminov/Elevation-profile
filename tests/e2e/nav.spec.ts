@@ -14,7 +14,7 @@ async function boot(page: Page, path: string) {
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Pages' });
 const loads = (page: Page) => page.locator('.loads-page');
-const fuel = (page: Page) => page.locator('.truck-page');
+const fuel = (page: Page) => page.locator('.fuel-page');
 
 test('opens on Loads; each tab shows its page and the address; Back and reload keep the tab', async ({ page }) => {
   await boot(page, '/?debug');

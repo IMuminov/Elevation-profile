@@ -1,9 +1,14 @@
-// The Fuel page's "Fill-ups" view: diesel fill-ups logged in the bot, newest first. Totals as three tiles, then one
-// row per fill-up (when, where, total, gallons); tapping a row shows the price, odometer, receipt and the Maps link.
+// Fuel → Fill-ups: a week stepper, the week's spend as the hero, and one row per fill-up (place, day and time, $ and
+// gal). A row opens a sheet with the price, odometer, receipt and the Maps link.
+import { weekLabel, todayKey } from '../loads/weeks';
 import { savedLabel } from '../loads/format';
 import { h } from '../ui/dom';
+import { hero } from '../ui/hero';
 import { icon } from '../ui/icons';
-import { detailLine, fillupTotals, mapsUrl, placeText, pricePerGal, receiptLine, usd, whenLabel, type Fillup } from './fillups';
+import { row, rowGroup } from '../ui/listRow';
+import { openSheet } from '../ui/sheet';
+import { detailLine, mapsUrl, placeText, pricePerGal, receiptLine, usd, whenLabel, type Fillup } from './fillups';
+import { fillupWeeks, type FillupWeek } from './fillupWeeks';
 
 export interface FillupsInput {
   fillups: readonly Fillup[];
@@ -15,62 +20,78 @@ export interface FillupsInput {
   /** The login screen lives on Loads: say so when there is nothing to show. */
   loggedIn: boolean;
   openLoads(): void;
-  /** Which rows are open (kept by the page across renders). */
-  open?: Set<string>;
+  /** The Monday of the week shown; null or unknown = this week. */
+  weekKey?: string | null;
+  onWeek?(key: string): void;
 }
 
-const title = (text: string) => h('h2', { class: 'fp-card-title' }, text);
-const gal = (n: number): string => `${(Math.round(n * 10) / 10).toLocaleString('en-US')} gal`;
+const whole = (n: number): string => '$' + Math.round(n).toLocaleString('en-US');
+const gal = (n: number): string => `${Math.round(n).toLocaleString('en-US')} gal`;
+const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-/** The Fill-ups card. The returned element is replaced on every render. */
+/** `‹ This week ›`, newest first (so "Older week" moves to a higher index). */
+function stepper(weeks: readonly FillupWeek[], index: number, today: string, go: (key: string) => void): HTMLElement {
+  const lab = weekLabel(weeks[index]!.key, today);
+  const btn = (label: string, to: number, glyph: 'chevronLeft' | 'chevronRight') =>
+    h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': label, disabled: to < 0 || to >= weeks.length, onclick: () => go(weeks[to]!.key) }, icon(glyph, 22));
+  return h('div', { class: 'ns-stepper' }, btn('Older week', index + 1, 'chevronLeft'),
+    h('div', { class: 'ns-stepper-label', role: 'status' }, h('strong', {}, lab.name), h('span', {}, lab.range)),
+    btn('Newer week', index - 1, 'chevronRight'));
+}
+
+function openFillup(f: Fillup, now: Date, opener: HTMLElement): void {
+  const url = mapsUrl(f.location);
+  const place = placeText(f.location);
+  const receipt = receiptLine(f);
+  openSheet({
+    title: whenLabel(f, now), opener,
+    content: h('div', { class: 'fp-fillup-sheet' },
+      h('div', { class: 'fp-fillup-total' }, usd(f.totalUsd)),
+      h('p', {}, detailLine(f)),
+      h('p', {}, place),
+      receipt ? h('p', {}, receipt) : null,
+      url ? h('a', { class: 'fillup-where', href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${place}, open in Google Maps` }, icon('pin', 18), 'Open in Maps') : null),
+  });
+}
+
+/** The Fill-ups screen. The returned element is replaced on every render. */
 export function renderFillups(inp: FillupsInput): HTMLElement {
   const offline = inp.loggedIn && inp.botReached === false;
   if (!inp.fillups.length) {
     if (!inp.loggedIn) {
-      return h('section', { class: 'fp-card fp-empty', 'aria-label': 'Fill-ups' },
+      return h('section', { class: 'ns-empty', 'aria-label': 'Fill-ups' },
         h('p', null, 'Log in on the Loads page to see your fill-ups.'),
-        h('button', { type: 'button', class: 'fin-btn', onclick: inp.openLoads }, 'Open Loads'));
+        h('button', { type: 'button', class: 'ns-btn', onclick: inp.openLoads }, 'Open Loads'));
     }
-    return h('section', { class: 'fp-card fp-empty', 'aria-label': 'Fill-ups' }, title('Fill-ups'),
+    return h('section', { class: 'ns-empty', 'aria-label': 'Fill-ups' },
       h('p', null, offline ? 'The bot could not be reached, and no fill-ups are saved on this device yet.' : 'No fill-ups yet. Tap ⛽ Fill up in your bot to add one.'));
   }
   const synced = savedLabel(inp.syncedAt ?? undefined);
   const note = !inp.loggedIn ? 'Saved on this device. Log in on the Loads page to check for new ones.'
     : offline ? `The bot could not be reached: these are the fill-ups saved on this device${synced ? ` (last synced ${synced})` : ''}.`
       : synced ? `Saved on this device · last synced ${synced}` : '';
-  const t = fillupTotals(inp.fillups);
-  const tile = (label: string, value: string, sub = '') =>
-    h('div', { class: 'stat-box' }, h('span', { class: 'pane-stat-label' }, label), h('strong', null, value), sub ? h('small', null, sub) : null);
-  const totals = h('div', { class: 'stat-boxes fp-fill-totals', 'aria-label': `${t.count} fill-up${t.count === 1 ? '' : 's'}` },
-    tile('Spent', usd(t.spendUsd), `${t.count} fill-up${t.count === 1 ? '' : 's'}`),
-    tile('Diesel', `${Math.round(t.gallons).toLocaleString('en-US')} gal`),
-    tile('Average', t.avgPrice !== null ? `${pricePerGal(t.avgPrice)}` : '—', t.avgPrice !== null ? 'per gal' : ''),
-    t.savedUsd > 0 ? tile('Saved', usd(t.savedUsd), 'vs pump price') : null);
 
-  const row = (f: Fillup): HTMLElement => {
-    const url = mapsUrl(f.location);
-    const place = placeText(f.location);
-    const isOpen = inp.open?.has(f.id) ?? false;
-    const bodyId = `fillup-${f.id}`;
-    const receipt = receiptLine(f);
-    const body = h('div', { class: 'fillup-body', id: bodyId, hidden: !isOpen },
-      h('p', null, detailLine(f)),
-      receipt ? h('p', null, receipt) : null,
-      url ? h('a', { class: 'fillup-where', href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${place}, open in Google Maps` }, icon('pin', 18), 'Open in Maps') : null);
-    const bar = h('button', { type: 'button', class: 'load-bar fuel-row', 'aria-expanded': String(isOpen), 'aria-controls': bodyId },
-      h('span', { class: 'load-main' },
-        h('span', { class: 'load-route' }, whenLabel(f, inp.now)),
-        h('span', { class: 'load-times fillup-place' }, icon('pin', 14), place)),
-      h('span', { class: 'load-side' }, h('strong', { class: 'load-rate' }, usd(f.totalUsd)), h('span', { class: 'load-rpm' }, gal(f.gallons))));
-    bar.addEventListener('click', () => {
-      const on = bar.getAttribute('aria-expanded') !== 'true';
-      bar.setAttribute('aria-expanded', String(on));
-      body.hidden = !on;
-      if (on) inp.open?.add(f.id); else inp.open?.delete(f.id);
+  const current = todayKey(inp.now.getTime());
+  const today = current;
+  const weeks = fillupWeeks(inp.fillups, current);
+  const index = Math.max(0, weeks.findIndex((w) => w.key === (inp.weekKey ?? current)));
+  const week = weeks[index]!;
+  const t = week.totals;
+  const figures = [
+    { label: 'Avg price', value: t.avgPrice !== null ? pricePerGal(t.avgPrice) : '—' },
+    { label: 'Fill-ups', value: String(t.count) },
+    ...(t.savedUsd > 0 ? [{ label: 'Saved', value: whole(t.savedUsd) }] : []),
+  ];
+  const rows = week.fillups.map((f) => {
+    const r: HTMLElement = row({
+      title: placeText(f.location), subtitle: whenLabel(f, inp.now), value: whole(f.totalUsd), valueSub: gal(f.gallons),
+      onClick: () => openFillup(f, inp.now, r),
     });
-    return h('article', { class: 'load-item fuel-load fillup', 'aria-label': `Fill-up ${whenLabel(f, inp.now)}` }, bar, body);
-  };
-  return h('section', { class: 'fp-card', 'aria-label': 'Fill-ups' }, title('Fill-ups'), totals,
-    h('div', { class: 'fp-weeks-list fp-fill-list' }, inp.fillups.map(row)),
-    note ? h('p', { class: `fin-hint fp-sync${offline ? ' fp-offline' : ''}`, role: offline ? 'status' : null }, note) : null);
+    return r;
+  });
+  return h('section', { class: 'ns-fillups', 'aria-label': 'Fill-ups' },
+    stepper(weeks, index, today, (k) => inp.onWeek?.(k)),
+    hero({ caption: 'Fuel bought', value: whole(t.spendUsd), sub: t.count ? `${plural(t.count, 'fill-up')} · ${gal(t.gallons)}` : 'No fill-ups this week', figures }),
+    rows.length ? rowGroup(rows, { heading: 'Fill-ups' }) : null,
+    note ? h('p', { class: `ns-note fp-sync${offline ? ' fp-offline' : ''}`, role: offline ? 'status' : null }, note) : null);
 }
