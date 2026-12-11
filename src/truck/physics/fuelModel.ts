@@ -66,7 +66,7 @@ const unavailable = (reason: string): FuelResult => ({
 export const idleFuelWatts = (p: TruckProfile): number => galPerHToFuelWatts(p.idleFuelGalPerH, p.dieselJPerGal);
 
 /** Inverse slope of the Willans line (brake W per fuel W above idle). */
-function willansSlope(p: TruckProfile): number {
+export function willansSlope(p: TruckProfile): number {
   if (p.efficiency.kind !== 'willans') return NaN;
   return p.efficiency.refPowerW / (p.efficiency.refPowerW / p.efficiency.etaRef - idleFuelWatts(p));
 }
