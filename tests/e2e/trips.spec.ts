@@ -16,8 +16,33 @@ const feature = (name: string, city: string, c: [number, number]) =>
 
 test.use({ timezoneId: 'America/Chicago' });
 
-async function boot(page: Page, opts: { geocoder?: 'ok' | 'down' } = {}): Promise<string[]> {
+/** Open-Meteo answer for the URL's points: westerly 8 m/s, 5 °C, 900 hPa, rain 15:00-17:00 UTC (synthetic). */
+function openMeteoBody(url: string): unknown[] {
+  const q = new URL(url).searchParams;
+  const lats = (q.get('latitude') ?? '').split(','), lngs = (q.get('longitude') ?? '').split(',');
+  const t0 = Date.parse(`${q.get('start_date')}T00:00:00Z`), t1 = Date.parse(`${q.get('end_date')}T23:00:00Z`);
+  const times: string[] = [];
+  for (let t = t0; t <= t1; t += 3_600_000) times.push(new Date(t).toISOString().slice(0, 16));
+  const col = (f: (t: string) => number): number[] => times.map(f);
+  return lats.map((lat, i) => ({
+    latitude: Number(lat), longitude: Number(lngs[i]),
+    hourly: {
+      time: times, wind_speed_10m: col(() => 8), wind_direction_10m: col(() => 270), wind_gusts_10m: col(() => 12),
+      temperature_2m: col(() => 5), precipitation: col((t) => (/T1[67]:00$/.test(t) ? 1.5 : 0)), surface_pressure: col(() => 900),
+    },
+  }));
+}
+
+async function boot(page: Page, opts: { geocoder?: 'ok' | 'down'; weather?: 'ok' | 'down' } = {}): Promise<string[]> {
   const asked: string[] = [];
+  const weatherCalls: string[] = [];
+  await page.route('**open-meteo.com/**', (r) => {
+    weatherCalls.push(r.request().url());
+    if (opts.weather === 'down') return r.fulfill({ status: 400, contentType: 'application/json', headers: cors, body: '{"error":true}' });
+    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(openMeteoBody(r.request().url())) });
+  });
+  await page.route('**/mesonet.agron.iastate.edu/**', (r) => r.fulfill({ status: 400, headers: cors, body: 'down' }));
+  await page.exposeFunction('__weatherCalls', () => weatherCalls.length);
   await page.clock.install({ time: new Date('2026-12-11T15:00:00Z') });
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await mockMapNetwork(page);
@@ -99,12 +124,26 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   await expect(det.locator('.tr-pre')).toContainText(/Arrived: Dec 9, 2026, (12:59|1:00) PM/);
   await expect(page.getByRole('article', { name: 'Pickup Amarillo, TX' })).toContainText('within free time');
 
+  // weather (Part 7): from the model, labelled estimated, credited, and a wind row under the timeline bar
+  const weather = page.getByRole('region', { name: 'Weather' });
+  await expect(weather).toContainText('Wind at the truck');
+  await expect(weather.locator('.tr-tile').filter({ hasText: 'Wind at the truck' })).toContainText(/13 mph/); // 8 m/s × 0.74 = 5.9 m/s ≈ 13 mph
+  await expect(weather.locator('.tr-tile').filter({ has: page.locator('.tr-tile-label', { hasText: /^Temperature$/ }) })).toContainText('41°F');
+  await expect(weather.locator('.tr-tile').filter({ hasText: 'Air density' })).toContainText(/1\.\d{3} kg\/m³/);
+  await expect(weather.locator('.tr-tile').filter({ hasText: 'Wet road' })).toContainText(/min/);
+  for (const t of await weather.locator('.tr-tile').all()) await expect(t.locator('.tr-tag')).toHaveText('Estimated');
+  await expect(weather.getByRole('link', { name: 'Open-Meteo.com' })).toBeVisible();
+  await expect(timeline.getByRole('img', { name: /Weather under the bar\./ })).toHaveAttribute('aria-label', /wind \d+(\.\d)? mph from the W, 41°F/);
+  expect(await page.evaluate(() => (window as unknown as { __weatherCalls(): Promise<number> }).__weatherCalls())).toBeGreaterThan(0);
+
   await bigEnough(trips.locator('button:visible'));
   await page.screenshot({ path: `tests/e2e/shots/${shot}-top.png` });
   await figures.scrollIntoViewIfNeeded();
   await timeline.screenshot({ path: `tests/e2e/shots/${shot}-timeline.png` });
   await intervals.screenshot({ path: `tests/e2e/shots/${shot}-intervals.png` });
   await det.screenshot({ path: `tests/e2e/shots/${shot}-detention.png` });
+  await weather.scrollIntoViewIfNeeded();
+  await weather.screenshot({ path: `tests/e2e/shots/${shot}-weather.png` });
 }
 
 async function axe(page: Page): Promise<void> {
@@ -159,6 +198,20 @@ test.describe('phone', () => {
     await expect(page.getByRole('region', { name: 'Detention' })).toContainText('No pickup or delivery of a saved load was found');
     await expect(page.getByRole('region', { name: 'Things to check' })).toContainText('no stop found');
     await expect(page.getByRole('region', { name: 'Fill-up intervals' }).locator('tbody tr')).toHaveCount(2);
+  });
+
+  test('the weather is down: a toast, a card with Try again, and the rest of the trip is unaffected', async ({ page }) => {
+    await boot(page, { weather: 'down' });
+    await openTrips(page, false);
+    await expect(page.getByRole('alert').filter({ hasText: 'weather could not be loaded' })).toBeVisible();
+    const card = page.getByRole('region', { name: 'Weather' });
+    await expect(card).toContainText('The weather could not be loaded');
+    await expect(card.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Stops' }).getByRole('listitem')).toHaveCount(4);
+    await expect(page.getByRole('region', { name: 'Timeline' }).getByRole('img', { name: /Weather under the bar/ })).toHaveCount(0);
+    await bigEnough(card.getByRole('button'));
+    await new AxeBuilder({ page }).include('.tr-trips').analyze().then((r) => expect(r.violations).toEqual([]));
+    await card.screenshot({ path: 'tests/e2e/shots/trips-phone-weather-down.png' });
   });
 
   test('with no recorded days it says so and offers Recorded', async ({ page }) => {

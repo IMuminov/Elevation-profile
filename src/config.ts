@@ -424,3 +424,43 @@ export const TRIP = {
   /** Harsh events on the 1 s mean accelerations (m/s²), only while the truck moves and the phone is not handled. */
   harsh: { brakeMps2: -2.5, accelMps2: 2, lateralMps2: 2.5, mergeS: 3, minTruckMps: 1, fixReachS: 5 },
 } as const;
+
+/** Weather along recorded trips (phases/trip/PLAN.md Part 7). Free sources, no key; calls send only 0.25° cells and hours. */
+export const WEATHER = {
+  openMeteo: {
+    /** Recent days (the model's own forecasts as they were issued). */
+    historical: 'https://historical-forecast-api.open-meteo.com/v1/forecast',
+    /** Older days, or a second try: reanalysis with a lag of a few days. */
+    archive: 'https://archive-api.open-meteo.com/v1/archive',
+    hourly: 'wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,precipitation,surface_pressure',
+    /** Points per call (the URL carries them all). */
+    maxPointsPerCall: 40,
+  },
+  iem: {
+    asos: 'https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py',
+    network: (state: string): string => `https://mesonet.agron.iastate.edu/geojson/network/${state}_ASOS.geojson`,
+    /** A station farther than this from a point is not used for it. */
+    maxStationKm: 150,
+  },
+  requestTimeoutMs: 20_000,
+  /** One sample point per this much driven track, snapped to a grid of this many degrees (privacy and caching). */
+  sampleSpacingM: 25_000,
+  cellDeg: 0.25,
+  /** Wind at 10 m → the truck's height: × ln(truck/z0) / ln(10/z0), z0 a prior (PLAN Part 7.2). */
+  windRefHeightM: 10,
+  truckHeightM: 3,
+  roughnessM: 0.1,
+  /** Spatial blend: the nearest series within this distance, inverse-distance weighted. */
+  blendCount: 3,
+  blendMaxKm: 120,
+  /** Hourly rain at or above this wets the road (mm/h). */
+  wetMm: 0.1,
+  /** Dry air gas constant (J/kg/K) and the standard density the model used before Part 7 (kg/m³). */
+  gasConstant: 287.05,
+  stdDensity: 1.225,
+  /** Weather rows older than a day are kept this long in IndexedDB (ms). */
+  cacheDb: 'ep-weather',
+  cacheTtlMs: 30 * 24 * 3_600_000,
+  /** A timeline tick shows weather only with a GPS fix this close in time (ms). */
+  tickReachMs: 45 * 60_000,
+} as const;

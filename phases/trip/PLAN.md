@@ -400,14 +400,14 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 | 4 | Stops, engine state, driving modes, speed report, harsh events | ✅ 2026-12-11: `src/trip/` (`analyzeDay`); synthetic tracks only, **thresholds untuned on real days** |
 | 5 | Link fill-ups/loads to stops, detention, fill-up intervals | ✅ 2026-12-11: `src/trip/link.ts` (`linkTrip`) + `joinStops`, `fillupLink`, `loadLink`, `intervals`; synthetic tests only, thresholds untuned on real days |
 | 6 | Trips view UI | ✅ 2026-12-11: Fuel → **Trips** view (a sixth Fuel view, next to Recorded); synthetic "story" day only |
-| 7 | Weather along the track (Open-Meteo, IEM cross-check) | ☐ |
+| 7 | Weather along the track (Open-Meteo, IEM cross-check) | ✅ 2026-12-11: `src/weather/` + Trips weather card and wind row; Open-Meteo → archive → IEM fallback; display only; IEM model-vs-airport diagnostic deferred; synthetic data only |
 | 8 | Model the recorded trip: wind/density physics, attribution waterfall | ☐ |
 | 9 | Calibration from fill-up intervals | ☐ (needs ≥ 15 good intervals of real data) |
 | 10 | Insights and money: weekly card, per-load cost, cost/mile (IFTA reports deferred, per diem low priority) | ☐ |
 | 11 | Engine data (optional) | ☐ |
 
 **Next step for the next session:**
-1. Part 7 (weather along the track, `src/weather/`, Open-Meteo primary, IEM cross-check) is next; its results feed Part 8. Part 6's Trips view (`src/trip/tripsView.ts`) is where weather figures will be shown (add a card there).
+1. Part 8 (model the recorded trip: wind/density physics in `src/truck/`, attribution waterfall) is next. Part 7 gives it `computeTripWeather` (`src/trip/tripWeather.ts`): per segment `windMps`, `headMps`, `crossMps`, `rho`, `wet` (`SegmentWeather` in `src/weather/segmentWeather.ts`); segments with `noWeather` must use still air and 1.225. The IEM "model vs airport" diagnostic is still to do once real days exist.
 2. **Tune Part 4 on real data** (still untuned: stop radius, mode thresholds, harsh thresholds, the `vert_std` engine rule). Ask the owner for a Share zip with a highway day and some Engine on/off taps; check whether the `vibration` table (`mag_std`, `band_high`, `peak_hz`) separates the labels better than `vert_std`, and whether cruise windows flicker. Never commit the real files; make small trimmed fixtures and ask first. Part 5 thresholds (`TRIP.link`) need the same check: fill-up time window, 500 m radius, 3 km load radius.
 3. The owner can see recorded days: web app → Fuel → Recorded → Check the bot → Show on map.
 4. Building the Android app again needs the owner's keystore: they attach `triplogger-release.p12` and

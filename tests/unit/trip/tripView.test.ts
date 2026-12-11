@@ -136,3 +136,37 @@ describe('timelineRow and formatting', () => {
     expect(fmtMiles(1609.344 * 6.4)).toBe('6.4 mi');
   });
 });
+
+describe('weather in the Trips view (Part 7)', async () => {
+  const { computeTripWeather } = await import('../../../src/trip/tripWeather');
+  const { WeatherField } = await import('../../../src/weather/field');
+  const { samplePoints } = await import('../../../src/weather/samplePoints');
+  const { compass, fmtTempF, fmtWind } = await import('../../../src/trip/tripFormat');
+  const { airDensityText } = await import('../../../src/trip/weatherText');
+
+  it('formats wind, temperature and compass points', () => {
+    expect(fmtWind(4.4704)).toBe('10 mph');
+    expect(fmtWind(2.2352)).toBe('5.0 mph');
+    expect(fmtTempF(0)).toBe('32°F');
+    expect(compass(225)).toBe('SW'); expect(compass(359)).toBe('N'); expect(compass(-90)).toBe('W');
+    expect(airDensityText(1.1)).toBe('10% thinner than standard air (1.225)');
+    expect(airDensityText(1.225)).toBe('about the same as standard air (1.225)');
+    expect(airDensityText(null)).toBeUndefined();
+  });
+
+  it('a westerly wind over the story day: the eastbound legs get a tailwind, readings sit under timeline ticks', () => {
+    const first = data.steps[0]!;
+    const h = 3_600_000, t0 = Math.floor(first.t0 / h) * h - h;
+    const samples = Array.from({ length: 14 }, (_, i) => ({ ts: t0 + i * h, speedMps: 8, dirDeg: 270, gustMps: 12, tempC: 5, precipMm: i === 3 ? 1 : 0, pressureHpa: 900 }));
+    const field = new WeatherField(samplePoints(data.steps).map((lngLat) => ({ lngLat, samples, source: 'open-meteo' as const })));
+    const w = computeTripWeather(result, field);
+    expect(w.segs).toHaveLength(data.analysis.segments.length);
+    expect(w.summary.noWeatherShare).toBe(0);
+    expect(w.summary.windMps).toBeCloseTo(8 * 0.7386, 2);
+    expect(w.summary.rho).toBeGreaterThan(1.0);
+    expect(w.summary.rho).toBeLessThan(1.2);
+    const row = result.rows[0]!;
+    expect(row.ticks.map((t) => w.tickAt(t.ts)).filter(Boolean).length).toBeGreaterThan(0);
+    expect(w.tickAt(0)).toBeNull();
+  });
+});
