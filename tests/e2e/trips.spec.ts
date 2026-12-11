@@ -257,6 +257,58 @@ async function calibrationFlow(page: Page, rail: boolean, shot: string): Promise
   await expect(sw).toBeDisabled();
 }
 
+/** Trip Part 10: week and money, cost of a load, the costs the owner types (kept over a reload). */
+async function insightsFlow(page: Page, rail: boolean, shot: string): Promise<void> {
+  await boot(page);
+  await openTrips(page, rail);
+  const week = page.getByRole('region', { name: 'Weekly insights' });
+  await expect(week.getByRole('article', { name: /Week Dec 7 – 13/ })).toBeVisible();
+  await expect(week).toContainText(/\d\.\d mpg \(ground\) vs \d\.\d baseline/);
+  await expect(week).toContainText('1 day recorded');
+  await expect(week).toContainText('Fixed costs are 0 until you enter them');
+  await expect(week.getByText('Break-even rate', { exact: true })).toHaveCount(1);
+  for (const t of await week.locator('.tr-tag').all()) await expect(t).toHaveText(/Measured|Estimated|Entered/);
+
+  const load = page.getByRole('region', { name: 'Cost per load' }).getByRole('article', { name: 'Load 4471' });
+  await expect(load).toContainText('loaded +',);
+  await expect(load).toContainText('$1,800');
+  await expect(load).toContainText('Net after those and tolls');
+  await expect(load).toContainText('Per hour');
+  await load.getByLabel('Tolls paid on this load ($)').fill('25');
+  await load.getByLabel('Tolls paid on this load ($)').press('Enter');
+  await expect(week.getByText('Tolls', { exact: true }).locator('xpath=following-sibling::dd[1]')).toContainText('$25');
+
+  const form = page.getByRole('region', { name: 'Costs you enter' });
+  await form.getByLabel('Insurance ($ per week)').fill('700');
+  await form.getByLabel('Insurance ($ per week)').press('Enter');
+  await form.getByLabel('Maintenance reserve ($ per mile)').fill('0.12');
+  await form.getByLabel('Maintenance reserve ($ per mile)').press('Enter');
+  await expect(week).toContainText('1 recorded day of 7');
+  await expect(week).not.toContainText('Fixed costs are 0 until');
+  await expect(week.getByText('Break-even rate', { exact: true }).locator('xpath=following-sibling::dd[1]')).toContainText(/\$\d+\.\d\d per loaded mile/);
+  await expect(week).toContainText(/Loads delivered this week paid \$\d+\.\d\d per loaded mile (under|over) the break-even rate/);
+  await form.getByLabel('Truck payment ($ per week)').fill('abc');
+  await form.getByLabel('Truck payment ($ per week)').press('Enter');
+  await expect(page.getByText('Enter a dollar amount, 0 or more.')).toBeVisible();
+
+  await page.reload();
+  if (!rail) await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
+  await fuelView(page, 'Trips');
+  await expect(page.getByRole('region', { name: 'Costs you enter' }).getByLabel('Insurance ($ per week)')).toHaveValue('700');
+  await expect(page.getByRole('region', { name: 'Cost per load' }).getByLabel('Tolls paid on this load ($)')).toHaveValue('25');
+
+  for (const el of await page.locator('.tr-input').all()) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await shootCard(page, week, `tests/e2e/shots/${shot}-money`);
+  await shootCard(page, page.getByRole('region', { name: 'Cost per load' }), `tests/e2e/shots/${shot}-load-cost`);
+  await axe(page);
+  await page.locator('.tk-theme').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await axe(page);
+  await shootCard(page, page.getByRole('region', { name: 'Weekly insights' }), `tests/e2e/shots/${shot}-money-dark`);
+  await shootCard(page, page.getByRole('region', { name: 'Costs you enter' }), `tests/e2e/shots/${shot}-costs-dark`);
+}
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 
@@ -291,6 +343,8 @@ test.describe('phone', () => {
   });
 
   test('calibration: 1 of 15, then 15 of 15 with the switch, kept over reloads', async ({ page }) => { await calibrationFlow(page, false, 'trips-phone'); });
+
+  test('money: week card, cost of a load, typed costs kept over a reload', async ({ page }) => { await insightsFlow(page, false, 'trips-phone'); });
 
   test('Show track on map draws the day and switches to the map', async ({ page }) => {
     await boot(page);
@@ -346,6 +400,8 @@ test.describe('iPad', () => {
   test.use({ viewport: { width: 1194, height: 834 }, deviceScaleFactor: 2 });
 
   test('calibration: 1 of 15, then 15 of 15 with the switch, kept over reloads', async ({ page }) => { await calibrationFlow(page, true, 'trips-ipad'); });
+
+  test('money: week card, cost of a load, typed costs kept over a reload', async ({ page }) => { await insightsFlow(page, true, 'trips-ipad'); });
 
   test('the rail layout shows the Trips view beside the others; axe clean in light and dark', async ({ page }) => {
     await boot(page);

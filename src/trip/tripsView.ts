@@ -34,6 +34,10 @@ import type { TruckProfile } from '../truck/physics/profile';
 import { sharedCalibStore, type CalibStore } from './calibStore';
 import { calibSignature, effectiveProfile, saveIntervals, tripMass, viewFor, type TripMass } from './calibLink';
 import { renderCalibration } from './calibSection';
+import { sharedCostStore, type CostStore } from './costSettings';
+import { loadInsights, weekInsights } from './insights';
+import { renderCostForm, renderLoadCosts, renderWeeks } from './insightsSection';
+import { localDate } from '../loads/weeks';
 
 export interface TripsViewDeps {
   store: Promise<TripStore>;
@@ -50,6 +54,8 @@ export interface TripsViewDeps {
   model?: { sampler?: ElevationSampler; client?: Pick<TripModelClient, 'run'>; profile?(): TruckProfile };
   /** The saved calibration (Part 9); the device's by default, injectable for tests. */
   calib?: CalibStore;
+  /** The costs the owner types (Part 10); the device's by default. */
+  costs?: CostStore;
 }
 export interface TripsView { el: HTMLElement; refresh(): void }
 
@@ -83,6 +89,7 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
     priorProfile,
     cache: modelCache,
   });
+  const costs = deps.costs ?? sharedCostStore();
   let mass: TripMass | null = null;
   let forgetArmed = false;
 
@@ -238,6 +245,16 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
     });
   }
 
+  function insights(r: TripResult, ready: boolean, fills: readonly Fillup[]): HTMLElement[] {
+    if (!model || !ready || modelState !== 'ready') return [];
+    const loads = loadsCache ?? [];
+    return [
+      renderWeeks(weekInsights(model, r, fills, loads, costs.get()), localDate(Date.now())),
+      renderLoadCosts(loadInsights(model, r, fills, loads, costs.get()), (id, usd) => { const c = costs.get(); const tolls = { ...c.tolls }; if (usd === null) delete tolls[id]; else tolls[id] = usd; costs.set({ ...c, tolls }); }),
+      renderCostForm(costs.get(), (n) => { costs.set(n); }),
+    ];
+  }
+
   function draw(r: TripResult, loadPlaces: readonly LoadPlaces[]): void {
     result = r;
     lastPlaces = loadPlaces;
@@ -252,6 +269,7 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
       renderStats(r.stats), renderWeather(wx, wxState, () => { void startWeather(r, run); draw(r, lastPlaces); }), renderTimeline(r, fills, loadNos, wx), renderNotes(r, loadNos),
       renderIntervals(withModelled(r.intervals, cards), fills, r.tz),
       renderModel(cards, modelState, { tz: r.tz, gradeGapShare: model?.gradeGapShare ?? 0, weatherMissing: wxState === 'failed', calibrated: cv.active, retry: () => { modelKey = ''; ensureModel(r); draw(r, lastPlaces); } }),
+      ...insights(r, cards.length > 0, fills),
       renderCalibration(cv, prior, actions, { forgetArmed, matchedLoads: mass.matchedLoads, hasSaved: Object.keys(calib.get().rows).length > 0 }),
       renderDetentions(r.links.detentions),
     ].filter((x): x is HTMLElement => x !== null));
@@ -271,6 +289,7 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
     await recompute();
   }
 
+  costs.subscribe(() => { if (result) draw(result, lastPlaces); });
   calib.subscribe(() => { forgetArmed = false; if (result) draw(result, lastPlaces); });
   void deps.store.then((s) => s.subscribe(() => { void refreshList(); }));
   deps.fillups.subscribe(() => { if (selected.size && result) void recompute(); });

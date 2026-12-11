@@ -481,6 +481,17 @@ export const TRIP = {
     storageKey: 'ep:trip-calibration',
     maxRows: 300,
   },
+  /** Part 10: insights and money. Everything the owner pays is typed by them (saved on this device); these are only fallbacks. */
+  costs: {
+    storageKey: 'ep:trip-costs',
+    /** DEF burned per gallon of diesel (SCR trucks use about 2–3 %), and the price when none is typed ($/gal, assumed). */
+    defShareOfDiesel: 0.03,
+    defPerGalAssumed: 3.5,
+    /** Fixed costs are entered per week and shared over the days of the week that were recorded. */
+    daysPerWeek: 7,
+    /** Largest amount accepted in a cost box ($). */
+    maxUsd: 100_000,
+  },
   /** Harsh events on the 1 s mean accelerations (m/s²), only while the truck moves and the phone is not handled. */
   harsh: { brakeMps2: -2.5, accelMps2: 2, lateralMps2: 2.5, mergeS: 3, minTruckMps: 1, fixReachS: 5 },
 } as const;

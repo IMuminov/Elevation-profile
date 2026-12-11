@@ -45,7 +45,7 @@ export function stopSeconds(stops: readonly Stop[], from: number, to: number): {
   return { onS, unknownS };
 }
 
-function build(id: string, title: string, from: number, to: number, run: TripModelRun, stops: readonly Stop[]): Waterfall {
+export function build(id: string, title: string, from: number, to: number, run: TripModelRun, stops: readonly Stop[]): Waterfall {
   const segs: SegmentModel[] = run.segments.filter((s) => (s.startTs + s.endTs) / 2 >= from && (s.startTs + s.endTs) / 2 <= to);
   let parts = emptyParts(), dist = 0, noWx = 0, allS = 0;
   for (const s of segs) {
