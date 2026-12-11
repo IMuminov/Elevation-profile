@@ -438,7 +438,8 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
       updateBack();
     }
   });
-  store.subscribe(['elevationExpanded'], (s) => {
+  let graphFocus = false;
+  const syncExpanded = (s: { elevationExpanded: boolean }): void => {
     const label = s.elevationExpanded ? 'Restore map' : 'Expand elevation';
     expand.replaceChildren(icon(s.elevationExpanded ? 'shrink' : 'expand', 20));
     expand.setAttribute('aria-label', label);
@@ -446,9 +447,9 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     expand.setAttribute('aria-pressed', String(s.elevationExpanded));
     root.classList.toggle('expanded', s.elevationExpanded);
     chart.setSwipeMode(s.elevationExpanded || graphFocus);
-    measure();
-  });
-  let graphFocus = false;
+  };
+  syncExpanded(store.get()); // the chart opens expanded by default: the button and class must say so from the start
+  store.subscribe(['elevationExpanded'], (s) => { syncExpanded(s); measure(); });
   render();
   return {
     setGraphFocus(on) {

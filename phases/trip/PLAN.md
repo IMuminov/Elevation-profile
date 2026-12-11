@@ -397,24 +397,20 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 | 2 | Bot receiver (`load-board-bot`): R2 batches, day index, read API | ✅ 2026-12-11, `load-board-bot` main; deployed by the owner (R2 bucket, `TRIP_LOGGER_TOKEN`); the phone's uploads arrive (status "ok") |
 | 2b | "Filled to full" on fill-ups | dropped: the owner always fills to full |
 | 3 | Web: trip data parsers, IndexedDB store, import, map track | ✅ 2026-12-11: Fuel → **Recorded** view (import CSVs or the Share zip, read days from the bot, Show on map); synthetic fixtures only |
-| 4 | Stops, engine state, driving modes, speed report, harsh events | ☐ |
-| 5 | Link fill-ups/loads to stops, detention, fill-up intervals | ☐ |
-| 6 | Trips view UI | ☐ |
-| 7 | Weather along the track (Open-Meteo, IEM cross-check) | ☐ |
-| 8 | Model the recorded trip: wind/density physics, attribution waterfall | ☐ |
+| 4 | Stops, engine state, driving modes, speed report, harsh events | ✅ 2026-12-11: `src/trip/` (`analyzeDay`); synthetic tracks only, **thresholds untuned on real days** |
+| 5 | Link fill-ups/loads to stops, detention, fill-up intervals | ✅ 2026-12-11: `src/trip/link.ts` (`linkTrip`) + `joinStops`, `fillupLink`, `loadLink`, `intervals`; synthetic tests only, thresholds untuned on real days |
+| 6 | Trips view UI | ✅ 2026-12-11: Fuel → **Trips** view (a sixth Fuel view, next to Recorded); synthetic "story" day only |
+| 7 | Weather along the track (Open-Meteo, IEM cross-check) | ✅ 2026-12-11: `src/weather/` + Trips weather card and wind row; Open-Meteo → archive → IEM fallback; display only; IEM model-vs-airport diagnostic deferred; synthetic data only |
+| 8 | Model the recorded trip: wind/density physics, attribution waterfall | ✅ 2026-12-11: `src/truck/simulation/drivenTrace.ts`, `src/trip/tripModel.ts` + Trips → "Where the fuel went"; priors only (uncalibrated), synthetic data only |
 | 9 | Calibration from fill-up intervals | ☐ (needs ≥ 15 good intervals of real data) |
 | 10 | Insights and money: weekly card, per-load cost, cost/mile (IFTA reports deferred, per diem low priority) | ☐ |
 | 11 | Engine data (optional) | ☐ |
 
 **Next step for the next session:**
-1. Part 4 (stops, engine state, driving modes, speed report, harsh events): pure functions over `RecordedDay`
-   (`src/trip/types.ts`; parsers and store from Part 3). Build and unit-test them on synthetic tracks first.
-2. **Tune the thresholds on real data.** Ask the owner for a few real days: the Share zip from the phone (0.2.1),
-   including some **Engine on/off** taps and at least one highway day. The session cannot read the bot's days itself
-   (they need the owner's Telegram login). Check: `vibration.csv` rate_hz (~200 Hz?), whether `mag_std` / `band_high`
-   / `peak_hz` separate labelled engine-on and engine-off stops, and steady highway stretches (cruise thinning on or
-   off). Never commit the real files; make small trimmed or synthetic fixtures and ask before committing anything real.
-3. The owner can already see recorded days: web app → Fuel → Recorded → Check the bot → Show on map.
-4. Building the Android app again needs the owner's keystore: they attach `triplogger-release.p12` and
+1. Part 9 (calibration from fill-up intervals, `src/trip/calibrate.ts`) is next. It **needs at least 15 good (usable) fill-up intervals of real data**; build it and test it on synthetic intervals with known θ, but do not switch the calibrated profile on before N ≥ 15. Part 8 gives it the features: per-segment aero/rolling/climb/kinetic work comes from `src/trip/traceInput.ts` (steps, DEM grades, weather) and `src/truck/simulation/drivenTrace.ts`; `FillupInterval.gallonsModelled` is still null (the modelled total lives in `waterfalls()`), set it when Part 9 needs it. Mass is still the Truck page's weight; Part 9 adds tare 35,000 lb + parsed load weight per segment.
+2. **Tune Part 4 and Part 5 on real data** (still untuned: stop radius, mode thresholds, harsh thresholds, the `vert_std` engine rule, fill-up time window, 500 m radius, 3 km load radius). Ask the owner for a Share zip with a highway day and some Engine on/off taps. Never commit the real files; make small trimmed fixtures and ask first. Part 8's priors (yaw k = 8, wet Crr × 1.15, cap 72 mph GPS) also wait for real intervals: the story-day card shows the model about 20 % under the measured fuel, which is a synthetic day and means nothing yet.
+3. The IEM "model vs airport" diagnostic is still to do once real days exist.
+4. The owner can see recorded days: web app → Fuel → Recorded → Check the bot → Show on map; and Fuel → Trips for the figures, weather and the fuel waterfall.
+5. Building the Android app again needs the owner's keystore: they attach `triplogger-release.p12` and
    `signing.properties`; copy the four lines into `~/.gradle/gradle.properties` with the keystore path. Never commit
    either file.

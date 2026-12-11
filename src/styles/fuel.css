@@ -51,11 +51,12 @@
 .tr-buttons .fin-btn, .tr-actions .fin-btn { min-height: 44px; }
 
 /* phone: the segmented control picks the view */
-:root[data-nav='bar'] .fuel-page[data-view='trip'] :is(.fp-weeks, .fp-fillups, .fp-recorded, .fp-truck),
-:root[data-nav='bar'] .fuel-page[data-view='weeks'] :is(.fp-main, .fp-fillups, .fp-recorded),
-:root[data-nav='bar'] .fuel-page[data-view='fillups'] :is(.fp-main, .fp-weeks, .fp-recorded),
-:root[data-nav='bar'] .fuel-page[data-view='recorded'] :is(.fp-main, .fp-weeks, .fp-fillups),
-:root[data-nav='bar'] .fuel-page[data-view='truck'] :is(.fp-weeks, .fp-fillups, .fp-recorded, .fp-trip) { display: none; }
+:root[data-nav='bar'] .fuel-page[data-view='trip'] :is(.fp-weeks, .fp-fillups, .fp-recorded, .fp-trips, .fp-truck),
+:root[data-nav='bar'] .fuel-page[data-view='weeks'] :is(.fp-main, .fp-fillups, .fp-recorded, .fp-trips),
+:root[data-nav='bar'] .fuel-page[data-view='fillups'] :is(.fp-main, .fp-weeks, .fp-recorded, .fp-trips),
+:root[data-nav='bar'] .fuel-page[data-view='recorded'] :is(.fp-main, .fp-weeks, .fp-fillups, .fp-trips),
+:root[data-nav='bar'] .fuel-page[data-view='trips'] :is(.fp-main, .fp-weeks, .fp-fillups, .fp-recorded),
+:root[data-nav='bar'] .fuel-page[data-view='truck'] :is(.fp-weeks, .fp-fillups, .fp-recorded, .fp-trips, .fp-trip) { display: none; }
 
 /* rail: weeks beside the trip; no segmented control */
 :root[data-nav='rail'] .fp-seg { display: none; }
@@ -72,8 +73,8 @@
 
 /* ---- decluttered views ---- */
 h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
-.fp-seg { gap: 6px; }
-.fp-seg .tk-chip { min-width: 0; padding: 0 clamp(2px, 1vw, 8px); white-space: nowrap; font-size: min(14px, 3.5vw); }
+.fp-seg { gap: 6px; flex-wrap: wrap; }
+.fp-seg .tk-chip { min-width: 0; flex: 1 1 calc(33.333% - 6px); padding: 0 clamp(2px, 1vw, 8px); white-space: nowrap; font-size: min(14px, 3.5vw); }
 /* the trip card: the figures only; a note shows when a figure is missing (it says why) */
 .fp-trip-card .tk-metric:not(.empty) .tk-note { display: none; }
 .fp-trip-card .fp-pair .tk-value { font-size: 26px; }

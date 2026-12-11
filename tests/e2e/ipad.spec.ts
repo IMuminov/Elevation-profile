@@ -205,8 +205,7 @@ test('expand elevation while driving: stats keep updating, camera and chart wind
   await page.goto('/?map&debug');
   await setRoute(page);
   await startSim(page);
-  await page.getByLabel('Chart range menu').click();
-  await page.getByRole('button', { name: /Show next 10 mi/ }).click();
+  await page.getByRole('button', { name: /^Show 10 mi$/ }).click();
   const camera = () =>
     page.evaluate(() => {
       const m = window.__map!;
@@ -228,7 +227,7 @@ test('expand elevation while driving: stats keep updating, camera and chart wind
   await expect.poll(() => along(page), { timeout: 20_000 }).toBeGreaterThan(d0);
   await expect.poll(() => stat(page, 'left').textContent(), { timeout: 45_000 }).not.toBe(left0);
   expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('sim');
-  // after the "Next 10 mi" pick, live follow resumes with its own window (look-ahead + 10 % behind);
+  // after the "Show 10 mi" pick, live follow resumes with its own window (look-ahead + 10 % behind);
   // wait for that before sampling, then Restore must not reset or rescale it
   const followSpan = await page.evaluate(() => (window.__store!.get().lookaheadMeters * 1.1) / 1609.344);
   await expect.poll(span, { timeout: 20_000 }).toBeCloseTo(followSpan, 1);
@@ -423,6 +422,7 @@ test('Split View: the floating sidebar leaves the chart and its drive controls r
   await mockAll(page);
   await page.goto('/?map&debug');
   await setRoute(page);
+  await page.getByRole('button', { name: 'Restore map' }).click(); // the chart opens expanded; this checks the side-by-side layout
   await expect(page.locator('#app')).toHaveClass(/side-overlay/);
   await expect(page.locator('.side-panel')).toBeVisible();
   const side = (await page.locator('.side-panel').boundingBox())!;
@@ -455,8 +455,7 @@ test('expanded elevation: swipe left/right on the chart pans the range; hold-and
     await page.waitForTimeout(200);
   };
 
-  await page.getByLabel('Chart range menu').click();
-  await page.getByRole('button', { name: /Show next 50 mi/ }).click();
+  await page.getByRole('button', { name: /^Show 30 mi$/ }).click();
   const expandBtn = page.getByRole('button', { name: 'Expand elevation' });
   if (await expandBtn.isVisible()) await expandBtn.click(); // already expanded by default
   await expect(page.getByRole('button', { name: 'Restore map' })).toBeVisible();
