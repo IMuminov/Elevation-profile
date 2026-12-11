@@ -93,21 +93,29 @@ figure is labelled *estimated*; every measured one says where it came from.
 Known:
 - GPS mph × (75 / 71.5) ≈ dash mph. Dash odometer miles × (33 / 34.5) ≈ ground miles. Keep both conversions in config.
 - Typical gross weight is about 55,000 lb; the planning maximum is 80,000 lb.
-- The truck's **tare weight is unknown**.
 - Load weight arrives as free text (`Load.weight: string | null`).
 
-**Ask the owner before the part that needs the answer** (record each answer in this section, then delete the question):
-1. Is "71–72 mph" read off the **dash** or GPS? (It sets the cruise speed band; Part 4.)
-2. Is the phone's USB port **switched with the ignition**? If yes, `power_off` means key off, which separates idling
-   from engine-off (Part 4). If no, idle detection falls back to heuristics.
-3. Tractor + empty trailer **tare weight**, or a scale ticket. (Parts 8 and 9.)
-4. **Weather source licence:** Open-Meteo's free API is for non-commercial use only and this is a business. Options:
-   (a) a paid Open-Meteo plan, (b) NWS `api.weather.gov` (public domain, but only recent observations and forecasts,
-   no long archive), (c) NOAA archived data (more work). (Part 7.)
-5. Does the bot's fill-up flow have, or can it get, **"filled to full? yes/no"**? Without it, intervals are guessed
-   (Part 2b).
-6. Owner-operator with **own authority**, or leased on? This decides whether IFTA and per-diem are worth building
-   (Part 10).
+**Owner's answers (2026-12-11)**. These are decided; do not ask again:
+1. **"71–72 mph" is GPS speed, not dash.** The clear-road cruise target is 71–72 mph GPS, about 75 on the dash.
+   Part 4 reports cruise speed in GPS mph first.
+2. **The phone's USB port is NOT switched with the ignition.** It is powered all the time, so the logger records all
+   the time, parked included, and power events say **nothing** about the engine.
+   - Idle vs engine-off must come from the phone's own sensors (Part 1.6 vibration detector, Part 4).
+   - The owner should set the app to *Record all the time*, so it also keeps recording if the phone is ever unplugged.
+3. **Tare weight (tractor + empty trailer) = 35,000 lb.** Gross mass = 35,000 lb + cargo weight from the load.
+   Put it in `src/config.ts`, editable in settings.
+4. **Weather must be free and reachable.** Chosen sources were verified from the cloud session on 2026-12-11:
+   - **Iowa Environmental Mesonet (IEM) ASOS archive**, the primary source for recorded trips. Free, no key, historical,
+     airport stations at 5-minute and hourly intervals, `Access-Control-Allow-Origin: *`;
+   - **NWS `api.weather.gov`**, for live and recent data only (about 6 days of observations), CORS `*`.
+
+   **Open-Meteo is NOT used:** its free tier is non-commercial only. Details in Part 7.
+5. **The owner always fills to full.** Every fill-up counts as full: there is no "filled to full?" question and Part 2b
+   is dropped. A *missed* (unlogged) fill-up still breaks an interval; Part 5's "possible unlogged fill-up" flag and the
+   odometer check catch it.
+6. **Leased on to a carrier**, paying a weekly IFTA fee to it. IFTA reports are **not needed now** but will be later
+   (own authority). For now, treat the weekly IFTA fee as a fixed weekly cost in Part 10. Per diem is also low
+   priority.
 
 ## 4. Data model (web app, `src/trip/types.ts`)
 ```ts
@@ -149,6 +157,16 @@ Keep raw days in IndexedDB (key `trip:day:<device>:<date>`), never in localStora
    from `~/.gradle/gradle.properties` or environment variables, so every future build installs over the current one.
    Tell the owner that the first switch from the debug key needs one uninstall: export first.
 5. Bump `versionCode` and `versionName`. Then send the APK with `SendUserFile`.
+6. **Engine idle detector.** The USB port is always powered (§3 answer 2), so this is the only engine-state signal.
+   - While stationary (GPS speed under 0.5 m/s for over 60 s), sample the accelerometer at the fastest rate the phone
+     allows without `HIGH_SAMPLING_RATE_SENSORS` (up to 200 Hz).
+   - Every 30 s, store a vibration summary: std of |a|, and band energy if cheap. A DD15 at about 600–700 rpm fires
+     at about 30–35 Hz, above the 25 Hz that 50 Hz sampling can see.
+   - Add it as columns or a new table (bump the DB version and write a migration) and to the upload format (`v: 2`,
+     documented in `docs/trip-logger/UPLOAD.md`; receivers must accept v1 and v2).
+7. **Ground-truth labels:** two big buttons, **Engine on** and **Engine off**, that only write an event
+   (`engine_label`). The owner taps them for a few days, so Part 4 can pick the vibration threshold from real data.
+   Make them easy to reach: put them in the notification as actions too.
 Checks: `./gradlew testDebugUnitTest assembleDebug lintDebug`, with zero lint errors.
 
 ### Part 2: Receiver on the bot (repo `IMuminov/load-board-bot`)
@@ -164,9 +182,8 @@ Checks: `./gradlew testDebugUnitTest assembleDebug lintDebug`, with zero lint er
 Checks: the bot repo's own tests, plus a curl replay of a captured batch. Deploying is the owner's step unless they
 grant access.
 
-### Part 2b: "Filled to full" on fill-ups (bot)
-Add a yes/no question to the bot's fill-up flow (default yes) and the field `full: boolean | null` to the stored
-fill-up and to `GET /api/loads` → `fuelups`. In this repo, extend `parseFillups` with `full` (unknown → `null`).
+### Part 2b: dropped (2026-12-11)
+The owner always fills to full (§3 answer 5), so every fill-up is treated as full and the bot is not changed.
 
 ### Part 3: Trip data in the web app (`src/trip/`)
 1. Parsers (pure, unit-tested with small fixture files under `tests/fixtures/trip/`):
@@ -181,10 +198,13 @@ Checks: `npm run check`; e2e that imports the fixture CSVs and shows the day (mo
 1. **Stops:** a run of fixes staying within `STOP_RADIUS_M = 150` of its centroid for at least `STOP_MIN_S = 180`
    (standard stay-point detection), using only fixes with hAcc ≤ 30 m. Merge stops less than 2 minutes apart at the
    same place.
-2. **Engine state during a stop:**
-   - from logger power events if Q2 says USB is switched;
-   - otherwise `unknown`, with a heuristic: stops over 2 h at night count as `off`;
-   - `vert_std` vibration while stationary is a possible idle signal. Check it on real data first and log the result.
+2. **Engine state during a stop.** Power events cannot be used: the USB port is always live (§3 answer 2).
+   - Primary signal: the stationary vibration summary from Part 1.6. Pick the threshold from the owner's
+     **Engine on/off** labels (Part 1.7) and log the chosen value and its accuracy in DECISIONS.md.
+   - Before that data exists, fall back to `vert_std` of the 1-second motion rows, plus a heuristic: stops over 2 h
+     between 22:00 and 06:00 local count as `off`, short stops (under 15 min) as `on`, everything else `unknown`.
+   - Show `unknown` honestly; never guess silently. Idle fuel is only counted for `on` time, with `unknown` shown as a
+     range.
 3. **Driving modes** for each moving stretch between stops, decided on 60 s windows of GPS speed:
    - `cruise`: mean ≥ 60 mph and the 60 s spread under 5 mph;
    - `highway-slow`: mean 45–60;
@@ -196,7 +216,8 @@ Checks: `npm run check`; e2e that imports the fixture CSVs and shows the day (mo
 4. **Speed report:**
    - moving average;
    - engine-on average (what the dash shows): distance / (moving + idle time);
-   - **clear-road cruise speed**: median of the `cruise` windows, shown as GPS mph and as dash mph using §3's factor;
+   - **clear-road cruise speed**: median of the `cruise` windows, shown in **GPS mph** (the owner's 71–72 is GPS),
+     with dash mph as a secondary figure using §3's factor;
    - time in each band.
 
    This answers the owner's "71–72 vs dash average" point directly.
@@ -214,7 +235,9 @@ Checks: unit tests with synthetic tracks (a parked hour, a truck stop, a city cr
    and take the stop nearest in place and time.
    - **Detention:** time on site beyond `DETENTION_FREE_H = 2` (configurable), with arrival and departure timestamps.
      Put it in a copy-ready text block.
-3. **Fill-up intervals:** consecutive fill-ups, both `full` (or `unknown`, flagged).
+3. **Fill-up intervals:** consecutive fill-ups (all are full fills, §3 answer 5). Flag an interval whose measured
+   MPG is far outside the owner's range (below 4.5 or above 11, configurable), or whose odometer miles disagree
+   with GPS miles by more than 5 %: it probably hides an unlogged fill-up or a typo.
    - gallons = the later fill-up's gallons;
    - miles three ways: odometer difference (converted to ground miles), GPS track distance, and `coverage` (share of
      the interval with track data);
@@ -234,9 +257,27 @@ Layouts: phone and iPad, like the existing Fuel views. Axe and 44 px rules apply
 Checks: `npm run check`, e2e with fixtures at phone and iPad sizes, screenshots in the report.
 
 ### Part 7: Weather along the track (`src/weather/`)
-1. The provider follows Q4's answer, behind an interface `WeatherSource.hourly(lng, lat, fromTs, toTs)`. The first
-   implementation follows the owner's choice. Every call goes through `http.ts`; responses are cached in IndexedDB
-   keyed by a 0.25° cell and the hour.
+1. **Sources (decided, §3 answer 4; free, no key, verified reachable with CORS `*` on 2026-12-11):**
+   - **IEM ASOS archive** (primary, any past date):
+     `https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=AMA&data=sknt&data=drct&data=gust&data=tmpf&data=p01i&data=alti&data=wxcodes&year1=…&month1=…&day1=…&year2=…&month2=…&day2=…&tz=Etc/UTC&format=onlycomma&latlon=yes&missing=empty&trace=0.0001&report_type=3&report_type=4`.
+     - It returns CSV: `station,valid,lon,lat,sknt,drct,gust,tmpf,p01i,alti,wxcodes`.
+     - Report types 3 and 4 (routine hourly plus special) carry temperature; the 5-minute records (no `report_type`)
+       often leave `tmpf` empty.
+     - Units: knots, degrees the wind blows FROM, °F, inches of rain per hour, inHg (altimeter setting, reduced to
+       sea level).
+   - **Station list:** `https://mesonet.agron.iastate.edu/geojson/network/<ST>_ASOS.geojson` (one per state, e.g.
+     `TX_ASOS`; 239 stations in TX). Cache it for weeks.
+   - **NWS `api.weather.gov`** (live and the last ~6 days only): `/points/{lat},{lng}` → nearby stations →
+     `/stations/{id}/observations`.
+   - Implementation: a `WeatherSource` interface (`observations(stations, fromTs, toTs)`) with an IEM implementation
+     first. Every call goes through `http.ts`.
+   - Be polite: one request per station per day, cached in IndexedDB (keyed by station + UTC date), at most a few
+     requests in parallel.
+   - Credit "Weather: Iowa Environmental Mesonet / NWS ASOS" where weather is shown.
+   - **Not Open-Meteo:** free tier is non-commercial only.
+   - Stations are points, not a grid. For each segment, use the stations within 50 km of the segment's middle
+     (inverse-distance weighting, ±45 min of its time). Wind is averaged as **vectors** (u, v), never as angles. No
+     station → mark the segment `no weather` and use still air.
 2. For each segment, take the wind at the segment's centre time and place.
    - Wind height correction from 10 m to about 3 m (the truck): × ln(3/z0)/ln(10/z0) with z0 = 0.1 m, so ×0.74
      (configurable; log it as a prior).
@@ -282,7 +323,8 @@ Features X:
 - idle hours;
 - engine-on hours (accessories).
 
-Mass per segment = tare (Q3) + the load's weight while loaded (parse `Load.weight` text; unknown → typical, flagged).
+Mass per segment = **35,000 lb tare** (§3 answer 3) + the load's weight while loaded. Parse the `Load.weight` text;
+when unknown, use the typical 20,000 lb cargo and flag it. Deadhead = tare only.
 
 Fit θ with **ridge regression toward the physics priors**, so a few intervals cannot push values to nonsense.
 - Report θ with uncertainty and the residual % per interval.
@@ -302,7 +344,8 @@ Checks: unit tests on synthetic intervals produced with known θ (the fit recove
    - net per mile and per hour (rate minus fuel minus tolls from `src/tolls`).
 3. **Cost per mile:** fuel, DEF, tolls, plus fixed costs the owner enters (truck payment, insurance, permits,
    maintenance reserve). Show a break-even rate per mile.
-4. **IFTA** (if Q6 says own authority):
+   - The weekly IFTA fee paid to the carrier is one of these fixed weekly costs (§3 answer 6).
+4. **IFTA: deferred.** The owner is leased on now. Build this only when they get their own authority:
    - miles per state from the GPS track × state boundaries (US Census cartographic boundary file, public domain,
      simplified, loaded lazily);
    - gallons per state from fill-up locations;
@@ -346,22 +389,23 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 | Part | What | Status |
 |---|---|---|
 | 0 | Android logger v0.1.0 (`android/`), upload spec | ✅ built 2026-12-10; installed by the owner; **not yet verified on device** |
-| 1 | Logger hardening: keep un-uploaded, range export/share, cruise thinning, release signing | ☐ |
+| 1 | Logger hardening: keep un-uploaded, range export/share, cruise thinning, release signing, idle vibration detector, engine on/off labels | ☐ |
 | 2 | Bot receiver (`load-board-bot`): R2 batches, day index, read API | ☐ |
-| 2b | "Filled to full" on fill-ups (bot + `parseFillups`) | ☐ |
+| 2b | "Filled to full" on fill-ups | dropped: the owner always fills to full |
 | 3 | Web: trip data parsers, IndexedDB store, import, map track | ☐ |
 | 4 | Stops, engine state, driving modes, speed report, harsh events | ☐ |
 | 5 | Link fill-ups/loads to stops, detention, fill-up intervals | ☐ |
 | 6 | Trips view UI | ☐ |
-| 7 | Weather along the track | ☐ (needs owner's licence choice, Q4) |
+| 7 | Weather along the track (IEM ASOS + NWS) | ☐ |
 | 8 | Model the recorded trip: wind/density physics, attribution waterfall | ☐ |
 | 9 | Calibration from fill-up intervals | ☐ (needs ≥ 15 good intervals of real data) |
-| 10 | Insights and money: weekly card, per-load cost, cost/mile, IFTA, per diem | ☐ |
+| 10 | Insights and money: weekly card, per-load cost, cost/mile (IFTA reports deferred, per diem low priority) | ☐ |
 | 11 | Engine data (optional) | ☐ |
 
 **Next step for the next session:**
-1. Ask the owner for the first exported days (`Downloads/TripLogger/`) and whether the logger survived a full day,
-   including stopping about 10 minutes after the key was off.
+1. Ask the owner for the first exported days (`Downloads/TripLogger/`) and whether the logger survived a full day and
+   night (it records all the time, since the USB port is always powered). Check that it is set to *Record all the
+   time*.
 2. Use those files to fix any logger problem, and to build the Part 3 fixtures from real data. Trim them and keep them
    small; ask the owner before committing a real track, since it is their location history.
 3. Then do Part 1.
