@@ -566,3 +566,13 @@ Owner's request: log the weather with the GPS, updated every 15 minutes, only wh
 - Not verified on a device: the cloud session has no emulator, and Open-Meteo answered "daily limit exceeded" to this
   shared cloud address, so the parser is tested against the documented answer shape. Check the first real
   `-weather.csv` export.
+
+### 2026-12-11 — Mileage log (Loads page)
+- **Where it is kept**: on the device (localStorage `ep:mileage-log:v1`), like the trip cost settings, not on the bot.
+  Every device starts from a seed in `MILEAGE.seed` (`src/config.ts`): rental picked up 2026-12-03 in Allentown, PA;
+  6,246.9 mi driven by 2026-12-11. Readings added on one device do not reach the others until the bot stores them.
+- **Which loads count for a reading**: picked up on/after the pickup date and delivered (no delivery date: picked up)
+  on/before the reading's date. A load picked up but not yet delivered is listed as "not counted yet" so a half-driven
+  load does not count in full. Loaded miles = the load's bar miles (loaded, else total), as on the week cards.
+- **Deadhead + personal = driven − loaded.** The load board's listed deadhead is shown only as a hint (its own estimate
+  from where the search started), not subtracted as fact.
