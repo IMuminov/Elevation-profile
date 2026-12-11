@@ -474,3 +474,8 @@ No real logger data was attached this session, so nothing in Parts 4 and 5 could
 | **Worker and cache:** the existing route-simulation worker also answers `trip-model` requests (`TripModelClient`, main-thread fallback like the scenario client). Results are cached per segment in memory under a fingerprint of the segment's steps, weather, profile and parameters, so re-viewing a trip sends nothing to the worker. | PLAN Part 8.3 ("worker, cached per segment"). |
 | **Waterfall cards:** one for the selected days (modelled only; dollars at the newest usable interval's fill-up price when there is one) and one for each **usable** interval: measured MPG and gallons (fill-up log + odometer) next to the modelled total, "model vs measured", and a flag when they differ by over 25 %. Parts and dollars are rounded together (largest remainder) so the page adds up to the digit. | PLAN Part 8.4; owner's labelling rule. |
 | Not done: tuning or calibration (Part 9), per-segment load mass, the IEM model-vs-airport diagnostic, real-day checks. | Later parts / no real data. |
+
+### 2026-12-11 — Live city label on the phone Elevation chart
+- While driving (live mode on), a short "City, ST" name sits under the chart between the first two distance ticks. Tick positions are fixed on screen, so the label never moves; it changes only when a new city is reached.
+- Name comes from Photon reverse geocoding (`reverseCity`, US only), asked only after moving `CITY_LABEL.minMoveM` (1500 m) and `CITY_LABEL.minGapMs` (15 s); one lookup in flight; a failed lookup keeps the old name.
+- Long names are shortened with an ellipsis on the city, keeping the state code (`fitPlace`). Hidden when there is no room, no name, or live mode is off.

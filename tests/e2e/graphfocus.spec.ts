@@ -184,3 +184,57 @@ test('full screen button on the phone Elevation page hides the page bar and give
   await expect(page.locator('.pp-full')).toBeHidden();
   await page.context().close();
 });
+
+test('the live city name sits between the first two distance labels, stays put, and changes only for a new city', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, baseURL: 'http://localhost:4173', serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
+  await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
+  await mockMapNetwork(page);
+  await mockGeocodeAndRoute(page);
+  let city: 'Newark' | 'Toledo' = 'Newark';
+  const asked: string[] = [];
+  await page.route('**/photon.komoot.io/reverse**', (r) => {
+    asked.push(new URL(r.request().url()).search);
+    const props = city === 'Newark' ? { city: 'Newark', state: 'New Jersey' } : { city: 'Toledo', state: 'Ohio' };
+    return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ features: [{ properties: { ...props, countrycode: 'US' }, geometry: { type: 'Point', coordinates: [0, 0] } }] }) });
+  });
+  await page.goto(`/?debug&tab=elevation&r=${ROUTE}`);
+  await waitForProfile(page);
+  const label = page.locator('.pp-city');
+  await expect(label).toBeHidden(); // not driving: no name
+  const fix = (lng: number, lat: number) => page.evaluate(([x, y]) => window.__store!.set({
+    liveMode: 'gps', position: { lngLat: [x!, y!], accuracy: 5, heading: 90, speed: 25, timestamp: Date.now() },
+  }), [lng, lat]);
+  await fix(-74.1724, 40.7357);
+  await expect(label).toHaveAttribute('title', 'Newark, NJ');
+  const where = async () => (await label.boundingBox())!;
+  const plot = async () => (await page.locator('.pp-chart .u-over').boundingBox())!;
+  const b0 = await where();
+  const p0 = await plot();
+  // in the left half of the plot, below it (the axis row), inside the screen, centred in the gap
+  expect(b0.x).toBeGreaterThanOrEqual(p0.x);
+  expect(b0.x + b0.width).toBeLessThanOrEqual(p0.x + p0.width / 2 + 1);
+  expect(b0.y).toBeGreaterThanOrEqual(p0.y + p0.height);
+  // the same place a few kilometres on: no new request answer, same name, same spot; the range scrolls, the label does not
+  await page.clock.runFor(20_000);
+  await fix(-74.14, 40.74);
+  await page.evaluate(() => window.__chart!.setWindow(100_000, 400_000));
+  await page.clock.runFor(1000);
+  await expect(label).toHaveAttribute('title', 'Newark, NJ');
+  const b1 = await where();
+  expect(Math.abs(b1.x - b0.x)).toBeLessThan(1);
+  expect(Math.abs(b1.y - b0.y)).toBeLessThan(1);
+  // a new city appears
+  city = 'Toledo';
+  await page.clock.runFor(20_000);
+  await fix(-83.5, 41.65);
+  await expect(label).toHaveAttribute('title', 'Toledo, OH');
+  const b2 = await where();
+  expect(Math.abs(b2.y - b0.y)).toBeLessThan(1);
+  expect(asked.length).toBeGreaterThanOrEqual(2);
+  // driving stops: the name goes away
+  await page.evaluate(() => window.__store!.set({ liveMode: 'off', position: null }));
+  await expect(label).toBeHidden();
+  await ctx.close();
+});
