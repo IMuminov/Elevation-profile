@@ -8,7 +8,7 @@ object BatchEncoder {
     val POINT_COLUMNS = listOf("ts", "lng", "lat", "alt_m", "speed_mps", "bearing_deg", "hacc_m", "vacc_m", "speedacc_mps", "pressure_hpa")
     val MOTION_COLUMNS = listOf(
         "ts", "n", "lin_x", "lin_y", "lin_z", "grav_x", "grav_y", "grav_z",
-        "long", "lat", "vert", "long_max", "long_min", "lat_abs_max", "vert_std",
+        "long", "lat", "vert", "long_max", "long_min", "lat_abs_max", "vert_std", "handled",
     )
     val EVENT_COLUMNS = listOf("ts", "type", "detail")
     val VIBRATION_COLUMNS = listOf(
@@ -30,6 +30,7 @@ object BatchEncoder {
         Json.num(m.gravity.x, 3), Json.num(m.gravity.y, 3), Json.num(m.gravity.z, 3),
         Json.num(m.longitudinal, 3), Json.num(m.lateral, 3), Json.num(m.vertical, 3),
         Json.num(m.longMax, 3), Json.num(m.longMin, 3), Json.num(m.latAbsMax, 3), Json.num(m.vertStd, 3),
+        if (m.handled) "1" else "0",
     ).joinToString(",", "[", "]")
 
     fun vibrationRow(v: VibrationSummary): String = listOf(

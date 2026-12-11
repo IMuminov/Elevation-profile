@@ -12,17 +12,29 @@ import kotlin.math.sqrt
  * A plain low-pass would slowly absorb a sustained acceleration (a long climb up to speed, a long curve) into "gravity"
  * and under-read it. Once the mount is calibrated, the latest GPS-measured truck acceleration ([setReference]) is
  * removed from the signal before it enters the low-pass, so only the error of that reference leaks in.
+ *
+ * Handling: when the phone is picked up or re-mounted, a 10 s low-pass needs about 30 s to catch up, and meanwhile
+ * the tilt reads as several m/s² of truck acceleration (seen in the first real export, 2026-12-10). So a fast
+ * low-pass ([fastTauS]) is compared with the slow one: when they differ by more than [handledAngleCos] (25°; a truck
+ * braking at 3.5 m/s² tilts it under 20°), the slow estimate snaps to the fast one for [handledHoldNs], and every
+ * second touched is marked `handled`: no truck-frame values and no calibration pair for it.
  */
 class MotionAggregator(
     private val calibrator: MountCalibrator,
     private val gravityTauS: Double = 10.0,
     private val historySeconds: Int = 10,
     private val referenceMaxAgeNs: Long = 3_000_000_000L,
+    private val fastTauS: Double = 0.3,
+    private val handledAngleCos: Double = 0.906, // cos 25°
+    private val handledHoldNs: Long = 3_000_000_000L,
 ) {
     /** Mean horizontal acceleration and up vector of a finished second, kept briefly for calibration pairing. */
     data class Horizontal(val horizontal: Vec3, val up: Vec3)
 
     private var gravity: Vec3? = null
+    private var fast: Vec3? = null
+    private var handledUntil = Long.MIN_VALUE
+    private var handledSamples = 0
     private var lastNanos = 0L
     private var refLon = 0.0
     private var refLat = 0.0
@@ -49,12 +61,22 @@ class MotionAggregator(
      */
     fun onSample(nanos: Long, wallMs: Long, raw: Vec3): MotionSecond? {
         val g0 = gravity
-        val g = if (g0 == null || nanos <= lastNanos) {
-            g0 ?: raw
+        val f0 = fast
+        val dt = if (g0 == null || nanos <= lastNanos) 0.0 else (nanos - lastNanos) / 1e9
+        val fastNow = if (f0 == null || dt > 5.0) raw else f0 + (raw - f0) * (dt / (fastTauS + dt))
+        fast = fastNow
+        var g = if (g0 == null || dt > 5.0) {
+            raw
+        } else if (dt == 0.0) {
+            g0
         } else {
-            val dt = (nanos - lastNanos) / 1e9
-            if (dt > 5.0) raw else g0 + (gravityInput(g0, raw, nanos) - g0) * (dt / (gravityTauS + dt))
+            g0 + (gravityInput(g0, raw, nanos) - g0) * (dt / (gravityTauS + dt))
         }
+        val gu = g.unit()
+        val fu = fastNow.unit()
+        if (g0 != null && gu != null && fu != null && (gu dot fu) < handledAngleCos) handledUntil = nanos + handledHoldNs
+        val handled = nanos < handledUntil
+        if (handled) g = fastNow
         gravity = g
         lastNanos = nanos
 
@@ -68,6 +90,7 @@ class MotionAggregator(
         val vertical = linear dot up
         val horizontal = linear - up * vertical
         n++
+        if (handled) handledSamples++
         linSum += linear
         gravSum += g
         horizSum += horizontal
@@ -118,10 +141,11 @@ class MotionAggregator(
         val k = 1.0 / n
         val meanGrav = gravSum * k
         val up = meanGrav.unit() ?: Vec3(0.0, 0.0, 1.0)
-        history[bucket] = Horizontal(horizSum * k, up)
+        val handled = handledSamples > 0
+        if (handled) history.remove(bucket) else history[bucket] = Horizontal(horizSum * k, up)
         while (history.size > historySeconds) history.remove(history.keys.first())
         val vMean = vertSum * k
-        val allCal = calibrated == n
+        val allCal = calibrated == n && !handled
         val out = MotionSecond(
             tsMs = bucket * 1000L,
             samples = n,
@@ -134,6 +158,7 @@ class MotionAggregator(
             longMin = if (allCal) longMin else null,
             latAbsMax = if (allCal) latAbsMax else null,
             vertStd = sqrt(max(0.0, vertSq * k - vMean * vMean)),
+            handled = handled,
         )
         clear()
         return out
@@ -141,6 +166,7 @@ class MotionAggregator(
 
     private fun clear() {
         n = 0
+        handledSamples = 0
         linSum = Vec3.ZERO
         gravSum = Vec3.ZERO
         horizSum = Vec3.ZERO

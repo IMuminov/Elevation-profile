@@ -39,7 +39,7 @@ data class Fix(
  * Accelerometer data summarised over one wall-clock second.
  * [linear] and [gravity] are means in the phone frame (always present, so the server can recompute).
  * The truck-frame values (longitudinal: + forward, lateral: + right, vertical: + up) need a mount calibration
- * for the first two; they are null until the calibration is good enough.
+ * for the first two; they are null until the calibration is good enough, and in seconds marked [handled].
  */
 data class MotionSecond(
     val tsMs: Long,
@@ -53,6 +53,8 @@ data class MotionSecond(
     val longMin: Double?,
     val latAbsMax: Double?,
     val vertStd: Double,
+    /** The phone was being moved (picked up, re-mounted) during this second: truck-frame values are null. */
+    val handled: Boolean = false,
 )
 
 data class LogEvent(val tsMs: Long, val type: String, val detail: String)
