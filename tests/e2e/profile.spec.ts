@@ -64,8 +64,7 @@ test('profile panel, chart, hover sync and window controls (mocked network)', as
 
   // window controls change the x scale
   const fullMax = await page.evaluate(() => window.__chart!.u!.scales.x!.max!);
-  await page.getByLabel('Chart range menu').click();
-  await page.getByRole('button', { name: 'Show next 10 mi' }).click();
+  await page.getByRole('button', { name: 'Show 10 mi' }).click(); // the span buttons sit in the chart header
   await expect.poll(() => page.evaluate(() => window.__chart!.u!.scales.x!.max!)).toBeCloseTo(10, 0);
   expect(fullMax).toBeGreaterThan(100);
   await page.getByLabel('Chart range menu').click();
@@ -74,9 +73,7 @@ test('profile panel, chart, hover sync and window controls (mocked network)', as
 
   // units switch re-renders in km
   await page.evaluate(() => window.__store!.set({ units: 'metric' }));
-  await page.getByLabel('Chart range menu').click();
-  await expect(page.getByRole('button', { name: 'Show next 10 km' })).toBeVisible();
-  await page.getByLabel('Chart range menu').click();
+  await expect(page.getByRole('button', { name: 'Show 10 km' })).toBeVisible();
   await showMode(page, 'elevation');
   await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('km');
 
