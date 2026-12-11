@@ -4,7 +4,8 @@ import { LOADS_UI, TRIP } from '../../../src/config';
 import type { Fillup } from '../../../src/fuel/fillups';
 import type { Load } from '../../../src/loads/api';
 import { tripMass } from '../../../src/trip/calibLink';
-import { createCostStore, defaultCosts, parseCosts, parseUsd, type CostSettings } from '../../../src/trip/costSettings';
+import { createCostStore, defaultCosts, parseCosts, parseUsd, type CostSettings } from '../../../src/money/costs';
+import { ledgerInputs, loadMoney, weekMoney } from '../../../src/money/ledger';
 import { loadInsights, weekInsights, weekSentence } from '../../../src/trip/insights';
 import { importFiles } from '../../../src/trip/importFiles';
 import { buildLoadPlaces } from '../../../src/trip/loadPlaces';
@@ -93,12 +94,20 @@ describe('the cost of a load', () => {
     expect(l).toMatchObject({ loadId: 'L1', loadNo: '4471', rate: 1800, cut: 1800 * LOADS_UI.companyCutPercent / 100, tolls: 30 });
     expect(l!.loadedMiles).toBeGreaterThan(50);
     expect(l!.gal).toBeGreaterThan(5);
-    const variable = l!.fuel! + l!.def! + 30 + l!.maint;
+    const variable = l!.fuel! + l!.def! + 30; // maintenance is taken off per week, not per load
     expect(l!.net).toBeCloseTo(1800 - l!.cut! - variable, 6);
     expect(l!.netPerMile).toBeCloseTo(l!.net! / (l!.loadedMiles + l!.deadheadMiles), 9);
     expect(l!.netPerLoadedMile!).toBeGreaterThan(l!.netPerMile! - 1e-9);
     expect(l!.hours).toBeGreaterThan(3);
     expect(l!.netPerHour).toBeCloseTo(l!.net! / l!.hours, 9);
+  });
+  it('the net equals the ledger\'s net for the same load (Trips → measured store → Loads/Finance)', () => {
+    const c = costs({ maintPerMile: 0.05, tolls: { L1: 30 } });
+    const [l] = loadInsights(run, result, story.fillups, [story.load], c);
+    const m = loadMoney(story.load, ledgerInputs(new Map(), c, () => ({ fuelGal: l!.gal, fuelUsd: l!.fuel!, defUsd: l!.def!, loadedMiles: l!.loadedMiles })));
+    expect(m.netUsd).toBeCloseTo(l!.net!, 9);
+    const wk = weekMoney('2026-12-07', [story.load], ledgerInputs(new Map(), c, () => ({ fuelGal: l!.gal, fuelUsd: l!.fuel!, defUsd: l!.def!, loadedMiles: l!.loadedMiles })), DONE);
+    expect(wk.loadsNetUsd).toBeCloseTo(l!.net!, 9);
   });
   it('no rate on the load: costs still shown, no net; no price: no dollars', () => {
     const [a] = loadInsights(run, result, story.fillups, [{ ...story.load, rate: null }], costs());

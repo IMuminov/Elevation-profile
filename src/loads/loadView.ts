@@ -1,6 +1,8 @@
 // One load as a row (phone: tap to expand; rail: tap to select) and as the rail's detail pane. Both read the same way:
 // the money first (rate, fuel, after fuel, miles), then the two stops, the route button, and everything else under
 // "Details" (load #, broker, full addresses, the message's extras, the fuel arithmetic, the original text).
+import { defaultCosts } from '../money/costs';
+import { ledgerInputs, loadMoney, type LedgerInputs, type LoadMoney } from '../money/ledger';
 import { LOADS_UI } from '../config';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
@@ -14,6 +16,8 @@ import type { FuelLookup } from './weeks';
 
 export interface RowCtx {
   fuel: FuelLookup;
+  /** The money rules' inputs (typed costs, measured fuel). Default: the saved estimates with no typed costs. */
+  ledger?: LedgerInputs;
   /** The saved estimates (for the note under the figures). */
   fuelRecords: ReadonlyMap<string, FuelRecord>;
   fuelState(id: string): FuelState;
@@ -28,23 +32,29 @@ export interface RowCtx {
 
 export const liveBadge = (): HTMLElement => h('span', { class: 'load-live' }, h('span', { class: 'load-live-dot', 'aria-hidden': 'true' }), 'LIVE');
 
-const fuelOf = (l: Load, ctx: RowCtx): number | null => ctx.fuel.get(l.id)?.costUsd ?? null;
+/** The load's money from the ledger: the same net Finance and Trips show. */
+export const moneyOf = (l: Load, ctx: Pick<RowCtx, 'fuel' | 'ledger'>): LoadMoney => loadMoney(l, ctx.ledger ?? ledgerInputs(ctx.fuel, defaultCosts()));
 
 /**
- * Rate · Fuel · After fuel · Miles as small tiles. Under a phone row (`brief`) the row already shows the rate and the
- * miles, so only the fuel figures are added (nothing at all before there is an estimate).
+ * Rate · Company · Fuel · DEF · Tolls · After fuel · Miles as small tiles. Under a phone row (`brief`) the row already
+ * shows the rate and the miles, so only the fuel figures are added (nothing at all before there is a fuel figure).
  */
 function statBoxes(l: Load, ctx: RowCtx, brief: boolean): HTMLElement | null {
-  const fuel = fuelOf(l, ctx);
-  const cut = LOADS_UI.companyCutPercent;
+  const m = moneyOf(l, ctx);
+  const cut = ctx.ledger?.cutPercent ?? LOADS_UI.companyCutPercent;
   const mi = barMiles(l);
-  if (brief && fuel === null) return null;
+  if (brief && m.fuelUsd === null) return null;
   const stat = (label: string, value: string, cls = '', sub = '') =>
     h('div', { class: `stat-box ${cls}` }, h('span', { class: 'pane-stat-label' }, label), h('strong', null, value), sub ? h('small', null, sub) : null);
   return h('div', { class: 'stat-boxes' },
     brief ? null : stat('Rate', l.rate != null ? money(l.rate) : '—', '', ratePerMile(l)),
-    fuel !== null && l.rate != null ? stat(`Company ${cut}%`, `− ${money(l.rate * cut / 100)}`, 'is-fuel') : null,
-    fuel !== null ? [stat('Fuel (estimate)', `− ${money(fuel)}`, 'is-fuel'), stat('After fuel', l.rate != null ? money(l.rate * (1 - cut / 100) - fuel) : '—', 'is-after')] : null,
+    m.fuelUsd !== null && m.cutUsd !== null ? stat(`Company ${cut}%`, `− ${money(m.cutUsd)}`, 'is-fuel') : null,
+    m.fuelUsd !== null ? [
+      stat(m.fuelSource === 'measured' ? 'Fuel (measured)' : 'Fuel (estimate)', `− ${money(m.fuelUsd)}`, 'is-fuel'),
+      m.defUsd ? stat('DEF', `− ${money(m.defUsd)}`, 'is-fuel') : null,
+      m.tollsUsd ? stat('Tolls', `− ${money(m.tollsUsd)}`, 'is-fuel') : null,
+      stat('After fuel', m.netUsd !== null ? money(m.netUsd) : '—', 'is-after'),
+    ] : null,
     brief ? null : stat('Miles', mi != null ? mi.toLocaleString('en-US') : '—'));
 }
 

@@ -4,7 +4,7 @@ import { LOADS_UI, TRIP } from '../config';
 import { weekLabel } from '../loads/weeks';
 import { h } from '../ui/dom';
 import { toast } from '../ui/toast';
-import { FIXED_KEYS, FIXED_LABEL, parseUsd, type CostSettings } from './costSettings';
+import { FIXED_KEYS, FIXED_LABEL, parseUsd, type CostSettings } from '../money/costs';
 import { weekSentence, type LoadInsight, type WeekInsight } from './insights';
 
 type Kind = 'measured' | 'estimated' | 'entered' | 'loadboard';

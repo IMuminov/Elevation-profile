@@ -362,7 +362,7 @@ state, and `subscribe`), and the new screens (`daysList.ts`, `dayScreen.ts`, `fu
 | Part | Title | Status |
 |---|---|---|
 | 1 | UI kit + navigation shell | ☑ |
-| 2 | Money ledger | ☐ |
+| 2 | Money ledger | ☑ |
 | 3 | Finance page | ☐ |
 | 4 | Fuel → Now and Fill-ups | ☐ |
 | 5 | Fuel → Days and Day screen | ☐ |

@@ -1,5 +1,8 @@
 // The loads the Telegram load-board bot saved, grouped by week, after "Log in with Telegram".
 import { LOADS, LOADS_UI, NAV } from '../config';
+import { sharedCostStore } from '../money/costs';
+import { ledgerInputs } from '../money/ledger';
+import { sharedMeasuredStore } from '../money/measured';
 import { parseFillups } from '../fuel/fillups';
 import { sharedFillups, type FillupStore } from '../fuel/fillupStore';
 import { isCompact } from '../ui/compact';
@@ -72,13 +75,15 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
     const now = Date.now();
     const live = liveIds(now);
     liveSig = [...live].sort().join(',');
-    const weeks: Week[] = groupByWeek(loads, deps.fuel?.lookup() ?? NO_FUEL, now);
+    const fuelLookup = deps.fuel?.lookup() ?? NO_FUEL;
+    const ledger = ledgerInputs(fuelLookup, sharedCostStore().get(), (id) => sharedMeasuredStore().get(id));
+    const weeks: Week[] = groupByWeek(loads, fuelLookup, now, ledger);
     const wide = rail();
     const all = weeks.flatMap((w) => w.loads);
     // rail: the live load wins, else keep the selection, else the newest week's first load
     if (wide && !(selectedId && all.some((l) => l.id === selectedId))) selectedId = all.find((l) => live.has(l.id))?.id ?? weeks[0]?.loads[0]?.id ?? null;
     const ctx: RowCtx = {
-      fuel: deps.fuel?.lookup() ?? NO_FUEL, fuelRecords: deps.fuel ? deps.fuel.lookupRecords() : new Map(),
+      fuel: fuelLookup, ledger, fuelRecords: deps.fuel ? deps.fuel.lookupRecords() : new Map(),
       fuelState: (id) => deps.fuel?.state(id) ?? 'none',
       onFuelAction: (l, a) => (a === 'retry' ? deps.fuel?.retry(l.id) : deps.fuel?.recalculate(l.id)),
       live, rail: wide, expandedId, selectedId,
@@ -180,6 +185,8 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
   document.addEventListener('visibilitychange', onVisible);
   // an estimate finishing (or failing) redraws the page, unless a login or error screen is showing
   deps.fuel?.subscribe(() => { if (isOpen && loads.length) showLoads(); });
+  sharedCostStore().subscribe(() => { if (isOpen && loads.length) showLoads(); });
+  sharedMeasuredStore().subscribe(() => { if (isOpen && loads.length) showLoads(); });
   let wasRail = rail();
   window.addEventListener('resize', () => { if (rail() !== wasRail) { wasRail = rail(); if (isOpen && loads.length) showLoads(); } });
   document.addEventListener('click', (e) => { if (!menu.hidden && !menu.parentElement!.contains(e.target as Node)) menuOpen(false); });

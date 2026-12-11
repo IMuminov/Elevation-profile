@@ -526,6 +526,13 @@ export const TRIP = {
     daysPerWeek: 7,
     /** Largest amount accepted in a cost box ($). */
     maxUsd: 100_000,
+    /** Limits for the rows the owner adds (custom weekly costs, one-off expenses) and their names. */
+    maxCustomRows: 30,
+    maxOneOffs: 500,
+    maxNameLength: 60,
+    /** The measured fuel and DEF of each load that the Trips analysis worked out (read by Loads and Finance). */
+    measuredStorageKey: 'ep:money-measured',
+    maxMeasuredLoads: 300,
   },
   /** Harsh events on the 1 s mean accelerations (m/s²), only while the truck moves and the phone is not handled. */
   harsh: { brakeMps2: -2.5, accelMps2: 2, lateralMps2: 2.5, mergeS: 3, minTruckMps: 1, fixReachS: 5 },

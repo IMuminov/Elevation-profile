@@ -1,8 +1,8 @@
 // Groups loads into Monday–Sunday weeks (PLAN §2.1) and totals them. Pure.
 import type { Load } from './api';
-import { LOADS_UI } from '../config';
+import { defaultCosts } from '../money/costs';
+import { ledgerInputs, weekMoney, type LedgerInputs } from '../money/ledger';
 import { isLive } from './live';
-import { barMiles } from './summary';
 import { parseStopWhen, stopInstant } from './time';
 
 const DAY = 86_400_000;
@@ -37,7 +37,7 @@ export function weekKeyOf(load: Load): string | null {
   return pick ? mondayOf(pick) : null;
 }
 
-export interface FuelCost { costUsd: number | null }
+export interface FuelCost { costUsd: number | null; gallons?: number }
 export type FuelLookup = ReadonlyMap<string, FuelCost>;
 
 export interface Week {
@@ -47,11 +47,11 @@ export interface Week {
   grossUsd: number;
   noRate: number;
   miles: number;
-  /** Sum of the saved fuel costs; null while no load of the week has one. */
+  /** Sum of the loads' fuel (measured, else the saved estimate); null while no load of the week has one. */
   fuelUsd: number | null;
   /** The company's share of the gross (LOADS_UI.companyCutPercent of each load's rate). */
   companyUsd: number;
-  /** What is left: gross, minus the company's share of each load, minus the saved fuel costs. */
+  /** Σ of the loads' net (src/money/ledger.ts: after the cut, fuel, DEF and tolls); null while none is known. */
   afterFuelUsd: number | null;
   hasLive: boolean;
 }
@@ -60,7 +60,10 @@ const savedAt = (l: Load): number => { const t = Date.parse(l.addedAt ?? l.updat
 const pickupAt = (l: Load): number => stopInstant(l.pickup, 'start') ?? stopInstant(l.delivery, 'end') ?? 0;
 
 /** Weeks newest first, "Undated" last. In a week a live load comes first, then the latest pickup first. */
-export function groupByWeek(loads: readonly Load[], fuel: FuelLookup, now: number): Week[] {
+export function groupByWeek(
+  loads: readonly Load[], fuel: FuelLookup, now: number, money: Partial<Pick<LedgerInputs, 'costs' | 'measured'>> = {},
+): Week[] {
+  const inputs = ledgerInputs(fuel, money.costs ?? defaultCosts(), money.measured);
   const groups = new Map<string | null, Load[]>();
   for (const l of loads) {
     const k = weekKeyOf(l);
@@ -71,14 +74,10 @@ export function groupByWeek(loads: readonly Load[], fuel: FuelLookup, now: numbe
     const sorted = key === null
       ? [...list].sort((a, b) => savedAt(b) - savedAt(a))
       : [...list].sort((a, b) => Number(live.has(b.id)) - Number(live.has(a.id)) || pickupAt(b) - pickupAt(a) || savedAt(b) - savedAt(a));
-    const costs = sorted.map((l) => fuel.get(l.id)?.costUsd).filter((c): c is number => typeof c === 'number');
-    const grossUsd = sorted.reduce((s, l) => s + (l.rate ?? 0), 0);
-    const companyUsd = sorted.reduce((s, l) => s + (l.rate ?? 0) * (LOADS_UI.companyCutPercent / 100), 0);
-    const fuelUsd = costs.length ? costs.reduce((s, c) => s + c, 0) : null;
+    const m = weekMoney(null, sorted, inputs, '');
     return {
-      key, loads: sorted, grossUsd, noRate: sorted.filter((l) => l.rate == null).length,
-      companyUsd, miles: sorted.reduce((s, l) => s + (barMiles(l) ?? 0), 0), fuelUsd,
-      afterFuelUsd: fuelUsd === null ? null : grossUsd - companyUsd - fuelUsd, hasLive: live.size > 0,
+      key, loads: sorted, grossUsd: m.grossUsd, noRate: m.noRate, companyUsd: m.cutUsd, miles: m.miles, fuelUsd: m.fuelUsd,
+      afterFuelUsd: m.loadsNetUsd, hasLive: live.size > 0,
     };
   };
   const dated = [...groups.keys()].filter((k): k is string => k !== null).sort().reverse().map((k) => build(k, groups.get(k)!));
