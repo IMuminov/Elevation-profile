@@ -20,6 +20,14 @@ The page then reads `GET <worker>/finance-read/state` every 20 s and shows the o
 closed weeks, computed with the bot's own rules. Read-only. Disconnect from the banner. Without a connection
 the page shows clearly labelled sample data.
 
+## Pay settlements
+The carrier's weekly pay statements are typed in on the bot (`load-board-bot/src/settlements.js`) and come with
+`GET /api/loads` as `settlements`. Finance → Week shows a settled week's statement under its loads, checks it against
+the app (loads, rates, week, billed fuel vs fill-ups, tolls, company cut, net) and offers *Use these deductions in
+Costs*. Code: `src/money/settlement.ts` (parser), `src/money/reconcile.ts` (pure check + costs),
+`src/finance-page/settlementView.ts`. To add a statement: add it to the top of `SETTLEMENTS` in the bot, deploy the bot,
+then send `/import` so the billed fuel reaches the fill-ups.
+
 ## Code map (`src/finance/`)
 `api.ts` typed client (timeout, no auto-retry on writes, typed `FinanceError`, 409 carries the current record) ·
 `refresh.ts` refresh-on-open/foreground then 20 s poll while visible, last good data kept on failure ·

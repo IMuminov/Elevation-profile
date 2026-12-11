@@ -17,13 +17,13 @@ const NEXT = { ...base, id: 'T2', loadNo: 'T2', rate: 1000, pickup: stopOf('12-1
 const LAST = { ...base, id: 'T3', loadNo: 'T3', rate: 1500, pickup: stopOf('12-02-2026 08:00', DAL, '75201'), delivery: stopOf('12-03-2026 09:00', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
 const MEASURED = { T01770893: { fuelGal: 130, fuelUsd: 500, defUsd: 15, loadedMiles: 870 } };
 
-async function boot(page: Page, opts: { loggedIn?: boolean; path?: string } = {}) {
+async function boot(page: Page, opts: { loggedIn?: boolean; path?: string; settlements?: unknown[] } = {}) {
   await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await page.route(`${API}/**`, (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
-    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: [LAST, NEXT, STORY] }) });
+    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: [LAST, NEXT, STORY], ...(opts.settlements ? { settlements: opts.settlements } : {}) }) });
   });
   await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await mockMapNetwork(page);
@@ -38,6 +38,24 @@ async function boot(page: Page, opts: { loggedIn?: boolean; path?: string } = {}
   await page.goto(opts.path ?? '/?tab=finance');
 }
 
+// a made-up settlement for last week (Nov 30 – Dec 6): T3 at a different rate, and a load the app does not have
+const SETTLEMENT = {
+  id: 'ST-1', statementDate: '2026-12-08', periodStart: '2026-11-30', periodEnd: '2026-12-06', checkDate: '2026-12-10', tariffPercent: 88,
+  earningsUsd: 2200, deductionsUsd: 530, netPayUsd: 1670,
+  loads: [
+    { loadNo: 'T3', from: 'Dallas, TX', to: 'Atlanta, GA', pickupDate: '2026-12-02', grossUsd: 1500, emptyMiles: 0, paidUsd: 1320 },
+    { loadNo: 'T9', from: 'Atlanta, GA', to: 'Dallas, TX', pickupDate: '2026-12-05', grossUsd: 1000, emptyMiles: 40, paidUsd: 880 },
+  ],
+  deductions: [
+    { type: 'Insurance', description: 'Insurance', kind: 'insurance', usd: 100 },
+    { type: 'Other', description: 'Prepass', kind: 'fee', usd: 5 },
+    { type: 'Fuel', description: 'Fuel', kind: 'fuel', usd: 400 },
+    { type: 'Toll', description: 'Toll', kind: 'toll', usd: 25 },
+  ],
+  fuel: [{ date: '2026-12-03', city: 'Hubbard', state: 'OH', gallons: 100, retailUsd: 500, invoiceUsd: 400 }],
+  tolls: [{ date: '2026-12-02', plaza: 'Somewhere - 1', usd: 25, loadNo: 'T3' }],
+};
+
 const fin = (page: Page) => page.locator('.ns-page[data-page="finance"]');
 const hero = (page: Page) => fin(page).locator('.ns-hero-value').first();
 
@@ -47,11 +65,46 @@ async function noOverflow(page: Page) {
   expect(over).toBe(0);
 }
 async function tapTargets(page: Page) {
-  for (const b of await fin(page).locator('button').all()) if (await b.isVisible()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+  for (const b of await fin(page).locator('button').all()) {
+    // a redraw can replace a button between the two reads: a detached one has no box and is skipped
+    const box = (await b.isVisible()) ? await b.boundingBox() : null;
+    if (box) expect(box.height).toBeGreaterThanOrEqual(43.5);
+  }
 }
 
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
+
+  test('a settled week shows the statement, checks it against the app and fills Costs from it', async ({ page }) => {
+    await boot(page, { settlements: [SETTLEMENT] });
+    await expect(hero(page)).toHaveText('$1,597');
+    await expect(fin(page)).not.toContainText('Settlement ST-1');
+    await fin(page).getByRole('button', { name: 'Older week' }).click();
+    const st = fin(page).locator('.ns-settlement');
+    await expect(st).toContainText('Settlement ST-1');
+    await expect(st).toContainText('$1,670.00');
+    await expect(st).toContainText('88% of $2,500 gross');
+    await expect(st.locator('.ns-row', { hasText: 'T3 · Dallas, TX → Atlanta, GA' })).toContainText('matches the app');
+    await expect(st).toContainText('T9 · Atlanta, GA → Dallas, TX');
+    await expect(st).toContainText('not in the app');
+    await expect(st).toContainText('no fill-up for Dec 3 (100 gal)');
+    await noOverflow(page);
+    await tapTargets(page);
+    await st.getByRole('heading', { name: 'Checked against the app' }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'tests/e2e/shots/finance-settlement-phone.png' });
+
+    await st.getByRole('button', { name: /Everything on the statement/ }).click();
+    const dlg = page.getByRole('dialog', { name: 'Settlement ST-1' });
+    await expect(dlg).toContainText('Somewhere - 1');
+    await expect(dlg).toContainText('100.00 gal');
+    await page.keyboard.press('Escape');
+
+    await st.getByRole('button', { name: /Use these deductions in Costs/ }).click();
+    await expect(fin(page).locator('.ns-settlement')).toContainText('app $25.00 typed on these loads');
+    await fin(page).getByRole('tab', { name: 'Costs' }).click();
+    await expect(fin(page)).toContainText('Prepass');
+    await expect(fin(page).locator('.ns-hero-value').first()).toHaveText('$105');
+  });
 
   test('the week shows the net of the story load, and the load sheet adds up to the same number', async ({ page }) => {
     await boot(page);

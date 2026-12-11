@@ -21,17 +21,18 @@ export interface MoneyModel {
 }
 
 export function buildModel(
-  loads: readonly Load[], fuel: FuelLookup, costs: CostSettings, measured: (id: string) => MeasuredLoad | null | undefined, now: number,
+  loads: readonly Load[], fuel: FuelLookup, costs: CostSettings, measured: (id: string) => MeasuredLoad | null | undefined, now: number, settledWeeks: readonly string[] = [],
 ): MoneyModel {
   const inputs = ledgerInputs(fuel, costs, measured);
   const today = localDate(now);
   const dated = groupByWeek(loads, fuel, now, inputs).filter((w): w is typeof w & { key: string } => w.key !== null);
   const weeks: WeekEntry[] = dated.map((w) => ({ key: w.key, loads: w.loads, money: weekMoney(w.key, w.loads, inputs, today) }));
-  const thisWeek = mondayOf(today);
-  if (!weeks.some((w) => w.key === thisWeek)) {
-    // keep the list newest first: the current week goes before every older one
-    const at = weeks.findIndex((w) => w.key < thisWeek);
-    weeks.splice(at < 0 ? weeks.length : at, 0, { key: thisWeek, loads: [], money: weekMoney(thisWeek, [], inputs, today) });
+  // the current week and every week the carrier settled are always there, even with no loads in them
+  for (const key of new Set([mondayOf(today), ...settledWeeks.map(mondayOf)])) {
+    if (weeks.some((w) => w.key === key)) continue;
+    // keep the list newest first
+    const at = weeks.findIndex((w) => w.key < key);
+    weeks.splice(at < 0 ? weeks.length : at, 0, { key, loads: [], money: weekMoney(key, [], inputs, today) });
   }
   const months = groupMonths(weeks.map((w) => ({ monday: w.key, grossUsd: w.money.grossUsd, netUsd: w.money.netUsd, loads: w.loads.length })));
   return { weeks, months, inputs, today };

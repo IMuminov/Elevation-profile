@@ -14,6 +14,8 @@ import type { WeekEntry } from './model';
 export interface WeekViewDeps {
   today: string;
   openLoad(load: Load, opener: HTMLElement): void;
+  /** What goes under the week (the carrier's settlement, when it has one). */
+  extra?(e: WeekEntry): HTMLElement | null;
 }
 
 const TONE: Record<BarPart['tone'], string> = { ok: 'var(--c-ok)', primary: 'var(--c-primary)', warn: 'var(--c-warn)', muted: 'var(--c-muted)' };
@@ -63,8 +65,9 @@ export function weekDetail(e: WeekEntry, deps: WeekViewDeps): HTMLElement {
     caption: 'Net profit', value: m.netUsd === null ? '—' : usdWhole(m.netUsd), tone: netTone(m.netUsd), sub: subBits.join(' · '),
     bar: parts.length ? { legend: true, segments: parts.map((p) => ({ label: p.label, value: p.value, color: TONE[p.tone] })) } : undefined,
   });
+  const extra = deps.extra?.(e) ?? null;
   if (!e.loads.length) {
-    return h('div', { class: 'ns-week' }, top, h('p', { class: 'ns-note' }, 'No loads this week yet.'));
+    return h('div', { class: 'ns-week' }, top, h('p', { class: 'ns-note' }, 'No loads this week yet.'), extra);
   }
   const loads = rowGroup(e.loads.map((l, i) => loadRow(l, m.loads[i]!, deps)), { heading: 'Loads' });
   const tiles = h('div', { class: 'ns-group' },
@@ -72,7 +75,7 @@ export function weekDetail(e: WeekEntry, deps: WeekViewDeps): HTMLElement {
     h('div', { class: 'ns-tiles' },
       tile('You earned', m.earnedPerMile === null ? '—' : usdCents(m.earnedPerMile)),
       tile('Break-even', m.breakEvenPerMile === null ? '—' : usdCents(m.breakEvenPerMile))));
-  return h('div', { class: 'ns-week' }, top, loads, tiles);
+  return h('div', { class: 'ns-week' }, top, loads, extra, tiles);
 }
 
 /** A weeks-list row (iPad master list): week and loads on the left, green net over gross on the right. */
