@@ -21,6 +21,9 @@ import { openLoadSheet } from './loadSheet';
 import { buildModel, type MoneyModel } from './model';
 import { monthDetail, monthsList } from './monthView';
 import { weekDetail, weekRow, weekStepper, type WeekViewDeps } from './weekView';
+import { settlementSection } from './settlementView';
+import { sharedSettlements, type SettlementStore } from '../money/settlement';
+import { sharedFillups } from '../fuel/fillupStore';
 
 export interface FinancePageDeps {
   showSettings(): void;
@@ -32,6 +35,7 @@ export interface FinancePageDeps {
   fuel?: FuelView;
   costs?: CostStore;
   measured?: MeasuredStore;
+  settlements?: SettlementStore;
 }
 
 type Seg = 'week' | 'month' | 'costs';
@@ -40,6 +44,7 @@ const NO_FUEL: FuelLookup = new Map();
 export function mountFinancePage(app: HTMLElement, deps: FinancePageDeps): { open(): void; close(): void } {
   const costs = deps.costs ?? sharedCostStore();
   const measured = deps.measured ?? sharedMeasuredStore();
+  const settlements = deps.settlements ?? sharedSettlements();
   const today = (): string => localDate(Date.now());
 
   const gear = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Settings', onclick: deps.showSettings }, icon('settings', 22));
@@ -59,7 +64,7 @@ export function mountFinancePage(app: HTMLElement, deps: FinancePageDeps): { ope
   let selected: string | null = null; // the Monday of the chosen week; null = the current week
 
   const inputs = () => ledgerInputs(deps.fuel?.lookup() ?? NO_FUEL, costs.get(), (id) => measured.get(id));
-  const model = (): MoneyModel => buildModel(loads, deps.fuel?.lookup() ?? NO_FUEL, costs.get(), (id) => measured.get(id), Date.now());
+  const model = (): MoneyModel => buildModel(loads, deps.fuel?.lookup() ?? NO_FUEL, costs.get(), (id) => measured.get(id), Date.now(), settlements.all().map((s) => s.periodStart));
   const rail = (): boolean => !isCompact() && (page.el.clientWidth || window.innerWidth) >= MONEY_UI.splitMinWidth;
 
   function addCost(opener: HTMLElement): void {
@@ -87,7 +92,13 @@ export function mountFinancePage(app: HTMLElement, deps: FinancePageDeps): { ope
     const key = selected && m.weeks.some((w) => w.key === selected) ? selected : mondayOf(m.today);
     const index = Math.max(0, m.weeks.findIndex((w) => w.key === key));
     const entry = m.weeks[index]!;
-    const wd: WeekViewDeps = { today: m.today, openLoad: (l, opener) => openLoadSheet(l, { inputs, costs, opener }) };
+    const wd: WeekViewDeps = {
+      today: m.today, openLoad: (l, opener) => openLoadSheet(l, { inputs, costs, opener }),
+      extra: (w) => {
+        const s = settlements.all().find((x) => mondayOf(x.periodStart) === w.key);
+        return s ? settlementSection(s, w, { today: m.today, loads, fillups: sharedFillups().all(), costs }) : null;
+      },
+    };
     const pick = (i: number): void => { selected = m.weeks[i]!.key; render(); };
     if (!wide) return h('div', { class: 'ns-week-wrap' }, weekStepper(m.weeks, index, m.today, pick), weekDetail(entry, wd));
     const list = h('div', { class: 'ns-list ns-weeks-list', role: 'group', 'aria-label': 'Weeks' },
@@ -128,6 +139,7 @@ export function mountFinancePage(app: HTMLElement, deps: FinancePageDeps): { ope
   const redraw = (): void => { if (isOpen) render(); };
   costs.subscribe(redraw);
   measured.subscribe(redraw);
+  settlements.subscribe(redraw);
   deps.fuel?.subscribe(redraw);
   let wasRail = rail();
   window.addEventListener('resize', () => { if (rail() !== wasRail) { wasRail = rail(); redraw(); } });

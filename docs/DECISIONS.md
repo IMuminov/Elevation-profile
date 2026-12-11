@@ -741,3 +741,21 @@ Where things moved (old → new):
   load does not count in full. Loaded miles = the load's bar miles (loaded, else total), as on the week cards.
 - **Deadhead + personal = driven − loaded.** The load board's listed deadhead is shown only as a hint (its own estimate
   from where the search started), not subtracted as fact.
+
+### 2026-12-11 — Pay settlements (Finance → Week)
+- **Where the statements live**: in the bot (`load-board-bot/src/settlements.js`, a private repo), returned by
+  `GET /api/loads` as `settlements` after the Telegram login. This repository is public and FINANCE.md forbids financial
+  data in it or in the bundle, so the app only parses them (`src/money/settlement.ts`, kept in memory) and its tests use
+  made-up statements.
+- **Week**: a settlement belongs to the Monday of its period start (the carrier's pay week is Mon–Sun, like the app's).
+  The carrier counts a load by pickup date; the app by delivery date. The check row says when a load sits in another
+  week here instead of moving it.
+- **Cross-check, not override**: the week's hero stays the app's own net (it also takes off DEF and maintenance); the
+  statement's net pay is shown next to it. Fuel that the card was billed is fixed at the source: the bot's `/import`
+  sets matching fill-ups (same day, within 1 gal) to the billed total and adds missing ones.
+- **Use these deductions in Costs** (one tap, the owner's choice): insurance → Insurance, IFTA → IFTA fee, truck rental →
+  Truck payment scaled to 7 days when the statement charged part of a week (e.g. $715 for Dec 3–6 = $1,251.25/week),
+  ELD/fees/deposit → named weekly rows (updated by name, never repeated), truck mileage → a one-off on the period's
+  last day, statement tolls → each load's tolls. Fuel is not copied (it comes from the fill-ups).
+- `finance-page.spec` `tapTargets` skips a button that a redraw detached between its two reads (it failed about 3 runs
+  in 4 on `HEAD` alone).

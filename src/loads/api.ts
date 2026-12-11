@@ -44,8 +44,8 @@ async function call<T>(path: string, auth: LoadsAuth | null, signal?: AbortSigna
 const get = <T>(path: string, auth: LoadsAuth | null, signal?: AbortSignal): Promise<T> => call<T>(path, auth, signal);
 
 /** The loads, the fuel estimates and the diesel fill-ups the bot has saved (`fuel` and `fuelups` are undefined on an older bot).
- *  `fuelups` is unchecked: src/fuel/fillups.ts parses it. */
-export interface LoadsData { loads: Load[]; fuel?: Record<string, unknown>; fuelups?: unknown }
+ *  `fuelups` is unchecked: src/fuel/fillups.ts parses it; `settlements` (the carrier's pay statements): src/money/settlement.ts. */
+export interface LoadsData { loads: Load[]; fuel?: Record<string, unknown>; fuelups?: unknown; settlements?: unknown }
 export const fetchLoadsData = (auth: LoadsAuth, signal?: AbortSignal): Promise<LoadsData> => get<LoadsData>('/loads', auth, signal);
 export const fetchLoads = async (auth: LoadsAuth, signal?: AbortSignal): Promise<Load[]> => (await fetchLoadsData(auth, signal)).loads;
 export const fetchBotUsername = async (): Promise<string> => (await get<{ username: string }>('/bot', null)).username;
