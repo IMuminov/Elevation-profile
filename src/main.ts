@@ -22,6 +22,7 @@ import { mountMarkers } from './map/markers';
 import { mountProfileSync, type ProfileSync } from './map/profileSync';
 import { mountRouteLayer } from './map/routeLayer';
 import { mountTollLayer } from './map/tollLayer';
+import { mountTripTrackLayer } from './map/tripTrackLayer';
 import { TerrainControl } from './map/terrainControls';
 import { startProfileController } from './profile/controller';
 import { mountShell, type PageHandle } from './nav/shell';
@@ -239,6 +240,7 @@ if (handle) {
     mountMarkers(map, store);
     mountRouteLayer(map, store); // draws the latest routes once, then follows the store
     mountTollLayer(map, store, tolls);
+    mountTripTrackLayer(map); // a recorded day (Fuel → Recorded → Show on map)
     syncRef = mountProfileSync(map, store);
     mountLiveLayer(map, store, uiRoot);
     layout.mapReady();

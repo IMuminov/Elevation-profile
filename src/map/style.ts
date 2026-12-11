@@ -15,7 +15,7 @@ const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
 /** Layers the app adds. They survive basemap swaps; everything else belongs to the basemap. */
 const UNDER_ROADS = new Set(['elevation-tint', 'hillshade', 'contour-lines', 'idot-restrictions']);
 const TOP = new Set(['hover-point', 'me-accuracy', 'me', 'me-heading']);
-const isRouteLayer = (id: string) => /^(route-|toll-)/.test(id) || id === 'contour-labels';
+const isRouteLayer = (id: string) => /^(route-|toll-|trip-)/.test(id) || id === 'contour-labels';
 export const isOwnLayer = (id: string): boolean => UNDER_ROADS.has(id) || TOP.has(id) || isRouteLayer(id);
 
 /** Minimal style the map starts with, so terrain, the route and the planner never wait for the basemap. */
