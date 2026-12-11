@@ -1,0 +1,72 @@
+// Fill-up intervals (PLAN Part 5.3, pure): consecutive fill-ups, all full fills (owner, 2026-12-11). The later fill-up's
+// gallons are what the truck burned since the earlier one. Miles are counted three ways; MPG is on ground miles.
+import { TRIP } from '../config';
+import type { Fillup } from '../fuel/fillups';
+import { fillupInstant } from './fillupLink';
+import type { Step } from './steps';
+
+const M_PER_MILE = 1609.344;
+
+export type IntervalFlagKind = 'mpg-low' | 'mpg-high' | 'odo-gps-mismatch' | 'odometer-backwards' | 'time-approximate' | 'low-coverage' | 'no-miles';
+export interface IntervalFlag { kind: IntervalFlagKind; message: string }
+
+export interface FillupInterval {
+  fromFillupId: string; toFillupId: string; fromTs: number; toTs: number;
+  gallonsMeasured: number;
+  /** Odometer difference converted to ground miles; null when either odometer is missing. */
+  milesOdometer: number | null;
+  /** GPS track distance while moving, not scaled for gaps. */
+  milesGps: number | null;
+  /** Share of the interval's time with track data (0–1). */
+  coverage: number;
+  /** Measured MPG on ground miles: the odometer's when there is one, else GPS miles when coverage is good. */
+  mpg: number | null;
+  mpgSource: 'odometer' | 'gps' | null;
+  flags: IntervalFlag[];
+  /** Used by calibration (Part 9): enough track, exact times, no suspicious flag. */
+  usable: boolean;
+  gallonsModelled: number | null;
+}
+
+const r1 = (n: number): number => Math.round(n * 10) / 10;
+
+/** Intervals between the fill-ups in time order; fill-ups with unreadable times are skipped. */
+export function fillupIntervals(fillups: readonly Fillup[], steps: readonly Step[], tz: string | null): FillupInterval[] {
+  const L = TRIP.link;
+  const list = fillups.map((f) => ({ f, inst: fillupInstant(f, tz) })).filter((x): x is { f: Fillup; inst: NonNullable<typeof x.inst> } => x.inst !== null)
+    .sort((a, b) => a.inst.ts - b.inst.ts);
+  const out: FillupInterval[] = [];
+  for (let i = 1; i < list.length; i++) {
+    const a = list[i - 1]!, b = list[i]!;
+    const fromTs = a.inst.ts, toTs = b.inst.ts;
+    let driveM = 0, coveredS = 0;
+    for (const s of steps) if (s.t1 > fromTs && s.t1 <= toTs) { driveM += s.driveM; coveredS += s.dt; }
+    const spanS = (toTs - fromTs) / 1000;
+    const coverage = spanS > 0 ? Math.min(1, coveredS / spanS) : 0;
+    const gallons = b.f.gallons;
+    const odoDash = a.f.odometer !== null && b.f.odometer !== null ? b.f.odometer - a.f.odometer : null;
+    const milesOdometer = odoDash !== null ? odoDash * L.groundMilesPerDashMile : null;
+    const milesGps = driveM / M_PER_MILE;
+    const flags: IntervalFlag[] = [];
+    if (milesOdometer !== null && milesOdometer <= 0) flags.push({ kind: 'odometer-backwards', message: 'The odometer did not go up between these fill-ups: a typo or a missing fill-up.' });
+    const odoOk = milesOdometer !== null && milesOdometer > 0;
+    const gpsOk = coverage >= L.minCoverage && milesGps > 0;
+    const mpgSource = odoOk ? 'odometer' : gpsOk ? 'gps' : null;
+    const miles = mpgSource === 'odometer' ? milesOdometer : mpgSource === 'gps' ? milesGps : null;
+    const mpg = miles !== null && gallons > 0 ? miles / gallons : null;
+    if (mpgSource === null) flags.push({ kind: 'no-miles', message: 'No odometer pair and too little track to count miles.' });
+    if (mpg !== null && mpg < L.mpgLow) flags.push({ kind: 'mpg-low', message: `${r1(mpg)} mpg is below ${L.mpgLow}: probably an unlogged fill-up between them.` });
+    if (mpg !== null && mpg > L.mpgHigh) flags.push({ kind: 'mpg-high', message: `${r1(mpg)} mpg is above ${L.mpgHigh}: probably a typo or a missed stretch.` });
+    if (odoOk && gpsOk && Math.abs(milesOdometer! - milesGps / coverage) / milesOdometer! > L.odoGpsTolerance) {
+      flags.push({ kind: 'odo-gps-mismatch', message: `Odometer says ${Math.round(milesOdometer!)} mi but the track says about ${Math.round(milesGps / coverage)} mi.` });
+    }
+    if (!a.inst.exact || !b.inst.exact) flags.push({ kind: 'time-approximate', message: 'A fill-up has only a date, so the track miles for this interval are approximate.' });
+    if (coverage < L.minCoverage) flags.push({ kind: 'low-coverage', message: `The track covers ${Math.round(coverage * 100)} % of this interval.` });
+    const bad = flags.some((f) => f.kind !== 'time-approximate' && f.kind !== 'low-coverage');
+    out.push({
+      fromFillupId: a.f.id, toFillupId: b.f.id, fromTs, toTs, gallonsMeasured: gallons, milesOdometer, milesGps, coverage, mpg, mpgSource, flags,
+      usable: !bad && coverage >= L.minCoverage && a.inst.exact && b.inst.exact && mpg !== null, gallonsModelled: null,
+    });
+  }
+  return out;
+}

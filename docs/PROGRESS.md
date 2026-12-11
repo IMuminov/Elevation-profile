@@ -149,4 +149,4 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [ ] Tested on the real phone in the truck
 - [x] Trip Part 3: web `src/trip/` — CSV / Share-zip / bot parsers (unit-tested, synthetic fixtures in `tests/fixtures/trip/`), IndexedDB store of recorded days, Fuel → **Recorded** view (import, bot day list, Show on map, Remove), speed-coloured map track; e2e `tests/e2e/trip.spec.ts` (phone + iPad, mocked network)
 - [x] Trip Part 4: `src/trip/` pure analysis — stop detection, engine state (vert_std rule + owner's Engine on/off taps, honest `unknown`), driving modes on 60 s windows, speed report (moving vs engine-on average, GPS-mph cruise speed, mode bands), harsh events; unit-tested on synthetic tracks; thresholds are priors, not yet tuned on real days
-
+- [x] Trip Part 5: `src/trip/link.ts` pure linking — fill-up ↔ stop (±30 min, 500 m, flags for unlogged fill-ups / fill-ups with no stop), load ↔ pickup/delivery stops with detention text blocks, stops joined across midnight, fill-up intervals (odometer vs GPS miles, coverage, MPG, suspicious-interval flags, `usable` for calibration); unit-tested on synthetic tracks
