@@ -12,6 +12,11 @@ export function moneyCompact(n: number): string {
   if (a >= 1000 && a % 100 === 0) return `${sign}$${a / 1000}K`;
   return `${sign}$${a.toLocaleString('en-US')}`;
 }
+/** Whole dollars in full, the way lists and heroes read: `$1,487`, `−$212` (a real minus: the sign is never left to the colour). */
+export function dollars(n: number): string {
+  const r = Math.round(n);
+  return `${r < 0 ? '−' : ''}$${Math.abs(r).toLocaleString('en-US')}`;
+}
 export const miles = (n: number): string => `${Math.round(n).toLocaleString('en-US')} mi`;
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

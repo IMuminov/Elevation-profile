@@ -53,6 +53,10 @@ export interface Week {
   companyUsd: number;
   /** Σ of the loads' net (src/money/ledger.ts: after the cut, fuel, DEF and tolls); null while none is known. */
   afterFuelUsd: number | null;
+  /** The week's net profit (src/money/ledger.ts `weekMoney`: after the fixed costs too): the figure Finance shows. Null while no load's net is known. */
+  netUsd: number | null;
+  /** Loads with a rate whose fuel is not known yet (their net is pending). */
+  pendingFuel: number;
   hasLive: boolean;
 }
 
@@ -74,10 +78,10 @@ export function groupByWeek(
     const sorted = key === null
       ? [...list].sort((a, b) => savedAt(b) - savedAt(a))
       : [...list].sort((a, b) => Number(live.has(b.id)) - Number(live.has(a.id)) || pickupAt(b) - pickupAt(a) || savedAt(b) - savedAt(a));
-    const m = weekMoney(null, sorted, inputs, '');
+    const m = weekMoney(key, sorted, inputs, localDate(now));
     return {
       key, loads: sorted, grossUsd: m.grossUsd, noRate: m.noRate, companyUsd: m.cutUsd, miles: m.miles, fuelUsd: m.fuelUsd,
-      afterFuelUsd: m.loadsNetUsd, hasLive: live.size > 0,
+      afterFuelUsd: m.loadsNetUsd, netUsd: m.netUsd, pendingFuel: m.pendingFuel, hasLive: live.size > 0,
     };
   };
   const dated = [...groups.keys()].filter((k): k is string => k !== null).sort().reverse().map((k) => build(k, groups.get(k)!));

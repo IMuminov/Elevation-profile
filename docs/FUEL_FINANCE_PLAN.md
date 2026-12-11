@@ -366,5 +366,5 @@ state, and `subscribe`), and the new screens (`daysList.ts`, `dayScreen.ts`, `fu
 | 3 | Finance page | ☑ |
 | 4 | Fuel → Now and Fill-ups | ☑ |
 | 5 | Fuel → Days and Day screen | ☑ |
-| 6 | Settings page | ☐ |
-| 7 | Loads gross/net + polish | ☐ |
+| 6 | Settings page | ☑ |
+| 7 | Loads gross/net + polish | ☑ |

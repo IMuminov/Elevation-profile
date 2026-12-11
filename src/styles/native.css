@@ -135,7 +135,7 @@
 .ns-form-error:empty { display: none; }
 .ns-form-actions { display: flex; gap: 10px; }
 .ns-btn { min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--c-border); background: var(--c-field); font-weight: 600; cursor: pointer; }
-.ns-btn-primary { background: var(--c-primary); border-color: var(--c-primary); color: #fff; }
+.ns-btn-primary, .ns-page .ns-btn-primary { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-bg); }
 .ns-btn-danger { color: var(--c-bad); }
 .ns-form-actions .ns-btn { flex: 1 1 0; }
 .ns-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 14px; background: var(--c-card); border: 1px solid var(--c-border); }

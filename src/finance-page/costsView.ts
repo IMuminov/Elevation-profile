@@ -4,6 +4,7 @@ import { FIXED_KEYS, FIXED_LABEL, weeklyFixedTotal, type CostStore, type FixedKe
 import { usdCents, usdWhole } from '../money/summary';
 import { h } from '../ui/dom';
 import { hero } from '../ui/hero';
+import { infoRow } from '../ui/infoSheet';
 import { row, rowGroup } from '../ui/listRow';
 import { openFormSheet } from './formSheet';
 
@@ -58,5 +59,6 @@ export function costsView(store: CostStore): HTMLElement {
   return h('div', { class: 'ns-costs' },
     hero({ caption: 'Fixed costs per week', value: usdWhole(total), sub: `${usdWhole(total / TRIP.costs.daysPerWeek)} a day` }),
     rowGroup([...FIXED_KEYS.map(fixedRow), ...c.customWeekly.map(customRow), addRow], { heading: 'Every week' }),
-    rowGroup([maint, cut, def], { heading: 'Per mile and per load', note: 'Tolls are entered on each load. Everything here is saved on this device.' }));
+    rowGroup([maint, cut, def], { heading: 'Per mile and per load', note: 'Tolls are entered on each load. Everything here is saved on this device.' }),
+    rowGroup([infoRow([`Weekly costs count in full for a past week and for the days so far this week. DEF is assumed at ${Math.round(TRIP.costs.defShareOfDiesel * 100)} % of the diesel gallons until you enter its price. Fixed costs entered here are shared over the days of the week, so the cost per mile is not complete until you enter them.`], 'How costs are counted')]));
 }
