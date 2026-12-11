@@ -429,3 +429,17 @@ Pure modules `src/trip/link.ts` (entry `linkTrip`), `joinStops`, `fillupLink`, `
 | `usable` for calibration = coverage ≥ 0.9, exact times, an MPG, and none of: `mpg-low` (< 4.5), `mpg-high` (> 11), `odo-gps-mismatch`, `odometer-backwards`, `no-miles`. Flagged intervals are shown, not fed to Part 9. | The plan excludes only low coverage; a flagged interval "probably hides an unlogged fill-up or a typo", which would poison the fit. |
 | `FillupInterval` has no `full` field (Part 2b dropped) and `gallonsModelled` is null until Part 8. | Owner answer 5. |
 | Not done: UI (Part 6), OSM fuel-place lookup, geocoding wiring, real-data tuning. | Later parts. |
+
+## 2026-12-11 — Trip Part 6: Trips view (`src/trip/tripsView.ts` and helpers)
+Owner's answer: Trips is a view on the Fuel page, next to Recorded (not a new tab). Synthetic fixtures only; no real data was attached.
+| Decision | Why |
+|---|---|
+| Six Fuel views now, so the phone's chip row **wraps into two rows of three** (fixed-width chips, normal font) instead of shrinking labels again. On the iPad rail the Trips view sits in the left column under Recorded. | Six labels do not fit one row at 360–390 px at a readable size; the rail column is narrow, so the intervals table turns into one card per interval with a container query (not a viewport one). |
+| The view is a **day picker** (toggle chips, newest day selected first, "All days") plus the sections; a trip is the selected days. Two saved copies of one date (file and bot) are never selected together. Intervals shown are those overlapping the selected days' track, so pick all days an interval spans to get full coverage. | The model (`linkTrip`) needs steps over the whole interval; coverage is reported honestly rather than hidden. |
+| Timeline: **one row per local day**, spanning first to last activity widened to whole hours (≥ 3 h), stops numbered to match the list. Pieces come from `timelineRow` (pure). | A 24 h bar makes a short day a sliver; numbering avoids colour-only meaning. |
+| Load places: only loads whose window is within ±24 h (`loadSlackH`) of the track are geocoded, at most 8, one after another, with an in-memory cache. A failed lookup shows one toast, the loads stay unmatched, the rest of the view works. A failed lookup is not cached. | Keeps Photon traffic polite. The Loads page's own fuel job asks the same addresses separately (not shared yet). |
+| `fuelPlaces` (OSM fuel stations) still **not fetched**: past fill-up places only. | Not needed for the view; left for later. |
+| "Show track on map" merges the selected days into one `RecordedDay` (points only) for the existing map layer. | The layer draws one day; gaps over 5 min already break the line. |
+| Figures: each tile is tagged **Measured** (GPS miles, moving time, GPS cruise speed, fill-up gallons, detention arrival/departure) or **Estimated** (idle/engine state, dash speed, harsh events, odometer→ground miles). Idle is a range when engine state is unknown. | Owner's rule that model figures are labelled estimated and measured ones say where they came from. |
+| Observed on the synthetic story day, not changed: the stop's arrival is anchored on the first fix of the parked run, so it can read a few seconds before the last moving fix (12:59 vs 1:00). | Harmless for detention; thresholds untuned until real days exist. |
+

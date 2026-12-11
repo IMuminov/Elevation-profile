@@ -411,6 +411,16 @@ export const TRIP = {
     /** Dash odometer miles → ground miles (owner's check, same as src/truck/config.ts). */
     groundMilesPerDashMile: 33 / 34.5,
   },
+  /** Part 6: the Trips view. */
+  ui: {
+    /** Days listed in the picker (newest first). */
+    maxDaysListed: 31,
+    /** A timeline row covers at least this many hours (rounded out to whole hours) and shows at most this many ticks. */
+    minRowH: 3,
+    maxTicks: 6,
+    /** Load addresses are looked up one after the other, at most this many loads per view. */
+    maxLoadsGeocoded: 8,
+  },
   /** Harsh events on the 1 s mean accelerations (m/s²), only while the truck moves and the phone is not handled. */
   harsh: { brakeMps2: -2.5, accelMps2: 2, lateralMps2: 2.5, mergeS: 3, minTruckMps: 1, fixReachS: 5 },
 } as const;
