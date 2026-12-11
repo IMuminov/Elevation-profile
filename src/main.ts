@@ -119,16 +119,25 @@ const loadsApp = () => (loadsP ??= Promise.all([import('./loads/mount'), ensureF
 // Opening the Map during a live load puts that load's route on the map (never over a route the user made).
 let autoRouting = false;
 let skipAutoOnce = false; // the user just asked for a particular load's route: do not swap it for the live load's
-const autoLiveRoute = (): void => {
-  if (skipAutoOnce) { skipAutoOnce = false; return; }
-  if (autoRouting || store.get().routeSource.kind === 'user' && store.get().waypoints.length >= 2) return;
+const autoLiveRoute = (startup = false): void => {
+  if (skipAutoOnce && !startup) { skipAutoOnce = false; return; }
+  if (autoRouting || !startup && store.get().routeSource.kind === 'user' && store.get().waypoints.length >= 2) return;
   autoRouting = true;
-  void Promise.all([import('./loads/autoRoute'), import('./loads/openRoute'), import('./geocode/photon')])
-    .then(async ([a, r, g]) => a.autoLoadLiveRoute({
-      store, now: () => Date.now(),
-      loads: async () => (await loadsApp()).loads(),
-      open: (load) => r.openLoadRoute(load, { store, search: (q) => g.searchPlaces(q), showMap: () => undefined, toast: (m) => toast(m, { type: 'error' }) }),
-    }))
+  void Promise.all([import('./loads/autoRoute'), import('./loads/openRoute'), import('./geocode/photon'), import('./loads/autoNav')])
+    .then(async ([a, r, g, n]) => {
+      const load = await a.autoLoadLiveRoute({
+        store, now: () => Date.now(), startup,
+        loads: async () => (await loadsApp()).loads(),
+        open: (l) => r.openLoadRoute(l, { store, search: (q) => g.searchPlaces(q), showMap: () => undefined, toast: (m) => toast(m, { type: 'error' }) }),
+      });
+      autoRouting = false;
+      // app start (first open or reload) during a live load: begin live navigation on its route
+      if (!startup || !load || !(await n.waitForLoadProfile({ store, loadId: load.id }))) return;
+      if (store.get().liveMode !== 'off') return;
+      // only bring up the Elevation page when the app opened on the map (not on Loads or Fuel)
+      const onMap = shell.tab() === 'map' || shell.tab() === 'elevation';
+      window.dispatchEvent(new CustomEvent('ep:start-nav', { detail: { showElevation: onMap } }));
+    })
     .catch(() => undefined)
     .finally(() => { autoRouting = false; });
 };
@@ -189,6 +198,9 @@ const modeBox = createModeBox(store, {
 const banner = createLiveLoadBanner({ store, loads: async () => (await loadsApp()).loads(), showLoads: () => shell.go('loads') });
 const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, strip, store, menu, modeBox, banner, getMap: () => mapRef });
 startPersistence(store);
+// First open or reload during a live load: route it (replacing the restored last route) and start live navigation.
+// Started before the shell so the Map page's own auto-route (onMapShown) does not run a second time.
+autoLiveRoute(true);
 const shell = mountShell({
   app: qs('#app'),
   pages: {
@@ -204,7 +216,11 @@ window.addEventListener('ep:go', (e) => {
   if (t === 'map' || t === 'elevation' || t === 'loads' || t === 'fuel') shell.go(t);
 });
 // The planner's Start button on a phone: driving shows the Elevation page (the chart, full screen).
-window.addEventListener('ep:start-nav', () => { if (isCompact() && store.get().profile) shell.go('elevation'); });
+window.addEventListener('ep:start-nav', (e) => {
+  const d = (e as CustomEvent<unknown>).detail;
+  const show = !(typeof d === 'object' && d !== null && 'showElevation' in d && d.showElevation === false);
+  if (show && isCompact() && store.get().profile) shell.go('elevation');
+});
 // Fuel estimates are calculated in the background whatever page is showing: fetch the loads once, after the page has
 // settled, when the app did not open on Loads (which fetches them itself).
 if (tabFromUrl(location.href) !== 'loads') window.setTimeout(() => { void loadsApp().then((a) => a.loads()).catch(() => undefined); }, 3000);
