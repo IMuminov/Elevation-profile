@@ -351,3 +351,11 @@ The files were analysed in the session and **not committed** (location history).
 | Harsh events: in the clean driving seconds, per-sample extremes are noisy (`long_max` > 2.0 in 55 s, `lat_abs_max` > 2.5 in 26 s, mostly road bumps), while 1 s means crossed a threshold only for one real stop (`long` −2.59 m/s², GPS −2.7). | **Part 4 counts harsh events on the 1 s means (`long`, `lat`), not on the extremes**, excluding handled rows. Thresholds stay at −2.5 / +2.0 / 2.5 until highway data exists. |
 | Parked vibration from the 1 s rows (50 Hz): `vert_std` median about 0.03 m/s² for 6 h overnight, about 0.2 for 10 min right after driving, about 0.01 at the end. Linear-accel magnitude 0.002 / 0.022 / 0.002. Three distinct levels; which are engine-on is unknown without labels (idle vs a bunk heater vs off). | Asked the owner what the truck was doing; the Engine on/off labels decide it. No threshold set yet. |
 | No highway driving in the export. | Cruise thinning and the driving-mode thresholds stay untuned; thinning stays off. |
+- 2026-12-11 · Trip Part 4 prior · **First engine-state labels** (the owner, for the 2026-12-10 export): off 3:00–8:30 pm,
+  idling about 9:10 pm for ~10 min, off after 10 pm (local). Parked 1 s motion rows at n ≈ 50: **idle `vert_std`
+  0.18–0.22 m/s²** (24 rows, all); **off median 0.033 / 0.014, p95 0.051 / 0.043** (703 rows), with rare spikes up to
+  0.65 (people moving in the cab). Threshold **0.10 m/s²**: 0 / 24 idle rows missed, 5 / 703 off rows over it as single
+  rows, 0 with a median of 5 consecutive parked rows (2.5 min). Part 4's fallback therefore uses: engine `on` when the
+  rolling median of ≥ 5 parked rows of `vert_std` > 0.10, `off` when < 0.06, `unknown` between, **only for rows with
+  n of about 50** (the spread grows with the sample rate). One labelled idle (10 min, one truck, one mount): a starting
+  value, to be re-checked against the Engine on/off taps and the 0.2.x `vibration` table.
