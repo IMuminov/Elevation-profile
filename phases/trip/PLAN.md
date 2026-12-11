@@ -198,6 +198,8 @@ Checks: `npm run check`; e2e that imports the fixture CSVs and shows the day (mo
 2. **Engine state during a stop.** Power events cannot be used: the USB port is always live (§3 answer 2).
    - Primary signal: the stationary vibration summary from Part 1.6. Pick the threshold from the owner's
      **Engine on/off** labels (Part 1.7) and log the chosen value and its accuracy in DECISIONS.md.
+   - First labelled data (2026-12-11, DECISIONS.md): at n ≈ 50, idle `vert_std` 0.18–0.22 m/s², engine off ≤ 0.05
+     (p95). Starting rule: rolling median of ≥ 5 parked rows > 0.10 → `on`, < 0.06 → `off`, else `unknown`.
    - Before that data exists, fall back to `vert_std` of the 1-second motion rows, plus a heuristic: stops over 2 h
      between 22:00 and 06:00 local count as `off`, short stops (under 15 min) as `on`, everything else `unknown`.
    - Show `unknown` honestly; never guess silently. Idle fuel is only counted for `on` time, with `unknown` shown as a
