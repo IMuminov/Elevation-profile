@@ -410,3 +410,4 @@ The files were analysed in the session and **not committed** (location history).
 - **Tolls panel**: the "Diesel ($/gal)" box is now a read-only figure from the fill-ups (last 7 days); with no fill-ups the old $4.00 default stays, labelled as assumed.
 - **Finance → Estimate fuel**: the price box is read-only and shows the fill-up average of the 7 days before that load's delivery (`del_when`, else `delivery_date`); the saved price source names the fill-ups.
 - e2e mocks now return `fuelups` from the bot instead of seeding a price in the truck settings.
+- e2e after this change (`PW_CHROMIUM_PATH=/opt/pw-browsers/chromium`): fuel, fuelpage and truck specs pass. `truck.spec` assumed a 70 mph normal speed and 5 table rows (the default is now 69 mph and the table has 7 rows); it now reads both from the page. Still failing, and failing the same way on the commit before this change: `ipad` (3), `layout` (1), `profile` (mocked network, both projects).
