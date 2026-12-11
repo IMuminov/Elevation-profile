@@ -2,6 +2,7 @@
 // truck pieces (metric tiles, speed slider, comparison, diagnostics); the page feeds them.
 import { liveBadge } from '../loads/loadView';
 import { h } from '../ui/dom';
+import { icon } from '../ui/icons';
 import type { ComparisonPanel } from '../truck/ui/comparisonPanel';
 import type { Diagnostics } from '../truck/ui/diagnostics';
 import type { MetricsView } from '../truck/ui/metricsView';
@@ -15,6 +16,8 @@ export interface TripCards {
   setProgress(p: { usedUsd: number; leftUsd: number } | null): void;
   /** Replace the cards by the "no route" card (null shows the cards again). */
   setEmpty(text: string | null): void;
+  /** "Right now" (current MPG, speed, terrain) only means something while driving. */
+  setLive(on: boolean): void;
 }
 
 const usd = (n: number): string => `$${Math.round(n).toLocaleString('en-US')}`;
@@ -43,12 +46,15 @@ export function createTripCards(p: TripCardParts): TripCards {
     p.metrics.tile('tripCost'),
     h('div', { class: 'fp-pair' }, p.metrics.tile('totalFuel'), p.metrics.tile('tripMpg')),
     progress);
-  const nowCard = h('section', { class: 'fp-card fp-now-card', 'aria-label': 'Right now' },
+  const nowCard = h('section', { class: 'fp-card fp-now-card', 'aria-label': 'Right now', hidden: true },
     h('h2', { class: 'fp-card-title' }, 'Right now'),
     h('div', { class: 'fp-pair' }, p.metrics.tile('currentMpg'), p.metrics.tile('currentSpeed')),
     p.metrics.tile('terrainImpact'));
   p.speed.el.classList.add('fp-card');
-  const more = h('section', { class: 'fp-card fp-more', 'aria-label': 'More detail' }, p.metrics.el, p.tracking, p.compare.el, p.diag.el);
+  // the data quality line, trip tracking, the speed comparison and diagnostics: folded under one "Details"
+  const more = h('details', { class: 'fp-card fp-more' },
+    h('summary', { class: 'fp-more-sum' }, h('span', null, 'Details'), icon('chevronDown', 18)),
+    h('div', { class: 'fp-more-body' }, p.metrics.el, p.tracking, p.compare.el, p.diag.el));
   const cards = h('div', { class: 'fp-cards' }, tripCard, nowCard, p.speed.el, more);
   const el = h('div', { class: 'fp-trip' }, empty, cards);
 
@@ -64,6 +70,9 @@ export function createTripCards(p: TripCardParts): TripCards {
       const total = pr.usedUsd + pr.leftUsd;
       bar.value = total > 0 ? Math.min(1, pr.usedUsd / total) : 0;
       barText.textContent = `Used so far ${usd(pr.usedUsd)} · Left ${usd(pr.leftUsd)}`;
+    },
+    setLive(on) {
+      nowCard.hidden = !on;
     },
     setEmpty(text) {
       empty.hidden = text === null;

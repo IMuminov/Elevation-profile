@@ -53,7 +53,7 @@ export function createRouteTools(store: Store): HTMLElement {
     if (f) void import('../io/importGpx').then((m) => m.importGpxFile(store, f));
   });
   const btn = (name: IconName, text: string, onclick: () => void) =>
-    h('button', { type: 'button', class: 'rp-chip', onclick }, icon(name, 14), text);
+    h('button', { type: 'button', class: 'rp-chip rp-tool', 'aria-label': text, title: text, onclick }, icon(name, 20));
   const hasRoute = () => store.get().routes.length > 0;
   const shareBtn = btn('share', 'Share', () => void share(store));
   const exportBtn = btn('download', 'Export GPX', () => exportGpx(store));

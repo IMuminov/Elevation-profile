@@ -4,6 +4,7 @@ import { parseFillups } from '../fuel/fillups';
 import { sharedFillups, type FillupStore } from '../fuel/fillupStore';
 import { isCompact } from '../ui/compact';
 import { h } from '../ui/dom';
+import { icon } from '../ui/icons';
 import { applyTheme, saveTheme } from '../util/theme';
 import { fetchBotUsername, fetchLoadsData, LoadsError, type Load } from './api';
 import { fromWidget, loadAuth, saveAuth } from './auth';
@@ -37,14 +38,14 @@ function readOpen(): Record<string, boolean> {
 
 export function createLoadsPage(deps: LoadsDeps): LoadsPage {
   const status = h('span', { class: 'fin-refresh', role: 'status' });
-  const refreshBtn = h('button', { type: 'button', class: 'fin-btn', onclick: () => void refresh() }, 'Refresh');
+  const refreshBtn = h('button', { type: 'button', class: 'fin-btn fin-icon', 'aria-label': 'Refresh', title: 'Refresh', onclick: () => void refresh() }, icon('refresh', 20));
   const logoutBtn = h('button', { type: 'button', class: 'fin-btn', onclick: () => { menuOpen(false); saveAuth(null); render(); } }, 'Log out');
   const themeBtn = h('button', { type: 'button', class: 'fin-btn', onclick: () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     applyTheme(next); saveTheme(next); window.dispatchEvent(new Event('ep:theme'));
   } }, 'Dark / light theme');
   const menu = h('div', { class: 'loads-menu', id: 'loads-menu', hidden: true }, themeBtn, logoutBtn);
-  const menuBtn = h('button', { type: 'button', class: 'fin-btn loads-more', 'aria-label': 'More', 'aria-expanded': 'false', 'aria-controls': 'loads-menu', onclick: () => menuOpen(!!menu.hidden) }, '⋯');
+  const menuBtn = h('button', { type: 'button', class: 'fin-btn fin-icon loads-more', 'aria-label': 'More', title: 'More', 'aria-expanded': 'false', 'aria-controls': 'loads-menu', onclick: () => menuOpen(!!menu.hidden) }, icon('more', 20));
   function menuOpen(open: boolean): void { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); }
   const head = h('header', { class: 'fin-head' }, h('h1', { tabindex: '-1' }, 'Loads'), status, refreshBtn, h('div', { class: 'loads-more-wrap' }, menuBtn, menu));
   const body = h('div', { class: 'fin-main' });
@@ -99,7 +100,7 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
       isOpen: (k) => openWeeks[k ?? 'undated'] ?? (w.hasLive || k === today),
       onToggle: (k, open) => { openWeeks[k ?? 'undated'] = open; try { sessionStorage.setItem(LOADS_UI.weekOpenKey, JSON.stringify(openWeeks)); } catch { /* ignore */ } },
     }));
-    const list = h('div', { class: 'loads-list' }, h('p', { class: 'fin-hint' }, `${loads.length} load${loads.length === 1 ? '' : 's'}. Forward a load to the bot to add it.`), cards);
+    const list = h('div', { class: 'loads-list' }, cards);
     body.replaceChildren(wide ? h('div', { class: 'loads-split' }, list, loadPane(all.find((l) => l.id === selectedId) ?? null, ctx)) : list);
   }
 

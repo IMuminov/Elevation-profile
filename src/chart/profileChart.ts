@@ -90,7 +90,7 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
       // y on the plotted line itself, not the next vertex's elevation
       const curY = interpolateY(xs, ys, x);
       drawPositionMarker(self, x, curY);
-      drawElevationTick(self, curY, Math.round(curY).toLocaleString());
+      drawElevationTick(self, curY, Math.round(curY).toLocaleString(), compact ? CHART_COMPACT.liveTickPx : undefined);
     }
     const dt = performance.now() - t0;
     if (dt > 16 && new URLSearchParams(location.search).has('debug'))
@@ -151,7 +151,10 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     const cFont = `600 ${fontPx}px system-ui, sans-serif`;
     // the gutter is measured from the widest label the axis can show (including a minus sign and the thousands separator)
     const [dLo, dHi] = compactRange(Math.min(...ys), Math.max(...ys), minSpan);
-    const yGutter = Math.ceil(Math.max(...threeSplits(dLo, dHi).map((v) => textWidth(fmtElev(v), cFont)))) + 14;
+    // …and from the live elevation tag, which sits in the same gutter
+    const tagFont = `700 ${CHART_COMPACT.liveTickPx}px system-ui, sans-serif`;
+    const tagW = textWidth(fmtElev(dHi), tagFont) + 2 * Math.round(CHART_COMPACT.liveTickPx / 4) + 2;
+    const yGutter = Math.ceil(Math.max(tagW, ...threeSplits(dLo, dHi).map((v) => textWidth(fmtElev(v), cFont)).map((w) => w + 14)));
     const xEndLabel = fmtDist(xs.length ? xs[xs.length - 1]! : 0);
     const xHalf = Math.ceil(textWidth(xEndLabel, cFont) / 2);
     const axisColor = () => cssVar('--c-fg');

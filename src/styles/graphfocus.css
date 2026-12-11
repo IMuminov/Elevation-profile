@@ -1,13 +1,17 @@
-/* Graph focus: phone (either orientation) + Map + Elevation. The chart owns the app rectangle (the area beside the
-   navigation, inside the safe areas); the map, planner, strip, overview, legends and sheet chrome are out of the way.
-   See src/ui/layout.ts (updateFocus) and src/chart/profileChart.ts (dashboard axes). */
+/* Phone pages (src/ui/layout.ts). Map: route card, mode chips and a sheet with the mode's panel; no chart, no strip.
+   Elevation ("graph focus"): the chart owns the app rectangle (beside the navigation, inside the safe areas); the map,
+   planner, strip, overview, legends and sheet chrome are out of the way. See also src/chart/profileChart.ts. */
 
 /* phones never show the map's elevation legend or the chart's grade key (the signed grade on selection explains severity) */
 :root[data-compact] :is(.legend, .legend-toggle, .pp-legend) { display: none !important; }
+/* phones have no stats strip (the off-route banner, fixed at the top, still shows on the Map page) */
+:root[data-compact] .stats-strip { border: 0; padding: 0; height: 0; }
+:root[data-compact] .stats-strip :is(.strip-cells, .strip-handle, .strip-toggle) { display: none; }
+/* the Map page's sheet carries only the panel of the current mode */
+:root[data-compact] #app:not(.graph-focus) .profile-panel :is(.pp-header, .pp-chart-wrap, .overview, .pp-legend) { display: none; }
+:root[data-compact] .map-menu .mm-btn[data-mode='elevation'] { display: none; }
 
-:root #app.graph-focus {
-  --gf-top: env(safe-area-inset-top, 0px);
-}
+:root #app.graph-focus { --gf-top: env(safe-area-inset-top, 0px); }
 /* the map keeps its size and state; hiding (not resizing) removes it and its controls from view, focus and the a11y tree */
 :root #app.graph-focus #map,
 :root #app.graph-focus :is(.side-panel, .route-pill, .splitter) { visibility: hidden; pointer-events: none; }
@@ -18,27 +22,41 @@
   position: fixed; z-index: 9; display: flex; flex-direction: column; box-sizing: border-box;
   top: 0; left: var(--nav-l); right: 0; bottom: var(--nav-b); height: auto; transform: none; transition: none;
   border-radius: 0; box-shadow: none; max-width: none; margin: 0;
-  padding: var(--gf-top) env(safe-area-inset-right, 0px) 0 6px;
+  padding: calc(var(--gf-top) + 6px) env(safe-area-inset-right, 0px) 0 6px;
   background: var(--c-panel);
 }
 :root #app.graph-focus .profile-panel.sheet[hidden], :root #app.graph-focus .gf-empty[hidden] { display: none; }
-/* no sheet chrome, no repeated titles, no manual expand/restore */
+/* only the chart: no sheet chrome, titles, tiles or expand; the range menu floats as one small icon in the corner */
 :root #app.graph-focus .profile-panel :is(.sheet-handle, .pp-head-text, .pp-expand, .pp-collapse, .pp-tiles, .pp-steep, .overview, .pp-legend, .mode-box) { display: none; }
-
-/* one compact row: the mode switch and the range action */
-:root #app.graph-focus .pp-header,
-:root #app.graph-focus .gf-bar { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 0; min-height: 52px; gap: 6px; }
-:root #app.graph-focus .map-menu { flex: 1 1 auto; min-width: 0; }
-:root #app.graph-focus .pp-head-actions { flex: 0 0 auto; display: flex; gap: 8px; }
-:root #app.graph-focus .map-menu { gap: 4px; overflow: visible; }
-:root #app.graph-focus .mm-btn { padding: 0 9px; font-size: 15px; flex: 1 1 auto; min-width: 44px; }
-:root #app.graph-focus .pp-head-actions .pp-btn { padding: 0 8px; }
+:root #app.graph-focus .pp-header {
+  position: absolute; z-index: 3; top: calc(var(--gf-top) + 4px); right: calc(env(safe-area-inset-right, 0px) + 4px);
+  min-height: 0; padding: 0; margin: 0; border: 0; background: none;
+}
+:root #app.graph-focus .pp-head-actions { display: flex; gap: 6px; }
+:root #app.graph-focus .pp-menu > summary { background: var(--c-glass); box-shadow: var(--shadow-sm); border-radius: 22px; color: var(--c-muted); }
+:root #app.graph-focus .pp-menu[open] > summary { color: var(--c-fg); }
+:root #app.graph-focus .pp-menu-list { right: 0; left: auto; }
 
 :root #app.graph-focus .pp-body { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow: hidden; display: flex; flex-direction: column; padding: 0; }
 :root #app.graph-focus .pp-status:not(:empty) { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 4px; font-size: 16px; }
 :root #app.graph-focus .pp-chart-wrap { flex: 1 1 auto; min-height: 0; position: relative; }
 :root #app.graph-focus .pp-chart { position: absolute; inset: 0; height: auto; }
-:root #app.graph-focus .pp-back { top: 8px; right: 8px; }
+:root #app.graph-focus .pp-back { top: 4px; }
 
-:root #app.graph-focus .gf-empty-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 18px; }
-:root #app.graph-focus .gf-empty-body p { margin: 0; color: var(--c-muted); }
+:root #app.graph-focus .gf-empty-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 18px; color: var(--c-muted); }
+:root #app.graph-focus .gf-empty-body p { margin: 0; }
+:root #app.graph-focus .gf-plan { min-height: 48px; padding: 0 18px; font-size: 16px; }
+
+/* icon-only buttons */
+.pp-btn.pp-icon { width: 44px; min-width: 44px; padding: 0; }
+.rp-actions .rp-btn:not(.primary) { width: var(--ctl-h); padding: 0; flex: none; }
+.rp-tools .rp-tool { width: 44px; padding: 0; }
+.pp-back { gap: 6px; }
+/* full screen: only on the phone Elevation page, a corner button beside the range menu */
+.pp-full { display: none; }
+:root #app.graph-focus .pp-full { display: inline-flex; background: var(--c-glass); box-shadow: var(--shadow-sm); border-radius: 22px; color: var(--c-muted); }
+:root #app.graph-focus .pp-back { right: 104px; }
+/* in full screen the page bar is gone and the graph takes its room */
+:root[data-fs][data-compact][data-nav] { --nav-b: 0px; --nav-l: 0px; }
+:root[data-fs][data-compact] .nav-shell { display: none; }
+.pp-back-text { font-weight: 700; }

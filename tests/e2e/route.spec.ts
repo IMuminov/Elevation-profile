@@ -22,7 +22,7 @@ test('search two places and get a route with alternatives', async ({ page }) => 
   await expect(routes).toHaveCount(2, { timeout: 15_000 });
   await expect(routes.first()).toContainText('870 mi');
   await expect(routes.first()).toContainText('14 h 00 m');
-  await expect(routes.first()).toContainText('Truck');
+  await expect(routes.first()).toContainText(/\d+ mi/);
 
   const hasRoute = await page.evaluate(
     () => window.__map?.getSource('route') != null && window.__map?.getLayer('route-line') != null,

@@ -38,7 +38,7 @@ export function renderByWeek(inp: ByWeekInput): HTMLElement {
   const today = todayKey(inp.now);
   const view = (rowOf: (l: Load) => HTMLElement): WeekView => ({
     idPrefix: 'fuelweek',
-    big: (w) => { const f = weekFuel(w, inp.records); return { value: f.costUsd === null ? '—' : money(Math.round(f.costUsd)), label: ' weekly fuel' }; },
+    big: (w) => { const f = weekFuel(w, inp.records); return { value: f.costUsd === null ? '—' : money(Math.round(f.costUsd)), label: ' fuel' }; },
     line: (w) => {
       const f = weekFuel(w, inp.records);
       const n = w.loads.length;
@@ -54,7 +54,7 @@ export function renderByWeek(inp: ByWeekInput): HTMLElement {
     return h('article', { class: 'load-item fuel-load', 'aria-label': routeTitle(l).replace('→', 'to') },
       h('div', { class: 'load-bar fuel-row' },
         h('span', { class: 'load-main' }, h('span', { class: 'load-route' }, routeTitle(l)),
-          h('span', { class: 'load-times' }, r ? `${Math.round(r.gallons)} gal · ${r.mpg.toFixed(1)} mpg${when ? ` · saved ${when}` : ''}` : 'No estimate yet')),
+          h('span', { class: 'load-times', title: when ? `Saved ${when}` : '' }, r ? `${Math.round(r.gallons)} gal · ${r.mpg.toFixed(1)} mpg` : 'No estimate yet')),
         r && r.costUsd !== null ? h('strong', { class: 'load-rate' }, money(Math.round(r.costUsd))) : h('span', { class: 'load-rate load-norate' }, r ? 'No price' : '—')));
   };
   const cards = weeks.map((w) => weekCard(w, {

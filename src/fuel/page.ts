@@ -147,9 +147,10 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
   const refreshFillups = (): void => {
     void deps.syncFillups().then((ok) => { botReached = ok; renderFillupsBox(); }, () => { botReached = false; renderFillupsBox(); });
   };
+  const fillupOpen = new Set<string>();
   const renderFillupsBox = (): void => {
     fillupsBox.replaceChildren(renderFillups({
-      fillups: fillupStore.all(), syncedAt: fillupStore.syncedAt(), botReached, now: new Date(), loggedIn: loadAuth() !== null, openLoads: deps.showLoads,
+      fillups: fillupStore.all(), syncedAt: fillupStore.syncedAt(), botReached, now: new Date(), loggedIn: loadAuth() !== null, openLoads: deps.showLoads, open: fillupOpen,
     }));
   };
 
@@ -183,6 +184,7 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
     compare.update(f);
     diag.update(t.live, f, t.profile, dt);
     cards.setLoad(load ? { title: routeTitle(load), live: isLive(load, Date.now()) } : null);
+    cards.setLive(liveOn);
     const noRoute = f.status === 'noRoute' || f.status === 'error';
     cards.setEmpty(!noRoute ? null : f.status === 'error' ? (f.message ?? 'The forecast could not be calculated.') : "Open a load's route on the Map to see its fuel.");
     const price = set.dieselPrice;

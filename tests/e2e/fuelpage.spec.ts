@@ -70,11 +70,11 @@ test('phone: the three views switch, and By week adds up the saved estimates', a
   const gal = recs.reduce((s, r) => s + r.gallons, 0);
   const card = page.locator('.fp-weeks .week-card').first();
   await expect(card.locator('.week-gross strong')).toHaveText(`$${Math.round(sum).toLocaleString('en-US')}`);
-  await expect(card.locator('.week-gross')).toContainText('weekly fuel');
+  await expect(card.locator('.week-gross')).toContainText('fuel');
   await expect(card.locator('.week-line')).toContainText(`${Math.round(gal)} gal`);
   await expect(card.locator('.week-line')).toContainText('2 loads');
   await expect(card.locator('.fuel-load')).toHaveCount(2);
-  await expect(card.locator('.fuel-load').first()).toContainText('saved Dec 9');
+  await expect(card.locator('.fuel-load .load-times').first()).toHaveAttribute('title', 'Saved Dec 9');
 
   // Truck: labelled rows, the unit on the right, the note
   await seg.getByRole('button', { name: 'Truck' }).click();
@@ -134,10 +134,14 @@ test('phone: the Fill-ups view lists the bot\'s fill-ups, newest first, with tot
   await expect(page.locator('.fp-trip')).toBeHidden();
   const rows = page.locator('.fp-fillups article');
   await expect(rows).toHaveCount(2);
-  await expect(page.locator('.fp-fillups .fin-hint').first()).toHaveText('2 fill-ups · 212 gal · $788.79 · avg $3.714/gal · saved $50.00');
+  await expect(page.locator('.fp-fill-totals .stat-box')).toHaveText(['Spent$788.792 fill-ups', 'Diesel212 gal', 'Average$3.714per gal', 'Saved$50.00vs pump price']);
   await expect(rows.nth(0)).toContainText('Dec 8 · 3:45 PM');
   await expect(rows.nth(0)).toContainText('112.4 gal × $3.459 · 812,345 mi');
   await expect(rows.nth(0)).toContainText('$388.79');
+  await rows.nth(0).getByRole('button').click(); // the row opens for the receipt and the Maps link
+  await expect(rows.nth(0).getByRole('button')).toHaveAttribute('aria-expanded', 'true');
+  await rows.nth(1).getByRole('button').click();
+  await expect(rows.nth(1).getByRole('button')).toHaveAttribute('aria-expanded', 'true');
   const link = rows.nth(0).getByRole('link', { name: /Grand Island, NE/ });
   await expect(link).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=40.92,-98.34');
   await expect(rows.nth(1)).toContainText('Dec 2');

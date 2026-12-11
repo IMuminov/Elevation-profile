@@ -13,7 +13,7 @@ export function createRouteSummary(store: Store, tolls: TollStore): HTMLElement 
   const list = h('div', { class: 'rp-summary', 'aria-live': 'polite' });
   const empty = h('p', { class: 'rp-empty' }, 'Choose a start and destination to see the elevation profile.');
   const root = h('section', { class: 'route-summary', 'aria-label': 'Route' },
-    h('h2', { class: 'mode-caption' }, 'Route'), big, sub, list, createRouteTools(store), empty);
+    h('h2', { class: 'mode-caption sr-only' }, 'Route'), big, sub, list, createRouteTools(store), empty);
 
   const render = () => {
     const s = store.get();
@@ -30,10 +30,12 @@ export function createRouteSummary(store: Store, tolls: TollStore): HTMLElement 
     list.replaceChildren();
     if (s.routeStatus === 'loading') list.append(h('div', { class: 'rp-loading' }, 'Finding route…'));
     if (s.routeStatus === 'ready' || (s.routeStatus === 'loading' && s.routes.length)) {
-      s.routes.forEach((r, i) => {
+      // alternatives only: a single route is already the big line above
+      if (s.routes.length > 1 || s.routeStatus === 'loading') s.routes.forEach((r, i) => {
+        const note = [r.provider === 'gpx' ? 'GPX' : '', r.summary ?? ''].filter(Boolean).join(' · ');
         list.append(h('button', { type: 'button', class: 'rp-route', 'aria-pressed': String(i === s.activeRouteIndex), onclick: () => store.set({ activeRouteIndex: i }) },
           h('strong', null, `${formatDistance(r.distance, s.units)} · ${r.duration > 0 ? formatDuration(r.duration) : '—'}`),
-          h('span', null, `${r.provider === 'gpx' ? 'GPX' : 'Truck'}${r.summary ? ` · ${r.summary}` : ''}`)));
+          note ? h('span', null, note) : null));
       });
     }
   };

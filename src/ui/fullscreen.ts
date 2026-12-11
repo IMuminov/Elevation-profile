@@ -1,0 +1,56 @@
+// Full screen for the phone Elevation page. Two layers: (1) in-app: the page bar is hidden (`<html data-fs>`, nav.css) so
+// the graph takes the whole screen, which works everywhere, iPhone Safari included; (2) where the browser allows it,
+// the native Fullscreen API hides its own bars too. Leaving the page (or a rotation into a tablet layout) ends it.
+import { h } from './dom';
+import { icon } from './icons';
+
+const root = document.documentElement;
+type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> | void };
+type FsEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+
+const nativeOn = (): boolean => !!((document as FsDoc).fullscreenElement ?? (document as FsDoc).webkitFullscreenElement);
+
+export function isFullscreen(): boolean {
+  return 'fs' in root.dataset;
+}
+
+export function setFullscreen(on: boolean): void {
+  if (on === isFullscreen()) return;
+  if (on) root.dataset.fs = '';
+  else delete root.dataset.fs;
+  try {
+    if (on) {
+      const el = root as FsEl;
+      void Promise.resolve(el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen?.()).catch(() => undefined);
+    } else if (nativeOn()) {
+      const d = document as FsDoc;
+      void Promise.resolve(d.exitFullscreen ? d.exitFullscreen() : d.webkitExitFullscreen?.()).catch(() => undefined);
+    }
+  } catch {
+    /* in-app full screen still applies */
+  }
+  window.dispatchEvent(new Event('ep:fullscreen'));
+  window.dispatchEvent(new Event('resize'));
+}
+
+/** The corner button; one instance. Its icon and name follow the state. */
+export function createFullscreenButton(): HTMLButtonElement {
+  const btn = h('button', { type: 'button', class: 'pp-btn pp-icon pp-full' }) as HTMLButtonElement;
+  const sync = () => {
+    const on = isFullscreen();
+    const label = on ? 'Exit full screen' : 'Full screen';
+    btn.replaceChildren(icon(on ? 'shrink' : 'expand', 20));
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.title = label;
+  };
+  btn.addEventListener('click', () => setFullscreen(!isFullscreen()));
+  window.addEventListener('ep:fullscreen', sync);
+  // the browser's own exit (swipe, Esc) ends ours too
+  document.addEventListener('fullscreenchange', () => { if (!nativeOn() && isFullscreen()) setFullscreen(false); });
+  document.addEventListener('webkitfullscreenchange', () => { if (!nativeOn() && isFullscreen()) setFullscreen(false); });
+  // only the Elevation page has it
+  window.addEventListener('ep:tab', (e) => { if ((e as CustomEvent<unknown>).detail !== 'elevation') setFullscreen(false); });
+  sync();
+  return btn;
+}

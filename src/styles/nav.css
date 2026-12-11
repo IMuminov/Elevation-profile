@@ -6,8 +6,10 @@
 /* the map page: everything inside #app keeps working in a smaller box */
 #app { position: relative; margin-left: var(--nav-l); height: calc(100% - var(--nav-b)); }
 /* pages other than the map cover it (it stays mounted and keeps its size) */
-#app:not([data-tab='map']) #ui-root,
-#app:not([data-tab='map']) .map-status { visibility: hidden; }
+#app:not([data-tab='map']):not([data-tab='elevation']) #ui-root,
+#app:not([data-tab='map']):not([data-tab='elevation']) .map-status { visibility: hidden; }
+/* Elevation is a phone page; wider screens dock the chart under the map */
+:root:not([data-compact]) .nav-item[data-tab='elevation'] { display: none; }
 #app > .fin-page, #app > .truck-page { inset: 0 0 var(--nav-b) var(--nav-l); }
 
 .nav-shell {
