@@ -157,9 +157,19 @@ export const WORKSPACE_MIN_WIDTH = 600;
 export const NAV = { barHeightPx: 56, railWidthPx: 92, compactRailWidthPx: 64 } as const;
 /**
  * One decision for "this is a phone" (layout, navigation, Loads, chart): narrower than WORKSPACE_MIN_WIDTH, or a
- * landscape touch screen that is short (a rotated phone). Mirrored by `data-compact` on <html>.
+ * landscape touch screen that is short (a rotated phone), or a touch device whose screen's short side is at most
+ * PHONE_SCREEN_MAX_PX (any phone, in either orientation, whatever its browser reports about its pointer).
+ * Mirrored by `data-compact` on <html>.
  */
-export const COMPACT_QUERY = `(max-width: ${WORKSPACE_MIN_WIDTH - 0.02}px), (orientation: landscape) and (pointer: coarse) and (max-width: 1000px) and (max-height: 540px)`;
+const LANDSCAPE_PHONE = '(orientation: landscape) and (max-width: 1100px) and (max-height: 540px)';
+export const COMPACT_QUERY = [
+  `(max-width: ${WORKSPACE_MIN_WIDTH - 0.02}px)`,
+  `${LANDSCAPE_PHONE} and (pointer: coarse)`,
+  `${LANDSCAPE_PHONE} and (any-pointer: coarse)`,
+  `${LANDSCAPE_PHONE} and (hover: none)`,
+].join(', ');
+/** A touch screen whose shorter side (CSS px) is at most this is a phone; the smallest iPad is 744. */
+export const PHONE_SCREEN_MAX_PX = 540;
 /** A chart whose box is smaller than this switches to the three-label dashboard axes (also on tablets). */
 export const CHART_CRAMPED = { width: 420, height: 220 } as const;
 /** Dashboard chart: axis numerals, profile outline and the size of the red live-elevation tag. */

@@ -145,3 +145,17 @@ test('dark theme, flat ends, live position: chart still draws three labels', asy
   await page.screenshot({ path: 'tests/e2e/shots/gf-dark.png' });
   await page.context().close();
 });
+
+test('a landscape phone is still a phone when its browser reports a fine pointer or a tall viewport: no stats bar', async ({ browser }) => {
+  // touch phone screen, but the browser reports a fine pointer and a 600 px tall landscape viewport
+  const ctx = await browser.newContext({
+    viewport: { width: 915, height: 600 }, screen: { width: 412, height: 915 }, hasTouch: true, isMobile: false, baseURL: 'http://localhost:4173', serviceWorkers: 'block',
+  });
+  const page = await ctx.newPage();
+  await mockMapNetwork(page); await mockGeocodeAndRoute(page);
+  await page.goto(`/?debug&tab=elevation&r=${ROUTE}`);
+  await waitForProfile(page);
+  await expect(page.locator('#app')).toHaveClass(/graph-focus/);
+  await expect(page.locator('.stats-strip .stat').first()).toBeHidden();
+  await ctx.close();
+});
