@@ -273,6 +273,11 @@ export const LOADS_UI = {
   splitMinWidth: 760,
   /** How often the Loads page re-checks which load is live while it is visible. */
   liveTickMs: 30_000,
+  /** App start with a live load: wait this long after setting its route before reading the route/profile state (the
+   *  routing controller is debounced by 400 ms). */
+  autoNavSettleMs: 700,
+  /** …and give up starting live navigation if the route and profile are not ready within this time. */
+  autoNavTimeoutMs: 90_000,
   /** A date with no time: pickup counts from 00:00, delivery until 23:59 that day (minutes after midnight). */
   dateOnlyEndMinutes: 23 * 60 + 59,
   weekOpenKey: 'ep:loads-weeks-open',
