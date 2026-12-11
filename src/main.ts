@@ -118,7 +118,7 @@ const showLoadRoute = (load: import('./loads/api').Load): void => {
 };
 let loadsP: Promise<import('./loads/mount').LoadsApp> | null = null;
 const loadsApp = () => (loadsP ??= Promise.all([import('./loads/mount'), ensureFuel()])
-  .then(([m, fuel]) => m.mountLoads(qs('#app'), { onShowRoute: showLoadRoute, fuel })));
+  .then(([m, fuel]) => m.mountLoads(qs('#app'), { onShowRoute: showLoadRoute, fuel, showSettings: () => shell.go('settings') })));
 // Opening the Map during a live load puts that load's route on the map (never over a route the user made).
 let autoRouting = false;
 let skipAutoOnce = false; // the user just asked for a particular load's route: do not swap it for the live load's

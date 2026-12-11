@@ -4,7 +4,6 @@
 import { h } from '../ui/dom';
 import { infoRow } from '../ui/infoSheet';
 import type { TripController, TripState } from './tripController';
-import { renderCalibration } from './calibSection';
 import { renderLegend, renderStats, renderStopList } from './tripSections';
 import { DETENTION_NOTE, INTERVALS_NOTE, renderDetentions, renderIntervals } from './tripTables';
 import { renderWeather } from './weatherSection';
@@ -39,10 +38,4 @@ export function drivingScreen(s: TripState): Node[] {
     renderStats(r.stats),
     h('section', { class: 'fp-card tr-sec', 'aria-label': 'Driving modes' }, h('h2', { class: 'fp-card-title' }, 'Driving modes'), renderLegend(r, s.wx)),
   ];
-}
-
-/** Until Settings has its own home for it (Part 6) the calibration card is reached from the Day screen. */
-export function calibrationScreen(ctl: TripController): Node[] {
-  const c = ctl.calibration();
-  return [renderCalibration(c.view, c.prior, { setEnabled: c.setEnabled, forget: c.forget }, { forgetArmed: c.forgetArmed, matchedLoads: c.matchedLoads, hasSaved: c.hasSaved })];
 }

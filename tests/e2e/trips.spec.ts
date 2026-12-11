@@ -66,7 +66,7 @@ async function boot(page: Page, opts: { geocoder?: 'ok' | 'down'; weather?: 'ok'
   return asked;
 }
 
-/** The Fuel page on its Days segment (the recorded days are on Settings until Part 6). */
+/** The Fuel page on its Days segment. */
 async function goFuel(page: Page): Promise<void> {
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'fuel' })));
   await fuelView(page, 'Days');
@@ -78,8 +78,8 @@ async function darkTheme(page: Page): Promise<void> {
 async function openTrips(page: Page, _rail: boolean, files: string[] = [`${FX}trip-story-2026-12-09.zip`]): Promise<void> {
   await page.goto('/?debug');
   await openSettings(page);
-  await page.locator('.tr-card input[type=file]').first().setInputFiles(files);
-  await expect(page.getByRole('article', { name: 'Recorded day Wed, Dec 9' })).toBeVisible();
+  await page.locator('.ns-page[data-page="settings"] input[type=file]').setInputFiles(files);
+  await expect(page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Recorded days/ })).toContainText('1 day');
   await goFuel(page);
 }
 
@@ -120,8 +120,8 @@ const bigEnough = async (...els: Locator[]): Promise<void> => {
   }
 };
 
-async function axe(page: Page): Promise<void> {
-  const r = await new AxeBuilder({ page }).include('.fuel-page').analyze();
+async function axe(page: Page, scope = '.fuel-page'): Promise<void> {
+  const r = await new AxeBuilder({ page }).include(scope).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
 }
 
@@ -244,12 +244,18 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
 }
 
 /** Trip Part 9: calibration. Synthetic only: the one real-looking interval is the story day's; 14 more are made from it (±8 % fuel). */
+/** Settings → Trip recorder → Model calibration. */
+async function openCalibration(page: Page): Promise<void> {
+  await openSettings(page);
+  await openRow(page, 'Model calibration');
+}
 async function calibrationFlow(page: Page, shot: string): Promise<void> {
   await boot(page);
   await openTrips(page, false);
   await openDay(page);
-  await openRow(page, 'Model calibration');
-  const cal = top(page).getByRole('region', { name: 'Calibration' });
+  await expect(page.getByRole('button', { name: /^Where the fuel went/ })).toBeVisible();
+  await openCalibration(page);
+  const cal = page.locator('.ns-page[data-page="settings"]').getByRole('region', { name: 'Calibration' });
   await expect(cal).toContainText('1 of 15 good intervals so far');
   await expect(cal).toContainText('14 more needed; until then the model keeps using its priors');
   const sw = cal.getByRole('switch', { name: 'Use the calibrated truck profile' });
@@ -258,6 +264,8 @@ async function calibrationFlow(page: Page, shot: string): Promise<void> {
   await expect(cal).toContainText('a preview, not applied');
   await page.screenshot({ path: `tests/e2e/shots/${shot}-calib-1of15.png` });
   await back(page);
+  await goFuel(page);
+  await openDay(page);
   await openInterval(page);
   const priors = await infoText(page);
   expect(priors).toContain('Honest accuracy');
@@ -277,9 +285,7 @@ async function calibrationFlow(page: Page, shot: string): Promise<void> {
     localStorage.setItem('ep:trip-calibration', JSON.stringify({ ...cur, rows: { ...cur.rows, ...m } }));
   }, more);
   await page.reload();
-  await goFuel(page);
-  await openDay(page);
-  await openRow(page, 'Model calibration');
+  await openCalibration(page);
   await expect(cal).toContainText('15 of 15 good intervals so far');
   await expect(cal).toContainText('enough to calibrate');
   await expect(sw).toBeEnabled();
@@ -294,6 +300,8 @@ async function calibrationFlow(page: Page, shot: string): Promise<void> {
   await sw.check();
   await expect(cal).toContainText('On: the fuel model above runs with the fitted values');
   await back(page);
+  await goFuel(page);
+  await openDay(page);
   await openInterval(page);
   const fitted = await infoText(page);
   expect(fitted).toContain('(calibrated)');
@@ -301,19 +309,17 @@ async function calibrationFlow(page: Page, shot: string): Promise<void> {
   await back(page);
   await back(page);
   await page.reload();
-  await goFuel(page);
-  await openDay(page);
-  await openRow(page, 'Model calibration');
+  await openCalibration(page);
   await expect(sw).toBeChecked();
 
   const targets = cal.locator('button:visible, .tr-calib-label');
   for (const t of await targets.all()) expect((await t.boundingBox())!.height, await t.innerText()).toBeGreaterThanOrEqual(43.5);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: `tests/e2e/shots/${shot}-calib-on.png` });
-  await axe(page);
+  await axe(page, '.ns-page[data-page="settings"]');
   await darkTheme(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await axe(page);
+  await axe(page, '.ns-page[data-page="settings"]');
   await page.screenshot({ path: `tests/e2e/shots/${shot}-calib-on-dark.png` });
 
   // forget: two taps, then it is back to the priors and the count starts over
@@ -437,14 +443,16 @@ test.describe('phone', () => {
     await page.screenshot({ path: 'tests/e2e/shots/trips-phone-weather-live.png' });
   });
 
-  test('with no recorded days it says so and offers Settings', async ({ page }) => {
+  test('with no recorded days it says so and offers Import files', async ({ page }) => {
     await boot(page);
     await page.goto('/?debug');
     await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
     await fuelView(page, 'Days');
-    await expect(page.locator('.fp-days-view').getByRole('button', { name: 'Open Settings' })).toBeVisible();
-    await page.getByRole('button', { name: 'Open Settings' }).click();
-    await expect(page.locator('.tr-card')).toBeVisible();
+    const empty = page.locator('.fp-days-view');
+    await expect(empty.getByRole('button', { name: 'Import files' })).toBeVisible();
+    await expect(empty.getByRole('button', { name: 'Check the bot' })).toBeVisible(); // these specs are logged in
+    await page.locator('.fuel-page input[type=file]').setInputFiles(`${FX}trip-story-2026-12-09.zip`);
+    await expect(empty.getByRole('button', { name: /^Wed, Dec 9/ })).toBeVisible(); // the list fills in once imported
   });
 });
 

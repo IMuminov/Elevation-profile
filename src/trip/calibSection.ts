@@ -20,14 +20,17 @@ function shown(k: FeatureKey, v: number, prior: TruckProfile): string {
   return `× ${f2(v)}`;
 }
 
-export function renderCalibration(v: CalibView, prior: TruckProfile, a: CalibActions, o: { forgetArmed: boolean; matchedLoads: number; hasSaved: boolean }): HTMLElement {
+/** What the calibration is (the paragraph that used to open the card; now behind "How this is worked out"). */
+export const CALIB_NOTE = 'Every fill-up interval you drive with the logger is measured fuel. The model\'s prior numbers (air drag, rolling, engine, idle) are nudged toward what your truck actually burned, but only slowly and only once there are enough good intervals. Fitted values are Estimated; the gallons they are fitted to are Measured.';
+
+/** `matchedLoads` is null when no days are picked (Settings), so the "no load matched" hint is left out. */
+export function renderCalibration(v: CalibView, prior: TruckProfile, a: CalibActions, o: { forgetArmed: boolean; matchedLoads: number | null; hasSaved: boolean; compact?: boolean }): HTMLElement {
   const need = v.status.needed, have = v.status.goodCount;
   const cal = v.fit ? calibratedProfile(prior, v.fit.theta) : null;
   const usedFit = v.active && cal !== null && cal.applied;
-  const title = h('h2', { class: 'fp-card-title' }, 'Calibrating the truck model');
-  const kids: Array<HTMLElement | null> = [title];
+  const kids: Array<HTMLElement | null> = [o.compact ? null : h('h2', { class: 'fp-card-title' }, 'Calibrating the truck model')];
 
-  kids.push(h('p', { class: 'tr-hint' }, 'Every fill-up interval you drive with the logger is measured fuel. The model\'s prior numbers (air drag, rolling, engine, idle) are nudged toward what your truck actually burned, but only slowly and only once there are enough good intervals. Fitted values are Estimated; the gallons they are fitted to are Measured.'));
+  if (!o.compact) kids.push(h('p', { class: 'tr-hint' }, CALIB_NOTE));
 
   // progress: "3 of 15 good intervals so far"
   const meter = h('progress', { class: 'tr-calib-meter', max: String(need), value: String(Math.min(have, need)), 'aria-label': `Good fill-up intervals: ${have} of ${need}` });
@@ -80,7 +83,7 @@ export function renderCalibration(v: CalibView, prior: TruckProfile, a: CalibAct
         v.status.supersededCount ? h('li', null, `${v.status.supersededCount} older saved interval${v.status.supersededCount === 1 ? '' : 's'} replaced by newer ones over the same time (a fill-up was changed or removed since).`) : null,
         v.status.staleCount ? h('li', null, `${v.status.staleCount} saved interval${v.status.staleCount === 1 ? '' : 's'} made with other truck settings (open those days again to redo them).`) : null)));
   }
-  if (!o.matchedLoads) kids.push(h('p', { class: 'tr-hint' }, 'No load is matched to these days, so the truck\'s weight is unknown: the Truck page\'s weight is used and these intervals cannot be used for calibration. Sign in to the loads and pick days with a pickup and delivery.'));
+  if (o.matchedLoads === 0) kids.push(h('p', { class: 'tr-hint' }, 'No load is matched to these days, so the truck\'s weight is unknown: the Truck page\'s weight is used and these intervals cannot be used for calibration. Sign in to the loads and pick days with a pickup and delivery.'));
   kids.push(h('p', { class: 'tr-meta' }, `Weight: tare ${TRIP.calib.tareLb.toLocaleString('en-US')} lb, plus the load's cargo while loaded (${TRIP.calib.typicalCargoLb.toLocaleString('en-US')} lb is assumed when a load's weight cannot be read). Saved on this device.`));
 
   if (o.hasSaved) {

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, openSettings, showMode, waitForProfile } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openSettings, openTruckSheet, showMode, waitForProfile } from './helpers';
 
 const A: [number, number] = [-74.1724, 40.7357];
 const B: [number, number] = [-87.9065, 43.035];
@@ -110,33 +110,43 @@ test('truck page: the slider updates the sentence, in dollars at the fill-up pri
   await expect(page.locator('.tk-table tr.selected')).toHaveCount(1);
 });
 
-test('truck page: three ordinary settings validate and persist after reload; no diesel price field', async ({ page }) => {
+test('settings: three ordinary truck settings validate and persist after reload; no diesel price field', async ({ page }) => {
   await setup(page, false);
   await openTruck(page);
   await expect(page.locator('.tk-empty')).toContainText("Open a load's route on the Map");
   await openSettings(page);
-  await page.locator('#tk-f-weight').fill('62000');
-  await page.locator('#tk-f-weight').press('Tab');
-  await page.locator('#tk-f-mpg').fill('7.5');
-  await page.locator('#tk-f-mpg').press('Tab');
-  await page.locator('#tk-f-cruise').fill('68');
-  await page.locator('#tk-f-cruise').press('Tab');
+  const set = async (title: string, value: string): Promise<void> => {
+    const sheet = await openTruckSheet(page, title);
+    await sheet.locator('input').fill(value);
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    await expect(sheet).toBeHidden();
+  };
+  await set('Gross vehicle weight', '62000');
+  await set('Typical fuel economy', '7.5');
+  await set('Normal cruising speed', '68');
   await expect(page.locator('#tk-f-price')).toHaveCount(0); // the price comes from the fill-ups
-  // invalid input is rejected with a message and is not saved
-  await page.locator('#tk-f-weight').fill('5');
-  await page.locator('#tk-f-weight').press('Tab');
-  await expect(page.locator('#tk-f-weight-msg')).toContainText('between');
-  await page.locator('#tk-f-weight').fill('62000');
-  await page.locator('#tk-f-weight').press('Tab');
+  const rows = page.locator('.ns-page[data-page="settings"]');
+  await expect(rows.getByRole('button', { name: /^Gross vehicle weight/ })).toContainText('62,000 lb');
+  await expect(rows.getByRole('button', { name: /^Typical fuel economy/ })).toContainText('7.5 mpg');
+  await expect(rows.getByRole('button', { name: /^Normal cruising speed/ })).toContainText('68 mph');
+  // invalid input is rejected with a message, the sheet stays open and nothing is saved
+  const sheet = await openTruckSheet(page, 'Gross vehicle weight');
+  await sheet.locator('input').fill('5');
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(sheet.locator('#tk-f-weight-msg')).toContainText('between');
+  await expect(sheet).toBeVisible();
+  await sheet.locator('input').fill('62000');
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(sheet).toBeHidden();
 
   await page.reload();
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await openSettings(page);
-  await expect(page.locator('#tk-f-weight')).toHaveValue('62000');
-  await expect(page.locator('#tk-f-mpg')).toHaveValue('7.5');
-  await expect(page.locator('#tk-f-cruise')).toHaveValue('68');
-  await page.getByRole('button', { name: 'Reset to defaults' }).click();
-  await expect(page.locator('#tk-f-weight')).toHaveValue('55000');
+  await expect(rows.getByRole('button', { name: /^Gross vehicle weight/ })).toContainText('62,000 lb');
+  await expect(rows.getByRole('button', { name: /^Typical fuel economy/ })).toContainText('7.5 mpg');
+  await expect(rows.getByRole('button', { name: /^Normal cruising speed/ })).toContainText('68 mph');
+  await rows.getByRole('button', { name: 'Reset to defaults' }).click();
+  await expect(rows.getByRole('button', { name: /^Gross vehicle weight/ })).toContainText('55,000 lb');
 });
 
 test('truck page: a forecast that cannot finish the route shows no misleading numbers', async ({ page }) => {
@@ -176,7 +186,9 @@ test('truck page: no serious axe violations (all sections open) and targets are 
     await back(page);
   }
   await openSettings(page);
-  await page.getByText('Advanced', { exact: true }).click();
+  await audit('.ns-page[data-page="settings"]');
+  await page.getByRole('button', { name: /^Advanced truck model/ }).click();
+  await expect(page.getByRole('heading', { name: 'Model parameters' })).toBeVisible();
   await audit('.ns-page[data-page="settings"]');
 });
 

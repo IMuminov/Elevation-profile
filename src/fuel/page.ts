@@ -31,6 +31,8 @@ import { buildMetrics, qualityIndicator, type Metric } from '../truck/ui/viewMod
 import type { SimulationClient } from '../truck/worker/simulationClient';
 import { searchPlaces, type Place } from '../geocode/photon';
 import { createDaysView } from '../trip/daysView';
+import { createRecordedView } from '../trip/recordedView';
+import { toast } from '../ui/toast';
 import { sharedTripStore, type TripStore } from '../trip/tripStore';
 import { todayKey } from '../loads/weeks';
 import { sharedFillups, type FillupStore } from './fillupStore';
@@ -102,14 +104,17 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
     openFillups: () => seg.set('fillups', true),
   });
   const nowBox = h('section', { class: 'fp-now', 'aria-label': 'Now' }, cards.el);
-  const fillupsBox = h('section', { class: 'fp-fillups', 'aria-label': 'Fill-ups' });
+  const fillupsBox = h('div', { class: 'fp-fillups' }); // the list inside is the labelled region
   const tripStore = deps.tripStore ?? sharedTripStore();
   const fillupStore = deps.fillupStore ?? sharedFillups();
   const trips = createDaysView({
     store: tripStore, fillups: fillupStore, loads: deps.loads, search: deps.search ?? ((q) => searchPlaces(q)), showMap: deps.showMap,
-    stack: page.stack, width: () => page.el.clientWidth || window.innerWidth, openSettings: deps.showSettings,
+    stack: page.stack, width: () => page.el.clientWidth || window.innerWidth, importFiles: () => recorder.pickFiles(), checkBot: () => { void recorder.readBot(); },
   });
-  const daysBox = h('div', { class: 'fp-trips', 'aria-label': 'Days' }, trips.el);
+  // the empty Days list starts an import or a bot check itself (Settings → Trip recorder has the same buttons); the
+  // controller above refreshes when the saved days change
+  const recorder = createRecordedView({ store: tripStore, showMap: deps.showMap, showLoads: deps.showLoads, notify: (t) => toast(t, { type: 'info' }) });
+  const daysBox = h('div', { class: 'fp-trips', 'aria-label': 'Days' }, trips.el, recorder.input);
   const boxes: Record<Seg, HTMLElement> = { now: nowBox, fillups: fillupsBox, days: daysBox };
 
   const scrolls = new Map<Seg, number>(); // the scroll position of each segment, kept while the app is open

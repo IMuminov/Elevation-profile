@@ -7,7 +7,14 @@ import {
 } from '../state/truckSettings';
 
 export interface SettingsPanel {
-  el: HTMLElement;
+  /** The label, input, hint and message of one setting (moved into a sheet by the Settings page). */
+  field(key: NumericKey): HTMLElement;
+  /** The Advanced truck model block: the flat-road switch, the slider range, the model parameters. */
+  advanced: HTMLElement;
+  /** Puts every truck setting back to its default. */
+  reset(): void;
+  /** What a setting is called, with its unit. */
+  def(key: NumericKey): { label: string; unit: string };
   open(focusId?: string): void;
   sync(): void;
 }
@@ -87,15 +94,14 @@ export function createSettingsPanel(settings: SettingsStore, getProfile: () => T
   flat.addEventListener('change', () => settings.set({ flatReference: flat.checked }));
   const flatNote = h('span', { class: 'tk-field-hint' });
   const params = h('dl', { class: 'tk-dl tk-params' });
-  const reset = h('button', { type: 'button', class: 'tk-btn' }, 'Reset to defaults');
-  reset.addEventListener('click', () => {
+  const reset = (): void => {
     settings.reset();
     for (const i of inputs.values()) { i.removeAttribute('aria-invalid'); i.closest('.tk-field')?.querySelector('.tk-field-msg')?.replaceChildren(); }
-  });
+  };
 
+  const fields = new Map<NumericKey, HTMLElement>(ORDINARY.map((d) => [d.key, field(d)]));
   const advanced = h(
-    'details', { class: 'tk-details tk-advanced' },
-    h('summary', null, 'Advanced'),
+    'div', { class: 'tk-advanced' },
     h('div', { class: 'tk-field' },
       h('label', { class: 'tk-check', for: 'tk-f-flat' }, flat, ' Treat typical MPG at normal cruising speed as a flat-road reference'),
       h('span', { class: 'tk-field-hint' }, 'Off by default: the historical average came from mixed terrain, so it is used as evidence only. Turn this on only if the figure is a steady, level-road measurement.'),
@@ -104,15 +110,6 @@ export function createSettingsPanel(settings: SettingsStore, getProfile: () => T
     h('h3', { class: 'tk-h3' }, 'Model parameters'),
     h('p', { class: 'tk-hint' }, 'Starting estimates from published figures and your reported truck, not measurements. They are fixed here; the sources and uncertainty are listed in docs/truck/ASSUMPTIONS.md.'),
     params,
-  );
-
-  const el = h(
-    'section', { class: 'fp-card tk-settings', id: 'tk-settings', 'aria-label': 'Truck settings' },
-    h('h2', { class: 'fp-card-title' }, 'Truck settings'),
-    ORDINARY.map(field),
-    h('p', { class: 'tk-hint' }, 'Kept on this device. A load keeps the fuel estimate it was saved with; changing these affects only loads calculated from now on.'),
-    h('div', { class: 'tk-actions' }, reset),
-    advanced,
   );
 
   function sync(): void {
@@ -146,8 +143,15 @@ export function createSettingsPanel(settings: SettingsStore, getProfile: () => T
   sync();
   settings.subscribe(sync);
 
+  const defOf = (key: NumericKey): { label: string; unit: string } => {
+    const d = [...ORDINARY, ...ADVANCED_NUMBERS].find((x) => x.key === key);
+    return { label: d?.label ?? key, unit: d?.unit ?? '' };
+  };
   return {
-    el,
+    field: (key) => fields.get(key) ?? h('div'),
+    advanced,
+    reset,
+    def: defOf,
     sync,
     open(focusId) {
       if (focusId) document.getElementById(focusId)?.focus();
