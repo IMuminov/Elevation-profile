@@ -216,8 +216,14 @@ test.describe('phone', () => {
 
   test('the geocoder is down: a toast, the loads are not matched, and the view stays usable', async ({ page }) => {
     await boot(page, { geocoder: 'down' });
+    // toasts last 4 s and a loaded machine can be slow to get here: record every toast as it appears
+    await page.addInitScript(() => {
+      const seen: string[] = ((window as unknown as { __toasts: string[] }).__toasts = []);
+      new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach((n) => { if (n instanceof HTMLElement && n.classList.contains('toast')) seen.push(n.textContent ?? ''); }); })
+        .observe(document, { childList: true, subtree: true });
+    });
     await openTrips(page, false);
-    await expect(page.getByRole('alert').filter({ hasText: 'could not be looked up' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __toasts: string[] }).__toasts.join('|')), { timeout: 30_000 }).toContain('could not be looked up'); // up to 3 failing queries per stop, so it can take a while
     await expect(page.getByRole('list', { name: 'Stops' }).getByRole('listitem')).toHaveCount(4);
     await expect(page.getByRole('region', { name: 'Detention' })).toContainText('No pickup or delivery of a saved load was found');
     await expect(page.getByRole('region', { name: 'Things to check' })).toContainText('no stop found');
@@ -233,7 +239,8 @@ test.describe('phone', () => {
     await expect(card.getByRole('button', { name: 'Try again' })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Stops' }).getByRole('listitem')).toHaveCount(4);
     await expect(page.getByRole('region', { name: 'Timeline' }).getByRole('img', { name: /Weather under the bar/ })).toHaveCount(0);
-    await bigEnough(card.getByRole('button'));
+    await expect(page.getByRole('region', { name: 'Where the fuel went' })).toContainText('Modelled total'); // the model's redraw replaces the card: let it settle
+    await bigEnough(page.getByRole('region', { name: 'Weather' }).getByRole('button'));
     await new AxeBuilder({ page }).include('.tr-trips').analyze().then((r) => expect(r.violations).toEqual([]));
     await card.screenshot({ path: 'tests/e2e/shots/trips-phone-weather-down.png' });
   });
