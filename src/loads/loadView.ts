@@ -1,11 +1,14 @@
-// One load as a row (phone: tap to expand; rail: tap to select) and as the rail's detail pane.
+// One load as a row (phone: tap to expand; rail: tap to select) and as the rail's detail pane. Both read the same way:
+// the money first (rate, fuel, after fuel, miles), then the two stops, the route button, and everything else under
+// "Details" (load #, broker, full addresses, the message's extras, the fuel arithmetic, the original text).
 import { h } from '../ui/dom';
-import type { Load } from './api';
-import { loadLines, money, routeTitle, savedLabel, timesLine } from './format';
-import { barMiles } from './summary';
+import { icon } from '../ui/icons';
+import type { Load, Stop } from './api';
+import { loadLines, money, ratePerMile, routeTitle, savedLabel, stopDayTime, timesLine } from './format';
+import { barMiles, placeName, placeOf } from './summary';
 import type { FuelRecord } from './fuelRecord';
 import type { FuelState } from './fuelJob';
-import { fuelStatus } from './fuelView';
+import { fuelNote, fuelStatus } from './fuelView';
 import type { FuelLookup } from './weeks';
 
 export interface RowCtx {
@@ -26,33 +29,65 @@ export const liveBadge = (): HTMLElement => h('span', { class: 'load-live' }, h(
 
 const fuelOf = (l: Load, ctx: RowCtx): number | null => ctx.fuel.get(l.id)?.costUsd ?? null;
 
-/** The plain lines of a load: load #, broker, the message's own details, when it was saved, the original text. */
-function extraLines(l: Load): (HTMLElement | null)[] {
-  return [
-    l.loadNo || l.broker ? h('p', { class: 'load-ref' }, [l.loadNo ? `Load ${l.loadNo}` : '', l.broker ?? ''].filter(Boolean).join(' · ')) : null,
-    ...loadLines(l).map((t) => h('p', null, t)),
-    h('p', { class: 'fin-hint' }, `Saved ${savedLabel(l.addedAt ?? l.updatedAt)}`),
-    l.text ? h('details', null, h('summary', null, 'Original message'), h('pre', null, l.text)) : null,
-  ];
+/**
+ * Rate · Fuel · After fuel · Miles as small tiles. Under a phone row (`brief`) the row already shows the rate and the
+ * miles, so only the fuel figures are added (nothing at all before there is an estimate).
+ */
+function statBoxes(l: Load, ctx: RowCtx, brief: boolean): HTMLElement | null {
+  const fuel = fuelOf(l, ctx);
+  const mi = barMiles(l);
+  if (brief && fuel === null) return null;
+  const stat = (label: string, value: string, cls = '', sub = '') =>
+    h('div', { class: `stat-box ${cls}` }, h('span', { class: 'pane-stat-label' }, label), h('strong', null, value), sub ? h('small', null, sub) : null);
+  return h('div', { class: 'stat-boxes' },
+    brief ? null : stat('Rate', l.rate != null ? money(l.rate) : '—', '', ratePerMile(l)),
+    fuel !== null ? [stat('Fuel (estimate)', `− ${money(fuel)}`, 'is-fuel'), stat('After fuel', l.rate != null ? money(l.rate - fuel) : '—', 'is-after')] : null,
+    brief ? null : stat('Miles', mi != null ? mi.toLocaleString('en-US') : '—'));
 }
 
-function moneyRows(l: Load, ctx: RowCtx): HTMLElement {
-  const fuel = fuelOf(l, ctx);
-  const row = (label: string, value: string, cls = '') => h('div', { class: `money-row ${cls}` }, h('span', null, label), h('strong', null, value));
-  return h('div', { class: 'money-rows' },
-    row('Rate', l.rate != null ? money(l.rate) : 'not set'),
-    fuel !== null ? [row('Fuel (estimate)', `− ${money(fuel)}`, 'is-fuel'), row('After fuel', l.rate != null ? money(l.rate - fuel) : '—', 'is-after')] : null,
-    fuelStatus(l, ctx));
+/** Pickup and delivery as a two-point timeline: day and time, then the city. */
+function stopsList(l: Load): HTMLElement {
+  const item = (kind: 'pickup' | 'delivery', s: Stop | null) =>
+    h('li', { class: `load-stop is-${kind}` },
+      h('span', { class: 'load-stop-dot', 'aria-hidden': 'true' }),
+      h('span', { class: 'load-stop-kind' }, kind === 'pickup' ? 'Pickup' : 'Delivery'),
+      h('span', { class: 'load-stop-when' }, stopDayTime(s, kind === 'pickup' ? 'start' : 'end') || '—'),
+      h('span', { class: 'load-stop-place' }, placeName(placeOf(s))));
+  return h('ol', { class: 'load-stops', 'aria-label': 'Stops' }, item('pickup', l.pickup), item('delivery', l.delivery));
+}
+
+/** Everything that is not needed at a glance. */
+function details(l: Load, ctx: RowCtx): HTMLElement {
+  const rec = ctx.fuelRecords.get(l.id) ?? null;
+  const ref = [l.loadNo ? `Load ${l.loadNo}` : '', l.broker ?? ''].filter(Boolean).join(' · ');
+  return h('details', { class: 'load-more' },
+    h('summary', null, h('span', null, 'Details'), icon('chevronDown', 18)),
+    h('div', { class: 'load-more-body' },
+      ref ? h('p', { class: 'load-ref' }, ref) : null,
+      ...loadLines(l).map((t) => h('p', null, t)),
+      rec && rec.costUsd !== null ? h('p', { class: 'fuel-note fin-hint' }, fuelNote(rec)) : null,
+      h('p', { class: 'fin-hint' }, `Saved ${savedLabel(l.addedAt ?? l.updatedAt)}`),
+      l.text ? h('details', { class: 'load-msg' }, h('summary', null, 'Original message'), h('pre', null, l.text)) : null));
+}
+
+/** The figures, stops, route button and details of one load (phone: under its row; rail: in the pane). */
+function loadBody(l: Load, ctx: RowCtx, routeLabel: string, brief: boolean): (HTMLElement | null)[] {
+  const status = fuelStatus(l, ctx);
+  return [
+    statBoxes(l, ctx, brief),
+    status && !status.classList.contains('fuel-note') ? status : null,
+    stopsList(l),
+    h('button', { type: 'button', class: 'fin-btn fin-primary load-route-btn', onclick: () => ctx.onShowRoute(l) }, icon('foldedMap', 18), routeLabel),
+    details(l, ctx),
+  ];
 }
 
 export function loadRow(l: Load, ctx: RowCtx): HTMLElement {
   const live = ctx.live.has(l.id);
   const title = `${live ? 'Live. ' : ''}${routeTitle(l).replace('→', 'to')}`;
   const open = !ctx.rail && ctx.expandedId === l.id;
-  const detail = h('div', { class: 'load-detail', id: `load-${l.id}`, hidden: !open },
-    moneyRows(l, ctx),
-    h('button', { type: 'button', class: 'fin-btn load-route-btn', onclick: () => ctx.onShowRoute(l) }, 'Show route on map'),
-    extraLines(l));
+  const detail = h('div', { class: 'load-detail', id: `load-${l.id}`, hidden: !open }, ctx.rail ? null : loadBody(l, ctx, 'Show route on map', true));
+  const rpm = ratePerMile(l);
   const bar = h('button', {
     type: 'button', class: 'load-bar',
     ...(ctx.rail ? { 'aria-pressed': String(ctx.selectedId === l.id) } : { 'aria-expanded': String(open), 'aria-controls': detail.id }),
@@ -62,25 +97,19 @@ export function loadRow(l: Load, ctx: RowCtx): HTMLElement {
       live ? liveBadge() : null,
       h('span', { class: 'load-route' }, routeTitle(l)),
       h('span', { class: 'load-times' }, timesLine(l))),
-    l.rate != null ? h('strong', { class: 'load-rate' }, money(l.rate)) : h('span', { class: 'load-rate load-norate' }, 'No rate'));
+    h('span', { class: 'load-side' },
+      l.rate != null ? h('strong', { class: 'load-rate' }, money(l.rate)) : h('span', { class: 'load-rate load-norate' }, 'No rate'),
+      rpm ? h('span', { class: 'load-rpm' }, rpm) : null));
   return h('article', { class: `load-item${ctx.rail && ctx.selectedId === l.id ? ' is-selected' : ''}`, 'aria-label': title }, bar, ctx.rail ? null : detail);
 }
 
 /** The rail's right-hand pane for the selected load. */
 export function loadPane(l: Load | null, ctx: RowCtx): HTMLElement {
   if (!l) return h('section', { class: 'load-pane', 'aria-label': 'Load detail' }, h('p', { class: 'fin-hint' }, 'Select a load to see it here.'));
-  const fuel = fuelOf(l, ctx);
-  const mi = barMiles(l);
-  const stat = (label: string, value: string) => h('div', { class: 'stat-box' }, h('span', { class: 'pane-stat-label' }, label), h('strong', null, value));
   return h('section', { class: 'load-pane', 'aria-label': 'Load detail' },
-    ctx.live.has(l.id) ? liveBadge() : null,
-    h('h2', { class: 'pane-title' }, routeTitle(l)),
-    h('p', { class: 'pane-times' }, timesLine(l)),
-    h('div', { class: 'stat-boxes' },
-      stat('Rate', l.rate != null ? money(l.rate) : '—'),
-      fuel !== null ? [stat('Fuel (estimate)', `− ${money(fuel)}`), stat('After fuel', l.rate != null ? money(l.rate - fuel) : '—')] : null,
-      stat('Miles', mi != null ? mi.toLocaleString('en-US') : '—')),
-    fuelStatus(l, ctx),
-    h('button', { type: 'button', class: 'fin-btn fin-primary', onclick: () => ctx.onShowRoute(l) }, 'Open route on the map'),
-    extraLines(l));
+    h('div', { class: 'pane-head' },
+      ctx.live.has(l.id) ? liveBadge() : null,
+      h('h2', { class: 'pane-title' }, routeTitle(l)),
+      h('p', { class: 'pane-times' }, timesLine(l))),
+    loadBody(l, ctx, 'Open route on the map', false));
 }

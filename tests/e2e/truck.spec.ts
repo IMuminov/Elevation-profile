@@ -91,6 +91,7 @@ test('truck page: the slider updates the sentence; prices change dollars without
   await expect(page.locator('[data-metric="tripCost"]')).toHaveText(/^\$/);
   // the detailed comparison is collapsed by default and has a table when opened
   await expect(page.locator('.tk-compare table')).toBeHidden();
+  await page.locator('.fp-more > summary').click(); // the comparison sits under Details
   await page.getByText('Compare all speeds').click();
   await expect(page.locator('.tk-table tbody tr')).toHaveCount(5);
   await expect(page.locator('.tk-table tr.selected')).toHaveCount(1);
@@ -145,6 +146,7 @@ test('truck page: no serious axe violations (all sections open) and targets are 
   await setup(page);
   await openTruck(page);
   await expect(page.locator('[data-metric="tripMpg"]')).toHaveText(/^\d+\.\d$/, { timeout: 30_000 });
+  await page.locator('.fp-more > summary').click(); // Details
   for (const t of ['Compare all speeds', 'Diagnostics']) await page.getByText(t, { exact: true }).click();
   await fuelView(page, 'Truck');
   await page.getByText('Advanced', { exact: true }).click();

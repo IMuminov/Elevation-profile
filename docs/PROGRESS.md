@@ -133,6 +133,9 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [ ] Part 6 — Polish, accessibility, docs
 - [x] Fuel page: **Fill-ups** view — the diesel fill-ups logged in the bot (`src/fuel/fillups.ts`, `fillupsView.ts`); needs the bot's `main` deployed to show data
 - [x] Fill-ups kept on this device (`src/fuel/fillupStore.ts`): shown offline, merged from the bot, nothing dropped
+- [x] Phone pages: separate Elevation tab (graph only, bigger live tag), Map page without chart or strip, sheet sized to content
+- [x] Stats strip: equal cells, one number size, hide/show button (chart takes the room)
+- [x] Icons for clear actions; decluttered Loads (timeline, Details) and Fuel (Details, fill-up tiles and rows); iPhone/iPad screenshots checked
 
 ## Trip Logger (Android recorder, `android/`; see android/README.md). Full plan and status: `phases/trip/PLAN.md`
 - [x] Foreground service: GPS 1 Hz, accelerometer 50 Hz → 1 s summaries, barometer; records while charging + delay, manual override, restarts after boot/update
@@ -142,7 +145,8 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] JVM unit tests (19), assembleDebug, lintDebug (no errors)
 - [x] Trip Part 1 (0.2.0): never delete un-uploaded rows + storage warnings; date-range export, Share as one zip, midnight auto-export; steady-cruise thinning (built, off by default); owner release keystore signing; stationary engine-vibration detector (DB v2, upload v2); Engine on/off label buttons + notification actions; 32 JVM tests
 - [x] First real export reviewed (0.1.0 data); 0.2.1: phone-handling detection (`handled` motion flag, fast gravity recovery); 34 JVM tests
-- [x] Trip Part 2: receiving endpoint on the bot Worker (`load-board-bot` main, **not deployed yet**): `POST /api/trip/batch` (v1+v2, strict checks, upsert on device+ts), R2 storage by UTC date + day index, `GET /api/trip/days`, `GET /api/trip/day/:date` (merged, or `?raw=1` + `/api/trip/object`); bot tests 62 pass; curl replay against local workerd
+- [x] Trip Part 2: receiving endpoint on the bot Worker (`load-board-bot` main; deployed by the owner 2026-12-11, the phone's uploads arrive): `POST /api/trip/batch` (v1+v2, strict checks, upsert on device+ts), R2 storage by UTC date + day index, `GET /api/trip/days`, `GET /api/trip/day/:date` (merged, or `?raw=1` + `/api/trip/object`); bot tests 62 pass; curl replay against local workerd
 - [ ] Tested on the real phone in the truck
 - [x] Trip Part 3: web `src/trip/` — CSV / Share-zip / bot parsers (unit-tested, synthetic fixtures in `tests/fixtures/trip/`), IndexedDB store of recorded days, Fuel → **Recorded** view (import, bot day list, Show on map, Remove), speed-coloured map track; e2e `tests/e2e/trip.spec.ts` (phone + iPad, mocked network)
 - [ ] Trip Part 4: stops, engine state, driving modes, speed report, harsh events
+

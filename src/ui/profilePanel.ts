@@ -14,6 +14,8 @@ import {
   type Units,
 } from '../util/units';
 import { h } from './dom';
+import { createFullscreenButton } from './fullscreen';
+import { icon } from './icons';
 
 export interface ProfilePanelDeps {
   store: Store;
@@ -65,13 +67,13 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     '▾',
   );
   // Expand/Restore stays visible; range presets and zoom live in one small menu, separate from it.
-  const expand = h('button', { type: 'button', class: 'pp-btn pp-expand', 'aria-pressed': 'false' }, 'Expand elevation');
+  const expand = h('button', { type: 'button', class: 'pp-btn pp-icon pp-expand', 'aria-pressed': 'false', 'aria-label': 'Expand elevation', title: 'Expand elevation' }, icon('expand', 20));
   expand.addEventListener('click', () => store.set({ elevationExpanded: !store.get().elevationExpanded }));
   const controls = h('div', { class: 'pp-controls pp-menu-list', role: 'group', 'aria-label': 'Chart range' });
   const menu = h(
     'details',
     { class: 'pp-menu' },
-    h('summary', { class: 'pp-btn', 'aria-label': 'Chart range menu' }, 'Range ▾'),
+    h('summary', { class: 'pp-btn pp-icon', 'aria-label': 'Chart range menu', title: 'Chart range' }, icon('zoom', 20)),
     controls,
   );
   document.addEventListener('pointerdown', (e) => {
@@ -81,7 +83,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     'div',
     { class: 'pp-header' },
     h('div', { class: 'pp-head-text' }, title, sub),
-    h('div', { class: 'pp-head-actions' }, menu, expand),
+    h('div', { class: 'pp-head-actions' }, menu, createFullscreenButton(), expand),
     collapse,
   );
 
@@ -99,8 +101,9 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   // Shown while driving once the chart has been moved away from the truck (swipe, range menu, overview drag).
   const back = h(
     'button',
-    { type: 'button', class: 'pp-btn primary pp-back', hidden: true, 'aria-label': 'Back to current elevation' },
-    '⌖ Back to current elevation',
+    { type: 'button', class: 'pp-btn primary pp-back', hidden: true, 'aria-label': 'Back to current elevation', title: 'Back to current elevation' },
+    icon('locate', 20),
+    h('span', { class: 'pp-back-text', 'aria-hidden': 'true' }, 'Now'),
   );
   const chartWrap = h('div', { class: 'pp-chart-wrap' }, chartEl, back);
   const legend = h(
@@ -391,7 +394,10 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     }
   });
   store.subscribe(['elevationExpanded'], (s) => {
-    expand.textContent = s.elevationExpanded ? 'Restore map' : 'Expand elevation';
+    const label = s.elevationExpanded ? 'Restore map' : 'Expand elevation';
+    expand.replaceChildren(icon(s.elevationExpanded ? 'shrink' : 'expand', 20));
+    expand.setAttribute('aria-label', label);
+    expand.title = label;
     expand.setAttribute('aria-pressed', String(s.elevationExpanded));
     root.classList.toggle('expanded', s.elevationExpanded);
     chart.setSwipeMode(s.elevationExpanded || graphFocus);

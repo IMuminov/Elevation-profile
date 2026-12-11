@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, showMode, waitForProfile } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile } from './helpers';
 
 const ROUTE = '-74.17240,40.73570;-87.90650,43.03500';
 const SIZES: Array<[number, number]> = [[360, 780], [375, 667], [390, 844], [412, 915]];
@@ -13,7 +13,7 @@ async function phone(browser: Browser, w: number, h: number, scheme: 'light' | '
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
-  await page.goto(`/?map&debug&r=${ROUTE}`);
+  await page.goto(`/?debug&tab=elevation&r=${ROUTE}`);
   await waitForProfile(page);
   return page;
 }
@@ -44,7 +44,7 @@ for (const [w, h] of SIZES) {
     const [vw, vh] = land ? [h, w] : [w, h];
     test(`graph focus ${vw}x${vh}`, async ({ browser }, info) => {
       const page = await phone(browser, vw, vh);
-      await expect(page.locator('.map-menu [data-mode="elevation"]')).toHaveAttribute('aria-pressed', 'true'); // route, no mode chosen → graph
+      await expect(page.locator('#app')).toHaveClass(/graph-focus/); // the phone's Elevation page
       const m = await measure(page);
       expect(m.compact).toBe(true);
       expect([m.strip, m.overview, m.legend, m.tiles, m.grip, m.map]).toEqual([false, false, false, false, false, false]);
@@ -98,30 +98,32 @@ test('three y labels, rotation keeps the view, Route is one tap away and the map
   await page.evaluate(() => window.__store!.set({ units: 'metric' }));
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => (window.__chart as unknown as { u: { axes: Array<{ _splits?: number[] }> } }).u.axes[1]!._splits!.length)).toBe(3);
-  // Route is one tap away; the map returns at its correct size
-  await page.locator('.map-menu [data-mode="route"]').click();
+  // the Map is one tap away (its own page, no strip on a phone); the map returns at its correct size
+  const nav = page.getByRole('navigation', { name: 'Pages' });
+  await nav.getByRole('link', { name: 'Map' }).click();
   await expect(page.locator('#map')).toBeVisible();
-  await expect(page.locator('.stats-strip')).toBeVisible();
+  await expect(page.locator('.stats-strip .strip-cells')).toBeHidden();
+  await expect(page.locator('.map-menu [data-mode="elevation"]')).toBeHidden(); // Elevation is a page, not a map mode
   const box = await page.locator('#map canvas').first().boundingBox();
   expect(box!.width).toBeGreaterThan(300);
-  await page.locator('.map-menu [data-mode="elevation"]').click();
+  await nav.getByRole('link', { name: 'Elevation' }).click();
   await expect(page.locator('#map')).toBeHidden();
   await page.context().close();
 });
 
-test('no route: one Plan route action; hidden controls are not focusable', async ({ browser }) => {
+test('no route: one Plan route action that opens the Map; hidden controls are not focusable', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, baseURL: 'http://localhost:4173', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await mockMapNetwork(page);
-  await page.addInitScript(() => localStorage.setItem('ep:mapmode:chosen', '1'));
-  await page.goto('/?map&debug');
+  await page.goto('/?debug&tab=elevation');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
-  await showMode(page, 'elevation');
-  await expect(page.getByRole('button', { name: 'Plan route' })).toBeVisible();
-  await page.getByRole('button', { name: 'Plan route' }).click();
+  const plan = page.getByRole('button', { name: 'Plan route on the map' });
+  await expect(plan).toBeVisible();
+  await plan.click();
+  await expect(page).toHaveURL(/tab=map/);
   await expect(page.locator('.map-menu [data-mode="route"]')).toHaveAttribute('aria-pressed', 'true');
-  await showMode(page, 'elevation');
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Elevation' }).click();
   // nothing hidden can take focus: tab through and make sure we only land on visible controls
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Tab');
@@ -141,5 +143,44 @@ test('dark theme, flat ends, live position: chart still draws three labels', asy
   await page.evaluate(() => window.__chart!.setPosition(300_000));
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'tests/e2e/shots/gf-dark.png' });
+  await page.context().close();
+});
+
+test('a landscape phone is still a phone when its browser reports a fine pointer or a tall viewport: no stats bar', async ({ browser }) => {
+  // touch phone screen, but the browser reports a fine pointer and a 600 px tall landscape viewport
+  const ctx = await browser.newContext({
+    viewport: { width: 915, height: 600 }, screen: { width: 412, height: 915 }, hasTouch: true, isMobile: false, baseURL: 'http://localhost:4173', serviceWorkers: 'block',
+  });
+  const page = await ctx.newPage();
+  await mockMapNetwork(page); await mockGeocodeAndRoute(page);
+  await page.goto(`/?debug&tab=elevation&r=${ROUTE}`);
+  await waitForProfile(page);
+  await expect(page.locator('#app')).toHaveClass(/graph-focus/);
+  await expect(page.locator('.stats-strip .stat').first()).toBeHidden();
+  await ctx.close();
+});
+
+test('full screen button on the phone Elevation page hides the page bar and gives the graph the room; it is not on the Map', async ({ browser }) => {
+  const page = await phone(browser, 390, 844);
+  const nav = page.getByRole('navigation', { name: 'Pages' });
+  const full = page.getByRole('button', { name: 'Full screen' });
+  await expect(full).toBeVisible();
+  expect((await full.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  await expect(nav).toBeVisible();
+  const before = (await page.locator('.pp-chart').boundingBox())!.height;
+  await full.click();
+  await expect(nav).toBeHidden();
+  await expect.poll(async () => (await page.locator('.pp-chart').boundingBox())!.height).toBeGreaterThan(before + 40);
+  const exit = page.getByRole('button', { name: 'Exit full screen' });
+  await expect(exit).toHaveAttribute('aria-pressed', 'true');
+  await exit.click();
+  await expect(nav).toBeVisible();
+  await expect.poll(async () => (await page.locator('.pp-chart').boundingBox())!.height).toBeLessThan(before + 5);
+  // leaving the page ends it, and the Map has no such button
+  await full.click();
+  await expect(nav).toBeHidden();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'map' })));
+  await expect(nav).toBeVisible();
+  await expect(page.locator('.pp-full')).toBeHidden();
   await page.context().close();
 });

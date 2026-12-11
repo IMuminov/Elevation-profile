@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tabFromUrl, urlForTab } from '../../../src/nav/tabs';
+import { effectiveTab, tabFromUrl, urlForTab } from '../../../src/nav/tabs';
 
 const at = (qs: string, hash = '') => `https://x.test/Elevation-profile/${qs}${hash}`;
 
@@ -9,6 +9,7 @@ describe('tabFromUrl', () => {
     expect(tabFromUrl(at('?tab=map'))).toBe('map');
     expect(tabFromUrl(at('?tab=fuel'))).toBe('fuel');
     expect(tabFromUrl(at('?tab=loads'))).toBe('loads');
+    expect(tabFromUrl(at('?tab=elevation'))).toBe('elevation');
   });
   it('ignores an unknown tab', () => expect(tabFromUrl(at('?tab=nope'))).toBe('loads'));
   it('treats a legacy ?map or a shared route as the Map', () => {
@@ -35,6 +36,17 @@ describe('urlForTab', () => {
     expect(tabFromUrl(urlForTab('loads', at('?r=1,2;3,4')))).toBe('loads');
   });
   it('round-trips', () => {
-    for (const t of ['loads', 'map', 'fuel'] as const) expect(tabFromUrl(urlForTab(t, at('?r=1,2;3,4&debug')))).toBe(t);
+    for (const t of ['loads', 'map', 'elevation', 'fuel'] as const) expect(tabFromUrl(urlForTab(t, at('?r=1,2;3,4&debug')))).toBe(t);
+  });
+});
+
+describe('effectiveTab', () => {
+  it('keeps Elevation on a phone', () => expect(effectiveTab('elevation', true)).toBe('elevation'));
+  it('shows the Map for Elevation on wider screens (the chart is docked there)', () => expect(effectiveTab('elevation', false)).toBe('map'));
+  it('leaves the other pages alone', () => {
+    for (const t of ['loads', 'map', 'fuel'] as const) {
+      expect(effectiveTab(t, true)).toBe(t);
+      expect(effectiveTab(t, false)).toBe(t);
+    }
   });
 });

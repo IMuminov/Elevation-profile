@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Load } from '../../../src/loads/api';
 import { barMiles, placeOf } from '../../../src/loads/summary';
+import { ratePerMile } from '../../../src/loads/format';
 
 const stop = (address: string | null) => ({ when: null, address, zip: null });
 
@@ -30,5 +31,18 @@ describe('barMiles', () => {
     expect(barMiles(load('a', undefined, { deadhead: 30, loaded: 870, total: 900 }))).toBe(870);
     expect(barMiles(load('b', undefined, { deadhead: null, loaded: null, total: 640 }))).toBe(640);
     expect(barMiles(load('c'))).toBeNull();
+  });
+});
+
+describe('ratePerMile', () => {
+  const withRate = (rate: number | null, loaded: number | null): Load => ({ ...load('r', undefined, { deadhead: null, loaded, total: loaded }), rate });
+  it('divides the rate by the miles shown on the row, to the cent', () => {
+    expect(ratePerMile(withRate(2400, 870))).toBe('$2.76/mi');
+    expect(ratePerMile(withRate(1000, 780))).toBe('$1.28/mi');
+  });
+  it('is empty without a rate or without miles', () => {
+    expect(ratePerMile(withRate(null, 870))).toBe('');
+    expect(ratePerMile(withRate(2400, null))).toBe('');
+    expect(ratePerMile(withRate(2400, 0))).toBe('');
   });
 });
