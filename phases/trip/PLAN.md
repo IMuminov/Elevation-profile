@@ -52,7 +52,7 @@ figure is labelled *estimated*; every measured one says where it came from.
   - **Export today / yesterday** writes to `Downloads/TripLogger/`: `trip-YYYY-MM-DD.gpx`, `…-points.csv`, `…-motion.csv`.
     The CSV columns are those in `docs/trip-logger/UPLOAD.md`;
   - upload (gzip JSON, bearer token): the format is specified in `docs/trip-logger/UPLOAD.md`. The receiver is built
-    (Part 2, `load-board-bot` branch `claude/trip-receiver`) but not deployed as of 2026-12-11.
+    (Part 2, `load-board-bot` main) but not deployed as of 2026-12-11.
 - **Size, measured:** about 12 MB of database per driving day; upload about 2.3 MB/day gzipped; a year is about 3.7 GB if
   everything is kept.
 - **Retention:** uploaded rows are deleted after 30 days; rows never uploaded are kept whatever their age (0.2.0).
@@ -394,7 +394,7 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 |---|---|---|
 | 0 | Android logger v0.1.0 (`android/`), upload spec | ✅ built 2026-12-10; installed by the owner; **not yet verified on device** |
 | 1 | Logger hardening: keep un-uploaded, range export/share, cruise thinning, release signing, idle vibration detector, engine on/off labels | ✅ 2026-12-11, app 0.2.1 (handling fix from the first real export; cruise thinning built but **off** until real exports are checked; not yet verified on device) |
-| 2 | Bot receiver (`load-board-bot`): R2 batches, day index, read API | ✅ 2026-12-11, branch `claude/trip-receiver` in `load-board-bot`; **owner must merge/deploy, create the R2 bucket and set `TRIP_LOGGER_TOKEN`**; replayed locally, no real upload received yet |
+| 2 | Bot receiver (`load-board-bot`): R2 batches, day index, read API | ✅ 2026-12-11, merged into `load-board-bot` main; **owner must deploy, create the R2 bucket and set `TRIP_LOGGER_TOKEN`**; replayed locally, no real upload received yet |
 | 2b | "Filled to full" on fill-ups | dropped: the owner always fills to full |
 | 3 | Web: trip data parsers, IndexedDB store, import, map track | ☐ |
 | 4 | Stops, engine state, driving modes, speed report, harsh events | ☐ |
@@ -407,7 +407,7 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 | 11 | Engine data (optional) | ☐ |
 
 **Next step for the next session:**
-1. Check that Part 2 is live: the owner has deployed `load-board-bot` (branch `claude/trip-receiver`), `/status`
+1. Check that Part 2 is live: the owner has deployed `load-board-bot` (main), `/status`
    says "Trip Logger uploads: ready", and the phone (0.2.1, Settings → Upload address + token) has uploaded: its status
    line shows "ok, N rows" and `GET /api/trip/days` lists days. If not, help with that first.
 2. Part 3 (web: parsers, IndexedDB store, import, map track). Read from the bot with
