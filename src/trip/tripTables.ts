@@ -9,7 +9,10 @@ import { fmtDayClock, fmtDur } from './tripFormat';
 const title = (text: string) => h('h2', { class: 'fp-card-title' }, text);
 const miles = (v: number | null): string => (v === null ? '—' : v.toLocaleString('en-US', { maximumFractionDigits: 0 }));
 
-export function renderIntervals(intervals: readonly FillupInterval[], fills: readonly Fillup[], tz: string | null): HTMLElement {
+export const INTERVALS_NOTE = 'Measured: the gallons are the later fill-up\'s (every fill-up is full); odometer miles are dash miles × 33 / 34.5 to ground miles (an estimate); GPS miles are from the track while moving.';
+export const DETENTION_NOTE = `Measured: arrival and departure are the first and last GPS fixes at the place. Time on site counts from arrival; the free time is ${TRIP.link.detentionFreeH} hours.`;
+
+export function renderIntervals(intervals: readonly FillupInterval[], fills: readonly Fillup[], tz: string | null, o: { compact?: boolean } = {}): HTMLElement {
   const byId = new Map(fills.map((f) => [f.id, f]));
   const cell = (label: string, ...kids: Array<Node | string | null>) => h('td', { 'data-label': label }, ...kids);
   const rows = intervals.map((i) => {
@@ -30,7 +33,7 @@ export function renderIntervals(intervals: readonly FillupInterval[], fills: rea
   const head = ['Fill-ups', 'Gallons', 'Odometer miles', 'GPS miles', 'Track coverage', 'Measured MPG', 'Check'];
   return h('section', { class: 'fp-card tr-sec', 'aria-label': 'Fill-up intervals' },
     title('Fill-up intervals'),
-    h('p', { class: 'tr-hint' }, 'Measured: the gallons are the later fill-up\'s (every fill-up is full); odometer miles are dash miles × 33 / 34.5 to ground miles (an estimate); GPS miles are from the track while moving.'),
+    o.compact ? null : h('p', { class: 'tr-hint' }, INTERVALS_NOTE),
     rows.length
       ? h('table', { class: 'tr-table' }, h('thead', null, h('tr', null, head.map((c) => h('th', { scope: 'col' }, c)))), h('tbody', null, rows))
       : h('p', { class: 'tr-empty' }, 'No two fill-ups fall within these days yet. Log fill-ups in the bot, or pick more days.'));
@@ -64,9 +67,9 @@ function block(d: Detention, copy: (t: string) => Promise<boolean>): HTMLElement
     pre, btn);
 }
 
-export function renderDetentions(list: readonly Detention[], copy: (t: string) => Promise<boolean> = copyText): HTMLElement {
+export function renderDetentions(list: readonly Detention[], copy: (t: string) => Promise<boolean> = copyText, o: { compact?: boolean } = {}): HTMLElement {
   return h('section', { class: 'fp-card tr-sec', 'aria-label': 'Detention' },
     title('Detention'),
-    h('p', { class: 'tr-hint' }, `Measured: arrival and departure are the first and last GPS fixes at the place. Time on site counts from arrival; the free time is ${TRIP.link.detentionFreeH} hours.`),
+    o.compact ? null : h('p', { class: 'tr-hint' }, DETENTION_NOTE),
     list.length ? list.map((d) => block(d, copy)) : h('p', { class: 'tr-empty' }, 'No pickup or delivery of a saved load was found in these days. Log in on the Loads page so the loads can be matched.'));
 }

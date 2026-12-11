@@ -83,6 +83,36 @@ async function openTrips(page: Page, _rail: boolean, files: string[] = [`${FX}tr
   await goFuel(page);
 }
 
+/** The Day screen: pushed over the page on a phone, already in the right pane on iPad. */
+async function openDay(page: Page): Promise<void> {
+  const first = page.locator('.fp-days-master .ns-row-btn').first();
+  await expect(first).toBeVisible();
+  if (await page.locator('.fp-days-view.is-split').count() === 0) await first.click();
+  await expect(page.getByRole('group', { name: 'The day in figures' })).toBeVisible();
+}
+/** A row of "More about this day" (or any list) → the screen it opens. */
+async function openRow(page: Page, name: RegExp | string): Promise<void> {
+  await page.getByRole('button', { name: typeof name === 'string' ? new RegExp(`^${name}`) : name }).first().click();
+}
+/** The screen on top of the stack (a pushed screen carries its own title as a region name, so inner regions are looked up inside it). */
+const top = (page: Page): Locator => page.locator('.ns-layer:not([inert]) .ns-layer-body, .ns-split-detail .ns-stack-base:not([inert])').last();
+const back = async (page: Page): Promise<void> => { await page.goBack(); };
+/** Opens the "How this is worked out" sheet on the screen and returns its text, then closes it. */
+async function infoText(page: Page): Promise<string> {
+  await page.getByRole('button', { name: /^How this is worked out/ }).first().click();
+  const sheet = page.getByRole('dialog', { name: 'How this is worked out' });
+  await expect(sheet).toBeVisible();
+  const text = await sheet.innerText();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  return text;
+}
+async function openInterval(page: Page): Promise<void> {
+  await openRow(page, 'Where the fuel went');
+  await openRow(page, 'Between two fill-ups');
+  await expect(page.getByRole('article', { name: /Between two fill-ups/ })).toBeVisible();
+}
+
 const bigEnough = async (...els: Locator[]): Promise<void> => {
   for (const el of els) for (const b of await el.all()) {
     const box = (await b.boundingBox())!;
@@ -90,27 +120,45 @@ const bigEnough = async (...els: Locator[]): Promise<void> => {
   }
 };
 
+async function axe(page: Page): Promise<void> {
+  const r = await new AxeBuilder({ page }).include('.fuel-page').analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+}
+
 async function checkTrip(page: Page, shot: string): Promise<void> {
-  const trips = page.locator('.tr-trips');
-  await expect(trips.getByRole('button', { name: /Dec 9 · 11\d mi|Dec 9 · 20\d mi/ })).toHaveAttribute('aria-pressed', 'true');
+  // Days: one row per recorded day; the newest is picked
+  const rows = page.locator('.fp-days-master .ns-row-btn');
+  await expect(rows.first()).toContainText('Wed, Dec 9');
+  await expect(rows.first()).toContainText(/20\d(\.\d)? mi|2\d\d mi/);
+  await openDay(page);
 
-  // figures, each labelled measured or estimated
-  const figures = page.getByRole('region', { name: 'Trip figures' });
-  await expect(figures).toContainText('Miles driven');
-  await expect(figures).toContainText(/20\d(\.\d)? mi|2\d\d mi/);
-  await expect(figures.locator('.tr-tile').filter({ hasText: 'Cruise speed' })).toContainText(/7[01]\.\d mph GPS/);
-  await expect(figures.locator('.tr-tile').filter({ hasText: 'Cruise speed' })).toContainText('on the dash (estimated');
-  const idle = figures.locator('.tr-tile').filter({ hasText: 'Idle time' });
-  await expect(idle).toContainText('Estimated');
-  await expect(idle.locator('.tr-tile-value')).toContainText(/min/);
-  await expect(figures.locator('.tr-tile').filter({ hasText: 'Harsh events' }).locator('.tr-tile-value')).toContainText(/^3 /);
-  expect(await figures.locator('.tr-tile').count()).toBe(6);
-  for (const t of await figures.locator('.tr-tile').all()) await expect(t.locator('.tr-tag')).toHaveText(/Measured|Estimated/);
-
-  // timeline: one row, four numbered stops with their kinds
+  // Day screen: four tiles, the timeline, a row of stop chips
+  const tiles = page.getByRole('group', { name: 'The day in figures' });
+  await expect(tiles.locator('.ns-tile')).toHaveCount(4);
+  await expect(tiles.locator('.ns-tile').filter({ hasText: 'Driven' })).toContainText(/20\d(\.\d)? mi|2\d\d mi/);
+  await expect(tiles.locator('.ns-tile').filter({ hasText: 'Cruise' })).toContainText(/7[01]\.\d mph GPS/);
+  await expect(tiles.locator('.ns-tile').filter({ hasText: 'Cruise' })).toContainText(/≈ 7\d mph dash/);
+  await expect(tiles.locator('.ns-tile').filter({ hasText: 'Idle' }).locator('.ns-tile-v')).toContainText(/≈ .*min/);
+  await expect(tiles.locator('.ns-tile').filter({ has: page.locator('.ns-tile-l', { hasText: /^Fuel$/ }) })).toContainText(/(\d\.\d mpg)/);
   const timeline = page.getByRole('region', { name: 'Timeline' });
   await expect(timeline.getByRole('img', { name: /Wed, Dec 9: 4 stops/ })).toBeVisible();
-  const stops = timeline.getByRole('list', { name: 'Stops' }).getByRole('listitem');
+  await expect(timeline.getByRole('img', { name: /Weather under the bar\./ })).toHaveAttribute('aria-label', /wind \d+(\.\d)? mph from the W, 41°F/); // Part 7: the wind row
+  await expect(page.getByRole('list', { name: 'Stop summary' }).getByRole('listitem')).toHaveCount(4);
+  await expect(page.getByRole('list', { name: 'Stop summary' }).locator('.fp-chip-warn')).toHaveCount(1); // the delivery ran into detention
+  await expect(timeline.getByRole('list', { name: 'Legend' })).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __weatherCalls(): Promise<number> }).__weatherCalls())).toBeGreaterThan(0);
+  // the subtitles of More about this day
+  await expect(page.getByRole('button', { name: /^Stops/ })).toContainText(/4 stops · 1 detention \(1 h/);
+  await expect(page.getByRole('button', { name: /^Weather/ })).toContainText(/13 mph (tail|head)wind · 41°F/);
+  await expect(page.getByRole('button', { name: /^Fill-up intervals/ })).toContainText('1 usable of 2');
+  await expect(page.getByRole('button', { name: /^Driving/ })).toContainText(/3 harsh events/);
+  await expect(page.getByRole('button', { name: /^Where the fuel went/ })).toContainText(/gal/);
+  await bigEnough(page.locator('.fp-days-view button:visible'));
+  await page.screenshot({ path: `tests/e2e/shots/${shot}-day.png` });
+
+  // Stops: the numbered list and the detention blocks with Copy
+  await openRow(page, 'Stops');
+  const stops = page.getByRole('list', { name: 'Stops' }).getByRole('listitem');
   await expect(stops).toHaveCount(4);
   await expect(stops.nth(0)).toContainText('Fuel stop · 95.5 gal · Pilot, Amarillo TX');
   await expect(stops.nth(1)).toContainText('Pickup · Amarillo, TX');
@@ -118,24 +166,18 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   await expect(stops.nth(1)).toContainText('Engine on 12 min, off 1 h 08 min (estimated from the phone\'s vibration)');
   await expect(stops.nth(3)).toContainText('Delivery · Wichita Falls, TX');
   await expect(stops.nth(3)).toContainText('3 h 10 min');
-  await expect(timeline).toContainText('Cruise');
-
-  // fill-up intervals: the measured one is usable, the date-only one is shown but not used
-  const intervals = page.getByRole('region', { name: 'Fill-up intervals' });
-  await expect(intervals.getByText('✓ Usable for calibration')).toHaveCount(1);
-  await expect(intervals).toContainText('Not used');
-  await expect(intervals).toContainText('date only');
-  await expect(intervals.locator('tbody tr')).toHaveCount(2);
-  await expect(intervals.locator('tr.tr-ok')).toContainText(/6\.9\d|7\.0\d/);
-
-  // detention: delivery went over the two free hours, with a copy button
   const det = page.getByRole('article', { name: 'Delivery Wichita Falls, TX' });
   await expect(det).toContainText(/Detention 1 h 1\d min|Detention 1 h 0\d min/);
   await expect(det.locator('.tr-pre')).toContainText(/Arrived: Dec 9, 2026, (12:59|1:00) PM/);
   await expect(page.getByRole('article', { name: 'Pickup Amarillo, TX' })).toContainText('within free time');
+  expect(await infoText(page)).toContain('free time is 2 hours');
+  await bigEnough(page.locator('.fuel-page button:visible'));
+  await page.screenshot({ path: `tests/e2e/shots/${shot}-stops.png` });
+  await back(page);
 
-  // weather (Part 7): from the model, labelled estimated, credited, and a wind row under the timeline bar
-  const weather = page.getByRole('region', { name: 'Weather' });
+  // Weather: from the model, labelled estimated, credited
+  await openRow(page, 'Weather');
+  const weather = top(page).getByRole('region', { name: 'Weather' });
   await expect(weather).toContainText('Wind at the truck');
   await expect(weather.locator('.tr-tile').filter({ hasText: 'Wind at the truck' })).toContainText(/13 mph/); // 8 m/s × 0.74 = 5.9 m/s ≈ 13 mph
   await expect(weather.locator('.tr-tile').filter({ has: page.locator('.tr-tile-label', { hasText: /^Temperature$/ }) })).toContainText('41°F');
@@ -143,68 +185,83 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   await expect(weather.locator('.tr-tile').filter({ hasText: 'Wet road' })).toContainText(/min/);
   for (const t of await weather.locator('.tr-tile').all()) await expect(t.locator('.tr-tag')).toHaveText('Estimated');
   await expect(weather.getByRole('link', { name: 'Open-Meteo.com' })).toBeVisible();
-  await expect(timeline.getByRole('img', { name: /Weather under the bar\./ })).toHaveAttribute('aria-label', /wind \d+(\.\d)? mph from the W, 41°F/);
-  expect(await page.evaluate(() => (window as unknown as { __weatherCalls(): Promise<number> }).__weatherCalls())).toBeGreaterThan(0);
+  await page.screenshot({ path: `tests/e2e/shots/${shot}-weather.png` });
+  await back(page);
 
-  // where the fuel went (Part 8): measured next to modelled, parts that add up, everything modelled is Estimated
-  const model = page.getByRole('region', { name: 'Where the fuel went' });
-  await expect(model.getByRole('article', { name: /The selected days/ })).toBeVisible();
-  const card = model.getByRole('article', { name: /Between two fill-ups/ });
-  await expect(card).toContainText('Measured');
-  await expect(card).toContainText('from your fill-up log');
-  await expect(card).toContainText(/Model vs measured/);
-  await expect(card).toContainText('/gal');
+  // Fill-up intervals: the measured one is usable, the date-only one is shown but not used
+  await openRow(page, 'Fill-up intervals');
+  const intervals = top(page).getByRole('region', { name: 'Fill-up intervals' });
+  await expect(intervals.getByText('✓ Usable for calibration')).toHaveCount(1);
+  await expect(intervals).toContainText('Not used');
+  await expect(intervals).toContainText('date only');
+  await expect(intervals.locator('tbody tr')).toHaveCount(2);
+  await expect(intervals.locator('tr.tr-ok')).toContainText(/6\.9\d|7\.0\d/);
+  expect(await infoText(page)).toContain('odometer miles are dash miles');
+  await page.screenshot({ path: `tests/e2e/shots/${shot}-intervals.png` });
+  await back(page);
+
+  // Driving: the figures with where each comes from, and the legend of the bars
+  await openRow(page, 'Driving');
+  const figures = top(page).getByRole('region', { name: 'Trip figures' });
+  await expect(figures).toContainText('Miles driven');
+  await expect(figures.locator('.tr-tile').filter({ hasText: 'Cruise speed' })).toContainText('on the dash (estimated');
+  await expect(figures.locator('.tr-tile').filter({ hasText: 'Idle time' }).locator('.tr-tile-value')).toContainText(/min/);
+  await expect(figures.locator('.tr-tile').filter({ hasText: 'Harsh events' }).locator('.tr-tile-value')).toContainText(/^3 /);
+  expect(await figures.locator('.tr-tile').count()).toBe(6);
+  for (const t of await figures.locator('.tr-tile').all()) await expect(t.locator('.tr-tag')).toHaveText(/Measured|Estimated/);
+  await expect(page.getByRole('list', { name: 'Legend' })).toContainText('Cruise');
+  await page.screenshot({ path: `tests/e2e/shots/${shot}-driving.png` });
+  await back(page);
+
+  // Where the fuel went: a list of the picked days and the interval; each opens its causes
+  await openRow(page, 'Where the fuel went');
+  const fw = top(page).getByRole('region', { name: 'Where the fuel went' });
+  await expect(fw.getByRole('button', { name: /^The selected days/ })).toBeVisible();
+  await page.screenshot({ path: `tests/e2e/shots/${shot}-fuelwent-list.png` });
+  await openRow(page, 'The selected days');
+  const selectedCard = page.getByRole('article', { name: /The selected days/ });
+  await expect(selectedCard).toContainText('Modelled total');
+  await back(page);
+  await openRow(page, 'Between two fill-ups');
+  const card = page.getByRole('article', { name: /Between two fill-ups/ });
+  await expect(card).toContainText('Burned');
+  await expect(card).toContainText('Gap');
   for (const name of ['Baseline', 'Terrain', 'Wind and weather', 'Idle', 'Speed over 72 mph', 'Stop-and-go']) await expect(card.getByRole('rowheader', { name: new RegExp(name) })).toBeVisible();
   await expect(card.getByRole('rowheader', { name: /Modelled total/ })).toContainText('Estimated');
   const gal = async (r: Locator): Promise<number> => Number((await r.locator('td').first().innerText()).replace(/[+,]/g, '').replace('−', '-'));
   let sum = 0;
   for (const name of ['Baseline', 'Terrain', 'Wind and weather', 'Idle', 'Speed over 72 mph', 'Stop-and-go']) sum += await gal(card.locator('tbody tr').filter({ has: page.getByRole('rowheader', { name: new RegExp(name) }) }));
   expect(Math.abs(sum - (await gal(card.locator('tfoot tr'))))).toBeLessThan(0.051);
-  await expect(model.locator('.tr-wf-measured .tr-tag')).toHaveText('Measured');
-  expect(await model.locator('.tr-wf-modelled .tr-tag').count()).toBe(await model.getByRole('article').count());
-
-  await bigEnough(trips.locator('button:visible'));
-  await page.screenshot({ path: `tests/e2e/shots/${shot}-top.png` });
-  await figures.scrollIntoViewIfNeeded();
-  await timeline.screenshot({ path: `tests/e2e/shots/${shot}-timeline.png` });
-  await intervals.screenshot({ path: `tests/e2e/shots/${shot}-intervals.png` });
-  await det.screenshot({ path: `tests/e2e/shots/${shot}-detention.png` });
-  await weather.scrollIntoViewIfNeeded();
-  await weather.screenshot({ path: `tests/e2e/shots/${shot}-weather.png` });
-  await model.locator('h2').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `tests/e2e/shots/${shot}-model.png` });
-}
-
-async function axe(page: Page): Promise<void> {
-  const r = await new AxeBuilder({ page }).include('.tr-trips').analyze();
-  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+  const info = await infoText(page);
+  expect(info).toContain('from your fill-up log');
+  expect(info).toContain('Model vs measured');
+  expect(info).toContain('/gal');
+  expect(info).toContain('Baseline');
+  await bigEnough(page.locator('.fuel-page button:visible'));
+  await page.screenshot({ path: `tests/e2e/shots/${shot}-fuelwent.png` });
+  await back(page);
+  await back(page);
 }
 
 /** Trip Part 9: calibration. Synthetic only: the one real-looking interval is the story day's; 14 more are made from it (±8 % fuel). */
-/** A tall card under the sticky header and bottom bar: capture the viewport (top of the card, then further down), not the element. */
-async function shootCard(page: Page, card: Locator, path: string): Promise<void> {
-  await card.scrollIntoViewIfNeeded();
-  await card.evaluate((el) => el.scrollIntoView({ block: 'start' }));
-  await page.evaluate(() => window.scrollBy(0, -70));
-  await page.screenshot({ path: `${path}.png` });
-  await page.evaluate(() => window.scrollBy(0, Math.round(window.innerHeight * 0.75)));
-  await page.screenshot({ path: `${path}-2.png` });
-}
-
-async function calibrationFlow(page: Page, rail: boolean, shot: string): Promise<void> {
+async function calibrationFlow(page: Page, shot: string): Promise<void> {
   await boot(page);
-  await openTrips(page, rail);
-  const cal = page.getByRole('region', { name: 'Calibration' });
+  await openTrips(page, false);
+  await openDay(page);
+  await openRow(page, 'Model calibration');
+  const cal = top(page).getByRole('region', { name: 'Calibration' });
   await expect(cal).toContainText('1 of 15 good intervals so far');
   await expect(cal).toContainText('14 more needed; until then the model keeps using its priors');
   const sw = cal.getByRole('switch', { name: 'Use the calibrated truck profile' });
   await expect(sw).toBeDisabled();
   await expect(cal.getByRole('table')).toBeVisible(); // a preview of what one interval says
   await expect(cal).toContainText('a preview, not applied');
-  const model = page.getByRole('region', { name: 'Where the fuel went' });
-  await expect(model.getByRole('article', { name: /Between two fill-ups/ })).toContainText('Honest accuracy');
-  await expect(model.getByRole('article', { name: /Between two fill-ups/ })).toContainText('(priors)');
-  await shootCard(page, cal, `tests/e2e/shots/${shot}-calib-1of15`);
+  await page.screenshot({ path: `tests/e2e/shots/${shot}-calib-1of15.png` });
+  await back(page);
+  await openInterval(page);
+  const priors = await infoText(page);
+  expect(priors).toContain('Honest accuracy');
+  expect(priors).toContain('(priors)');
 
   // the saved row, copied 14 times with other fuel: the calibration must survive a reload and not be recomputed
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ep:trip-calibration') ?? 'null') as { rows: Record<string, { key: string; x: number[]; measuredGal: number; fromTs: number; toTs: number }> });
@@ -221,6 +278,8 @@ async function calibrationFlow(page: Page, rail: boolean, shot: string): Promise
   }, more);
   await page.reload();
   await goFuel(page);
+  await openDay(page);
+  await openRow(page, 'Model calibration');
   await expect(cal).toContainText('15 of 15 good intervals so far');
   await expect(cal).toContainText('enough to calibrate');
   await expect(sw).toBeEnabled();
@@ -234,25 +293,28 @@ async function calibrationFlow(page: Page, rail: boolean, shot: string): Promise
   // the owner's switch: on → the model runs calibrated; it survives another reload
   await sw.check();
   await expect(cal).toContainText('On: the fuel model above runs with the fitted values');
-  await expect(model.getByRole('article', { name: /Between two fill-ups/ })).toContainText('(calibrated)');
-  await expect(model.getByRole('article', { name: /Between two fill-ups/ })).toContainText(/Honest accuracy [+−]?\d+ %/);
+  await back(page);
+  await openInterval(page);
+  const fitted = await infoText(page);
+  expect(fitted).toContain('(calibrated)');
+  expect(fitted).toMatch(/Honest accuracy [+−]?\d+ %/);
+  await back(page);
+  await back(page);
   await page.reload();
   await goFuel(page);
+  await openDay(page);
+  await openRow(page, 'Model calibration');
   await expect(sw).toBeChecked();
-  await expect(model.getByRole('article', { name: /Between two fill-ups/ })).toContainText('(calibrated)');
-  await expect(page.getByRole('region', { name: 'Fill-up intervals' })).toBeVisible();
 
   const targets = cal.locator('button:visible, .tr-calib-label');
   for (const t of await targets.all()) expect((await t.boundingBox())!.height, await t.innerText()).toBeGreaterThanOrEqual(43.5);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await cal.scrollIntoViewIfNeeded();
-  await shootCard(page, cal, `tests/e2e/shots/${shot}-calib-on`);
+  await page.screenshot({ path: `tests/e2e/shots/${shot}-calib-on.png` });
   await axe(page);
   await darkTheme(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await axe(page);
-  await shootCard(page, cal, `tests/e2e/shots/${shot}-calib-on-dark`);
-  await shootCard(page, model.getByRole('article', { name: /Between two fill-ups/ }), `tests/e2e/shots/${shot}-calib-card-dark`);
+  await page.screenshot({ path: `tests/e2e/shots/${shot}-calib-on-dark.png` });
 
   // forget: two taps, then it is back to the priors and the count starts over
   await cal.getByRole('button', { name: 'Forget saved calibration' }).click();
@@ -262,102 +324,62 @@ async function calibrationFlow(page: Page, rail: boolean, shot: string): Promise
   await expect(sw).toBeDisabled();
 }
 
-/** Trip Part 10: week and money, cost of a load, the costs the owner types (kept over a reload). */
-async function insightsFlow(page: Page, rail: boolean, shot: string): Promise<void> {
-  await boot(page);
-  await openTrips(page, rail);
-  const week = page.getByRole('region', { name: 'Weekly insights' });
-  await expect(week.getByRole('article', { name: /Week Dec 7 – 13/ })).toBeVisible();
-  await expect(week).toContainText(/\d\.\d mpg \(ground\) vs \d\.\d baseline/);
-  await expect(week).toContainText('1 day recorded');
-  await expect(week).toContainText('Fixed costs are 0 until you enter them');
-  await expect(week.getByText('Break-even rate', { exact: true })).toHaveCount(1);
-  for (const t of await week.locator('.tr-tag').all()) await expect(t).toHaveText(/Measured|Estimated|Entered|Load board/);
-
-  const load = page.getByRole('region', { name: 'Cost per load' }).getByRole('article', { name: 'Load 4471' });
-  await expect(load).toContainText('loaded +',);
-  await expect(load).toContainText('$1,800');
-  await expect(load).toContainText('Net after the cut, those and tolls');
-  await expect(load).toContainText('Company cut (12 %)');
-  await expect(load).toContainText('Per hour');
-  await load.getByLabel('Tolls paid on this load ($)').fill('25');
-  await load.getByLabel('Tolls paid on this load ($)').press('Enter');
-  await expect(week.getByText('Tolls', { exact: true }).locator('xpath=following-sibling::dd[1]')).toContainText('$25');
-
-  const form = page.getByRole('region', { name: 'Costs you enter' });
-  await form.getByLabel('Insurance ($ per week)').fill('700');
-  await form.getByLabel('Insurance ($ per week)').press('Enter');
-  await form.getByLabel('Maintenance reserve ($ per mile)').fill('0.12');
-  await form.getByLabel('Maintenance reserve ($ per mile)').press('Enter');
-  await expect(week).toContainText(/Fixed costs.*\((the whole week|\d days? of 7 so far)\)/);
-  await expect(week).not.toContainText('Fixed costs are 0 until');
-  await expect(week.getByText('Break-even rate', { exact: true }).locator('xpath=following-sibling::dd[1]')).toContainText(/\$\d+\.\d\d per loaded mile/);
-  await expect(week).toContainText(/Loads delivered this week paid \$\d+\.\d\d per loaded mile (under|over) the break-even rate/);
-  await form.getByLabel('Truck payment ($ per week)').fill('abc');
-  await form.getByLabel('Truck payment ($ per week)').press('Enter');
-  await expect(page.getByText('Enter a dollar amount, 0 or more.')).toBeVisible();
-
-  await page.reload();
-  await goFuel(page);
-  await expect(page.getByRole('region', { name: 'Costs you enter' }).getByLabel('Insurance ($ per week)')).toHaveValue('700');
-  await expect(page.getByRole('region', { name: 'Cost per load' }).getByLabel('Tolls paid on this load ($)')).toHaveValue('25');
-
-  for (const el of await page.locator('.tr-input').all()) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await shootCard(page, week, `tests/e2e/shots/${shot}-money`);
-  await shootCard(page, page.getByRole('region', { name: 'Cost per load' }), `tests/e2e/shots/${shot}-load-cost`);
-  await axe(page);
-  await darkTheme(page);
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await axe(page);
-  await shootCard(page, page.getByRole('region', { name: 'Weekly insights' }), `tests/e2e/shots/${shot}-money-dark`);
-  await shootCard(page, page.getByRole('region', { name: 'Costs you enter' }), `tests/e2e/shots/${shot}-costs-dark`);
-}
-
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 
-  test('the story day: timeline, figures, intervals, detention with Copy; axe clean in light and dark', async ({ page, context }) => {
+  test('the story day: Day screen and the screens behind it; Copy; axe clean in light and dark', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const asked = await boot(page);
     await openTrips(page, false);
     await expect(page.locator('.fp-recorded')).toBeHidden();
+    await page.screenshot({ path: 'tests/e2e/shots/trips-phone-days.png' });
     await checkTrip(page, 'trips-phone');
     // pickup and delivery, the street address found at once (no ZIP fallback); the Loads page's own fuel job asks the same two
     expect(new Set(asked).size).toBe(2);
     expect(asked.length).toBeLessThanOrEqual(4);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
+    await openRow(page, 'Stops');
     const det = page.getByRole('article', { name: 'Delivery Wichita Falls, TX' });
     await det.getByRole('button', { name: /Copy the delivery detention text/ }).click();
     await expect(page.getByText('Copied.')).toBeVisible();
     const text = await page.evaluate(() => navigator.clipboard.readText());
     expect(text).toContain('Delivery — load 4471, Wichita Falls, TX');
     expect(text).toContain('Detention: 1 h');
+    await back(page);
 
     await axe(page);
     await darkTheme(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await axe(page);
-    await page.screenshot({ path: 'tests/e2e/shots/trips-phone-dark-top.png' });
-    await page.getByRole('region', { name: 'Fill-up intervals' }).screenshot({ path: 'tests/e2e/shots/trips-phone-dark-intervals.png' });
-    await page.getByRole('region', { name: 'Where the fuel went' }).locator('h2').scrollIntoViewIfNeeded();
-    await page.screenshot({ path: 'tests/e2e/shots/trips-phone-dark-model.png' });
+    await page.screenshot({ path: 'tests/e2e/shots/trips-phone-dark-day.png' });
+    await openRow(page, 'Fill-up intervals');
+    await axe(page);
+    await page.screenshot({ path: 'tests/e2e/shots/trips-phone-dark-intervals.png' });
+    await back(page);
+    await openInterval(page);
+    await axe(page);
+    await page.screenshot({ path: 'tests/e2e/shots/trips-phone-dark-fuelwent.png' });
   });
 
-  test('calibration: 1 of 15, then 15 of 15 with the switch, kept over reloads', async ({ page }) => { await calibrationFlow(page, false, 'trips-phone'); });
-
-  test('money: week card, cost of a load, typed costs kept over a reload', async ({ page }) => { await insightsFlow(page, false, 'trips-phone'); });
+  test('calibration: 1 of 15, then 15 of 15 with the switch, kept over reloads', async ({ page }) => { await calibrationFlow(page, 'trips-phone'); });
 
   test('Show track on map draws the day and switches to the map', async ({ page }) => {
     await boot(page);
     await openTrips(page, false);
+    await openDay(page);
     await page.getByRole('button', { name: 'Show track on map' }).click();
     await expect(page.locator('.fuel-page')).toBeHidden();
     await expect.poll(() => page.evaluate(() => window.__map!.getSource('trip-track') !== undefined && window.__map!.getLayer('trip-track') !== undefined)).toBe(true);
   });
 
-  test('the geocoder is down: a toast, the loads are not matched, and the view stays usable', async ({ page }) => {
+  test('with one recorded day there is no compare row', async ({ page }) => {
+    await boot(page);
+    await openTrips(page, false);
+    await expect(page.locator('.fp-days-master').getByRole('button', { name: /^Compare several days/ })).toHaveCount(0); // one day only
+  });
+
+  test('the geocoder is down: a toast, the loads are not matched, and the screens stay usable', async ({ page }) => {
     await boot(page, { geocoder: 'down' });
     // toasts last 4 s and a loaded machine can be slow to get here: record every toast as it appears
     await page.addInitScript(() => {
@@ -366,42 +388,53 @@ test.describe('phone', () => {
         .observe(document, { childList: true, subtree: true });
     });
     await openTrips(page, false);
+    await openDay(page);
     await expect.poll(() => page.evaluate(() => (window as unknown as { __toasts: string[] }).__toasts.join('|')), { timeout: 30_000 }).toContain('could not be looked up'); // up to 3 failing queries per stop, so it can take a while
+    await expect(top(page).getByRole('region', { name: 'Things to check' })).toContainText('no stop found');
+    await openRow(page, 'Stops');
     await expect(page.getByRole('list', { name: 'Stops' }).getByRole('listitem')).toHaveCount(4);
-    await expect(page.getByRole('region', { name: 'Detention' })).toContainText('No pickup or delivery of a saved load was found');
-    await expect(page.getByRole('region', { name: 'Things to check' })).toContainText('no stop found');
-    await expect(page.getByRole('region', { name: 'Fill-up intervals' }).locator('tbody tr')).toHaveCount(2);
+    await expect(top(page).getByRole('region', { name: 'Detention' })).toContainText('No pickup or delivery of a saved load was found');
+    await back(page);
+    await openRow(page, 'Fill-up intervals');
+    await expect(top(page).getByRole('region', { name: 'Fill-up intervals' }).locator('tbody tr')).toHaveCount(2);
   });
 
-  test('the weather is down: a toast, a card with Try again, and the rest of the trip is unaffected', async ({ page }) => {
+  test('the weather is down: a toast, a screen with Try again, and the rest of the day is unaffected', async ({ page }) => {
     await boot(page, { weather: 'down' });
     await openTrips(page, false);
+    await openDay(page);
     await expect(page.getByRole('alert').filter({ hasText: 'weather could not be loaded' })).toBeVisible();
-    const card = page.getByRole('region', { name: 'Weather' });
+    await expect(page.getByRole('button', { name: /^Weather/ })).toContainText('Tap to try again');
+    await expect(page.getByRole('region', { name: 'Timeline' }).getByRole('img', { name: /Weather under the bar/ })).toHaveCount(0);
+    await openRow(page, 'Weather');
+    const card = top(page).getByRole('region', { name: 'Weather' });
     await expect(card).toContainText('The weather could not be loaded');
     await expect(card.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await bigEnough(card.getByRole('button'));
+    await axe(page);
+    await page.screenshot({ path: 'tests/e2e/shots/trips-phone-weather-down.png' });
+    await back(page);
+    await openRow(page, 'Stops');
     await expect(page.getByRole('list', { name: 'Stops' }).getByRole('listitem')).toHaveCount(4);
-    await expect(page.getByRole('region', { name: 'Timeline' }).getByRole('img', { name: /Weather under the bar/ })).toHaveCount(0);
-    await expect(page.getByRole('region', { name: 'Where the fuel went' })).toContainText('Modelled total'); // the model's redraw replaces the card: let it settle
-    await bigEnough(page.getByRole('region', { name: 'Weather' }).getByRole('button'));
-    await new AxeBuilder({ page }).include('.tr-trips').analyze().then((r) => expect(r.violations).toEqual([]));
-    await card.screenshot({ path: 'tests/e2e/shots/trips-phone-weather-down.png' });
+    await back(page);
+    await openRow(page, 'Where the fuel went');
+    await expect(top(page).getByRole('region', { name: 'Where the fuel went' }).getByRole('button', { name: /^The selected days/ })).toBeVisible();
   });
 
   test('the phone logged the weather all day (app 0.3.0): its readings are used and Open-Meteo history is not asked', async ({ page }) => {
     await boot(page);
     // trip-2026-12-09-weather.csv: a reading every 15 min along the story track, 4 m/s from the north, -2 °C (synthetic)
     await openTrips(page, false, [`${FX}trip-story-2026-12-09.zip`, `${FX}trip-2026-12-09-weather.csv`]);
-    const weather = page.getByRole('region', { name: 'Weather' });
+    await openDay(page);
+    await expect(page.getByRole('region', { name: 'Timeline' }).getByRole('img', { name: /Weather under the bar\./ })).toHaveAttribute('aria-label', /from the N, 28°F/);
+    await openRow(page, 'Weather');
+    const weather = top(page).getByRole('region', { name: 'Weather' });
     await expect(weather.locator('.tr-tile').filter({ has: page.locator('.tr-tile-label', { hasText: /^Temperature$/ }) })).toContainText('28°F');
     await expect(weather).toContainText('logged by the phone every 15 min');
     await expect(weather.locator('.tr-tile').filter({ hasText: 'Wind at the truck' })).toContainText(/6\.\d mph|7 mph/); // 4 m/s × 0.74 ≈ 6.6 mph
     await expect(weather.getByRole('link', { name: 'Open-Meteo.com' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Timeline' }).getByRole('img', { name: /Weather under the bar\./ })).toHaveAttribute('aria-label', /from the N, 28°F/);
     expect(await page.evaluate(() => (window as unknown as { __weatherCalls(): Promise<number> }).__weatherCalls())).toBe(0);
-    await expect(page.getByRole('region', { name: 'Where the fuel went' })).toContainText('Modelled total');
-    await weather.scrollIntoViewIfNeeded();
-    await weather.screenshot({ path: 'tests/e2e/shots/trips-phone-weather-live.png' });
+    await page.screenshot({ path: 'tests/e2e/shots/trips-phone-weather-live.png' });
   });
 
   test('with no recorded days it says so and offers Settings', async ({ page }) => {
@@ -409,7 +442,7 @@ test.describe('phone', () => {
     await page.goto('/?debug');
     await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
     await fuelView(page, 'Days');
-    await expect(page.locator('.tr-trips').getByRole('button', { name: 'Open Settings' })).toBeVisible();
+    await expect(page.locator('.fp-days-view').getByRole('button', { name: 'Open Settings' })).toBeVisible();
     await page.getByRole('button', { name: 'Open Settings' }).click();
     await expect(page.locator('.tr-card')).toBeVisible();
   });
@@ -418,19 +451,25 @@ test.describe('phone', () => {
 test.describe('iPad', () => {
   test.use({ viewport: { width: 1194, height: 834 }, deviceScaleFactor: 2 });
 
-  test('calibration: 1 of 15, then 15 of 15 with the switch, kept over reloads', async ({ page }) => { await calibrationFlow(page, true, 'trips-ipad'); });
+  test('calibration: 1 of 15, then 15 of 15 with the switch, kept over reloads', async ({ page }) => { await calibrationFlow(page, 'trips-ipad'); });
 
-  test('money: week card, cost of a load, typed costs kept over a reload', async ({ page }) => { await insightsFlow(page, true, 'trips-ipad'); });
-
-  test('the rail layout shows the Trips view beside the others; axe clean in light and dark', async ({ page }) => {
+  test('two panes: the days on the left, the day and the screens behind it on the right; axe clean in light and dark', async ({ page }) => {
     await boot(page);
     await openTrips(page, true);
+    const view = page.locator('.fp-days-view.is-split');
+    await expect(view).toBeVisible();
+    await expect(view.locator('.ns-split-master')).toContainText('Wed, Dec 9');
+    await expect(view.locator('.ns-split-detail').getByRole('group', { name: 'The day in figures' })).toBeVisible(); // no empty half
+    await page.screenshot({ path: 'tests/e2e/shots/trips-ipad-days.png' });
     await checkTrip(page, 'trips-ipad');
+    // a pushed screen opens inside the pane and never covers the list
+    await openRow(page, 'Stops');
+    await expect(view.locator('.ns-split-master')).toBeVisible();
+    await expect(view.locator('.ns-split-detail').getByRole('list', { name: 'Stops' })).toBeVisible();
+    await back(page);
     await axe(page);
     await darkTheme(page);
     await axe(page);
-    await page.getByRole('region', { name: 'Timeline' }).screenshot({ path: 'tests/e2e/shots/trips-ipad-dark-timeline.png' });
-    await page.getByRole('region', { name: 'Where the fuel went' }).locator('h2').scrollIntoViewIfNeeded();
-    await page.screenshot({ path: 'tests/e2e/shots/trips-ipad-dark-model.png' });
+    await page.screenshot({ path: 'tests/e2e/shots/trips-ipad-dark-day.png' });
   });
 });

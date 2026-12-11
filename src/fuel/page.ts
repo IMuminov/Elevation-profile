@@ -30,7 +30,7 @@ import { createSpeedPanel } from '../truck/ui/speedPanel';
 import { buildMetrics, qualityIndicator, type Metric } from '../truck/ui/viewModel';
 import type { SimulationClient } from '../truck/worker/simulationClient';
 import { searchPlaces, type Place } from '../geocode/photon';
-import { createTripsView } from '../trip/tripsView';
+import { createDaysView } from '../trip/daysView';
 import { sharedTripStore, type TripStore } from '../trip/tripStore';
 import { todayKey } from '../loads/weeks';
 import { sharedFillups, type FillupStore } from './fillupStore';
@@ -105,7 +105,10 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
   const fillupsBox = h('section', { class: 'fp-fillups', 'aria-label': 'Fill-ups' });
   const tripStore = deps.tripStore ?? sharedTripStore();
   const fillupStore = deps.fillupStore ?? sharedFillups();
-  const trips = createTripsView({ store: tripStore, fillups: fillupStore, loads: deps.loads, search: deps.search ?? ((q) => searchPlaces(q)), showMap: deps.showMap, openRecorded: deps.showSettings });
+  const trips = createDaysView({
+    store: tripStore, fillups: fillupStore, loads: deps.loads, search: deps.search ?? ((q) => searchPlaces(q)), showMap: deps.showMap,
+    stack: page.stack, width: () => page.el.clientWidth || window.innerWidth, openSettings: deps.showSettings,
+  });
   const daysBox = h('div', { class: 'fp-trips', 'aria-label': 'Days' }, trips.el);
   const boxes: Record<Seg, HTMLElement> = { now: nowBox, fillups: fillupsBox, days: daysBox };
 

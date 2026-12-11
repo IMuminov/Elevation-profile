@@ -651,3 +651,39 @@ Where things moved (old → new):
 | Fuel → Truck | Settings (as is; Part 6 → Settings → Truck) |
 | Fuel header: theme button, `Estimated` pill | removed (Part 6: Settings → Appearance) |
 
+
+
+## 2026-12-11 · Fuel+Finance Part 5 · Fuel → Days and the Day screen
+
+| What | Why |
+|---|---|
+| `tripsView.ts` is split: `tripController.ts` (state, analysis, weather, model, calibration, writes `money/measured`; no DOM) and screens `daysList`, `dayScreen`, `fuelWentScreen`, `moreScreens`, `daysView`, `liveScreen` (a screen that redraws from the controller and keeps focus). `insightsSection.ts` is deleted. `weekInsights` in `insights.ts` is now unused by the app (kept, it has unit tests). | Plan §3.3, Part 5. |
+| **Day row right side** shows `≈ mpg` and `≈ $ fuel` (modelled) only after that day was opened once (kept in memory); driving time and stop count come from a background analysis of the listed days, one day per task. | The model runs only for the picked days; running it for every day would be slow. |
+| **Day tile "Fuel"** = measured mpg of the newest usable fill-up interval inside the days, else `≈` modelled. | Plan §2.3. |
+| **Where the fuel went** with several cards is a list (the picked days, each interval) and a row opens one: hero (Burned · Model · Gap), the cause table (with dollars when a price is known), and *How this is worked out* (measured/modelled/gap/accuracy/priors-vs-fitted text, model description, what each cause means). | Plan §2.3 `[p5]`. |
+| **Model calibration** is a row in *More about this day* until Part 6 moves it to Settings. | Not losing the card before it has a new home. |
+| **Days empty state** keeps one button, *Open Settings* (Recorded days and import live there until Part 6); *Check the bot* / *Import files* buttons come with Part 6. | They need the Recorded view that Part 6 rebuilds. |
+| **Compare several days** is a row (shown with 2+ days) that opens a sheet of day chips (one per date) with *All days* and *Show*, then shows the Day screen titled `N days`. | Plan §2.3. No e2e with two days yet (fixture has one). |
+| **iPad (≥ 640 px, `FUEL_UI.splitMinWidth`)**: Days = list left, Day screen in a pane on the right (its own stack, so *More* screens open inside the pane with a back button; Back works through history). Now and Fill-ups stay single-column (Part 7). | Plan §2.4 `[i1]`. |
+| `Stack` layers are `role="group"` (was `section`, a landmark): a pushed screen named like the section it holds (`Weather`) made axe report `landmark-unique`. | Keeps the plan's region names. |
+| Chips under the timeline say `Delivery 3 h 10 min` and, for a detention, add a visually hidden ", detention" (amber). The timeline legend moved to *Driving*. | Plan §2.3 `[p4]`. |
+| **Deferred to Part 7:** the Fill-ups hero's measured MPG and the interval table inside the fill-up sheet (promised in Part 4). The intervals are only worked out for the picked days here. | Needs intervals over all days, a separate computation. |
+| The old money e2e flow (`insightsFlow`) is removed from `trips.spec.ts`; `finance-page.spec.ts` covers typed costs and tolls. Calibration and weather specs now open the screen first. | Plan Part 5. |
+
+Where things moved (old → new):
+
+| Old location | New location |
+|---|---|
+| Trips → day chips | Days list rows (+ Compare several days) |
+| Trips → Show track on map | Day screen, map button |
+| Trips → Figures (6 tiles) | Day: 4 tiles; the 6 with sources in *Driving* |
+| Trips → Timeline bars / wind row | Day screen |
+| Timeline legend | Driving |
+| Timeline stop list | Stops |
+| Things to check | Day screen (under the timeline) |
+| Weather card | Weather |
+| Fill-up intervals | Fill-up intervals |
+| Where the fuel went | Where the fuel went (list → card) |
+| Detention | Stops |
+| Calibrating the truck model | Day → Model calibration (Part 6: Settings) |
+| Week and money / Cost of each load / Costs you enter | Finance → Week / load sheet / Costs |

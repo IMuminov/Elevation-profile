@@ -65,7 +65,7 @@ export function createStack(base: HTMLElement): Stack {
     const back = h('button', { type: 'button', class: 'ns-back', onclick: () => pop() }, icon('chevronLeft', 20), h('span', {}, screen.backLabel ?? 'Back'));
     const title = h('h2', { class: 'ns-layer-title', tabindex: '-1' }, screen.title);
     const bar = h('header', { class: 'ns-layer-bar' }, back, title, h('div', { class: 'ns-layer-actions' }, ...(screen.actions ?? [])));
-    const node = h('section', { class: 'ns-layer', 'aria-label': screen.title }, bar, h('div', { class: 'ns-layer-body' }, screen.content));
+    const node = h('section', { class: 'ns-layer', role: 'group', 'aria-label': screen.title }, bar, h('div', { class: 'ns-layer-body' }, screen.content));
     node.dataset.entering = 'true';
     layers.push({ node, screen, returnFocus });
     el.append(node);
