@@ -53,6 +53,9 @@ are fine.
 
 ## Mounting
 
+Picking the phone up or moving it is detected (motion rows marked `handled`) and the app re-learns quickly, but each
+time it re-learns which way is forward, which takes a few minutes of driving. Leave it in the mount while driving.
+
 Mount it **solid** (dash or windshield mount, not loose in a cupholder), with a view of the sky. Any orientation works:
 the app learns which way is forward from GPS speed changes during the first few minutes of driving. Status shows
 "Mount calib.: learning" until then. If you move the mount it notices and learns again.

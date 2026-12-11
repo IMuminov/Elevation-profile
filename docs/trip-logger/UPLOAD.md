@@ -22,12 +22,14 @@ server stored them), so the receiver must upsert on `(device, ts)` per table.
   "app": "0.2.0",
   "columns": { "points": [...], "motion": [...], "events": [...], "vibration": [...] },
   "points": [[ts, lng, lat, alt_m, speed_mps, bearing_deg, hacc_m, vacc_m, speedacc_mps, pressure_hpa], ...],
-  "motion": [[ts, n, lin_x, lin_y, lin_z, grav_x, grav_y, grav_z, long, lat, vert, long_max, long_min, lat_abs_max, vert_std], ...],
+  "motion": [[ts, n, lin_x, lin_y, lin_z, grav_x, grav_y, grav_z, long, lat, vert, long_max, long_min, lat_abs_max, vert_std, handled], ...],
   "events": [[ts, "type", "detail"], ...],
   "vibration": [[ts, n, rate_hz, mag_std, band_low, band_mid, band_high, peak_hz, peak_amp], ...]
 }
 ```
-**Versions.** `v: 1` (app 0.1.0) has no `vibration` key. `v: 2` (app 0.2.0+) adds it. Receivers must accept both:
+**Versions.** `v: 1` (app 0.1.0) has no `vibration` key and no motion `handled` column. `v: 2` (app 0.2.0+) adds the
+`vibration` table; 0.2.1 adds `handled` as the last motion column (no receiver existed yet, so the version number was
+not bumped again). Receivers must accept both:
 treat a missing `vibration` as empty, and read columns by name from `columns` rather than by position.
 Up to 1,200 rows per table per request. Times are Unix **milliseconds UTC**. Any value except `ts`, `lng`, `lat`, `n`
 and the event strings may be `null`. Units: metres, m/s, m/s², degrees, hPa. Coordinates are `[lng, lat]` order.
@@ -44,7 +46,12 @@ distances, not absolute height.
 - `long` (+ forward), `lat` (+ to the right), `vert` (+ up): truck-frame means. `long`/`lat` are `null` until the phone
   has learned which way is forward.
 - `long_max` / `long_min`: strongest forward / braking sample in the second; `lat_abs_max`: strongest sideways.
-- `vert_std`: spread of the vertical samples (road roughness).
+- `vert_std`: spread of the vertical samples (road roughness; also engine vibration while parked). It depends on the
+  sample rate: compare it only between rows with similar `n`.
+- `n` is not always ≈ 50: the first real export showed ~125 whenever the phone was being used (screen on), and from
+  0.2.0 the 200 Hz idle detector may raise it while parked.
+- `handled` (0.2.1+): 1 when the phone was being moved (picked up, re-mounted) in that second. `long`/`lat`/extremes
+  are null then; treat the row as not about the truck.
 
 For scale: 1 m/s² ≈ 0.1 g ≈ 2.2 mph per second. Telematics systems commonly flag harsh braking for heavy trucks
 somewhere around 0.3 g; thresholds should be tuned on your own data.
@@ -78,7 +85,7 @@ Not deployed; the bot lives in another repository. Sketch:
 CREATE TABLE trip_points (device TEXT, ts INTEGER, lng REAL, lat REAL, alt REAL, spd REAL, brg REAL,
   hacc REAL, vacc REAL, sacc REAL, prs REAL, PRIMARY KEY (device, ts));
 CREATE TABLE trip_motion (device TEXT, ts INTEGER, n INTEGER, lx REAL, ly REAL, lz REAL, gx REAL, gy REAL, gz REAL,
-  lon REAL, lat REAL, vrt REAL, lmax REAL, lmin REAL, latmax REAL, vstd REAL, PRIMARY KEY (device, ts));
+  lon REAL, lat REAL, vrt REAL, lmax REAL, lmin REAL, latmax REAL, vstd REAL, hnd INTEGER, PRIMARY KEY (device, ts));
 CREATE TABLE trip_events (device TEXT, ts INTEGER, type TEXT, detail TEXT, PRIMARY KEY (device, ts, type));
 CREATE TABLE trip_vibration (device TEXT, ts INTEGER, n INTEGER, rate REAL, std REAL, blo REAL, bmid REAL, bhi REAL,
   pkhz REAL, pkamp REAL, PRIMARY KEY (device, ts));
@@ -95,7 +102,7 @@ async function tripBatch(req: Request, env: Env): Promise<Response> {
   const b = body as { device: string; points: unknown[][]; motion: unknown[][]; events: unknown[][] };
   const stmts = [
     ...b.points.map((r) => env.DB.prepare('INSERT OR REPLACE INTO trip_points VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(b.device, ...r)),
-    ...b.motion.map((r) => env.DB.prepare('INSERT OR REPLACE INTO trip_motion VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(b.device, ...r)),
+    ...b.motion.map((r) => env.DB.prepare('INSERT OR REPLACE INTO trip_motion VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(b.device, ...r)),
     ...b.events.map((r) => env.DB.prepare('INSERT OR REPLACE INTO trip_events VALUES (?,?,?,?)').bind(b.device, ...r)),
   ];
   for (let i = 0; i < stmts.length; i += 500) await env.DB.batch(stmts.slice(i, i + 500));

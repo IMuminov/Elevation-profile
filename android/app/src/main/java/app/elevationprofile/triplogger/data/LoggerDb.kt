@@ -15,9 +15,9 @@ import app.elevationprofile.triplogger.core.VibrationSummary
 /**
  * Everything recorded, kept on the phone until uploaded (and for [Housekeeping.UPLOADED_KEEP_DAYS] after).
  * Rows that were never uploaded are never deleted.
- * Version 2 added the `vibration` table (stationary engine-vibration summaries).
+ * Version 2 added the `vibration` table (stationary engine-vibration summaries); version 3 the motion `hnd` flag.
  */
-class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context, "triplogger.db", null, 2) {
+class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context, "triplogger.db", null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -28,7 +28,8 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
         db.execSQL(
             """CREATE TABLE motion (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, n INTEGER NOT NULL,
                lx REAL, ly REAL, lz REAL, gx REAL, gy REAL, gz REAL, lon REAL, lat REAL, vrt REAL,
-               lmax REAL, lmin REAL, latmax REAL, vstd REAL, up INTEGER NOT NULL DEFAULT 0)""",
+               lmax REAL, lmin REAL, latmax REAL, vstd REAL, up INTEGER NOT NULL DEFAULT 0,
+               hnd INTEGER NOT NULL DEFAULT 0)""",
         )
         db.execSQL(
             """CREATE TABLE events (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, type TEXT NOT NULL,
@@ -40,6 +41,7 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createVibration(db)
+        if (oldVersion < 3) db.execSQL("ALTER TABLE motion ADD COLUMN hnd INTEGER NOT NULL DEFAULT 0")
     }
 
     private fun createVibration(db: SQLiteDatabase) {
@@ -155,6 +157,7 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
         put("gx", m.gravity.x); put("gy", m.gravity.y); put("gz", m.gravity.z)
         put("lon", m.longitudinal); put("lat", m.lateral); put("vrt", m.vertical)
         put("lmax", m.longMax); put("lmin", m.longMin); put("latmax", m.latAbsMax); put("vstd", m.vertStd)
+        put("hnd", if (m.handled) 1 else 0)
     }
 
     private fun vibrationValues(v: VibrationSummary) = ContentValues().apply {
@@ -177,6 +180,7 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
         linear = Vec3(c.dd("lx"), c.dd("ly"), c.dd("lz")), gravity = Vec3(c.dd("gx"), c.dd("gy"), c.dd("gz")),
         longitudinal = c.d("lon"), lateral = c.d("lat"), vertical = c.dd("vrt"),
         longMax = c.d("lmax"), longMin = c.d("lmin"), latAbsMax = c.d("latmax"), vertStd = c.dd("vstd"),
+        handled = c.getInt(c.getColumnIndexOrThrow("hnd")) != 0,
     )
 
     private fun readEvent(c: Cursor) = LogEvent(

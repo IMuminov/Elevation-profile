@@ -391,7 +391,7 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 | Part | What | Status |
 |---|---|---|
 | 0 | Android logger v0.1.0 (`android/`), upload spec | ✅ built 2026-12-10; installed by the owner; **not yet verified on device** |
-| 1 | Logger hardening: keep un-uploaded, range export/share, cruise thinning, release signing, idle vibration detector, engine on/off labels | ✅ 2026-12-11, app 0.2.0 (cruise thinning built but **off** until real exports are checked; not yet verified on device) |
+| 1 | Logger hardening: keep un-uploaded, range export/share, cruise thinning, release signing, idle vibration detector, engine on/off labels | ✅ 2026-12-11, app 0.2.1 (handling fix from the first real export; cruise thinning built but **off** until real exports are checked; not yet verified on device) |
 | 2 | Bot receiver (`load-board-bot`): R2 batches, day index, read API | ☐ |
 | 2b | "Filled to full" on fill-ups | dropped: the owner always fills to full |
 | 3 | Web: trip data parsers, IndexedDB store, import, map track | ☐ |
@@ -407,7 +407,9 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 **Next step for the next session:**
 1. Part 2 (bot receiver, repo `IMuminov/load-board-bot`): it must accept upload `v: 1` and `v: 2` (the `vibration`
    table, `docs/trip-logger/UPLOAD.md`).
-2. Ask the owner for exported days from **0.2.0** (Share → one zip), including a few days of **Engine on/off** taps.
+   The first real export (0.1.0, mostly parked) was analysed on 2026-12-11; findings and the 0.2.1 handling fix are in
+   DECISIONS.md. Harsh events will use 1 s means, not per-sample extremes.
+2. Ask the owner for exported days from **0.2.1** (Share → one zip), including a few days of **Engine on/off** taps.
    Check: the logger survived day and night on *Record all the time*; `vibration.csv` rate_hz (did the phone give
    ~200 Hz?), and whether `mag_std` / `band_high` / `peak_hz` separate the labelled engine-on and engine-off stops.
    Look at steady highway stretches in `points.csv` and decide whether to switch on cruise thinning.

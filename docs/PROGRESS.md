@@ -141,6 +141,7 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Batched gzip upload with backoff (format: docs/trip-logger/UPLOAD.md); GPX/CSV export to Downloads
 - [x] JVM unit tests (19), assembleDebug, lintDebug (no errors)
 - [x] Trip Part 1 (0.2.0): never delete un-uploaded rows + storage warnings; date-range export, Share as one zip, midnight auto-export; steady-cruise thinning (built, off by default); owner release keystore signing; stationary engine-vibration detector (DB v2, upload v2); Engine on/off label buttons + notification actions; 32 JVM tests
+- [x] First real export reviewed (0.1.0 data); 0.2.1: phone-handling detection (`handled` motion flag, fast gravity recovery); 34 JVM tests
 - [ ] Receiving endpoint on the bot Worker (spec written; bot repo not reachable from this session)
 - [ ] Tested on the real phone in the truck
 - [ ] Web app: import/upload view of recorded trips (next step: stops, segments, speed bands)

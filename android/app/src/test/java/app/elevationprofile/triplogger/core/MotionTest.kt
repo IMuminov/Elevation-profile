@@ -119,4 +119,44 @@ class MotionTest {
         assertNotNull(done)
         assertTrue(done!!.vertStd > 0.8)
     }
+
+    /** Feeds [seconds] of 50 Hz samples from [reading] (time in s → raw vector); returns the finished seconds. */
+    private fun feed(agg: MotionAggregator, seconds: Int, reading: (Double) -> Vec3): List<MotionSecond> {
+        val out = ArrayList<MotionSecond>()
+        for (i in 0 until seconds * 50) {
+            val t = i / 50.0
+            agg.onSample(1_000_000_000L + i * 20_000_000L, 1_700_000_000_000L + i * 20L, reading(t))?.let { out.add(it) }
+        }
+        return out
+    }
+
+    @Test
+    fun pickingUpThePhoneIsFlaggedAndGravityRecoversFast() {
+        val agg = MotionAggregator(MountCalibrator())
+        // Flat for 20 s, rotated 90° about x over 1 s (z-up → y-up), then still again.
+        val out = feed(agg, 45) { t ->
+            val a = (((t - 20.0) / 1.0).coerceIn(0.0, 1.0)) * Math.PI / 2
+            Vec3(0.0, 9.80665 * sin(a), 9.80665 * cos(a))
+        }
+        val handled = out.filter { it.handled }.map { (it.tsMs - 1_700_000_000_000L) / 1000 }
+        assertTrue("handled seconds $handled", handled.isNotEmpty() && handled.all { it in 19..25 })
+        assertTrue(out.take(19).none { it.handled })
+        for (m in out.filter { (it.tsMs - 1_700_000_000_000L) / 1000 >= 26 }) {
+            assertTrue("gravity points along y at ${m.tsMs}", m.gravity.y > 9.6)
+            assertEquals(0.0, m.vertical, 0.1)
+            assertNull(m.longitudinal)
+        }
+    }
+
+    @Test
+    fun hardBrakingIsNotHandling() {
+        val agg = MotionAggregator(MountCalibrator())
+        // A truck stopping at 3.5 m/s² for 8 s, phone flat, uncalibrated, with road noise.
+        val rnd = Random(4)
+        val out = feed(agg, 40) { t ->
+            val brake = if (t in 15.0..23.0) -3.5 else 0.0
+            Vec3(brake + rnd.nextDouble(-0.5, 0.5), rnd.nextDouble(-0.5, 0.5), 9.80665 + rnd.nextDouble(-1.0, 1.0))
+        }
+        assertTrue(out.none { it.handled })
+    }
 }
