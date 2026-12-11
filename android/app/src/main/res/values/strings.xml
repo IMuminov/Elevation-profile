@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Trip Logger</string>
+    <string name="channel_name">Trip recording</string>
+    <string name="notif_recording">Recording GPS and motion</string>
+    <string name="notif_waiting">Waiting for truck power</string>
+    <string name="engine_on">Engine on</string>
+    <string name="engine_off">Engine off</string>
+</resources>
