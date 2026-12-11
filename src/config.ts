@@ -382,6 +382,35 @@ export const TRIP = {
   },
   /** Cruise speed is reported in GPS mph; the dash reads more (75 indicated = 71.5 ground, owner's milepost check). */
   dashMphPerGpsMph: 75 / 71.5,
+  /** Part 5: linking fill-ups and loads to stops, detention, fill-up intervals (PLAN Part 5). */
+  link: {
+    /** A fill-up matches a stop that overlaps its time ± this (the bot's time is typed by hand or tapped "Now"). */
+    fillupWindowMin: 30,
+    /** …and lies within this of the fill-up's saved place (when it has one). */
+    fillupRadiusM: 500,
+    /** A stop of this length at a known fuel place, with no fill-up, is flagged "possible unlogged fill-up". */
+    fuelStopMinMin: 10,
+    fuelStopMaxMin: 60,
+    /** A load's address is often only a ZIP centre: a stop this close to it can be the pickup/delivery. */
+    loadRadiusM: 3000,
+    /** The stop's time must fall within the appointment window widened by this (hours). */
+    loadSlackH: 24,
+    /** Time on site beyond this is detention (hours). */
+    detentionFreeH: 2,
+    /** Stops split at midnight (one per recorded day) are joined when closer than this in time. */
+    joinGapS: 10 * 60,
+    /** A date-only fill-up is placed at this local hour (and marked approximate). */
+    dateOnlyHour: 12,
+    /** Measured MPG (ground miles) outside this is suspicious: an unlogged fill-up or a typo. */
+    mpgLow: 4.5,
+    mpgHigh: 11,
+    /** Odometer vs GPS ground miles disagreeing by more than this share flags the interval. */
+    odoGpsTolerance: 0.05,
+    /** Intervals with less track coverage than this are shown but left out of calibration. */
+    minCoverage: 0.9,
+    /** Dash odometer miles → ground miles (owner's check, same as src/truck/config.ts). */
+    groundMilesPerDashMile: 33 / 34.5,
+  },
   /** Harsh events on the 1 s mean accelerations (m/s²), only while the truck moves and the phone is not handled. */
   harsh: { brakeMps2: -2.5, accelMps2: 2, lateralMps2: 2.5, mergeS: 3, minTruckMps: 1, fixReachS: 5 },
 } as const;
