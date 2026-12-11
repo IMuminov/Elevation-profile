@@ -102,7 +102,8 @@ describe('groupByWeek', () => {
     const fuel = new Map([['tue', { costUsd: 100 }], ['live', { costUsd: 250 }], ['norate', { costUsd: null }]]);
     const w = groupByWeek(loads, fuel, now)[0]!;
     expect(w.fuelUsd).toBe(350);
-    expect(w.afterFuelUsd).toBe(2850);
+    expect(w.companyUsd).toBeCloseTo(384);
+    expect(w.afterFuelUsd).toBeCloseTo(2466); // 3200 - 12% - 350
   });
   it('is empty for no loads', () => expect(groupByWeek([], new Map(), now)).toEqual([]));
 });

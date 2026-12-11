@@ -1,4 +1,5 @@
 // One week: caption, weekly gross, a totals line, and its loads. Open/closed state is kept by the page.
+import { LOADS_UI } from '../config';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import type { Load } from './api';
@@ -48,8 +49,9 @@ export function weekCard(w: Week, ctx: WeekCtx): HTMLElement {
   // fuel and what is left after it: a second line of figures, not more words on the first
   const money2 = !ctx.view && w.fuelUsd !== null
     ? h('p', { class: 'week-fuel' },
+      h('span', null, `company ${LOADS_UI.companyCutPercent}% `, h('strong', null, money(Math.round(w.companyUsd)))),
       h('span', null, 'fuel est. ', h('strong', null, money(Math.round(w.fuelUsd)))),
-      h('span', null, 'after fuel ', h('strong', null, money(Math.round(w.afterFuelUsd ?? 0)))))
+      h('span', null, 'left ', h('strong', null, money(Math.round(w.afterFuelUsd ?? 0)))))
     : null;
   return h('section', { class: 'week-card', 'aria-labelledby': `${id}-cap` },
     h('div', { class: 'week-head' },
