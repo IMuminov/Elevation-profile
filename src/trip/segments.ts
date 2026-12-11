@@ -88,7 +88,7 @@ export function analyzeDrive(steps: readonly Step[], stops: readonly { startTs: 
       let acc = 0;
       for (let i = 1; i < g.length; i++) acc += Math.max(0, 0.5 * (g[i]!.speedMps ** 2 - g[i - 1]!.speedMps ** 2));
       const moveS = g.reduce((t, s) => t + (s.moving ? s.dt : 0), 0);
-      if (seg && seg.mode === w.mode && w.startTs === prevEnd) {
+      if (seg && seg.mode === w.mode && w.startTs === prevEnd && (w.endTs - seg.startTs) / 1000 <= M.maxSegmentS) {
         seg.endTs = w.endTs; seg.distanceM += w.distanceM; seg.movingS += moveS; seg.windows++; seg.posAccelJPerKg += acc;
       } else {
         seg = { startTs: w.startTs, endTs: w.endTs, mode: w.mode, distanceM: w.distanceM, movingS: moveS, windows: 1, meanSpeedMps: 0, posAccelJPerKg: acc, harshEvents: 0 };

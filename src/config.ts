@@ -387,6 +387,9 @@ export const TRIP = {
   mode: {
     windowS: 60,
     minLastWindowS: 30,
+    /** A segment of one mode is cut after this long, so the weather and heading taken at its middle (one wind per
+     *  segment, PLAN Part 7.2) stay close to the truth along it: a long cruise can turn and cross weather. */
+    maxSegmentS: 600,
     /** A hole in the fixes longer than this inside a moving stretch ends the stretch. */
     driveGapS: 15,
     /** Below this GPS speed the truck counts as standing. */
@@ -425,6 +428,11 @@ export const TRIP = {
     odoGpsTolerance: 0.05,
     /** Intervals with less track coverage than this are shown but left out of calibration. */
     minCoverage: 0.9,
+    /** Fill-ups this close in time (and not at different odometer readings) are one fill split over two receipts or
+     *  tanks: their gallons are added up. Untuned prior. */
+    splitFillMin: 30,
+    /** …and whose dash odometers differ by at most this many miles (moving to the next pump). */
+    splitFillOdoMi: 2,
     /** Dash odometer miles → ground miles (owner's check, same as src/truck/config.ts). */
     groundMilesPerDashMile: 33 / 34.5,
   },
@@ -450,6 +458,60 @@ export const TRIP = {
     cacheMax: 4000,
     /** An interval's modelled and measured gallons further apart than this share are flagged "far apart" (uncalibrated model). */
     farApartShare: 0.25,
+    /** Part 10: money uses the MEASURED gallons of a usable fill-up interval (model × measured/modelled); a ratio outside
+     *  this range is taken as a bad interval and the model is used alone there. */
+    scaleMin: 0.5,
+    scaleMax: 2,
+  },
+  /** Part 9: calibration from fill-up intervals (ridge regression toward the physics priors). */
+  calib: {
+    /** Weights: tare = tractor + empty trailer (owner, 2026-12-11); cargo is added while loaded. */
+    tareLb: 35_000,
+    /** Cargo assumed when a load's weight text cannot be read, and the largest cargo a weight text may state. */
+    typicalCargoLb: 20_000,
+    maxCargoLb: 50_000,
+    /** The calibrated profile can only be switched on with at least this many good intervals. */
+    minGoodIntervals: 15,
+    /** How far one interval's fuel can stray from the fitted model (gallons): pump shut-off at two fill-ups, plus a share
+     *  of the gallons for what the model leaves out (traffic, route detail, weather error). Sets how much one interval weighs. */
+    noiseAbsGal: 2,
+    noiseRelShare: 0.04,
+    /** Standard deviation of each multiplier around its prior of 1 (how far the data may move it): the ridge strength. */
+    priorSd: { aero: 0.2, roll: 0.25, climb: 0.15, kinetic: 0.3, idle: 0.35, move: 0.2 },
+    /** A good interval: grades missing for at most this share of its miles, weather missing for at most this share of
+     *  its time, and the truck's load known (a load matched to its stops) for at least this share of its time. */
+    maxGradeGapShare: 0.1,
+    maxNoWeatherShare: 0.25,
+    minMassKnownShare: 0.9,
+    /** An interval whose measured gallons differ from the prior model's by more than this share is left out: that gap is a
+     *  missing fill-up or a typo, not something to teach the model. */
+    maxPriorMissShare: 0.4,
+    /** …and a load's weight assumed (unreadable text) for at most this share of its time, and the idle fuel of stop
+     *  time with an unknown engine state at most this share of its gallons (fuel the features would be missing). */
+    maxAssumedCargoShare: 0.1,
+    maxUnknownIdleShare: 0.05,
+    /** The calibrated profile keeps every multiplier inside this range (a fit outside it is applied at the limit and
+     *  flagged in the card). */
+    multMin: 0.5,
+    multMax: 2,
+    /** Saved on this device (a few KB: one row of six numbers per interval). */
+    /** Bump when the features' maths changes: saved rows of an older version are left out of the fit. */
+    featureVersion: 2,
+    /** Two fitted multipliers whose posterior correlation is at least this (in size) are shown as not separable. */
+    tangledCorr: 0.7,
+    storageKey: 'ep:trip-calibration',
+    maxRows: 300,
+  },
+  /** Part 10: insights and money. Everything the owner pays is typed by them (saved on this device); these are only fallbacks. */
+  costs: {
+    storageKey: 'ep:trip-costs',
+    /** DEF burned per gallon of diesel (SCR trucks use about 2–3 %), and the price when none is typed ($/gal, assumed). */
+    defShareOfDiesel: 0.03,
+    defPerGalAssumed: 3.5,
+    /** Fixed costs are entered per week and shared over the days of the week that were recorded. */
+    daysPerWeek: 7,
+    /** Largest amount accepted in a cost box ($). */
+    maxUsd: 100_000,
   },
   /** Harsh events on the 1 s mean accelerations (m/s²), only while the truck moves and the phone is not handled. */
   harsh: { brakeMps2: -2.5, accelMps2: 2, lateralMps2: 2.5, mergeS: 3, minTruckMps: 1, fixReachS: 5 },

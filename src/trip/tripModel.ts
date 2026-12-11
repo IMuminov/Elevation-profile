@@ -12,6 +12,8 @@ import { traceKey, traceSegments } from './traceInput';
 import type { TripResult } from './tripData';
 import type { TripWeather } from './tripWeather';
 import type { DriveMode } from './types';
+import { segmentWork, type WorkSums } from './calibFeatures';
+import type { MassAt, MassKind } from './loadMass';
 
 export interface SegmentModel {
   startTs: number; endTs: number; mode: DriveMode; distanceM: number; movingS: number;
@@ -19,6 +21,10 @@ export interface SegmentModel {
   parts: TraceParts;
   /** The segment ran in still air because no weather was found for it. */
   noWeather: boolean;
+  /** Part 9: the road work the prior model assigns to each cause at this segment's mass, what the mass was based on, and grade gaps. */
+  work: WorkSums;
+  massKind: MassKind;
+  gradeTotalM: number; gradeMissingM: number;
 }
 
 export interface TripModelRun {
@@ -28,16 +34,24 @@ export interface TripModelRun {
   /** Idle fuel rate used (gal/h) and the speed cap of the "speed" part (GPS mph). */
   idleGalPerH: number;
   capMph: number;
+  /** Fingerprint of the prior profile and model parameters the Part 9 features were made with. */
+  basis: string;
 }
 
 export interface TripModelDeps {
   sampler: ElevationSampler;
   client: { run(p: TripModelPayload): Promise<number[][] | null> };
+  /** The profile the model runs with: the calibrated one when the owner has switched it on, else the priors. */
   profile(): TruckProfile;
+  /** The prior profile (Part 9 features are always made at the priors, so a fit never feeds on its own output). Default: `profile()`. */
+  priorProfile?(): TruckProfile;
   cache: BoundedCache<TraceParts>;
 }
 
 export const newSegmentCache = (): BoundedCache<TraceParts> => new BoundedCache<TraceParts>(TRIP.model.cacheMax);
+
+/** The profile as far as the physics is concerned: not the weight (set per segment) or the note on where it came from. */
+const physicsOnly = (p: TruckProfile): TruckProfile => ({ ...p, massKg: 0, calibration: { mode: 'manual', isFlatReference: false } });
 
 const hashJson = (x: unknown): string => {
   const s = JSON.stringify(x);
@@ -46,15 +60,25 @@ const hashJson = (x: unknown): string => {
   return h.toString(36);
 };
 
+/** Fingerprint of everything the Part 9 features depend on besides the track: the feature code version, the prior
+ *  profile, the model parameters and the weights; rows made under another basis are not mixed into the fit. */
+export function modelBasis(prior: TruckProfile): string {
+  const params = defaultTraceParams(mphToMps(TRIP.model.targetGpsMph));
+  const C = TRIP.calib;
+  return `v${C.featureVersion}:${hashJson(physicsOnly(prior))}:${hashJson([params.yawDragK, params.wetCrrFactor, params.stillRho, params.maxAccelMps2, C.tareLb, C.typicalCargoLb])}`;
+}
+
 /** Null when superseded (a newer run was started) or cancelled. Throws when the DEM or the worker fails. */
-export async function runTripModel(r: TripResult, wx: TripWeather | null, deps: TripModelDeps, signal?: AbortSignal): Promise<TripModelRun | null> {
+export async function runTripModel(r: TripResult, wx: TripWeather | null, deps: TripModelDeps, signal?: AbortSignal, mass?: (ts: number) => MassAt): Promise<TripModelRun | null> {
   const profile = deps.profile();
+  const prior = deps.priorProfile?.() ?? profile;
   const params: TraceParams = defaultTraceParams(mphToMps(TRIP.model.targetGpsMph));
   const base = `${hashJson(profile)}:${hashJson(params)}`;
   const nSegs = r.days.reduce((t, d) => t + d.analysis.segments.length, 0);
   const wxSegs = wx && wx.segs.length === nSegs ? wx.segs : null; // weather of another selection is not this trip's
 
   const all: Array<{ seg: TraceSegment; key: string; model: Omit<SegmentModel, 'parts'> }> = [];
+  const basis = modelBasis(prior);
   let missingM = 0, totalM = 0, offset = 0;
   for (const d of r.days) {
     const axis = trackAxis(d.steps, TRIP.model.demSpacingM);
@@ -66,7 +90,13 @@ export async function runTripModel(r: TripResult, wx: TripWeather | null, deps: 
     missingM += b.gradeMissingM; totalM += b.gradeTotalM;
     d.analysis.segments.forEach((s, k) => {
       const seg = b.segs[k]!;
-      all.push({ seg, key: `${base}:${traceKey(seg)}`, model: { startTs: s.startTs, endTs: s.endTs, mode: s.mode, distanceM: s.distanceM, movingS: s.movingS, noWeather: !dayWx[k] || dayWx[k]!.noWeather } });
+      const m = mass?.((s.startTs + s.endTs) / 2);
+      if (m) seg.massKg = m.massKg;
+      const work = segmentWork(seg, prior, seg.massKg ?? prior.massKg, params);
+      all.push({ seg, key: `${base}:${traceKey(seg)}`, model: {
+        startTs: s.startTs, endTs: s.endTs, mode: s.mode, distanceM: s.distanceM, movingS: s.movingS, noWeather: !dayWx[k] || dayWx[k]!.noWeather,
+        work, massKind: m?.kind ?? 'unknown', gradeTotalM: b.segGrade[k]!.totalM, gradeMissingM: b.segGrade[k]!.missingM,
+      } });
     });
     offset += d.analysis.segments.length;
   }
@@ -80,6 +110,6 @@ export async function runTripModel(r: TripResult, wx: TripWeather | null, deps: 
   return {
     segments: all.map((x) => ({ ...x.model, parts: deps.cache.get(x.key)! })),
     gradeGapShare: totalM > 0 ? missingM / totalM : 0,
-    idleGalPerH: profile.idleFuelGalPerH, capMph: TRIP.model.targetGpsMph,
+    idleGalPerH: profile.idleFuelGalPerH, capMph: TRIP.model.targetGpsMph, basis,
   };
 }

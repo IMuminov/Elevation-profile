@@ -41,7 +41,7 @@ function table(w: Waterfall): HTMLElement {
       totalUsd !== null ? h('td', { 'data-label': 'Dollars' }, h('b', null, fmtUsd(totalUsd))) : null)));
 }
 
-function card(w: Waterfall, tz: string | null): HTMLElement {
+function card(w: Waterfall, tz: string | null, calibrated: boolean): HTMLElement {
   const mi = w.distanceM / M_PER_MI;
   const total = w.parts.total;
   const head = h('h3', { class: 'tr-date' }, w.title, h('span', { class: 'tr-meta' }, ` · ${fmtDayClock(w.fromTs, tz)} → ${fmtDayClock(w.toTs, tz)} · ${fmtMiles(w.distanceM)} driven`));
@@ -59,7 +59,14 @@ function card(w: Waterfall, tz: string | null): HTMLElement {
   if (w.vsMeasured !== null && w.measured) {
     const pct = Math.round(Math.abs(w.vsMeasured) * 100);
     kids.push(h('p', { class: `tr-wf-gap${isFarApart(w) ? ' tr-flag' : ''}` },
-      isFarApart(w) ? '⚑ ' : '', `Model vs measured: the model is ${pct} % ${w.vsMeasured < 0 ? 'under' : 'over'} the fill-up gallons. The model is not calibrated yet (priors only), so this is its honest accuracy.`));
+      isFarApart(w) ? '⚑ ' : '', `Model vs measured: the model (${calibrated ? 'calibrated' : 'priors'}) is ${pct} % ${w.vsMeasured < 0 ? 'under' : 'over'} the fill-up gallons.`,
+      w.calib ? '' : calibrated ? '' : ' The model is not calibrated yet (priors only), so this is its honest accuracy.'));
+  }
+  if (w.calib) {
+    const c = w.calib, p = (e: number): string => `${e > 0 ? '+' : e < 0 ? '−' : ''}${Math.abs(Math.round(e * 100))} %`;
+    kids.push(h('p', { class: 'tr-wf-calib' }, tag('estimated'), ' ',
+      h('b', null, `Honest accuracy ${p(c.looErr)}`),
+      h('span', { class: 'tr-meta' }, ` · predicted without this interval in the fit · priors ${p(c.priorErr)} · fitted ${p(c.fitErr)} (fitted is flattering: this interval is in it)`)));
   }
   kids.push(table(w));
   if (w.idleUnknownGal > 0.05) kids.push(h('p', { class: 'tr-hint' }, `Idle is a range: if the stops whose engine state is unknown were idling too, add up to ${fmtGal(w.idleUnknownGal)} gal${w.price ? ` (${fmtUsd(w.idleUnknownGal * w.price.perGal)})` : ''}.`));
@@ -67,7 +74,7 @@ function card(w: Waterfall, tz: string | null): HTMLElement {
   return h('article', { class: 'tr-wf', 'aria-label': `Where the fuel went: ${w.title}` }, ...kids);
 }
 
-export function renderModel(cards: readonly Waterfall[], state: ModelState, o: { tz: string | null; gradeGapShare: number; weatherMissing: boolean; retry: () => void }): HTMLElement {
+export function renderModel(cards: readonly Waterfall[], state: ModelState, o: { tz: string | null; gradeGapShare: number; weatherMissing: boolean; retry: () => void; calibrated?: boolean }): HTMLElement {
   const title = h('h2', { class: 'fp-card-title' }, 'Where the fuel went');
   const sec = (...k: Array<Node | string | null>) => h('section', { class: 'fp-card tr-sec', 'aria-label': 'Where the fuel went' }, title, ...k);
   if (state === 'loading') return sec(h('p', { class: 'tr-hint', role: 'status' }, 'Working out where the fuel went… (reads the elevation map along the track)'));
@@ -78,8 +85,8 @@ export function renderModel(cards: readonly Waterfall[], state: ModelState, o: {
   }
   if (!cards.length) return sec(h('p', { class: 'tr-empty' }, 'There is no driving in these days to model.'));
   return sec(
-    h('p', { class: 'tr-hint' }, `Modelled from your recorded speed, the elevation map along the track and the weather, with the truck model's priors (not yet calibrated: Part 9). Every modelled figure is Estimated; measured ones come from your fill-up log. "Baseline" is what the same miles would cost on a flat road, in still air, at ${TRIP.model.targetGpsMph} mph at most, steady in town and with the engine off at stops.`),
-    ...cards.map((w) => card(w, o.tz)),
+    h('p', { class: 'tr-hint' }, `Modelled from your recorded speed, the elevation map along the track and the weather, with the truck model's priors until the calibration below has enough good fill-up intervals. Every modelled figure is Estimated; measured ones come from your fill-up log. "Baseline" is what the same miles would cost on a flat road, in still air, at ${TRIP.model.targetGpsMph} mph at most, steady in town and with the engine off at stops.`),
+    ...cards.map((w) => card(w, o.tz, o.calibrated === true)),
     h('details', { class: 'tr-wf-what' }, h('summary', null, 'What each cause means'),
       h('dl', null, PART_KEYS.flatMap((k) => [h('dt', null, PART_TEXT[k].label), h('dd', null, PART_TEXT[k].what)]))),
     o.weatherMissing ? h('p', { class: 'tr-hint' }, 'The weather is not loaded, so wind is not included: still air everywhere.') : null,
