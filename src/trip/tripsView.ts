@@ -24,13 +24,16 @@ import type { WeatherField } from '../weather/field';
 import type { Step } from './steps';
 import { demSampler, type ElevationSampler } from './trackGrade';
 import { newSegmentCache, runTripModel, type TripModelRun } from './tripModel';
-import { waterfalls } from './modelTotals';
+import { attachCalibration, waterfalls, withModelled } from './modelTotals';
 import { renderModel, type ModelState } from './modelSection';
 import { TripModelClient } from '../truck/worker/tripModelClient';
 import { createRouteWorker } from '../truck/worker/createWorker';
 import { profileFromSettings } from '../truck/state/truckSettings';
 import { sharedSettings } from '../truck/state/sharedSettings';
 import type { TruckProfile } from '../truck/physics/profile';
+import { sharedCalibStore, type CalibStore } from './calibStore';
+import { calibSignature, effectiveProfile, saveIntervals, tripMass, viewFor, type TripMass } from './calibLink';
+import { renderCalibration } from './calibSection';
 
 export interface TripsViewDeps {
   store: Promise<TripStore>;
@@ -45,6 +48,8 @@ export interface TripsViewDeps {
   weather?(steps: readonly Step[], signal?: AbortSignal): Promise<WeatherField>;
   /** The fuel model's elevation source, worker and truck profile; injectable for tests. */
   model?: { sampler?: ElevationSampler; client?: Pick<TripModelClient, 'run'>; profile?(): TruckProfile };
+  /** The saved calibration (Part 9); the device's by default, injectable for tests. */
+  calib?: CalibStore;
 }
 export interface TripsView { el: HTMLElement; refresh(): void }
 
@@ -69,12 +74,17 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
   let modelAbort: AbortController | null = null;
   const modelCache = newSegmentCache();
   let modelClient: Pick<TripModelClient, 'run'> | null = null;
+  const calib = deps.calib ?? sharedCalibStore();
+  const priorProfile = (): TruckProfile => (deps.model?.profile ?? (() => profileFromSettings(sharedSettings().get()).profile))();
   const modelDeps = () => ({
     sampler: deps.model?.sampler ?? demSampler,
     client: deps.model?.client ?? (modelClient ??= new TripModelClient(createRouteWorker)),
-    profile: deps.model?.profile ?? (() => profileFromSettings(sharedSettings().get()).profile),
+    profile: () => effectiveProfile(calib, priorProfile()),
+    priorProfile,
     cache: modelCache,
   });
+  let mass: TripMass | null = null;
+  let forgetArmed = false;
 
   const status = h('p', { class: 'tr-status', role: 'status', 'aria-live': 'polite' });
   const picker = h('div', { class: 'tr-days', role: 'group', 'aria-label': 'Days to show' });
@@ -208,16 +218,17 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
   /** Runs the fuel model once the weather is settled (loaded or failed); the view redraws when it is done. */
   function ensureModel(r: TripResult): void {
     if (wxState === 'loading') return;
-    const key = `${wxKey(r)}|${wx ? wx.segs.length : 'none'}|${wxState}|${r.days.map((d) => d.day.points.length).join(',')}`;
+    const key = `${wxKey(r)}|${wx ? wx.segs.length : 'none'}|${wxState}|${r.days.map((d) => d.day.points.length).join(',')}|${mass?.signature ?? ''}|${calibSignature(calib, priorProfile())}`;
     if (key === modelKey) return;
     modelKey = key;
     modelAbort?.abort();
     const ctl = (modelAbort = new AbortController());
     model = null; modelState = 'loading';
     const my = run;
-    runTripModel(r, wx, modelDeps(), ctl.signal).then((m) => {
+    runTripModel(r, wx, modelDeps(), ctl.signal, mass?.at).then((m) => {
       if (ctl.signal.aborted || my !== run || !m) return;
       model = m; modelState = 'ready';
+      saveIntervals(calib, m, r, priorProfile(), Date.now()); // the calibration collects every usable interval it models
       if (result) draw(result, lastPlaces);
     }, () => {
       if (ctl.signal.aborted || my !== run) return;
@@ -232,10 +243,16 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
     lastPlaces = loadPlaces;
     const fills = deps.fillups.all();
     const loadNos = new Map(loadPlaces.map((l) => [l.loadId, l.loadNo]));
+    const prior = priorProfile();
+    mass = tripMass(r, loadsCache ?? [], loadPlaces, prior.massKg);
+    const cv = viewFor(calib, prior);
+    const cards = model && modelState === 'ready' ? attachCalibration(waterfalls(model, r, fills), cv.fit?.intervals ?? []) : [];
+    const actions = { setEnabled: (on: boolean) => { calib.setEnabled(on); }, forget: () => { if (!forgetArmed) { forgetArmed = true; draw(r, lastPlaces); return; } forgetArmed = false; calib.clear(); toast('The saved calibration was forgotten.', { type: 'info' }); } };
     body.replaceChildren(...[
       renderStats(r.stats), renderWeather(wx, wxState, () => { void startWeather(r, run); draw(r, lastPlaces); }), renderTimeline(r, fills, loadNos, wx), renderNotes(r, loadNos),
-      renderIntervals(r.intervals, fills, r.tz),
-      renderModel(model && modelState === 'ready' ? waterfalls(model, r, fills) : [], modelState, { tz: r.tz, gradeGapShare: model?.gradeGapShare ?? 0, weatherMissing: wxState === 'failed', retry: () => { modelKey = ''; ensureModel(r); draw(r, lastPlaces); } }),
+      renderIntervals(withModelled(r.intervals, cards), fills, r.tz),
+      renderModel(cards, modelState, { tz: r.tz, gradeGapShare: model?.gradeGapShare ?? 0, weatherMissing: wxState === 'failed', calibrated: cv.active, retry: () => { modelKey = ''; ensureModel(r); draw(r, lastPlaces); } }),
+      renderCalibration(cv, prior, actions, { forgetArmed, matchedLoads: mass.matchedLoads, hasSaved: Object.keys(calib.get().rows).length > 0 }),
       renderDetentions(r.links.detentions),
     ].filter((x): x is HTMLElement => x !== null));
     ensureModel(r);
@@ -254,6 +271,7 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
     await recompute();
   }
 
+  calib.subscribe(() => { forgetArmed = false; if (result) draw(result, lastPlaces); });
   void deps.store.then((s) => s.subscribe(() => { void refreshList(); }));
   deps.fillups.subscribe(() => { if (selected.size && result) void recompute(); });
   void refreshList();
