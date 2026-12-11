@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- No action bar: the screen draws its own blue header. Colours match ui/Palette. -->
+    <style name="Theme.TripLogger" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#FF1F5E8C</item>
+        <item name="android:colorPrimaryDark">#FF1F5E8C</item>
+        <item name="android:colorAccent">#FF1F5E8C</item>
+        <item name="android:statusBarColor">#FF1F5E8C</item>
+        <item name="android:windowBackground">#FFF2F4F7</item>
+        <item name="android:navigationBarColor">#FFF2F4F7</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
