@@ -49,7 +49,7 @@ export function createTollInputs(tolls: TollStore): HTMLElement {
   const syncDiesel = (): void => {
     const b = currentDieselPrice();
     const price = b ? Math.round(b.pricePerGal * 1000) / 1000 : TOLL_DEFAULTS.dieselPrice;
-    diesel.textContent = `$${price.toFixed(3)}`;
+    diesel.textContent = `$${price.toFixed(2)}`;
     dieselNote.textContent = b ? `From your fill-ups: ${basisText(b, 'today')}` : `No fill-ups yet: $${price.toFixed(2)} assumed until you log one in the bot`;
     if (tolls.get().settings.dieselPrice !== price) patch({ dieselPrice: price });
   };

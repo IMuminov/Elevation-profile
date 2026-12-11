@@ -53,14 +53,14 @@ describe('rankCandidates', () => {
     const res = rankCandidates([r(400, 6), r(430, 6.5)], [priced(20), none], [null, checked], 0, f);
     expect(res.best).toBe(1);
     expect(res.rows[1]!.savings).toBeCloseTo(4, 10);
-    expect(res.rows[1]!.tradeoff).toBe('+30 mi, +30 min; saves $4.00');
+    expect(res.rows[1]!.tradeoff).toBe('+30 mi, +30 min; saves $4');
     expect(res.rows[1]!.tollKind).toBe('free');
     expect(res.rows[0]!.trip).toBeCloseTo(400 / 7.5 * 4 + 20, 10);
   });
   it('the alternative still paying $5 costs $1 more', () => {
     const res = rankCandidates([r(400, 6), r(430, 6.5)], [priced(20), priced(5)], [null, null], 0, f);
     expect(res.best).toBe(0);
-    expect(res.rows[1]!.tradeoff).toBe('+30 mi, +30 min; costs $1.00 more');
+    expect(res.rows[1]!.tradeoff).toBe('+30 mi, +30 min; costs $1 more');
   });
   it('an unpriced charge is never counted as $0 and blocks the ranking', () => {
     const res = rankCandidates([r(400, 6), r(430, 6.5)], [priced(null), none], [null, checked], 0, f);
@@ -72,10 +72,10 @@ describe('rankCandidates', () => {
     expect(res.rows[1]!.tradeoff).toMatch(/cost difference unknown/);
     // ...but a shorter free route certainly saves at least the fuel difference
     const shorter = rankCandidates([r(400, 6), r(370, 5.5)], [priced(null), none], [null, checked], 0, f);
-    expect(shorter.rows[1]!.tradeoff).toBe('−30 mi, −30 min; saves at least $16.00');
+    expect(shorter.rows[1]!.tradeoff).toBe('−30 mi, −30 min; saves at least $16');
     // and an unpriced candidate that is longer than a fully priced free route costs at least the extra fuel
     const unpricedAlt = rankCandidates([r(400, 6), r(430, 6.5)], [none, priced(null)], [checked, null], 0, f);
-    expect(unpricedAlt.rows[1]!.tradeoff).toBe('+30 mi, +30 min; costs at least $16.00 more');
+    expect(unpricedAlt.rows[1]!.tradeoff).toBe('+30 mi, +30 min; costs at least $16 more');
     const both = rankCandidates([r(400, 6), r(430, 6.5)], [priced(null), priced(null)], [null, null], 0, f);
     expect(both.rows[1]!.tradeoff).toMatch(/cost difference unknown/);
   });

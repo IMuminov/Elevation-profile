@@ -85,7 +85,7 @@ export const placeText = (p: FillupPlace): string =>
 export const mapsUrl = (p: FillupPlace): string | null => (p.lat !== null && p.lng !== null ? `${FILLUPS.mapsQueryUrl}${p.lat},${p.lng}` : null);
 
 export const usd = (n: number): string => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const pricePerGal = (n: number): string => '$' + n.toFixed(3);
+export const pricePerGal = (n: number): string => '$' + n.toFixed(2);
 const trim = (n: number): string => String(Math.round(n * 10) / 10);
 
 /** What the discount saved against the pump price, in dollars (to the cent); null without a pump price above the paid price. */

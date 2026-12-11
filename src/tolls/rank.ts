@@ -47,7 +47,7 @@ export interface Ranking {
   note: string | null;
 }
 
-const money = (x: number) => `$${Math.abs(x).toFixed(2)}`;
+const money = (x: number) => `$${Math.round(Math.abs(x))}`;
 const miles = (x: number) => `${Math.abs(x) < 10 ? Math.abs(x).toFixed(1) : Math.round(Math.abs(x))} mi`;
 const mins = (h: number) => {
   const m = Math.round(Math.abs(h) * 60);

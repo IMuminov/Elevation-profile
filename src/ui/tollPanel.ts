@@ -6,7 +6,7 @@ import { formatDuration } from '../util/units';
 import { h } from './dom';
 import { createTollInputs } from './tollInputs';
 
-const usd = (x: number) => `$${x.toFixed(2)}`;
+const usd = (x: number) => `$${Math.round(x)}`;
 const mi = (x: number) => `${x < 10 ? x.toFixed(1) : Math.round(x)} mi`;
 const clock = (t: number) => new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : 'until replaced');
