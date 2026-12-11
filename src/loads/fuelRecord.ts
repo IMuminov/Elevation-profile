@@ -1,6 +1,7 @@
 // The fuel estimate saved with a load: pure helpers. The gallons maths is the Finance page's `previewEstimate`.
 import { FINANCE } from '../config';
 import { previewEstimate } from '../finance/fuelEstimate';
+import type { PriceBasis } from '../fuel/dieselPrice';
 import type { Load } from './api';
 
 export interface FuelRecord {
@@ -13,8 +14,11 @@ export interface FuelRecord {
   deadheadMiles: number;
   /** Total miles per gallon of the saved estimate (loaded + deadhead). */
   mpg: number;
+  /** Filled in when shown, from the fill-ups before the trip's delivery (src/loads/fuelPrice.ts); saved as null. */
   pricePerGal: number | null;
   costUsd: number | null;
+  /** Where the shown price came from (never saved). */
+  priceBasis?: PriceBasis | null;
   cruiseMph: number;
   weightLb: number;
   modelVersion: string;
@@ -37,7 +41,6 @@ export interface FuelInputs {
   sim: SimSummary;
   weightLb: number;
   cruiseMph: number;
-  dieselPrice: number | null;
   /** A stop was placed by its ZIP centre rather than its street address. */
   zipOnly: boolean;
   nowIso: string;
@@ -70,7 +73,7 @@ export function buildFuelRecord(i: FuelInputs): FuelRecord {
   const deadheadMiles = Math.max(0, i.load.miles.deadhead ?? 0);
   const p = previewEstimate({
     loadRevision: 0, routeRef: '', sim: i.sim, truck: { weightLb: i.weightLb, cruiseMph: i.cruiseMph },
-    deadheadMiles, dieselPriceUsd: i.dieselPrice, priceSource: '', priceDate: '', zipOnly: i.zipOnly,
+    deadheadMiles, dieselPriceUsd: null, priceSource: '', priceDate: '', zipOnly: i.zipOnly,
   });
   const miles = p.loadedMiles + deadheadMiles;
   return {
@@ -81,21 +84,14 @@ export function buildFuelRecord(i: FuelInputs): FuelRecord {
     loadedMiles: round(p.loadedMiles, 1),
     deadheadMiles,
     mpg: p.gallons > 0 ? round(miles / p.gallons, 2) : 0,
-    pricePerGal: p.priceMilli === null ? null : p.priceMilli / 1000,
-    costUsd: p.costCents === null ? null : p.costCents / 100,
+    pricePerGal: null, // the price comes from the fill-ups when the record is shown
+    costUsd: null,
     cruiseMph: i.cruiseMph,
     weightLb: i.weightLb,
     modelVersion: FINANCE.fuelModelVersion,
     approximate: i.zipOnly || i.sim.reducedFidelity,
     calculatedAt: i.nowIso,
   };
-}
-
-/** Gives a record that was saved without a price its cost, once. Gallons are never re-run. */
-export function withPrice(r: FuelRecord, dieselPrice: number | null): FuelRecord {
-  if (r.costUsd !== null || dieselPrice === null || !(dieselPrice > 0)) return r;
-  const milli = Math.round(dieselPrice * 1000);
-  return { ...r, pricePerGal: milli / 1000, costUsd: Math.round((r.gallons * milli) / 10) / 100 };
 }
 
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);

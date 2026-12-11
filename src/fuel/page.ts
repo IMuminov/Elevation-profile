@@ -1,5 +1,6 @@
 // The Fuel page: This trip · By week · Fill-ups · Recorded · Truck. A phone shows one view at a time (segmented control); the rail layout shows
 // the weeks beside the trip cards and the truck settings (CSS, src/styles/fuel.css). Wraps the existing truck pieces.
+import { currentDieselPrice } from './currentPrice';
 import '../styles/finance.css';
 import '../styles/loads.css';
 import '../styles/fuel.css';
@@ -103,7 +104,6 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
   window.addEventListener('ep:theme', syncTheme);
   syncTheme();
 
-  const priceBtn = h('button', { type: 'button', class: 'tk-btn' }, 'Add diesel price');
   const track = h('input', { id: 'tk-track', type: 'checkbox' });
   track.addEventListener('change', () => truck.set({ tracking: track.checked }));
   const tripText = h('span', { class: 'tk-trip-text', 'aria-live': 'polite' });
@@ -112,7 +112,7 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
   const tracking = h('div', { class: 'tk-trip' },
     h('label', { class: 'tk-check', for: 'tk-track' }, track, ' Track fuel on this drive'), tripText, resetTrip);
 
-  const cards = createTripCards({ metrics, speed, compare, diag, tracking: h('div', { class: 'fp-track' }, priceBtn, tracking), openMap: deps.showMap });
+  const cards = createTripCards({ metrics, speed, compare, diag, tracking: h('div', { class: 'fp-track' }, tracking), openMap: deps.showMap });
   const weeksBox = h('section', { class: 'fp-weeks', 'aria-label': 'Fuel by week' });
   const fillupsBox = h('section', { class: 'fp-fillups', 'aria-label': 'Fill-ups' });
   const tripStore = deps.tripStore ?? sharedTripStore();
@@ -143,7 +143,6 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
     refreshRecorded();
   }
   setView('trip');
-  priceBtn.addEventListener('click', () => { setView('truck'); settingsPanel.open('tk-f-price'); });
 
   let loads: Load[] = [];
   let loadsAsked = false;
@@ -172,7 +171,7 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
     const f = forecast.get();
     const s = store.get();
     const t = truck.get();
-    const set = settings.get();
+    const price = currentDieselPrice()?.pricePerGal ?? null; // the fill-ups of the last 7 days
     const ref = f.reference;
     const prog = s.progress?.distanceAlong ?? null;
     const liveOn = s.liveMode !== 'off';
@@ -184,7 +183,7 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
     const load = src.kind === 'load' ? loads.find((l) => l.id === src.loadId) ?? null : null;
     const saved = src.kind === 'load' && !updated ? fuel.record(src.loadId) : null;
     const base: Metric[] = buildMetrics({
-      reference: ref, impact: f.impact, live: t.live, liveOn, updated, remaining, dieselPrice: set.dieselPrice,
+      reference: ref, impact: f.impact, live: t.live, liveOn, updated, remaining, dieselPrice: price,
       computing: f.status === 'computing' || f.status === 'noProfile',
     });
     metrics.update(saved && s.routes.length ? savedMetrics(base, saved) : base, qualityIndicator(ref, t.live));
@@ -195,9 +194,7 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
     cards.setLive(liveOn);
     const noRoute = f.status === 'noRoute' || f.status === 'error';
     cards.setEmpty(!noRoute ? null : f.status === 'error' ? (f.message ?? 'The forecast could not be calculated.') : "Open a load's route on the Map to see its fuel.");
-    const price = set.dieselPrice;
     cards.setProgress(t.tracking && price !== null && remaining?.covered ? { usedUsd: t.trip.fuelGal * price, leftUsd: remaining.remainingFuelGal * price } : null);
-    priceBtn.hidden = price !== null;
     track.checked = t.tracking;
     const sum = summarizeTrip(t.trip);
     tripText.textContent = t.tracking || sum.distanceMiles > 0

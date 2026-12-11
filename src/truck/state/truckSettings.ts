@@ -4,14 +4,12 @@ import { defaultProfile, type TruckProfile } from '../physics/profile';
 import { lbToKg } from '../physics/units';
 import type { KeyValueStorage } from './truckStore';
 
-/** User-editable settings. Four ordinary fields, the rest live under "Advanced". */
+/** User-editable settings (the diesel price is not one: it comes from the fill-ups). Three ordinary fields, the rest live under "Advanced". */
 export interface TruckSettings {
   weightLb: number;
   /** Historical trip MPG. Flat-road calibration requires opting in with a level-road measurement. */
   typicalMpg: number;
   cruiseMph: number;
-  /** US $/gal; null until the user enters one (no assumed price). */
-  dieselPrice: number | null;
   /** Advanced: treat typical MPG at normal cruise as a measured flat-road reference and calibrate to it. */
   flatReference: boolean;
   /** Advanced: value of one hour of driving ($/h) for the balanced comparison. */
@@ -27,7 +25,6 @@ export const defaultSettings = (): TruckSettings => ({
   weightLb: TRUCK_UI.defaults.weightLb,
   typicalMpg: TRUCK_UI.defaults.typicalMpg,
   cruiseMph: TRUCK_UI.defaults.cruiseMph,
-  dieselPrice: null,
   flatReference: false,
   hourlyTimeValue: null,
   minSpeedMph: TRUCK_OPT.minSpeedMph,
@@ -35,19 +32,18 @@ export const defaultSettings = (): TruckSettings => ({
   selectedMph: TRUCK_OPT.referenceSpeedMph,
 });
 
-export type NumericKey = 'weightLb' | 'typicalMpg' | 'cruiseMph' | 'dieselPrice' | 'hourlyTimeValue' | 'minSpeedMph' | 'maxSpeedMph';
+export type NumericKey = 'weightLb' | 'typicalMpg' | 'cruiseMph' | 'hourlyTimeValue' | 'minSpeedMph' | 'maxSpeedMph';
 const RANGE: Record<NumericKey, readonly [number, number]> = {
   weightLb: TRUCK_UI.ranges.weightLb,
   typicalMpg: TRUCK_UI.ranges.typicalMpg,
   cruiseMph: TRUCK_UI.ranges.cruiseMph,
-  dieselPrice: TRUCK_UI.ranges.dieselPrice,
   hourlyTimeValue: TRUCK_UI.ranges.hourlyTimeValue,
   minSpeedMph: TRUCK_UI.ranges.speedMph,
   maxSpeedMph: TRUCK_UI.ranges.speedMph,
 };
-const OPTIONAL: ReadonlySet<NumericKey> = new Set(['dieselPrice', 'hourlyTimeValue']);
+const OPTIONAL: ReadonlySet<NumericKey> = new Set(['hourlyTimeValue']);
 const LABEL: Record<NumericKey, string> = {
-  weightLb: 'Weight', typicalMpg: 'Typical MPG', cruiseMph: 'Normal cruising speed', dieselPrice: 'Diesel price',
+  weightLb: 'Weight', typicalMpg: 'Typical MPG', cruiseMph: 'Normal cruising speed',
   hourlyTimeValue: 'Time value', minSpeedMph: 'Slowest speed', maxSpeedMph: 'Fastest speed',
 };
 
@@ -79,7 +75,6 @@ export function parseSettings(raw: unknown): TruckSettings {
     weightLb: num(r.weightLb, 'weightLb') ?? d.weightLb,
     typicalMpg: num(r.typicalMpg, 'typicalMpg') ?? d.typicalMpg,
     cruiseMph: num(r.cruiseMph, 'cruiseMph') ?? d.cruiseMph,
-    dieselPrice: num(r.dieselPrice, 'dieselPrice'),
     flatReference: r.flatReference === true,
     hourlyTimeValue: num(r.hourlyTimeValue, 'hourlyTimeValue'),
     minSpeedMph: num(r.minSpeedMph, 'minSpeedMph') ?? d.minSpeedMph,

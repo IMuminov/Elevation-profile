@@ -54,24 +54,25 @@ describe('formatters never print NaN, Infinity or negative fuel', () => {
 describe('settings validation and persistence', () => {
   it('validates ranges, optional fields and formats', () => {
     expect(validateField('weightLb', '55,000')).toEqual({ ok: true, value: 55_000 });
-    expect(validateField('dieselPrice', '$3.89')).toEqual({ ok: true, value: 3.89 });
-    expect(validateField('dieselPrice', '')).toEqual({ ok: true, value: null });
+    expect(validateField('hourlyTimeValue', '$45')).toEqual({ ok: true, value: 45 });
+    expect(validateField('hourlyTimeValue', '')).toEqual({ ok: true, value: null });
     expect(validateField('weightLb', '')).toMatchObject({ ok: false });
     expect(validateField('weightLb', '5')).toMatchObject({ ok: false });
     expect(validateField('typicalMpg', 'abc')).toMatchObject({ ok: false });
     expect(validateField('cruiseMph', '120')).toMatchObject({ ok: false });
     expect(validateField('typicalMpg', 'Infinity')).toMatchObject({ ok: false });
   });
-  it('defaults: 55,000 lb, 7.75 MPG, 69 mph, and no assumed diesel price', () => {
+  it('defaults: 55,000 lb, 7.75 MPG, 69 mph, and no diesel price setting (it comes from the fill-ups)', () => {
     const d = defaultSettings();
-    expect([d.weightLb, d.typicalMpg, d.cruiseMph, d.dieselPrice]).toEqual([55_000, 7.75, 69, null]);
+    expect([d.weightLb, d.typicalMpg, d.cruiseMph]).toEqual([55_000, 7.75, 69]);
+    expect('dieselPrice' in d).toBe(false);
   });
   it('parse falls back per field and keeps the slider inside its range', () => {
     const s = parseSettings({ weightLb: 'x', typicalMpg: 9, cruiseMph: 500, dieselPrice: 4.1, minSpeedMph: 80, maxSpeedMph: 60, selectedMph: 85 });
     expect(s.weightLb).toBe(55_000);
     expect(s.typicalMpg).toBe(9);
     expect(s.cruiseMph).toBe(69);
-    expect(s.dieselPrice).toBe(4.1);
+    expect('dieselPrice' in s).toBe(false); // an old saved price is dropped
     expect([s.minSpeedMph, s.maxSpeedMph]).toEqual([55, 75]);
     expect(s.selectedMph).toBe(75);
     expect(parseSettings(null)).toEqual(defaultSettings());
@@ -80,10 +81,10 @@ describe('settings validation and persistence', () => {
     const mem = new Map<string, string>();
     const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
     const a = createSettingsStore(storage);
-    a.set({ weightLb: 60_000, dieselPrice: 3.9 });
+    a.set({ weightLb: 60_000, hourlyTimeValue: 30 });
     const b = createSettingsStore(storage);
     expect(b.get().weightLb).toBe(60_000);
-    expect(b.get().dieselPrice).toBe(3.9);
+    expect(b.get().hourlyTimeValue).toBe(30);
     b.reset();
     expect(createSettingsStore(storage).get()).toEqual(defaultSettings());
     mem.set('ep:truck:settings:v1', '{not json');
@@ -143,7 +144,7 @@ describe('six primary metrics', () => {
     expect(none[1]!.value).toBe('5.2');
     expect(none[2]!.value).toBe('12.0');
     expect(none[4]!.value).toBe('—');
-    expect(none[4]!.note).toMatch(/diesel price/i);
+    expect(none[4]!.note).toMatch(/fill-up/i);
     expect(none[5]!.value).toBe('+1.2 gal');
     expect(none[5]!.note).toMatch(/Hills add about 1\.2 gal/);
     const priced = buildMetrics(inputs({ reference: ref, impact: { ...impact, fuelGal: -0.8 }, dieselPrice: 4 }));

@@ -1,3 +1,4 @@
+import { currentDieselPrice } from '../../fuel/currentPrice';
 import { h } from '../../ui/dom';
 import { cssVar } from '../../util/theme';
 import { bestScenario, fuelCost, type OptimizeMode } from '../simulation/financials';
@@ -75,7 +76,7 @@ export function createComparisonPanel(settings: SettingsStore): ComparisonPanel 
       best.textContent = '';
       return;
     }
-    const price = set.dieselPrice;
+    const price = currentDieselPrice()?.pricePerGal ?? null;
     tbody.replaceChildren(...f.scenarios.map((s) => {
       const tags = [s.speedMph === f.reference?.speedMph ? 'normal' : '', s.speedMph === f.selected?.speedMph ? 'selected' : ''].filter(Boolean);
       return h(
@@ -93,7 +94,7 @@ export function createComparisonPanel(settings: SettingsStore): ComparisonPanel 
     const hypo = winner?.hypothetical ? ' (hypothetical: no speed-limit data)' : '';
     best.textContent = winner
       ? `Best by this measure among the modelled speeds: ${winner.speedMph} mph${hypo}. This is a modelled comparison, not a universal optimum.`
-      : needsPrice ? 'Add a diesel price in Settings to rank by cost.' : 'Not enough complete scenarios to name a best speed.';
+      : needsPrice ? 'Log a diesel fill-up in the bot to rank by cost.' : 'Not enough complete scenarios to name a best speed.';
     draw();
   }
 
@@ -129,7 +130,7 @@ export function createComparisonPanel(settings: SettingsStore): ComparisonPanel 
 
   function draw(): void {
     if (!chart || !last || last.scenarios.length === 0) return;
-    const price = settings.get().dieselPrice;
+    const price = currentDieselPrice()?.pricePerGal ?? null;
     const sc = last.scenarios;
     const ys = sc.map((s) => values(s, price));
     const only = (target: number | undefined) => sc.map((s, i) => (s.speedMph === target ? ys[i] ?? null : null));

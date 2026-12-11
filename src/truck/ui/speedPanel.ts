@@ -1,3 +1,4 @@
+import { currentDieselPrice } from '../../fuel/currentPrice';
 import { h } from '../../ui/dom';
 import { TRUCK_OPT } from '../config';
 import { compareScenarios } from '../simulation/financials';
@@ -90,7 +91,7 @@ export function createSpeedPanel(settings: SettingsStore): SpeedPanel {
         perHour.textContent = galSaved.textContent = avg.textContent = DASH;
         return;
       }
-      render(ref, sel, s.dieselPrice);
+      render(ref, sel, currentDieselPrice()?.pricePerGal ?? null);
     },
   };
 
@@ -101,9 +102,9 @@ export function createSpeedPanel(settings: SettingsStore): SpeedPanel {
     setFig(time, sel.speedMph === ref.speedMph ? 'same as normal' : t.text, t.tone);
     const savedGal = ref.fuelGal - sel.fuelGal;
     if (price === null) {
-      setFig(money, 'Add a diesel price', 'neutral');
+      setFig(money, 'Log a fill-up', 'neutral');
       sentence.textContent = fuelOnlySentence(ref.speedMph, sel.speedMph, savedGal, dtS);
-      perHour.textContent = 'Needs a diesel price';
+      perHour.textContent = 'Needs a fill-up price';
     } else {
       const c = compareScenarios(ref, sel, { dieselPricePerGal: price });
       const m = fmtMoneyDelta(c?.moneySaved ?? null);

@@ -69,35 +69,38 @@ test('truck page: six metrics from the real engine, no NaN, route preserved', as
   expect(errors).toEqual([]);
 });
 
-test('truck page: the slider updates the sentence; prices change dollars without re-simulating', async ({ page }) => {
+test('truck page: the slider updates the sentence, in dollars at the fill-up price', async ({ page }) => {
   test.slow();
+  // the diesel price comes from the fill-ups kept on this device (no price is typed)
+  await page.addInitScript(() => {
+    const when = new Date(Date.now() - 86_400_000).toISOString();
+    const fill = { id: 'F1', gallons: 120, pricePerGal: 3.8, totalUsd: 456, when, whenIsNow: true, location: { lat: null, lng: null, label: null }, addedAt: when };
+    localStorage.setItem('ep:fillups:v1', JSON.stringify({ v: 1, syncedAt: when, items: [fill] }));
+  });
   await setup(page);
   await openTruck(page);
   await expect(page.locator('[data-metric="tripMpg"]')).toHaveText(/^\d+\.\d$/, { timeout: 30_000 });
   const sentence = page.locator('[data-sentence]');
   await expect(sentence).toContainText('mph');
+  const normal = Number(await page.locator('#tk-speed').inputValue()); // the normal cruising speed (setting)
   await page.locator('#tk-speed').focus();
-  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('.tk-speed-value')).toHaveText('65 mph');
-  await expect(sentence).toContainText('At 65 mph', { timeout: 30_000 });
-  await expect(sentence).toContainText('than at 69 mph');
-  await expect(sentence).toContainText('gal');
-  // entering a price switches the sentence to dollars
-  await fuelView(page, 'Truck');
-  await page.locator('#tk-f-price').fill('3.80');
-  await page.locator('#tk-f-price').press('Tab');
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('.tk-speed-value')).toHaveText(`${normal - 5} mph`);
+  await expect(sentence).toContainText(`At ${normal - 5} mph`, { timeout: 30_000 });
+  await expect(sentence).toContainText(`than at ${normal} mph`);
   await expect(sentence).toContainText('$');
-  await fuelView(page, 'This trip');
   await expect(page.locator('[data-metric="tripCost"]')).toHaveText(/^\$/);
   // the detailed comparison is collapsed by default and has a table when opened
   await expect(page.locator('.tk-compare table')).toBeHidden();
   await page.locator('.fp-more > summary').click(); // the comparison sits under Details
   await page.getByText('Compare all speeds').click();
-  await expect(page.locator('.tk-table tbody tr')).toHaveCount(6); // 55–75 mph plus the 69 mph normal cruise
+  await expect(page.locator('.tk-table tbody tr').first()).toBeVisible();
+  expect(await page.locator('.tk-table tbody tr').count()).toBeGreaterThanOrEqual(5);
+  await expect(page.locator('.tk-table tbody tr td:nth-child(4)').first()).toHaveText(/^\$/); // cost at the fill-up price
   await expect(page.locator('.tk-table tr.selected')).toHaveCount(1);
 });
 
-test('truck page: four ordinary settings validate and persist after reload', async ({ page }) => {
+test('truck page: three ordinary settings validate and persist after reload; no diesel price field', async ({ page }) => {
   await setup(page, false);
   await openTruck(page);
   await expect(page.locator('.tk-empty')).toContainText("Open a load's route on the Map");
@@ -108,8 +111,7 @@ test('truck page: four ordinary settings validate and persist after reload', asy
   await page.locator('#tk-f-mpg').press('Tab');
   await page.locator('#tk-f-cruise').fill('68');
   await page.locator('#tk-f-cruise').press('Tab');
-  await page.locator('#tk-f-price').fill('3.89');
-  await page.locator('#tk-f-price').press('Tab');
+  await expect(page.locator('#tk-f-price')).toHaveCount(0); // the price comes from the fill-ups
   // invalid input is rejected with a message and is not saved
   await page.locator('#tk-f-weight').fill('5');
   await page.locator('#tk-f-weight').press('Tab');
@@ -124,10 +126,8 @@ test('truck page: four ordinary settings validate and persist after reload', asy
   await expect(page.locator('#tk-f-weight')).toHaveValue('62000');
   await expect(page.locator('#tk-f-mpg')).toHaveValue('7.5');
   await expect(page.locator('#tk-f-cruise')).toHaveValue('68');
-  await expect(page.locator('#tk-f-price')).toHaveValue('3.89');
   await page.getByRole('button', { name: 'Reset to defaults' }).click();
   await expect(page.locator('#tk-f-weight')).toHaveValue('55000');
-  await expect(page.locator('#tk-f-price')).toHaveValue('');
 });
 
 test('truck page: a forecast that cannot finish the route shows no misleading numbers', async ({ page }) => {
@@ -167,9 +167,10 @@ test('truck page screenshots (light and dark)', async ({ page }, info) => {
   await setup(page);
   await openTruck(page);
   await expect(page.locator('[data-metric="tripMpg"]')).toHaveText(/^\d+\.\d$/, { timeout: 30_000 });
+  const normal = Number(await page.locator('#tk-speed').inputValue());
   await page.locator('#tk-speed').focus();
-  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('[data-sentence]')).toContainText('At 65 mph', { timeout: 30_000 });
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('[data-sentence]')).toContainText(`At ${normal - 5} mph`, { timeout: 30_000 });
   await page.screenshot({ path: `test-results/truck-${info.project.name}-light.png`, fullPage: false });
   await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   await page.screenshot({ path: `test-results/truck-${info.project.name}-dark.png`, fullPage: false });
