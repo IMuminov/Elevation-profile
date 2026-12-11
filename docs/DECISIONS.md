@@ -592,3 +592,13 @@ saving the mount calibration across restarts, diagnostic events, GPS-based harsh
 | Segmented control: each tab button is 44 px high and the visible pill inside it 36 px. Stack screens are marked `inert` while covered. Sheets do not add history entries (Esc/scrim/swipe close them); stack screens do. | 44 px touch target with the 36–40 px look; focus must not reach covered screens. |
 | Settings is a tab (`?tab=settings`) but hidden from the phone bottom bar (CSS); it is the last rail item. In a rotated phone (height ≤ 420 px) the rail shows icons only. | Plan §2.1 and §3.4. |
 | `?debug` shows a small "UI kit demo" (segmented, push, sheet, switch, hero) on the Settings page, used by `tests/e2e/uikit.spec.ts` for the axe, focus and Back checks. It is removed in Part 6 when Settings gets its real content (the e2e then moves to a test-only page). | Plan Part 1 asks for axe on a demo stack + sheet. |
+
+### 2026-12-11 — Mileage log (Loads page)
+- **Where it is kept**: on the device (localStorage `ep:mileage-log:v1`), like the trip cost settings, not on the bot.
+  Every device starts from a seed in `MILEAGE.seed` (`src/config.ts`): rental picked up 2026-12-03 in Allentown, PA;
+  6,246.9 mi driven by 2026-12-11. Readings added on one device do not reach the others until the bot stores them.
+- **Which loads count for a reading**: picked up on/after the pickup date and delivered (no delivery date: picked up)
+  on/before the reading's date. A load picked up but not yet delivered is listed as "not counted yet" so a half-driven
+  load does not count in full. Loaded miles = the load's bar miles (loaded, else total), as on the week cards.
+- **Deadhead + personal = driven − loaded.** The load board's listed deadhead is shown only as a hint (its own estimate
+  from where the search started), not subtracted as fact.
