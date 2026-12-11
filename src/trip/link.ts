@@ -2,7 +2,7 @@
 // detention blocks and fill-up intervals. The parts live in joinStops / fillupLink / loadLink / intervals.
 import type { Fillup } from '../fuel/fillups';
 import type { LngLat } from '../types';
-import { linkFillups, type LinkFlag } from './fillupLink';
+import { linkFillups, type LinkFlag, type ZoneOf } from './fillupLink';
 import { fillupIntervals, type FillupInterval } from './intervals';
 import { joinStops } from './joinStops';
 import { linkLoads, type Detention, type LoadPlaces } from './loadLink';
@@ -22,8 +22,8 @@ export interface TripLinkInput {
   steps: readonly Step[];
   fillups: readonly Fillup[];
   loads: readonly LoadPlaces[];
-  /** Zone the bot's fill-up times are in; null = this device's zone. */
-  tz: string | null;
+  /** Zone the bot's fill-up times are in: one zone, a zone per local date, or null = this device's zone. */
+  tz: ZoneOf;
   /** Known fuel places (OSM amenity=fuel with HGV), optional. */
   fuelPlaces?: readonly LngLat[];
 }
