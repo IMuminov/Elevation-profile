@@ -67,6 +67,8 @@ export const TRACKER_BEHIND_TOLERANCE_M = 30;
 export const GPS_STALE_MS = 15000;
 /** Live numbers (chart marker, stats, lookahead) refresh this often (~3×/s), dead-reckoning between GPS fixes. */
 export const LIVE_TICK_MS = 300;
+/** The place name on the dashboard chart: ask the geocoder again only after this far and this long. */
+export const CITY_LABEL = { minMoveM: 1500, minGapMs: 15_000 } as const;
 /** Never extrapolate further than this past the last GPS fix. */
 export const LIVE_EXTRAPOLATE_MAX_MS = 4000;
 export const FOLLOW_PAUSE_MS = 10000;

@@ -14,6 +14,8 @@ export interface ProfileChartOptions {
   onHover?: (dMeters: number | null) => void;
   onSelect?: (dMeters: number) => void;
   onWindowChange?: (startM: number, endM: number) => void;
+  /** The dashboard axes were drawn (size, range or labels may have changed): see `axisGap`. */
+  onAxisLayout?: () => void;
 }
 
 export interface ProfileChart {
@@ -30,6 +32,12 @@ export interface ProfileChart {
   setCompact(on: boolean): void;
   /** True while the dashboard axes are in use. */
   isCompact(): boolean;
+  /**
+   * Dashboard axes: the free space (px, relative to the chart box) between the first two distance labels, where a caption
+   * fits, and the top of the label row. The labels sit at the start, middle and end of the range, so the gap does not move
+   * while the range scrolls. null when the chart is not in dashboard mode.
+   */
+  axisGap(): { left: number; right: number; top: number; fontPx: number } | null;
   destroy(): void;
   /** For debugging/tests. */
   readonly u: uPlot | null;
@@ -76,6 +84,7 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     return measureCtx.measureText(text).width;
   };
   const fmtElev = (v: number) => Math.round(v).toLocaleString().replace('-', '−');
+  let axisFont = '';
   const fmtDist = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 1 });
 
   const emitHover = rafThrottle((d: number | null) => opts.onHover?.(d));
@@ -84,7 +93,10 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     if (!profile) return;
     const t0 = performance.now();
     drawSteepBands(self, profile.steepSections, toDispD);
-    if (compact) drawAxisUnits(self, units === 'imperial' ? 'ft' : 'm', distLabel());
+    if (compact) {
+      drawAxisUnits(self, units === 'imperial' ? 'ft' : 'm', distLabel());
+      opts.onAxisLayout?.();
+    }
     if (positionM != null) {
       const x = toDispD(positionM);
       // y on the plotted line itself, not the next vertex's elevation
@@ -149,6 +161,7 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     const minSpan = units === 'imperial' ? Y_MIN_SPAN_FT : Y_MIN_SPAN_M;
     const fontPx = CHART_COMPACT.fontPx;
     const cFont = `600 ${fontPx}px system-ui, sans-serif`;
+    axisFont = cFont;
     // the gutter is measured from the widest label the axis can show (including a minus sign and the thousands separator)
     const [dLo, dHi] = compactRange(Math.min(...ys), Math.max(...ys), minSpan);
     // …and from the live elevation tag, which sits in the same gutter
@@ -410,6 +423,29 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
       if (u && isCramped() !== compact) rebuildKeepingView();
     },
     isCompact: () => compact,
+    axisGap() {
+      if (!u || !compact || !axisFont) return null;
+      const dpr = devicePixelRatio || 1;
+      const min = u.scales.x?.min;
+      const max = u.scales.x?.max;
+      if (min == null || max == null || !(max > min)) return null;
+      const plotL = u.bbox.left / dpr;
+      const plotW = u.bbox.width / dpr;
+      // the widest label the axis can show (the end of the route): the gap never depends on the labels' current text
+      const widest = textWidth(fmtDist(xs.length ? xs[xs.length - 1]! : 0), axisFont);
+      const splits = distanceSplits(min, max, plotW, widest);
+      if (splits.length < 2) return null;
+      const at = (v: number) => plotL + (plotW * (v - min)) / (max - min);
+      const [from, to] = [at(splits[0]!), at(splits[1]!)];
+      const room = Math.max(0, to - from - widest - 16);
+      const mid = (from + to) / 2;
+      return {
+        left: mid - room / 2,
+        right: mid + room / 2,
+        top: (u.bbox.top + u.bbox.height) / dpr + 8,
+        fontPx: CHART_COMPACT.fontPx,
+      };
+    },
     setSwipeMode(on) {
       swipeMode = on;
       if (!on) swipe?.stop();
