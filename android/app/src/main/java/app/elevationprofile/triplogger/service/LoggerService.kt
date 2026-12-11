@@ -39,6 +39,9 @@ import app.elevationprofile.triplogger.core.RecordingPolicy
 import app.elevationprofile.triplogger.core.Thinning
 import app.elevationprofile.triplogger.core.Backoff
 import app.elevationprofile.triplogger.core.CruiseThinning
+import app.elevationprofile.triplogger.core.MotionThinning
+import app.elevationprofile.triplogger.core.PressureEvery
+import app.elevationprofile.triplogger.core.RateGate
 import app.elevationprofile.triplogger.core.Vec3
 import app.elevationprofile.triplogger.core.VibrationSummary
 import app.elevationprofile.triplogger.core.WeatherPolicy
@@ -87,6 +90,9 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
     private val gpsAccel = GpsAccel()
     private val thinning = Thinning()
     private var cruise: CruiseThinning? = null
+    private var motionThin: MotionThinning? = null
+    private val pressureEvery = PressureEvery()
+    private val accelGate = RateGate()
     private var pressureHpa: Double? = null
 
     private val fixBuf = ArrayList<Fix>()
@@ -214,15 +220,12 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
     private fun applyThinningSetting() {
         val want = settings.cruiseThinning
         if (want == (cruise != null)) return
-        cruise?.let { drainCruise(it) }
         cruise = if (want) CruiseThinning() else null
+        motionThin = if (want) MotionThinning() else null
     }
 
-    private fun drainCruise(c: CruiseThinning) {
-        c.drain()
-        fixBuf.addAll(c.takeFixes())
-        motionBuf.addAll(c.takeMotion())
-        LoggerStatus.cruiseDropped = c.droppedFixes + c.droppedMotion
+    private fun countDropped() {
+        LoggerStatus.cruiseDropped = (cruise?.dropped ?: 0L) + (motionThin?.dropped ?: 0L)
     }
 
     private fun evaluate() {
@@ -295,7 +298,6 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
             (getSystemService(SENSOR_SERVICE) as SensorManager).unregisterListener(this)
             vibration.stop()
             aggregator.flush()?.let { addMotion(it) }
-            cruise?.let { drainCruise(it) }
             wakeLock?.let { if (it.isHeld) it.release() }
             wakeLock = null
             recording = false
@@ -332,16 +334,8 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
             aggregator.setReference(s.accelMps2, s.lateralMps2 ?: 0.0, SystemClock.elapsedRealtimeNanos())
         }
         vibration.onFix(fix.tsMs, fix.speedMps)
-        if (thinning.keepFix(fix)) {
-            val c = cruise
-            if (c == null) {
-                fixBuf.add(fix)
-            } else {
-                c.addFix(fix)
-                fixBuf.addAll(c.takeFixes())
-                motionBuf.addAll(c.takeMotion())
-            }
-        }
+        if (thinning.keepFix(fix) && cruise?.keep(fix) != false) fixBuf.add(pressureEvery.apply(fix))
+        countDropped()
     }
 
     @Deprecated("Needed for API < 29")
@@ -354,6 +348,7 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
             Sensor.TYPE_ACCELEROMETER -> {
                 val wallMs = System.currentTimeMillis() - (SystemClock.elapsedRealtimeNanos() - e.timestamp) / 1_000_000
                 accelCount++
+                if (!accelGate.accept(e.timestamp)) return // 50 Hz whatever the phone delivers (vert_std depends on it)
                 val raw = Vec3(e.values[0].toDouble(), e.values[1].toDouble(), e.values[2].toDouble())
                 aggregator.onSample(e.timestamp, wallMs, raw)?.let { addMotion(it) }
             }
@@ -369,16 +364,7 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
 
     private fun addMotion(m: MotionSecond) {
         LoggerStatus.lastLongitudinal = m.longitudinal
-        if (!thinning.keepMotion(m.tsMs)) return
-        val c = cruise
-        if (c == null) {
-            motionBuf.add(m)
-        } else {
-            c.addMotion(m)
-            fixBuf.addAll(c.takeFixes())
-            motionBuf.addAll(c.takeMotion())
-            LoggerStatus.cruiseDropped = c.droppedFixes + c.droppedMotion
-        }
+        if (thinning.keepMotion(m.tsMs) && motionThin?.keep(m) != false) motionBuf.add(m)
     }
 
     /** Live weather (upload v3): one reading per 15 minutes while recording, at the cell of the latest fix. */

@@ -23,7 +23,7 @@ class EncodingTest {
     @Test
     fun pointRowIsLngLatOrder() {
         assertEquals(
-            "[1765400000000,-104.9876543,39.7391536,1609.3,31.23,null,3,null,0.25,836.12]",
+            "[1765400000000,-104.98765,39.73915,31.23,3,836.1]",
             BatchEncoder.pointRow(fix),
         )
     }
@@ -33,8 +33,9 @@ class EncodingTest {
         val m = MotionSecond(1000, 50, Vec3(0.1, 0.2, 0.3), Vec3(0.0, 0.0, 9.81), 0.5, -0.1, 0.0, 0.9, 0.1, 0.4, 0.05)
         val body = BatchEncoder.encode("dev", "b1", 5, "0.1.0", listOf(fix), listOf(m), listOf(LogEvent(7, "power_on", "")))
         assertTrue(body.startsWith("{\"v\":3,\"device\":\"dev\",\"batch\":\"b1\",\"sent_at\":5"))
-        assertTrue(body.contains("\"points\":[\"ts\",\"lng\",\"lat\""))
-        assertTrue(body.contains("\"motion\":[[1000,50,0.1,0.2,0.3,0,0,9.81,0.5,-0.1,0,0.9,0.1,0.4,0.05,0]]"))
+        assertTrue(body.contains("\"points\":[\"ts\",\"lng\",\"lat\",\"speed_mps\",\"hacc_m\",\"pressure_hpa\"]"))
+        assertTrue(body.contains("\"motion\":[\"ts\",\"n\",\"long\",\"lat\",\"vert_std\",\"handled\"]"))
+        assertTrue(body.contains("\"motion\":[[1000,50,0.5,-0.1,0.05,0]]"))
         assertTrue(body.contains("\"events\":[[7,\"power_on\",\"\"]]"))
         assertTrue(body.endsWith("\"vibration\":[],\"weather\":[]}"))
         assertTrue(body.contains("\"vibration\":[\"ts\",\"n\",\"rate_hz\""))
@@ -53,18 +54,10 @@ class EncodingTest {
     }
 
     @Test
-    fun gpxSplitsSegmentsOnLongGaps() {
-        val later = fix.copy(tsMs = fix.tsMs + Exports.SEGMENT_GAP_MS + 1, altM = null)
-        val gpx = Exports.gpx("Trip <1>", listOf(fix, later))
-        assertTrue(gpx.contains("<name>Trip &lt;1&gt;</name>"))
-        assertEquals(2, Regex("<trkseg>").findAll(gpx).count())
-        assertTrue(gpx.contains("<trkpt lat=\"39.7391536\" lon=\"-104.9876543\"><ele>1609.3</ele><time>2025-12-10T20:53:20Z</time></trkpt>"))
-    }
-
-    @Test
     fun csvDropsNulls() {
         val csv = Exports.pointsCsv(listOf(fix)).lines()
         assertEquals(BatchEncoder.POINT_COLUMNS.joinToString(","), csv[0])
-        assertEquals("1765400000000,-104.9876543,39.7391536,1609.3,31.23,,3,,0.25,836.12", csv[1])
+        assertEquals("1765400000000,-104.98765,39.73915,31.23,3,836.1", csv[1])
+        assertEquals("1765400000000,-104.98765,39.73915,31.23,3,", Exports.pointsCsv(listOf(fix.copy(pressureHpa = null))).lines()[1])
     }
 }

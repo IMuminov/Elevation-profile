@@ -21,8 +21,8 @@ server stored them), so the receiver must upsert on `(device, ts)` per table.
   "sent_at": 1765400000000,
   "app": "0.2.0",
   "columns": { "points": [...], "motion": [...], "events": [...], "vibration": [...], "weather": [...] },
-  "points": [[ts, lng, lat, alt_m, speed_mps, bearing_deg, hacc_m, vacc_m, speedacc_mps, pressure_hpa], ...],
-  "motion": [[ts, n, lin_x, lin_y, lin_z, grav_x, grav_y, grav_z, long, lat, vert, long_max, long_min, lat_abs_max, vert_std, handled], ...],
+  "points": [[ts, lng, lat, speed_mps, hacc_m, pressure_hpa], ...],
+  "motion": [[ts, n, long, lat, vert_std, handled], ...],
   "events": [[ts, "type", "detail"], ...],
   "vibration": [[ts, n, rate_hz, mag_std, band_low, band_mid, band_high, peak_hz, peak_amp], ...],
   "weather": [[ts, valid_ts, interval_s, lng, lat, temp_c, rh_pct, pressure_hpa, wind_mps, wind_dir_deg, gust_mps, precip_mm, rain_mm, snow_cm, code], ...]
@@ -30,31 +30,30 @@ server stored them), so the receiver must upsert on `(device, ts)` per table.
 ```
 **Versions.** `v: 1` (app 0.1.0) has no `vibration` key and no motion `handled` column. `v: 2` (app 0.2.0+) adds the
 `vibration` table; 0.2.1 adds `handled` as the last motion column (no receiver existed yet, so the version number was
-not bumped again). `v: 3` (app 0.3.0+) adds the `weather` table. Receivers must accept all three:
+not bumped again). `v: 3` (app 0.3.0+) adds the `weather` table. **App 0.4.0 sends fewer columns** (still `v: 3`,
+since columns are read by name): points drop `alt_m`, `bearing_deg`, `vacc_m`, `speedacc_mps`; motion drops `lin_*`,
+`grav_*`, `vert`, `long_max`, `long_min`, `lat_abs_max`. Nothing in the web app read them (grade comes from the DEM).
+Receivers must accept all three:
 treat a missing `vibration` or `weather` as empty, and read columns by name from `columns` rather than by position.
 **A receiver that answers 400 to a v3 batch** makes the phone resend the same rows as `v: 2` without the `weather` key
 (weather rows then wait on the phone until the receiver takes v3).
 Up to 1,200 rows per table per request. Times are Unix **milliseconds UTC**. Any value except `ts`, `lng`, `lat`, `n`
 and the event strings may be `null`. Units: metres, m/s, m/s², degrees, hPa. Coordinates are `[lng, lat]` order.
 
-### points (GPS, 1 Hz while moving, every 30 s parked; see Thinning)
-`alt_m` is GPS altitude (WGS-84 ellipsoid on most phones, not sea level: use the DEM for elevation). `pressure_hpa`
-is the smoothed barometer when the phone has one; cab pressure follows HVAC, so use it for *changes* over short
-distances, not absolute height.
+### points (GPS; see Thinning)
+`lng`/`lat` have 5 decimals (about 1 m), `hacc_m` whole metres. `pressure_hpa` is the smoothed barometer when the phone
+has one, on one fix per 30 s (null on the others); cab pressure follows HVAC, so use it for *changes* over short
+distances, not absolute height. Before 0.4.0 points also had `alt_m`, `bearing_deg`, `vacc_m`, `speedacc_mps`.
 
-### motion (one row per second while moving, every 30 s parked)
-- `n`: accelerometer samples in that second (≈ 50).
-- `lin_*`: mean acceleration with gravity removed, phone axes. `grav_*`: mean gravity estimate, phone axes.
-  These two are always present so the truck-frame values can be recomputed on the server.
-- `long` (+ forward), `lat` (+ to the right), `vert` (+ up): truck-frame means. `long`/`lat` are `null` until the phone
-  has learned which way is forward.
-- `long_max` / `long_min`: strongest forward / braking sample in the second; `lat_abs_max`: strongest sideways.
+### motion (one row per second, or fewer: see Thinning; every 30 s parked)
+- `n`: accelerometer samples in that second. From 0.4.0 the phone passes only ~50 a second whatever rate Android
+  delivers (before, ~125 whenever the phone was in use, which made `vert_std` unusable for the engine state).
+- `long` (+ forward), `lat` (+ to the right): truck-frame means. `null` until the phone has learned which way is forward.
 - `vert_std`: spread of the vertical samples (road roughness; also engine vibration while parked). It depends on the
   sample rate: compare it only between rows with similar `n`.
-- `n` is not always ≈ 50: the first real export showed ~125 whenever the phone was being used (screen on), and from
-  0.2.0 the 200 Hz idle detector may raise it while parked.
-- `handled` (0.2.1+): 1 when the phone was being moved (picked up, re-mounted) in that second. `long`/`lat`/extremes
-  are null then; treat the row as not about the truck.
+- `handled` (0.2.1+): 1 when the phone was being moved (picked up, re-mounted) in that second. `long`/`lat` are null
+  then; treat the row as not about the truck.
+- Before 0.4.0 motion also had `lin_*`, `grav_*` (phone-axis means), `vert`, `long_max`, `long_min`, `lat_abs_max`.
 
 For scale: 1 m/s² ≈ 0.1 g ≈ 2.2 mph per second. Telematics systems commonly flag harsh braking for heavy trucks
 somewhere around 0.3 g; thresholds should be tuned on your own data.
@@ -93,9 +92,12 @@ gaps from Open-Meteo's history (PLAN Part 7).
 phone's USB port is always live.
 
 ### Thinning
-While parked, points and motion are kept every 30 s. With **Thin steady highway driving** on (off by default), a steady
-cruise (speed within 1 mph and heading within 10° for 30 s, at 20 mph or more) keeps one point and one motion row per
-5 s; full rate is kept from 10 s before any change or harsh event (|long| > 1.5 m/s²) until the speed is steady again.
+While parked, points and motion are kept every 30 s. With **Save only what changes** on (0.4.0, on by default):
+- a point is kept below 20 mph, when the speed differs by 1 mph or the heading by 5° from the last kept point, after a
+  GPS hole (> 3 s), and at least every 15 s;
+- a motion row is kept every 5 s, plus every second with |long| ≥ 1.0 or |lat| ≥ 1.5 m/s², or `handled`.
+On the 447-mile 2026-12-11 day this kept 4,422 of 23,338 points (distance −0.06 %, modelled engine work −0.4 %).
+(0.2.0–0.3.0 had an off-by-default steady-cruise rule that, through a bug, never thinned once the mount was known.)
 
 ## Receiver (built: `IMuminov/load-board-bot`, `src/trip.js`; Trip Part 2)
 

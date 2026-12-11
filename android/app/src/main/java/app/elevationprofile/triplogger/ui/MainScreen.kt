@@ -231,7 +231,7 @@ class MainScreen(private val ctx: Context, private val settings: Settings, priva
         c.addView(modeGroup)
         weatherBox = check("Log the weather every 15 minutes", "Wind, temperature, rain and snow from Open-Meteo (free). Sends only a ~10 km area.", settings.logWeather)
         c.addView(weatherBox)
-        thinBox = check("Thin steady highway driving", "One record per 5 s while the speed holds within 1 mph. Saves 3–4× space.", settings.cruiseThinning)
+        thinBox = check("Save only what changes", "A GPS point when speed or heading changes (at least every 15 s), motion every 5 s. About 5× smaller, same MPG.", settings.cruiseThinning)
         c.addView(thinBox)
         delayInput = ui.field(c, "Keep recording after unplugging (minutes)", settings.stopDelayMin.toString(), InputType.TYPE_CLASS_NUMBER)
         everyInput = ui.field(c, "Upload every (minutes)", settings.uploadEveryMin.toString(), InputType.TYPE_CLASS_NUMBER)

@@ -81,18 +81,19 @@ Exports (they keep working with uploads on; only auto-export stops once an uploa
   Telegram…). Up to 31 days at a time.
 
 Files per day:
-- `trip-YYYY-MM-DD.gpx`: the track (opens in the web app's GPX import and in most map tools)
-- `trip-YYYY-MM-DD-points.csv`, `-motion.csv`, `-events.csv`, `-vibration.csv`, `-weather.csv` (0.3.0+): every column
+- `trip-YYYY-MM-DD-points.csv`, `-motion.csv`, `-events.csv`, `-vibration.csv`, `-weather.csv` (0.3.0+): the same
+  columns as the upload. 0.4.0 dropped the `.gpx` (it repeated the points file) and the unused columns.
 
 **Weather needs the bot updated first** (upload v3). An older bot refuses batches with weather; the app then sends the
 rest without it (v2) and keeps the weather rows on the phone until the bot takes them. Status says so after "Last
 upload".
 
-## Steady-cruise thinning
+## Save only what changes
 
-**Thin steady highway driving** (Settings, off by default) keeps one record every 5 s while the speed holds within
-1 mph for 30 s, and full rate around every change, harsh event and stop. It cuts highway storage about 4×. It stays off
-until real exports have been checked.
+**Save only what changes** (Settings, on by default from 0.4.0) keeps a GPS point when the speed changes by 1 mph or
+the heading by 5° (at least every 15 s, every second below 20 mph) and a motion row every 5 s plus every strong or
+handled second. On a real 447-mile day it cut the data about 15× (6.25 MB with the GPX to about 0.38 MB) with the
+same miles, hours and MPG inputs (docs/trip-logger/UPLOAD.md, Thinning).
 
 ## Updating the app
 
@@ -118,7 +119,7 @@ Needs JDK 17+ and the Android SDK (platform 35). Put `sdk.dir=/path/to/sdk` in `
 
 ## Code map
 `core/` pure Kotlin with JVM unit tests: `MotionAggregator` (gravity filter, 1-second summaries), `MountCalibrator`
-(finds forward), `GpsAccel` (dv/dt and turn acceleration from GPS), `Thinning` + `CruiseThinning`, `Vibration`
+(finds forward), `GpsAccel` (dv/dt and turn acceleration from GPS), `Thinning`, `CruiseThinning`, `MotionThinning`, `PressureEvery`, `RateGate` (50 Hz), `Vibration`
 (idle window summary, stationary clock), `Housekeeping` (warnings, auto-export days, ranges), `RecordingPolicy` +
 `Backoff`, `BatchEncoder`, `Exports`, `Json`, `JsonReader`, `Weather` (`WeatherPolicy`: when to fetch, the cell, the
 URL, reading Open-Meteo's answer).

@@ -39,9 +39,12 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_ENABLED, false)
         set(v) = prefs.edit().putBoolean(KEY_ENABLED, v).apply()
 
-    /** Steady-cruise thinning (keep one record per 5 s on a steady highway). Off until real exports confirm it. */
+    /**
+     * Driving thinning: a GPS fix only when the speed or heading changes (at least every 15 s), a motion row every
+     * 5 s plus strong ones. On by default since 0.4.0 (a new key, so the old default-off choice does not carry over).
+     */
     var cruiseThinning: Boolean
-        get() = prefs.getBoolean(KEY_CRUISE_THIN, false)
+        get() = prefs.getBoolean(KEY_CRUISE_THIN, true)
         set(v) = prefs.edit().putBoolean(KEY_CRUISE_THIN, v).apply()
 
     /** Live weather: one Open-Meteo reading every 15 minutes while recording (sends only a 0.1° cell). */
@@ -55,7 +58,7 @@ class Settings(context: Context) {
         set(v) = prefs.edit().putString(KEY_LAST_AUTO_EXPORT, v?.toString()).apply()
 
     companion object {
-        private const val KEY_CRUISE_THIN = "cruise_thinning"
+        private const val KEY_CRUISE_THIN = "cruise_thinning_v2"
         private const val KEY_LOG_WEATHER = "log_weather"
         private const val KEY_LAST_AUTO_EXPORT = "last_auto_export"
         private const val KEY_DEVICE = "device_id"

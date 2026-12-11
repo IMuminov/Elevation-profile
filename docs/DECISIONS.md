@@ -566,3 +566,18 @@ Owner's request: log the weather with the GPS, updated every 15 minutes, only wh
 - Not verified on a device: the cloud session has no emulator, and Open-Meteo answered "daily limit exceeded" to this
   shared cloud address, so the parser is tested against the documented answer shape. Check the first real
   `-weather.csv` export.
+
+## 2026-12-12 · Trip Logger 0.4.0 · less data, same MPG inputs (from the 2026-12-11 Denver → Utah export)
+
+| What | Why |
+|---|---|
+| **Upload and export columns cut** to what the web app reads. Points: `ts, lng, lat, speed_mps, hacc_m, pressure_hpa` (lng/lat 5 decimals ≈ 1 m, hacc whole metres, pressure on one fix per 30 s). Motion: `ts, n, long, lat, vert_std, handled`. Dropped: `alt_m` (grade comes from the DEM), `bearing_deg` (phone-side thinning only), `vacc_m`, `speedacc_mps`, `lin_*`, `grav_*`, `vert`, `long_max`, `long_min`, `lat_abs_max` (debugging aids; harsh events use the 1 s means). Still upload `v: 3`: every receiver reads columns by name. | On the real day 38 % of the motion file was `lin_*`/`grav_*` and 24 % the unused extremes; 17 % of the points file unused columns. |
+| **GPX export removed.** | 2.3 MB a day, the same track as the points CSV, and the trip import reads the CSVs. |
+| **Cruise thinning replaced and on by default** (new settings key, so the old default-off value does not carry over): a fix when speed differs by ≥ 1 mph or heading by ≥ 5° from the last kept one, at least every 15 s, every second below 20 mph and after a > 3 s GPS hole; immediate decisions, no look-ahead. Motion while driving: one row per 5 s plus every second with \|long\| ≥ 1.0 or \|lat\| ≥ 1.5 m/s² or `handled`. | The old rule (steady within 1 mph and 10° for 30 s) fit only 14 % of real highway (speed drifts on grades) and never ran once the mount was known: its harsh guard read per-sample extremes, over 1.5 m/s² in 99.9 % of highway seconds. Replayed on the 447-mile day: 4,422 of 23,338 fixes kept, distance −0.06 %, moving time unchanged, a physics work proxy (DEM-like grade, mass, Crr, CdA, kinetic) −0.4 %. Fixed 5/10/15 s sampling lost ~6 % of that work because it hid the low-speed speed changes, hence full rate below 20 mph. |
+| **Accelerometer passed at ~50 Hz (`RateGate`)** whatever rate Android delivers. | The phone ran at 125 Hz for most of the day, so the web app's engine detector (`TRIP.engine.nominalN` 35–70) ignored every stop's rows; only the owner's Engine on/off taps gave the idle time. |
+| Bot (`load-board-bot`): canonical `COLUMNS` cut to the same lists; stored `"format": 1` objects are read by their own column list (old layout assumed when they have none), the day-list distance finds `hacc_m` by name. | Merged/split objects would otherwise keep writing a dozen empty columns per row, and the old position-based reads would break. |
+
+Result on the real day: points 1.65 MB → 0.19 MB, motion 2.26 MB → 0.19 MB, GPX 2.33 MB → none (6.25 MB → ~0.38 MB;
+the gzipped upload ~1.1 MB → ~0.1 MB). Not verified on a device (no emulator in the cloud session); check the first
+0.4.0 export: `n` ≈ 50 in every row, points about 1 per 15 s on steady highway. Not done here (offered separately):
+saving the mount calibration across restarts, diagnostic events, GPS-based harsh braking.

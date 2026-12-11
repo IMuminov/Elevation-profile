@@ -1,30 +1,11 @@
 package app.elevationprofile.triplogger.core
 
-import java.time.Instant
-
 /**
- * File exports for a day of data: GPX (opens in the web app's GPX import) and CSV (everything).
+ * File exports for a day of data: one CSV per table, with the same columns as the upload (no GPX since 0.4.0:
+ * it repeated the points file).
  * The writers append to any [Appendable] so large days can stream straight to a file.
  */
 object Exports {
-    /** Gaps longer than this start a new track segment. */
-    const val SEGMENT_GAP_MS = 5 * 60_000L
-
-    fun writeGpx(out: Appendable, name: String, points: List<Fix>) {
-        out.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
-        out.append("<gpx version=\"1.1\" creator=\"TripLogger\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
-        out.append("<trk><name>").append(xml(name)).append("</name>\n<trkseg>\n")
-        var prev: Fix? = null
-        for (p in points) {
-            if (prev != null && p.tsMs - prev.tsMs > SEGMENT_GAP_MS) out.append("</trkseg>\n<trkseg>\n")
-            out.append("<trkpt lat=\"").append(Json.num(p.lat, 7)).append("\" lon=\"").append(Json.num(p.lng, 7)).append("\">")
-            if (p.altM != null) out.append("<ele>").append(Json.num(p.altM, 1)).append("</ele>")
-            out.append("<time>").append(Instant.ofEpochMilli(p.tsMs).toString()).append("</time></trkpt>\n")
-            prev = p
-        }
-        out.append("</trkseg>\n</trk>\n</gpx>\n")
-    }
-
     fun writePointsCsv(out: Appendable, points: List<Fix>) =
         writeCsv(out, BatchEncoder.POINT_COLUMNS, points) { BatchEncoder.pointRow(it) }
 
@@ -45,7 +26,6 @@ object Exports {
         }
     }
 
-    fun gpx(name: String, points: List<Fix>): String = buildString { writeGpx(this, name, points) }
     fun pointsCsv(points: List<Fix>): String = buildString { writePointsCsv(this, points) }
     fun motionCsv(motion: List<MotionSecond>): String = buildString { writeMotionCsv(this, motion) }
     fun vibrationCsv(rows: List<VibrationSummary>): String = buildString { writeVibrationCsv(this, rows) }
@@ -64,5 +44,4 @@ object Exports {
     private fun csvText(s: String): String =
         if (s.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + s.replace("\"", "\"\"") + "\"" else s
 
-    private fun xml(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 }
