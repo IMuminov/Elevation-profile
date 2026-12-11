@@ -732,3 +732,12 @@ Where things moved (old → new):
 | Background bot checks (opening Settings) no longer toast: only a tap on *Check the bot* does. | Opening a page should not nag. |
 | **E2E state after Parts 6–7** (`npm run e2e`, both projects): the known failures that also fail on `HEAD` before these changes remain: `fuel.spec` "each load is estimated once…" (the live load's auto-route adds route requests after a reload), `fuelpage.spec` "a load's saved estimate is the trip cost…", `ipad.spec` the two toll-comparison tests, and `trips.spec` "iPad › two panes" on the *mobile-chromium* project only (the Pixel emulation is compact, so there is no split). `fuel.spec` had three more failures at `HEAD` (the safety dialog stole the clicks): it now sets `ep:safety-ack`, and they pass. `nav.spec` and `finance-page.spec` fail now and then when the whole suite runs with three workers (a button measured while it re-renders) and pass alone. | Honest list; none is caused by Parts 6–7. |
 
+### 2026-12-11 — Mileage log (Loads page)
+- **Where it is kept**: on the device (localStorage `ep:mileage-log:v1`), like the trip cost settings, not on the bot.
+  Every device starts from a seed in `MILEAGE.seed` (`src/config.ts`): rental picked up 2026-12-03 in Allentown, PA;
+  6,246.9 mi driven by 2026-12-11. Readings added on one device do not reach the others until the bot stores them.
+- **Which loads count for a reading**: picked up on/after the pickup date and delivered (no delivery date: picked up)
+  on/before the reading's date. A load picked up but not yet delivered is listed as "not counted yet" so a half-driven
+  load does not count in full. Loaded miles = the load's bar miles (loaded, else total), as on the week cards.
+- **Deadhead + personal = driven − loaded.** The load board's listed deadhead is shown only as a hint (its own estimate
+  from where the search started), not subtracted as fact.
