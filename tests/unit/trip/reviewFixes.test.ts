@@ -5,7 +5,7 @@ import type { Fillup } from '../../../src/fuel/fillups';
 import type { Load } from '../../../src/loads/api';
 import { FEATURES, featureVec, segmentWork } from '../../../src/trip/calibFeatures';
 import { calibratedProfile, judge, select, type CalibRow } from '../../../src/trip/calibrate';
-import { defaultCosts } from '../../../src/trip/costSettings';
+import { defaultCosts } from '../../../src/money/costs';
 import { fillupInstant } from '../../../src/trip/fillupLink';
 import { daysSoFar, loadInsights, loadSpans, weekInsights } from '../../../src/trip/insights';
 import { fillupIntervals } from '../../../src/trip/intervals';
@@ -55,7 +55,7 @@ describe('cost per load', () => {
   it('the net takes off the company cut', () => {
     const [a] = loadInsights(run, trip(stops), [fill('f', '2026-12-07T05:00', 100)], loads, defaultCosts());
     expect(a!.cut).toBeCloseTo(3000 * LOADS_UI.companyCutPercent / 100, 9);
-    expect(a!.net).toBeCloseTo(3000 - a!.cut! - (a!.fuel! + a!.def! + a!.tolls + a!.maint), 9);
+    expect(a!.net).toBeCloseTo(3000 - a!.cut! - (a!.fuel! + a!.def! + a!.tolls), 9);
   });
 });
 

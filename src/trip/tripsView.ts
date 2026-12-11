@@ -36,7 +36,8 @@ import type { TruckProfile } from '../truck/physics/profile';
 import { sharedCalibStore, type CalibStore } from './calibStore';
 import { calibSignature, effectiveProfile, fitInUse, saveIntervals, tripMass, viewFor, type TripMass } from './calibLink';
 import { renderCalibration } from './calibSection';
-import { sharedCostStore, type CostStore } from './costSettings';
+import { sharedCostStore, type CostStore } from '../money/costs';
+import { sharedMeasuredStore, type MeasuredLoad, type MeasuredStore } from '../money/measured';
 import { loadInsights, weekInsights } from './insights';
 import { renderCostForm, renderLoadCosts, renderWeeks } from './insightsSection';
 import { localDate } from '../loads/weeks';
@@ -58,6 +59,8 @@ export interface TripsViewDeps {
   calib?: CalibStore;
   /** The costs the owner types (Part 10); the device's by default. */
   costs?: CostStore;
+  /** Where the measured fuel and DEF of each load are written for Loads and Finance. */
+  measured?: MeasuredStore;
 }
 export interface TripsView { el: HTMLElement; refresh(): void }
 
@@ -268,9 +271,13 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
   function insights(r: TripResult, ready: boolean, fills: readonly Fillup[]): HTMLElement[] {
     if (!model || !ready || modelState !== 'ready') return [];
     const loads = loadsCache ?? [];
+    const perLoad = loadInsights(model, r, fills, loads, costs.get());
+    const entries: Record<string, MeasuredLoad | null> = {};
+    for (const l of perLoad) entries[l.loadId] = l.fuel !== null && l.def !== null ? { fuelGal: l.gal, fuelUsd: l.fuel, defUsd: l.def, loadedMiles: l.loadedMiles } : null;
+    (deps.measured ?? sharedMeasuredStore()).update(entries);
     return [
       renderWeeks(weekInsights(model, r, fills, loads, costs.get(), localDate(Date.now())), localDate(Date.now())),
-      renderLoadCosts(loadInsights(model, r, fills, loads, costs.get()), (id, usd) => { const c = costs.get(); const tolls = { ...c.tolls }; if (usd === null) delete tolls[id]; else tolls[id] = usd; costs.set({ ...c, tolls }); }),
+      renderLoadCosts(perLoad, (id, usd) => { const c = costs.get(); const tolls = { ...c.tolls }; if (usd === null) delete tolls[id]; else tolls[id] = usd; costs.set({ ...c, tolls }); }),
       renderCostForm(costs.get(), (n) => { costs.set(n); }),
     ];
   }
