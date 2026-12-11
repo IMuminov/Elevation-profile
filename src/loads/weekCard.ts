@@ -3,7 +3,7 @@ import { LOADS_UI } from '../config';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import type { Load } from './api';
-import { miles, money } from './format';
+import { miles, moneyCompact as money } from './format';
 import { loadRow, type RowCtx } from './loadView';
 import { weekLabel, type Week } from './weeks';
 

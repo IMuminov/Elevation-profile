@@ -5,7 +5,7 @@ import { LOADS_UI } from '../config';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import type { Load, Stop } from './api';
-import { loadLines, money, ratePerMile, routeTitle, savedLabel, stopDayTime, timesLine } from './format';
+import { loadLines, moneyCompact as money, ratePerMile, routeTitle, savedLabel, stopDayTime, timesLine } from './format';
 import { barMiles, placeName, placeOf } from './summary';
 import type { FuelRecord } from './fuelRecord';
 import type { FuelState } from './fuelJob';

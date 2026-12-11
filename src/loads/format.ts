@@ -4,6 +4,14 @@ import { barMiles, placeName, placeOf } from './summary';
 import { parseStopWhen } from './time';
 
 export const money = (n: number): string => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+/** Whole dollars, no cents; round hundreds shorten: 10500 → "$10.5K", 20000 → "$20K". Everything else is full dollars. */
+export function moneyCompact(n: number): string {
+  const r = Math.round(n);
+  const a = Math.abs(r);
+  const sign = r < 0 ? '-' : '';
+  if (a >= 1000 && a % 100 === 0) return `${sign}$${a / 1000}K`;
+  return `${sign}$${a.toLocaleString('en-US')}`;
+}
 export const miles = (n: number): string => `${Math.round(n).toLocaleString('en-US')} mi`;
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
