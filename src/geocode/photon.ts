@@ -1,5 +1,6 @@
 import { NOMINATIM_URL, PHOTON_URL, SEARCH_BBOX, ZIP_LOOKUP_URL } from '../config';
 import type { LngLat } from '../types';
+import { shortPlace } from '../live/cityName';
 import { fetchJson } from '../util/http';
 
 export interface Place {
@@ -15,6 +16,9 @@ export interface PhotonProps {
   postcode?: string | null;
   city?: string | null;
   state?: string | null;
+  county?: string | null;
+  locality?: string | null;
+  district?: string | null;
   countrycode?: string | null;
   osm_value?: string | null;
   type?: string | null;
@@ -155,6 +159,18 @@ export async function searchPlaces(
     if (opts.signal?.aborted) throw err;
   }
   return searchNominatim(q, opts.signal);
+}
+
+/** The short "City, ST" of a position (null when none is known or the request fails): for the live place name. */
+export async function reverseCity(lngLat: LngLat, signal?: AbortSignal): Promise<string | null> {
+  try {
+    const params = new URLSearchParams({ lat: String(lngLat[1]), lon: String(lngLat[0]), lang: 'en' });
+    const data = await fetchJson<PhotonResponse>(`${PHOTON_URL}/reverse?${params}`, { signal });
+    const p = data.features?.[0]?.properties;
+    return p && p.countrycode === 'US' ? shortPlace(p) : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function reverseGeocode(lngLat: LngLat, signal?: AbortSignal): Promise<string> {

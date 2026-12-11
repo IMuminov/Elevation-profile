@@ -316,3 +316,8 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 
 ### 2026-12-11 — Full screen on the phone Elevation page
 - A corner button (beside the range menu, `src/ui/fullscreen.ts`) toggles full screen. It always hides the page bar in-app (`<html data-fs>`; `--nav-b`/`--nav-l` go to 0), which works on iPhone Safari where the Fullscreen API does not exist for pages, and also asks the browser for native full screen where it can. The browser's own exit, leaving the Elevation page, or a rotation into a tablet layout ends it. Not remembered between visits.
+
+### 2026-12-11 — Live city label on the phone Elevation chart
+- While driving (live mode on), a short "City, ST" name sits under the chart between the first two distance ticks. Tick positions are fixed on screen, so the label never moves; it changes only when a new city is reached.
+- Name comes from Photon reverse geocoding (`reverseCity`, US only), asked only after moving `CITY_LABEL.minMoveM` (1500 m) and `CITY_LABEL.minGapMs` (15 s); one lookup in flight; a failed lookup keeps the old name.
+- Long names are shortened with an ellipsis on the city, keeping the state code (`fitPlace`). Hidden when there is no room, no name, or live mode is off.

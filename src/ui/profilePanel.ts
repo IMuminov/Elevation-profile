@@ -14,6 +14,7 @@ import {
   type Units,
 } from '../util/units';
 import { h } from './dom';
+import { createCityLabel } from './cityLabel';
 import { createFullscreenButton } from './fullscreen';
 import { icon } from './icons';
 
@@ -143,7 +144,9 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   let autoWin: [number, number] = [NaN, NaN];
   let userZoomAt = 0;
   let lastWin: [number, number] = [NaN, NaN];
+  let layoutCity: () => void = () => undefined;
   const chart = createProfileChart(chartEl, {
+    onAxisLayout: () => layoutCity(),
     onHover: (d) => store.set({ hoverDistance: d }),
     onSelect: (d) => sync.flyToDistance(d),
     onWindowChange: (s, e) => {
@@ -157,6 +160,8 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
       updateBack();
     },
   });
+  const city = createCityLabel(store, chartWrap, chart);
+  layoutCity = city.place;
   const overview = createOverview((s, e) => chart.setWindow(s, e));
   body.insertBefore(overview.el, legend);
   window.__chart = chart;
