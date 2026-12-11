@@ -14,14 +14,13 @@ const ROUTE = { distance: 804672, coordinates: [[0, 0], [1, 1]] } as unknown as 
 const PROFILE = {} as unknown as Profile;
 const flush = async (): Promise<void> => { for (let i = 0; i < 40; i++) await Promise.resolve(); await new Promise((r) => setTimeout(r, 0)); };
 
-function setup(over: Partial<FuelJobDeps> = {}, price: number | null = 3.85) {
+function setup(over: Partial<FuelJobDeps> = {}) {
   let clock = 1_000_000;
   let visible = true;
   const timers = new Map<number, { fn: () => void; at: number }>();
   let tid = 0;
   const visSubs = new Set<() => void>();
-  const settingsSubs = new Set<(s: FuelSettings) => void>();
-  let settings: FuelSettings = { weightLb: 70000, cruiseMph: 65, dieselPrice: price };
+  let settings: FuelSettings = { weightLb: 70000, cruiseMph: 65 };
   const calls = { search: [] as string[], route: 0, profile: 0, simulate: 0, inflight: 0, maxInflight: 0 };
   const track = async <T,>(fn: () => Promise<T> | T): Promise<T> => {
     calls.inflight++;
@@ -32,7 +31,7 @@ function setup(over: Partial<FuelJobDeps> = {}, price: number | null = 3.85) {
   const store = new LocalFuelStore(null);
   const deps: FuelJobDeps = {
     store,
-    settings: { get: () => settings, subscribe: (fn) => { settingsSubs.add(fn); return () => settingsSubs.delete(fn); } },
+    settings: { get: () => settings },
     search: (q) => track(() => { calls.search.push(q); return [1, 2] as [number, number]; }),
     route: () => track(() => { calls.route++; return ROUTE; }),
     profile: () => track(() => { calls.profile++; return PROFILE; }),
@@ -54,7 +53,7 @@ function setup(over: Partial<FuelJobDeps> = {}, price: number | null = 3.85) {
   return {
     job, store, calls, advance, timers,
     setVisible: async (v: boolean) => { visible = v; for (const f of visSubs) f(); await flush(); },
-    setSettings: async (p: Partial<FuelSettings>) => { settings = { ...settings, ...p }; for (const f of settingsSubs) f(settings); await flush(); },
+    setSettings: async (p: Partial<FuelSettings>) => { settings = { ...settings, ...p }; await flush(); },
   };
 }
 
@@ -101,15 +100,13 @@ describe('fuelJob', () => {
     expect(t.store.get('a')?.approximate).toBe(true);
   });
 
-  it('saves gallons with no cost without a price, then fills the cost once when a price appears', async () => {
-    const t = setup({}, null);
+  it('saves gallons only: the price and cost come from the fill-ups when shown', async () => {
+    const t = setup();
     t.job.setLoads([load('a', '2026-12-08T10:00:00Z')]);
     await flush();
+    expect(t.store.get('a')?.gallons).toBeGreaterThan(0);
     expect(t.store.get('a')?.costUsd).toBeNull();
-    await t.setSettings({ dieselPrice: 4 });
-    expect(t.store.get('a')?.costUsd).toBeCloseTo(320, 1);
-    await t.setSettings({ dieselPrice: 5 });
-    expect(t.store.get('a')?.costUsd).toBeCloseTo(320, 1); // not recalculated
+    expect(t.store.get('a')?.pricePerGal).toBeNull();
     expect(t.calls.simulate).toBe(1);
   });
 

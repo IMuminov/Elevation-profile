@@ -220,12 +220,11 @@ export const TRUCK_OPT = {
 /** Truck page (T08): settings limits and storage. */
 export const TRUCK_UI = {
   settingsKey: 'ep:truck:settings:v1',
-  /** Ordinary settings: [min, max] accepted values. The diesel price has NO default (the user enters it). */
+  /** Ordinary settings: [min, max] accepted values. (The diesel price comes from the fill-ups.) */
   ranges: {
     weightLb: [10_000, 140_000],
     typicalMpg: [3, 15],
     cruiseMph: [40, 85],
-    dieselPrice: [0.5, 20],
     hourlyTimeValue: [0, 500],
     speedMph: [30, 90],
   },

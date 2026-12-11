@@ -136,6 +136,7 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Phone pages: separate Elevation tab (graph only, bigger live tag), Map page without chart or strip, sheet sized to content
 - [x] Stats strip: equal cells, one number size, hide/show button (chart takes the room)
 - [x] Icons for clear actions; decluttered Loads (timeline, Details) and Fuel (Details, fill-up tiles and rows); iPhone/iPad screenshots checked
+- [x] Diesel price from the bot's fill-ups (7 days before each delivery, gallon-weighted; fallback last 3); typed diesel price removed from Truck settings, Tolls and Finance
 
 ## Trip Logger (Android recorder, `android/`; see android/README.md). Full plan and status: `phases/trip/PLAN.md`
 - [x] Foreground service: GPS 1 Hz, accelerometer 50 Hz → 1 s summaries, barometer; records while charging + delay, manual override, restarts after boot/update

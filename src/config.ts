@@ -257,6 +257,14 @@ export const FILLUPS = {
   maxKept: 2000,
 } as const;
 
+/** The diesel price every fuel cost uses, taken from the fill-ups (no price is typed anywhere). */
+export const DIESEL_PRICE = {
+  /** A trip's price: the gallon-weighted average of the fill-ups in this many days before its delivery date and time. */
+  windowDays: 7,
+  /** No fill-up in that window: the average of this many fill-ups just before it (or, before the first, just after). */
+  fallbackCount: 3,
+} as const;
+
 /** Loads page (weeks, LIVE badge). */
 export const LOADS_UI = {
   /** Share of every load's rate kept by the company the truck is leased on (percent); taken off before fuel. */

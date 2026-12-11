@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fuelView, mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
 
 // Part 4: each load's fuel estimate is calculated once in the background and saved.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
@@ -15,7 +15,10 @@ const B = { ...base, id: 'B', addedAt: '2026-12-08T16:00:00Z', loadNo: 'B', rate
 
 interface Counters { routes: number; loadsFetches: number; posts: Array<{ id: string; replace: boolean; body: { gallons: number; costUsd: number | null } }> }
 
-async function boot(page: Page, opts: { loads?: unknown[]; price?: number | null; routeStatus?: () => number; botFuel?: Record<string, unknown> } = {}): Promise<Counters> {
+// the diesel price comes from the fill-ups the bot returns: one at $3.85 the day before "now"
+const FILL = { id: 'F1', gallons: 120, pricePerGal: 3.85, totalUsd: 462, when: '2026-12-08T12:00:00.000Z', whenIsNow: true, location: { lat: null, lng: null, label: null }, addedAt: '2026-12-08T12:00:00.000Z' };
+
+async function boot(page: Page, opts: { loads?: unknown[]; fuelups?: unknown[]; routeStatus?: () => number; botFuel?: Record<string, unknown> } = {}): Promise<Counters> {
   const n: Counters = { routes: 0, loadsFetches: 0, posts: [] };
   const loads = opts.loads ?? [A, B];
   await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
@@ -40,14 +43,13 @@ async function boot(page: Page, opts: { loads?: unknown[]; price?: number | null
       return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ saved: true, record: body }) });
     }
     n.loadsFetches++;
-    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(opts.botFuel ? { loads, fuel: opts.botFuel } : { loads }) });
+    const fuelups = opts.fuelups ?? [FILL];
+    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(opts.botFuel ? { loads, fuel: opts.botFuel, fuelups } : { loads, fuelups }) });
   });
-  const price = opts.price === undefined ? 3.85 : opts.price;
-  await page.addInitScript((p) => {
+  await page.addInitScript(() => {
     if (!sessionStorage.getItem('ep:seeded')) { sessionStorage.clear(); sessionStorage.setItem('ep:seeded', '1'); }
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
-    if (p !== null && !localStorage.getItem('ep:truck:settings:v1')) localStorage.setItem('ep:truck:settings:v1', JSON.stringify({ dieselPrice: p }));
-  }, price);
+  });
   await page.goto('/?debug');
   return n;
 }
@@ -69,13 +71,15 @@ test('each load is estimated once in the background and saved; a reload does not
   await done(page, 2);
   const first = await saved(page);
   expect(first['A']!.gallons).toBeGreaterThan(50);
-  expect(first['A']!.costUsd).toBeCloseTo(first['A']!.gallons * 3.85, 0);
+  expect(first['A']!.costUsd).toBeNull(); // only gallons are saved; the price comes from the fill-ups when shown
   // the row shows the saved figures and the note
   const card = p.getByRole('article', { name: /Live\. Jersey City/ });
   await card.getByRole('button').first().click();
   await expect(card).toContainText('Fuel (estimate)');
   await expect(card).toContainText('After fuel');
-  await expect(card).toContainText('Calculated once');
+  await expect(card).toContainText('calculated once');
+  await expect(card).toContainText('× $3.85/gal (fill-up');
+  await expect(card).toContainText('in the 7 days before delivery');
   await expect(card).toContainText('mpg');
   // the week line carries the fuel total
   await expect(p.locator('.week-fuel').first()).toContainText('fuel est.');
@@ -89,24 +93,23 @@ test('each load is estimated once in the background and saved; a reload does not
   expect(await saved(page)).toEqual(first);
 });
 
-test('with no diesel price the gallons are saved and the cost appears once a price is entered', async ({ page }) => {
+test('with no fill-ups the gallons are saved and the cost appears once the bot has a fill-up', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await boot(page, { loads: [A], price: null });
+  const fuelups: unknown[] = [];
+  await boot(page, { loads: [A], fuelups });
   const p = page.locator('.loads-page');
   await done(page, 1);
   const before = (await saved(page))['A']!;
   expect(before.costUsd).toBeNull();
   const card = p.getByRole('article').first();
   await card.getByRole('button').first().click();
-  await expect(card).toContainText('Add a diesel price on the Fuel page');
-  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
-  await fuelView(page, 'Truck');
-  await page.locator('#tk-f-price').fill('4');
-  await page.locator('#tk-f-price').press('Tab');
-  await expect.poll(async () => (await saved(page))['A']!.costUsd).toBeCloseTo(before.gallons * 4, 0);
-  expect((await saved(page))['A']!.gallons).toBe(before.gallons); // not re-run
-  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Loads' }).click();
+  await expect(card).toContainText('No diesel fill-ups yet');
+  fuelups.push(FILL);
+  await page.reload();
+  await card.getByRole('button').first().click();
   await expect(card).toContainText('Fuel (estimate)');
+  await expect(card).toContainText('× $3.85/gal');
+  expect((await saved(page))['A']!.gallons).toBe(before.gallons); // not re-run
 });
 
 test('a failed estimate offers Retry', async ({ page }) => {
@@ -122,7 +125,7 @@ test('a failed estimate offers Retry', async ({ page }) => {
   status = 200;
   await card.getByRole('button', { name: 'Retry' }).click();
   await done(page, 1);
-  await expect(card).toContainText('Calculated once');
+  await expect(card).toContainText('calculated once');
 });
 
 test('changed addresses mark the estimate stale; Recalculate replaces it', async ({ page }) => {
@@ -140,7 +143,7 @@ test('changed addresses mark the estimate stale; Recalculate replaces it', async
   expect((await saved(page))['A']!.addressesHash).toBe(hash); // nothing recalculated on its own
   await card.getByRole('button', { name: 'Recalculate' }).click();
   await expect.poll(async () => (await saved(page))['A']!.addressesHash, { timeout: 20_000 }).not.toBe(hash);
-  await expect(card).toContainText('Calculated once');
+  await expect(card).toContainText('calculated once');
 });
 
 test('the bot keeps the estimates: a new one is saved there, and another device shows it without calculating', async ({ page, browser }) => {

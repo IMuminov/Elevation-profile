@@ -25,7 +25,6 @@ const ORDINARY: FieldDef[] = [
   { key: 'weightLb', id: 'tk-f-weight', label: 'Gross vehicle weight', unit: 'lb', hint: 'Truck, trailer and load.' },
   { key: 'typicalMpg', id: 'tk-f-mpg', label: 'Typical fuel economy', unit: 'MPG', hint: 'Use actual trip MPG, including stops and idle fuel. Forecasts use the fuel model.' },
   { key: 'cruiseMph', id: 'tk-f-cruise', label: 'Normal cruising speed', unit: 'mph', hint: 'Use GPS or corrected highway cruising speed. Other speeds are compared with this one.' },
-  { key: 'dieselPrice', id: 'tk-f-price', label: 'Diesel price', unit: '$/gal', hint: 'Enter your price; none is assumed.', placeholder: 'Enter price' },
 ];
 const ADVANCED_NUMBERS: FieldDef[] = [
   { key: 'minSpeedMph', id: 'tk-f-min', label: 'Slowest speed on the slider', unit: 'mph', hint: '' },
@@ -119,7 +118,7 @@ export function createSettingsPanel(settings: SettingsStore, getProfile: () => T
   function sync(): void {
     const s = settings.get();
     const vals: Record<NumericKey, number | null> = {
-      weightLb: s.weightLb, typicalMpg: s.typicalMpg, cruiseMph: s.cruiseMph, dieselPrice: s.dieselPrice,
+      weightLb: s.weightLb, typicalMpg: s.typicalMpg, cruiseMph: s.cruiseMph,
       hourlyTimeValue: s.hourlyTimeValue, minSpeedMph: s.minSpeedMph, maxSpeedMph: s.maxSpeedMph,
     };
     for (const [k, input] of inputs) if (document.activeElement !== input) input.value = show(vals[k]);

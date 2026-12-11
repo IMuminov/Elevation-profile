@@ -12,7 +12,10 @@ const ATL = '500 PEACHTREE ST ATLANTA, GA 30303';
 const A = { ...base, id: 'A', loadNo: 'A', rate: 2400, pickup: stop('12-08-2026 08:00', JC, '07097'), delivery: stop('12-10-2026 18:00', OC, '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
 const B = { ...base, id: 'B', addedAt: '2026-12-08T16:00:00Z', loadNo: 'B', rate: 1000, pickup: stop('12-11-2026', DAL, '75201'), delivery: stop('12-12-2026', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
 
-async function boot(page: Page, tab = '', fuelups?: unknown[]): Promise<void> {
+// the diesel price comes from the fill-ups: one at $3.85 the day before "now"
+const FILL = { id: 'F0', gallons: 120, pricePerGal: 3.85, totalUsd: 462, when: '2026-12-08T12:00:00.000Z', whenIsNow: true, location: { lat: null, lng: null, label: null }, addedAt: '2026-12-08T12:00:00.000Z' };
+
+async function boot(page: Page, tab = '', fuelups: unknown[] | null = [FILL]): Promise<void> {
   await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await mockMapNetwork(page);
@@ -27,7 +30,6 @@ async function boot(page: Page, tab = '', fuelups?: unknown[]): Promise<void> {
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('ep:seeded')) { sessionStorage.setItem('ep:seeded', '1'); }
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
-    if (!localStorage.getItem('ep:truck:settings:v1')) localStorage.setItem('ep:truck:settings:v1', JSON.stringify({ dieselPrice: 3.85 }));
   });
   await page.goto(`/?debug${tab}`);
 }
@@ -61,12 +63,12 @@ test('phone: the three views switch, and By week adds up the saved estimates', a
   await expect(page.locator('.fuel-page')).toBeHidden();
   await openFuel(page);
 
-  // By week: the week's big number is the sum of the saved costs
+  // By week: the week's big number is the sum of the costs (saved gallons × the fill-up price before each delivery)
   await seg.getByRole('button', { name: 'By week' }).click();
   await expect(page.locator('.fp-weeks')).toBeVisible();
   await expect(page.locator('.fp-trip')).toBeHidden();
   const recs = Object.values(await saved(page));
-  const sum = recs.reduce((s, r) => s + (r.costUsd ?? 0), 0);
+  const sum = recs.reduce((s, r) => s + Math.round(r.gallons * 385) / 100, 0);
   const gal = recs.reduce((s, r) => s + r.gallons, 0);
   const card = page.locator('.fp-weeks .week-card').first();
   await expect(card.locator('.week-gross strong')).toHaveText(`$${Math.round(sum).toLocaleString('en-US')}`);
@@ -79,8 +81,8 @@ test('phone: the three views switch, and By week adds up the saved estimates', a
   // Truck: labelled rows, the unit on the right, the note
   await seg.getByRole('button', { name: 'Truck' }).click();
   await expect(page.locator('.fp-weeks')).toBeHidden();
-  await expect(page.locator('#tk-f-price')).toHaveValue('3.85');
-  await expect(page.getByLabel('Diesel price')).toBeVisible();
+  await expect(page.locator('#tk-f-weight')).toBeVisible();
+  await expect(page.locator('#tk-f-price')).toHaveCount(0); // no diesel price setting: it comes from the fill-ups
   await expect(page.locator('.tk-settings')).toContainText('A load keeps the fuel estimate it was saved with');
 });
 
@@ -166,7 +168,7 @@ test('rail: the fill-ups sit under the weeks; an older bot without them shows ho
 
 test('a bot without fill-ups shows how to add one', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await boot(page);
+  await boot(page, '', null);
   await openFuel(page);
   await page.locator('.fp-seg').getByRole('button', { name: 'Fill-ups' }).click();
   await expect(page.locator('.fp-fillups')).toContainText('No fill-ups yet. Tap ⛽ Fill up in your bot to add one.');
