@@ -295,3 +295,32 @@ export const FINANCE = {
   deadheadMpg: 7.75,
   metersPerMile: 1609.344,
 } as const;
+
+/** Recorded trips from the Trip Logger phone (phases/trip/PLAN.md; data model PLAN §4). */
+export const TRIP = {
+  /** IndexedDB database holding the recorded days (several MB each, so never localStorage). */
+  dbName: 'ep-trip',
+  dbVersion: 1,
+  /** The bot's read API (load-board-bot src/trip.js): day list, a day's stored objects, one object. */
+  api: 'https://load-board-bot.imuminov1-618.workers.dev/api/trip',
+  requestTimeoutMs: 20_000,
+  /** Objects of one day fetched at once from the bot. */
+  objectConcurrency: 4,
+  /** Largest file accepted by the import (a zip of a month of days is far smaller). */
+  importMaxBytes: 200 * 1024 * 1024,
+  /** Map track: fixes worse than this are left out; a gap longer than this breaks the line. */
+  trackMaxHAccM: 50,
+  trackGapMs: 5 * 60_000,
+  /** Track colour by GPS speed (mph): red stopped/creeping → green at highway cruise. */
+  trackSpeedStopsMph: [
+    [0, '#b71c1c'],
+    [15, '#e65100'],
+    [35, '#f9a825'],
+    [55, '#7cb342'],
+    [68, '#1b5e20'],
+  ] as ReadonlyArray<readonly [number, string]>,
+  /** Consecutive fixes whose speed stays within this many mph share one drawn piece. */
+  trackSpeedBucketMph: 5,
+  /** The rough day distance ignores steps implying more than this speed (GPS jumps). */
+  maxStepMps: 60,
+} as const;
