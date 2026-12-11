@@ -2,6 +2,7 @@ package app.elevationprofile.triplogger.ui
 
 import android.Manifest
 import android.app.Activity
+import android.app.DatePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
@@ -17,6 +18,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -25,6 +27,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import app.elevationprofile.triplogger.BuildConfig
+import app.elevationprofile.triplogger.core.Housekeeping
 import app.elevationprofile.triplogger.core.Mode
 import app.elevationprofile.triplogger.data.LoggerDb
 import app.elevationprofile.triplogger.data.Settings
@@ -51,6 +54,11 @@ class MainActivity : Activity() {
     private lateinit var delayInput: EditText
     private lateinit var everyInput: EditText
     private lateinit var modeGroup: RadioGroup
+    private lateinit var thinBox: CheckBox
+    private lateinit var fromButton: Button
+    private lateinit var toButton: Button
+    private var rangeFrom: LocalDate = LocalDate.now().minusDays(1)
+    private var rangeTo: LocalDate = LocalDate.now()
     @Volatile private var storedToday = 0L
     @Volatile private var pending = 0L
 
@@ -114,13 +122,28 @@ class MainActivity : Activity() {
         col.addView(headline)
         col.addView(details)
 
+        col.addView(section("Engine label (tap when the engine starts or stops)"))
+        val labels = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        labels.addView(bigButton("Engine on", 0xFF2E7D32.toInt()) { engineLabel(true) })
+        labels.addView(bigButton("Engine off", 0xFFC62828.toInt()) { engineLabel(false) })
+        col.addView(labels)
+
         col.addView(section("Actions"))
         col.addView(button("Start the logger") { startLogger() })
         col.addView(button("Record now (until next plug/unplug)") { LoggerService.send(this, LoggerService.ACTION_START_NOW) })
         col.addView(button("Stop recording now") { LoggerService.send(this, LoggerService.ACTION_STOP_NOW) })
         col.addView(button("Upload now") { LoggerService.send(this, LoggerService.ACTION_UPLOAD_NOW) })
-        col.addView(button("Export today to Downloads") { export(LocalDate.now()) })
-        col.addView(button("Export yesterday to Downloads") { export(LocalDate.now().minusDays(1)) })
+        col.addView(button("Export today to Downloads") { export(LocalDate.now(), LocalDate.now()) })
+        col.addView(button("Export yesterday to Downloads") { LocalDate.now().minusDays(1).let { export(it, it) } })
+
+        col.addView(section("Export or share several days"))
+        fromButton = button("") { pickDate(rangeFrom) { rangeFrom = it; renderRange() } }
+        toButton = button("") { pickDate(rangeTo) { rangeTo = it; renderRange() } }
+        col.addView(fromButton)
+        col.addView(toButton)
+        renderRange()
+        col.addView(button("Export these days to Downloads") { export(rangeFrom, rangeTo) })
+        col.addView(button("Share these days (one zip)…") { share(rangeFrom, rangeTo) })
 
         col.addView(section("Setup"))
         setupBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -136,6 +159,12 @@ class MainActivity : Activity() {
             if (rb.tag == settings.mode) modeGroup.check(rb.id)
         }
         col.addView(modeGroup)
+        thinBox = CheckBox(this).apply {
+            text = "Thin steady highway driving (one record per 5 s while speed holds within 1 mph; saves 3–4× space)"
+            isChecked = settings.cruiseThinning
+            minHeight = dp(48)
+        }
+        col.addView(thinBox)
         delayInput = field(col, "Keep recording after unplugging (minutes)", settings.stopDelayMin.toString(), InputType.TYPE_CLASS_NUMBER)
         everyInput = field(col, "Upload every (minutes)", settings.uploadEveryMin.toString(), InputType.TYPE_CLASS_NUMBER)
         urlInput = field(col, "Upload address (https://…), empty = keep on phone", settings.uploadUrl, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
@@ -160,6 +189,18 @@ class MainActivity : Activity() {
         isAllCaps = false
         minHeight = dp(48)
         layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+        setOnClickListener { onClick() }
+    }
+
+    private fun bigButton(label: String, color: Int, onClick: () -> Unit) = Button(this).apply {
+        text = label
+        isAllCaps = false
+        textSize = 22f
+        setTypeface(typeface, Typeface.BOLD)
+        setTextColor(0xFFFFFFFF.toInt())
+        setBackgroundColor(color)
+        minHeight = dp(96)
+        layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) }
         setOnClickListener { onClick() }
     }
 
@@ -248,22 +289,59 @@ class MainActivity : Activity() {
         settings.uploadEveryMin = every
         settings.uploadUrl = url
         settings.uploadToken = tokenInput.text.toString()
+        settings.cruiseThinning = thinBox.isChecked
         if (LoggerStatus.running) LoggerService.send(this, LoggerService.ACTION_SETTINGS_CHANGED)
         toast("Saved")
     }
 
-    private fun export(day: LocalDate) {
+    private fun engineLabel(on: Boolean) {
+        if (!LoggerStatus.running) {
+            toast("Start the logger first")
+            return
+        }
+        LoggerService.send(this, if (on) LoggerService.ACTION_ENGINE_ON else LoggerService.ACTION_ENGINE_OFF)
+        toast(if (on) "Marked: engine on" else "Marked: engine off")
+    }
+
+    private fun renderRange() {
+        fromButton.text = "From: $rangeFrom"
+        toButton.text = "To: $rangeTo"
+    }
+
+    private fun pickDate(current: LocalDate, onPick: (LocalDate) -> Unit) {
+        DatePickerDialog(this, { _, y, m, d -> onPick(LocalDate.of(y, m + 1, d)) }, current.year, current.monthValue - 1, current.dayOfMonth).show()
+    }
+
+    private fun export(from: LocalDate, to: LocalDate) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && !granted(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
             requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 4)
             return
         }
+        Housekeeping.checkRange(from, to)?.let { toast(it); return }
+        toast("Exporting…")
         io.execute {
             val msg = try {
-                Exporter.exportDay(this, day)
+                Exporter.exportDays(this, from, to)
             } catch (e: Exception) {
                 "Export failed: ${e.message ?: e.javaClass.simpleName}"
             }
             ui.post { toast(msg) }
+        }
+    }
+
+    private fun share(from: LocalDate, to: LocalDate) {
+        Housekeeping.checkRange(from, to)?.let { toast(it); return }
+        toast("Preparing the zip…")
+        io.execute {
+            val (intent, msg) = try {
+                Exporter.shareIntent(this, from, to)
+            } catch (e: Exception) {
+                null to "Share failed: ${e.message ?: e.javaClass.simpleName}"
+            }
+            ui.post {
+                toast(msg)
+                if (intent != null && !isFinishing) startActivity(intent)
+            }
         }
     }
 
@@ -286,6 +364,7 @@ class MainActivity : Activity() {
         val lon = s.lastLongitudinal?.let { "%+.2f m/s²".format(it) } ?: "–"
         details.text = buildString {
             s.problem?.let { append("! ").append(it).append("\n\n") }
+            for (w in s.warnings) append("! ").append(w).append("\n\n")
             append("Power        ").append(if (s.powered) "plugged in" else "battery").append('\n')
             append("Last fix     ").append(fixAge).append('\n')
             append("Speed        ").append(mph).append('\n')
@@ -299,7 +378,19 @@ class MainActivity : Activity() {
             ).append('\n')
             append("Points today ").append(storedToday).append('\n')
             append("Not uploaded ").append(pending).append(" rows\n")
-            append("Last upload  ").append(s.lastUploadResult)
+            append("Last upload  ").append(s.lastUploadResult).append('\n')
+            append("Free space   ").append(if (s.freeBytes >= 0) "%.1f GB".format(s.freeBytes / 1e9) else "–").append('\n')
+            append("Idle sensor  ").append(
+                if (s.vibrationActive) "sampling (stationary)" else "off (moving or not recording)",
+            ).append('\n')
+            append("Last vibr.   ").append(
+                s.lastVibrationStd?.let { std ->
+                    "%.3f m/s²".format(std) + (s.lastVibrationPeakHz?.let { " · peak %.1f Hz".format(it) } ?: "")
+                } ?: "–",
+            ).append('\n')
+            append("Engine label ").append(s.lastEngineLabel ?: "none yet").append('\n')
+            if (settings.cruiseThinning) append("Cruise thin  ").append(s.cruiseDropped).append(" rows skipped\n")
+            append("Auto-export  ").append(if (settings.uploadUrl.isEmpty()) s.lastAutoExport else "off (uploading)")
         }
     }
 

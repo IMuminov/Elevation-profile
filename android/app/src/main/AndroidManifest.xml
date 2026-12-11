@@ -42,6 +42,12 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
+        <provider
+            android:name=".service.ShareProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <receiver
             android:name=".service.BootReceiver"
             android:exported="true">

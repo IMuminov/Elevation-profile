@@ -38,10 +38,15 @@ import app.elevationprofile.triplogger.core.PolicyState
 import app.elevationprofile.triplogger.core.RecordingPolicy
 import app.elevationprofile.triplogger.core.Thinning
 import app.elevationprofile.triplogger.core.Backoff
+import app.elevationprofile.triplogger.core.CruiseThinning
 import app.elevationprofile.triplogger.core.Vec3
+import app.elevationprofile.triplogger.core.VibrationSummary
 import app.elevationprofile.triplogger.data.LoggerDb
 import app.elevationprofile.triplogger.data.Settings
 import app.elevationprofile.triplogger.ui.MainActivity
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -60,6 +65,9 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
     private lateinit var uploader: Uploader
     private val uploadExecutor = Executors.newSingleThreadExecutor()
     private val uploading = AtomicBoolean(false)
+    private val housekeepingExecutor = Executors.newSingleThreadExecutor()
+    private lateinit var housekeeper: Housekeeper
+    private lateinit var vibration: VibrationRecorder
 
     private var policy = PolicyState(powered = false, lastUnplugMs = null)
     private var recording = false
@@ -69,11 +77,14 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
     private val aggregator = MotionAggregator(calibrator)
     private val gpsAccel = GpsAccel()
     private val thinning = Thinning()
+    private var cruise: CruiseThinning? = null
     private var pressureHpa: Double? = null
 
     private val fixBuf = ArrayList<Fix>()
     private val motionBuf = ArrayList<MotionSecond>()
     private val eventBuf = ArrayList<LogEvent>()
+    private val vibrationBuf = ArrayList<VibrationSummary>()
+    private var lastAutoExportCheckDay: LocalDate? = null
     private var lastFlushMs = 0L
     private var lastUploadAttemptMs = 0L
     private var lastPruneMs = 0L
@@ -94,6 +105,7 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
         settings = Settings(this)
         db = LoggerDb.get(this)
         uploader = Uploader(db, settings)
+        housekeeper = Housekeeper(this, db, settings)
         createChannel()
         if (!enterForeground()) {
             stopSelf()
@@ -101,6 +113,11 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
         }
         thread = HandlerThread("logger").also { it.start() }
         handler = Handler(thread.looper)
+        vibration = VibrationRecorder(getSystemService(SensorManager::class.java), handler, { v ->
+            vibrationBuf.add(v)
+            LoggerStatus.lastVibrationStd = v.magStd
+            LoggerStatus.lastVibrationPeakHz = v.peakHz
+        })
         LoggerStatus.running = true
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_POWER_CONNECTED)
@@ -122,7 +139,9 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
             ACTION_START_NOW -> handler.post { setOverride(Override.ON) }
             ACTION_STOP_NOW -> handler.post { setOverride(Override.OFF) }
             ACTION_UPLOAD_NOW -> handler.post { flush(); startUpload(force = true) }
-            ACTION_SETTINGS_CHANGED -> handler.post { evaluate(); updateNotification() }
+            ACTION_SETTINGS_CHANGED -> handler.post { applyThinningSetting(); evaluate(); updateNotification() }
+            ACTION_ENGINE_ON -> handler.post { engineLabel(true) }
+            ACTION_ENGINE_OFF -> handler.post { engineLabel(false) }
             ACTION_SHUTDOWN -> {
                 handler.post { setRecording(false); flush() }
                 handler.post { stopSelf() }
@@ -142,6 +161,7 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
             }
         }
         uploadExecutor.shutdown()
+        housekeepingExecutor.shutdown()
         LoggerStatus.running = false
         LoggerStatus.recording = false
         super.onDestroy()
@@ -163,6 +183,29 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
         evaluate()
     }
 
+    /** Ground truth for the idle detector (Part 1.7): only writes an event. */
+    private fun engineLabel(on: Boolean) {
+        event("engine_label", if (on) "on" else "off")
+        LoggerStatus.lastEngineLabel = (if (on) "Engine on" else "Engine off") + " at " +
+            LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
+        flush()
+        updateNotification()
+    }
+
+    private fun applyThinningSetting() {
+        val want = settings.cruiseThinning
+        if (want == (cruise != null)) return
+        cruise?.let { drainCruise(it) }
+        cruise = if (want) CruiseThinning() else null
+    }
+
+    private fun drainCruise(c: CruiseThinning) {
+        c.drain()
+        fixBuf.addAll(c.takeFixes())
+        motionBuf.addAll(c.takeMotion())
+        LoggerStatus.cruiseDropped = c.droppedFixes + c.droppedMotion
+    }
+
     private fun evaluate() {
         val now = System.currentTimeMillis()
         val want = RecordingPolicy.shouldRecord(policy, settings.mode, settings.stopDelayMin * 60_000L, now)
@@ -172,14 +215,24 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
     private fun tick() {
         val now = System.currentTimeMillis()
         evaluate()
-        if (recording) wakeLock?.acquire(WAKE_LOCK_MS)
+        if (recording) {
+            wakeLock?.acquire(WAKE_LOCK_MS)
+            vibration.tick(now)
+        }
+        LoggerStatus.vibrationActive = vibration.isActive
         if (now - lastFlushMs >= FLUSH_EVERY_MS) flush()
         val due = settings.uploadEveryMin * 60_000L + Backoff.delayMs(LoggerStatus.uploadFailures)
         if (now - lastUploadAttemptMs >= due) startUpload(force = false)
         if (now - lastPruneMs >= 3_600_000L) {
             lastPruneMs = now
-            val day = 86_400_000L
-            runCatching { db.prune(now - Settings.RETENTION_DAYS * day, now - Settings.MAX_KEEP_DAYS * day) }
+            runCatching { housekeepingExecutor.execute { housekeeper.pruneAndCheck(now) } }
+            updateNotification()
+        }
+        val today = LocalDate.now()
+        if (today != lastAutoExportCheckDay) {
+            lastAutoExportCheckDay = today
+            flush()
+            runCatching { housekeepingExecutor.execute { runCatching { housekeeper.autoExport(today) } } }
         }
         updateStatus()
         handler.postDelayed({ tick() }, TICK_MS)
@@ -214,11 +267,15 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
             }
             LoggerStatus.problem = null
             recording = true
+            applyThinningSetting()
+            vibration.reset(System.currentTimeMillis())
             event("record_start", "")
         } else {
             (getSystemService(LOCATION_SERVICE) as LocationManager).removeUpdates(this)
             (getSystemService(SENSOR_SERVICE) as SensorManager).unregisterListener(this)
+            vibration.stop()
             aggregator.flush()?.let { addMotion(it) }
+            cruise?.let { drainCruise(it) }
             wakeLock?.let { if (it.isHeld) it.release() }
             wakeLock = null
             recording = false
@@ -251,7 +308,17 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
             aggregator.horizontalAt(s.second)?.let { h -> calibrator.add(h.horizontal, h.up, s.accelMps2) }
             aggregator.setReference(s.accelMps2, s.lateralMps2 ?: 0.0, SystemClock.elapsedRealtimeNanos())
         }
-        if (thinning.keepFix(fix)) fixBuf.add(fix)
+        vibration.onFix(fix.tsMs, fix.speedMps)
+        if (thinning.keepFix(fix)) {
+            val c = cruise
+            if (c == null) {
+                fixBuf.add(fix)
+            } else {
+                c.addFix(fix)
+                fixBuf.addAll(c.takeFixes())
+                motionBuf.addAll(c.takeMotion())
+            }
+        }
     }
 
     @Deprecated("Needed for API < 29")
@@ -279,7 +346,16 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
 
     private fun addMotion(m: MotionSecond) {
         LoggerStatus.lastLongitudinal = m.longitudinal
-        if (thinning.keepMotion(m.tsMs)) motionBuf.add(m)
+        if (!thinning.keepMotion(m.tsMs)) return
+        val c = cruise
+        if (c == null) {
+            motionBuf.add(m)
+        } else {
+            c.addMotion(m)
+            fixBuf.addAll(c.takeFixes())
+            motionBuf.addAll(c.takeMotion())
+            LoggerStatus.cruiseDropped = c.droppedFixes + c.droppedMotion
+        }
     }
 
     private fun event(type: String, detail: String) {
@@ -288,12 +364,13 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
 
     private fun flush() {
         lastFlushMs = System.currentTimeMillis()
-        if (fixBuf.isEmpty() && motionBuf.isEmpty() && eventBuf.isEmpty()) return
+        if (fixBuf.isEmpty() && motionBuf.isEmpty() && eventBuf.isEmpty() && vibrationBuf.isEmpty()) return
         try {
-            db.insertAll(fixBuf, motionBuf, eventBuf)
+            db.insertAll(fixBuf, motionBuf, eventBuf, vibrationBuf)
             fixBuf.clear()
             motionBuf.clear()
             eventBuf.clear()
+            vibrationBuf.clear()
         } catch (e: android.database.SQLException) {
             LoggerStatus.problem = "Could not save data: ${e.message}"
             // Keep the buffers and retry on the next flush, but never let them grow without bound.
@@ -352,9 +429,17 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val text = when {
-            recording -> getString(R.string.notif_recording)
+            LoggerStatus.warnings.isNotEmpty() -> LoggerStatus.warnings.first()
+            recording -> getString(R.string.notif_recording) + (LoggerStatus.lastEngineLabel?.let { " · label: $it" } ?: "")
             LoggerStatus.problem != null -> LoggerStatus.problem
             else -> getString(R.string.notif_waiting)
+        }
+        fun action(label: String, act: String, code: Int): Notification.Action {
+            val pi = PendingIntent.getForegroundService(
+                this, code, Intent(this, LoggerService::class.java).setAction(act),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            return Notification.Action.Builder(null, label, pi).build()
         }
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
@@ -362,6 +447,8 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
             .setContentText(text)
             .setOngoing(true)
             .setContentIntent(open)
+            .addAction(action(getString(R.string.engine_on), ACTION_ENGINE_ON, 1))
+            .addAction(action(getString(R.string.engine_off), ACTION_ENGINE_OFF, 2))
             .build()
     }
 
@@ -388,6 +475,8 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
         const val ACTION_UPLOAD_NOW = "app.elevationprofile.triplogger.UPLOAD_NOW"
         const val ACTION_SETTINGS_CHANGED = "app.elevationprofile.triplogger.SETTINGS_CHANGED"
         const val ACTION_SHUTDOWN = "app.elevationprofile.triplogger.SHUTDOWN"
+        const val ACTION_ENGINE_ON = "app.elevationprofile.triplogger.ENGINE_ON"
+        const val ACTION_ENGINE_OFF = "app.elevationprofile.triplogger.ENGINE_OFF"
         private const val CHANNEL = "logger"
         private const val NOTIF_ID = 1
         private const val TICK_MS = 10_000L

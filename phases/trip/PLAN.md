@@ -55,8 +55,7 @@ figure is labelled *estimated*; every measured one says where it came from.
     exist yet** (Part 2), so the owner exports files for now.
 - **Size, measured:** about 12 MB of database per driving day; upload about 2.3 MB/day gzipped; a year is about 3.7 GB if
   everything is kept.
-- **Retention:** uploaded rows are deleted after 30 days. ⚠️ **Rows older than 120 days are deleted even if never
-  uploaded.** Part 1 fixes this.
+- **Retention:** uploaded rows are deleted after 30 days; rows never uploaded are kept whatever their age (0.2.0).
 - **Not verified on a real device** (no emulator in the cloud session). The owner's first exports are the first real
   data. Look at them before trusting any threshold below.
 - Build environment notes: AGP 8.11.1, Kotlin 2.1.21, Gradle wrapper 8.14.3, compile/target SDK 35, minSdk 26.
@@ -392,7 +391,7 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 | Part | What | Status |
 |---|---|---|
 | 0 | Android logger v0.1.0 (`android/`), upload spec | ✅ built 2026-12-10; installed by the owner; **not yet verified on device** |
-| 1 | Logger hardening: keep un-uploaded, range export/share, cruise thinning, release signing, idle vibration detector, engine on/off labels | ☐ |
+| 1 | Logger hardening: keep un-uploaded, range export/share, cruise thinning, release signing, idle vibration detector, engine on/off labels | ✅ 2026-12-11, app 0.2.0 (cruise thinning built but **off** until real exports are checked; not yet verified on device) |
 | 2 | Bot receiver (`load-board-bot`): R2 batches, day index, read API | ☐ |
 | 2b | "Filled to full" on fill-ups | dropped: the owner always fills to full |
 | 3 | Web: trip data parsers, IndexedDB store, import, map track | ☐ |
@@ -406,9 +405,14 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 | 11 | Engine data (optional) | ☐ |
 
 **Next step for the next session:**
-1. Ask the owner for the first exported days (`Downloads/TripLogger/`) and whether the logger survived a full day and
-   night (it records all the time, since the USB port is always powered). Check that it is set to *Record all the
-   time*.
-2. Use those files to fix any logger problem, and to build the Part 3 fixtures from real data. Trim them and keep them
-   small; ask the owner before committing a real track, since it is their location history.
-3. Then do Part 1.
+1. Part 2 (bot receiver, repo `IMuminov/load-board-bot`): it must accept upload `v: 1` and `v: 2` (the `vibration`
+   table, `docs/trip-logger/UPLOAD.md`).
+2. Ask the owner for exported days from **0.2.0** (Share → one zip), including a few days of **Engine on/off** taps.
+   Check: the logger survived day and night on *Record all the time*; `vibration.csv` rate_hz (did the phone give
+   ~200 Hz?), and whether `mag_std` / `band_high` / `peak_hz` separate the labelled engine-on and engine-off stops.
+   Look at steady highway stretches in `points.csv` and decide whether to switch on cruise thinning.
+3. Use those files for the Part 3 fixtures. Trim them and keep them small; ask the owner before committing a real
+   track, since it is their location history.
+4. Building the Android app again needs the owner's keystore: they attach `triplogger-release.p12` and
+   `signing.properties`; copy the four lines into `~/.gradle/gradle.properties` with the keystore path. Never commit
+   either file.

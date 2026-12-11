@@ -32,10 +32,24 @@ class EncodingTest {
     fun batchHasColumnsAndRows() {
         val m = MotionSecond(1000, 50, Vec3(0.1, 0.2, 0.3), Vec3(0.0, 0.0, 9.81), 0.5, -0.1, 0.0, 0.9, 0.1, 0.4, 0.05)
         val body = BatchEncoder.encode("dev", "b1", 5, "0.1.0", listOf(fix), listOf(m), listOf(LogEvent(7, "power_on", "")))
-        assertTrue(body.startsWith("{\"v\":1,\"device\":\"dev\",\"batch\":\"b1\",\"sent_at\":5"))
+        assertTrue(body.startsWith("{\"v\":2,\"device\":\"dev\",\"batch\":\"b1\",\"sent_at\":5"))
         assertTrue(body.contains("\"points\":[\"ts\",\"lng\",\"lat\""))
         assertTrue(body.contains("\"motion\":[[1000,50,0.1,0.2,0.3,0,0,9.81,0.5,-0.1,0,0.9,0.1,0.4,0.05]]"))
-        assertTrue(body.endsWith("\"events\":[[7,\"power_on\",\"\"]]}"))
+        assertTrue(body.contains("\"events\":[[7,\"power_on\",\"\"]]"))
+        assertTrue(body.endsWith("\"vibration\":[]}"))
+        assertTrue(body.contains("\"vibration\":[\"ts\",\"n\",\"rate_hz\""))
+    }
+
+    @Test
+    fun vibrationRowAndCsv() {
+        val v = VibrationSummary(2000, 6000, 199.97, 0.10512, 0.01, 0.02, null, 32.5, 0.15)
+        assertEquals("[2000,6000,200,0.1051,0.01,0.02,null,32.5,0.15]", BatchEncoder.vibrationRow(v))
+        assertEquals(
+            "ts,n,rate_hz,mag_std,band_low,band_mid,band_high,peak_hz,peak_amp\n2000,6000,200,0.1051,0.01,0.02,,32.5,0.15\n",
+            Exports.vibrationCsv(listOf(v)),
+        )
+        assertEquals("ts,type,detail\n7,engine_label,on\n8,manual,\"a,\"\"b\"\"\"\n",
+            Exports.eventsCsv(listOf(LogEvent(7, "engine_label", "on"), LogEvent(8, "manual", "a,\"b\""))))
     }
 
     @Test
