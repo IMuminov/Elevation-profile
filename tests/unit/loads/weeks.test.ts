@@ -1,3 +1,4 @@
+import { defaultCosts } from '../../../src/money/costs';
 import { describe, expect, it } from 'vitest';
 import type { Load } from '../../../src/loads/api';
 import { isLive } from '../../../src/loads/live';
@@ -104,6 +105,17 @@ describe('groupByWeek', () => {
     expect(w.fuelUsd).toBe(350);
     expect(w.companyUsd).toBeCloseTo(384);
     expect(w.afterFuelUsd).toBeCloseTo(2466); // 3200 - 12% - 350
+  });
+  it('has no week net until a load has fuel; then it is the same net Finance shows (after the fixed costs too)', () => {
+    expect(weeks[0]!.netUsd).toBeNull();
+    expect(weeks[0]!.pendingFuel).toBe(2); // live and tue have a rate but no fuel yet; norate has no rate
+    const fuel = new Map([['tue', { costUsd: 100 }], ['live', { costUsd: 250 }]]);
+    const w = groupByWeek(loads, fuel, now)[0]!;
+    expect(w.pendingFuel).toBe(0);
+    expect(w.netUsd).not.toBeNull();
+    expect(w.netUsd!).toBeCloseTo(w.afterFuelUsd!); // no typed costs: nothing but the loads' own net
+    const typed = groupByWeek(loads, fuel, now, { costs: { ...defaultCosts(), maintPerMile: 0.1 } })[0]!;
+    expect(typed.netUsd!).toBeCloseTo(typed.afterFuelUsd! - 150); // 1,500 miles × $0.10: the week's costs come off too
   });
   it('is empty for no loads', () => expect(groupByWeek([], new Map(), now)).toEqual([]));
 });

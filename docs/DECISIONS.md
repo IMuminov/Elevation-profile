@@ -687,3 +687,48 @@ Where things moved (old → new):
 | Detention | Stops |
 | Calibrating the truck model | Day → Model calibration (Part 6: Settings) |
 | Week and money / Cost of each load / Costs you enter | Finance → Week / load sheet / Costs |
+
+## 2026-12-11 · Fuel+Finance Part 6 · Settings page
+
+| What | Why |
+|---|---|
+| **Settings groups**: *Truck* (three number rows + *Advanced truck model* + *Reset to defaults*), *Trip recorder* (*Recorded days*, *Import files*, *Check the bot*, *Model calibration*), *Appearance* (*Night mode* switch), *Account* (*Log out* / *Log in with Telegram*). Code in `src/settings-page/` (`truckGroup`, `recorderGroup`, `calibScreen`, `accountGroup`, `demo`, `page`). | Plan §2.3 `[p9]`, Part 6. |
+| **Truck rows open number sheets** that borrow the existing field (label, input, hint, validation message) from `settingsPanel`; the field returns to a hidden holder when the sheet closes, so the ids (`#tk-f-weight` …) and the validation stay as they were. *Done* commits, and keeps the sheet open (with the message) while the value is invalid. `createSettingsPanel` now returns `field(key)`, `advanced`, `reset()` instead of one card. | Plan: "number sheets over `settingsPanel`'s fields". |
+| **Advanced truck model** is a pushed screen holding the old Advanced block (flat-road switch, slider range, hourly value, model parameters) unchanged. | Plan. |
+| **Recorded days** pushes the existing recorded view *without* its title, intro paragraph and buttons (`createRecordedView` no longer builds them); *Import files* and *Check the bot* are rows (the view exposes `pickFiles()`, `readBot()` and its hidden `input`). A finished import or bot check is a toast (and still the status line). *Check the bot* is hidden when logged out. | Plan Part 6. |
+| **Days empty state** now has *Import files* and (when logged in) *Check the bot*, using a second `createRecordedView` on the Fuel page over the same IndexedDB store; the Day list refreshes through the store subscription. *Open Settings* is gone. | Plan §2.3 `[p3]`. |
+| **Model calibration** moved from the Day screen's "More about this day" to Settings → Trip recorder. It reads the saved calibration, so it needs no picked day: the "no load is matched to these days" hint is left out (`matchedLoads: null`), the intro paragraph is behind *How this is worked out* (`CALIB_NOTE`), and the card has no inner title. `TripController.calibration()` is removed. | Plan §2.1, Part 5/6. |
+| **Night mode** is a switch row on Settings (`setTheme`: applies, saves, tells the map). The *Dark / light theme* button is gone from the Loads menu; the map's own theme control is a map control, not a header button, and stays. | Plan Part 6. |
+| **Loads header**: the ••• menu (theme, log out) is replaced by a gear that opens Settings; *Log out* is on Settings → Account. | Plan §2.1, `[p10]`. |
+
+| Old location | New location |
+|---|---|
+| Settings page → Truck settings card (3 fields) | Settings → Truck rows → number sheet |
+| Truck settings → Advanced (details) | Settings → Advanced truck model |
+| Truck settings → Reset to defaults | Settings → Reset to defaults |
+| Settings → Recorded days card (intro, Import files…, Check the bot, list) | Settings → Trip recorder → Recorded days (list), Import files, Check the bot rows |
+| Day → Model calibration | Settings → Trip recorder → Model calibration |
+| Loads ••• → Dark / light theme | Settings → Appearance → Night mode |
+| Loads ••• → Log out | Settings → Account → Log out |
+
+## 2026-12-11 · Fuel+Finance Part 7 · Loads gross/net and the polish pass
+
+| What | Why |
+|---|---|
+| **Loads week card**: *Gross* and *Net* side by side, both big; `N loads · mi` under them. The `company 12 % / fuel est. / left` line is gone. The week's **Net is the Finance week net** (`weekMoney` with the week's Monday and today: after the fixed costs, maintenance and one-offs too), so Loads and Finance show the same number. `Week` gained `netUsd` and `pendingFuel`. While no load of the week has fuel the net reads `—` and the label `Net · fuel pending` (never fuel as $0). | Plan §2.2 rule 6, `[p10]`, §3.1. |
+| **Load row**: gross on top, `net $1,487` under it (`net —` while the fuel is pending; a loss reads `net −$212`); a load with no rate still says *No rate*. `$8.82/mi` moved under *Gross* in the load detail. | Plan `[p10]`. |
+| **Stat boxes** (phone expanded load and iPad pane) read *Gross · Net* first, then Company, Fuel, DEF, Tolls, Miles. The phone no longer hides them before a fuel figure exists (Net shows `—`, "fuel pending"). | Plan `[p10]`. |
+| **Whole dollars in full** on Loads (`dollars()` in `loads/format.ts`: `$3,400`, `−$212`). The old `$3.4K` short form (`moneyCompact`, kept and unit-tested) is no longer used on the page. | Plan §2.2 rule 5. |
+| **`WeekView`** (the hook that let the old Fuel *By week* reuse the week card) is removed from `weekCard.ts`: nothing used it any more. | Dead code after Part 4. |
+| **Polish pass** = `tests/e2e/polish.spec.ts`: every page (Loads, Fuel Now / Fill-ups / Days, Finance Week / Month / Costs, Settings) at 360×780, 390×844, 412×915, 844×390, 834×1194 and 1194×834, light and dark: no horizontal scroll, nothing wider than its row/card, every button, tab and switch ≥ 44 px, bottom-bar labels on one line, axe clean. `AFTER_SHOTS=1` writes the "after" pictures. | Plan Part 7 / §2.5. |
+| **`docs/review/fuel-finance/`** (the `before/` and `proposed/` pictures, `mockup.html`) is not in this repository, so `after/` holds the app's own screenshots of the views (phone 390×844 and iPad 1194×834, light) with the names `<viewport>-<page>.png`, not a one-to-one copy of the missing `before/` files. | Nothing to compare file-for-file. |
+| **No explanation was lost**: the paragraphs removed from the cards are in the sheets *How this is worked out* / *How net is worked out* (Day: detention, intervals, calibration `CALIB_NOTE`; Where the fuel went: `MODEL_NOTE` and the accuracy text; Finance: the net rule; Settings → Truck note: "A load keeps the fuel estimate…"). Checked by grepping each old string (see the Part 7 notes in PROGRESS). | Plan Part 7. |
+
+| Also in Part 7 | Why |
+|---|---|
+| `.ns-btn-primary` colour is `var(--c-bg)` and wins over `.ns-page button { color: inherit }` (it was dark text on the blue, 2:1 in light, white-on-light-blue in dark). Found by the polish spec's axe run on the Days empty state. | Contrast. |
+| Loads header is a `div` (it sat in a `role="region"`, which axe reports as a nested banner); the Fill-ups page wrapper is a plain `div` (two regions were both named *Fill-ups*). | axe `landmark-banner-is-top-level`, `landmark-unique`. |
+| Finance → Costs gained *How costs are counted* (weekly costs count in full for a past week and for the days so far, the DEF share, fixed costs are shared over the days) and Settings → Trip recorder a one-line note: the two paragraphs the grep found missing. | Plan Part 7: no explanation lost. |
+| Background bot checks (opening Settings) no longer toast: only a tap on *Check the bot* does. | Opening a page should not nag. |
+| **E2E state after Parts 6–7** (`npm run e2e`, both projects): the known failures that also fail on `HEAD` before these changes remain: `fuel.spec` "each load is estimated once…" (the live load's auto-route adds route requests after a reload), `fuelpage.spec` "a load's saved estimate is the trip cost…", `ipad.spec` the two toll-comparison tests, and `trips.spec` "iPad › two panes" on the *mobile-chromium* project only (the Pixel emulation is compact, so there is no split). `fuel.spec` had three more failures at `HEAD` (the safety dialog stole the clicks): it now sets `ep:safety-ack`, and they pass. `nav.spec` and `finance-page.spec` fail now and then when the whole suite runs with three workers (a button measured while it re-renders) and pass alone. | Honest list; none is caused by Parts 6–7. |
+

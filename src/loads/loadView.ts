@@ -7,7 +7,7 @@ import { LOADS_UI } from '../config';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import type { Load, Stop } from './api';
-import { loadLines, moneyCompact as money, ratePerMile, routeTitle, savedLabel, stopDayTime, timesLine } from './format';
+import { loadLines, dollars as money, ratePerMile, routeTitle, savedLabel, stopDayTime, timesLine } from './format';
 import { barMiles, placeName, placeOf } from './summary';
 import type { FuelRecord } from './fuelRecord';
 import type { FuelState } from './fuelJob';
@@ -35,27 +35,31 @@ export const liveBadge = (): HTMLElement => h('span', { class: 'load-live' }, h(
 /** The load's money from the ledger: the same net Finance and Trips show. */
 export const moneyOf = (l: Load, ctx: Pick<RowCtx, 'fuel' | 'ledger'>): LoadMoney => loadMoney(l, ctx.ledger ?? ledgerInputs(ctx.fuel, defaultCosts()));
 
+/** `net $1,487`, `net −$212` (the sign is never left to the colour) or `net —` while the fuel is pending. */
+export function netText(net: number | null): string {
+  return net === null ? 'net —' : `net ${money(net)}`;
+}
+
 /**
- * Rate · Company · Fuel · DEF · Tolls · After fuel · Miles as small tiles. Under a phone row (`brief`) the row already
- * shows the rate and the miles, so only the fuel figures are added (nothing at all before there is a fuel figure).
+ * Gross · Net first, then what comes off (Company · Fuel · DEF · Tolls) and the miles, as small tiles. Net is "—" until
+ * the load has a fuel figure; the $/mile the row used to show lives under Gross.
  */
-function statBoxes(l: Load, ctx: RowCtx, brief: boolean): HTMLElement | null {
+function statBoxes(l: Load, ctx: RowCtx): HTMLElement {
   const m = moneyOf(l, ctx);
   const cut = ctx.ledger?.cutPercent ?? LOADS_UI.companyCutPercent;
   const mi = barMiles(l);
-  if (brief && m.fuelUsd === null) return null;
   const stat = (label: string, value: string, cls = '', sub = '') =>
     h('div', { class: `stat-box ${cls}` }, h('span', { class: 'pane-stat-label' }, label), h('strong', null, value), sub ? h('small', null, sub) : null);
   return h('div', { class: 'stat-boxes' },
-    brief ? null : stat('Rate', l.rate != null ? money(l.rate) : '—', '', ratePerMile(l)),
+    stat('Gross', l.rate != null ? money(l.rate) : '—', '', ratePerMile(l)),
+    m.fuelUsd !== null && m.cutUsd !== null ? stat('Net', m.netUsd !== null ? money(m.netUsd) : '—', 'is-after') : stat('Net', '—', 'is-after', l.rate != null ? 'fuel pending' : ''),
     m.fuelUsd !== null && m.cutUsd !== null ? stat(`Company ${cut}%`, `− ${money(m.cutUsd)}`, 'is-fuel') : null,
     m.fuelUsd !== null ? [
       stat(m.fuelSource === 'measured' ? 'Fuel (measured)' : 'Fuel (estimate)', `− ${money(m.fuelUsd)}`, 'is-fuel'),
       m.defUsd ? stat('DEF', `− ${money(m.defUsd)}`, 'is-fuel') : null,
       m.tollsUsd ? stat('Tolls', `− ${money(m.tollsUsd)}`, 'is-fuel') : null,
-      stat('After fuel', m.netUsd !== null ? money(m.netUsd) : '—', 'is-after'),
     ] : null,
-    brief ? null : stat('Miles', mi != null ? mi.toLocaleString('en-US') : '—'));
+    stat('Miles', mi != null ? mi.toLocaleString('en-US') : '—'));
 }
 
 /** Pickup and delivery as a two-point timeline: day and time, then the city. */
@@ -84,10 +88,10 @@ function details(l: Load, ctx: RowCtx): HTMLElement {
 }
 
 /** The figures, stops, route button and details of one load (phone: under its row; rail: in the pane). */
-function loadBody(l: Load, ctx: RowCtx, routeLabel: string, brief: boolean): (HTMLElement | null)[] {
+function loadBody(l: Load, ctx: RowCtx, routeLabel: string): (HTMLElement | null)[] {
   const status = fuelStatus(l, ctx);
   return [
-    statBoxes(l, ctx, brief),
+    statBoxes(l, ctx),
     status && !status.classList.contains('fuel-note') ? status : null,
     stopsList(l),
     h('button', { type: 'button', class: 'fin-btn fin-primary load-route-btn', onclick: () => ctx.onShowRoute(l) }, icon('foldedMap', 18), routeLabel),
@@ -99,8 +103,8 @@ export function loadRow(l: Load, ctx: RowCtx): HTMLElement {
   const live = ctx.live.has(l.id);
   const title = `${live ? 'Live. ' : ''}${routeTitle(l).replace('→', 'to')}`;
   const open = !ctx.rail && ctx.expandedId === l.id;
-  const detail = h('div', { class: 'load-detail', id: `load-${l.id}`, hidden: !open }, ctx.rail ? null : loadBody(l, ctx, 'Show route on map', true));
-  const rpm = ratePerMile(l);
+  const detail = h('div', { class: 'load-detail', id: `load-${l.id}`, hidden: !open }, ctx.rail ? null : loadBody(l, ctx, 'Show route on map'));
+  const net = l.rate != null ? moneyOf(l, ctx).netUsd : null;
   const bar = h('button', {
     type: 'button', class: 'load-bar',
     ...(ctx.rail ? { 'aria-pressed': String(ctx.selectedId === l.id) } : { 'aria-expanded': String(open), 'aria-controls': detail.id }),
@@ -112,7 +116,7 @@ export function loadRow(l: Load, ctx: RowCtx): HTMLElement {
       h('span', { class: 'load-times' }, timesLine(l))),
     h('span', { class: 'load-side' },
       l.rate != null ? h('strong', { class: 'load-rate' }, money(l.rate)) : h('span', { class: 'load-rate load-norate' }, 'No rate'),
-      rpm ? h('span', { class: 'load-rpm' }, rpm) : null));
+      l.rate != null ? h('span', { class: 'load-net', 'data-tone': net === null ? undefined : net < 0 ? 'bad' : 'ok' }, netText(net)) : null));
   return h('article', { class: `load-item${ctx.rail && ctx.selectedId === l.id ? ' is-selected' : ''}`, 'aria-label': title }, bar, ctx.rail ? null : detail);
 }
 
@@ -124,5 +128,5 @@ export function loadPane(l: Load | null, ctx: RowCtx): HTMLElement {
       ctx.live.has(l.id) ? liveBadge() : null,
       h('h2', { class: 'pane-title' }, routeTitle(l)),
       h('p', { class: 'pane-times' }, timesLine(l))),
-    loadBody(l, ctx, 'Open route on the map', false));
+    loadBody(l, ctx, 'Open route on the map'));
 }

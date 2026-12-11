@@ -63,11 +63,12 @@ test('log in with Telegram, then the bot\'s loads', async ({ page }) => {
   await expect(card).toContainText('Pickup: 12-08-2026 08:00 — 80 COUNTY RD JERSEY CITY, NJ 07097');
   await expect(card).toContainText('Load T01770893 · TRAFFIX');
   expect(auths.at(-1)).toMatch(/^tg [\w-]+$/);
-  // stays logged in after a reload; Log out (in the ⋯ menu) returns to the login
+  // stays logged in after a reload; Log out (on Settings → Account) returns to the login
   await page.reload();
   await expect(card).toBeVisible();
-  await p.getByRole('button', { name: 'More' }).click();
-  await p.getByRole('button', { name: 'Log out' }).click();
+  await p.getByRole('button', { name: 'Settings' }).click();
+  await page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Log out/ }).click();
+  await page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Log in with Telegram/ }).click();
   await expect(p.getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible();
   // a refused login asks to log in again
   await page.evaluate(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'x' })));
@@ -89,10 +90,11 @@ test('weeks: gross on top, the Sat→Mon load in last week, LIVE pinned first, n
   const thisWeek = weeks.nth(0);
   const lastWeek = weeks.nth(1);
   await expect(thisWeek.locator('.week-caption')).toHaveText('This week · Dec 7 – 13');
-  await expect(thisWeek.locator('.week-gross')).toHaveText('$3,400 gross');
+  await expect(thisWeek.locator('.week-gross')).toHaveText('$3,400Gross');
+  await expect(thisWeek.locator('.week-net')).toContainText('Net'); // next to the gross; "—" until the fuel is known
   await expect(thisWeek.locator('.week-line')).toHaveText('2 loads · 1,650 mi');
   await expect(lastWeek.locator('.week-caption')).toHaveText('Last week · Nov 30 – Dec 6');
-  await expect(lastWeek.locator('.week-gross')).toHaveText('$1,500 gross');
+  await expect(lastWeek.locator('.week-gross')).toHaveText('$1,500Gross');
   await expect(lastWeek.locator('.week-warn')).toHaveText('1 load has no rate yet');
   // this week is open and its live load comes first; last week starts closed
   await expect(thisWeek.getByRole('article')).toHaveCount(2);
@@ -126,7 +128,9 @@ test('phone: tapping a load expands it, one at a time, with Show route on map', 
   const p = page.locator('.loads-page');
   const [live, next] = [p.getByRole('article').nth(0), p.getByRole('article').nth(1)];
   await live.getByRole('button').first().click();
-  await expect(live).toContainText('Rate');
+  await expect(live.locator('.stat-box').first()).toContainText('Gross');
+  await expect(live.locator('.stat-box').nth(1)).toContainText('Net');
+  await expect(live.locator('.load-net')).toHaveText('net —'); // no fuel figure yet
   await expect(live.getByRole('button', { name: 'Show route on map' })).toBeVisible();
   await next.getByRole('button').first().click();
   await expect(live.getByRole('button', { name: 'Show route on map' })).toBeHidden();
@@ -147,7 +151,7 @@ test('iPad: week list beside the selected load; the live load is selected first'
   const pane = p.getByRole('region', { name: 'Load detail' });
   await expect(pane).toContainText('Jersey City, NJ → Oak Creek, WI');
   await expect(pane.locator('.load-live')).toBeVisible();
-  await expect(pane.locator('.stat-box')).toHaveCount(2); // Rate, Miles (no fuel estimate yet)
+  await expect(pane.locator('.stat-box')).toHaveCount(3); // Gross, Net (—), Miles (no fuel estimate yet)
   await expect(pane.locator('.load-stop')).toHaveCount(2); // pickup → delivery
   await expect(pane.locator('.load-more')).not.toHaveAttribute('open', ''); // the rest is folded under Details
   await expect(p.locator('.load-bar[aria-pressed="true"]')).toHaveCount(1);

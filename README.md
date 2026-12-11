@@ -20,11 +20,21 @@ elevation profile, and live GPS tracking with a "what's ahead" look-ahead.
 - Shareable links, GPX import/export, remembered last route and recent searches
 - Imperial / metric everywhere, dark mode, keyboard/screen-reader support, installable PWA with tile caching
 
+## Pages
+
+A bottom bar on a phone (a side rail on an iPad) opens the pages:
+
+- **Loads**: the loads your Telegram bot saved, by week. Each week shows **Gross** and **Net** side by side; a load shows its gross over `net $…`. The gear opens Settings.
+- **Map** and **Elevation**: the 3D terrain map, the route planner, the grade-coloured elevation profile and live GPS.
+- **Fuel** (`Now · Fill-ups · Days`): *Now* is the current route's fuel forecast (with Speed vs fuel and Compare routes as their own screens); *Fill-ups* lists the diesel fill-ups by week; *Days* lists the days the Trip Logger phone recorded, and a day opens its figures, timeline, stops, weather, fill-up intervals and where the fuel went.
+- **Finance** (`Week · Month · Costs`): your net profit for the week, each load's receipt (gross − company cut − fuel − DEF − tolls = net), months, and the costs you enter (weekly, per mile, one-offs). It is the same net the Loads page shows.
+- **Settings** (the gear; the bottom item on the rail): the truck (weight, MPG, cruising speed, advanced model), the trip recorder (recorded days, import files, check the bot, model calibration), Night mode and Log out. Everything is stored on this device.
+
 ## Truck Optimization
 
-The **Truck** button in the route panel opens a separate page that estimates diesel use for the active route: current and trip MPG, trip and remaining fuel, trip cost (once you enter a diesel price) and the fuel impact of terrain compared with a flat road. One slider compares cruising speeds (55–75 mph by default) and describes the fuel and time trade-off in a sentence.
+The Fuel page estimates diesel use for the active route: current and trip MPG, trip and remaining fuel, trip cost (from the price of your latest fill-ups) and the fuel impact of terrain compared with a flat road. One slider compares cruising speeds (55–75 mph by default) and describes the fuel and time trade-off in a sentence.
 
-- Settings: weight, typical MPG, normal cruising speed and diesel price; more under Advanced. They are stored in your browser only.
+- Truck settings (weight, typical MPG, normal cruising speed; more under Advanced truck model) are on **Settings** and are stored in your browser only.
 - It uses a physics model (road load, a Willans fuel model, an approximate engine and transmission), run in a Web Worker. No paid service or API key is needed.
 - **These are estimates.** The model starts from published ratings and engineering priors, has not been validated against measured fuel data, ignores wind, weather and traffic, and labels speed scenarios as hypothetical because the app has no speed-limit data.
 - Details: `docs/truck/FINAL_REPORT.md` (architecture, assumptions, equations, tests, performance) and `docs/truck/generated/EXAMPLES.md`.

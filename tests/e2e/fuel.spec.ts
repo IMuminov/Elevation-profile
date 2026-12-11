@@ -22,6 +22,7 @@ async function boot(page: Page, opts: { loads?: unknown[]; fuelups?: unknown[]; 
   const n: Counters = { routes: 0, loadsFetches: 0, posts: [] };
   const loads = opts.loads ?? [A, B];
   await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
+  await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1')); // a load is live on this day: the safety dialog would steal clicks
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
@@ -76,13 +77,15 @@ test('each load is estimated once in the background and saved; a reload does not
   const card = p.getByRole('article', { name: /Live\. Jersey City/ });
   await card.getByRole('button').first().click();
   await expect(card).toContainText('Fuel (estimate)');
-  await expect(card).toContainText('After fuel');
+  await expect(card.locator('.stat-box').nth(1)).toContainText('Net');
+  await expect(card.locator('.load-net')).toHaveText(/^net \$/);
   await expect(card).toContainText('calculated once');
   await expect(card).toContainText('× $3.85/gal (fill-up');
   await expect(card).toContainText('in the 7 days before delivery');
   await expect(card).toContainText('mpg');
-  // the week line carries the fuel total
-  await expect(p.locator('.week-fuel').first()).toContainText('fuel est.');
+  // the week card shows Gross and Net side by side (the company / fuel / left line is gone)
+  await expect(p.locator('.week-net').first()).toContainText('Net');
+  await expect(p.locator('.week-fuel')).toHaveCount(0);
   const routesBefore = n.routes;
   expect(routesBefore).toBeGreaterThanOrEqual(2);
   await page.reload();
