@@ -320,6 +320,20 @@ export const LOADS_UI = {
   fuelGapMs: 1_200,
 } as const;
 
+/**
+ * Mileage log on the Loads page: the truck's miles since the rental was picked up, against the loaded miles of the loads
+ * since then; the rest is deadhead and personal driving. Saved on this device. `seed` is the log a device starts with.
+ */
+export const MILEAGE = {
+  storageKey: 'ep:mileage-log:v1',
+  /** Highest reading accepted (miles since pickup). */
+  maxMiles: 500_000,
+  seed: {
+    start: { date: '2026-12-03', place: 'Allentown, PA' },
+    readings: [{ id: 'seed-2026-12-11', date: '2026-12-11', miles: 6246.9 }],
+  },
+} as const;
+
 /** One IANA time zone per US state (+ DC); split states use their most populous zone. Used to read a stop's local time. */
 export const STATE_ZONES: Readonly<Record<string, string>> = {
   AL: 'America/Chicago', AK: 'America/Anchorage', AZ: 'America/Phoenix', AR: 'America/Chicago', CA: 'America/Los_Angeles',

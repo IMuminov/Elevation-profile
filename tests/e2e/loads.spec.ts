@@ -181,6 +181,7 @@ test('loads page layout and accessibility on phone and iPad', async ({ page }) =
   await boot(page);
   const p = page.locator('.loads-page');
   await p.getByRole('button', { name: /Show Last week/ }).click();
+  await p.getByRole('button', { name: 'Show the mileage log' }).click();
   await expect(p.getByRole('article')).toHaveCount(4);
   for (const [w, h, name] of [[390, 844, 'phone'], [1180, 820, 'ipad-landscape']] as const) {
     await page.setViewportSize({ width: w, height: h });
@@ -195,6 +196,36 @@ test('loads page layout and accessibility on phone and iPad', async ({ page }) =
     const res = await new AxeBuilder({ page }).include('.loads-page').withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(res.violations.map((v) => `${theme} ${v.id}: ${v.nodes[0]?.html.slice(0, 80)}`)).toEqual([]);
   }
+});
+
+test('mileage log: miles since pickup, loaded miles of the loads since then, the rest is deadhead + personal', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockBot(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
+    localStorage.setItem('ep:safety-ack', '1'); // the live load starts navigation; its safety notice would cover the page
+  });
+  await boot(page);
+  const card = page.locator('.loads-page').getByRole('region', { name: /Mileage log/ });
+  // the seed reading (12/11, 6,246.9 mi since the 12/03 Allentown pickup); SATMON (780) is the only load delivered by then
+  // whose pickup is on/after Dec 3 apart from LIVE (870, delivered 12/10); NEXT is delivered 12/12: not counted yet
+  await expect(card).toContainText('6,246.9 mi');
+  await expect(card).toContainText('loaded 1,650 mi');
+  await expect(card).toContainText('deadhead + personal 4,597 mi');
+  await card.getByRole('button', { name: 'Show the mileage log' }).click();
+  await expect(card).toContainText('Not counted yet');
+  await card.getByLabel('Miles since pickup').fill('5000');
+  await card.getByLabel('Date').fill('2026-12-09');
+  await card.getByRole('button', { name: 'Save reading' }).click();
+  await expect(card.locator('.mileage-row')).toHaveCount(2);
+  await expect(card).toContainText('since the reading before: 1,246.9 mi driven');
+  await card.getByLabel('Date').fill('2026-12-09');
+  await card.getByLabel('Miles since pickup').fill('7000');
+  await card.getByRole('button', { name: 'Save reading' }).click();
+  await expect(card.getByRole('alert')).toContainText('More than the 2026-12-11 reading');
+  await page.reload();
+  await expect(page.locator('.mileage-row')).toHaveCount(2); // saved on the device
+  await page.screenshot({ path: 'test-results/loads-mileage-phone.png', fullPage: true });
 });
 
 test('the Map tab leaves the loads for the map, and ?map starts there', async ({ page }) => {

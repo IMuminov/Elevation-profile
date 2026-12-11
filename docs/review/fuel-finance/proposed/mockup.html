@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fuel + Finance redesign mockups</title>
+<style>
+:root{--bg:#f7f2e7;--panel:#ebe4d6;--card:#fbf8f1;--fg:#30291e;--muted:#64594b;--border:#d9ceb9;--primary:#205d83;--psoft:rgba(32,93,131,.12);--ok:#1f6b40;--warn:#8a5200;--bad:#b3261e;
+--font:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:#888;color:var(--fg);padding:20px;display:flex;flex-wrap:wrap;gap:20px}
+.screen{position:relative;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.phone{width:390px;height:844px}
+.ipad{width:1194px;height:834px;flex-direction:row}
+.status{height:44px;flex:none}
+/* header */
+.hd{padding:4px 16px 8px;display:flex;align-items:flex-end;justify-content:space-between;flex:none}
+.hd h1{font-size:32px;font-weight:750;letter-spacing:-.02em}
+.hd .acts{display:flex;gap:8px}
+.ib{width:44px;height:44px;border-radius:22px;border:none;background:var(--panel);display:grid;place-items:center;color:var(--fg)}
+.ib svg{width:22px;height:22px}
+.navbar{height:52px;display:flex;align-items:center;padding:0 8px;gap:4px;flex:none;border-bottom:1px solid var(--border)}
+.back{display:flex;align-items:center;color:var(--primary);font-size:17px;height:44px;padding-right:8px}
+.back svg{width:26px;height:26px}
+.navbar .t{position:absolute;left:0;right:0;text-align:center;font-weight:650;font-size:17px;pointer-events:none}
+/* segmented */
+.seg{margin:4px 16px 12px;background:var(--panel);border-radius:10px;padding:3px;display:flex;flex:none}
+.seg b{flex:1;text-align:center;font-weight:550;font-size:15px;line-height:38px;border-radius:8px;color:var(--muted)}
+.seg b.on{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.body{flex:1;overflow:hidden;padding:0 16px 16px}
+.sec{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;margin:18px 4px 8px}
+/* hero */
+.hero{background:var(--card);border-radius:16px;padding:16px;border:1px solid var(--border)}
+.hero .cap{font-size:13px;color:var(--muted);font-weight:600}
+.hero .big{font-size:40px;font-weight:750;letter-spacing:-.02em;line-height:1.1;margin-top:2px}
+.hero .big small{font-size:16px;font-weight:550;color:var(--muted);margin-left:6px}
+.hero .sub{font-size:15px;color:var(--muted);margin-top:2px}
+.pair{display:flex;gap:24px;margin-top:10px}
+.pair div{display:flex;flex-direction:column}
+.pair span{font-size:13px;color:var(--muted)}
+.pair strong{font-size:20px;font-weight:700}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:14px 0 8px;background:var(--panel)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+/* list */
+.list{background:var(--card);border-radius:14px;border:1px solid var(--border);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border-top:1px solid var(--border)}
+.row:first-child{border-top:none}
+.row .ico{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:#fff;flex:none}
+.row .ico svg{width:20px;height:20px}
+.row .main{flex:1;min-width:0}
+.row .main b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .main span{display:block;font-size:13.5px;color:var(--muted);margin-top:1px}
+.row .val{text-align:right;flex:none}
+.row .val b{display:block;font-size:16px;font-weight:650}
+.row .val span{display:block;font-size:13px;color:var(--muted)}
+.row .val .net{color:var(--ok)}
+.chev{width:18px;height:18px;color:#a99c86;flex:none}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+.tile span{font-size:13px;color:var(--muted)}
+.tile strong{display:block;font-size:24px;font-weight:700;margin-top:2px}
+.tile em{font-style:normal;font-size:12.5px;color:var(--muted)}
+.est{color:var(--warn);font-weight:600}
+.btn{height:48px;border-radius:12px;background:var(--primary);color:#fff;font-weight:600;font-size:16px;display:grid;place-items:center;margin-top:12px}
+.btn.ghost{background:var(--psoft);color:var(--primary)}
+.week{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
+.week b{font-size:17px}
+.week span{display:block;font-size:13px;color:var(--muted);text-align:center}
+.week .ib{background:transparent;color:var(--primary)}
+.timeline{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:10px 0 4px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:3px 8px;border-radius:20px;background:var(--panel);color:var(--muted)}
+/* tab bar */
+.tabbar{height:83px;flex:none;border-top:1px solid var(--border);background:rgba(235,228,214,.96);display:flex;padding-bottom:22px}
+.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;color:var(--muted)}
+.tabbar a svg{width:26px;height:26px}
+.tabbar a.on{color:var(--primary)}
+/* rail */
+.rail{width:92px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding-top:20px;gap:8px;flex:none}
+.rail a{width:72px;height:64px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--muted);gap:3px}
+.rail a svg{width:24px;height:24px}
+.rail a.on{background:var(--psoft);color:var(--primary)}
+.rail .sp{flex:1}
+.master{width:370px;border-right:1px solid var(--border);display:flex;flex-direction:column;flex:none}
+.detail{flex:1;display:flex;flex-direction:column;min-width:0}
+.row.sel{background:var(--psoft)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+/* sheet */
+.dim{position:absolute;inset:0;background:rgba(20,15,8,.38)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:18px 18px 0 0;padding:8px 16px 30px;box-shadow:0 -8px 30px rgba(0,0,0,.2)}
+.grab{width:40px;height:5px;border-radius:3px;background:#c9bda9;margin:0 auto 10px}
+.sheet h2{font-size:20px;font-weight:700}
+.calc{background:var(--card);border-radius:14px;border:1px solid var(--border);padding:4px 14px;margin-top:12px}
+.calc div{display:flex;justify-content:space-between;align-items:center;font-size:16px;min-height:44px;border-top:1px solid var(--border)}
+.calc div:first-child{border-top:none}
+.calc .m{color:var(--muted)}
+.calc .tot{font-weight:750;font-size:19px}
+.toggle{width:51px;height:31px;border-radius:16px;background:var(--primary);position:relative;flex:none}
+.toggle:after{content:'';position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff}
+.toggle.off{background:#cfc4b0}.toggle.off:after{right:auto;left:2px}
+.note{font-size:13px;color:var(--muted);margin:8px 4px 0;line-height:1.35}
+.label{position:absolute;top:6px;left:50%;transform:translateX(-50%);font:600 11px var(--font);color:#fff;background:#b3261e;padding:2px 8px;border-radius:8px;z-index:9;display:none}
+</style></head><body>
+<script>
+const I={
+list:'<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/>',
+map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+mountain:'<path d="m3 20 6.5-11 4 6.5 2.5-4L21 20z"/>',
+fuel:'<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 10h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V9l-3-3"/><path d="M7 8h4"/>',
+finance:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
+settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+right:'<path d="m9 6 6 6-6 6"/>',left:'<path d="m15 6-6 6 6 6"/>',
+clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+gauge:'<path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/>',
+wind:'<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/>',
+pin:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+drop:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+truck:'<path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+upload:'<path d="M12 15V4M12 4 8 8M12 4l4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4M9 2h6"/>',
+info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+share:'<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/>',
+};
+const ic=(n,s=24)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+const chev=`<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">${I.right}</svg>`;
+const tabs=(on)=>`<nav class="tabbar">${[['list','Loads'],['map','Map'],['mountain','Elevation'],['fuel','Fuel'],['finance','Finance']].map(([i,l])=>`<a class="${l===on?'on':''}">${ic(i)}${l}</a>`).join('')}</nav>`;
+const rail=(on)=>`<nav class="rail">${[['list','Loads'],['map','Map'],['fuel','Fuel'],['finance','Finance']].map(([i,l])=>`<a class="${l===on?'on':''}">${ic(i)}${l}</a>`).join('')}<div class="sp"></div><a>${ic('settings')}Settings</a><div style="height:16px"></div></nav>`;
+const hd=(t,acts=['settings'])=>`<div class="status"></div><header class="hd"><h1>${t}</h1><div class="acts">${acts.map(a=>`<button class="ib">${ic(a)}</button>`).join('')}</div></header>`;
+const seg=(items,on)=>`<div class="seg">${items.map(i=>`<b class="${i===on?'on':''}">${i}</b>`).join('')}</div>`;
+const row=(o)=>`<div class="row ${o.sel?'sel':''}">${o.icon?`<div class="ico" style="background:${o.color||'var(--primary)'}">${ic(o.icon)}</div>`:''}<div class="main"><b>${o.t}</b>${o.s?`<span>${o.s}</span>`:''}</div>${o.v?`<div class="val">${o.v}</div>`:''}${o.chev===false?'':chev}</div>`;
+const navbar=(back,t,right='')=>`<div class="status"></div><div class="navbar" style="position:relative"><a class="back">${ic('left')}${back}</a><span class="t">${t}</span><span style="flex:1"></span>${right}</div>`;
+const tile=(l,v,e='')=>`<div class="tile"><span>${l}</span><strong>${v}</strong>${e?`<em>${e}</em>`:''}</div>`;
+const moneyBar=`<div class="bar"><i style="width:55%;background:var(--ok)"></i><i style="width:12%;background:#7a6a55"></i><i style="width:5.3%;background:#c27a16"></i><i style="width:27.7%;background:#205d83"></i></div>
+<div class="legend"><span><i style="background:var(--ok)"></i>Net $987</span><span><i style="background:#7a6a55"></i>Company $216</span><span><i style="background:#c27a16"></i>Fuel + DEF $97</span><span><i style="background:#205d83"></i>Fixed $500</span></div>`;
+const timeline=`<div class="timeline"><i style="width:6%;background:#b26a00"></i><i style="width:3%;background:#9aa52a"></i><i style="width:14%;background:#205d83"></i><i style="width:22%;background:#2e7d32"></i><i style="width:4%;background:#b26a00"></i><i style="width:18%;background:#2e7d32"></i><i style="width:33%;background:#6a1b9a"></i></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>8 AM</span><span>12 PM</span><span>4 PM</span></div>`;
+
+const S={};
+// ---------------- PHONE ----------------
+S['p1-fuel-now']=`${hd('Fuel')}${seg(['Now','Fill-ups','Days'],'Now')}<div class="body">
+<div class="hero"><div class="cap">AMARILLO, TX → WICHITA FALLS, TX</div><div class="big">$96<small>fuel</small></div><div class="sub">28 gal · 7.7 mpg · 216 mi</div>
+<div class="bar" style="height:8px"><i style="width:38%;background:var(--primary)"></i></div><div class="legend"><span>$37 used</span><span style="margin-left:auto">$59 to go</span></div></div>
+<div class="sec">Drive</div><div class="list">${row({icon:'gauge',t:'Track fuel on this drive',s:'Off',chev:false,v:'<div class="toggle off"></div>'})}${row({icon:'timer',color:'#2e7d32',t:'Speed vs fuel',s:'At 65 mph you save $8 and lose 9 min'})}${row({icon:'map',color:'#6a1b9a',t:'Compare routes',s:'This route is the cheapest'})}</div>
+<div class="sec">Today</div><div class="list">${row({icon:'drop',color:'#c27a16',t:'Last fill-up',s:"Love's, Vega TX · Dec 9, 11:40",v:'<b>$57.80</b><span>17 gal</span>'})}</div>
+</div>${tabs('Fuel')}`;
+
+S['p2-fuel-fillups']=`${hd('Fuel')}${seg(['Now','Fill-ups','Days'],'Fill-ups')}<div class="body">
+<div class="week"><button class="ib">${ic('left')}</button><div><b>This week</b><span>Dec 7 – 13</span></div><button class="ib" style="opacity:.3">${ic('right')}</button></div>
+<div class="hero"><div class="cap">DIESEL THIS WEEK</div><div class="big">$689<small>203 gal</small></div><div class="pair"><div><span>Avg price</span><strong>$3.40</strong></div><div><span>MPG</span><strong>6.98</strong></div><div><span>Saved</span><strong>$81</strong></div></div></div>
+<div class="sec">3 fill-ups</div><div class="list">
+${row({t:"Love's, Vega TX",s:'Wed Dec 9 · 11:40 AM',v:'<b>$57.80</b><span>17 gal</span>'})}
+${row({t:'Pilot, Amarillo TX',s:'Wed Dec 9 · 8:12 AM',v:'<b>$324.70</b><span>95.5 gal</span>'})}
+${row({t:'Pilot, Amarillo TX',s:'Tue Dec 8',v:'<b>$306.68</b><span>90.2 gal</span>'})}</div>
+<p class="note">Synced from the bot · Dec 11, 9:00 AM</p>
+</div>${tabs('Fuel')}`;
+
+S['p3-fuel-days']=`${hd('Fuel')}${seg(['Now','Fill-ups','Days'],'Days')}<div class="body">
+<div class="sec" style="margin-top:4px">Recorded by the truck phone</div><div class="list">
+${row({t:'Wed, Dec 9',s:'201 mi · 2 h 53 min driving · 4 stops',v:'<b>7.0 mpg</b><span>$86 fuel</span>'})}
+${row({t:'Tue, Dec 8',s:'312 mi · 4 h 41 min driving · 3 stops',v:'<b>6.8 mpg</b><span>$154 fuel</span>'})}
+${row({t:'Mon, Dec 7',s:'98 mi · 1 h 40 min driving · 2 stops',v:'<b>6.5 mpg</b><span>$51 fuel</span>'})}</div>
+<div class="btn ghost">Compare several days</div>
+<p class="note">Days arrive from the bot automatically. Import files and calibration live in Settings → Trip recorder.</p>
+</div>${tabs('Fuel')}`;
+
+S['p4-day-detail']=`${navbar('Days','Wed, Dec 9',`<button class="ib" style="background:transparent;color:var(--primary)">${ic('map')}</button>`)}<div class="body" style="padding-top:14px">
+<div class="tiles">${tile('Driven','201 mi','2 h 53 min moving')}${tile('Fuel','7.0 mpg','17 gal · $58 measured')}${tile('Idle','42 min','<span class="est">≈</span> $5')}${tile('Cruise','71 mph','GPS · ≈75 on the dash')}</div>
+<div class="sec">Timeline</div><div class="hero" style="padding:12px 14px">${timeline}<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><span class="chip">① Fuel 25 min</span><span class="chip">② Pickup 1 h 21</span><span class="chip">③ Fuel 21 min</span><span class="chip" style="color:var(--warn)">④ Delivery 3 h 10</span></div></div>
+<div class="sec">More about this day</div><div class="list">
+${row({icon:'list',t:'Stops',s:'4 stops · 1 detention (1 h 10 min)',color:'#205d83'})}
+${row({icon:'chart',t:'Where the fuel went',s:'Wind saved 6 gal · idle cost 0.5 gal',color:'#2e7d32'})}
+${row({icon:'wind',t:'Weather',s:'13 mph tailwind · 41°F · 51 min rain',color:'#4a7fa7'})}
+${row({icon:'drop',t:'Fill-up intervals',s:'1 usable of 2',color:'#c27a16'})}
+${row({icon:'gauge',t:'Driving',s:'3 harsh events · 55.9 mph engine-on avg',color:'#7a6a55'})}</div>
+</div>${tabs('Fuel')}`;
+
+S['p5-fuel-went']=`${navbar('Dec 9','Where fuel went')}<div class="body" style="padding-top:14px">
+<div class="hero"><div class="cap">MEASURED VS MODEL</div><div class="pair" style="margin-top:4px"><div><span>Burned</span><strong>17.0 gal</strong></div><div><span>Model</span><strong><span class="est">≈</span>14.6 gal</strong></div><div><span>Gap</span><strong>−14 %</strong></div></div></div>
+<div class="sec">By cause (gallons)</div><div class="list">
+${[['Baseline','17.8','100%','#55707f'],['Terrain','+0.1','1%','#c27a16'],['Wind and weather','−3.4','19%','#2e7d32'],['Idle','+0.1','1%','#c27a16'],['Speed over 72','0.0','0%','#c27a16'],['Stop-and-go','0.0','0%','#c27a16']].map(([n,g,w,c])=>`<div class="row" style="min-height:52px"><div class="main"><b style="font-size:15px">${n}</b><div style="height:6px;background:var(--panel);border-radius:3px;margin-top:6px"><div style="width:${w};height:6px;border-radius:3px;background:${c}"></div></div></div><div class="val" style="width:60px"><b>${g}</b></div></div>`).join('')}
+<div class="row"><div class="main"><b>Model total</b></div><div class="val"><b>14.6</b><span>$49.57</span></div></div></div>
+<div class="list" style="margin-top:12px">${row({icon:'info',t:'How this is worked out',color:'#7a6a55'})}</div>
+</div>${tabs('Fuel')}`;
+
+S['p6-finance-week']=`${hd('Finance',['plus','settings'])}${seg(['Week','Month','Costs'],'Week')}<div class="body">
+<div class="week"><button class="ib">${ic('left')}</button><div><b>This week</b><span>Dec 7 – 13 · 5 of 7 days</span></div><button class="ib" style="opacity:.3">${ic('right')}</button></div>
+<div class="hero"><div class="cap">NET PROFIT</div><div class="big" style="color:var(--ok)">$987</div><div class="sub">from <b style="color:var(--fg)">$1,800</b> gross · 1 load</div>${moneyBar}</div>
+<div class="sec">Loads</div><div class="list">
+${row({t:'Amarillo → Wichita Falls',s:'Wed Dec 9 · 204 mi',v:'<b>$1,800</b><span class="net">net $1,487</span>'})}</div>
+<div class="sec">Per mile</div><div class="tiles">${tile('You earned','$8.82','per loaded mile')}${tile('Break-even','$3.28','per loaded mile')}</div>
+</div>${tabs('Finance')}`;
+
+S['p7-load-sheet']=S['p6-finance-week']+`<div class="dim"></div><div class="sheet"><div class="grab"></div><h2>Amarillo → Wichita Falls</h2><p class="note" style="margin:2px 0 0">Load 4471 · Wed Dec 9 · 182 loaded + 19 empty mi</p>
+<div class="calc"><div><span>Gross</span><b>$1,800</b></div><div><span class="m">Company 12 %</span><span>− $216</span></div><div><span class="m">Fuel · 27.6 gal</span><span>− $94</span></div><div><span class="m">DEF</span><span>− $3</span></div><div><span class="m">Tolls</span><span style="color:var(--primary)">Add ›</span></div><div><span class="tot">Net</span><span class="tot" style="color:var(--ok)">$1,487</span></div></div>
+<div class="tiles" style="margin-top:12px">${tile('Per mile','$7.41','$8.18 per loaded mi')}${tile('Per hour','$182','over 8.2 h')}</div>
+<div class="list" style="margin-top:12px">${row({icon:'info',t:'How net is worked out',color:'#7a6a55'})}</div></div>`;
+
+S['p8-finance-costs']=`${hd('Finance',['plus','settings'])}${seg(['Week','Month','Costs'],'Costs')}<div class="body">
+<div class="hero"><div class="cap">FIXED COSTS PER WEEK</div><div class="big">$700</div><div class="sub">$100 a day · taken from every week's net</div></div>
+<div class="sec">Every week</div><div class="list">
+${row({t:'Truck payment',v:'<b>$0</b>'})}${row({t:'Insurance',v:'<b>$700</b>'})}${row({t:'Permits and plates',v:'<b>$0</b>'})}${row({t:'IFTA fee',v:'<b>$0</b>'})}
+<div class="row" style="color:var(--primary)"><div class="ico" style="background:var(--psoft);color:var(--primary)">${ic('plus')}</div><div class="main"><b style="color:var(--primary)">Add a weekly cost</b></div></div></div>
+<div class="sec">Per mile and per load</div><div class="list">
+${row({t:'Maintenance reserve',v:'<b>$0.00</b><span>per mile</span>'})}${row({t:'Company cut',v:'<b>12 %</b><span>of gross</span>'})}${row({t:'DEF price',v:'<b>$3.50</b><span>per gal</span>'})}</div>
+</div>${tabs('Finance')}`;
+
+S['p9-settings']=`${navbar('Fuel','Settings')}<div class="body" style="padding-top:6px">
+<div class="sec">Truck</div><div class="list">${row({icon:'truck',t:'Gross weight',v:'<b>55,000 lb</b>'})}${row({icon:'gauge',t:'Typical fuel economy',v:'<b>7.75 mpg</b>',color:'#2e7d32'})}${row({icon:'clock',t:'Cruising speed',v:'<b>69 mph</b>',color:'#7a6a55'})}${row({icon:'settings',t:'Advanced truck model',color:'#55707f'})}</div>
+<div class="sec">Trip recorder</div><div class="list">${row({icon:'list',t:'Recorded days',s:'3 on this device · last from the bot 9:00 AM'})}${row({icon:'upload',t:'Import files',color:'#7a6a55'})}${row({icon:'target',t:'Model calibration',s:'1 of 15 good intervals',color:'#c27a16'})}</div>
+<div class="sec">Appearance</div><div class="list">${row({icon:'moon',t:'Night mode',color:'#30291e',chev:false,v:'<div class="toggle off"></div>'})}</div>
+</div>${tabs('Fuel')}`;
+
+S['p10-loads']=`${hd('Loads',['settings'])}<div class="body">
+<div class="hero"><div class="cap">THIS WEEK · DEC 7 – 13</div><div class="pair" style="margin-top:4px;gap:28px"><div><span>Gross</span><strong style="font-size:30px">$1,800</strong></div><div><span>Net</span><strong style="font-size:30px;color:var(--ok)">$987</strong></div></div><div class="sub" style="margin-top:6px">1 load · 204 mi</div></div>
+<div class="list" style="margin-top:12px">${row({t:'Amarillo → Wichita Falls',s:'Wed 8:45 AM → 1 PM · 204 mi',v:'<b>$1,800</b><span class="net">net $1,487</span>'})}</div>
+<div class="sec">Last week · Nov 30 – Dec 6</div><div class="hero" style="padding:12px 16px"><div class="pair" style="margin:0"><div><span>Gross</span><strong>$6,950</strong></div><div><span>Net</span><strong style="color:var(--ok)">$3,610</strong></div><div><span>Loads</span><strong>4</strong></div></div></div>
+</div>${tabs('Loads')}`;
+
+// ---------------- IPAD ----------------
+S['i1-fuel-days']=`${rail('Fuel')}<div class="master"><div class="status" style="height:20px"></div><header class="hd"><h1>Fuel</h1></header>${seg(['Now','Fill-ups','Days'],'Days')}<div class="body">
+<div class="list">${row({t:'Wed, Dec 9',s:'201 mi · 4 stops',v:'<b>7.0 mpg</b><span>$86</span>',sel:true})}${row({t:'Tue, Dec 8',s:'312 mi · 3 stops',v:'<b>6.8 mpg</b><span>$154</span>'})}${row({t:'Mon, Dec 7',s:'98 mi · 2 stops',v:'<b>6.5 mpg</b><span>$51</span>'})}</div></div></div>
+<div class="detail"><div class="status" style="height:20px"></div><header class="hd" style="padding-bottom:12px"><h1 style="font-size:26px">Wed, Dec 9</h1><div class="acts"><button class="ib">${ic('map')}</button></div></header><div class="body" style="padding:0 24px">
+<div class="tiles" style="grid-template-columns:repeat(4,1fr)">${tile('Driven','201 mi','2 h 53 min moving')}${tile('Fuel','7.0 mpg','17 gal measured')}${tile('Idle','42 min','≈ $5')}${tile('Cruise','71 mph','GPS')}</div>
+<div class="sec">Timeline</div><div class="hero" style="padding:12px 14px">${timeline}</div>
+<div class="grid2" style="margin-top:14px"><div><div class="sec" style="margin-top:4px">Stops</div><div class="list">${row({t:'① Fuel · Pilot, Amarillo',s:'8:00 – 8:25 · 25 min'})}${row({t:'② Pickup · Amarillo',s:'8:44 – 10:05 · within free time'})}${row({t:'③ Fuel · Love\'s, Vega',s:'11:29 – 11:50 · 21 min'})}${row({t:'④ Delivery · Wichita Falls',s:'<span style="color:var(--warn)">Detention 1 h 10 min</span>'})}</div></div>
+<div><div class="sec" style="margin-top:4px">More</div><div class="list">${row({icon:'chart',t:'Where the fuel went',s:'Wind saved 6 gal',color:'#2e7d32'})}${row({icon:'wind',t:'Weather',s:'13 mph tailwind · 41°F',color:'#4a7fa7'})}${row({icon:'drop',t:'Fill-up intervals',s:'1 usable of 2',color:'#c27a16'})}${row({icon:'gauge',t:'Driving',s:'3 harsh events',color:'#7a6a55'})}</div></div></div>
+</div></div>`;
+
+S['i2-finance']=`${rail('Finance')}<div class="master"><div class="status" style="height:20px"></div><header class="hd"><h1>Finance</h1><div class="acts"><button class="ib">${ic('plus')}</button></div></header>${seg(['Week','Month','Costs'],'Week')}<div class="body">
+<div class="list">${row({t:'This week',s:'Dec 7 – 13 · 1 load',v:'<b class="net" style="color:var(--ok)">$987</b><span>of $1,800</span>',sel:true})}${row({t:'Last week',s:'Nov 30 – Dec 6 · 4 loads',v:'<b style="color:var(--ok)">$3,610</b><span>of $6,950</span>'})}${row({t:'2 weeks ago',s:'Nov 23 – 29 · 3 loads',v:'<b style="color:var(--ok)">$2,240</b><span>of $5,100</span>'})}${row({t:'3 weeks ago',s:'Nov 16 – 22 · 4 loads',v:'<b style="color:var(--ok)">$3,050</b><span>of $6,400</span>'})}</div></div></div>
+<div class="detail"><div class="status" style="height:20px"></div><header class="hd" style="padding-bottom:12px"><h1 style="font-size:26px">This week · Dec 7 – 13</h1></header><div class="body" style="padding:0 24px">
+<div class="grid2"><div class="hero"><div class="cap">NET PROFIT</div><div class="big" style="color:var(--ok)">$987</div><div class="sub">from <b style="color:var(--fg)">$1,800</b> gross · 5 of 7 days</div>${moneyBar}</div>
+<div class="tiles">${tile('Earned','$8.82','per loaded mile')}${tile('Break-even','$3.28','per loaded mile')}${tile('Fuel','$97','28 gal · $3.40')}${tile('Fixed so far','$500','of $700 a week')}</div></div>
+<div class="sec">Loads</div><div class="list">${row({t:'Amarillo → Wichita Falls',s:'Load 4471 · Wed Dec 9 · 182 loaded + 19 empty mi',v:'<b>$1,800</b><span class="net">net $1,487</span>'})}</div>
+<p class="note">Tap a load for its breakdown (gross, company cut, fuel, DEF, tolls → net).</p>
+</div></div>`;
+
+for (const [id,html] of Object.entries(S)) {
+  const d=document.createElement('div'); d.className='screen '+(id[0]==='i'?'ipad':'phone'); d.id=id; d.innerHTML=html; document.body.append(d);
+}
+</script></body></html>

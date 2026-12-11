@@ -13,6 +13,8 @@ import { fromWidget, loadAuth, saveAuth } from './auth';
 import { isLive } from './live';
 import type { FuelView } from './fuelService';
 import { loadPane, type RowCtx } from './loadView';
+import { createMileageCard } from './mileageCard';
+import { sharedMileage, type MileageStore } from './mileage';
 import { weekCard } from './weekCard';
 import { groupByWeek, todayKey, type FuelLookup, type Week } from './weeks';
 
@@ -32,6 +34,8 @@ export interface LoadsDeps {
   fillups?: FillupStore;
   /** The gear in the header (Settings holds the theme and the log out). */
   showSettings?(): void;
+  /** The mileage log (default: the app's, saved on this device). */
+  mileage?: MileageStore;
 }
 
 const NO_FUEL: FuelLookup = new Map();
@@ -59,6 +63,10 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
   let selectedId: string | null = null;
   let liveSig = '';
   const openWeeks = readOpen();
+  const mileage = createMileageCard({
+    store: deps.mileage ?? sharedMileage(), isOpen: openWeeks.mileage ?? false,
+    onToggle: (open) => { openWeeks.mileage = open; try { sessionStorage.setItem(LOADS_UI.weekOpenKey, JSON.stringify(openWeeks)); } catch { /* ignore */ } },
+  });
   // master/detail needs room for both panes: not on a phone (either orientation), and only when the page is wide enough
   const rail = () => !isCompact() && (el.clientWidth || window.innerWidth - NAV.railWidthPx) >= LOADS_UI.splitMinWidth;
 
@@ -99,7 +107,8 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
       isOpen: (k) => openWeeks[k ?? 'undated'] ?? (w.hasLive || k === today),
       onToggle: (k, open) => { openWeeks[k ?? 'undated'] = open; try { sessionStorage.setItem(LOADS_UI.weekOpenKey, JSON.stringify(openWeeks)); } catch { /* ignore */ } },
     }));
-    const list = h('div', { class: 'loads-list' }, cards);
+    mileage.update(loads, now);
+    const list = h('div', { class: 'loads-list' }, mileage.el, cards);
     body.replaceChildren(wide ? h('div', { class: 'loads-split' }, list, loadPane(all.find((l) => l.id === selectedId) ?? null, ctx)) : list);
   }
 
