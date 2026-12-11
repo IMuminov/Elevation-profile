@@ -314,3 +314,13 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 | Upload: gzip JSON batches to a configurable https address with a bearer token kept only on the phone (format in `docs/trip-logger/UPLOAD.md`). The receiving Worker endpoint is specified but **not built** (bot repo not reachable here). Export to Downloads (GPX + CSV) works without it. | No secret in either repo; the phone is useful on day one. |
 | Debug-signed APK, minSdk 26, targetSdk 35, AGP 8.11.1, Kotlin 2.1.21, Gradle 8.14.3 (wrapper committed). | Sideloaded single-user app; SDK 35 was installable here. Updating from an APK built on another machine needs an uninstall (data loss risk, documented in `android/README.md`). |
 | Not verified on a real phone: background survival on specific makers' battery managers, real GPS/accelerometer quality, boot restart. Only JVM unit tests, the build and Android lint ran. | No device or emulator in the cloud session. |
+
+## 2026-12-11 — Trip plan: owner's answers (phases/trip/PLAN.md §3)
+| Decision | Why |
+|---|---|
+| Cruise speed is reported in GPS mph first; the owner's 71–72 mph is GPS. | Owner's answer. |
+| Engine state cannot come from power events: the truck's USB port is always live, so the logger records around the clock. The plan adds a stationary vibration detector and Engine on/off label buttons to the logger (Part 1.6–1.7). | Owner's answer; nothing else on the phone tells idle from off. |
+| Tare (tractor + empty trailer) = 35,000 lb; gross = tare + load weight. | Owner's answer. |
+| Weather: Iowa Environmental Mesonet ASOS archive (history) + NWS `api.weather.gov` (live), both free, keyless and CORS `*`, verified 2026-12-11. Open-Meteo is not used (free tier non-commercial). Station data, interpolated with inverse-distance weighting of wind vectors. | The owner wants free and reachable; this is a business, so Open-Meteo's free terms don't fit. |
+| Every fill-up is a full fill; the bot's "filled to full?" question (Part 2b) is dropped. | Owner always fills to full. |
+| IFTA reports deferred (leased on, the carrier charges a weekly IFTA fee, entered as a fixed weekly cost). | Owner's answer; needed later with own authority. |
