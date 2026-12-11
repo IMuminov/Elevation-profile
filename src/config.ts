@@ -335,4 +335,53 @@ export const TRIP = {
   trackSpeedBucketMph: 5,
   /** The rough day distance ignores steps implying more than this speed (GPS jumps). */
   maxStepMps: 60,
+  // ---- Part 4: stops, engine state, driving modes, harsh events (thresholds start as priors; tune on real days) ----
+  /** Stay-point detection (PLAN Part 4.1): fixes within the radius of the first fix for at least this long. */
+  stopHAccM: 30,
+  stopRadiusM: 150,
+  stopMinS: 180,
+  /** Stops closer than this in time and place are one stop. A hole in the fixes longer than stopMaxGapS ends a stop. */
+  stopMergeS: 120,
+  stopMaxGapS: 15 * 60,
+  /** Stop kinds that need no outside data: under 10 min 'traffic', 30 min or more 'rest'; Part 5 refines the rest. */
+  stopTrafficMaxS: 10 * 60,
+  stopRestMinS: 30 * 60,
+  /** Engine state while parked (first labelled data, DECISIONS 2026-12-11): rolling median of vert_std. */
+  engine: {
+    onAboveVertStd: 0.1,
+    offBelowVertStd: 0.06,
+    /** Rows needed in the rolling window, and the window's half width (30 s parked rows: 5 rows = 2.5 min). */
+    minRows: 5,
+    halfWindowS: 75,
+    maxWindowS: 300,
+    /** vert_std grows with the sample rate: only rows with about 50 samples a second are comparable. */
+    nominalN: [35, 70] as readonly [number, number],
+    /** A hole in the rows longer than twice this is 'unknown'. */
+    rowReachS: 60,
+    /** An Engine on/off tap counts from this long before the stop began. */
+    labelLeadS: 5 * 60,
+    /** With no usable rows: stops over nightMinH hours around the night are off, under shortStopMin on. */
+    nightFromH: 22,
+    nightToH: 6,
+    nightMinH: 2,
+    shortStopMin: 15,
+  },
+  /** Driving modes on 60 s windows of GPS speed (PLAN Part 4.3). */
+  mode: {
+    windowS: 60,
+    minLastWindowS: 30,
+    /** A hole in the fixes longer than this inside a moving stretch ends the stretch. */
+    driveGapS: 15,
+    /** Below this GPS speed the truck counts as standing. */
+    movingMps: 1,
+    cruiseMinMph: 60,
+    cruiseSpreadMph: 5,
+    slowMinMph: 45,
+    creepMaxMph: 10,
+    cityStopStartsPerKm: 1,
+  },
+  /** Cruise speed is reported in GPS mph; the dash reads more (75 indicated = 71.5 ground, owner's milepost check). */
+  dashMphPerGpsMph: 75 / 71.5,
+  /** Harsh events on the 1 s mean accelerations (m/s²), only while the truck moves and the phone is not handled. */
+  harsh: { brakeMps2: -2.5, accelMps2: 2, lateralMps2: 2.5, mergeS: 3, minTruckMps: 1, fixReachS: 5 },
 } as const;

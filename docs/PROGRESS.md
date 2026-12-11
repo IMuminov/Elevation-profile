@@ -148,5 +148,5 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Trip Part 2: receiving endpoint on the bot Worker (`load-board-bot` main; deployed by the owner 2026-12-11, the phone's uploads arrive): `POST /api/trip/batch` (v1+v2, strict checks, upsert on device+ts), R2 storage by UTC date + day index, `GET /api/trip/days`, `GET /api/trip/day/:date` (merged, or `?raw=1` + `/api/trip/object`); bot tests 62 pass; curl replay against local workerd
 - [ ] Tested on the real phone in the truck
 - [x] Trip Part 3: web `src/trip/` — CSV / Share-zip / bot parsers (unit-tested, synthetic fixtures in `tests/fixtures/trip/`), IndexedDB store of recorded days, Fuel → **Recorded** view (import, bot day list, Show on map, Remove), speed-coloured map track; e2e `tests/e2e/trip.spec.ts` (phone + iPad, mocked network)
-- [ ] Trip Part 4: stops, engine state, driving modes, speed report, harsh events
+- [x] Trip Part 4: `src/trip/` pure analysis — stop detection, engine state (vert_std rule + owner's Engine on/off taps, honest `unknown`), driving modes on 60 s windows, speed report (moving vs engine-on average, GPS-mph cruise speed, mode bands), harsh events; unit-tested on synthetic tracks; thresholds are priors, not yet tuned on real days
 

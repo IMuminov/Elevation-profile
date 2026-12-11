@@ -397,7 +397,7 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 | 2 | Bot receiver (`load-board-bot`): R2 batches, day index, read API | ✅ 2026-12-11, `load-board-bot` main; deployed by the owner (R2 bucket, `TRIP_LOGGER_TOKEN`); the phone's uploads arrive (status "ok") |
 | 2b | "Filled to full" on fill-ups | dropped: the owner always fills to full |
 | 3 | Web: trip data parsers, IndexedDB store, import, map track | ✅ 2026-12-11: Fuel → **Recorded** view (import CSVs or the Share zip, read days from the bot, Show on map); synthetic fixtures only |
-| 4 | Stops, engine state, driving modes, speed report, harsh events | ☐ |
+| 4 | Stops, engine state, driving modes, speed report, harsh events | ✅ 2026-12-11: `src/trip/` (`analyzeDay`); synthetic tracks only, **thresholds untuned on real days** |
 | 5 | Link fill-ups/loads to stops, detention, fill-up intervals | ☐ |
 | 6 | Trips view UI | ☐ |
 | 7 | Weather along the track (Open-Meteo, IEM cross-check) | ☐ |
@@ -407,14 +407,14 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 | 11 | Engine data (optional) | ☐ |
 
 **Next step for the next session:**
-1. Part 4 (stops, engine state, driving modes, speed report, harsh events): pure functions over `RecordedDay`
-   (`src/trip/types.ts`; parsers and store from Part 3). Build and unit-test them on synthetic tracks first.
-2. **Tune the thresholds on real data.** Ask the owner for a few real days: the Share zip from the phone (0.2.1),
-   including some **Engine on/off** taps and at least one highway day. The session cannot read the bot's days itself
-   (they need the owner's Telegram login). Check: `vibration.csv` rate_hz (~200 Hz?), whether `mag_std` / `band_high`
-   / `peak_hz` separate labelled engine-on and engine-off stops, and steady highway stretches (cruise thinning on or
-   off). Never commit the real files; make small trimmed or synthetic fixtures and ask before committing anything real.
-3. The owner can already see recorded days: web app → Fuel → Recorded → Check the bot → Show on map.
+1. Part 5 (link fill-ups and loads to stops, detention, fill-up intervals): pure, `src/trip/link.ts`, on the `Stop[]`
+   from `analyzeDay(day)` (`src/trip/analyze.ts`). Stops have `kind` 'traffic' / 'rest' / 'unknown' only; Part 5 sets
+   pickup / delivery / fuel. Use `stop.onS` (engine-on seconds) for idle, `engine: 'unknown'` stays a range.
+2. **Tune Part 4 on real data** (still untuned: stop radius, mode thresholds, harsh thresholds, the `vert_std` engine
+   rule). Ask the owner for a Share zip with a highway day and some Engine on/off taps; check whether the `vibration`
+   table (`mag_std`, `band_high`, `peak_hz`) separates the labels better than `vert_std`, and whether cruise windows
+   flicker (add smoothing if so). Never commit the real files; make small trimmed fixtures and ask first.
+3. The owner can see recorded days: web app → Fuel → Recorded → Check the bot → Show on map. Part 6 will show the analysis.
 4. Building the Android app again needs the owner's keystore: they attach `triplogger-release.p12` and
    `signing.properties`; copy the four lines into `~/.gradle/gradle.properties` with the keystore path. Never commit
    either file.
