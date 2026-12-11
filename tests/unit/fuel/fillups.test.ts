@@ -57,8 +57,8 @@ describe('text', () => {
     expect(placeText({ lat: null, lng: null, label: null })).toBe('Location not set');
     expect(mapsUrl(f!.location)).toBe('https://www.google.com/maps/search/?api=1&query=40.92,-98.34');
     expect(mapsUrl({ lat: null, lng: null, label: 'x' })).toBeNull();
-    expect(detailLine(f!)).toBe('112.4 gal × $3.459 · 812,345 mi');
-    expect(detailLine({ ...f!, odometer: null })).toBe('112.4 gal × $3.459');
+    expect(detailLine(f!)).toBe('112.4 gal × $3.46 · 812,345 mi');
+    expect(detailLine({ ...f!, odometer: null })).toBe('112.4 gal × $3.46');
     expect(usd(1234.5)).toBe('$1,234.50');
   });
   it('totals', () => {
@@ -76,7 +76,7 @@ describe('renderFillups', () => {
     const el = renderFillups({ ...base, loggedIn: true, fillups: parseFillups([rec(), rec({ id: 'F2', when: '2026-12-02', location: { lat: null, lng: null, label: null } })]) });
     // totals as tiles: spent (and how many), diesel, average price; no "Saved" tile without receipts
     const tiles = [...el.querySelectorAll('.fp-fill-totals .stat-box')].map((t) => t.textContent);
-    expect(tiles).toEqual(['Spent$777.582 fill-ups', 'Diesel225 gal', 'Average$3.459per gal']);
+    expect(tiles).toEqual(['Spent$777.582 fill-ups', 'Diesel225 gal', 'Average$3.46per gal']);
     const rows = el.querySelectorAll('article');
     expect(rows).toHaveLength(2);
     expect(rows[0]!.textContent).toContain('Dec 8 · 3:45 PM');
@@ -184,7 +184,7 @@ describe('receipts: pump price, receipt number, savings', () => {
     expect(savingsUsd({ gallons: 100, pricePerGal: 4, retailPerGal: null })).toBeNull();
     expect(savingsUsd({ gallons: 100, pricePerGal: 4, retailPerGal: 4 })).toBeNull();
     expect(fillupTotals([a, b]).savedUsd).toBe(264.8);
-    expect(receiptLine(a)).toBe('Pump $5.079/gal · saved $122.60 · receipt #6851639');
+    expect(receiptLine(a)).toBe('Pump $5.08/gal · saved $122.60 · receipt #6851639');
     expect(receiptLine(parseFillups([rec()])[0]!)).toBe('');
     expect(receiptLine(parseFillups([rec({ receiptNo: '9' })])[0]!)).toBe('receipt #9');
   });
@@ -192,7 +192,7 @@ describe('receipts: pump price, receipt number, savings', () => {
     const el = renderFillups({ now: NOW, openLoads: () => undefined, syncedAt: null, botReached: true, loggedIn: true, fillups: parseFillups([receipt(), rec()]) });
     expect(el.querySelector('.fp-fill-totals')?.textContent).toContain('Saved$122.60');
     const rows = [...el.querySelectorAll('article')];
-    expect(rows.find((r) => r.textContent!.includes('Dec 4'))!.textContent).toContain('Pump $5.079/gal · saved $122.60 · receipt #6851639');
+    expect(rows.find((r) => r.textContent!.includes('Dec 4'))!.textContent).toContain('Pump $5.08/gal · saved $122.60 · receipt #6851639');
     expect(rows.find((r) => r.textContent!.includes('Dec 8'))!.textContent).not.toContain('Pump');
   });
 });

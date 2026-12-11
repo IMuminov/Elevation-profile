@@ -1,7 +1,6 @@
 // How a load's fuel estimate reads on the Loads page: the Fuel / After fuel rows, the saved note and the status lines.
 import { h } from '../ui/dom';
 import type { Load } from './api';
-import { money } from './format';
 import type { FuelRecord } from './fuelRecord';
 import { basisText } from '../fuel/dieselPrice';
 import type { FuelState } from './fuelJob';
@@ -21,7 +20,7 @@ const savedDay = (iso: string): string => {
 /** "535 mi ÷ 6.9 mpg × $3.92/gal (average of 2 fill-ups Dec 3–Dec 9, in the 7 days before delivery). Gallons calculated once on Dec 9 and saved." */
 export function fuelNote(r: FuelRecord): string {
   const mi = Math.round(r.loadedMiles + r.deadheadMiles).toLocaleString('en-US');
-  const price = r.pricePerGal !== null ? ` × ${money(r.pricePerGal)}/gal${r.priceBasis ? ` (${basisText(r.priceBasis)})` : ''}` : '';
+  const price = r.pricePerGal !== null ? ` × $${r.pricePerGal.toFixed(2)}/gal${r.priceBasis ? ` (${basisText(r.priceBasis)})` : ''}` : '';
   const when = savedDay(r.calculatedAt);
   return `${mi} mi ÷ ${r.mpg.toFixed(1)} mpg${price}. Gallons calculated once${when ? ` on ${when}` : ''} and saved.${r.approximate ? ' Approximate: some stops were placed by ZIP code or the terrain data was limited.' : ''}`;
 }
