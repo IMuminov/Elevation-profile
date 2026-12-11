@@ -27,6 +27,7 @@ You are running unattended: never ask questions, never wait for confirmation. Re
 Do ONLY Part $1 of the plan (${2}), completely: every task listed for the part, with the unit and e2e tests it names.
 Rules of the plan apply (one part per session; do not start the next part).
 Finish by: (1) \`npm run check\` passes; (2) the e2e specs you touched pass (\`PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run e2e -- --trace off <spec>\`; never run playwright install); (3) tick row $1 in the status table at the bottom of $PLAN (change ☐ to ☑); (4) log deviations in docs/DECISIONS.md, update docs/PROGRESS.md and CHANGELOG.md; (5) commit with message "Fuel+Finance Part $1: <title>". Then STOP. Do not push and do not merge: the runner does that.
+Known e2e failures that already fail before this redesign (not yours; do not fix by weakening, do not count them): fuel.spec:66,96,131; fuelpage.spec:47,103,127; loads.spec:81 (a \$3.4K vs \$3,400 text check); ipad.spec:202,319,364; mapmodes.spec:100 (flaky). A spec in this list that your part legitimately changes should be updated to the new design.
 Never delete, skip or weaken tests or checks to get green. If a step stays broken after 3 different attempts, do the closest working alternative and record the deferral in docs/DECISIONS.md.
 ${3:-}
 P
