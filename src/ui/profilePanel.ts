@@ -26,6 +26,7 @@ export interface ProfilePanelDeps {
   /** Opens the Truck fuel page; its button is shown while the elevation view is expanded. */
 }
 
+const SPAN_PRESETS = [10, 30, 100];
 const GRADE_LABELS = ['< 2 %', '2–4 %', '4–6 %', '6–8 %', '≥ 8 %'];
 
 declare global {
@@ -80,11 +81,12 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   document.addEventListener('pointerdown', (e) => {
     if (menu.open && !menu.contains(e.target as Node)) menu.open = false;
   });
+  const spanBar = h('div', { class: 'pp-spans', role: 'group', 'aria-label': 'Chart span' });
   const header = h(
     'div',
     { class: 'pp-header' },
     h('div', { class: 'pp-head-text' }, title, sub),
-    h('div', { class: 'pp-head-actions' }, menu, createFullscreenButton(), expand),
+    h('div', { class: 'pp-head-actions' }, spanBar, menu, createFullscreenButton(), expand),
     collapse,
   );
 
@@ -181,10 +183,48 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     const [a, b] = clampWindow(s, e, total());
     chart.setWindow(a, b);
   };
-  const nextWindow = (n: number) => {
-    const [ws] = chart.getWindow();
-    const from = store.get().progress?.distanceAlong ?? ws;
-    setWin(from, from + n * unitM());
+  /** The span the user picked (metres); Infinity = entire trip; null = the default look-ahead. It sticks while following. */
+  let chosenSpan: number | null = null;
+  const spanM = () => chosenSpan ?? store.get().lookaheadMeters;
+  const applySpan = (span: number) => {
+    chosenSpan = span;
+    userZoomAt = 0;
+    const d = store.get().progress?.distanceAlong;
+    if (!Number.isFinite(span)) {
+      autoWin = [0, total()];
+      chart.setWindow(0, total());
+    } else if (d != null) followTo(d);
+    else {
+      const [ws] = chart.getWindow();
+      const [a, b] = clampWindow(ws, ws + span, total());
+      autoWin = [a, b];
+      chart.setWindow(a, b);
+    }
+    renderSpans();
+    updateBack();
+  };
+  const renderSpans = () => {
+    const t = total();
+    const u = store.get().units === 'imperial' ? 'mi' : 'km';
+    const mk = (label: string, aria: string, span: number) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'pp-btn chip pp-span',
+          'aria-pressed': String(chosenSpan === span),
+          'aria-label': aria,
+          title: aria,
+          onclick: () => applySpan(span),
+        },
+        label,
+      );
+    const presets = SPAN_PRESETS.filter((n) => n * unitM() < t);
+    spanBar.hidden = t <= 0;
+    spanBar.replaceChildren(
+      ...presets.map((n) => mk(String(n), `Show ${n} ${u}`, n * unitM())),
+      mk('Trip', 'Show entire trip', Infinity),
+    );
   };
   const btn = (label: string, aria: string, onclick: () => void) =>
     h(
@@ -201,11 +241,8 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
       label,
     );
   const renderControls = () => {
-    const u = store.get().units === 'imperial' ? 'mi' : 'km';
     controls.replaceChildren(
       btn('Reset chart range', 'Reset chart range (full route)', () => chart.resetWindow()),
-      btn(`Next 10 ${u}`, `Show next 10 ${u}`, () => nextWindow(10)),
-      btn(`Next 50 ${u}`, `Show next 50 ${u}`, () => nextWindow(50)),
       btn('− Zoom out', 'Zoom out', () => {
         const [s, e] = chart.getWindow();
         const c = (s + e) / 2;
@@ -307,6 +344,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     chartWrap.hidden = st !== 'ready';
     overview.el.hidden = st !== 'ready';
     menu.hidden = st !== 'ready';
+    if (st !== 'ready') spanBar.hidden = true;
     legend.hidden = st !== 'ready';
     steepDetails.hidden = st !== 'ready';
     tiles.hidden = st !== 'ready';
@@ -330,6 +368,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
       if (s.profile !== profile) {
         profile = s.profile;
         renderControls();
+        renderSpans();
         // chart needs a laid-out container: build after unhiding
         lastWin = [NaN, NaN];
         chart.setProfile(profile, s.units);
@@ -353,6 +392,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     const s = store.get();
     if (!s.profile) return;
     renderControls();
+    renderSpans();
     lastWin = [NaN, NaN];
     chart.setProfile(s.profile, s.units);
     overview.setProfile(s.profile);
@@ -361,8 +401,8 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   store.subscribe(['hoverDistance'], (s) => chart.setHover(s.hoverDistance));
   const followPaused = () => Date.now() - userZoomAt <= FOLLOW_PAUSE_MS;
   const followTo = (d: number) => {
-    const W = store.get().lookaheadMeters;
-    const [a, b] = clampWindow(d - 0.1 * W, d + W, total());
+    const W = spanM();
+    const [a, b] = Number.isFinite(W) ? clampWindow(d - 0.1 * W, d + W, total()) : [0, total()];
     autoWin = [a, b];
     chart.setWindow(a, b);
   };

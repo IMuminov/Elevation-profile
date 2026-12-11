@@ -531,3 +531,6 @@ a:focus-visible {
   display: inline-flex;
   vertical-align: -3px;
 }
+
+.pp-spans { display: flex; gap: 4px; align-items: center; }
+.pp-spans .pp-span { min-width: 44px; min-height: 44px; padding: 0 8px; font-weight: 600; }
