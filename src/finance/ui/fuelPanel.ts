@@ -11,6 +11,18 @@ import { buildEstimateBody, previewEstimate, type EstimateInput } from '../fuelE
 import { miles, usd } from '../format';
 import type { LoadDetail } from '../types';
 import { badge } from './parts';
+import { basisText, dieselPriceAt, type PriceBasis } from '../../fuel/dieselPrice';
+import { sharedFillups } from '../../fuel/fillupStore';
+import { tripEndMs } from '../../loads/fuelPrice';
+
+/** The load's delivery date and time (epoch ms), else the end of its delivery date, else now. */
+function deliveryMs(load: LoadDetail['load'], now: number): number {
+  const stop = (when: string | null) => ({ when, address: null, zip: load.del_zip });
+  const at = tripEndMs({ pickup: stop(load.pu_when), delivery: stop(load.del_when) });
+  if (at !== null) return at;
+  const d = load.delivery_date?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return d ? new Date(Number(d[1]), Number(d[2]) - 1, Number(d[3]), 23, 59).getTime() : now;
+}
 
 export interface FuelPanelDeps {
   store: Store;
@@ -19,6 +31,8 @@ export interface FuelPanelDeps {
   today: string;
   onSaved(): void;
 }
+
+const isoDay = (t: number): string => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 const input = (id: string, label: string, value: string, extra: Record<string, unknown> = {}) => {
   const el = h('input', { id, value, autocomplete: 'off', ...extra });
@@ -34,7 +48,16 @@ export function createFuelPanel(deps: FuelPanelDeps): HTMLElement {
   const pu = input('ff-pu', 'Pickup ZIP', load.pu_zip ?? '', { inputmode: 'numeric', maxlength: 5 });
   const del = input('ff-del', 'Delivery ZIP', load.del_zip ?? '', { inputmode: 'numeric', maxlength: 5 });
   const dead = input('ff-dead', 'Deadhead miles (not on this route)', String(load.deadhead_miles ?? 0), { inputmode: 'decimal' });
-  const price = input('ff-price', 'Diesel price ($/gal)', '', { inputmode: 'decimal', placeholder: 'enter a price' });
+  // the price is the fill-up average of the 7 days before this load's delivery; it is shown, not typed
+  const price = input('ff-price', 'Diesel price ($/gal, from fill-ups)', '', { readonly: true, placeholder: 'no fill-ups yet' });
+  const priceNote = h('p', { class: 'fin-hint' });
+  let basis: PriceBasis | null = null;
+  const syncPrice = (): void => {
+    basis = dieselPriceAt(sharedFillups().all(), deliveryMs(load, Date.now()));
+    price.el.value = basis ? basis.pricePerGal.toFixed(3) : '';
+    priceNote.textContent = basis ? `Price: ${basisText(basis)}.` : 'No diesel fill-ups yet: log one with the bot\'s Fill up button.';
+  };
+  syncPrice();
   const status = h('p', { class: 'fin-hint', role: 'status' }, 'Choose a route to estimate from.');
   const result = h('div', { class: 'fin-fuel-result' });
   const root = h('section', { class: 'fin-fuel', 'aria-label': 'Fuel estimate' });
@@ -43,8 +66,6 @@ export function createFuelPanel(deps: FuelPanelDeps): HTMLElement {
   let saved: Waypoint[] | null = null;
   let unsub: (() => void) | null = null;
   let waitFor: string | null = null; // route key that must change before a result is trusted
-  let priceFromSettings = true;
-  price.el.addEventListener('input', () => { priceFromSettings = false; render(truck?.forecast.get()); });
   dead.el.addEventListener('input', () => render(truck?.forecast.get()));
 
   const activeRoute = () => { const s = store.get(); return s.routes[s.activeRouteIndex] ?? null; };
@@ -56,13 +77,12 @@ export function createFuelPanel(deps: FuelPanelDeps): HTMLElement {
     const ref = f?.reference;
     if (!f || f.status !== 'ready' || !ref || !route || !truck) return null;
     const set = truck.settings.get();
-    const p = Number(price.el.value);
     return {
       loadRevision: load.revision, routeRef: routeKey(route),
       sim: { speedMph: ref.speedMph, fuelGal: ref.sim.totals.fuelGal, distanceM: ref.sim.totals.distanceM, reducedFidelity: ref.sim.coverage.reducedFidelity, terrainUsableFraction: ref.sim.coverage.terrainUsableFraction },
       truck: { weightLb: set.weightLb, cruiseMph: set.cruiseMph }, deadheadMiles: Math.max(0, Number(dead.el.value) || 0),
-      dieselPriceUsd: price.el.value.trim() !== '' && Number.isFinite(p) && p > 0 ? p : null,
-      priceSource: priceFromSettings ? 'Truck settings (entered)' : 'Entered in Finance', priceDate: deps.today, zipOnly,
+      dieselPriceUsd: basis ? basis.pricePerGal : null,
+      priceSource: basis ? `Diesel fill-ups: ${basisText(basis)}` : '', priceDate: basis ? isoDay(basis.atMs) : deps.today, zipOnly,
     };
   }
 
@@ -84,7 +104,7 @@ export function createFuelPanel(deps: FuelPanelDeps): HTMLElement {
       h('div', { class: 'fin-kv' }, h('span', null, 'Loaded fuel'), h('strong', null, `${p.loadedGallons.toFixed(1)} gal`)),
       p.deadheadGallons > 0 ? h('div', { class: 'fin-kv' }, h('span', null, 'Deadhead fuel (mileage rule)'), h('strong', null, `${p.deadheadGallons.toFixed(1)} gal`)) : null,
       h('div', { class: 'fin-kv' }, h('span', null, 'Total'), h('strong', null, `${p.gallons.toFixed(1)} gal`)),
-      h('div', { class: 'fin-kv' }, h('span', null, 'Cost'), p.costCents == null ? badge('Pending: enter a diesel price', 'pend') : h('strong', null, usd(p.costCents))),
+      h('div', { class: 'fin-kv' }, h('span', null, 'Cost'), p.costCents == null ? badge('Pending: no diesel fill-ups yet', 'pend') : h('strong', null, usd(p.costCents))),
       e.zipOnly ? badge('Approximate: ZIP centres, not street addresses', 'pend') : null,
       e.sim.reducedFidelity ? badge('Limited terrain data', 'pend') : null,
       h('p', { class: 'fin-hint' }, p.costCents == null ? 'Saved gallons will show with the cost pending; the mileage estimate keeps counting until a price is saved.' : 'Saving replaces the mileage estimate for this load. Both are never counted.'),
@@ -105,7 +125,7 @@ export function createFuelPanel(deps: FuelPanelDeps): HTMLElement {
 
   async function attach(): Promise<void> {
     truck ??= await deps.getTruck();
-    if (priceFromSettings) { const dp = truck.settings.get().dieselPrice; price.el.value = dp == null ? '' : String(dp); }
+    syncPrice();
     unsub?.();
     unsub = truck.forecast.subscribe(render);
     render(truck.forecast.get());
@@ -137,7 +157,7 @@ export function createFuelPanel(deps: FuelPanelDeps): HTMLElement {
   root.append(
     h('h3', null, 'Estimate fuel'),
     h('p', { class: 'fin-hint' }, 'Confirm the stops. Loaded miles come from the route; deadhead is added separately.'),
-    h('div', { class: 'fin-fields' }, pu.row, del.row, dead.row, price.row),
+    h('div', { class: 'fin-fields' }, pu.row, del.row, dead.row, price.row), priceNote,
     h('div', { class: 'fin-actions' }, h('button', { type: 'button', class: 'fin-btn', onclick: () => void routeLoad() }, 'Route this load'), useCurrent, restore),
     status, result);
   return root;

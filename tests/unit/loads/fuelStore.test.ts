@@ -10,7 +10,7 @@ const rec = (id: string, gallons = 100): FuelRecord => buildFuelRecord({
   load: { id, loadNo: null, broker: null, rate: null, weight: null, equipment: null, commodity: null,
     pickup: { when: null, address: 'a', zip: null }, delivery: { when: null, address: 'b', zip: null }, miles: { deadhead: null, loaded: null, total: null } },
   sim: { speedMph: 65, fuelGal: gallons, distanceM: 160934, reducedFidelity: false, terrainUsableFraction: 1 },
-  weightLb: 70000, cruiseMph: 65, dieselPrice: 4, zipOnly: false, nowIso: '2026-12-09T00:00:00.000Z',
+  weightLb: 70000, cruiseMph: 65, zipOnly: false, nowIso: '2026-12-09T00:00:00.000Z',
 });
 
 describe('LocalFuelStore', () => {
