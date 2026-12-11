@@ -125,4 +125,6 @@ URL, reading Open-Meteo's answer).
 `data/` SQLite store (version 2: `vibration` table; 3: motion `hnd`; 4: `weather` table) and settings. `service/` the
 foreground service, vibration recorder, weather fetcher, housekeeper (pruning, warnings, auto-export), uploader,
 exporter, share provider, boot receiver.
-`ui/MainActivity` the one screen.
+`ui/` the one screen: `MainScreen` (cards built in code: header with the recording state, engine labels, right now,
+weather, data and upload, recording, export, setup checklist, sensors, settings), `Ui` (colours and view helpers),
+`MainActivity` (permissions and actions). Theme in `res/values/themes.xml`.
