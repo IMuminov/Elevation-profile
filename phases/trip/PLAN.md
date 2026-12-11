@@ -104,12 +104,10 @@ Known:
    - The owner should set the app to *Record all the time*, so it also keeps recording if the phone is ever unplugged.
 3. **Tare weight (tractor + empty trailer) = 35,000 lb.** Gross mass = 35,000 lb + cargo weight from the load.
    Put it in `src/config.ts`, editable in settings.
-4. **Weather must be free and reachable.** Chosen sources were verified from the cloud session on 2026-12-11:
-   - **Iowa Environmental Mesonet (IEM) ASOS archive**, the primary source for recorded trips. Free, no key, historical,
-     airport stations at 5-minute and hourly intervals, `Access-Control-Allow-Origin: *`;
-   - **NWS `api.weather.gov`**, for live and recent data only (about 6 days of observations), CORS `*`.
-
-   **Open-Meteo is NOT used:** its free tier is non-commercial only. Details in Part 7.
+4. **Weather: this is a personal, non-commercial project** (owner, 2026-12-11), so **Open-Meteo's free tier is
+   allowed** and is the primary source. Free, no key, CORS `*`, gridded (any point, not only stations); verified
+   reachable on 2026-12-11. Iowa Environmental Mesonet (IEM) ASOS airport observations are the measured cross-check
+   and fallback. Details in Part 7.
 5. **The owner always fills to full.** Every fill-up counts as full: there is no "filled to full?" question and Part 2b
    is dropped. A *missed* (unlogged) fill-up still breaks an interval; Part 5's "possible unlogged fill-up" flag and the
    odometer check catch it.
@@ -257,34 +255,39 @@ Layouts: phone and iPad, like the existing Fuel views. Axe and 44 px rules apply
 Checks: `npm run check`, e2e with fixtures at phone and iPad sizes, screenshots in the report.
 
 ### Part 7: Weather along the track (`src/weather/`)
-1. **Sources (decided, §3 answer 4; free, no key, verified reachable with CORS `*` on 2026-12-11):**
-   - **IEM ASOS archive** (primary, any past date):
+1. **Sources (decided, §3 answer 4; all free, no key, CORS `*`, verified on 2026-12-11):**
+   - **Open-Meteo (primary).** Personal, non-commercial use is within its free tier: under 10,000 calls/day,
+     5,000/hour, 600/minute. Data is CC BY 4.0, so show "Weather data by Open-Meteo.com" where weather appears.
+     - Recorded trips, recent days: **Historical Forecast API**
+       `https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=35.2,35.3&longitude=-101.8,-101.5&start_date=YYYY-MM-DD&end_date=YYYY-MM-DD&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,precipitation,surface_pressure&wind_speed_unit=ms&timezone=GMT`.
+       It returns an array with one object per point. **Several points fit in one call**, so a whole day's track can
+       be one or a few calls.
+     - Older dates or a second opinion: **Archive API** (`https://archive-api.open-meteo.com/v1/archive`, same
+       parameters). It is reanalysis data with a lag of a few days.
+     - Live (while driving, later): **Forecast API** (`https://api.open-meteo.com/v1/forecast`).
+     - Ask for `wind_speed_10m` + `wind_direction_10m` (also `wind_speed_80m` if the height correction below proves
+       poor), `temperature_2m`, `precipitation`, `surface_pressure` (station-level pressure, directly usable for
+       density). Use `wind_speed_unit=ms` and `timezone=GMT`, and keep times in UTC internally.
+     - Sample points: one per ~25 km of track, and per hour. Cache in IndexedDB keyed by a 0.1° cell + UTC date.
+   - **IEM ASOS (measured cross-check and fallback):**
      `https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=AMA&data=sknt&data=drct&data=gust&data=tmpf&data=p01i&data=alti&data=wxcodes&year1=…&month1=…&day1=…&year2=…&month2=…&day2=…&tz=Etc/UTC&format=onlycomma&latlon=yes&missing=empty&trace=0.0001&report_type=3&report_type=4`.
-     - It returns CSV: `station,valid,lon,lat,sknt,drct,gust,tmpf,p01i,alti,wxcodes`.
-     - Report types 3 and 4 (routine hourly plus special) carry temperature; the 5-minute records (no `report_type`)
-       often leave `tmpf` empty.
-     - Units: knots, degrees the wind blows FROM, °F, inches of rain per hour, inHg (altimeter setting, reduced to
-       sea level).
-   - **Station list:** `https://mesonet.agron.iastate.edu/geojson/network/<ST>_ASOS.geojson` (one per state, e.g.
-     `TX_ASOS`; 239 stations in TX). Cache it for weeks.
-   - **NWS `api.weather.gov`** (live and the last ~6 days only): `/points/{lat},{lng}` → nearby stations →
-     `/stations/{id}/observations`.
-   - Implementation: a `WeatherSource` interface (`observations(stations, fromTs, toTs)`) with an IEM implementation
-     first. Every call goes through `http.ts`.
-   - Be polite: one request per station per day, cached in IndexedDB (keyed by station + UTC date), at most a few
-     requests in parallel.
-   - Credit "Weather: Iowa Environmental Mesonet / NWS ASOS" where weather is shown.
-   - **Not Open-Meteo:** free tier is non-commercial only.
-   - Stations are points, not a grid. For each segment, use the stations within 50 km of the segment's middle
-     (inverse-distance weighting, ±45 min of its time). Wind is averaged as **vectors** (u, v), never as angles. No
-     station → mark the segment `no weather` and use still air.
+     - It returns CSV `station,valid,lon,lat,sknt,drct,gust,tmpf,p01i,alti,wxcodes`. Units: knots, degrees FROM, °F,
+       in/h, inHg (sea-level altimeter).
+     - Station lists: `https://mesonet.agron.iastate.edu/geojson/network/<ST>_ASOS.geojson`.
+     - Use: a diagnostic "model vs nearest airport" wind comparison, and the fallback when Open-Meteo fails.
+       Credit "Iowa Environmental Mesonet" when shown.
+   - NWS `api.weather.gov` (CORS `*`, about 6 days of observations) is not needed while Open-Meteo works. Keep it in
+     mind for live alerts later.
+   - Implementation: a `WeatherSource` interface (`hourly(points, fromTs, toTs)`), Open-Meteo first, IEM second. Every
+     call goes through `http.ts`. Wind is interpolated and averaged as **vectors** (u, v), never as angles; time is
+     interpolated linearly between hours. No data → mark the segment `no weather` and use still air.
 2. For each segment, take the wind at the segment's centre time and place.
    - Wind height correction from 10 m to about 3 m (the truck): × ln(3/z0)/ln(10/z0) with z0 = 0.1 m, so ×0.74
      (configurable; log it as a prior).
    - Wind direction is meteorological (where it comes FROM). With the truck's heading β (GPS bearing), the
      **headwind** is `W·cos(θw − β)` (positive means against you) and the **crosswind** is `W·sin(θw − β)`.
-   - **Air density:** `ρ = p / (287.05 · T)`. Take p from the phone barometer when present (cab pressure is close to
-     outside pressure), else the standard atmosphere at the DEM elevation; T from the weather data.
+   - **Air density:** `ρ = p / (287.05 · T)`. Take p from Open-Meteo `surface_pressure` (or the phone barometer; cab
+     pressure is close to outside), else the standard atmosphere at the DEM elevation; T from the weather data.
    - Precipitation flags wet-road segments.
 3. Show wind and temperature on the trip timeline.
 Checks: unit tests for the vector maths and density; mocked-network e2e.
@@ -396,7 +399,7 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 | 4 | Stops, engine state, driving modes, speed report, harsh events | ☐ |
 | 5 | Link fill-ups/loads to stops, detention, fill-up intervals | ☐ |
 | 6 | Trips view UI | ☐ |
-| 7 | Weather along the track (IEM ASOS + NWS) | ☐ |
+| 7 | Weather along the track (Open-Meteo, IEM cross-check) | ☐ |
 | 8 | Model the recorded trip: wind/density physics, attribution waterfall | ☐ |
 | 9 | Calibration from fill-up intervals | ☐ (needs ≥ 15 good intervals of real data) |
 | 10 | Insights and money: weekly card, per-load cost, cost/mile (IFTA reports deferred, per diem low priority) | ☐ |
