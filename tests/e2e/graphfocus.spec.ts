@@ -159,3 +159,28 @@ test('a landscape phone is still a phone when its browser reports a fine pointer
   await expect(page.locator('.stats-strip .stat').first()).toBeHidden();
   await ctx.close();
 });
+
+test('full screen button on the phone Elevation page hides the page bar and gives the graph the room; it is not on the Map', async ({ browser }) => {
+  const page = await phone(browser, 390, 844);
+  const nav = page.getByRole('navigation', { name: 'Pages' });
+  const full = page.getByRole('button', { name: 'Full screen' });
+  await expect(full).toBeVisible();
+  expect((await full.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  await expect(nav).toBeVisible();
+  const before = (await page.locator('.pp-chart').boundingBox())!.height;
+  await full.click();
+  await expect(nav).toBeHidden();
+  await expect.poll(async () => (await page.locator('.pp-chart').boundingBox())!.height).toBeGreaterThan(before + 40);
+  const exit = page.getByRole('button', { name: 'Exit full screen' });
+  await expect(exit).toHaveAttribute('aria-pressed', 'true');
+  await exit.click();
+  await expect(nav).toBeVisible();
+  await expect.poll(async () => (await page.locator('.pp-chart').boundingBox())!.height).toBeLessThan(before + 5);
+  // leaving the page ends it, and the Map has no such button
+  await full.click();
+  await expect(nav).toBeHidden();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'map' })));
+  await expect(nav).toBeVisible();
+  await expect(page.locator('.pp-full')).toBeHidden();
+  await page.context().close();
+});

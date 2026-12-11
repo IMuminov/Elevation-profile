@@ -41,7 +41,7 @@
 :root #app.graph-focus .pp-status:not(:empty) { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 4px; font-size: 16px; }
 :root #app.graph-focus .pp-chart-wrap { flex: 1 1 auto; min-height: 0; position: relative; }
 :root #app.graph-focus .pp-chart { position: absolute; inset: 0; height: auto; }
-:root #app.graph-focus .pp-back { top: 4px; right: 56px; }
+:root #app.graph-focus .pp-back { top: 4px; }
 
 :root #app.graph-focus .gf-empty-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 18px; color: var(--c-muted); }
 :root #app.graph-focus .gf-empty-body p { margin: 0; }
@@ -52,4 +52,11 @@
 .rp-actions .rp-btn:not(.primary) { width: var(--ctl-h); padding: 0; flex: none; }
 .rp-tools .rp-tool { width: 44px; padding: 0; }
 .pp-back { gap: 6px; }
+/* full screen: only on the phone Elevation page, a corner button beside the range menu */
+.pp-full { display: none; }
+:root #app.graph-focus .pp-full { display: inline-flex; background: var(--c-glass); box-shadow: var(--shadow-sm); border-radius: 22px; color: var(--c-muted); }
+:root #app.graph-focus .pp-back { right: 104px; }
+/* in full screen the page bar is gone and the graph takes its room */
+:root[data-fs][data-compact][data-nav] { --nav-b: 0px; --nav-l: 0px; }
+:root[data-fs][data-compact] .nav-shell { display: none; }
 .pp-back-text { font-weight: 700; }

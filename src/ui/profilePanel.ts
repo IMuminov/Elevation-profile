@@ -14,6 +14,7 @@ import {
   type Units,
 } from '../util/units';
 import { h } from './dom';
+import { createFullscreenButton } from './fullscreen';
 import { icon } from './icons';
 
 export interface ProfilePanelDeps {
@@ -82,7 +83,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     'div',
     { class: 'pp-header' },
     h('div', { class: 'pp-head-text' }, title, sub),
-    h('div', { class: 'pp-head-actions' }, menu, expand),
+    h('div', { class: 'pp-head-actions' }, menu, createFullscreenButton(), expand),
     collapse,
   );
 

@@ -313,3 +313,6 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 
 ### 2026-12-11 — A rotated phone is always a phone
 - The landscape-phone rule required the browser to report a coarse pointer and a viewport up to 1000 × 540; some phones and in-app browsers do not, so a rotated phone fell back to the tablet layout (docked chart **with** the stats bar). Now a touch device whose screen's shorter side is ≤ `PHONE_SCREEN_MAX_PX` (540; the smallest iPad is 744) is a phone in either orientation, and the landscape rule also accepts `any-pointer: coarse` or `hover: none` and widths up to 1100 px. `isPhoneScreen` is pure and unit-tested; `onCompactChange` re-checks on resize as well as on media-query changes.
+
+### 2026-12-11 — Full screen on the phone Elevation page
+- A corner button (beside the range menu, `src/ui/fullscreen.ts`) toggles full screen. It always hides the page bar in-app (`<html data-fs>`; `--nav-b`/`--nav-l` go to 0), which works on iPhone Safari where the Fullscreen API does not exist for pages, and also asks the browser for native full screen where it can. The browser's own exit, leaving the Elevation page, or a rotation into a tablet layout ends it. Not remembered between visits.
