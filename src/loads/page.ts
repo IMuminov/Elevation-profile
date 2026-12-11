@@ -8,7 +8,6 @@ import { sharedFillups, type FillupStore } from '../fuel/fillupStore';
 import { isCompact } from '../ui/compact';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
-import { applyTheme, saveTheme } from '../util/theme';
 import { fetchBotUsername, fetchLoadsData, LoadsError, type Load } from './api';
 import { fromWidget, loadAuth, saveAuth } from './auth';
 import { isLive } from './live';
@@ -31,6 +30,8 @@ export interface LoadsDeps {
   fuel?: FuelView;
   /** Where the bot's diesel fill-ups are kept on this device (default: the app's shared store). */
   fillups?: FillupStore;
+  /** The gear in the header (Settings holds the theme and the log out). */
+  showSettings?(): void;
 }
 
 const NO_FUEL: FuelLookup = new Map();
@@ -42,15 +43,8 @@ function readOpen(): Record<string, boolean> {
 export function createLoadsPage(deps: LoadsDeps): LoadsPage {
   const status = h('span', { class: 'fin-refresh', role: 'status' });
   const refreshBtn = h('button', { type: 'button', class: 'fin-btn fin-icon', 'aria-label': 'Refresh', title: 'Refresh', onclick: () => void refresh() }, icon('refresh', 20));
-  const logoutBtn = h('button', { type: 'button', class: 'fin-btn', onclick: () => { menuOpen(false); saveAuth(null); render(); } }, 'Log out');
-  const themeBtn = h('button', { type: 'button', class: 'fin-btn', onclick: () => {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    applyTheme(next); saveTheme(next); window.dispatchEvent(new Event('ep:theme'));
-  } }, 'Dark / light theme');
-  const menu = h('div', { class: 'loads-menu', id: 'loads-menu', hidden: true }, themeBtn, logoutBtn);
-  const menuBtn = h('button', { type: 'button', class: 'fin-btn fin-icon loads-more', 'aria-label': 'More', title: 'More', 'aria-expanded': 'false', 'aria-controls': 'loads-menu', onclick: () => menuOpen(!!menu.hidden) }, icon('more', 20));
-  function menuOpen(open: boolean): void { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); }
-  const head = h('header', { class: 'fin-head' }, h('h1', { tabindex: '-1' }, 'Loads'), status, refreshBtn, h('div', { class: 'loads-more-wrap' }, menuBtn, menu));
+  const gearBtn = h('button', { type: 'button', class: 'fin-btn fin-icon', 'aria-label': 'Settings', title: 'Settings', onclick: () => deps.showSettings?.() }, icon('settings', 20));
+  const head = h('div', { class: 'fin-head' }, h('h1', { tabindex: '-1' }, 'Loads'), status, refreshBtn, gearBtn);
   const body = h('div', { class: 'fin-main' });
   const el = h('div', { class: 'fin-page loads-page', hidden: true, role: 'region', 'aria-label': 'Loads' }, head, h('div', { class: 'fin-body' }, body));
 
@@ -166,7 +160,6 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
   function render(note = ''): void {
     const auth = loadAuth();
     refreshBtn.hidden = !auth;
-    logoutBtn.hidden = !auth;
     if (!auth) { loads = []; status.textContent = ''; showLogin(note); return; }
     if (!loads.length) body.replaceChildren(h('p', { class: 'fin-hint' }, 'Loading your loads…'));
     void refresh();
@@ -189,8 +182,6 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
   sharedMeasuredStore().subscribe(() => { if (isOpen && loads.length) showLoads(); });
   let wasRail = rail();
   window.addEventListener('resize', () => { if (rail() !== wasRail) { wasRail = rail(); if (isOpen && loads.length) showLoads(); } });
-  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.parentElement!.contains(e.target as Node)) menuOpen(false); });
-  el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { menuOpen(false); menuBtn.focus(); } });
 
   return {
     el,
@@ -212,6 +203,6 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
       tick = window.setInterval(checkLive, LOADS_UI.liveTickMs);
       el.querySelector<HTMLElement>('h1')?.focus();
     },
-    close() { isOpen = false; el.hidden = true; ctl?.abort(); window.clearInterval(timer); window.clearInterval(tick); menuOpen(false); },
+    close() { isOpen = false; el.hidden = true; ctl?.abort(); window.clearInterval(timer); window.clearInterval(tick); },
   };
 }

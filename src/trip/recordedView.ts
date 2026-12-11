@@ -16,30 +16,35 @@ export interface RecordedViewDeps {
   /** Switch to the Map page. */
   showMap(): void;
   showLoads(): void;
+  /** Shown as a toast when an import or a bot check finished (they can be started from a row elsewhere). */
+  notify?(text: string): void;
 }
 
-export interface RecordedView { el: HTMLElement; refresh(): void }
-
-const title = (text: string) => h('h2', { class: 'fp-card-title' }, text);
+export interface RecordedView {
+  /** The list of days. */
+  el: HTMLElement;
+  /** The hidden file input behind `pickFiles`; put it in the page (some browsers want it attached). */
+  input: HTMLInputElement;
+  refresh(): void;
+  /** Opens the file picker (CSVs, the Share zip). */
+  pickFiles(): void;
+  /** Asks the bot for its recorded days (only when logged in). */
+  readBot(): Promise<void>;
+}
 
 export function createRecordedView(deps: RecordedViewDeps): RecordedView {
   let bot: BotDayInfo[] = [];
   let botNote = '';
   let busy = '';
+  let working = false;
+  let quiet = false; // a background refresh does not toast
   const status = h('p', { class: 'tr-status', role: 'status', 'aria-live': 'polite' });
   const list = h('div', { class: 'tr-list' });
   const input = h('input', { type: 'file', multiple: true, accept: '.csv,.zip,text/csv,application/zip', hidden: true });
-  const importBtn = h('button', { type: 'button', class: 'fin-btn' }, 'Import files…');
-  const botBtn = h('button', { type: 'button', class: 'fin-btn' }, 'Check the bot');
-  importBtn.addEventListener('click', () => input.click());
-  botBtn.addEventListener('click', () => { void readBot(); });
   input.addEventListener('change', () => { void importPicked(); });
 
-  const el = h('section', { class: 'fp-card tr-card', 'aria-label': 'Recorded days' },
-    title('Recorded days'),
-    h('p', { class: 'tr-hint' }, 'Days recorded by the Trip Logger phone: read from the bot, or imported from exported files (the CSVs or the Share zip). Saved on this device.'),
-    h('div', { class: 'tr-actions' }, importBtn, botBtn, input),
-    status, list);
+  // the buttons that start an import or a bot check live on Settings and on the empty Days list; this is only the list
+  const el = h('section', { class: 'fp-card tr-card', 'aria-label': 'Recorded days' }, status, list);
 
   const setStatus = (text: string): void => { status.textContent = text; };
 
@@ -47,7 +52,6 @@ export function createRecordedView(deps: RecordedViewDeps): RecordedView {
     const store = await deps.store;
     const rows = dayRows(await store.list(), bot);
     list.replaceChildren(...(rows.length ? rows.map(row) : [h('p', { class: 'tr-empty' }, 'No recorded days yet.')]));
-    botBtn.hidden = !loadAuth();
     setStatus(busy || botNote);
   }
 
@@ -69,10 +73,11 @@ export function createRecordedView(deps: RecordedViewDeps): RecordedView {
   async function withBusy(text: string, fn: () => Promise<void>): Promise<void> {
     busy = text;
     setStatus(text);
-    for (const b of [importBtn, botBtn]) b.disabled = true;
+    working = true;
     try { await fn(); } finally {
       busy = '';
-      for (const b of [importBtn, botBtn]) b.disabled = false;
+      working = false;
+      if (botNote && !quiet) deps.notify?.(botNote);
       await render();
     }
   }
@@ -99,14 +104,15 @@ export function createRecordedView(deps: RecordedViewDeps): RecordedView {
 
   async function readBot(): Promise<void> {
     const auth = loadAuth();
-    if (!auth) return;
+    if (!auth || working) return;
     await withBusy('Asking the bot…', async () => {
       try {
         bot = await fetchBotDays(auth);
         botNote = bot.length ? '' : 'The bot has no recorded days yet. Check the phone\'s upload address and token.';
+        if (bot.length && !quiet) deps.notify?.(`The bot has ${bot.length} recorded day${bot.length === 1 ? '' : 's'}.`);
       } catch (e) {
         botNote = e instanceof TripBotError && e.kind === 'setup' ? e.message : '';
-        if (!(e instanceof TripBotError && e.kind === 'setup')) toast(e instanceof Error ? e.message : 'The bot could not be read.', { type: 'error' });
+        if (!quiet && !(e instanceof TripBotError && e.kind === 'setup')) toast(e instanceof Error ? e.message : 'The bot could not be read.', { type: 'error' });
       }
     });
   }
@@ -142,9 +148,12 @@ export function createRecordedView(deps: RecordedViewDeps): RecordedView {
 
   return {
     el,
+    input,
+    pickFiles() { if (!working) input.click(); },
+    readBot,
     refresh() {
       void render();
-      if (loadAuth()) void readBot();
+      if (loadAuth()) { quiet = true; void readBot().finally(() => { quiet = false; }); }
     },
   };
 }

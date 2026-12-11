@@ -6,7 +6,7 @@ import { row, rowGroup } from '../ui/listRow';
 import { causesLine, drivingLine, intervalsLine, stopsLine, weatherLine } from './daySummary';
 import { renderFuelWent } from './fuelWentScreen';
 import { pushLive, type Nav } from './liveScreen';
-import { calibrationScreen, drivingScreen, intervalsScreen, stopsScreen, weatherScreen } from './moreScreens';
+import { drivingScreen, intervalsScreen, stopsScreen, weatherScreen } from './moreScreens';
 import type { Waterfall } from './modelTotals';
 import { fmtGal } from './modelText';
 import type { TripController, TripState } from './tripController';
@@ -53,14 +53,12 @@ function tiles(s: TripState): HTMLElement {
 function more(s: TripState, ctl: TripController, nav: Nav, back: string): HTMLElement {
   const r = s.result!;
   const go = (title: string, render: (st: TripState) => Node[]): void => pushLive(nav, ctl, { title, backLabel: back, render });
-  const cal = ctl.calibration().view.status;
   return rowGroup([
     row({ title: 'Stops', subtitle: stopsLine(r.links.stops.length, r.links.detentions), icon: 'pin', onClick: () => go('Stops', stopsScreen) }),
     row({ title: 'Where the fuel went', subtitle: causesLine(s.cards[0], s.modelState), icon: 'fuelPump', onClick: () => go('Where the fuel went', (st) => renderFuelWent(st, ctl, nav, 'Where the fuel went')) }),
     row({ title: 'Weather', subtitle: weatherLine(s.wx, s.wxState), icon: 'sun', onClick: () => go('Weather', (st) => weatherScreen(st, ctl)) }),
     row({ title: 'Fill-up intervals', subtitle: intervalsLine(r.intervals), icon: 'receipt', onClick: () => go('Fill-up intervals', intervalsScreen) }),
     row({ title: 'Driving', subtitle: drivingLine(r.stats), icon: 'gauge', onClick: () => go('Driving', drivingScreen) }),
-    row({ title: 'Model calibration', subtitle: `${cal.goodCount} of ${cal.needed} good intervals so far`, icon: 'truck', onClick: () => go('Model calibration', () => calibrationScreen(ctl)) }),
   ], { heading: 'More about this day' });
 }
 

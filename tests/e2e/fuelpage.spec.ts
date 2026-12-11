@@ -65,9 +65,9 @@ test('phone: Now · Fill-ups · Days under the large title; the truck settings a
   await expect(seg.getByRole('tab', { name: /week|Truck|Recorded/i })).toHaveCount(0);
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.locator('.ns-page[data-page="settings"]')).toBeVisible();
-  await expect(page.locator('#tk-f-weight')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Gross vehicle weight/ })).toBeVisible();
   await expect(page.locator('#tk-f-price')).toHaveCount(0); // no diesel price setting: it comes from the fill-ups
-  await expect(page.locator('.tk-settings')).toContainText('A load keeps the fuel estimate it was saved with');
+  await expect(page.locator('.ns-page[data-page="settings"]')).toContainText('A load keeps the fuel estimate it was saved with');
 });
 
 test('Now with no route shows only the empty card (the Drive rows are exercised in truck.spec)', async ({ page }) => {
@@ -89,7 +89,7 @@ test('iPad: the same three segments, and the Settings rail item opens Settings',
   await expect(page.locator('.fp-fillups')).toBeVisible();
   await expect(page.locator('.tk-empty')).toBeHidden();
   await openSettings(page);
-  await expect(page.locator('#tk-f-weight')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Gross vehicle weight/ })).toBeVisible();
 });
 
 test("a load's saved estimate is the trip cost when its route is on the map", async ({ page }) => {

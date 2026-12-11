@@ -18,7 +18,7 @@ import { combinedWeather, liveCovers } from '../weather/live';
 import { loadWeather } from '../weather/service';
 import type { WeatherLookup } from '../weather/types';
 import { calibSignature, effectiveProfile, fitInUse, saveIntervals, tripMass, viewFor, type TripMass } from './calibLink';
-import type { CalibStore, CalibView } from './calibStore';
+import type { CalibStore } from './calibStore';
 import { sharedCalibStore } from './calibStore';
 import { buildLoadPlaces, relevantLoads, type GeoCache } from './loadPlaces';
 import type { LoadPlaces } from './loadLink';
@@ -78,16 +78,6 @@ export interface TripState {
   dayCards: ReadonlyMap<string, Waterfall>;
 }
 
-export interface CalibrationInput {
-  view: CalibView;
-  prior: TruckProfile;
-  forgetArmed: boolean;
-  matchedLoads: number;
-  hasSaved: boolean;
-  setEnabled(on: boolean): void;
-  forget(): void;
-}
-
 export interface TripController {
   get(): TripState;
   subscribe(fn: () => void): () => void;
@@ -98,7 +88,6 @@ export interface TripController {
   retryModel(): void;
   /** Draws the picked days on the map and switches to it. */
   showOnMap(): void;
-  calibration(): CalibrationInput;
 }
 
 const sameDay = (a: DaySummary, b: DaySummary): boolean => a.date === b.date;
@@ -136,7 +125,6 @@ export function createTripController(deps: TripControllerDeps): TripController {
     cache: modelCache,
   });
   let mass: TripMass | null = null;
-  let forgetArmed = false;
   let status = '';
   let lastPlaces: readonly LoadPlaces[] = [];
   let loadsCache: Load[] | null = null;
@@ -333,7 +321,7 @@ export function createTripController(deps: TripControllerDeps): TripController {
     await recompute();
   }
 
-  calib.subscribe(() => { forgetArmed = false; if (result) draw(result, lastPlaces); });
+  calib.subscribe(() => { if (result) draw(result, lastPlaces); });
   costs.subscribe(() => { if (result) draw(result, lastPlaces); });
   void deps.store.then((s) => s.subscribe(() => { void refreshList(); }));
   deps.fillups.subscribe(() => { if (selected.size && result) void recompute(); });
@@ -362,17 +350,6 @@ export function createTripController(deps: TripControllerDeps): TripController {
       if (!merged?.points.length) { toast('The selected days have no GPS fixes to draw.', { type: 'info' }); return; }
       showDay(merged);
       deps.showMap();
-    },
-    calibration() {
-      const prior = priorProfile();
-      return {
-        view: viewFor(calib, prior), prior, forgetArmed, matchedLoads: mass?.matchedLoads ?? 0, hasSaved: Object.keys(calib.get().rows).length > 0,
-        setEnabled: (on) => { calib.setEnabled(on); },
-        forget: () => {
-          if (!forgetArmed) { forgetArmed = true; notify(); return; }
-          forgetArmed = false; calib.clear(); toast('The saved calibration was forgotten.', { type: 'info' });
-        },
-      };
     },
   };
 }

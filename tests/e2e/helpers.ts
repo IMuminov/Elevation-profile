@@ -148,8 +148,16 @@ export async function fuelView(page: Page, name: 'Now' | 'Fill-ups' | 'Days'): P
   await page.locator('.fuel-page .ns-seg').getByRole('tab', { name, exact: true }).click();
 }
 
-/** Opens the Settings page (Truck settings and Recorded days live there until Part 6), on a phone or the rail. */
+/** Opens the Settings page, on a phone or the rail. */
 export async function openSettings(page: Page): Promise<void> {
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'settings' })));
   await page.locator('.ns-page[data-page="settings"]').waitFor({ state: 'visible' });
+}
+
+/** On Settings: opens a truck number sheet (`Gross vehicle weight`, …) and returns its dialog. */
+export async function openTruckSheet(page: Page, title: string): Promise<import('@playwright/test').Locator> {
+  await page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: new RegExp(`^${title}`) }).click();
+  const sheet = page.getByRole('dialog', { name: title });
+  await sheet.waitFor({ state: 'visible' });
+  return sheet;
 }

@@ -18,7 +18,8 @@ export interface DaysViewDeps extends Omit<TripControllerDeps, 'showMap'> {
   stack: Stack;
   /** The width the page has (px), to choose between the phone and the two-pane layout. */
   width(): number;
-  openSettings(): void;
+  importFiles(): void;
+  checkBot(): void;
 }
 export interface DaysView { el: HTMLElement; refresh(): void; controller: TripController }
 
@@ -78,7 +79,7 @@ export function createDaysView(deps: DaysViewDeps): DaysView {
     const isWide = wide() && s.summaries.length > 0;
     const open = isWide ? openPane : openDay;
     const nodes = renderDaysList(s, ctl, {
-      open: (k) => open([k]), openMany: (ks) => open(ks), openSettings: deps.openSettings,
+      open: (k) => open([k]), openMany: (ks) => open(ks), importFiles: deps.importFiles, checkBot: deps.checkBot,
       current: isWide && s.selected.length === 1 ? s.selected[0] : null,
     });
     const status = s.status && !s.result ? h('p', { class: 'tr-status', role: 'status' }, s.status) : null;

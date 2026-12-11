@@ -33,3 +33,10 @@ export function saveTheme(theme: Theme): void {
 export function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
+
+/** Applies and remembers a theme, and tells the map and the chart to repaint. */
+export function setTheme(theme: Theme): void {
+  applyTheme(theme);
+  saveTheme(theme);
+  window.dispatchEvent(new Event('ep:theme'));
+}

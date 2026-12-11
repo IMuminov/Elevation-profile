@@ -29,8 +29,15 @@ async function boot(page: Page, opts: { loggedIn?: boolean; tab?: string } = {})
   await page.goto(`/?debug${opts.tab ?? ''}`);
   return asked;
 }
-// The recorded days live on the Settings page until Part 6 gives them their final layout.
-const openFuel = openSettings;
+const settingsPage = (page: Page) => page.locator('.ns-page[data-page="settings"]');
+/** Settings → Trip recorder → Recorded days (the pushed list). */
+async function openFuel(page: Page): Promise<void> {
+  await openSettings(page);
+  await settingsPage(page).getByRole('button', { name: /^Recorded days/ }).click();
+  await page.locator('.tr-card').waitFor({ state: 'visible' });
+}
+/** Imports through the Settings row's hidden file input. */
+const importVia = (page: Page, files: string | string[]) => settingsPage(page).locator('input[type=file]').setInputFiles(files);
 /** Features in the map's trip-track source, and the largest speed in them. */
 const track = (page: Page) => page.evaluate(() => {
   const m = window.__map!;
@@ -44,12 +51,15 @@ const track = (page: Page) => page.evaluate(() => {
 test('phone: import the exported CSVs, see the day, draw it on the map; it is still there after a reload', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page);
-  await openFuel(page);
+  await openSettings(page);
+  await expect(settingsPage(page).getByRole('button', { name: /^Recorded days/ })).toContainText('None yet');
+  await expect(settingsPage(page).getByRole('button', { name: /^Check the bot/ })).toBeHidden(); // not logged in
+  await importVia(page, ['points', 'motion', 'events', 'vibration'].map((t) => `${FX}trip-2026-12-10-${t}.csv`));
+  await expect(page.getByText('Imported 1 day.')).toBeVisible();
+  await expect(settingsPage(page).getByRole('button', { name: /^Recorded days/ })).toContainText('1 day');
+  await settingsPage(page).getByRole('button', { name: /^Recorded days/ }).click();
   const card = page.locator('.tr-card');
   await expect(card).toBeVisible();
-  await expect(card).toContainText('No recorded days yet.');
-  await expect(card.getByRole('button', { name: 'Check the bot' })).toBeHidden(); // not logged in
-  await card.locator('input[type=file]').setInputFiles(['points', 'motion', 'events', 'vibration'].map((t) => `${FX}trip-2026-12-10-${t}.csv`));
   const day = card.getByRole('article', { name: 'Recorded day Thu, Dec 10' });
   await expect(day).toBeVisible();
   await expect(day).toContainText('368 GPS fixes');
@@ -79,14 +89,16 @@ test('phone: import the exported CSVs, see the day, draw it on the map; it is st
 test('the Share zip imports the same day', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page);
-  await openFuel(page);
-  await page.locator('.tr-card input[type=file]').setInputFiles(`${FX}trip-2026-12-10.zip`);
+  await openSettings(page);
+  await importVia(page, `${FX}trip-2026-12-10.zip`);
+  await settingsPage(page).getByRole('button', { name: /^Recorded days/ }).click();
   await expect(page.locator('.tr-card').getByRole('article', { name: 'Recorded day Thu, Dec 10' })).toContainText('368 GPS fixes');
 });
 
 test('logged in on the rail (iPad): the bot\'s days are listed; Show on map reads the day as stored objects and saves it', async ({ page }) => {
   await page.setViewportSize({ width: 1194, height: 834 });
   const asked = await boot(page, { loggedIn: true, tab: '&tab=settings' });
+  await settingsPage(page).getByRole('button', { name: /^Recorded days/ }).click();
   const card = page.locator('.tr-card');
   await expect(card).toBeVisible();
   const day = card.getByRole('article', { name: 'Recorded day Thu, Dec 10' });
