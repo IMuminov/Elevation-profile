@@ -21,6 +21,8 @@ import { computeTripWeather, type TripWeather } from './tripWeather';
 import { renderWeather } from './weatherSection';
 import { loadWeather } from '../weather/service';
 import type { WeatherField } from '../weather/field';
+import { combinedWeather, liveCovers } from '../weather/live';
+import type { WeatherLookup } from '../weather/types';
 import type { Step } from './steps';
 import { demSampler, type ElevationSampler } from './trackGrade';
 import { newSegmentCache, runTripModel, type TripModelRun } from './tripModel';
@@ -59,8 +61,9 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
   let wx: TripWeather | null = null;
   let wxState: 'loading' | 'failed' | 'ready' = 'loading';
   let wxAbort: AbortController | null = null;
-  let wxField: WeatherField | null = null;
-  const fields = new Map<string, WeatherField>(); // the days' weather, kept while the page lives
+  let wxField: WeatherLookup | null = null;
+  let wxBackfill: WeatherLookup['source'] = null;
+  const fields = new Map<string, WeatherField>(); // the days' backfill weather, kept while the page lives
   const getWeather = deps.weather ?? ((steps, signal) => loadWeather(steps, undefined, signal));
   let run = 0;
   let model: TripModelRun | null = null;
@@ -173,7 +176,7 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
       if (my !== run) return;
       if (loadPlaces.length) {
         const second = computeTrip({ days, fillups: deps.fillups.all(), loads: loadPlaces });
-        if (wxField) wx = computeTripWeather(second, wxField);
+        if (wxField) wx = computeTripWeather(second, wxField, wxBackfill);
         draw(second, loadPlaces);
       }
       setStatus('');
@@ -183,24 +186,41 @@ export function createTripsView(deps: TripsViewDeps): TripsView {
   }
 
   const wxKey = (r: TripResult): string => r.days.map((d) => `${d.day.deviceId}:${d.day.date}:${d.steps.length}`).join('|');
-  /** Weather for the days of `r`: from this page's memory at once, else fetched and the view redrawn when it arrives. */
+  /**
+   * Weather for the days of `r`: the phone's own live readings (app 0.3.0+) first, and a backfill (Open-Meteo history,
+   * then airports) for the gaps between them. No gaps → no network call. The backfill comes from this page's memory at
+   * once, else it is fetched and the view redrawn when it arrives.
+   */
   async function startWeather(r: TripResult, my: number): Promise<void> {
     wxAbort?.abort();
     const key = wxKey(r);
-    wxField = fields.get(key) ?? null;
-    if (wxField) { wx = computeTripWeather(r, wxField); wxState = 'ready'; return; }
-    wx = null; wxState = 'loading';
+    const live = r.days.flatMap((d) => d.day.weather ?? []);
+    const steps = r.days.flatMap((d) => d.steps);
+    const use = (backfill: WeatherField | null): void => {
+      wxBackfill = live.length ? backfill?.source ?? null : null;
+      wxField = combinedWeather(live, backfill);
+      wxState = 'ready';
+      wx = computeTripWeather(result ?? r, wxField, wxBackfill);
+    };
+    const had = fields.get(key);
+    if (had) { use(had); return; }
+    if (live.length && liveCovers(live, steps.map((s) => [s.lng, s.lat, s.t1] as const))) { use(null); return; }
+    wx = null; wxField = null; wxState = 'loading';
     const ctl = (wxAbort = new AbortController());
     try {
-      const field = await getWeather(r.days.flatMap((d) => d.steps), ctl.signal);
+      const field = await getWeather(steps, ctl.signal);
       if (my !== run) return;
       fields.set(key, field);
-      wxField = field; wxState = 'ready';
-      if (result) wx = computeTripWeather(result, field);
+      use(field);
     } catch {
       if (ctl.signal.aborted || my !== run) return;
-      wxState = 'failed';
-      toast('The weather could not be loaded. The trip is shown without it.', { type: 'error' });
+      if (live.length) {
+        use(null);
+        toast('The weather history could not be loaded. The phone\'s own readings are used where it has them.', { type: 'info' });
+      } else {
+        wxState = 'failed';
+        toast('The weather could not be loaded. The trip is shown without it.', { type: 'error' });
+      }
     }
     if (result) draw(result, lastPlaces);
   }

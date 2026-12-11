@@ -3,7 +3,7 @@
 import { WEATHER } from '../config';
 import { haversine } from '../util/geo';
 import { blendUv, fromUv, lerpNullable, toUv } from './vector';
-import type { WeatherAt, WeatherSample, WeatherSeries } from './types';
+import type { WeatherAt, WeatherLookup, WeatherSample, WeatherSeries, WeatherSourceName } from './types';
 
 /** Readings further apart than this are not bridged (an hour of model data, or ASOS specials, are far closer). */
 const MAX_GAP_MS = 3 * 3_600_000;
@@ -29,10 +29,10 @@ function readingAt(samples: readonly WeatherSample[], ts: number): Reading | nul
   };
 }
 
-export class WeatherField {
+export class WeatherField implements WeatherLookup {
   constructor(readonly series: readonly WeatherSeries[]) {}
 
-  get source(): string | null { return this.series[0]?.source ?? null; }
+  get source(): WeatherSourceName | null { return this.series[0]?.source ?? null; }
 
   at(lng: number, lat: number, ts: number): WeatherAt | null {
     const near = this.series
@@ -48,6 +48,7 @@ export class WeatherField {
       for (const g of got) { const x = pick(g.r); if (x !== null) { s += x * g.w; w += g.w; } }
       return w > 0 ? s / w : null;
     };
-    return { ...uv, ...fromUv(uv.u, uv.v), gustMps: mean((r) => r.gustMps), tempC: mean((r) => r.tempC), precipMm: mean((r) => r.precipMm), pressureHpa: mean((r) => r.pressureHpa) };
+    const source = this.series[0]?.source;
+    return { ...uv, ...fromUv(uv.u, uv.v), ...(source ? { source } : {}), gustMps: mean((r) => r.gustMps), tempC: mean((r) => r.tempC), precipMm: mean((r) => r.precipMm), pressureHpa: mean((r) => r.pressureHpa) };
   }
 }

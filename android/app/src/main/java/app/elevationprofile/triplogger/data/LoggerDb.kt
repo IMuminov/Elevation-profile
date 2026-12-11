@@ -11,13 +11,15 @@ import app.elevationprofile.triplogger.core.LogEvent
 import app.elevationprofile.triplogger.core.MotionSecond
 import app.elevationprofile.triplogger.core.Vec3
 import app.elevationprofile.triplogger.core.VibrationSummary
+import app.elevationprofile.triplogger.core.WeatherReading
 
 /**
  * Everything recorded, kept on the phone until uploaded (and for [Housekeeping.UPLOADED_KEEP_DAYS] after).
  * Rows that were never uploaded are never deleted.
- * Version 2 added the `vibration` table (stationary engine-vibration summaries); version 3 the motion `hnd` flag.
+ * Version 2 added the `vibration` table (stationary engine-vibration summaries); version 3 the motion `hnd` flag;
+ * version 4 the `weather` table (live readings every 15 minutes).
  */
-class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context, "triplogger.db", null, 3) {
+class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context, "triplogger.db", null, 4) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -37,11 +39,22 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
         )
         for (t in listOf("points", "motion", "events")) indexes(db, t)
         createVibration(db)
+        createWeather(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createVibration(db)
         if (oldVersion < 3) db.execSQL("ALTER TABLE motion ADD COLUMN hnd INTEGER NOT NULL DEFAULT 0")
+        if (oldVersion < 4) createWeather(db)
+    }
+
+    private fun createWeather(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE weather (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, vts INTEGER, ivl INTEGER,
+               lng REAL NOT NULL, lat REAL NOT NULL, tmp REAL, rh REAL, prs REAL, wspd REAL, wdir REAL, gust REAL,
+               pcp REAL, rain REAL, snow REAL, code INTEGER, up INTEGER NOT NULL DEFAULT 0)""",
+        )
+        indexes(db, "weather")
     }
 
     private fun createVibration(db: SQLiteDatabase) {
@@ -63,8 +76,9 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
         motion: List<MotionSecond>,
         events: List<LogEvent>,
         vibration: List<VibrationSummary> = emptyList(),
+        weather: List<WeatherReading> = emptyList(),
     ) {
-        if (points.isEmpty() && motion.isEmpty() && events.isEmpty() && vibration.isEmpty()) return
+        if (points.isEmpty() && motion.isEmpty() && events.isEmpty() && vibration.isEmpty() && weather.isEmpty()) return
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -77,6 +91,7 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
                 )
             }
             for (v in vibration) db.insertOrThrow("vibration", null, vibrationValues(v))
+            for (w in weather) db.insertOrThrow("weather", null, weatherValues(w))
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -89,6 +104,7 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
     fun pendingMotion(limit: Int) = pending("motion", limit, ::readMotion)
     fun pendingEvents(limit: Int) = pending("events", limit, ::readEvent)
     fun pendingVibration(limit: Int) = pending("vibration", limit, ::readVibration)
+    fun pendingWeather(limit: Int) = pending("weather", limit, ::readWeather)
 
     fun markUploaded(table: String, maxId: Long) {
         require(table in TABLES)
@@ -110,6 +126,15 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
 
     fun vibrationBetween(fromMs: Long, toMs: Long): List<VibrationSummary> =
         query("SELECT * FROM vibration WHERE ts >= ? AND ts < ? ORDER BY ts", fromMs, toMs, ::readVibration)
+
+    fun weatherBetween(fromMs: Long, toMs: Long): List<WeatherReading> =
+        query("SELECT * FROM weather WHERE ts >= ? AND ts < ? ORDER BY ts", fromMs, toMs, ::readWeather)
+
+    /** The newest stored weather reading, or null (the service starts its 15-minute clock from it). */
+    fun lastWeather(): WeatherReading? =
+        readableDatabase.rawQuery("SELECT * FROM weather ORDER BY ts DESC LIMIT 1", null).use { c ->
+            if (c.moveToFirst()) readWeather(c) else null
+        }
 
     /** Deletes uploaded rows older than [uploadedBeforeMs]. Rows never uploaded are kept whatever their age. */
     fun prune(uploadedBeforeMs: Long) {
@@ -165,6 +190,12 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
         put("blo", v.bandLow); put("bmid", v.bandMid); put("bhi", v.bandHigh); put("pkhz", v.peakHz); put("pkamp", v.peakAmp)
     }
 
+    private fun weatherValues(w: WeatherReading) = ContentValues().apply {
+        put("ts", w.tsMs); put("vts", w.validMs); put("ivl", w.intervalS); put("lng", w.lng); put("lat", w.lat)
+        put("tmp", w.tempC); put("rh", w.rhPct); put("prs", w.pressureHpa); put("wspd", w.windMps); put("wdir", w.windDirDeg)
+        put("gust", w.gustMps); put("pcp", w.precipMm); put("rain", w.rainMm); put("snow", w.snowCm); put("code", w.code)
+    }
+
     private fun Cursor.d(name: String): Double? = getColumnIndexOrThrow(name).let { i -> if (isNull(i)) null else getDouble(i) }
     private fun Cursor.dd(name: String): Double = d(name) ?: 0.0
     private fun Cursor.l(name: String): Long = getLong(getColumnIndexOrThrow(name))
@@ -194,8 +225,16 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
         bandLow = c.d("blo"), bandMid = c.d("bmid"), bandHigh = c.d("bhi"), peakHz = c.d("pkhz"), peakAmp = c.d("pkamp"),
     )
 
+    private fun Cursor.ln(name: String): Long? = getColumnIndexOrThrow(name).let { i -> if (isNull(i)) null else getLong(i) }
+
+    private fun readWeather(c: Cursor) = WeatherReading(
+        tsMs = c.l("ts"), validMs = c.ln("vts"), intervalS = c.ln("ivl")?.toInt(), lng = c.dd("lng"), lat = c.dd("lat"),
+        tempC = c.d("tmp"), rhPct = c.d("rh"), pressureHpa = c.d("prs"), windMps = c.d("wspd"), windDirDeg = c.d("wdir"),
+        gustMps = c.d("gust"), precipMm = c.d("pcp"), rainMm = c.d("rain"), snowCm = c.d("snow"), code = c.ln("code")?.toInt(),
+    )
+
     companion object {
-        val TABLES = listOf("points", "motion", "events", "vibration")
+        val TABLES = listOf("points", "motion", "events", "vibration", "weather")
         const val UPLOADED_KEEP_MS = Housekeeping.UPLOADED_KEEP_DAYS * Housekeeping.DAY_MS
 
         @Volatile private var instance: LoggerDb? = null

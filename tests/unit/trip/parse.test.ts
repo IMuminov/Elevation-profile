@@ -35,6 +35,20 @@ describe('the phone’s CSV exports', () => {
     expect(parseCsvTable('events', fx('trip-2026-12-10-events.csv')).map((e) => [e.type, e.detail])).toEqual([['engine_label', 'on'], ['manual', 'ON'], ['note', 'has, a "comma"']]);
     expect(parseCsvTable('vibration', fx('trip-2026-12-10-vibration.csv'))[0]).toMatchObject({ rateHz: 199.6, bandHigh: 0.09, peakHz: 31.5 });
   });
+  it('weather (app 0.3.0+): the phone\'s live readings, read by name, empty cells null; bad places skipped', () => {
+    const csv = 'ts,valid_ts,interval_s,lng,lat,temp_c,rh_pct,pressure_hpa,wind_mps,wind_dir_deg,gust_mps,precip_mm,rain_mm,snow_cm,code\n'
+      + '1765400999000,1765400400000,900,-101.85,35.25,-3.4,71,887.6,9.25,315,15.1,0.2,0,0.14,71\n'
+      + '1765400099000,,,-101.85,35.25,4.5,,,,,,,,,\n'
+      + '1765401999000,,,400,35.25,1,,,,,,,,,\n';
+    const w = parseCsvTable('weather', csv);
+    expect(w.map((x) => x.ts)).toEqual([1765400099000, 1765400999000]);
+    expect(w[1]).toEqual({ ts: 1765400999000, validTs: 1765400400000, intervalS: 900, lng: -101.85, lat: 35.25, tempC: -3.4, rhPct: 71, pressureHpa: 887.6, windMps: 9.25, windDirDeg: 315, gustMps: 15.1, precipMm: 0.2, rainMm: 0, snowCm: 0.14, code: 71 });
+    expect(w[0]!.windMps).toBeNull();
+    expect(exportFileName('trip-2026-12-10-weather.csv')).toEqual({ date: '2026-12-10', table: 'weather' });
+    // in a bot object (v3 columns)
+    const b = parseColumnar({ columns: { points: ['ts', 'lng', 'lat'], weather: ['lat', 'lng', 'ts', 'wind_mps'] }, points: [], weather: [[35.25, -101.85, 5, 3]] });
+    expect(b.weather).toEqual([expect.objectContaining({ ts: 5, lng: -101.85, lat: 35.25, windMps: 3, tempC: null })]);
+  });
   it('bad rows are skipped; a file without its key columns is refused', () => {
     const p = parseCsvTable('points', 'ts,lng,lat,speed_mps\n1000,-100,35,\nx,-100,35,1\n2000,-300,35,1\n3000,-100,35,2\n');
     expect(p.map((x) => x.ts)).toEqual([1000, 3000]);
@@ -88,6 +102,7 @@ describe('the bot', () => {
     const b = parseColumnar(json('bot-object-2.json'));
     expect(b.points[0]).toMatchObject({ lng: expect.any(Number), lat: 35.19 });
     expect(b.vibration).toEqual([]);
+    expect(b.weather).toEqual([]); // v1/v2: no weather
     const h = parseBotDayObjects(json('bot-day-raw.json'));
     const m = mergeDayRows([a, b], h.from, h.to);
     // two points are in both objects: one copy each

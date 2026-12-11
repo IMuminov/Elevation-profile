@@ -41,6 +41,8 @@ figure is labelled *estimated*; every measured one says where it came from.
 - Code: `android/`; install and usage guide: `android/README.md`; decision record: `docs/DECISIONS.md` ("Trip Logger").
 - **Records:**
   - GPS at 1 Hz;
+  - live weather (0.3.0): one Open-Meteo reading per 15 min for the 0.1° cell (wind, gusts, temperature, humidity,
+    surface pressure, rain, snow, weather code), upload v3 `weather` table;
   - accelerometer at 50 Hz, stored as **1-second summaries** in the truck frame (longitudinal / lateral / vertical) plus
     the raw phone-frame means;
   - barometer (if the phone has one);
@@ -400,7 +402,7 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 | 4 | Stops, engine state, driving modes, speed report, harsh events | ✅ 2026-12-11: `src/trip/` (`analyzeDay`); synthetic tracks only, **thresholds untuned on real days** |
 | 5 | Link fill-ups/loads to stops, detention, fill-up intervals | ✅ 2026-12-11: `src/trip/link.ts` (`linkTrip`) + `joinStops`, `fillupLink`, `loadLink`, `intervals`; synthetic tests only, thresholds untuned on real days |
 | 6 | Trips view UI | ✅ 2026-12-11: Fuel → **Trips** view (a sixth Fuel view, next to Recorded); synthetic "story" day only |
-| 7 | Weather along the track (Open-Meteo, IEM cross-check) | ✅ 2026-12-11: `src/weather/` + Trips weather card and wind row; Open-Meteo → archive → IEM fallback; display only; IEM model-vs-airport diagnostic deferred; synthetic data only |
+| 7 | Weather along the track (Open-Meteo, IEM cross-check) | ✅ 2026-12-11: `src/weather/` + Trips weather card and wind row; Open-Meteo → archive → IEM fallback; display only; IEM model-vs-airport diagnostic deferred; synthetic data only. **+ live weather on the phone** (app 0.3.0, upload v3): one Open-Meteo reading per 15 min, used first by the web app, backfill for gaps (`src/weather/live.ts`; DECISIONS 2026-12-11) |
 | 8 | Model the recorded trip: wind/density physics, attribution waterfall | ✅ 2026-12-11: `src/truck/simulation/drivenTrace.ts`, `src/trip/tripModel.ts` + Trips → "Where the fuel went"; priors only (uncalibrated), synthetic data only |
 | 9 | Calibration from fill-up intervals | ☐ (needs ≥ 15 good intervals of real data) |
 | 10 | Insights and money: weekly card, per-load cost, cost/mile (IFTA reports deferred, per diem low priority) | ☐ |

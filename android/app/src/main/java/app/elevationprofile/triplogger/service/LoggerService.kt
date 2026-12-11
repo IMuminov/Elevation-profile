@@ -41,6 +41,8 @@ import app.elevationprofile.triplogger.core.Backoff
 import app.elevationprofile.triplogger.core.CruiseThinning
 import app.elevationprofile.triplogger.core.Vec3
 import app.elevationprofile.triplogger.core.VibrationSummary
+import app.elevationprofile.triplogger.core.WeatherPolicy
+import app.elevationprofile.triplogger.core.WeatherReading
 import app.elevationprofile.triplogger.data.LoggerDb
 import app.elevationprofile.triplogger.data.Settings
 import app.elevationprofile.triplogger.ui.MainActivity
@@ -53,7 +55,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * The always-on service. It stays in the foreground (so Android does not stop it), watches charging power, and records
  * GPS once a second, the accelerometer at about 50 Hz (stored as 1-second summaries) and the barometer while the
- * recording policy says so. Data is written to the phone's database every few seconds and uploaded in the background.
+ * recording policy says so, plus one live weather reading every 15 minutes. Data is written to the phone's database every few seconds and uploaded in the background.
  * All recording state lives on one handler thread.
  */
 class LoggerService : Service(), LocationListener, SensorEventListener {
@@ -66,6 +68,13 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
     private val uploadExecutor = Executors.newSingleThreadExecutor()
     private val uploading = AtomicBoolean(false)
     private val housekeepingExecutor = Executors.newSingleThreadExecutor()
+    private val weatherExecutor = Executors.newSingleThreadExecutor()
+    private val fetchingWeather = AtomicBoolean(false)
+    private var lastWeatherOkMs: Long? = null
+    private var lastWeatherTryMs: Long? = null
+    private var lastFixLng = 0.0
+    private var lastFixLat = 0.0
+    private var lastFixWallMs = 0L
     private lateinit var housekeeper: Housekeeper
     private lateinit var vibration: VibrationRecorder
 
@@ -84,6 +93,7 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
     private val motionBuf = ArrayList<MotionSecond>()
     private val eventBuf = ArrayList<LogEvent>()
     private val vibrationBuf = ArrayList<VibrationSummary>()
+    private val weatherBuf = ArrayList<WeatherReading>()
     private var lastAutoExportCheckDay: LocalDate? = null
     private var lastFlushMs = 0L
     private var lastUploadAttemptMs = 0L
@@ -124,6 +134,14 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
             addAction(Intent.ACTION_POWER_DISCONNECTED)
         }
         registerReceiver(powerReceiver, filter)
+        weatherExecutor.execute {
+            // the 15-minute clock carries over a restart, so a reboot does not cost an extra call
+            val last = runCatching { db.lastWeather() }.getOrNull()
+            if (last != null) handler.post {
+                lastWeatherOkMs = maxOf(lastWeatherOkMs ?: 0L, last.tsMs)
+                if (LoggerStatus.lastWeather == null) LoggerStatus.lastWeather = last
+            }
+        }
         handler.post {
             val powered = isPluggedIn()
             policy = PolicyState(powered = powered, lastUnplugMs = null)
@@ -162,6 +180,7 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
         }
         uploadExecutor.shutdown()
         housekeepingExecutor.shutdown()
+        weatherExecutor.shutdown()
         LoggerStatus.running = false
         LoggerStatus.recording = false
         super.onDestroy()
@@ -218,6 +237,7 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
         if (recording) {
             wakeLock?.acquire(WAKE_LOCK_MS)
             vibration.tick(now)
+            maybeFetchWeather(now)
         }
         LoggerStatus.vibrationActive = vibration.isActive
         if (now - lastFlushMs >= FLUSH_EVERY_MS) flush()
@@ -301,6 +321,9 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
             pressureHpa = pressureHpa,
         )
         LoggerStatus.lastFixMs = System.currentTimeMillis()
+        lastFixLng = fix.lng
+        lastFixLat = fix.lat
+        lastFixWallMs = LoggerStatus.lastFixMs
         LoggerStatus.lastSpeedMps = fix.speedMps
         LoggerStatus.lastAccM = fix.hAccM
         LoggerStatus.lastAltM = fix.altM
@@ -358,19 +381,50 @@ class LoggerService : Service(), LocationListener, SensorEventListener {
         }
     }
 
+    /** Live weather (upload v3): one reading per 15 minutes while recording, at the cell of the latest fix. */
+    private fun maybeFetchWeather(now: Long) {
+        if (!settings.logWeather || lastFixWallMs == 0L || now - lastFixWallMs > WeatherPolicy.FIX_MAX_AGE_MS) return
+        if (!WeatherPolicy.due(now, lastWeatherOkMs, lastWeatherTryMs)) return
+        if (!fetchingWeather.compareAndSet(false, true)) return
+        lastWeatherTryMs = now
+        val lng = lastFixLng
+        val lat = lastFixLat
+        val started = runCatching {
+            weatherExecutor.execute {
+                try {
+                    val r = WeatherFetcher.fetch(lng, lat, System.currentTimeMillis())
+                    handler.post {
+                        r.onSuccess { w ->
+                            weatherBuf.add(w)
+                            lastWeatherOkMs = w.tsMs
+                            LoggerStatus.lastWeather = w
+                            LoggerStatus.lastWeatherProblem = null
+                        }.onFailure { e ->
+                            LoggerStatus.lastWeatherProblem = e.javaClass.simpleName + (e.message?.let { ": $it" } ?: "")
+                        }
+                    }
+                } finally {
+                    fetchingWeather.set(false)
+                }
+            }
+        }
+        if (started.isFailure) fetchingWeather.set(false) // the executor is shut down: the service is stopping
+    }
+
     private fun event(type: String, detail: String) {
         eventBuf.add(LogEvent(System.currentTimeMillis(), type, detail))
     }
 
     private fun flush() {
         lastFlushMs = System.currentTimeMillis()
-        if (fixBuf.isEmpty() && motionBuf.isEmpty() && eventBuf.isEmpty() && vibrationBuf.isEmpty()) return
+        if (fixBuf.isEmpty() && motionBuf.isEmpty() && eventBuf.isEmpty() && vibrationBuf.isEmpty() && weatherBuf.isEmpty()) return
         try {
-            db.insertAll(fixBuf, motionBuf, eventBuf, vibrationBuf)
+            db.insertAll(fixBuf, motionBuf, eventBuf, vibrationBuf, weatherBuf)
             fixBuf.clear()
             motionBuf.clear()
             eventBuf.clear()
             vibrationBuf.clear()
+            weatherBuf.clear()
         } catch (e: android.database.SQLException) {
             LoggerStatus.problem = "Could not save data: ${e.message}"
             // Keep the buffers and retry on the next flush, but never let them grow without bound.

@@ -493,4 +493,10 @@ export const WEATHER = {
   cacheTtlMs: 30 * 24 * 3_600_000,
   /** A timeline tick shows weather only with a GPS fix this close in time (ms). */
   tickReachMs: 45 * 60_000,
+  /**
+   * The phone's live readings (app 0.3.0+, one per 15 min): a reading counts for a place and time within these
+   * reaches; elsewhere the backfill (Open-Meteo history, then airports) fills in. Two readings further apart than
+   * `maxGapMs` are not bridged.
+   */
+  live: { reachMs: 20 * 60_000, maxGapMs: 40 * 60_000, maxKm: 40 },
 } as const;

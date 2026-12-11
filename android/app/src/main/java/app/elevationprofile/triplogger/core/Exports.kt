@@ -34,6 +34,9 @@ object Exports {
     fun writeVibrationCsv(out: Appendable, rows: List<VibrationSummary>) =
         writeCsv(out, BatchEncoder.VIBRATION_COLUMNS, rows) { BatchEncoder.vibrationRow(it) }
 
+    fun writeWeatherCsv(out: Appendable, rows: List<WeatherReading>) =
+        writeCsv(out, BatchEncoder.WEATHER_COLUMNS, rows) { BatchEncoder.weatherRow(it) }
+
     /** Events as CSV; the detail column is quoted (it is free text). */
     fun writeEventsCsv(out: Appendable, events: List<LogEvent>) {
         out.append(BatchEncoder.EVENT_COLUMNS.joinToString(",")).append('\n')
@@ -46,6 +49,7 @@ object Exports {
     fun pointsCsv(points: List<Fix>): String = buildString { writePointsCsv(this, points) }
     fun motionCsv(motion: List<MotionSecond>): String = buildString { writeMotionCsv(this, motion) }
     fun vibrationCsv(rows: List<VibrationSummary>): String = buildString { writeVibrationCsv(this, rows) }
+    fun weatherCsv(rows: List<WeatherReading>): String = buildString { writeWeatherCsv(this, rows) }
     fun eventsCsv(events: List<LogEvent>): String = buildString { writeEventsCsv(this, events) }
 
     private fun <T> writeCsv(out: Appendable, columns: List<String>, rows: List<T>, row: (T) -> String) {

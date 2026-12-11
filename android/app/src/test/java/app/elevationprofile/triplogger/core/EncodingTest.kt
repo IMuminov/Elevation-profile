@@ -32,11 +32,11 @@ class EncodingTest {
     fun batchHasColumnsAndRows() {
         val m = MotionSecond(1000, 50, Vec3(0.1, 0.2, 0.3), Vec3(0.0, 0.0, 9.81), 0.5, -0.1, 0.0, 0.9, 0.1, 0.4, 0.05)
         val body = BatchEncoder.encode("dev", "b1", 5, "0.1.0", listOf(fix), listOf(m), listOf(LogEvent(7, "power_on", "")))
-        assertTrue(body.startsWith("{\"v\":2,\"device\":\"dev\",\"batch\":\"b1\",\"sent_at\":5"))
+        assertTrue(body.startsWith("{\"v\":3,\"device\":\"dev\",\"batch\":\"b1\",\"sent_at\":5"))
         assertTrue(body.contains("\"points\":[\"ts\",\"lng\",\"lat\""))
         assertTrue(body.contains("\"motion\":[[1000,50,0.1,0.2,0.3,0,0,9.81,0.5,-0.1,0,0.9,0.1,0.4,0.05,0]]"))
         assertTrue(body.contains("\"events\":[[7,\"power_on\",\"\"]]"))
-        assertTrue(body.endsWith("\"vibration\":[]}"))
+        assertTrue(body.endsWith("\"vibration\":[],\"weather\":[]}"))
         assertTrue(body.contains("\"vibration\":[\"ts\",\"n\",\"rate_hz\""))
     }
 

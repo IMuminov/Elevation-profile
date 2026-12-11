@@ -9,6 +9,12 @@ A small Android app for a spare phone that stays in the truck. It records, with 
 - **Engine vibration** while stationary (from 0.2.0): after a minute without moving, the accelerometer is sampled as
   fast as the phone allows (up to 200 Hz) and summarised every 30 s. This is how the web app will tell idling from
   engine off, because this truck's USB port is always live and power events say nothing about the engine.
+- **Weather** (from 0.3.0): one reading every 15 minutes while recording: wind speed, direction and gusts,
+  temperature, humidity, ground-level pressure, rain and snow, weather code. These are the weather that changes fuel use
+  (headwind, air density, wet roads). It comes from **Open-Meteo** (free, no key, no account): the phone has no wind or
+  temperature sensor of its own. Only the ~10 km area (0.1° cell) is sent, never the exact position. No signal → it
+  tries again 2 minutes later; the web app fills any gaps from Open-Meteo's history. Turn it off in Settings
+  (**Log the weather every 15 minutes**). Status shows the last reading. About 100 small requests a day.
 - **Events**: power on/off, recording start/stop, GPS on/off, manual start/stop, and your **Engine on / Engine off**
   taps.
 
@@ -76,7 +82,11 @@ Exports (they keep working with uploads on; only auto-export stops once an uploa
 
 Files per day:
 - `trip-YYYY-MM-DD.gpx`: the track (opens in the web app's GPX import and in most map tools)
-- `trip-YYYY-MM-DD-points.csv`, `-motion.csv`, `-events.csv`, `-vibration.csv`: every column
+- `trip-YYYY-MM-DD-points.csv`, `-motion.csv`, `-events.csv`, `-vibration.csv`, `-weather.csv` (0.3.0+): every column
+
+**Weather needs the bot updated first** (upload v3). An older bot refuses batches with weather; the app then sends the
+rest without it (v2) and keeps the weather rows on the phone until the bot takes them. Status says so after "Last
+upload".
 
 ## Steady-cruise thinning
 
@@ -110,7 +120,9 @@ Needs JDK 17+ and the Android SDK (platform 35). Put `sdk.dir=/path/to/sdk` in `
 `core/` pure Kotlin with JVM unit tests: `MotionAggregator` (gravity filter, 1-second summaries), `MountCalibrator`
 (finds forward), `GpsAccel` (dv/dt and turn acceleration from GPS), `Thinning` + `CruiseThinning`, `Vibration`
 (idle window summary, stationary clock), `Housekeeping` (warnings, auto-export days, ranges), `RecordingPolicy` +
-`Backoff`, `BatchEncoder`, `Exports`, `Json`.
-`data/` SQLite store (version 2: `vibration` table) and settings. `service/` the foreground service, vibration
-recorder, housekeeper (pruning, warnings, auto-export), uploader, exporter, share provider, boot receiver.
+`Backoff`, `BatchEncoder`, `Exports`, `Json`, `JsonReader`, `Weather` (`WeatherPolicy`: when to fetch, the cell, the
+URL, reading Open-Meteo's answer).
+`data/` SQLite store (version 2: `vibration` table; 3: motion `hnd`; 4: `weather` table) and settings. `service/` the
+foreground service, vibration recorder, weather fetcher, housekeeper (pruning, warnings, auto-export), uploader,
+exporter, share provider, boot receiver.
 `ui/MainActivity` the one screen.

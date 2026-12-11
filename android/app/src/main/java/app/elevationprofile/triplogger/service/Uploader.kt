@@ -25,19 +25,33 @@ class Uploader(private val db: LoggerDb, private val settings: Settings) {
             return false
         }
         var sent = 0
+        // A receiver older than upload v3 answers 400 to a batch with weather. Then this run sends v2 batches without
+        // it: the rest of the queue keeps flowing and the weather rows wait on the phone until the receiver is updated.
+        var weatherRefused = false
         repeat(MAX_BATCHES_PER_RUN) {
             val points = db.pendingPoints(BATCH_ROWS)
             val motion = db.pendingMotion(BATCH_ROWS)
             val events = db.pendingEvents(BATCH_ROWS)
             val vibration = db.pendingVibration(BATCH_ROWS)
-            if (points.rows.isEmpty() && motion.rows.isEmpty() && events.rows.isEmpty() && vibration.rows.isEmpty()) {
-                return finish(sent)
+            val weather = if (weatherRefused) LoggerDb.Pending(-1L, emptyList()) else db.pendingWeather(BATCH_ROWS)
+            if (points.rows.isEmpty() && motion.rows.isEmpty() && events.rows.isEmpty() && vibration.rows.isEmpty() &&
+                weather.rows.isEmpty()
+            ) {
+                return finish(sent, weatherRefused)
             }
-            val body = BatchEncoder.encode(
+            fun body(withWeather: Boolean) = BatchEncoder.encode(
                 settings.deviceId, UUID.randomUUID().toString(), System.currentTimeMillis(), BuildConfig.VERSION_NAME,
-                points.rows, motion.rows, events.rows, vibration.rows,
+                points.rows, motion.rows, events.rows, vibration.rows, if (withWeather) weather.rows else null,
             )
-            val error = post(url, settings.uploadToken, body)
+            var weatherSent = !weatherRefused
+            var error = post(url, settings.uploadToken, body(weatherSent))
+            if (error == HTTP_400 && weatherSent) {
+                weatherRefused = true
+                weatherSent = false
+                val onlyWeather = points.rows.isEmpty() && motion.rows.isEmpty() && events.rows.isEmpty() && vibration.rows.isEmpty()
+                if (onlyWeather) return finish(sent, true)
+                error = post(url, settings.uploadToken, body(false))
+            }
             if (error != null) {
                 LoggerStatus.uploadFailures++
                 LoggerStatus.lastUploadResult = "failed: $error"
@@ -47,15 +61,18 @@ class Uploader(private val db: LoggerDb, private val settings: Settings) {
             if (motion.maxId >= 0) db.markUploaded("motion", motion.maxId)
             if (events.maxId >= 0) db.markUploaded("events", events.maxId)
             if (vibration.maxId >= 0) db.markUploaded("vibration", vibration.maxId)
-            sent += points.rows.size + motion.rows.size + events.rows.size + vibration.rows.size
+            if (weatherSent && weather.maxId >= 0) db.markUploaded("weather", weather.maxId)
+            sent += points.rows.size + motion.rows.size + events.rows.size + vibration.rows.size +
+                (if (weatherSent) weather.rows.size else 0)
         }
-        return finish(sent)
+        return finish(sent, weatherRefused)
     }
 
-    private fun finish(sent: Int): Boolean {
+    private fun finish(sent: Int, weatherRefused: Boolean): Boolean {
         LoggerStatus.uploadFailures = 0
         LoggerStatus.lastUploadMs = System.currentTimeMillis()
-        LoggerStatus.lastUploadResult = if (sent > 0) "ok, $sent rows" else "ok, nothing new"
+        LoggerStatus.lastUploadResult = (if (sent > 0) "ok, $sent rows" else "ok, nothing new") +
+            (if (weatherRefused) " (the receiver does not take weather yet: update the bot; weather waits on the phone)" else "")
         return true
     }
 
@@ -86,5 +103,6 @@ class Uploader(private val db: LoggerDb, private val settings: Settings) {
         private const val BATCH_ROWS = 1200
         private const val MAX_BATCHES_PER_RUN = 50
         private const val TIMEOUT_MS = 30_000
+        private const val HTTP_400 = "HTTP 400"
     }
 }

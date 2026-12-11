@@ -126,9 +126,9 @@ function deps(sampler: TripModelDeps['sampler'], calls: { n: number }): TripMode
 const wxOf = (head: number, noWeather = false): TripWeather => ({
   segs: result.days.flatMap((d) => d.analysis.segments).map((s): SegmentWeather => ({
     startTs: s.startTs, endTs: s.endTs, noWeather, windMps: noWeather ? null : Math.abs(head), fromDeg: 0, headingDeg: 0,
-    headMps: noWeather ? 0 : head, crossMps: noWeather ? 0 : 2, tempC: 5, pressureHpa: 900, rho: noWeather ? 1.225 : 1.1, wet: false, gustMps: null,
+    headMps: noWeather ? 0 : head, crossMps: noWeather ? 0 : 2, tempC: 5, pressureHpa: 900, rho: noWeather ? 1.225 : 1.1, wet: false, gustMps: null, source: noWeather ? null : 'open-meteo',
   })),
-  summary: {} as never, source: 'open-meteo', tickAt: () => null,
+  summary: {} as never, source: 'open-meteo', backfill: null, tickAt: () => null,
 });
 
 describe('the model on the recorded story day', () => {

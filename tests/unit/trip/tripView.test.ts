@@ -169,4 +169,26 @@ describe('weather in the Trips view (Part 7)', async () => {
     expect(row.ticks.map((t) => w.tickAt(t.ts)).filter(Boolean).length).toBeGreaterThan(0);
     expect(w.tickAt(0)).toBeNull();
   });
+
+  it('the phone\'s live readings for the first half of the day, the backfill after: both used, the share reported', async () => {
+    const { combinedWeather } = await import('../../../src/weather/live');
+    const steps = data.steps, first = steps[0]!, last = steps[steps.length - 1]!;
+    const h = 3_600_000, t0 = Math.floor(first.t0 / h) * h - h;
+    const samples = Array.from({ length: 30 }, (_, i) => ({ ts: t0 + i * h, speedMps: 8, dirDeg: 270, gustMps: null, tempC: 5, precipMm: 0, pressureHpa: 900 }));
+    const backfill = new WeatherField(samplePoints(steps).map((lngLat) => ({ lngLat, samples, source: 'open-meteo' as const })));
+    const half = (first.t0 + last.t1) / 2;
+    const live = steps.filter((_, i) => i % 300 === 0 && steps[i]!.t1 < half).map((s) => ({
+      ts: s.t1, validTs: null, intervalS: 900, lng: s.lng, lat: s.lat, tempC: -2, rhPct: null, pressureHpa: 890,
+      windMps: 6, windDirDeg: 0, gustMps: null, precipMm: 0, rainMm: null, snowCm: null, code: null,
+    }));
+    expect(live.length).toBeGreaterThan(3);
+    const w = computeTripWeather(result, combinedWeather(live, backfill), 'open-meteo');
+    expect(w.source).toBe('phone');
+    expect(w.backfill).toBe('open-meteo');
+    expect(w.summary.liveShare).toBeGreaterThan(0.1);
+    expect(w.summary.liveShare).toBeLessThan(0.9);
+    expect(w.segs.some((s) => s.source === 'phone') && w.segs.some((s) => s.source === 'open-meteo')).toBe(true);
+    expect(w.summary.tempMinC).toBe(-2); // the phone's reading
+    expect(w.summary.tempMaxC).toBeCloseTo(5, 9); // the backfill's
+  });
 });
