@@ -209,7 +209,9 @@ const shell = mountShell({
     map: { show: () => mapRef?.resize(), hide: () => undefined },
     elevation: { show: () => undefined, hide: () => undefined },
     fuel: lazyPage('Fuel', ensureTruck),
-    finance: lazyPage('Finance', () => import('./finance-page/page').then((m) => m.mountFinancePage(qs('#app'), { showSettings: () => shell.go('settings') }))),
+    finance: lazyPage('Finance', () => Promise.all([import('./finance-page/page'), ensureFuel(), loadsApp()]).then(([m, fuel, loadsPage]) => m.mountFinancePage(qs('#app'), {
+      showSettings: () => shell.go('settings'), showLoads: () => shell.go('loads'), loads: () => loadsPage.loads(), sync: () => loadsPage.sync(), fuel,
+    }))),
     settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app')))),
   },
   onMapShown: () => { requestAnimationFrame(() => mapRef?.resize()); autoLiveRoute(); },

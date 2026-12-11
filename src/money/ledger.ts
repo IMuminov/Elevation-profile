@@ -101,7 +101,7 @@ export interface WeekMoney {
   daysCounted: number;
   /** Σ loadNet − fixed × days/7 − maintenance × miles − one-offs; null when no load net is known. */
   netUsd: number | null;
-  /** Every cost except the company cut, per loaded mile; null without loaded miles or without any fuel. */
+  /** Every cost except the company cut, per loaded mile of the loads whose fuel is known; null without those or without any fuel. */
   breakEvenPerMile: number | null;
   /** Gross after the cut, per loaded mile; null without loaded miles. */
   earnedPerMile: number | null;
@@ -118,6 +118,7 @@ export function weekMoney(monday: string | null, loads: readonly Load[], inp: Le
   const withFuel = per.filter((m) => m.fuelUsd !== null);
   const miles = loads.reduce((t, l) => t + (barMiles(l) ?? 0), 0);
   const loadedMiles = per.reduce((t, m) => t + (m.loadedMiles ?? 0), 0);
+  const fuelMiles = withFuel.reduce((t, m) => t + (m.loadedMiles ?? 0), 0);
   const days = monday === null ? 0 : daysCounted(monday, today);
   const fixedUsd = monday === null ? 0 : weeklyFixedTotal(inp.costs) * (days / TRIP.costs.daysPerWeek);
   const maintUsd = miles * inp.costs.maintPerMile;
@@ -132,7 +133,8 @@ export function weekMoney(monday: string | null, loads: readonly Load[], inp: Le
     pendingFuel: per.filter((m) => m.grossUsd !== null && m.fuelUsd === null).length,
     noRate: per.filter((m) => m.grossUsd === null).length, miles, fixedUsd, maintUsd, oneOffUsd, daysCounted: days,
     netUsd: loadsNetUsd === null ? null : loadsNetUsd - fixedUsd - maintUsd - oneOffUsd,
-    breakEvenPerMile: costs !== null && loadedMiles > 0 ? costs / loadedMiles : null,
+    // only the loads whose fuel is known: a load waiting for fuel adds miles but no costs, which would understate it
+    breakEvenPerMile: costs !== null && fuelMiles > 0 ? costs / fuelMiles : null,
     earnedPerMile: loadedMiles > 0 ? (grossUsd - cutUsd) / loadedMiles : null,
   };
 }

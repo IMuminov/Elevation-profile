@@ -158,6 +158,13 @@ export const WORKSPACE_MIN_WIDTH = 600;
 /** Navigation between the Loads, Map and Fuel pages: a bottom bar below WORKSPACE_MIN_WIDTH, a side rail from it up. */
 export const NAV = { barHeightPx: 56, railWidthPx: 92, compactRailWidthPx: 64 } as const;
 /** The native-feeling UI kit (src/ui/stack.ts, sheet.ts, largeTitle.ts). */
+/** The Finance page. */
+export const MONEY_UI = {
+  /** The weeks list and the week sit side by side from this page width (px), and never on a phone. */
+  splitMinWidth: 640,
+  /** Remembered segment key of the Finance page. */
+  segmentKey: 'finance',
+} as const;
 export const NATIVE = {
   /** A back swipe starts within this many px of the left edge and must travel at least this far (and further across than down). */
   edgeSwipeStartPx: 24,

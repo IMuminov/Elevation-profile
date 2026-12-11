@@ -10,6 +10,8 @@ export interface RowOptions {
   icon?: IconName;
   /** Colours the value: ok (green), bad (red), muted. Never the only signal: the text carries the sign or the word. */
   tone?: 'ok' | 'bad' | 'muted';
+  /** Colours only the second line (e.g. the net under a gross), when it differs from `tone`. */
+  subTone?: 'ok' | 'bad' | 'muted';
   /** Makes the whole row a button with a chevron. */
   onClick?(e: MouseEvent): void;
   /** Makes the row a switch. */
@@ -23,7 +25,7 @@ export interface RowOptions {
 export function row(o: RowOptions): HTMLElement {
   const text = h('span', { class: 'ns-row-text' }, h('span', { class: 'ns-row-title' }, o.title), o.subtitle ? h('span', { class: 'ns-row-sub' }, o.subtitle) : null);
   const value = o.value !== undefined
-    ? h('span', { class: 'ns-row-value', 'data-tone': o.tone }, h('span', { class: 'ns-row-v1' }, o.value), o.valueSub ? h('span', { class: 'ns-row-v2' }, o.valueSub) : null)
+    ? h('span', { class: 'ns-row-value', 'data-tone': o.tone, 'data-subtone': o.subTone }, h('span', { class: 'ns-row-v1' }, o.value), o.valueSub ? h('span', { class: 'ns-row-v2' }, o.valueSub) : null)
     : null;
   const lead = o.icon ? h('span', { class: 'ns-row-icon' }, icon(o.icon, 20)) : null;
   if (o.toggle) {
