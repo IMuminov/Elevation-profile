@@ -13,6 +13,7 @@ const titleCase = (s: string): string => s.toLowerCase().replace(/(^|[\s'-])([a-
 
 /** "80 COUNTY RD JERSEY CITY, NJ 07097" → { city: 'Jersey City', state: 'NJ', zip: '07097' }; null when no "ST" is found. */
 export function placeOf(stop: Stop | null | undefined): Place | null {
+  if (stop?.city && stop.state) return { city: stop.city, state: stop.state.toUpperCase(), zip: stop.zip ?? null }; // read by the bot
   const address = stop?.address?.replace(/\s+/g, ' ').trim();
   if (!address) return null;
   const m = address.match(/^(.*?)[,\s]+([A-Za-z]{2})(?:\s+(\d{5})(?:-\d{4})?)?$/);
