@@ -81,7 +81,17 @@ test('wide screens get the side rail, phones get the bottom bar', async ({ page 
   expect(box!.y).toBeGreaterThan(844 - 70);
   expect(box!.height).toBeGreaterThanOrEqual(44);
   await expect(page.locator('.fin-page')).toHaveCSS('left', '0px');
-  await expect(nav(page).getByRole('link')).toHaveCount(4); // phones add the Elevation page
+  // phones: Loads · Map · Elevation · Fuel · Finance (Settings opens from the gear), labels on one line
+  await expect(nav(page).getByRole('link')).toHaveCount(5);
+  await expect(nav(page).getByRole('link', { name: 'Settings' })).toBeHidden();
+  for (const l of await nav(page).getByRole('link').all()) expect((await l.boundingBox())!.height).toBeLessThan(70);
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (const l of await nav(page).locator('.nav-item:visible .nav-label').all()) expect((await l.boundingBox())!.height).toBeLessThan(16);
+  // the rail: no Elevation page, Settings is the bottom item
   await page.setViewportSize({ width: 1194, height: 834 });
-  await expect(nav(page).getByRole('link')).toHaveCount(3);
+  await expect(nav(page).getByRole('link')).toHaveCount(5);
+  await expect(nav(page).getByRole('link', { name: 'Elevation' })).toBeHidden();
+  const settings = (await nav(page).getByRole('link', { name: 'Settings' }).boundingBox())!;
+  const finance = (await nav(page).getByRole('link', { name: 'Finance' }).boundingBox())!;
+  expect(settings.y).toBeGreaterThan(finance.y + 200);
 });

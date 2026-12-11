@@ -581,3 +581,14 @@ Result on the real day: points 1.65 MB → 0.19 MB, motion 2.26 MB → 0.19 MB, 
 the gzipped upload ~1.1 MB → ~0.1 MB). Not verified on a device (no emulator in the cloud session); check the first
 0.4.0 export: `n` ≈ 50 in every row, points about 1 per 15 s on steady highway. Not done here (offered separately):
 saving the mount calibration across restarts, diagnostic events, GPS-based harsh braking.
+
+## 2026-12-11 · Fuel+Finance Part 1 · UI kit + navigation shell
+
+| What | Why |
+|---|---|
+| The build plan is stored as `docs/FUEL_FINANCE_PLAN.md` (status table ticked there). The mockup pictures it lists under `docs/review/fuel-finance/` were not in the repo, so Part 1 was built from the plan text alone. | The plan is the rulebook for the next six sessions. |
+| New pages use class `ns-page` (not `fin-page`, which is the legacy Finance API page). Finance page code is in `src/finance-page/`, Settings in `src/settings-page/`. | Plan §3.1: `src/finance/` stays untouched. |
+| `src/ui/titledPage.ts` and `src/ui/nativeLogic.ts` added (not in the plan's list): the page scaffold (large title + stack) and the pure gesture/history/bar-share rules so they are unit-tested. Thresholds are in `NATIVE` in `src/config.ts`. | Config rule and the "pure logic with unit tests" rule. |
+| Segmented control: each tab button is 44 px high and the visible pill inside it 36 px. Stack screens are marked `inert` while covered. Sheets do not add history entries (Esc/scrim/swipe close them); stack screens do. | 44 px touch target with the 36–40 px look; focus must not reach covered screens. |
+| Settings is a tab (`?tab=settings`) but hidden from the phone bottom bar (CSS); it is the last rail item. In a rotated phone (height ≤ 420 px) the rail shows icons only. | Plan §2.1 and §3.4. |
+| `?debug` shows a small "UI kit demo" (segmented, push, sheet, switch, hero) on the Settings page, used by `tests/e2e/uikit.spec.ts` for the axe, focus and Back checks. It is removed in Part 6 when Settings gets its real content (the e2e then moves to a test-only page). | Plan Part 1 asks for axe on a demo stack + sheet. |

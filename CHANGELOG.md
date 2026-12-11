@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Fuel+Finance redesign, Part 1: a native-feeling UI kit (sticky segmented control, push screens with Back, bottom sheets, list rows, hero card, collapsing large title) and two new pages in the navigation: Finance (empty for now) and Settings (rail only; gear button on phones)
 - Trip Logger 0.4.0: about 15× less data per day with the same MPG inputs — a GPS point only when speed or heading changes, motion every 5 s plus strong seconds, only the columns the web app reads, no GPX; motion always at 50 Hz so parked rows count for the engine state; the bot keeps only the new columns
 - Fuel page: Fill-ups view — the diesel fill-ups logged with the bot's ⛽ Fill up button (date, gallons × price, total, mileage, location with a Google Maps link); a copy is kept on the device, so they show even when the bot cannot be reached; fill-ups from receipts also show the pump price, savings and receipt number
 - Finance page (owner-only): week/month revenue, expenses and net after deductions with drill-down to loads and transactions, expenses, fuel estimates from the Truck forecast, CSV export; synced with the Telegram load-profit bot (docs/FINANCE.md)
