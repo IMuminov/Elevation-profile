@@ -29,10 +29,13 @@ class Uploader(private val db: LoggerDb, private val settings: Settings) {
             val points = db.pendingPoints(BATCH_ROWS)
             val motion = db.pendingMotion(BATCH_ROWS)
             val events = db.pendingEvents(BATCH_ROWS)
-            if (points.rows.isEmpty() && motion.rows.isEmpty() && events.rows.isEmpty()) return finish(sent)
+            val vibration = db.pendingVibration(BATCH_ROWS)
+            if (points.rows.isEmpty() && motion.rows.isEmpty() && events.rows.isEmpty() && vibration.rows.isEmpty()) {
+                return finish(sent)
+            }
             val body = BatchEncoder.encode(
                 settings.deviceId, UUID.randomUUID().toString(), System.currentTimeMillis(), BuildConfig.VERSION_NAME,
-                points.rows, motion.rows, events.rows,
+                points.rows, motion.rows, events.rows, vibration.rows,
             )
             val error = post(url, settings.uploadToken, body)
             if (error != null) {
@@ -43,7 +46,8 @@ class Uploader(private val db: LoggerDb, private val settings: Settings) {
             if (points.maxId >= 0) db.markUploaded("points", points.maxId)
             if (motion.maxId >= 0) db.markUploaded("motion", motion.maxId)
             if (events.maxId >= 0) db.markUploaded("events", events.maxId)
-            sent += points.rows.size + motion.rows.size + events.rows.size
+            if (vibration.maxId >= 0) db.markUploaded("vibration", vibration.maxId)
+            sent += points.rows.size + motion.rows.size + events.rows.size + vibration.rows.size
         }
         return finish(sent)
     }

@@ -2,6 +2,7 @@ package app.elevationprofile.triplogger.data
 
 import android.content.Context
 import app.elevationprofile.triplogger.core.Mode
+import java.time.LocalDate
 import java.util.UUID
 
 /** App settings, stored only on this phone. The upload token never leaves the phone except in upload requests. */
@@ -38,9 +39,19 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_ENABLED, false)
         set(v) = prefs.edit().putBoolean(KEY_ENABLED, v).apply()
 
+    /** Steady-cruise thinning (keep one record per 5 s on a steady highway). Off until real exports confirm it. */
+    var cruiseThinning: Boolean
+        get() = prefs.getBoolean(KEY_CRUISE_THIN, false)
+        set(v) = prefs.edit().putBoolean(KEY_CRUISE_THIN, v).apply()
+
+    /** Last day written by the midnight auto-export (ISO date), or null before the first one. */
+    var lastAutoExport: LocalDate?
+        get() = prefs.getString(KEY_LAST_AUTO_EXPORT, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        set(v) = prefs.edit().putString(KEY_LAST_AUTO_EXPORT, v?.toString()).apply()
+
     companion object {
-        const val RETENTION_DAYS = 30
-        const val MAX_KEEP_DAYS = 120
+        private const val KEY_CRUISE_THIN = "cruise_thinning"
+        private const val KEY_LAST_AUTO_EXPORT = "last_auto_export"
         private const val KEY_DEVICE = "device_id"
         private const val KEY_MODE = "mode"
         private const val KEY_STOP_DELAY = "stop_delay_min"

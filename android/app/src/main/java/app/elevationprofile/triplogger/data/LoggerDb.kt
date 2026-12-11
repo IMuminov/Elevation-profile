@@ -6,12 +6,18 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import app.elevationprofile.triplogger.core.Fix
+import app.elevationprofile.triplogger.core.Housekeeping
 import app.elevationprofile.triplogger.core.LogEvent
 import app.elevationprofile.triplogger.core.MotionSecond
 import app.elevationprofile.triplogger.core.Vec3
+import app.elevationprofile.triplogger.core.VibrationSummary
 
-/** Everything recorded, kept on the phone until uploaded (and for [Settings.RETENTION_DAYS] after). */
-class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context, "triplogger.db", null, 1) {
+/**
+ * Everything recorded, kept on the phone until uploaded (and for [Housekeeping.UPLOADED_KEEP_DAYS] after).
+ * Rows that were never uploaded are never deleted.
+ * Version 2 added the `vibration` table (stationary engine-vibration summaries).
+ */
+class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context, "triplogger.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -28,16 +34,35 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
             """CREATE TABLE events (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, type TEXT NOT NULL,
                detail TEXT NOT NULL, up INTEGER NOT NULL DEFAULT 0)""",
         )
-        for (t in TABLES) {
-            db.execSQL("CREATE INDEX ${t}_up ON $t (up, id)")
-            db.execSQL("CREATE INDEX ${t}_ts ON $t (ts)")
-        }
+        for (t in listOf("points", "motion", "events")) indexes(db, t)
+        createVibration(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) createVibration(db)
+    }
 
-    fun insertAll(points: List<Fix>, motion: List<MotionSecond>, events: List<LogEvent>) {
-        if (points.isEmpty() && motion.isEmpty() && events.isEmpty()) return
+    private fun createVibration(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE vibration (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, n INTEGER NOT NULL,
+               rate REAL NOT NULL, std REAL NOT NULL, blo REAL, bmid REAL, bhi REAL, pkhz REAL, pkamp REAL,
+               up INTEGER NOT NULL DEFAULT 0)""",
+        )
+        indexes(db, "vibration")
+    }
+
+    private fun indexes(db: SQLiteDatabase, t: String) {
+        db.execSQL("CREATE INDEX ${t}_up ON $t (up, id)")
+        db.execSQL("CREATE INDEX ${t}_ts ON $t (ts)")
+    }
+
+    fun insertAll(
+        points: List<Fix>,
+        motion: List<MotionSecond>,
+        events: List<LogEvent>,
+        vibration: List<VibrationSummary> = emptyList(),
+    ) {
+        if (points.isEmpty() && motion.isEmpty() && events.isEmpty() && vibration.isEmpty()) return
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -49,6 +74,7 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
                     ContentValues().apply { put("ts", e.tsMs); put("type", e.type); put("detail", e.detail) },
                 )
             }
+            for (v in vibration) db.insertOrThrow("vibration", null, vibrationValues(v))
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -60,6 +86,7 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
     fun pendingPoints(limit: Int) = pending("points", limit, ::readPoint)
     fun pendingMotion(limit: Int) = pending("motion", limit, ::readMotion)
     fun pendingEvents(limit: Int) = pending("events", limit, ::readEvent)
+    fun pendingVibration(limit: Int) = pending("vibration", limit, ::readVibration)
 
     fun markUploaded(table: String, maxId: Long) {
         require(table in TABLES)
@@ -76,13 +103,24 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
     fun motionBetween(fromMs: Long, toMs: Long): List<MotionSecond> =
         query("SELECT * FROM motion WHERE ts >= ? AND ts < ? ORDER BY ts", fromMs, toMs, ::readMotion)
 
-    /** Deletes uploaded rows older than [uploadedBeforeMs] and any row older than [anyBeforeMs]. */
-    fun prune(uploadedBeforeMs: Long, anyBeforeMs: Long) {
+    fun eventsBetween(fromMs: Long, toMs: Long): List<LogEvent> =
+        query("SELECT * FROM events WHERE ts >= ? AND ts < ? ORDER BY ts", fromMs, toMs, ::readEvent)
+
+    fun vibrationBetween(fromMs: Long, toMs: Long): List<VibrationSummary> =
+        query("SELECT * FROM vibration WHERE ts >= ? AND ts < ? ORDER BY ts", fromMs, toMs, ::readVibration)
+
+    /** Deletes uploaded rows older than [uploadedBeforeMs]. Rows never uploaded are kept whatever their age. */
+    fun prune(uploadedBeforeMs: Long) {
         val db = writableDatabase
-        for (t in TABLES) {
-            db.execSQL("DELETE FROM $t WHERE (up = 1 AND ts < ?) OR ts < ?", arrayOf<Any>(uploadedBeforeMs, anyBeforeMs))
-        }
+        for (t in TABLES) db.execSQL("DELETE FROM $t WHERE up = 1 AND ts < ?", arrayOf<Any>(uploadedBeforeMs))
     }
+
+    /** Time of the oldest row still waiting to upload, or null. */
+    fun oldestPendingMs(): Long? = TABLES.mapNotNull { t ->
+        readableDatabase.rawQuery("SELECT MIN(ts) FROM $t WHERE up = 0", null).use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
+        }
+    }.minOrNull()
 
     private fun count(sql: String): Long = readableDatabase.rawQuery(sql, null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0 }
 
@@ -119,6 +157,11 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
         put("lmax", m.longMax); put("lmin", m.longMin); put("latmax", m.latAbsMax); put("vstd", m.vertStd)
     }
 
+    private fun vibrationValues(v: VibrationSummary) = ContentValues().apply {
+        put("ts", v.tsMs); put("n", v.samples); put("rate", v.rateHz); put("std", v.magStd)
+        put("blo", v.bandLow); put("bmid", v.bandMid); put("bhi", v.bandHigh); put("pkhz", v.peakHz); put("pkamp", v.peakAmp)
+    }
+
     private fun Cursor.d(name: String): Double? = getColumnIndexOrThrow(name).let { i -> if (isNull(i)) null else getDouble(i) }
     private fun Cursor.dd(name: String): Double = d(name) ?: 0.0
     private fun Cursor.l(name: String): Long = getLong(getColumnIndexOrThrow(name))
@@ -142,8 +185,14 @@ class LoggerDb private constructor(context: Context) : SQLiteOpenHelper(context,
         detail = c.getString(c.getColumnIndexOrThrow("detail")),
     )
 
+    private fun readVibration(c: Cursor) = VibrationSummary(
+        tsMs = c.l("ts"), samples = c.l("n").toInt(), rateHz = c.dd("rate"), magStd = c.dd("std"),
+        bandLow = c.d("blo"), bandMid = c.d("bmid"), bandHigh = c.d("bhi"), peakHz = c.d("pkhz"), peakAmp = c.d("pkamp"),
+    )
+
     companion object {
-        val TABLES = listOf("points", "motion", "events")
+        val TABLES = listOf("points", "motion", "events", "vibration")
+        const val UPLOADED_KEEP_MS = Housekeeping.UPLOADED_KEEP_DAYS * Housekeeping.DAY_MS
 
         @Volatile private var instance: LoggerDb? = null
 

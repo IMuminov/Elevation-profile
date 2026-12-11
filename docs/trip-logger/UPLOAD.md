@@ -1,4 +1,4 @@
-# Trip Logger upload format (v1)
+# Trip Logger upload format (v2; v1 still accepted)
 
 The Android logger (`android/`) POSTs batches to the address set in the app.
 
@@ -15,21 +15,24 @@ server stored them), so the receiver must upsert on `(device, ts)` per table.
 ## Body
 ```json
 {
-  "v": 1,
+  "v": 2,
   "device": "random install id (UUID)",
   "batch": "random batch id (UUID)",
   "sent_at": 1765400000000,
-  "app": "0.1.0",
-  "columns": { "points": [...], "motion": [...], "events": [...] },
+  "app": "0.2.0",
+  "columns": { "points": [...], "motion": [...], "events": [...], "vibration": [...] },
   "points": [[ts, lng, lat, alt_m, speed_mps, bearing_deg, hacc_m, vacc_m, speedacc_mps, pressure_hpa], ...],
   "motion": [[ts, n, lin_x, lin_y, lin_z, grav_x, grav_y, grav_z, long, lat, vert, long_max, long_min, lat_abs_max, vert_std], ...],
-  "events": [[ts, "type", "detail"], ...]
+  "events": [[ts, "type", "detail"], ...],
+  "vibration": [[ts, n, rate_hz, mag_std, band_low, band_mid, band_high, peak_hz, peak_amp], ...]
 }
 ```
+**Versions.** `v: 1` (app 0.1.0) has no `vibration` key. `v: 2` (app 0.2.0+) adds it. Receivers must accept both:
+treat a missing `vibration` as empty, and read columns by name from `columns` rather than by position.
 Up to 1,200 rows per table per request. Times are Unix **milliseconds UTC**. Any value except `ts`, `lng`, `lat`, `n`
 and the event strings may be `null`. Units: metres, m/s, m/s², degrees, hPa. Coordinates are `[lng, lat]` order.
 
-### points (GPS, 1 Hz while moving, every 30 s parked)
+### points (GPS, 1 Hz while moving, every 30 s parked; see Thinning)
 `alt_m` is GPS altitude (WGS-84 ellipsoid on most phones, not sea level: use the DEM for elevation). `pressure_hpa`
 is the smoothed barometer when the phone has one; cab pressure follows HVAC, so use it for *changes* over short
 distances, not absolute height.
@@ -46,9 +49,26 @@ distances, not absolute height.
 For scale: 1 m/s² ≈ 0.1 g ≈ 2.2 mph per second. Telematics systems commonly flag harsh braking for heavy trucks
 somewhere around 0.3 g; thresholds should be tuned on your own data.
 
+### vibration (v2: engine idle detector, one row per 30 s while stationary)
+Recorded only while the truck has not moved (GPS speed under 0.5 m/s) for over 60 s. The accelerometer is then sampled
+at up to 200 Hz (what Android allows without a special permission; many phones deliver less) and each 30 s window is
+summarised. `ts` is the window start.
+- `n`, `rate_hz`: samples in the window and the measured sample rate.
+- `mag_std`: standard deviation of |a| (m/s²).
+- `band_low` / `band_mid` / `band_high`: RMS of |a| in 2–10 / 10–25 / 25–45 Hz (m/s²); `null` when the band is above
+  half the sample rate. A DD15 idling at 600–700 rpm fires at about 30–35 Hz (rpm / 20), i.e. in the high band.
+- `peak_hz` / `peak_amp`: strongest frequency between 5 Hz and 0.45 × `rate_hz` (≤ 95 Hz), and its amplitude.
+
 ### events
 `service_start`, `service_stop`, `power_on`, `power_off`, `record_start`, `record_stop`, `gps_enabled`,
-`gps_disabled`, `manual` (detail `ON`/`OFF`).
+`gps_disabled`, `manual` (detail `ON`/`OFF`), `engine_label` (detail `on`/`off`: the owner's tap on **Engine on** /
+**Engine off**, ground truth for the idle detector). Power events say nothing about the engine in this truck: the
+phone's USB port is always live.
+
+### Thinning
+While parked, points and motion are kept every 30 s. With **Thin steady highway driving** on (off by default), a steady
+cruise (speed within 1 mph and heading within 10° for 30 s, at 20 mph or more) keeps one point and one motion row per
+5 s; full rate is kept from 10 s before any change or harsh event (|long| > 1.5 m/s²) until the speed is steady again.
 
 ## Suggested receiver (Cloudflare Worker + D1, for the bot repo)
 
@@ -60,6 +80,8 @@ CREATE TABLE trip_points (device TEXT, ts INTEGER, lng REAL, lat REAL, alt REAL,
 CREATE TABLE trip_motion (device TEXT, ts INTEGER, n INTEGER, lx REAL, ly REAL, lz REAL, gx REAL, gy REAL, gz REAL,
   lon REAL, lat REAL, vrt REAL, lmax REAL, lmin REAL, latmax REAL, vstd REAL, PRIMARY KEY (device, ts));
 CREATE TABLE trip_events (device TEXT, ts INTEGER, type TEXT, detail TEXT, PRIMARY KEY (device, ts, type));
+CREATE TABLE trip_vibration (device TEXT, ts INTEGER, n INTEGER, rate REAL, std REAL, blo REAL, bmid REAL, bhi REAL,
+  pkhz REAL, pkamp REAL, PRIMARY KEY (device, ts));
 ```
 
 ```ts
@@ -69,7 +91,7 @@ async function tripBatch(req: Request, env: Env): Promise<Response> {
   const stream = req.headers.get('Content-Encoding') === 'gzip'
     ? req.body!.pipeThrough(new DecompressionStream('gzip')) : req.body!;
   const body: unknown = await new Response(stream).json();
-  // validate: body.v === 1, device is a string, every row an array of the documented length with numeric ts …
+  // validate: body.v === 1 or 2 (2 adds "vibration"), device is a string, every row an array of the documented length with numeric ts …
   const b = body as { device: string; points: unknown[][]; motion: unknown[][]; events: unknown[][] };
   const stmts = [
     ...b.points.map((r) => env.DB.prepare('INSERT OR REPLACE INTO trip_points VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(b.device, ...r)),

@@ -19,4 +19,13 @@ object LoggerStatus {
     @Volatile var lastUploadMs = 0L
     @Volatile var lastUploadResult: String = "never"
     @Volatile var uploadFailures = 0
+    @Volatile var freeBytes = -1L
+    @Volatile var oldestPendingMs: Long? = null
+    @Volatile var warnings: List<String> = emptyList()
+    @Volatile var lastAutoExport: String = "not yet"
+    @Volatile var vibrationActive = false
+    @Volatile var lastVibrationStd: Double? = null
+    @Volatile var lastVibrationPeakHz: Double? = null
+    @Volatile var lastEngineLabel: String? = null
+    @Volatile var cruiseDropped = 0L
 }

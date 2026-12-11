@@ -11,6 +11,12 @@ object BatchEncoder {
         "long", "lat", "vert", "long_max", "long_min", "lat_abs_max", "vert_std",
     )
     val EVENT_COLUMNS = listOf("ts", "type", "detail")
+    val VIBRATION_COLUMNS = listOf(
+        "ts", "n", "rate_hz", "mag_std", "band_low", "band_mid", "band_high", "peak_hz", "peak_amp",
+    )
+
+    /** Upload format version: 2 added the `vibration` table (docs/trip-logger/UPLOAD.md). */
+    const val VERSION = 2
 
     fun pointRow(f: Fix): String = listOf(
         f.tsMs.toString(), Json.num(f.lng, 7), Json.num(f.lat, 7), Json.num(f.altM, 1),
@@ -26,6 +32,12 @@ object BatchEncoder {
         Json.num(m.longMax, 3), Json.num(m.longMin, 3), Json.num(m.latAbsMax, 3), Json.num(m.vertStd, 3),
     ).joinToString(",", "[", "]")
 
+    fun vibrationRow(v: VibrationSummary): String = listOf(
+        v.tsMs.toString(), v.samples.toString(), Json.num(v.rateHz, 1), Json.num(v.magStd, 4),
+        Json.num(v.bandLow, 4), Json.num(v.bandMid, 4), Json.num(v.bandHigh, 4),
+        Json.num(v.peakHz, 1), Json.num(v.peakAmp, 4),
+    ).joinToString(",", "[", "]")
+
     fun eventRow(e: LogEvent): String = "[${e.tsMs},${Json.str(e.type)},${Json.str(e.detail)}]"
 
     fun encode(
@@ -36,20 +48,23 @@ object BatchEncoder {
         points: List<Fix>,
         motion: List<MotionSecond>,
         events: List<LogEvent>,
+        vibration: List<VibrationSummary> = emptyList(),
     ): String {
         fun cols(c: List<String>) = c.joinToString(",", "[", "]") { Json.str(it) }
         return buildString {
-            append("{\"v\":1")
+            append("{\"v\":").append(VERSION)
             append(",\"device\":").append(Json.str(deviceId))
             append(",\"batch\":").append(Json.str(batchId))
             append(",\"sent_at\":").append(sentAtMs)
             append(",\"app\":").append(Json.str(appVersion))
             append(",\"columns\":{\"points\":").append(cols(POINT_COLUMNS))
             append(",\"motion\":").append(cols(MOTION_COLUMNS))
-            append(",\"events\":").append(cols(EVENT_COLUMNS)).append('}')
+            append(",\"events\":").append(cols(EVENT_COLUMNS))
+            append(",\"vibration\":").append(cols(VIBRATION_COLUMNS)).append('}')
             append(",\"points\":").append(points.joinToString(",", "[", "]") { pointRow(it) })
             append(",\"motion\":").append(motion.joinToString(",", "[", "]") { motionRow(it) })
             append(",\"events\":").append(events.joinToString(",", "[", "]") { eventRow(it) })
+            append(",\"vibration\":").append(vibration.joinToString(",", "[", "]") { vibrationRow(it) })
             append('}')
         }
     }
