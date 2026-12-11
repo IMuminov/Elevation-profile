@@ -1,4 +1,4 @@
-// The Fuel page: This trip · By week · Fill-ups · Truck. A phone shows one view at a time (segmented control); the rail layout shows
+// The Fuel page: This trip · By week · Fill-ups · Recorded · Truck. A phone shows one view at a time (segmented control); the rail layout shows
 // the weeks beside the trip cards and the truck settings (CSS, src/styles/fuel.css). Wraps the existing truck pieces.
 import '../styles/finance.css';
 import '../styles/loads.css';
@@ -25,6 +25,8 @@ import { createSettingsPanel } from '../truck/ui/settingsPanel';
 import { createSpeedPanel } from '../truck/ui/speedPanel';
 import { buildMetrics, qualityIndicator, type Metric } from '../truck/ui/viewModel';
 import type { SimulationClient } from '../truck/worker/simulationClient';
+import { createRecordedView } from '../trip/recordedView';
+import { sharedTripStore, type TripStore } from '../trip/tripStore';
 import { applyTheme, saveTheme } from '../util/theme';
 import { renderByWeek } from './byWeek';
 import { sharedFillups, type FillupStore } from './fillupStore';
@@ -45,6 +47,8 @@ export interface FuelPageDeps {
   syncFillups(): Promise<boolean>;
   /** Where the fill-ups are kept on this device (default: the app's shared store, which the Loads page fills). */
   fillupStore?: FillupStore;
+  /** The recorded days kept on this device (default: the app's IndexedDB store). */
+  tripStore?: Promise<TripStore>;
   showMap(): void;
   showLoads(): void;
 }
@@ -58,8 +62,11 @@ export interface FuelPage {
   destroy(): void;
 }
 
-type View = 'trip' | 'weeks' | 'fillups' | 'truck';
-const VIEWS: Array<{ id: View; label: string }> = [{ id: 'trip', label: 'This trip' }, { id: 'weeks', label: 'By week' }, { id: 'fillups', label: 'Fill-ups' }, { id: 'truck', label: 'Truck' }];
+type View = 'trip' | 'weeks' | 'fillups' | 'recorded' | 'truck';
+const VIEWS: Array<{ id: View; label: string }> = [
+  { id: 'trip', label: 'This trip' }, { id: 'weeks', label: 'By week' }, { id: 'fillups', label: 'Fill-ups' },
+  { id: 'recorded', label: 'Recorded' }, { id: 'truck', label: 'Truck' },
+];
 
 export function createFuelPage(deps: FuelPageDeps): FuelPage {
   const { store, truck, settings, fuel } = deps;
@@ -104,17 +111,27 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
   const cards = createTripCards({ metrics, speed, compare, diag, tracking: h('div', { class: 'fp-track' }, priceBtn, tracking), openMap: deps.showMap });
   const weeksBox = h('section', { class: 'fp-weeks', 'aria-label': 'Fuel by week' });
   const fillupsBox = h('section', { class: 'fp-fillups', 'aria-label': 'Fill-ups' });
+  const recorded = createRecordedView({ store: deps.tripStore ?? sharedTripStore(), showMap: deps.showMap, showLoads: deps.showLoads });
+  const recordedBox = h('div', { class: 'fp-recorded' }, recorded.el);
+  let recordedAsked = false; // the bot's day list is read when the view is first seen on each visit
+  const refreshRecorded = (): void => {
+    if (recordedAsked || el.hidden) return;
+    if (el.dataset.view !== 'recorded' && document.documentElement.dataset.nav !== 'rail') return;
+    recordedAsked = true;
+    recorded.refresh();
+  };
   const truckBox = h('div', { class: 'fp-truck' }, settingsPanel.el);
   const segButtons = VIEWS.map((v) => h('button', { type: 'button', class: 'tk-chip', 'data-view': v.id, 'aria-pressed': 'false', onclick: () => setView(v.id) }, v.label));
   const seg = h('div', { class: 'fp-seg', role: 'group', 'aria-label': 'Fuel views' }, segButtons);
   const el = h('section', { class: 'truck-page fuel-page', 'aria-label': 'Fuel', hidden: true, 'data-view': 'trip' },
     h('header', { class: 'tk-head' }, h('h1', { tabindex: '-1' }, 'Fuel'), h('span', { class: 'tk-estimated' }, 'Estimated'), themeBtn),
     seg,
-    h('div', { class: 'fp-grid' }, h('div', { class: 'fp-left' }, weeksBox, fillupsBox), h('div', { class: 'fp-main' }, cards.el, truckBox)));
+    h('div', { class: 'fp-grid' }, h('div', { class: 'fp-left' }, weeksBox, fillupsBox, recordedBox), h('div', { class: 'fp-main' }, cards.el, truckBox)));
 
   function setView(v: View): void {
     el.dataset.view = v;
     for (const b of segButtons) b.setAttribute('aria-pressed', String(b.dataset.view === v));
+    refreshRecorded();
   }
   setView('trip');
   priceBtn.addEventListener('click', () => { setView('truck'); settingsPanel.open('tk-f-price'); });
@@ -198,6 +215,8 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
       truck.set({ pageActive: true });
       if (!loadsAsked || !loads.length) refreshLoads();
       botReached = null;
+      recordedAsked = false;
+      refreshRecorded();
       refreshFillups(); // a fill-up may have been logged since the page was last open; the saved copy shows meanwhile
       render();
       el.querySelector<HTMLElement>('h1')?.focus();

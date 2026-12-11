@@ -396,7 +396,7 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 | 1 | Logger hardening: keep un-uploaded, range export/share, cruise thinning, release signing, idle vibration detector, engine on/off labels | ✅ 2026-12-11, app 0.2.1 (handling fix from the first real export; cruise thinning built but **off** until real exports are checked; not yet verified on device) |
 | 2 | Bot receiver (`load-board-bot`): R2 batches, day index, read API | ✅ 2026-12-11, merged into `load-board-bot` main; **owner must deploy, create the R2 bucket and set `TRIP_LOGGER_TOKEN`**; replayed locally, no real upload received yet |
 | 2b | "Filled to full" on fill-ups | dropped: the owner always fills to full |
-| 3 | Web: trip data parsers, IndexedDB store, import, map track | ☐ |
+| 3 | Web: trip data parsers, IndexedDB store, import, map track | ✅ 2026-12-11: Fuel → **Recorded** view (import CSVs or the Share zip, read days from the bot, Show on map); synthetic fixtures only |
 | 4 | Stops, engine state, driving modes, speed report, harsh events | ☐ |
 | 5 | Link fill-ups/loads to stops, detention, fill-up intervals | ☐ |
 | 6 | Trips view UI | ☐ |
@@ -407,20 +407,14 @@ Steady-cruise thinning (Part 1.3) cuts all of this 3–4×.
 | 11 | Engine data (optional) | ☐ |
 
 **Next step for the next session:**
-1. Check that Part 2 is live: the owner has deployed `load-board-bot` (main), `/status`
-   says "Trip Logger uploads: ready", and the phone (0.2.1, Settings → Upload address + token) has uploaded: its status
-   line shows "ok, N rows" and `GET /api/trip/days` lists days. If not, help with that first.
-2. Part 3 (web: parsers, IndexedDB store, import, map track). Read from the bot with
-   `GET /api/trip/day/:date?raw=1` + `GET /api/trip/object?key=` and merge on the page (one row per ts, columns by
-   name; both object kinds described in `docs/trip-logger/UPLOAD.md` → Receiver): a merged full day costs the Worker
-   ~0.2 s CPU, too much for Workers Free. Plain `GET /api/trip/day/:date` is fine if the owner is on Workers Paid.
-3. Ask the owner for exported days from **0.2.1** (Share → one zip), including a few days of **Engine on/off** taps.
-   Check: the logger survived day and night on *Record all the time*; `vibration.csv` rate_hz (did the phone give
-   ~200 Hz?), and whether `mag_std` / `band_high` / `peak_hz` separate the labelled engine-on and engine-off stops.
-   Look at steady highway stretches in `points.csv` and decide whether to switch on cruise thinning.
-   Once uploads work, the same data is in the bot; exports are still handy as files.
-4. Use those files for the Part 3 fixtures. Trim them and keep them small; ask the owner before committing a real
-   track, since it is their location history.
-5. Building the Android app again needs the owner's keystore: they attach `triplogger-release.p12` and
+1. Part 4 (stops, engine state, driving modes, speed report, harsh events): pure functions over `RecordedDay`
+   (`src/trip/types.ts`; parsers and store from Part 3). Build and unit-test them on synthetic tracks first.
+2. **Tune the thresholds on real data.** Ask the owner for a few real days: the Share zip from the phone (0.2.1),
+   including some **Engine on/off** taps and at least one highway day. The session cannot read the bot's days itself
+   (they need the owner's Telegram login). Check: `vibration.csv` rate_hz (~200 Hz?), whether `mag_std` / `band_high`
+   / `peak_hz` separate labelled engine-on and engine-off stops, and steady highway stretches (cruise thinning on or
+   off). Never commit the real files; make small trimmed or synthetic fixtures and ask before committing anything real.
+3. The owner can already see recorded days: web app → Fuel → Recorded → Check the bot → Show on map.
+4. Building the Android app again needs the owner's keystore: they attach `triplogger-release.p12` and
    `signing.properties`; copy the four lines into `~/.gradle/gradle.properties` with the keystore path. Never commit
    either file.
