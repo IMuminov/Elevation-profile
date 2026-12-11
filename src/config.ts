@@ -421,6 +421,19 @@ export const TRIP = {
     /** Load addresses are looked up one after the other, at most this many loads per view. */
     maxLoadsGeocoded: 8,
   },
+  /** Part 8: the truck model run on the recorded drive. */
+  model: {
+    /** The owner's clear-road target (GPS mph; "71–72", PLAN §3): the "speed" counterfactual holds speeds at or under it. */
+    targetGpsMph: 72,
+    /** The DEM is sampled about this often along the driven track (m); coarser than a tile pixel gains nothing. */
+    demSpacingM: 50,
+    /** DEM grades missing for more than this share of the miles are flagged in the waterfall. */
+    maxGradeGapShare: 0.1,
+    /** Segment results kept in memory (six run totals each). */
+    cacheMax: 4000,
+    /** An interval's modelled and measured gallons further apart than this share are flagged "far apart" (uncalibrated model). */
+    farApartShare: 0.25,
+  },
   /** Harsh events on the 1 s mean accelerations (m/s²), only while the truck moves and the phone is not handled. */
   harsh: { brakeMps2: -2.5, accelMps2: 2, lateralMps2: 2.5, mergeS: 3, minTruckMps: 1, fixReachS: 5 },
 } as const;

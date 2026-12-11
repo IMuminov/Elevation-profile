@@ -24,6 +24,14 @@ export interface FuelInput {
   drivetrainEngaged?: boolean;
   /** Achievable engine power ceiling (W); defaults to profile.ratedPowerW. */
   maxEnginePowerW?: number;
+  /** Trip model (Part 8): air density now (kg/m³; default the profile's), wind along and across the heading (m/s;
+   *  head positive = against), the yaw drag prior and the wet-road factor on the rolling coefficient. All default to
+   *  "still air, dry road", which leaves every existing result unchanged. */
+  airDensity?: number;
+  headwindMps?: number;
+  crosswindMps?: number;
+  yawDragK?: number;
+  crrFactor?: number;
 }
 
 export interface FuelResult {
@@ -99,7 +107,8 @@ export function evaluateFuel(p: TruckProfile, i: FuelInput): FuelResult {
     gradeFraction: i.gradeFraction,
     crr: p.crr,
     cdA: p.cdA,
-    airDensity: p.airDensity,
+    airDensity: i.airDensity ?? p.airDensity,
+    headwindMps: i.headwindMps, crosswindMps: i.crosswindMps, yawDragK: i.yawDragK, crrFactor: i.crrFactor,
     accelMps2: i.accelMps2,
     effectiveMassKg: effectiveMass(mass, p.rotatingMassFraction),
   });

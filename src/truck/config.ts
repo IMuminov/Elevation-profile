@@ -25,6 +25,14 @@ const rpmPerMph = {
   gear11: 23.45 / groundMphPerIndicatedMph,
 } as const;
 
+/**
+ * Trip model priors (Part 8, logged in docs/DECISIONS.md). Wet road: rolling resistance × this (literature puts it at
+ * +10…20 %). Yaw: CdA(yaw) = CdA₀ (1 + k·yaw²), k = 8 gives +6 % at 5° and +24 % at 10° of yaw (tractor-trailer wind
+ * tunnel data, rough). Both are priors until Part 9 can calibrate them.
+ */
+export const WET_CRR_FACTOR = 1.15;
+export const YAW_DRAG_K = 8;
+
 export const TRUCK = {
   /** Bump whenever physics change; part of every cache key. */
   modelVersion: 2,
