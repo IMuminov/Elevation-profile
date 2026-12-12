@@ -587,6 +587,14 @@ export const TRIP = {
     tangledCorr: 0.7,
     storageKey: 'ep:trip-calibration',
     maxRows: 300,
+    /** New fill-ups are modelled in the background (src/trip/calibBackfill.ts): which intervals were tried, so one that
+     *  gave no usable row is not re-run every visit (it is again when its days, fill-ups or the truck settings change). */
+    autoTriedKey: 'ep:trip-calibration-tried',
+    autoTriedMax: 200,
+    /** Wait this long after a change before looking (the Days view's own work goes first). */
+    autoDelayMs: 4000,
+    /** Intervals spanning more local dates than this are left to the Days view (a long run of days is heavy to model). */
+    autoMaxDays: 10,
   },
   /** Part 10: insights and money. Everything the owner pays is typed by them (saved on this device); these are only fallbacks. */
   costs: {
