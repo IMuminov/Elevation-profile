@@ -13,13 +13,16 @@ const ATL = '500 PEACHTREE ST ATLANTA, GA 30303';
 const LIVE = { ...base, id: 'T1', loadNo: 'T1', rate: 2400, pickup: stopOf('12-08-2026 08:00', JC, '07097'), delivery: stopOf('12-10-2026 18:00', OC, '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
 const NORATE = { ...base, id: 'T2', loadNo: 'T2', rate: null, pickup: stopOf('12-11-2026', DAL, '75201'), delivery: stopOf('12-12-2026', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
 
-async function boot(page: Page, loads: unknown[], path = '/?debug'): Promise<void> {
+/** `opts.auth: false` boots logged out; `opts.status` makes the bot answer that HTTP error. */
+async function boot(page: Page, loads: unknown[], path = '/?debug', opts: { auth?: boolean; status?: number } = {}): Promise<void> {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
   await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
-  await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
+  await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1')); // a live load starts live navigation, which would ask
+  if (opts.auth !== false) await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await page.route(`${API}/**`, (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    if (opts.status) return r.fulfill({ status: opts.status, contentType: 'application/json', headers: cors, body: JSON.stringify({ message: 'The bot is down.' }) });
     return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads }) });
   });
   await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
@@ -40,8 +43,43 @@ test('opens on Today: the live load, the week so far, and what needs attention',
   const attention = today(page).locator('.ns-group').filter({ hasText: 'Needs attention' });
   await expect(attention).toContainText('No rate yet');
   await page.screenshot({ path: 'tests/e2e/shots/today.png' });
-  await attention.getByRole('button').first().click();
+  // a load row opens that load in Money (its week, expanded)
+  await attention.getByRole('button', { name: /No rate yet/ }).click();
   await expect(page.locator('.ns-page[data-page="money"]')).toBeVisible();
+  await expect(page.locator('.ns-page[data-page="money"] .load-bar[data-load="T2"]')).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('logged out: Today asks for the login on Money instead of showing an empty day', async ({ page }) => {
+  await boot(page, [LIVE], '/?debug', { auth: false });
+  await expect(today(page)).toContainText('Log in on the Money page');
+  await expect(today(page)).not.toContainText('Nothing needs attention.');
+  await expect(today(page)).not.toContainText('No live or upcoming load.');
+  // Fuel now is about the route on the map, not the bot: still one tap away
+  await expect(today(page).getByRole('button', { name: /^Fuel now/ })).toBeVisible();
+  await today(page).getByRole('button', { name: 'Log in on Money' }).click();
+  await expect(page.locator('.ns-page[data-page="money"]')).toBeVisible();
+});
+
+test('a failed read shows an error with Try again, and a toast', async ({ page }) => {
+  await boot(page, [LIVE], '/?debug', { status: 500 });
+  await expect(page.locator('.toast-error', { hasText: 'Could not read your loads' })).toBeVisible({ timeout: 20_000 });
+  await expect(today(page).getByRole('alert')).toContainText('The bot is down.');
+  await expect(today(page).getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(today(page)).not.toContainText('Nothing needs attention.');
+});
+
+test('Open route on the live card puts the load on the Map', async ({ page }) => {
+  await boot(page, [LIVE]);
+  const live = today(page).getByRole('region', { name: 'Live load' });
+  await live.getByRole('button', { name: 'Open route' }).click();
+  await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page', { timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => window.__store!.get().routeSource)).toEqual({ kind: 'load', loadId: 'T1' });
+});
+
+test('the live card opens its load in Money', async ({ page }) => {
+  await boot(page, [LIVE]);
+  await today(page).getByRole('region', { name: 'Live load' }).getByRole('button', { name: 'Open load' }).click();
+  await expect(page.locator('.ns-page[data-page="money"] .load-bar[data-load="T1"]')).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('the live card counts the money: earned, fuel, kept, per hour; by the clock while tracking is off', async ({ page }) => {
@@ -63,6 +101,19 @@ test('the switch in the live card shows the money in UZS and back in dollars', a
   const earned = today(page).locator('.td-ct-v').first();
   await expect(sw).toHaveAttribute('aria-pressed', 'false');
   await expect(earned).toContainText('$');
+  // the chosen side of the pill is in the scheme's on-primary colour (not a fixed white)
+  const colours = await sw.evaluate((b) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--c-on-primary)';
+    b.append(probe);
+    const want = getComputedStyle(probe).color;
+    probe.remove();
+    return { got: getComputedStyle(b.querySelector('.td-cur-usd')!).color, want };
+  });
+  expect(colours.got).toBe(colours.want);
+  await sw.focus();
+  await page.clock.runFor(31_000); // the 30 s tick must not take the focus off the switch
+  await expect(sw).toBeFocused();
   await sw.click();
   await expect(sw).toHaveAttribute('aria-pressed', 'true');
   await expect(earned).toHaveText(/^[\d,]+ UZS$/);
@@ -97,10 +148,35 @@ test('with no loads: nothing live, nothing to do', async ({ page }) => {
   await expect(today(page)).toContainText('Nothing needs attention.');
 });
 
-test('Telegram login links still open Loads', async ({ page }) => {
-  await boot(page, [LIVE], '/?debug&finance=1');
+test('Telegram login links open Money, and a reload stays there', async ({ page }) => {
+  await boot(page, [LIVE], '/?debug&finance=1#tgWebAppData=x');
   await expect(page.locator('.ns-page[data-page="money"]')).toBeVisible();
   await expect(today(page)).toBeHidden();
+  // the login is cleaned out of the address, the page it opened is kept
+  await expect.poll(() => page.evaluate(() => location.search)).toContain('tab=money');
+  expect(await page.evaluate(() => ({ finance: location.search.includes('finance'), hash: location.hash }))).toEqual({ finance: false, hash: '' });
+  await page.reload();
+  await expect(page.locator('.ns-page[data-page="money"]')).toBeVisible();
+  await expect(today(page)).toBeHidden();
+});
+
+test('a wide screen: the title over the content, and two columns', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop-chromium', 'desktop layout');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boot(page, [LIVE, NORATE]);
+  const live = today(page).getByRole('region', { name: 'Live load' });
+  await expect(live).toBeVisible();
+  const title = await today(page).locator('h1').boundingBox();
+  const content = await today(page).locator('.td-content').boundingBox();
+  const card = await live.boundingBox();
+  const attention = await today(page).locator('.ns-group').filter({ hasText: 'Needs attention' }).boundingBox();
+  expect(title && content && card && attention).toBeTruthy();
+  expect(Math.abs(title!.x - content!.x)).toBeLessThan(2); // the title lines up with the content column (same width and padding)
+  expect(Math.abs(title!.width - content!.width)).toBeLessThan(2);
+  expect(card!.width).toBeGreaterThan(500);
+  expect(attention!.x).toBeGreaterThan(card!.x + card!.width); // Needs attention sits beside the live card
+  expect(attention!.y).toBeLessThan(card!.y + card!.height);
+  await page.screenshot({ path: 'tests/e2e/shots/today-wide.png' });
 });
 
 for (const theme of ['light', 'dark'] as const) {

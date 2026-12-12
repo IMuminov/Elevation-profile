@@ -46,13 +46,15 @@ function engineText(s: Stop): string {
   return `Engine ${parts.join(', ') || 'unknown'} (${SOURCE_TEXT[s.engineSource]})`;
 }
 
-/** What the colours of the timeline bars mean, with the time and miles in each driving mode. */
-export function renderLegend(r: TripResult, wx: TripWeather | null): HTMLElement {
+/**
+ * The time and miles in each driving mode (from GPS speed). Since G7 the Day chart draws every mode in one "Driving"
+ * colour, so this is a plain list with no colour key; the Day chart's own key names its three activity colours.
+ */
+export function renderModeList(r: TripResult, wx: TripWeather | null): HTMLElement {
   const bands = r.stats.bands;
-  return h('ul', { class: 'tr-legend', 'aria-label': 'Legend' }, [
-    ...MODES.map((m) => h('li', null, h('i', { class: `tr-sw tr-drive-${m}`, 'aria-hidden': 'true' }), `${MODE_TEXT[m]} ${bands[m].s > 0 ? `· ${fmtDur(bands[m].s)} · ${fmtMiles(bands[m].m)}` : '· none'}`)),
-    h('li', null, h('i', { class: 'tr-sw tr-stop-unknown', 'aria-hidden': 'true' }), 'Stop (numbered)'),
-    wx ? h('li', null, h('span', { class: 'tr-arrow', 'aria-hidden': 'true' }, '↑'), 'Wind row: the arrow points the way the wind blows; estimated from the weather data') : null,
+  return h('ul', { class: 'tr-legend tr-modes', 'aria-label': 'Time in each driving mode' }, [
+    ...MODES.map((m) => h('li', null, h('strong', null, MODE_TEXT[m]), bands[m].s > 0 ? ` · ${fmtDur(bands[m].s)} · ${fmtMiles(bands[m].m)}` : ' · none')),
+    wx ? h('li', null, h('span', { class: 'tr-arrow', 'aria-hidden': 'true' }, '↑'), 'Wind row on the Day chart: the arrow points the way the wind blows; estimated from the weather data') : null,
   ]);
 }
 

@@ -27,7 +27,10 @@ async function boot(page: Page, opts: { loads?: unknown[]; fuelups?: unknown[]; 
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
   await page.route('**/valhalla1.openstreetmap.de/**', async (r) => {
-    n.routes++;
+    // count only the fuel job's requests (one route, no alternates, tolls allowed); the app-start routing of the live
+    // load (DECISIONS 2026-12-11) asks for alternates and a toll-avoiding route, and is not a fuel estimate
+    const q = JSON.parse(new URL(r.request().url()).searchParams.get('json') ?? '{}') as { alternates?: number; costing_options?: { truck?: { exclude_tolls?: boolean } } };
+    if (!q.alternates && !q.costing_options?.truck?.exclude_tolls) n.routes++;
     const status = opts.routeStatus?.() ?? 200;
     if (status !== 200) return r.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"error":"down"}' });
     return r.fulfill({ path: 'tests/fixtures/valhalla-trip.json', contentType: 'application/json', headers: { 'access-control-allow-origin': '*' } });

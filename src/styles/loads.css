@@ -10,24 +10,20 @@
 .load-actions .load-route-btn { flex: 1 1 200px; }
 .load-receipt-btn { gap: 8px; flex: 1 1 120px; }
 
-/* a week: caption, weekly gross, totals, Show/Hide, then its loads */
-.week-card, .mileage-card { border: 1px solid var(--c-border); border-radius: 18px; background: var(--c-panel); overflow: hidden; }
+/* the mileage card's head (Money → Month): caption, driven miles, Show/Hide */
+.mileage-card { border: 1px solid var(--c-border); border-radius: 18px; background: var(--c-panel); overflow: hidden; }
 .week-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px; }
 .week-sum { min-width: 0; }
 .week-sum p { margin: 0; }
 .week-caption { margin: 0 0 4px; font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--c-muted); }
-.week-figures { display: flex; flex-wrap: wrap; gap: 4px 28px; }
-.week-gross, .week-net { display: flex; flex-direction: column; }
-.week-gross strong, .week-net strong { font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.week-gross span, .week-net span { font-size: 13px; color: var(--c-muted); }
-.week-net[data-tone='ok'] strong, .load-net[data-tone='ok'] { color: var(--c-ok); }
-.week-net[data-tone='bad'] strong, .load-net[data-tone='bad'] { color: var(--c-bad); }
-.week-wait { align-self: center; }
+.week-gross { display: flex; flex-direction: column; }
+.week-gross strong { font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.week-gross span { font-size: 13px; color: var(--c-muted); }
+.load-net[data-tone='ok'] { color: var(--c-ok); }
+.load-net[data-tone='bad'] { color: var(--c-bad); }
 .week-line { margin-top: 4px !important; font-size: 14px; color: var(--c-fg); font-variant-numeric: tabular-nums; }
 .week-toggle { width: 44px; padding: 0; flex: none; }
-.fin-btn.fin-icon { width: 44px; padding: 0; }
 .week-warn { margin-top: 2px !important; font-size: 13px; color: var(--fin-warn); font-weight: 600; }
-.week-loads { border-top: 1px solid var(--c-border); }
 
 /* a load row */
 .load-item { border-top: 1px solid var(--c-border); }
@@ -57,8 +53,6 @@
 .stat-box small { font-size: 12px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
 .stat-box.is-fuel strong { color: var(--fin-bad); }
 .stat-box.is-after { background: var(--c-primary-soft); }
-/* muted text does not reach 4.5:1 on the tinted tile in every scheme */
-.stat-box.is-after :is(.pane-stat-label, small) { color: var(--c-fg); }
 
 /* pickup → delivery as a two-point timeline */
 .load-stops { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; width: 100%; }

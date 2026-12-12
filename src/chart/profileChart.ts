@@ -5,7 +5,8 @@ import { rafThrottle } from '../util/debounce';
 import { M_PER_MI, formatElevation, toDisplayDistance, toDisplayElevation, type Units } from '../util/units';
 import { h } from '../ui/dom';
 import { cssVar } from '../util/theme';
-import { CHART_COMPACT, CHART_CRAMPED, Y_MIN_SPAN_FT, Y_MIN_SPAN_M } from '../config';
+import { CHART_COMPACT, CHART_CRAMPED, GRADE_STRIP, Y_MIN_SPAN_FT, Y_MIN_SPAN_M } from '../config';
+import { rangeWithStripRoom } from '../profile/gradeStrip';
 import { compactRange, distanceSplits, gainOverNext, interpolateY, paddedRange, threeSplits } from './chartMath';
 import { attachSwipe, type SwipeHandle } from './swipePan';
 import { drawAxisUnits, drawElevationTick, drawGradeFill, drawGradeStrip, drawPositionMarker, drawSteepBands } from './gradePaint';
@@ -46,6 +47,8 @@ export interface ProfileChart {
 const empty = new Float64Array(0);
 const AXIS_FONT = '600 14px system-ui, sans-serif';
 const Y_TICKS = 5;
+/** Height of the full chart's distance axis (labels + title). */
+const FULL_X_AXIS_PX = 52;
 /** room above the top elevation label for the unit (ft / m) in the dashboard chart */
 const COMPACT_TOP_PAD = 28;
 
@@ -164,7 +167,12 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     const cFont = `600 ${fontPx}px system-ui, sans-serif`;
     axisFont = cFont;
     // the gutter is measured from the widest label the axis can show (including a minus sign and the thousands separator)
-    const [dLo, dHi] = compactRange(Math.min(...ys), Math.max(...ys), minSpan);
+    const stripRoomPx = GRADE_STRIP.heightPx + GRADE_STRIP.gapPx + GRADE_STRIP.lineClearPx;
+    // the first range is worked out before uPlot lays out the plot: its height is estimated from the padding and axis
+    const plotGuessPx = height - (compact ? COMPACT_TOP_PAD + fontPx + 18 : 8 + FULL_X_AXIS_PX);
+    const yRange = (lo: number, hi: number, plotPx: number): [number, number] => rangeWithStripRoom(
+      (a, b) => (compact ? compactRange(a, b, minSpan) : paddedRange(a, b, minSpan)), lo, hi, stripRoomPx, plotPx);
+    const [dLo, dHi] = yRange(Math.min(...ys), Math.max(...ys), plotGuessPx);
     // …and from the live elevation tag, which sits in the same gutter
     const tagFont = `700 ${CHART_COMPACT.liveTickPx}px system-ui, sans-serif`;
     const tagW = textWidth(fmtElev(dHi), tagFont) + 2 * Math.round(CHART_COMPACT.liveTickPx / 4) + 2;
@@ -208,7 +216,8 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
       scales: {
         x: { time: false },
         y: {
-          range: (_u, min, max) => (compact ? compactRange(min, max, minSpan) : paddedRange(min, max, minSpan)),
+          // G8: the grade strip sits over the plot's bottom edge; the range leaves room under the line for it
+          range: (self, min, max) => yRange(min, max, self.bbox.height > 0 ? self.bbox.height / (devicePixelRatio || 1) : plotGuessPx),
         },
       },
       axes: compact ? compactAxes : [
@@ -220,7 +229,7 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
           font: AXIS_FONT,
           labelFont: AXIS_FONT,
           space: 120,
-          size: 52,
+          size: FULL_X_AXIS_PX,
           values: (_u, vals) => vals.map((v) => v.toLocaleString(undefined, { maximumFractionDigits: 1 })),
         },
         {

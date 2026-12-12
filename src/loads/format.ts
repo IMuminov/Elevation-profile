@@ -1,4 +1,4 @@
-// Text for the Loads page: money, "Wed 2 PM", route titles and the plain lines of a load. Pure.
+// Text for the loads on Money, Today and Trips: money, "Wed 2 PM", route titles and the plain lines of a load. Pure.
 import type { Load, Stop } from './api';
 import { barMiles, placeName, placeOf } from './summary';
 import { parseStopWhen } from './time';

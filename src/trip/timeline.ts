@@ -13,6 +13,8 @@ export interface Piece {
   ref?: number;
   /** Left and width as fractions of the row. */
   left: number; width: number;
+  /** Stops: the whole stop's seconds, before it was cut to this day (an overnight stop spans two rows). */
+  wholeS?: number;
 }
 export interface Tick { ts: number; at: number }
 export interface TimelineRow { date: string; startTs: number; endTs: number; pieces: Piece[]; ticks: Tick[] }
@@ -36,7 +38,8 @@ export function timelineRow(date: string, tz: string | null, segments: readonly 
   const clip = <T extends { startTs: number; endTs: number }>(x: T): T | null =>
     x.endTs > dayStart && x.startTs < dayEnd ? { ...x, startTs: Math.max(x.startTs, dayStart), endTs: Math.min(x.endTs, dayEnd) } : null;
   const segs = segments.map(clip).filter((x): x is Segment => x !== null);
-  const stps = stops.map((s, ref) => { const c = clip(s); return c ? { s: c, ref } : null; }).filter((x): x is { s: Stop; ref: number } => x !== null);
+  const stps = stops.map((s, ref) => { const c = clip(s); return c ? { s: c, ref, wholeS: (s.endTs - s.startTs) / 1000 } : null; })
+    .filter((x): x is { s: Stop; ref: number; wholeS: number } => x !== null);
   const all = [...segs, ...stps.map((x) => x.s)];
   if (!all.length) return null;
   const first = Math.min(...all.map((x) => x.startTs)), last = Math.max(...all.map((x) => x.endTs));
@@ -48,7 +51,7 @@ export function timelineRow(date: string, tz: string | null, segments: readonly 
   const at = (ts: number): number => (ts - startTs) / span;
   const pieces: Piece[] = [
     ...segs.map((s): Piece => ({ kind: 'drive', startTs: s.startTs, endTs: s.endTs, tag: s.mode, left: at(s.startTs), width: (s.endTs - s.startTs) / span })),
-    ...stps.map(({ s, ref }): Piece => ({ kind: 'stop', startTs: s.startTs, endTs: s.endTs, tag: s.kind, ref, left: at(s.startTs), width: (s.endTs - s.startTs) / span })),
+    ...stps.map(({ s, ref, wholeS }): Piece => ({ kind: 'stop', startTs: s.startTs, endTs: s.endTs, tag: s.kind, ref, wholeS, left: at(s.startTs), width: (s.endTs - s.startTs) / span })),
   ].sort((a, b) => a.startTs - b.startTs);
   const hours = Math.round(span / HOUR);
   const step = [1, 2, 3, 4, 6, 12].find((n) => Math.floor(hours / n) + 1 <= TRIP.ui.maxTicks) ?? 12;

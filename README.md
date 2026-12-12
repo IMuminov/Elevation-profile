@@ -9,7 +9,9 @@ elevation profile, and live GPS tracking with a "what's ahead" look-ahead.
 |---|---|
 | ![Desktop](docs/img/desktop.png) | ![Phone](docs/img/mobile.png) |
 
-(Screenshots use sample loads and costs with the network mocked; retake them with `docs/review/design-review/walkthrough.mjs`.)
+Desktop shows **Money → Week** at 1440 × 900 (night); the phone shows **Today** at 390 × 844 with the bottom bar
+`Today · Trips · Money · Map`. Both use sample loads and costs with the network mocked; retake them with
+`docs/review/design-review/walkthrough.mjs` (see the comment at its top).
 
 ## Features
 
@@ -22,7 +24,8 @@ elevation profile, and live GPS tracking with a "what's ahead" look-ahead.
 
 ## Pages
 
-A bottom bar on a phone (a side rail on an iPad) opens the pages:
+Four pages, grouped by the question you ask: `Today · Trips · Money · Map`, plus Settings. A bottom bar on a phone
+(a side rail from 600 px wide: iPad, desktop, a rotated phone) opens them:
 
 - **Today** (the opening page): the live or next load, the week so far (net, gross, fuel, miles), **Fuel now** (the current route's fuel forecast, with Speed vs fuel and Compare routes as their own screens) and what needs attention.
 - **Trips** (`Days · Fill-ups · Recorded`): *Days* lists the days the Trip Logger phone recorded, and a day opens its figures, timeline, stops, weather, fill-up intervals and where the fuel went; *Fill-ups* lists the diesel fill-ups by week with the MPG and price charts; *Recorded* holds the saved days, Import files and Check the bot.
@@ -30,7 +33,7 @@ A bottom bar on a phone (a side rail on an iPad) opens the pages:
 - **Map**: the 3D terrain map, the route planner and live GPS, with four views: `Route · Elevation · Tolls · Live`. On a phone *Elevation* shows the grade-coloured profile over the whole page (the corner Map button goes back); wider screens dock it under the map. **Immersive view** (the framed-mountain button under the map's zoom buttons; on an iPad also in the elevation chart's header) hides everything but the map — planner, view chips, sheet or chart, stats bar, page bar, 3D / night / full-screen buttons — and tilts it into 3D. What stays: zoom, compass, terrain options (layers), Exit, **My location** (**Follow** while driving: dragging the map stops following, zoom and tilt keep it) and **Tilt** (flat → 45° → 70°). Esc or leaving the Map ends it.
 - **Settings** (the gear; the bottom item on the rail): the truck (weight, MPG, cruising speed, advanced model), the fuel model's calibration, Appearance (Night mode, the colour scheme, classic grade colours) and Log out. Everything is stored on this device.
 
-Links from before the pages were regrouped still work: `?tab=loads` and `?tab=finance` open Money, `?tab=fuel` opens Trips, `?tab=elevation` opens the Map on its Elevation view.
+Links from before the pages were regrouped still work (in any letter case): `?tab=loads` and `?tab=finance` open Money, `?tab=fuel` opens Trips, `?tab=elevation` opens the Map on its Elevation view.
 
 ## Truck Optimization
 
@@ -43,9 +46,11 @@ Links from before the pages were regrouped still work: `?tab=loads` and `?tab=fi
 
 ## How to use
 
+Routes, the profile and live GPS are on the **Map** page.
+
 1. **Search** a start and destination (or tap the 🗺 button, then the map; or type `lat, lng`). Pick an alternative route.
-2. **Truck routing:** Valhalla works without a key. Under Settings, enter the loaded combination dimensions and gross weight. Defaults assume a 53-foot dry van, 65 feet overall, 13 ft 6 in high, 8 ft 6 in wide, and 80,000 lb.
-3. **Profile:** hover/drag the chart to move the map marker; use the window buttons to zoom to the next 10/50/100 miles.
+2. **Truck routing:** Valhalla works without a key. Under the route panel's Settings button (the gear on the Map), enter the loaded combination dimensions and gross weight. Defaults assume a 53-foot dry van, 65 feet overall, 13 ft 6 in high, 8 ft 6 in wide, and 80,000 lb.
+3. **Profile:** open the Map's *Elevation* view; hover/drag the chart to move the map marker; use the window buttons to zoom to the next 10/50/100 miles.
 4. **Live mode:** "Start live (GPS)" (HTTPS or localhost only) or "Simulate" to preview the look-ahead. Don't use the app
    while driving — have a passenger operate it.
 5. **Share / GPX:** "Share" copies a link that restores the route; "Import GPX" / "Export GPX" in the route panel.

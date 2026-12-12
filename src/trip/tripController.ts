@@ -43,7 +43,7 @@ import type { KeyValueStorage } from '../truck/state/truckStore';
 
 export interface TripControllerDeps {
   store: Promise<TripStore>;
-  /** Refreshes saved days the bot has more of (daySync.ts); by default the bot, with the Loads login. */
+  /** Refreshes saved days the bot has more of (daySync.ts); by default the bot, with the bot login (Money). */
   syncDays?(force?: boolean): Promise<number>;
   fillups: { all(): Fillup[]; subscribe(fn: () => void): () => void };
   /** The saved loads (empty when logged out). */
@@ -59,7 +59,7 @@ export interface TripControllerDeps {
   costs?: CostStore;
   /** Where the measured fuel and DEF of each load are written for Loads and Finance. */
   measured?: MeasuredStore;
-  /** The bot's days, read when a fill-up interval reaches into a day not saved here; by default the bot, with the Loads login. */
+  /** The bot's days, read when a fill-up interval reaches into a day not saved here; by default the bot, with the bot login (Money). */
   botContext?: BotContextDeps;
   /** New fill-up intervals are modelled in the background (calibBackfill.ts); false turns it off (tests). */
   backfill?: false | { delayMs?: number; tried?: KeyValueStorage | null; client?: Pick<TripModelClient, 'run'> };

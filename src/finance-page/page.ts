@@ -26,8 +26,8 @@ import { icon } from '../ui/icons';
 import { createSegmented } from '../ui/segmented';
 import { toast } from '../ui/toast';
 import { createTitledPage } from '../ui/titledPage';
-import { costsView } from './costsView';
-import { openFormSheet } from './formSheet';
+import { rememberPlace } from './keepPlace';
+import { costsView, openAddCost } from './costsView';
 import { openLoadSheet } from './loadSheet';
 import { buildModel, type MoneyModel } from './model';
 import { monthDetail, monthsList } from './monthView';
@@ -56,6 +56,8 @@ export interface MoneyPage {
   close(): void;
   /** Shows the week of this load with the load opened (Today's "Open load"). */
   showLoad(id: string): void;
+  /** Shows the week starting this Monday, scrolled to its pay statement when it has one (Today's "Pay statement differs"). */
+  showWeek(monday: string): void;
 }
 
 type Seg = 'week' | 'month' | 'costs';
@@ -73,7 +75,7 @@ export function mountMoneyPage(app: HTMLElement, deps: MoneyPageDeps): MoneyPage
   const today = (): string => localDate(Date.now());
 
   const gear = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Settings', onclick: deps.showSettings }, icon('settings', 22));
-  const add: HTMLElement = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Add a cost', onclick: () => addCost(add) }, icon('plus', 22));
+  const add: HTMLElement = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Add a cost', onclick: () => openAddCost(costs, add, today()) }, icon('plus', 22));
   const refreshBtn = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Refresh', onclick: () => { warned = false; void svc.refresh(); } }, icon('refresh', 22));
   const page = createTitledPage({ page: 'money', title: 'Money', actions: [refreshBtn, add, gear] });
   const body = h('div', { class: 'ns-fin-body' });
@@ -130,21 +132,6 @@ export function mountMoneyPage(app: HTMLElement, deps: MoneyPageDeps): MoneyPage
     };
   }
 
-  function addCost(opener: HTMLElement): void {
-    openFormSheet({
-      title: 'Add a cost', opener, submitLabel: 'Add',
-      fields: [
-        { id: 'name', label: 'What was it', kind: 'text', required: true, hint: 'For example: Tire repair, Lumper fee' },
-        { id: 'amount', label: 'Amount ($)', kind: 'usd', required: true },
-        { id: 'date', label: 'Date', kind: 'date', value: today() },
-      ],
-      onSubmit: (v) => {
-        const c = costs.get();
-        costs.set({ ...c, oneOffs: [...c.oneOffs, { id: `o${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: String(v.name), usd: Number(v.amount ?? 0), date: String(v.date) }] });
-      },
-    });
-  }
-
   const skeleton = (): HTMLElement => h('div', { class: 'ns-skeleton', role: 'status', 'aria-label': 'Loading your loads' }, h('span'), h('span'), h('span'));
   /** The Telegram login, built once per logged-out spell (it loads Telegram's script). */
   function login(note: string): HTMLElement {
@@ -187,7 +174,7 @@ export function mountMoneyPage(app: HTMLElement, deps: MoneyPageDeps): MoneyPage
 
   /** How many week columns fit: the detail pane on a wide screen, else the page (less its padding). */
   function chartColumns(wide: boolean): number {
-    const w = (page.el.clientWidth || window.innerWidth) * (wide ? 0.6 : 1) - 56;
+    const w = (page.el.clientWidth || window.innerWidth) * (wide ? CHARTS.columnPaneShare : 1) - CHARTS.columnInsetPx;
     return columnsThatFit(w, CHARTS.columnMinPx, CHARTS.minColumns, CHARTS.maxColumns);
   }
 
@@ -203,19 +190,42 @@ export function mountMoneyPage(app: HTMLElement, deps: MoneyPageDeps): MoneyPage
     }), mileage.el);
   }
 
-  function render(): void {
-    const v = seg.value();
+  /** What the body is drawn from, as far as the bot's service goes: a poll that changes none of it redraws nothing. */
+  function bodyKey(): string {
+    const st = svc.status();
+    const auth = loadAuth() !== null;
+    // with loads, only they matter; without, the phase and text pick the skeleton, the error or "No loads yet"
+    return [seg.value(), auth, auth ? '' : st.loginNote, loads.length ? JSON.stringify(loads) : `${st.phase}:${st.text}`].join('\u0001');
+  }
+  let drawnKey = '';
+
+  /** The status line and the refresh button: all a poll's "updating" / "updated" changes when the loads are the same. */
+  function renderStatus(): void {
     const st = svc.status();
     const auth = loadAuth() !== null;
     refreshBtn.hidden = !auth;
-    status.textContent = auth && v !== 'costs' ? st.text : '';
+    status.textContent = auth && seg.value() !== 'costs' && !(st.phase === 'error' && !loads.length) ? st.text : '';
+  }
+
+  /** Rebuilds the body, keeping the focused control and the scroll where they were. */
+  function render(): void {
+    const restore = rememberPlace(body);
+    drawnKey = bodyKey();
+    build();
+    restore();
+  }
+
+  function build(): void {
+    const v = seg.value();
+    const st = svc.status();
+    const auth = loadAuth() !== null;
+    renderStatus();
     page.content.classList.toggle('is-wide', rail() && v === 'week');
     if (v === 'costs') return body.replaceChildren(costsView(costs, mileageRateOf(settlements.all())));
     if (!auth) return body.replaceChildren(login(st.loginNote));
     loginEl = null;
     if (!loads.length) {
       if (st.phase === 'error') {
-        status.textContent = '';
         return body.replaceChildren(h('div', { class: 'fin-retry', role: 'alert' }, h('span', null, st.text), h('button', { type: 'button', class: 'fin-btn', onclick: () => void svc.refresh() }, 'Retry')));
       }
       if (st.phase !== 'updated') return body.replaceChildren(skeleton());
@@ -231,7 +241,10 @@ export function mountMoneyPage(app: HTMLElement, deps: MoneyPageDeps): MoneyPage
     loads = svc.current();
     const st = svc.status();
     if (isOpen && st.phase === 'error' && loads.length && !warned) { warned = true; toast('Could not update your loads. Showing what is saved.', { type: 'error' }); }
-    redraw();
+    if (!isOpen) return;
+    // a poll emits "updating" then "updated": unless the loads (or the empty state) changed, only the status line moves
+    if (bodyKey() === drawnKey) renderStatus();
+    else render();
   });
   costs.subscribe(redraw);
   measured.subscribe(redraw);
@@ -249,7 +262,8 @@ export function mountMoneyPage(app: HTMLElement, deps: MoneyPageDeps): MoneyPage
   const onVisible = (): void => {
     if (!isOpen || document.visibilityState !== 'visible' || !loadAuth()) return;
     checkLive();
-    void svc.refresh();
+    // the poll, the app coming back: skip it when Today (or a poll) read the bot moments ago
+    void svc.refreshIfStale(LOADS.refreshMinGapMs);
   };
   document.addEventListener('visibilitychange', onVisible);
 
@@ -260,7 +274,7 @@ export function mountMoneyPage(app: HTMLElement, deps: MoneyPageDeps): MoneyPage
       loads = svc.current();
       page.open();
       render();
-      void svc.refresh();
+      void svc.refreshIfStale(LOADS.refreshMinGapMs); // a Today → Money switch does not read twice
       window.clearInterval(poll);
       poll = window.setInterval(onVisible, LOADS.pollMs);
       window.clearInterval(tick);
@@ -273,6 +287,12 @@ export function mountMoneyPage(app: HTMLElement, deps: MoneyPageDeps): MoneyPage
       if (seg.value() !== 'week') seg.set('week', true);
       else redraw();
       window.setTimeout(() => body.querySelector<HTMLElement>(`[data-load="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' }), 0);
+    },
+    showWeek(monday) {
+      selected = monday;
+      if (seg.value() !== 'week') seg.set('week', true);
+      else redraw();
+      window.setTimeout(() => body.querySelector<HTMLElement>('.ns-settlement')?.scrollIntoView({ block: 'start' }), 0);
     },
   };
 }

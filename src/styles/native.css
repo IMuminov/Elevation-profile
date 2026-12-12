@@ -112,7 +112,7 @@
 .ns-demo-actions button.ns-btn { min-height: 44px; border-radius: 12px; border: 1px solid var(--c-border); background: var(--c-field); }
 .ns-demo { display: flex; flex-direction: column; gap: 16px; }
 
-/* ---- Finance page ---- */
+/* ---- Money page ---- */
 .ns-row-value[data-subtone='muted'] .ns-row-v2 { color: var(--c-muted); }
 .ns-stepper { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ns-stepper .ns-icon-btn:disabled { opacity: .3; }
@@ -143,24 +143,48 @@
 .ns-skeleton span { height: 56px; border-radius: 14px; background: var(--c-field); animation: ns-pulse 1.2s ease-in-out infinite; }
 @keyframes ns-pulse { 50% { opacity: .5; } }
 @media (prefers-reduced-motion: reduce) { .ns-skeleton span { animation: none; } }
-.ns-content.is-wide { max-width: none; }
-.ns-split { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
-.ns-split-master .ns-list { max-height: calc(100vh - 220px); overflow-y: auto; }
+.ns-content.is-wide, .ns-content:has(.fp-days-view.is-split) { max-width: none; }
 .ns-weeks-list .ns-row.is-selected { background: var(--c-field-hover); }
 .ns-seg-wrap .ns-seg { max-width: 420px; }
-.ns-fin-body .ns-split-detail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ns-fin-body .ns-split-detail { display: flex; flex-direction: column; gap: 16px; }
 
-/* ---- wide screens (design Part 6): panes use the room; text stays under ~70 characters inside a pane ---- */
-.ns-content:has(.fp-days-view.is-split) { max-width: none; }
+/* ---- text measure: running text stays under ~70 characters, however wide the page or pane ---- */
+.ns-page :is(p, .tr-notes, .ns-field-hint), .ns-sheet :is(p, .ns-field-hint) { max-inline-size: 70ch; }
+
+/* ---- wide screens (design Part 6): master–detail ----
+   The weeks or days list (master) is a narrow column; the week or the day (detail) takes the rest and is a size
+   container (`pane`), so its own layout steps up with its width: 2 columns from 700 px (iPad landscape), 3 from 960 px
+   (desktop). Trips → Days fills the height under the title and its list and pane scroll on their own: the split is a
+   flex child of the page's scroller, not a calc(100dvh − …) guess. Money keeps one page scroll (it redraws the whole
+   week on every change, which would throw an inner scroller back to the top); its list just flows. */
+.ns-split { display: grid; grid-template-columns: minmax(260px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ns-split-master, .ns-split-detail { min-width: 0; }
 .ns-split-detail { container-type: inline-size; container-name: pane; }
-.ns-split { grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); }
+.ns-stack-base:has(> .ns-content > .fp-trips:not([hidden]) .ns-split) { display: flex; flex-direction: column; padding-bottom: 16px; }
+.ns-stack-base:has(> .ns-content > .fp-trips:not([hidden]) .ns-split) > :not(.ns-content) { flex: none; }
+.ns-stack-base:has(> .ns-content > .fp-trips:not([hidden]) .ns-split) > .ns-content { flex: 1 1 0; min-height: 0; max-width: none; margin: 0; }
+/* the wrappers between the page's content and the split: the Days box, the view and its list */
+.ns-content > .fp-trips:not([hidden]):has(.ns-split), .ns-content :is(.fp-days-view, .fp-days):has(> .ns-split, > .fp-days > .ns-split) {
+  flex: 1 1 0; min-height: 0; display: flex; flex-direction: column;
+}
+.fp-days > .ns-split { flex: 1 1 0; min-height: 420px; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+.fp-days > .ns-split > .ns-split-master { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
+
 @container pane (min-width: 640px) {
   .ns-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-/* Finance · Week: the hero and the net-by-week chart across the top, the money flow and the loads side by side */
-@container pane (min-width: 760px) {
+/* Money · Week. iPad: the net-by-week chart and the hero across the top, then the money flow and the loads side by side.
+   Desktop: the hero beside the money flow, the loads two columns wide beside the per-mile tiles. */
+@container pane (min-width: 700px) {
   .ns-fin-body .ns-week { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
   .ns-fin-body .ns-week > .ns-hero, .ns-fin-body .ns-week > .ns-note { grid-column: 1 / -1; }
+}
+@container pane (min-width: 960px) {
+  .ns-fin-body .ns-week { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ns-fin-body .ns-week > .ns-hero { grid-column: 1; }
+  .ns-fin-body .ns-week > .viz-wf { grid-column: 2 / -1; }
+  .ns-fin-body .ns-week > .ns-group:has(> .mn-loads) { grid-column: 1 / span 2; }
+  .ns-fin-body .ns-week > .ns-group:has(> .ns-tiles) .ns-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---- Settings → Colour scheme sheet: one row per scheme, its day and night colours as swatch strips ---- */

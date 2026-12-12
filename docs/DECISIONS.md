@@ -1051,6 +1051,86 @@ and no speed-limit request is made. Routes still ask Valhalla for maneuvers (tol
 | Risk: a loop driven while the logger was off that ends where it began looks parked. With trip miles it does not matter (below); without, the MPG range still catches a big one. | Accepted; the logger records whenever the truck has power. |
 | **Trip miles are the fact** (owner): the dash trip counter is reset at every fill-up, and no reading is entered when it was not. With trip miles, *Track coverage* = GPS miles ÷ trip miles (ground), not a share of the time, and fewer track miles are only low coverage ("the measured MPG stands, but the miles without track cannot be split"), never a suspicious reading. Only MORE track than trip miles (> 5 %) is flagged, as a fill-up that was not logged. Without trip miles the time-based coverage above is used. | The old check scaled GPS miles by the missing time (470 → "about 501") and flagged a correct 471 trip-mile reading; and the trip counter is better than the track at counting miles. |
 
+## 2026-12-12 — Design review audit fixes (`docs/review/design-review/AUDIT.md`)
+
+An independent audit of Design Parts 1–9 found bugs, unlogged deviations and an under-built Part 6. All of it is fixed here.
+Each line says what deviates from the plan, or from the earlier parts' logged decisions, and why.
+
+**Today (Part 7)**
+- Logged out, Today shows "Log in on the Money page" with a button. A failed bot read shows an alert, a "Try again" button and a toast. If saved loads exist, it keeps them and adds a "Not updated" note. Before, `svc.ready()` swallowed both cases into an empty page. The service now reports `loggedIn` and `readAt`.
+- Today re-reads the bot while open: on open, every `LOADS.pollMs`, and on returning to the app. It goes through `svc.refreshIfStale(LOADS.refreshMinGapMs)`, so Today → Money within 10 s reads once. Money's open, visibility and poll reads use the same call; the Refresh button stays a plain refresh.
+- Today rebuilds only the part whose data changed (`today/slot.ts`) and restores focus by `data-fkey`. Progress ticks update the meter in place.
+- The live card has "Open route" (the Map, through Money's "Show route on map" path) beside "Open load". Attention rows deep-link: a load opens that load in Money, and a statement opens its week's settlement (`MoneyPage.showWeek`).
+- Progress and $/mi use the load's miles, as Money does. The route length is used only when the load has none. Before, one load read 724 mi on Today and 780 mi on Money.
+- Per hour is hidden, not clamped, when it is unbelievable: more than 3× the planned rate, or over $500/h. This happens when the tracker's distance and the clock since pickup disagree.
+- **Kept, now logged:** the plan's two tiles ("net so far of gross", "fuel this trip") are four week-to-date tiles: Net so far, Gross, Fuel, Miles. The trip's fuel is in the live card's counters ("Fuel burned"). The week tiles match the Money hero, because both are built by `buildModel`.
+- A Telegram login keeps `?tab=money` when it cleans the address bar, so a reload stays on Money.
+- From 1000 px of page width (`TODAY_UI.wideMinPx`), Today uses two columns: the live card and the week on one side, Needs attention and Fuel now on the other. The title is aligned with the content.
+
+**Money and charts (Parts 3–4)**
+- Tooltips: on touch, a tap shows a tooltip and it stays until a tap elsewhere or Escape. Mouse hover and keyboard focus are unchanged.
+- G3 and G4 use one nearest-mark hit layer instead of one 44 px target per mark. Close marks no longer steal each other's taps, and every mark is still a keyboard stop.
+- The G2 rows are focusable, with an accessible name and a tooltip, and are at least 44 px tall.
+- The month break-even is Σ costs ÷ Σ fuel miles. `WeekMoney` gains `breakEvenCostsUsd` and `breakEvenMiles`. Before, each week was weighted by all its loaded miles.
+- The G1 average on Month counts a week split across two months once. G1 says in a sentence when there are fewer than 2 weeks.
+- G1 no longer reserves empty slots. Columns share the width, each at most 120 px (`CHARTS.columnSlotMaxPx`), and the group is centred.
+- At 360 px, G1 shows 6 columns, not the plan's 8–12: that is all that fits at the 44 px minimum. 7 fit at 390 px.
+- "Not in the net yet" is split into two rows that still add up exactly to the net. **Waiting for fuel** comes after Gross and is muted, with a note. **Costs of loads with no rate** comes before Net.
+- A week with costs but no gross shows the rows titled "Costs so far".
+- The load sheet's rows add up to the printed net to the cent (`printedAmounts`).
+- The waterfall's net bar uses series colours (`--viz-1`, `--viz-neg`), not `--c-ok`/`--c-bad`; the net amount's text keeps the status colour. This undoes the Part 3 rule bend.
+- Money no longer rebuilds its body on the poll's "updating"/"updated" messages. A real rebuild puts focus and scroll back (`finance-page/keepPlace.ts`).
+- Chart layout numbers moved into `CHARTS`. `gapPx` and `waterfallBarPx` are now used, as CSS custom properties.
+
+**Trips and Elevation (Part 5)**
+- "Held ≥ 2 h" is decided on the whole stop, not the piece cut at midnight, so an overnight 22:30–01:00 stop is held on both days.
+- The Driving screen lists the time in each mode without the old colour key. The `--tl-*` tokens and the `.tr-drive-*` CSS are removed.
+- The Day chart's scrub area is `role="group"` with an `aria-live` readout, not `slider`, because a slider would hide the strips' `role="img"` names. Its numbers moved to `TRIP.ui`.
+- A flat altitude day is centred in the 30 m minimum span; before, it was a hairline on the baseline. The walkthrough fixture's track is genuinely flat (1100.5 m).
+- The profile's y range leaves room under the lowest point for the G8 strip (`rangeWithStripRoom`, `GRADE_STRIP.lineClearPx`), so the strip never covers the line.
+- `gradeGradient.ts` was deleted; nothing used it.
+
+**Wide screens (Part 6 redone)**
+- The plan asked for three panes: list · detail · charts. What is built is two outer panes, with the third column inside the detail:
+  - The list is a narrow column of 260–300 px.
+  - The detail is a size container that lays out in 1 column below 700 px, 2 columns from 700 px (iPad landscape), and 3 columns from 960 px (1440 desktop).
+  - Trips · Day in 3 columns: tiles · chart · lists. Money · Week in 3 columns: the hero beside the waterfall, and the loads beside the per-mile tiles.
+  - Why: the charts belong to the selected week or day. A fixed charts pane would be empty or duplicated whenever the detail is short.
+- Trips · Days fills the height with flex instead of `calc(100dvh − …)`. Money keeps one page scroll. The duplicated `.ns-split` rule is gone.
+- Paragraphs, notes and hints have a real `max-inline-size: 70ch`.
+- `polish.spec` runs at 1440 × 900, and `trips.spec` checks the 1440 and 1194 layouts.
+
+**Colour schemes (Part 9)**
+- Classic grade colours now win at night too. The classic rule carries a night selector, so the five steepness colours, the hatch and the marks switch in every scheme.
+- Every text surface in use reaches 4.5:1: field-hover, primary-soft over card, page and panel, warn-bg, bad-bg, and on-primary over primary-hover.
+  - The soft fills are fitted to the strongest tint that passes. Some fields and hovers were re-picked: Paper night hover, Road sign day field and hover, and Carnival day hover, which is now lavender `#efe6fc`.
+  - The §2.4 named colours are unchanged.
+  - The tile-only contrast patch in `loads.css` was removed.
+- Colour-blind fixes:
+  - Carnival descent: teal → azure (`#1f6fe5` day, `#3d8bff` night).
+  - Carnival night `--grade-5` → `#7346e0`.
+  - Night cab `--grade-3` → `#fa9038`.
+  - Night cab `--viz-neg` → rose `#ff6b8b`.
+  - `cvd.test.ts` simulates deuteranopia and protanopia (Machado 2009) and requires climb vs descent and series vs negative ≥ ΔE 30, and ordered steepness steps ≥ ΔE 10 apart.
+- `--c-start` and `--c-end` are per scheme, greys in Ink, with tested letter colours.
+- The Carnival route is violet by day too (`#7a4de0`).
+- Ink draws ▲ / ▼ on the strip itself, on runs at least `GRADE_STRIP.markMinPx` wide.
+- No theme flash: an inline script in `index.html` sets the theme, scheme, grades and `theme-color` before the first paint. A unit test keeps its keys and colours in sync with `THEME_KEYS` and the generator. The manifest `theme_color` is the Instrument day page colour.
+- `scripts/make-tokens.mjs` exports `buildTokensCss()`, and a unit test checks `tokens.css` against it byte for byte.
+- Colour literals moved to tokens: `tolls.css`, the comparison chart, the overview. Still fixed on purpose: toasts, the LIVE badge, marker rims, the offline banner, the tooltip chip, and the GPS dot.
+- `--viz-pos` was removed.
+
+**Clean-up and tests**
+- Deleted the unreachable owner-hostname Finance overlay: `src/finance/` (except `fuelEstimate.ts` and `types.ts`), its tests, its `FINANCE` config, and its CSS (`.fin-*`, `.tk-back`). `docs/FINANCE.md` is updated.
+- `?tab=` is case-insensitive.
+- `main.ts` is back under 300 lines (`nav/startup.ts`).
+- Stale page names in comments are updated.
+- The `walkthrough.mjs` lint warnings are fixed. `walkthrough.mjs after <viewport> <theme>` writes to `docs/review/design-review/after/`.
+- Known e2e failures, all stale tests rather than app bugs:
+  - The toll comparison specs expected cents. Toll amounts have been whole dollars since 2026-12-11 (`7ed7814`).
+  - The fuel specs counted the app-start live-load routing (2026-12-11) as fuel re-estimates. They now count only the fuel job's requests.
+  - The `trips.spec` iPad block ran in the Pixel 7 project, whose phone-sized touch screen correctly gets the phone layout. It is now desktop-only, like the other iPad specs.
+
 ## 2026-12-12 — Automatic reroute while driving (owner request)
 | What | Why |
 |---|---|

@@ -34,3 +34,22 @@ export function gradeStripBins(xs: ArrayLike<number>, grades: ArrayLike<number>,
   }
   return Array.from({ length: n }, (_, k) => (len[k]! > 0 ? signedGradeClass(sum[k]! / len[k]!) : null));
 }
+
+/**
+ * The strip is painted over the bottom `stripPx` of the plot, so the elevation's y range is lowered until the data's
+ * lowest point sits at least that far above the plot's bottom edge (`plotPx` tall): the strip never covers the line.
+ * `rangeOf` is the chart's own range rule (padding, nice steps); it is re-applied to the lowered minimum so its labels
+ * stay nice, and the result is forced only when that rule cannot get there in a few steps.
+ */
+export function rangeWithStripRoom(
+  rangeOf: (min: number, max: number) => [number, number], min: number, max: number, stripPx: number, plotPx: number,
+): [number, number] {
+  let r = rangeOf(min, max);
+  if (!(stripPx > 0) || !(plotPx > 0) || !Number.isFinite(min) || !Number.isFinite(max)) return r;
+  const f = Math.min(0.5, stripPx / plotPx);
+  // the lowest bottom that puts `min` a share `f` of the height above it, given the top `hi`
+  const need = (hi: number): number => (min - f * hi) / (1 - f);
+  const ok = ([lo, hi]: [number, number]): boolean => lo <= need(hi) + 1e-9;
+  for (let i = 0; i < 4 && !ok(r); i++) r = rangeOf(need(r[1]), max);
+  return ok(r) ? r : [need(r[1]), r[1]];
+}

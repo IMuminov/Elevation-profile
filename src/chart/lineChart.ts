@@ -1,14 +1,12 @@
 // One line over time (design G4: MPG between fill-ups) with a dashed, labelled reference (typical MPG). The line is SVG
-// (stretched to the width, stroke kept crisp); each point is a focusable HTML mark on top with a tooltip and its number in
-// its accessible name. The last value is labelled, so are the lowest and the highest.
+// (stretched to the width, stroke kept crisp); each point is a focusable HTML mark on top with its number in its accessible
+// name. The pointer goes through one hit layer (the plot) that picks the point nearest across, so close points never
+// fight over a tap. The last value is labelled, so are the lowest and the highest.
 import { CHARTS } from '../config';
 import { h, svg } from '../ui/dom';
 import { labelledIndexes, paddedDomain } from './chartLayout';
 import { linearScale, niceTicks } from './scale';
 import { chartTooltip } from './tooltip';
-
-/** Where the first point sits (% of the width): the y-axis labels live to its left. */
-const LEFT_PCT = 12;
 
 export interface LinePoint { id: string; x: number; y: number; name: string }
 
@@ -36,7 +34,7 @@ export function lineChart(o: LineChartOptions): HTMLElement {
   const y = linearScale([lo, hi], [plotH, 0]);
   const x0 = o.points[0]!.x, x1 = o.points[o.points.length - 1]!.x;
   // in from each side so the first and last marks are not cut in half, and the first clears the axis labels on the left
-  const x = linearScale([x0, x1 === x0 ? x0 + 1 : x1], [LEFT_PCT, 96]);
+  const x = linearScale([x0, x1 === x0 ? x0 + 1 : x1], [CHARTS.pointLeftPct, CHARTS.pointRightPct]);
   const ticks = niceTicks(lo, hi, 3).filter((t) => t > lo && t < hi);
 
   const plot = h('div', { class: 'viz-line-plot', style: { height: `${plotH}px` }, role: 'list', 'aria-label': o.title });
@@ -49,15 +47,18 @@ export function lineChart(o: LineChartOptions): HTMLElement {
   plot.append(svg('svg', { class: 'viz-line-svg', viewBox: `0 0 100 ${plotH}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' },
     svg('path', { d, class: 'viz-line-path', 'vector-effect': 'non-scaling-stroke' })));
   const labelled = new Set(labelledIndexes(ys, { highest: true }));
+  const marks: { el: HTMLElement; x: number }[] = [];
   o.points.forEach((p, i) => {
     const text = `${p.name}: ${o.format(p.y)}`;
     const mark = h('span', {
       class: 'viz-pt', role: 'listitem', tabindex: '0', 'aria-label': text, 'data-id': p.id, 'data-last': i === o.points.length - 1 ? 'true' : undefined,
       style: { left: `${x(p.x)}%`, top: `${y(p.y)}px` },
     }, h('span', { class: 'viz-pt-mark' }), labelled.has(i) ? h('span', { class: 'viz-pt-val', 'aria-hidden': 'true' }, o.format(p.y)) : null);
-    tip.bind(mark, text);
+    tip.bindFocus(mark, text);
+    marks.push({ el: mark, x: x(p.x) });
     plot.append(mark);
   });
+  tip.nearest(plot, marks, (i) => `${o.points[i]!.name}: ${o.format(o.points[i]!.y)}`);
   const last = o.points[o.points.length - 1]!;
   title.firstElementChild!.append(h('span', { class: 'sr-only' }, ` Latest ${o.format(last.y)}, lowest ${o.format(Math.min(...ys))}, highest ${o.format(Math.max(...ys))}.`));
   return h('figure', { class: 'viz-card viz-line' }, title, plot, note);

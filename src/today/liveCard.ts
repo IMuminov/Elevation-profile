@@ -28,16 +28,24 @@ export function pickCardLoad(loads: readonly Load[], now: number): { load: Load;
   return best ? { load: best.load, state: 'next' } : null;
 }
 
-/** `track` is the tracker's distance along the load's route and the route's length (meters), or null when it is not following it. */
-export function liveCardModel(loads: readonly Load[], now: number, track: { alongM: number; totalM: number } | null): LiveCardModel | null {
+/**
+ * `track` is the tracker's distance along the load's route and the route's length (meters), or null when it is not
+ * following it. `loadMiles` gives the load's miles as Money counts them: the progress line is told in those (the share
+ * of the route done, times the load's miles), so Today and Money show one number for one load; the route's own length
+ * stands in when it is null.
+ */
+export function liveCardModel(loads: readonly Load[], now: number, track: { alongM: number; totalM: number } | null, loadMiles: (l: Load) => number | null = () => null): LiveCardModel | null {
   const pick = pickCardLoad(loads, now);
   if (!pick) return null;
   const { load, state } = pick;
   const base = { load, state, title: routeTitle(load) };
   if (state === 'live' && track && track.totalM > 0) {
-    const along = Math.min(Math.max(track.alongM, 0), track.totalM);
-    const left = Math.round((track.totalM - along) / MI);
-    return { ...base, fraction: along / track.totalM, line: `${Math.round(along / MI)} of ${Math.round(track.totalM / MI)} mi · ${left} mi to go` };
+    const fraction = Math.min(Math.max(track.alongM, 0), track.totalM) / track.totalM;
+    const lm = loadMiles(load);
+    const total = lm !== null && lm > 0 ? lm : track.totalM / MI;
+    const done = Math.round(total * fraction);
+    const all = Math.round(total);
+    return { ...base, fraction, line: `${done.toLocaleString('en-US')} of ${all.toLocaleString('en-US')} mi · ${(all - done).toLocaleString('en-US')} mi to go` };
   }
   return { ...base, fraction: null, line: timesLine(load) };
 }

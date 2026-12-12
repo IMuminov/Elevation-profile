@@ -1,4 +1,4 @@
-// The recorded day drawn on the map (one at a time). The Fuel page sets it; the map layer follows it.
+// The recorded day drawn on the map (one at a time). The Trips page sets it; the map layer follows it.
 import type { RecordedDay } from './types';
 
 type Listener = (day: RecordedDay | null) => void;

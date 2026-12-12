@@ -1,4 +1,4 @@
-// Pure text and numbers for the Finance page: whole dollars, what a week is waiting for, per-mile and per-hour figures.
+// Pure text and numbers for the Money and Today pages: whole dollars, what a week is waiting for, per-mile and per-hour figures.
 import type { Load } from '../loads/api';
 import { stopInstant } from '../loads/time';
 import type { LoadMoney } from './ledger';

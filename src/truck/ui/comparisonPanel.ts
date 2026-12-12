@@ -116,9 +116,10 @@ export function createComparisonPanel(settings: SettingsStore): ComparisonPanel 
         axes: [{ label: 'Target speed (mph)', ...axisStyle() }, axisStyle()],
         series: [
           {},
-          { stroke: '#65a0c9', width: 2, points: { show: true, size: 5 } },
-          { stroke: '#e0a030', width: 0, points: { show: true, size: 11, fill: '#e0a030' }, paths: () => null },
-          { stroke: '#2f7dd1', width: 0, points: { show: true, size: 13, fill: 'transparent', stroke: '#2f7dd1', width: 2 }, paths: () => null },
+          // scheme colours, read at every draw (the chart redraws on ep:theme): all speeds, the reference, the selected ring
+          { stroke: () => cssVar('--viz-1'), width: 2, points: { show: true, size: 5 } },
+          { stroke: () => cssVar('--viz-2'), width: 0, points: { show: true, size: 11, fill: () => cssVar('--viz-2') }, paths: () => null },
+          { stroke: () => cssVar('--c-fg'), width: 0, points: { show: true, size: 13, fill: 'transparent', stroke: () => cssVar('--c-fg'), width: 2 }, paths: () => null },
         ],
       }, [[0], [null], [null], [null]], chartBox);
       ro = new ResizeObserver(() => chart?.setSize({ width: Math.max(260, chartBox.clientWidth), height: 200 }));
