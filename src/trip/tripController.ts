@@ -26,7 +26,7 @@ import type { LoadPlaces } from './loadLink';
 import { loadInsights } from './insights';
 import { attachCalibration, waterfalls, type Waterfall } from './modelTotals';
 import { modelBasis, newSegmentCache, runTripModel, type TripModelRun } from './tripModel';
-import { computeTrip, mergedDay, prepareDay, type DayData, type TripResult } from './tripData';
+import { computeTrip, contextDates, mergedDay, prepareDay, type DayData, type TripResult } from './tripData';
 import type { TripStore } from './tripStore';
 import { computeTripWeather, type TripWeather } from './tripWeather';
 import type { Step } from './steps';
@@ -196,6 +196,21 @@ export function createTripController(deps: TripControllerDeps): TripController {
     }
   }
 
+  /**
+   * The other saved days the picked days' fill-up intervals span (one copy of a date, the fuller one): their track counts
+   * for the intervals' coverage and GPS miles. A day that cannot be read is left out (the interval then shows less track).
+   */
+  async function contextFor(days: readonly DayData[]): Promise<DayData[]> {
+    const dates = contextDates(computeTrip({ days, fillups: fills(), loads: [] }));
+    const out: DayData[] = [];
+    for (const date of dates) {
+      const s = summaries.filter((x) => x.date === date).sort((a, b) => b.points - a.points)[0];
+      if (!s) continue;
+      try { const d = await dayData(s); if (d) out.push(d); } catch { /* left out */ }
+    }
+    return out;
+  }
+
   const places = async (r: TripResult, quiet = false): Promise<LoadPlaces[]> => {
     if (!r.range) return [];
     try { loadsCache ??= await deps.loads(); } catch { loadsCache = []; }
@@ -218,7 +233,9 @@ export function createTripController(deps: TripControllerDeps): TripController {
       for (const s of chosen) { const d = await dayData(s); if (d) days.push(d); }
       if (my !== run) return;
       if (!days.length) { toast('Those days are not saved on this device any more.', { type: 'error' }); result = null; status = ''; notify(); return; }
-      const first = computeTrip({ days, fillups: fills(), loads: [] });
+      const context = await contextFor(days);
+      if (my !== run) return;
+      const first = computeTrip({ days, fillups: fills(), loads: [], context });
       void startWeather(first, my); // memory hit: ready before the first draw; else it redraws when it arrives
       draw(first, []);
       if (my !== run) return;
@@ -226,7 +243,7 @@ export function createTripController(deps: TripControllerDeps): TripController {
       const found = await places(first);
       if (my !== run) return;
       if (found.length) {
-        const second = computeTrip({ days, fillups: fills(), loads: found });
+        const second = computeTrip({ days, fillups: fills(), loads: found, context });
         if (wxField) wx = computeTripWeather(second, wxField, wxBackfill);
         draw(second, found);
       }

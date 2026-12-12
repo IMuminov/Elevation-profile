@@ -516,6 +516,9 @@ export const TRIP = {
     odoGpsTolerance: 0.05,
     /** Intervals with less track coverage than this are shown but left out of calibration. */
     minCoverage: 0.9,
+    /** Fill-up intervals of the picked days count the track of the other saved days they span, at most this many dates
+     *  around the picked ones (an interval is one tank: a day or three). */
+    contextMaxDays: 7,
     /** Fill-ups this close in time (and not at different odometer readings) are one fill split over two receipts or
      *  tanks: their gallons are added up. Untuned prior. */
     splitFillMin: 30,
