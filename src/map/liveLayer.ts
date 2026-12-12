@@ -1,6 +1,6 @@
 import type { Feature, FeatureCollection, Point } from 'geojson';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
-import { FOLLOW_PAUSE_MS } from '../config';
+import { FOLLOW_PAUSE_MS, MAP_TILT } from '../config';
 import type { Store } from '../state/store';
 import { bearing } from '../util/geo';
 import { h } from '../ui/dom';
@@ -110,8 +110,8 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
     const starting = initialFollow;
     initialFollow = false;
     const center = s.progress && !s.progress.offRoute ? s.progress.snapped : s.position.lngLat;
-    // the immersive view keeps the tilt the driver chose; the normal view drives at 60° in 3D
-    const pitch = s.immersive ? map.getPitch() : s.terrain.enabled3d ? 60 : 0;
+    // the immersive view keeps the tilt the driver chose; the normal view drives at MAP_TILT in 3D
+    const pitch = s.immersive ? map.getPitch() : s.terrain.enabled3d ? MAP_TILT : 0;
     if (starting) {
       // Complete initial zoom immediately so subsequent GPS updates cannot interrupt it.
       map.jumpTo({ center, zoom: 16, bearing: heading() ?? map.getBearing(), pitch });

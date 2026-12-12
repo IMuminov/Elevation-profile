@@ -1,6 +1,6 @@
 import type { IControl, Map as MlMap } from 'maplibre-gl';
 import type { Store } from '../state/store';
-import { EXAGGERATION_MAX, EXAGGERATION_MIN, EXAGGERATION_STEP } from '../config';
+import { EXAGGERATION_MAX, EXAGGERATION_MIN, EXAGGERATION_STEP, MAP_TILT } from '../config';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { applyTheme, saveTheme } from '../util/theme';
@@ -31,7 +31,7 @@ export class TerrainControl implements IControl {
       const t = store.get().terrain;
       if (!t.enabled3d) {
         store.set({ terrain: { ...t, enabled3d: true } });
-        map.easeTo({ pitch: 60, duration: 800 });
+        map.easeTo({ pitch: MAP_TILT, duration: 800 });
       } else {
         map.easeTo({ pitch: 0, duration: 600 });
         map.once('moveend', () => store.set({ terrain: { ...store.get().terrain, enabled3d: false } }));
