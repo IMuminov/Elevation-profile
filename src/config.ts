@@ -587,6 +587,14 @@ export const TRIP = {
     tangledCorr: 0.7,
     storageKey: 'ep:trip-calibration',
     maxRows: 300,
+    /** New fill-ups are modelled in the background (src/trip/calibBackfill.ts): which intervals were tried, so one that
+     *  gave no usable row is not re-run every visit (it is again when its days, fill-ups or the truck settings change). */
+    autoTriedKey: 'ep:trip-calibration-tried',
+    autoTriedMax: 200,
+    /** Wait this long after a change before looking (the Days view's own work goes first). */
+    autoDelayMs: 4000,
+    /** Intervals spanning more local dates than this are left to the Days view (a long run of days is heavy to model). */
+    autoMaxDays: 10,
   },
   /** Part 10: insights and money. Everything the owner pays is typed by them (saved on this device); these are only fallbacks. */
   costs: {
@@ -663,6 +671,12 @@ export const TODAY_UI = {
   attentionMax: 8,
   /** The live card re-reads the clock this often (ms). */
   tickMs: 30_000,
+  /** The live money counters (earned, fuel, kept, per hour) redraw this often (ms): 10×/s. */
+  counterTickMs: 100,
+  /** Between tracker updates the counters move on at the current speed for at most this long (ms). */
+  counterExtrapolateMaxMs: 1000,
+  /** Per hour shows only from this many hours after pickup (a few minutes in, it is noise). */
+  perHourMinHours: 0.25,
 } as const;
 
 /** Colour schemes (design review §2.4). The first is the default; the colours are in src/styles/tokens.css. */

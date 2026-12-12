@@ -21,7 +21,7 @@ function shown(k: FeatureKey, v: number, prior: TruckProfile): string {
 }
 
 /** What the calibration is (the paragraph that used to open the card; now behind "How this is worked out"). */
-export const CALIB_NOTE = 'Every fill-up interval you drive with the logger is measured fuel. The model\'s prior numbers (air drag, rolling, engine, idle) are nudged toward what your truck actually burned, but only slowly and only once there are enough good intervals. Fitted values are Estimated; the gallons they are fitted to are Measured.';
+export const CALIB_NOTE = 'Every fill-up interval you drive with the logger is measured fuel; new ones are modelled in the background as their days arrive. The model\'s prior numbers (air drag, rolling, engine, idle) are nudged toward what your truck actually burned, but only slowly and only once there are enough good intervals. Fitted values are Estimated; the gallons they are fitted to are Measured.';
 
 /** `matchedLoads` is null when no days are picked (Settings), so the "no load matched" hint is left out. */
 export function renderCalibration(v: CalibView, prior: TruckProfile, a: CalibActions, o: { forgetArmed: boolean; matchedLoads: number | null; hasSaved: boolean; compact?: boolean }): HTMLElement {
@@ -51,7 +51,7 @@ export function renderCalibration(v: CalibView, prior: TruckProfile, a: CalibAct
       : `Off until ${need} good intervals exist (${have} now). The priors stay available either way.`)));
 
   if (!have) {
-    kids.push(h('p', { class: 'tr-empty' }, v.rows.length || v.status.staleCount ? 'None of the saved intervals can be used yet; see why below.' : 'No fill-up interval has been modelled yet. Pick the days between two fill-ups above (every day of the interval) and the interval is added here.'));
+    kids.push(h('p', { class: 'tr-empty' }, v.rows.length || v.status.staleCount ? 'None of the saved intervals can be used yet; see why below.' : 'No fill-up interval has been modelled yet. Each new fill-up is added here on its own once every day since the fill-up before it is saved on this device (read from the bot or imported).'));
   } else if (v.fit) {
     const fit = v.fit;
     const rows = FEATURES.map((k, i) => h('tr', null,

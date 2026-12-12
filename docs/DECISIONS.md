@@ -957,3 +957,20 @@ up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $
 - **The map**: the route line reads `--map-route` (blue in Instrument day, Paper and Road sign; amber in Night cab; violet in Carnival; black / white in Ink). The basemap, casing, halo, toll and live-dot colours still follow only day / night (`map/style.ts` palettes): they are map cartography, not app chrome.
 - **Not converted**: toasts, the LIVE badge, map markers' white rims and the offline banner keep fixed colours (white on dark / red), the same in every scheme.
 
+## 2026-12-12 — Calibration picks up new fill-ups on its own
+
+| What | Why |
+|---|---|
+| New fill-up intervals are modelled in the background (`src/trip/calibBackfill.ts`, started by the Trips controller). Before, an interval reached the calibration only when the owner picked every day between two fill-ups in the Days view, so new fill-ups left "0 of 15" unchanged. The job finds consecutive fill-ups (split fills joined, as `intervals.ts` does) with exact times, every local date between them saved on this device, at most `TRIP.calib.autoMaxDays` dates, and no row for the current truck settings; it runs the Days view's pipeline (days → loads → weather → model → `saveIntervals`) on each, newest first, one at a time, with no toasts and its own model worker (a run on the shared client would cancel the one on screen). | Owner request. |
+| An interval that gives no usable row is remembered with a signature (truck basis, both fill-ups' time/gallons/odometer, the days' save times) in `ep:trip-calibration-tried`, so it is not re-run on every visit; it is tried again when any of those change (e.g. the bot had more of a day). | Weather and geocoding are network calls; no retry loop. |
+| The usability rules (90 % track coverage, matched load, weather, MPG range…) are unchanged: the job only removes the "open the days" step. | Same data quality as before. |
+| `tripController.ts` grows to ~420 lines (the quiet pipeline needs its day cache, load lookups and weather cache). | Splitting the controller is a separate refactor. |
+
+## 2026-12-12 — Live money counters on Today
+
+| What | Why |
+|---|---|
+| The counters' share of the load is the tracker's distance along the load's route on the map over that route's length (not the board's miles); $/mi divides the net by the map route's miles, falling back to the board's loaded miles when the route is not on the map. Fuel burned is the load's fuel cost (measured, else the saved estimate) times the same share. | Owner's spec: the route between pickup and delivery decides both the total and the miles done. |
+| "Net" here is the rate minus the company cut only (no DEF/tolls), as the owner asked. | Owner's spec. |
+| Between tracker updates the distance moves on at the current speed for at most `TODAY_UI.counterExtrapolateMaxMs`; the distance shown never goes back (a GPS correction does not wind the money back). The 10×/s tick rewrites text in place; a progress update no longer rebuilds the whole Today page (only a change of whether the tracker follows the load does). | Smooth counting without re-rendering the page 10×/s. |
+| Tracker off: the share is the time since pickup over the pickup-to-delivery window, with the note "Live tracking is off · still counting by the clock". Per hour is hidden for the first `perHourMinHours` after pickup. | Owner's spec; early per-hour figures are noise. |
