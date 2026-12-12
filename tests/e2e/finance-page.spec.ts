@@ -17,8 +17,8 @@ const NEXT = { ...base, id: 'T2', loadNo: 'T2', rate: 1000, pickup: stopOf('12-1
 const LAST = { ...base, id: 'T3', loadNo: 'T3', rate: 1500, pickup: stopOf('12-02-2026 08:00', DAL, '75201'), delivery: stopOf('12-03-2026 09:00', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
 const MEASURED = { T01770893: { fuelGal: 130, fuelUsd: 500, defUsd: 15, loadedMiles: 870 } };
 
-async function boot(page: Page, opts: { loggedIn?: boolean; path?: string; settlements?: unknown[] } = {}) {
-  await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
+async function boot(page: Page, opts: { loggedIn?: boolean; path?: string; settlements?: unknown[]; time?: string } = {}) {
+  await page.clock.install({ time: new Date(opts.time ?? '2026-12-09T15:00:00Z') });
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await page.route(`${API}/**`, (r) => {
@@ -211,6 +211,16 @@ test.describe('phone', () => {
     await expect(hero(page)).toHaveText('$1,597');
   });
 
+  test('late in the week (Saturday) the current week is still "This week" (D1)', async ({ page }) => {
+    await boot(page, { time: '2026-12-12T15:00:00Z' });
+    const label = fin(page).locator('.ns-stepper-label');
+    await expect(label).toContainText('This week');
+    await expect(label).toContainText('Dec 7 – 13');
+    await fin(page).getByRole('button', { name: 'Older week' }).click();
+    await expect(label).toContainText('Last week');
+    await expect(label).toContainText('Nov 30 – Dec 6');
+  });
+
   test('logged out: an invitation to log in on Loads', async ({ page }) => {
     await boot(page, { loggedIn: false });
     await expect(fin(page)).toContainText('Log in on the Loads page to see your money.');
@@ -270,5 +280,13 @@ test.describe('iPad', () => {
     await noOverflow(page);
     await page.waitForTimeout(400);
     await page.screenshot({ path: 'tests/e2e/shots/finance-week-ipad.png' });
+  });
+
+  test('late in the week (Saturday) the week list still says "This week" (D1)', async ({ page }) => {
+    await boot(page, { time: '2026-12-12T15:00:00Z' });
+    const list = fin(page).getByRole('group', { name: 'Weeks' });
+    await expect(list.getByRole('button', { name: /This week/ })).toContainText('Dec 7 – 13');
+    await expect(list.getByRole('button', { name: /Last week/ })).toContainText('Nov 30 – Dec 6');
+    await expect(list.getByRole('button', { name: /2 weeks ago/ })).toHaveCount(0);
   });
 });

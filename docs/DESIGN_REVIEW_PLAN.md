@@ -349,7 +349,7 @@ May be split over two sessions (8a tabs + redirects + Trips; 8b Money merge + El
 | Part | Title | Status | Commit |
 |---|---|---|---|
 | 0 | Review, report, this plan | done 2026-12-12 | see log |
-| 1 | Fix D1 (week names) and D2 (covered screens) | not started | |
+| 1 | Fix D1 (week names) and D2 (covered screens) | done 2026-12-12 | `Design Part 1` |
 | 2 | Readability fixes (D3, D4 interim, mileage bar, waiting states) | not started | |
 | 3 | Chart kit; G1 and G2 on Finance | not started | |
 | 4 | G3, G4, G5 | not started | |
@@ -370,3 +370,12 @@ Add one line per session: date, part, what was done, what is left, anything the 
   Part 1.
 - 2026-12-12 — Q3 answered: add the G8 strip and give every colour scheme its own grade colours (Part 5 step 3,
   Part 9 step 6). All three questions are now closed. Still waiting for the owner's word to start Part 1.
+- 2026-12-12 — Part 1. D1: `weekLabel` takes `mondayOf(today)` (and of `key`) itself; callers unchanged. D2: the base
+  of a stack is isolated and every pushed layer is `z-index: 1` + isolated, so the base's sticky bar, segmented
+  control and timeline markers can no longer paint over a pushed screen; sheets live on `<body>` (z 100) and stay on
+  top. New e2e checks hit-test the Day tiles, the layer bar and the timeline markers with `inert` lifted; both failed
+  before the CSS change (phone: Driven and Fuel tiles covered; iPad: markers through Stops). Walkthrough on Friday:
+  Finance says "This week · Dec 7 – 13", shots 21–25 show no overlap. Note for later parts: run e2e with
+  `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` in cloud sessions; in a full parallel run "with no recorded days" can
+  time out under load (passes alone); the `mobile-chromium` iPad two-panes test fails on the base commit too.
+  Next: Part 2.
