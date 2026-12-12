@@ -94,3 +94,23 @@ export function roundToTotal(parts: readonly (number | null)[], total: number): 
   }
   return out;
 }
+
+/**
+ * A value axis for points (not bars, so 0 need not be on it): the extent of `values` and the reference lines, padded by
+ * `padFrac` of the span on each side. A single value gets ± `padFrac` of itself (or ± 1 at 0). Null for no values.
+ */
+export function paddedDomain(values: readonly number[], refs: readonly (number | null)[] = [], padFrac = 0.15): [number, number] | null {
+  const all = [...values, ...refs.filter((r): r is number => r !== null)].filter(Number.isFinite);
+  if (!all.length) return null;
+  const lo = Math.min(...all), hi = Math.max(...all);
+  const pad = hi > lo ? (hi - lo) * padFrac : Math.abs(lo) * padFrac || 1;
+  return [lo - pad, hi + pad];
+}
+
+/** The indexes worth printing a value on: the lowest, the highest when asked, and the last. Unique, ascending. */
+export function labelledIndexes(values: readonly number[], opts: { highest?: boolean } = {}): number[] {
+  if (!values.length) return [];
+  let lo = 0, hi = 0;
+  values.forEach((v, i) => { if (v < values[lo]!) lo = i; if (v > values[hi]!) hi = i; });
+  return [...new Set([lo, ...(opts.highest ? [hi] : []), values.length - 1])].sort((a, b) => a - b);
+}

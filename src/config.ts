@@ -180,6 +180,15 @@ export const CHARTS = {
   minBarPx: 2,
   /** A waterfall bar's thickness (px). */
   waterfallBarPx: 14,
+  /** Height of a dot strip's / line chart's plot (px). */
+  dotPlotPx: 120,
+  linePlotPx: 120,
+  /** A dot's diameter (px); its tap target is at least `columnMinPx` square. */
+  dotPx: 12,
+  /** The MPG line shows at most this many fill-up intervals (the newest). */
+  maxLinePoints: 16,
+  /** The price dumbbells show at most this many fill-ups (the newest). */
+  maxDumbbells: 8,
 } as const;
 export const FUEL_UI = {
   /** Remembered segment key of the Fuel page. */

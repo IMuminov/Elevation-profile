@@ -148,12 +148,13 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
   let fillupsKey = '';
   const renderFillupsBox = (): void => {
     // render only when something shown changed, so a row that opened a sheet is still there when the sheet closes
-    const key = JSON.stringify([fillupStore.all(), fillupStore.syncedAt(), botReached, loadAuth() !== null, fillupWeek, todayKey(Date.now())]);
+    const typicalMpg = settings.get().typicalMpg;
+    const key = JSON.stringify([fillupStore.all(), fillupStore.syncedAt(), botReached, loadAuth() !== null, fillupWeek, todayKey(Date.now()), typicalMpg]);
     if (key === fillupsKey) return;
     fillupsKey = key;
     fillupsBox.replaceChildren(renderFillups({
       fillups: fillupStore.all(), syncedAt: fillupStore.syncedAt(), botReached, now: new Date(), loggedIn: loadAuth() !== null, openLoads: deps.showLoads,
-      weekKey: fillupWeek, onWeek: (k) => { fillupWeek = k === todayKey(Date.now()) ? null : k; renderFillupsBox(); },
+      weekKey: fillupWeek, typicalMpg, onWeek: (k) => { fillupWeek = k === todayKey(Date.now()) ? null : k; renderFillupsBox(); },
     }));
   };
 

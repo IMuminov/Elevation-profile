@@ -67,3 +67,53 @@
 .viz-wf-amt { font-size: 15px; font-weight: 600; text-align: right; white-space: nowrap; }
 .viz-wf-amt[data-tone='ok'] { color: var(--c-ok); font-weight: 750; }
 .viz-wf-amt[data-tone='bad'] { color: var(--c-bad); font-weight: 750; }
+
+/* Shared card for the point charts (G3 dot strip, G4 line, G5 dumbbells) */
+.viz-card { margin: 0; padding: 14px 16px 10px; border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-border); font-variant-numeric: tabular-nums; }
+.viz-empty { margin: 4px 0 2px; font-size: 15px; color: var(--c-muted); }
+.viz-note { margin: 8px 0 0; font-size: 12px; color: var(--c-muted); }
+
+/* G3 dot strip and G4 line: marks are absolutely placed; the hit area is 44 px square, centred on the value */
+.viz-dots-plot, .viz-line-plot { position: relative; margin: 6px 0 4px; }
+.viz-dot, .viz-pt {
+  position: absolute; z-index: 3; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: default; outline: none;
+}
+.viz-dot:focus-visible, .viz-pt:focus-visible { box-shadow: inset 0 0 0 2px var(--c-primary); }
+.viz-dot-mark { border-radius: 50%; background: var(--viz-1); box-shadow: 0 0 0 2px var(--c-card); }
+.viz-dot[data-under='true'] .viz-dot-mark { background: var(--viz-neg); }
+.viz-dot-val, .viz-pt-val {
+  position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 650;
+  white-space: nowrap; color: var(--c-fg); pointer-events: none;
+}
+.viz-grid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--viz-grid); pointer-events: none; }
+.viz-grid-l { position: absolute; left: 0; top: -15px; font-size: 11px; color: var(--c-muted); }
+.viz-line-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.viz-line-path { fill: none; stroke: var(--viz-1); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.viz-pt-mark { width: 8px; height: 8px; border-radius: 50%; background: var(--c-card); border: 2px solid var(--viz-1); }
+.viz-pt[data-last='true'] .viz-pt-mark { width: 10px; height: 10px; background: var(--viz-1); }
+
+/* G5 dumbbells */
+.viz-db-key { display: inline-flex; gap: 12px; font-size: 12px; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--c-muted); }
+.viz-db-k { display: inline-flex; align-items: center; gap: 5px; }
+.viz-db-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.viz-db-row, .viz-db-axis {
+  display: grid; grid-template-columns: minmax(84px, 32%) minmax(60px, 1fr) 76px; align-items: center; gap: 10px;
+  min-height: 44px; border-radius: 8px; outline: none;
+}
+.viz-db-row:focus-visible { box-shadow: inset 0 0 0 2px var(--c-primary); }
+.viz-db-label { display: flex; flex-direction: column; min-width: 0; padding: 4px 0; }
+.viz-db-name { font-size: 14px; }
+.viz-db-sub { font-size: 12px; color: var(--c-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viz-db-axis { min-height: 0; margin-top: 2px; }
+.viz-db-ticks { position: relative; height: 16px; border-top: 1px solid var(--viz-grid); }
+.viz-db-tick { position: absolute; top: 2px; transform: translateX(-50%); font-size: 11px; color: var(--c-muted); white-space: nowrap; }
+.viz-db-track { position: relative; height: 14px; }
+.viz-db-join { position: absolute; top: 6px; height: 2px; background: var(--viz-dim); }
+.viz-db-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+.viz-db-track .viz-db-dot { position: absolute; top: 1px; margin-left: -6px; }
+.viz-db-dot.is-value { background: var(--viz-1); }
+.viz-db-dot.is-ref { background: var(--viz-dim); box-shadow: inset 0 0 0 1.5px var(--c-muted); }
+.viz-db-end { font-size: 14px; font-weight: 650; text-align: right; white-space: nowrap; }
+.viz-db-end[data-tone='ok'] { color: var(--c-ok); }
+.viz-db-end[data-tone='bad'] { color: var(--c-bad); }

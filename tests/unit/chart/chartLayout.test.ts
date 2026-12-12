@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { columnRect, columnsThatFit, columnWindow, roundToTotal, spanExtent, waterfallSpans } from '../../../src/chart/chartLayout';
+import { columnRect, columnsThatFit, columnWindow, labelledIndexes, paddedDomain, roundToTotal, spanExtent, waterfallSpans } from '../../../src/chart/chartLayout';
 
 describe('waterfallSpans', () => {
   it('runs from the start down through the costs; the total starts from 0', () => {
@@ -54,4 +54,22 @@ describe('roundToTotal', () => {
     out.forEach((p, i) => { if (p !== null) expect(Math.abs(p - parts[i]!)).toBeLessThan(1); });
   });
   it('leaves parts alone when they already add up', () => expect(roundToTotal([10, -3], 7)).toEqual([10, -3]));
+});
+
+describe('paddedDomain', () => {
+  it('pads the extent of values and references', () => {
+    expect(paddedDomain([2, 4], [6], 0.25)).toEqual([1, 7]);
+    expect(paddedDomain([5], [], 0.2)).toEqual([4, 6]);
+    expect(paddedDomain([0])).toEqual([-1, 1]);
+    expect(paddedDomain([], [null])).toBeNull();
+  });
+});
+
+describe('labelledIndexes', () => {
+  it('the lowest, the highest when asked, and the last', () => {
+    expect(labelledIndexes([3, 1, 5, 2])).toEqual([1, 3]);
+    expect(labelledIndexes([3, 1, 5, 2], { highest: true })).toEqual([1, 2, 3]);
+    expect(labelledIndexes([4])).toEqual([0]);
+    expect(labelledIndexes([])).toEqual([]);
+  });
 });

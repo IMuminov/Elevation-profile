@@ -352,7 +352,7 @@ May be split over two sessions (8a tabs + redirects + Trips; 8b Money merge + El
 | 1 | Fix D1 (week names) and D2 (covered screens) | done 2026-12-12 | `Design Part 1` |
 | 2 | Readability fixes (D3, D4 interim, mileage bar, waiting states) | done 2026-12-12 | `Design Part 2` |
 | 3 | Chart kit; G1 and G2 on Finance | done 2026-12-12 | `Design Part 3` |
-| 4 | G3, G4, G5 | not started | |
+| 4 | G3, G4, G5 | done 2026-12-12 | `Design Part 4` |
 | 5 | G6, G7, G8 | not started | |
 | 6 | Wide-screen layouts | not started | |
 | 7 | Today page | not started | |
@@ -397,3 +397,14 @@ Add one line per session: date, part, what was done, what is left, anything the 
   waterfall rows sum to the hero, Month column opens its week, iPad chart above the hero, columns ≥ 44 px wide.
   Next: Part 4 (G3 dot strip, G4 MPG line, G5 dumbbells) can reuse `columnRect`/`linearScale`/`niceTicks`, the
   tooltip and the `--viz-*` tokens; `bandLayout` and `svg()` are ready but unused so far.
+- 2026-12-12 — Part 4. G3 dot strip (`chart/dotStrip.ts`; data `money/rateDots.ts`; `finance-page/rateChart.ts`) on
+  Finance · Week after the per-mile tiles and on a month's pushed screen (loads of the weeks whose Thursday is in the
+  month; mile-weighted break-even). G4 line (`chart/lineChart.ts`, SVG path + focusable HTML marks) and G5 dumbbells
+  (`chart/dumbbells.ts`) above the stepper on Fuel · Fill-ups (`fuel/fillupSeries.ts`, `fuel/fillupCharts.ts`); G4 uses
+  odometer intervals of the fill-ups alone (see DECISIONS). New pure helpers `paddedDomain`, `labelledIndexes`; sizes
+  in `CHARTS`; styles `.viz-card`, `.viz-dot*`, `.viz-pt*`, `.viz-grid*`, `.viz-db*`. e2e: G3 dots/labels/month screen,
+  G4/G5 values, order and axe light+dark, empty states. Shots `fuel-fillups-charts-phone.png`, `finance-rate-phone.png`.
+  Known failure unchanged: `fuelpage.spec.ts` "a load's saved estimate…". e2e here needs
+  `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` (the project's Playwright wants a newer headless shell). Next: Part 5
+  (G6, G7, G8) can reuse `lineChart`'s SVG-path-plus-marks pattern and `dumbbells`' shared-scale rows.
+

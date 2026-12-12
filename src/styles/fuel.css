@@ -74,3 +74,6 @@ div.fuel-row { cursor: default; }
 /* Right now: the tiles, or one line while there is no GPS fix */
 .fp-now-tiles { display: flex; flex-direction: column; gap: 12px; }
 .fp-now-wait { margin: 0; font-size: 17px; font-weight: 600; color: var(--c-muted); }
+/* Fill-ups: the MPG line and the price dumbbells (design G4, G5), side by side when there is room */
+.fp-charts { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 760px) { .fp-charts { grid-template-columns: 1fr 1fr; align-items: start; } }
