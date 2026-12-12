@@ -5,7 +5,7 @@ import { FillupStore } from '../../../src/fuel/fillupStore';
 import { renderFillups } from '../../../src/fuel/fillupsView';
 
 const rec = (over: Record<string, unknown> = {}) => ({
-  id: 'F1', gallons: 112.4, pricePerGal: 3.459, totalUsd: 388.79, odometer: 812345, when: '2026-12-08T15:45', whenIsNow: false,
+  id: 'F1', gallons: 112.4, pricePerGal: 3.459, totalUsd: 388.79, odometer: 1045, when: '2026-12-08T15:45', whenIsNow: false,
   location: { lat: 40.92, lng: -98.34, label: 'Grand Island, NE', source: 'place' }, addedAt: '2026-12-10T12:00:00.000Z', ...over,
 });
 const NOW = new Date(2026, 11, 10, 12, 0);
@@ -57,7 +57,7 @@ describe('text', () => {
     expect(placeText({ lat: null, lng: null, label: null })).toBe('Location not set');
     expect(mapsUrl(f!.location)).toBe('https://www.google.com/maps/search/?api=1&query=40.92,-98.34');
     expect(mapsUrl({ lat: null, lng: null, label: 'x' })).toBeNull();
-    expect(detailLine(f!)).toBe('112.4 gal × $3.46 · 812,345 mi');
+    expect(detailLine(f!)).toBe('112.4 gal × $3.46 · 1,045 mi since last fill-up');
     expect(detailLine({ ...f!, odometer: null })).toBe('112.4 gal × $3.46');
     expect(usd(1234.5)).toBe('$1,234.50');
   });

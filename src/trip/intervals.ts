@@ -1,5 +1,7 @@
 // Fill-up intervals (PLAN Part 5.3, pure): consecutive fill-ups, all full fills (owner, 2026-12-11). The later fill-up's
 // gallons are what the truck burned since the earlier one. Miles are counted three ways; MPG is on ground miles.
+// The `odometer` of a fill-up is the dash TRIP counter, reset at every fill-up (owner, 2026-12-12): the miles driven since
+// the previous fill-up, not the truck's total. So an interval's dash miles are the LATER fill-up's reading alone.
 import { TRIP } from '../config';
 import type { Fillup } from '../fuel/fillups';
 import { fillupInstant, type ZoneOf } from './fillupLink';
@@ -7,13 +9,13 @@ import type { Step } from './steps';
 import { M_PER_MI as M_PER_MILE } from '../util/units';
 
 
-export type IntervalFlagKind = 'mpg-low' | 'mpg-high' | 'odo-gps-mismatch' | 'odometer-backwards' | 'time-approximate' | 'low-coverage' | 'no-miles';
+export type IntervalFlagKind = 'mpg-low' | 'mpg-high' | 'odo-gps-mismatch' | 'trip-miles-bad' | 'time-approximate' | 'low-coverage' | 'no-miles';
 export interface IntervalFlag { kind: IntervalFlagKind; message: string }
 
 export interface FillupInterval {
   fromFillupId: string; toFillupId: string; fromTs: number; toTs: number;
   gallonsMeasured: number;
-  /** Odometer difference converted to ground miles; null when either odometer is missing. */
+  /** The later fill-up's trip miles (since the earlier fill-up) converted to ground miles; null when it was not entered. */
   milesOdometer: number | null;
   /** GPS track distance while moving, not scaled for gaps. */
   milesGps: number | null;
@@ -34,19 +36,23 @@ type Timed = { f: Fillup; inst: { ts: number; exact: boolean } };
 
 /**
  * One fill split over two receipts (two tanks, two pumps, a pump limit) is one fill: receipts within `splitFillMin`
- * minutes whose odometers do not differ are joined. The joined fill keeps the LAST receipt's id and time (the tanks are
- * full after it) and the sum of the gallons. Without this the second receipt makes a 0-mile interval and the interval
- * before it loses part of its gallons, so both are flagged and lost.
+ * minutes are joined when the second's trip reading is the same as the first's (counter not yet reset) or about 0
+ * (reset after the first pump). The joined fill keeps the LAST receipt's id and time (the tanks are full after it), the
+ * sum of the gallons, and the trip miles since the fill-up before (the first receipt's reading, else the second's unless
+ * it is the reset ~0). Without this the second receipt makes a 0-mile interval and the interval before it loses part of
+ * its gallons, so both are flagged and lost.
  */
 export function mergeSplitFills(list: readonly Timed[]): Timed[] {
   const out: Timed[] = [];
   for (const x of list) {
     const last = out[out.length - 1];
     const close = last && x.inst.ts - last.inst.ts <= TRIP.link.splitFillMin * 60_000;
-    const sameOdo = last && (last.f.odometer === null || x.f.odometer === null || Math.abs(x.f.odometer - last.f.odometer) <= TRIP.link.splitFillOdoMi);
-    if (last && close && sameOdo) {
+    const eps = TRIP.link.splitFillOdoMi;
+    const reset = x.f.odometer !== null && x.f.odometer <= eps;
+    const sameTrip = last && (last.f.odometer === null || x.f.odometer === null || reset || Math.abs(x.f.odometer - last.f.odometer) <= eps);
+    if (last && close && sameTrip) {
       out[out.length - 1] = {
-        f: { ...x.f, gallons: last.f.gallons + x.f.gallons, odometer: x.f.odometer ?? last.f.odometer },
+        f: { ...x.f, gallons: last.f.gallons + x.f.gallons, odometer: last.f.odometer ?? (reset ? null : x.f.odometer) },
         inst: { ts: x.inst.ts, exact: x.inst.exact && last.inst.exact },
       };
     } else out.push(x);
@@ -68,21 +74,24 @@ export function fillupIntervals(fillups: readonly Fillup[], steps: readonly Step
     const spanS = (toTs - fromTs) / 1000;
     const coverage = spanS > 0 ? Math.min(1, coveredS / spanS) : 0;
     const gallons = b.f.gallons;
-    const odoDash = a.f.odometer !== null && b.f.odometer !== null ? b.f.odometer - a.f.odometer : null;
-    const milesOdometer = odoDash !== null ? odoDash * L.groundMilesPerDashMile : null;
+    const tripDash = b.f.odometer; // trip counter: dash miles since fill-up `a` (reset there)
+    const milesOdometer = tripDash !== null ? tripDash * L.groundMilesPerDashMile : null;
     const milesGps = driveM / M_PER_MILE;
     const flags: IntervalFlag[] = [];
-    if (milesOdometer !== null && milesOdometer <= 0) flags.push({ kind: 'odometer-backwards', message: 'The odometer did not go up between these fill-ups: a typo or a missing fill-up.' });
-    const odoOk = milesOdometer !== null && milesOdometer > 0;
+    if (tripDash !== null && tripDash <= 0) flags.push({ kind: 'trip-miles-bad', message: 'The trip miles at the later fill-up are 0: the counter may have been reset before it was read.' });
+    if (tripDash !== null && tripDash > L.tripMilesMax) {
+      flags.push({ kind: 'trip-miles-bad', message: `${Math.round(tripDash).toLocaleString('en-US')} trip miles is more than one tank goes: was the truck's total odometer entered instead of the miles since the last fill-up?` });
+    }
+    const odoOk = tripDash !== null && tripDash > 0 && tripDash <= L.tripMilesMax && milesOdometer !== null;
     const gpsOk = coverage >= L.minCoverage && milesGps > 0;
     const mpgSource = odoOk ? 'odometer' : gpsOk ? 'gps' : null;
     const miles = mpgSource === 'odometer' ? milesOdometer : mpgSource === 'gps' ? milesGps : null;
     const mpg = miles !== null && gallons > 0 ? miles / gallons : null;
-    if (mpgSource === null) flags.push({ kind: 'no-miles', message: 'No odometer pair and too little track to count miles.' });
+    if (mpgSource === null) flags.push({ kind: 'no-miles', message: 'No trip miles entered and too little track to count miles.' });
     if (mpg !== null && mpg < L.mpgLow) flags.push({ kind: 'mpg-low', message: `${r1(mpg)} mpg is below ${L.mpgLow}: probably an unlogged fill-up between them.` });
     if (mpg !== null && mpg > L.mpgHigh) flags.push({ kind: 'mpg-high', message: `${r1(mpg)} mpg is above ${L.mpgHigh}: probably a typo or a missed stretch.` });
     if (odoOk && gpsOk && Math.abs(milesOdometer! - milesGps / coverage) / milesOdometer! > L.odoGpsTolerance) {
-      flags.push({ kind: 'odo-gps-mismatch', message: `Odometer says ${Math.round(milesOdometer!)} mi but the track says about ${Math.round(milesGps / coverage)} mi.` });
+      flags.push({ kind: 'odo-gps-mismatch', message: `Trip miles say ${Math.round(milesOdometer!)} mi (ground) but the track says about ${Math.round(milesGps / coverage)} mi: a typo, a counter that was not reset, or an unlogged fill-up.` });
     }
     if (!a.inst.exact || !b.inst.exact) flags.push({ kind: 'time-approximate', message: 'A fill-up has only a date, so the track miles for this interval are approximate.' });
     if (coverage < L.minCoverage) flags.push({ kind: 'low-coverage', message: `The track covers ${Math.round(coverage * 100)} % of this interval.` });
