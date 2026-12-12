@@ -10,7 +10,7 @@
 }
 
 /* ---- page + stack ---- */
-#app > .ns-page { position: absolute; inset: 0 0 var(--nav-b) var(--nav-l); z-index: 5; background: var(--c-bg); color: var(--c-fg); }
+#app > .ns-page { position: absolute; inset: 0; z-index: 5; background: var(--c-bg); color: var(--c-fg); }
 .ns-page[hidden] { display: none; }
 .ns-page button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .ns-page :focus-visible, .ns-sheet :focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }

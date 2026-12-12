@@ -7,7 +7,10 @@
 #app { position: relative; margin-left: var(--nav-l); height: calc(100% - var(--nav-b)); }
 /* pages other than the map cover it (it stays mounted and keeps its size) */
 #app:not([data-tab='map']):not([data-tab='elevation']) #ui-root,
+#app:not([data-tab='map']):not([data-tab='elevation']) #map,
 #app:not([data-tab='map']):not([data-tab='elevation']) .map-status { visibility: hidden; }
+/* headings are focused for screen readers on page change; no ring for that */
+h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
 /* Elevation is a phone page; wider screens dock the chart under the map */
 :root:not([data-compact]) .nav-item[data-tab='elevation'] { display: none; }
 #app > .fin-page, #app > .truck-page { inset: 0 0 var(--nav-b) var(--nav-l); }
