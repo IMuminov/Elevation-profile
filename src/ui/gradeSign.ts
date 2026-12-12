@@ -1,21 +1,31 @@
-// The grade sign on the map and on the elevation graph while driving: black on white like a US sign, the road's current
-// grade in percent (uphill or downhill) where the speed limit used to be, and the current speed in a dark band at its foot.
+// The grade sign on the map and on the elevation graph while driving: just the road's current grade as a whole number,
+// on a background that runs from red (steep uphill) through grey to cyan (steep downhill). No words, no % sign.
 import type { AppState, Store } from '../state/store';
+import { GRADE_SIGN } from '../config';
 import { displaySpeed, gradeDirection } from '../util/units';
 import { h } from './dom';
+import { inkOn } from './gradeTokens';
 
 type Unit = 'mph' | 'km/h';
 /** `speed`: the current speed in `unit`, rounded; null when unknown. `grade`: the number shown, never negative. */
 export type GradeView =
-  | { kind: 'grade'; grade: string; dir: 'up' | 'down' | 'level'; unit: Unit; speed: number | null }
+  | { kind: 'grade'; grade: string; pct: number; dir: 'up' | 'down' | 'level'; unit: Unit; speed: number | null }
   | { kind: 'unknown'; why: 'no GPS' | 'off route' | 'no elevation'; unit: Unit; speed: number | null };
 
 type SignState = Pick<AppState, 'liveMode' | 'progress' | 'speedMps' | 'units' | 'lookahead'>;
 
-/** The grade as the sign writes it: one decimal under 10 %, whole percent above. */
+/** The grade as the sign writes it: a whole number, never signed. */
 export function gradeText(pct: number): string {
-  const a = Math.abs(pct);
-  return a < 9.95 ? a.toFixed(1) : String(Math.round(a));
+  return String(Math.round(Math.abs(pct)));
+}
+
+const hex = (c: string): number[] => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+
+/** Background for a signed grade: `up` at +fullPct or steeper, `down` at -fullPct or steeper, a linear mix between. */
+export function gradeColor(pct: number): string {
+  const t = (Math.max(-GRADE_SIGN.fullPct, Math.min(GRADE_SIGN.fullPct, pct)) / GRADE_SIGN.fullPct + 1) / 2; // 0 = down, 1 = up
+  const a = hex(GRADE_SIGN.down), b = hex(GRADE_SIGN.up);
+  return '#' + a.map((v, i) => Math.round(v + (b[i]! - v) * t).toString(16).padStart(2, '0')).join('');
 }
 
 /** What the sign shows for this state; null hides it (not driving). */
@@ -29,14 +39,12 @@ export function gradeView(s: SignState): GradeView | null {
   const g = s.lookahead?.currentGrade;
   if (g === undefined || !Number.isFinite(g)) return unknown('no elevation');
   // "level" and the shown number agree: |grade| under 0.5 % is level (the strip's rule)
-  return { kind: 'grade', grade: gradeText(g), dir: gradeDirection(g), unit, speed };
+  return { kind: 'grade', grade: gradeText(g), pct: g, dir: gradeDirection(g), unit, speed };
 }
 
 const WHY_TEXT: Record<Extract<GradeView, { kind: 'unknown' }>['why'], string> = {
   'no GPS': 'waiting for GPS', 'off route': 'off the route', 'no elevation': 'no elevation',
 };
-const DIR_TEXT = { up: '▲ UP', down: '▼ DOWN', level: 'LEVEL' } as const;
-
 const KEYS = ['liveMode', 'progress', 'speedMps', 'units', 'lookahead', 'mapMode', 'elevationExpanded'] as const;
 
 export interface SignOptions {
@@ -46,41 +54,28 @@ export interface SignOptions {
 
 /** A sign that keeps itself up to date; `where` sets its size and place ('map' or 'chart'). */
 export function createGradeSign(store: Store, where: 'map' | 'chart', opts: SignOptions = {}): HTMLElement {
-  const dir = h('span');
   const num = h('span', { class: 'gs-num' });
-  const pct = h('span', { class: 'gs-pct' }, '%');
-  const why = h('span', { class: 'gs-why', 'aria-hidden': 'true' });
-  const cur = h('span', { class: 'gs-cur' });
-  const curUnit = h('span', { class: 'gs-cur-unit' });
-  const el = h('div', { class: `gs-sign gs-${where}`, role: 'img', hidden: true },
-    h('span', { class: 'gs-top', 'aria-hidden': 'true' }, 'GRADE', h('br'), dir),
-    h('span', { class: 'gs-row', 'aria-hidden': 'true' }, num, pct), why,
-    h('span', { class: 'gs-speed', 'aria-hidden': 'true' }, cur, curUnit));
+  const el = h('div', { class: `gs-sign gs-${where}`, role: 'img', hidden: true }, num);
   let last = '';
   const update = (): void => {
     const v = gradeView(store.get());
     const show = v !== null && !(opts.yieldTo?.() ?? false);
-    const key = !show || !v ? '' : v.kind === 'grade' ? `${v.grade}|${v.dir}|${v.unit}|${v.speed}` : `?|${v.why}|${v.unit}|${v.speed}`;
+    const key = !show || !v ? '' : v.kind === 'grade' ? `${v.grade}|${v.dir}|${Math.round(v.pct * 10)}|${v.unit}|${v.speed}` : `?|${v.why}|${v.unit}|${v.speed}`;
     if (key === last) return;
     last = key;
     el.hidden = !show;
     if (!show || !v) return;
-    cur.textContent = v.speed === null ? '–' : String(v.speed);
-    curUnit.textContent = v.unit;
     const yours = v.speed === null ? '' : `, your speed ${v.speed} ${v.unit}`;
     el.dataset.state = v.kind;
+    const bg = v.kind === 'grade' ? gradeColor(v.pct) : GRADE_SIGN.unknown;
+    el.style.backgroundColor = bg;
+    el.style.color = inkOn(bg);
     if (v.kind === 'grade') {
-      dir.textContent = DIR_TEXT[v.dir];
       num.textContent = v.grade;
-      pct.hidden = false;
-      why.textContent = '';
       el.dataset.dir = v.dir;
       el.setAttribute('aria-label', v.dir === 'level' ? `Road level, grade ${v.grade} percent${yours}` : `${v.dir === 'up' ? 'Uphill' : 'Downhill'} grade ${v.grade} percent${yours}`);
     } else {
-      dir.textContent = '';
       num.textContent = '–';
-      pct.hidden = true;
-      why.textContent = WHY_TEXT[v.why];
       el.dataset.dir = 'level';
       el.setAttribute('aria-label', `Grade unknown: ${WHY_TEXT[v.why]}${yours}`);
     }
