@@ -4,15 +4,15 @@
 // the company cut. Also turns a settlement's deductions into weekly cost estimates for weeks not settled yet. Pure.
 import { LOADS_UI } from '../config';
 import type { Load } from '../loads/api';
-import { weekKeyOf } from '../loads/weeks';
+import { mondayOf, weekKeyOf } from '../loads/weeks';
 import type { Fillup } from '../fuel/fillups';
 import type { CostSettings, FixedKey } from './costs';
 import { deductionName, type Settlement, type SettlementFuel, type SettlementLoad } from './settlement';
+import { fillupDay as dayOf } from './settled';
 
 const DAY_MS = 86_400_000;
 const cents = (n: number): number => Math.round(n * 100) / 100;
 const norm = (s: string | null | undefined): string => (s ?? '').trim().toUpperCase();
-const dayOf = (f: Fillup): string => f.when.slice(0, 10);
 
 export interface LoadCheck {
   statement: SettlementLoad;
@@ -63,7 +63,7 @@ export function reconcile(s: Settlement, loads: readonly Load[], fillups: readon
     const appWeek = load ? weekKeyOf({ ...load, settledWeek: undefined }) : null;
     const typed = load ? (load.typedRate !== undefined ? load.typedRate : load.rate) : null;
     return {
-      statement: st, load, appWeek, sameWeek: appWeek === s.periodStart, tollsUsd: tollsFor(st.loadNo),
+      statement: st, load, appWeek, sameWeek: appWeek === mondayOf(s.periodStart), tollsUsd: tollsFor(st.loadNo),
       grossDiffUsd: typeof typed === 'number' ? cents(typed - st.grossUsd) : null,
     };
   });

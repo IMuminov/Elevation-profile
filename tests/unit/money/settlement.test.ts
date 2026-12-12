@@ -122,11 +122,14 @@ describe('the statement supersedes what was typed', () => {
     const inp = ledgerInputs(new Map([['c', { costUsd: 100, gallons: 25 }]]), costs, () => null, settledLookup([s], loads));
     const a = loadMoney(loads[0]!, inp);
     expect(a).toMatchObject({ grossUsd: 1000, cutUsd: 120, tollsUsd: 6, fuelSource: 'statement', settlementId: 'ST-1' });
-    expect(a.fuelUsd).toBe(100); // the billed $200 shared by miles between A1 and B2 (same miles)
+    // the billed $200 shared by the miles the truck drove for each: A1 700 loaded + 50 empty, B2 700 + 0
+    expect(a.fuelUsd).toBe(103.45);
+    expect(loadMoney(loads[1]!, inp).fuelUsd).toBe(96.55);
     const w = weekMoney('2026-01-05', loads, inp, '2026-01-20');
-    const miles = 700 * 3; // bar miles: the loaded miles
+    const truckMiles = 600; // maintenance on the truck miles the statement charged ($60 at $0.10)
     // net pay $919 − maintenance − the lumper; C3 (not on the statement) adds its own net: 500 − 12% − 100 − 0 DEF
-    expect(w.netUsd).toBeCloseTo(919 - miles * 0.1 - 30 + (500 - 60 - 100), 6);
+    expect(w.netUsd).toBeCloseTo(919 - truckMiles * 0.1 - 30 + (500 - 60 - 100), 6);
+    expect(w.maintUsd).toBeCloseTo(60, 9);
     expect(w).toMatchObject({ grossUsd: 2500, fixedUsd: 565, truckMileageUsd: 60, oneOffUsd: 30, settlementId: 'ST-1' });
     expect(w.truckMiles).toBeCloseTo(600, 9); // $60 at $0.10 a mile
     expect(w.fuelUsd).toBe(300);
@@ -135,12 +138,13 @@ describe('the statement supersedes what was typed', () => {
     expect(weekMoney('2026-01-12', [], inp, '2026-01-20').fixedUsd).toBe(999);
   });
   it('a week not settled yet is charged the newest statement\'s truck mileage rate on its miles; a weekly "Truck mileage" row no longer counts', () => {
-    const next = load('n', 'N1', 2000, '2026-01-14', '2026-01-13'); // 700 bar miles
+    const next = load('n', 'N1', 2000, '2026-01-14', '2026-01-13'); // 700 loaded + 40 deadhead = 740 truck miles
     const costs = { ...defaultCosts(), defPerGal: 0, customWeekly: [{ id: 'm', name: 'Truck mileage', usdPerWeek: 60 }, { id: 'e', name: 'ELD', usdPerWeek: 30 }] };
     const inp = ledgerInputs(new Map([['n', { costUsd: 500, gallons: 100 }]]), costs, () => null, settledLookup([s], [next]));
     const w = weekMoney('2026-01-12', [next], inp, '2026-01-25');
-    expect(w).toMatchObject({ truckMileageUsd: 70, truckMiles: 700, fixedUsd: 30 });
-    expect(w.netUsd).toBeCloseTo(2000 - 240 - 500 - 70 - 30, 9);
+    expect(w).toMatchObject({ truckMiles: 740, fixedUsd: 30, miles: 700 });
+    expect(w.truckMileageUsd).toBeCloseTo(74, 9); // every truck mile: the deadhead too
+    expect(w.netUsd).toBeCloseTo(2000 - 240 - 500 - 74 - 30, 9);
     // no statement with a rate yet: no charge, and the typed row counts as before
     const none = weekMoney('2026-01-12', [next], ledgerInputs(new Map([['n', { costUsd: 500, gallons: 100 }]]), costs), '2026-01-25');
     expect(none).toMatchObject({ truckMileageUsd: 0, truckMiles: null, fixedUsd: 90 });
@@ -154,5 +158,58 @@ describe('buildModel with settled weeks', () => {
     expect(m.weeks.map((w) => w.key)).toEqual(['2026-01-19', '2026-01-05']);
     expect(m.weeks[1]!.money.netUsd).toBeCloseTo(919 - 50 * 0.03 * 3.5, 6); // net pay − DEF (assumed) on the billed gallons
     expect(m.weeks[0]!.money.truckMileageUsd).toBe(0); // this week has no loads, so no miles yet
+  });
+});
+
+describe('audit fixes', () => {
+  const s = parseSettlements([RAW])[0] as Settlement;
+  it('advances do not change the profit; reimbursements and other pay add to it', () => {
+    const base = { ...defaultCosts(), defPerGal: 0 };
+    const net = (raw: typeof RAW): number | null => {
+      const st = parseSettlements([raw])[0]!;
+      return weekMoney('2026-01-05', [], ledgerInputs(new Map(), base, () => null, settledLookup([st], [])), '2026-01-20').netUsd;
+    };
+    expect(net(RAW)).toBeCloseTo(919, 9);
+    // a $300 advance paid during the week is taken back on the statement: net pay $619, profit unchanged
+    expect(net({ ...RAW, advancesUsd: 300, netPayUsd: 619 })).toBeCloseTo(919, 9);
+    // a $40 reimbursement on top of the earnings
+    expect(net({ ...RAW, reimbursementsUsd: 40, netPayUsd: 959 })).toBeCloseTo(959, 9);
+    expect(parseSettlements([{ ...RAW, advancesUsd: 300, reimbursementsUsd: 40, otherPayUsd: 5 }])[0]).toMatchObject({ advancesUsd: 300, otherPayUsd: 45 });
+  });
+
+  it('break-even counts only the loads whose fuel is known; earned per mile only the loads with a rate', () => {
+    const a = load('a', 'X1', 2000, '2026-01-14', '2026-01-13');
+    const b = load('b', 'X2', 1000, '2026-01-15', '2026-01-14'); // waiting for fuel, with $50 of tolls
+    const c = load('c', 'X3', null, '2026-01-16', '2026-01-15'); // no rate
+    const costs = { ...defaultCosts(), defPerGal: 0, maintPerMile: 0.1, tolls: { b: 50 }, fixedWeekly: { ...defaultCosts().fixedWeekly, insurance: 70 } };
+    const inp = ledgerInputs(new Map([['a', { costUsd: 500, gallons: 100 }]]), costs, () => null, settledLookup([s], []));
+    const w = weekMoney('2026-01-12', [a, b, c], inp, '2026-01-25');
+    // a: $500 fuel + 740 truck mi × ($0.10 mileage + $0.10 maintenance) + the week's $70, over its 700 loaded miles
+    expect(w.breakEvenPerMile).toBeCloseTo((500 + 740 * 0.2 + 70) / 700, 9);
+    // gross after the cut of a and b over their 1,400 loaded miles (c has no rate: its miles do not count)
+    expect(w.earnedPerMile).toBeCloseTo((3000 * 0.88) / 1400, 9);
+    // the net still takes every truck mile's charges: the truck drove them
+    expect(w.truckMileageUsd).toBeCloseTo(740 * 3 * 0.1, 9);
+    expect(w.maintUsd).toBeCloseTo(740 * 3 * 0.1, 9);
+  });
+
+  it('a fill-up saved with Now late in the evening matches the statement by the day on the clock, not the UTC day', () => {
+    const tz = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      const evening = new Date(2026, 0, 7, 21, 30).toISOString(); // Jan 7 9:30 pm in New York = Jan 8 in UTC
+      expect(evening.slice(0, 10)).toBe('2026-01-08');
+      const f = applySettledFuel([{ ...fill('f1', evening, 50.2, 190), whenIsNow: true }], [s]);
+      expect(f).toHaveLength(1);
+      expect(f[0]).toMatchObject({ id: 'f1', totalUsd: 200, typedTotalUsd: 190 });
+      expect(reconcile(s, [], f, defaultCosts()).fuel.priceDiffs).toEqual([{ date: '2026-01-07', billedUsd: 200, appUsd: 190 }]);
+    } finally {
+      if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz;
+    }
+  });
+
+  it('reconcile: a load delivered in the pay week is in the same week', () => {
+    const l = applySettledLoads([load('a', 'A1', 1000, '2026-01-07', '2026-01-06')], [s]);
+    expect(reconcile(s, l, [], defaultCosts()).loads[0]!.sameWeek).toBe(true);
   });
 });

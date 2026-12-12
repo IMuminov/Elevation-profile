@@ -39,3 +39,12 @@ export function barMiles(l: Load): number | null {
   const m = l.miles;
   return m?.loaded ?? m?.total ?? null;
 }
+
+/** The miles the truck drives for a load: loaded + deadhead (the message's total, else the two added); null when unknown.
+ *  What the per-mile costs (the carrier's truck mileage, the maintenance reserve) are charged on. */
+export function truckMilesOf(l: Load): number | null {
+  const m = l.miles;
+  if (typeof m?.total === 'number') return m.total;
+  if (typeof m?.loaded === 'number') return m.loaded + (m.deadhead ?? 0);
+  return null;
+}

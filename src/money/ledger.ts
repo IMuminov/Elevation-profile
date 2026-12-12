@@ -3,7 +3,7 @@
 // Loads, Finance and Trips all call this, so the same load shows the same net everywhere. Missing fuel is never $0.
 import { LOADS_UI, TRIP } from '../config';
 import type { Load } from '../loads/api';
-import { barMiles } from '../loads/summary';
+import { barMiles, truckMilesOf } from '../loads/summary';
 import { weeklyFixedTotal, type CostSettings } from './costs';
 import type { MeasuredLoad } from './measured';
 import type { SettledLookup } from './settled';
@@ -114,19 +114,27 @@ export interface WeekMoney {
   fixedUsd: number;
   /** The carrier's truck mileage charge: the statement's for a settled week, else the week's miles × the newest rate. */
   truckMileageUsd: number;
-  /** The truck miles it is for (a settled week: charge ÷ rate; else the loads' miles); null without a rate. */
+  /** The truck miles it is for (a settled week: charge ÷ rate; else the loads' loaded + deadhead miles); null without a rate. */
   truckMiles: number | null;
   maintUsd: number;
   oneOffUsd: number;
   daysCounted: number;
-  /** Σ loadNet − fixed × days/7 − maintenance × miles − one-offs; null when no load net is known. */
+  /** Σ loadNet − fixed × days/7 − truck mileage − maintenance × truck miles − one-offs; null when no load net is known. */
   netUsd: number | null;
-  /** Every cost except the company cut, per loaded mile of the loads whose fuel is known; null without those or without any fuel. */
+  /** The costs of the loads whose fuel is known (fuel, DEF, tolls, per-mile costs) + the week's fixed and one-off costs, per
+   *  loaded mile of those loads: the gross after the cut each loaded mile must earn. Null without those or without any fuel. */
   breakEvenPerMile: number | null;
-  /** Gross after the cut, per loaded mile; null without loaded miles. */
+  /** Gross after the cut, per loaded mile of the loads with a rate; null without such miles. */
   earnedPerMile: number | null;
   /** The pay settlement this week's money comes from, or null. */
   settlementId: string | null;
+}
+
+/** Σ(gross − cut) ÷ Σ loaded miles over the loads that have both a rate and loaded miles (a load with no rate adds no miles). */
+function earnedPerMileOf(per: readonly LoadMoney[]): number | null {
+  const paid = per.filter((m) => m.grossUsd !== null && m.cutUsd !== null && (m.loadedMiles ?? 0) > 0);
+  const mi = paid.reduce((t, m) => t + m.loadedMiles!, 0);
+  return mi > 0 ? paid.reduce((t, m) => t + m.grossUsd! - m.cutUsd!, 0) / mi : null;
 }
 
 /**
@@ -141,29 +149,34 @@ export function weekMoney(monday: string | null, loads: readonly Load[], inp: Le
   const known = per.filter((m) => m.netUsd !== null);
   const withFuel = per.filter((m) => m.fuelUsd !== null);
   const miles = loads.reduce((t, l) => t + (barMiles(l) ?? 0), 0);
-  const loadedMiles = per.reduce((t, m) => t + (m.loadedMiles ?? 0), 0);
+  // the per-mile costs are charged on every mile the truck drives: loaded + deadhead
+  const truckMi = loads.map((l) => truckMilesOf(l) ?? 0);
+  const truckMiles = truckMi.reduce((t, x) => t + x, 0);
   const fuelMiles = withFuel.reduce((t, m) => t + (m.loadedMiles ?? 0), 0);
   const days = monday === null ? 0 : daysCounted(monday, today);
   const rate = inp.settled?.mileageRate() ?? null;
   const fixedUsd = monday === null ? 0 : weeklyFixedTotal(inp.costs, rate !== null) * (days / TRIP.costs.daysPerWeek);
-  // the carrier charges every truck mile; the loads' miles (loaded + deadhead) are what the app knows of them
-  const truckMileageUsd = rate && monday !== null ? miles * rate.perMi : 0;
-  const maintUsd = miles * inp.costs.maintPerMile;
+  const perMile = (rate && monday !== null ? rate.perMi : 0) + inp.costs.maintPerMile;
+  const truckMileageUsd = rate && monday !== null ? truckMiles * rate.perMi : 0;
+  const maintUsd = truckMiles * inp.costs.maintPerMile;
   const oneOffUsd = monday === null ? 0 : inp.costs.oneOffs.filter((e) => e.date >= monday && e.date <= addDays(monday, 6)).reduce((t, e) => t + e.usd, 0);
   const loadsNetUsd = known.length ? known.reduce((t, m) => t + (m.netUsd ?? 0), 0) : null;
   const grossUsd = sum((m) => m.grossUsd), cutUsd = sum((m) => m.cutUsd);
   const fuelUsd = withFuel.length ? withFuel.reduce((t, m) => t + (m.fuelUsd ?? 0), 0) : null;
   const defUsd = withFuel.reduce((t, m) => t + (m.defUsd ?? 0), 0), tollsUsd = sum((m) => m.tollsUsd);
-  const costs = fuelUsd === null ? null : fuelUsd + defUsd + tollsUsd + fixedUsd + truckMileageUsd + maintUsd + oneOffUsd;
+  // break-even: only the loads whose fuel is known (their fuel, DEF, tolls and per-mile costs) + the week's fixed and one-off
+  // costs; a load waiting for fuel would add miles or costs without the rest and skew it
+  const fuelTruckMiles = per.reduce((t, m, i) => t + (m.fuelUsd !== null ? truckMi[i]! : 0), 0);
+  const costs = fuelUsd === null ? null
+    : fuelUsd + defUsd + withFuel.reduce((t, m) => t + m.tollsUsd, 0) + fuelTruckMiles * perMile + fixedUsd + oneOffUsd;
   return {
     loads: per, grossUsd, cutUsd, fuelUsd, defUsd, tollsUsd, loadsNetUsd,
     pendingFuel: per.filter((m) => m.grossUsd !== null && m.fuelUsd === null).length,
-    noRate: per.filter((m) => m.grossUsd === null).length, miles, fixedUsd, truckMileageUsd, truckMiles: rate && monday !== null ? miles : null,
+    noRate: per.filter((m) => m.grossUsd === null).length, miles, fixedUsd, truckMileageUsd, truckMiles: rate && monday !== null ? truckMiles : null,
     maintUsd, oneOffUsd, daysCounted: days,
     netUsd: loadsNetUsd === null ? null : loadsNetUsd - fixedUsd - truckMileageUsd - maintUsd - oneOffUsd,
-    // only the loads whose fuel is known: a load waiting for fuel adds miles but no costs, which would understate it
     breakEvenPerMile: costs !== null && fuelMiles > 0 ? costs / fuelMiles : null,
-    earnedPerMile: loadedMiles > 0 ? (grossUsd - cutUsd) / loadedMiles : null,
+    earnedPerMile: earnedPerMileOf(per),
     settlementId: null,
   };
 }
@@ -171,8 +184,9 @@ export function weekMoney(monday: string | null, loads: readonly Load[], inp: Le
 /**
  * A settled week: the statement's gross, cut, fuel, tolls and other deductions (they replace the typed weekly costs),
  * plus any load the app counts in the week that is not on the statement (its estimate, as before), minus DEF,
- * maintenance and one-off costs, which are not on the statement. So net = net pay − DEF − maintenance − one-offs (+ the
- * nets of loads not on it). A statement load the app does not have still counts: the week's figures come from the statement.
+ * maintenance and one-off costs, which are not on the statement. So net = earnings − deductions + reimbursements and other
+ * pay − DEF − maintenance − one-offs (+ the nets of loads not on it); advances are pay received early, not profit or cost.
+ * A statement load the app does not have still counts: the week's figures come from the statement.
  */
 function settledWeekMoney(monday: string, loads: readonly Load[], inp: LedgerInputs, sw: NonNullable<ReturnType<SettledLookup['week']>>): WeekMoney {
   const per = loads.map((l) => loadMoney(l, inp));
@@ -182,20 +196,23 @@ function settledWeekMoney(monday: string, loads: readonly Load[], inp: LedgerInp
   const extraKnown = extra.filter((m) => m.netUsd !== null);
   const extraFuel = extra.filter((m) => m.fuelUsd !== null);
   const miles = loads.reduce((t, l) => t + (barMiles(l) ?? 0), 0);
+  // maintenance on every truck mile: the statement's (its mileage charge ÷ rate), else the loads' loaded + deadhead
+  const truckMi = sw.truckMiles ?? loads.reduce((t, l) => t + (truckMilesOf(l) ?? 0), 0);
   const defSettled = sum(onIt, (m) => m.defUsd) + (onIt.length ? 0 : defFromGallons(sw.fuelGal, inp.costs));
   const defUsd = defSettled + sum(extraFuel, (m) => m.defUsd);
-  const maintUsd = miles * inp.costs.maintPerMile;
+  const maintUsd = truckMi * inp.costs.maintPerMile;
   // a one-off named after this statement (an earlier copy of its truck mileage) is already in its deductions
   const oneOffUsd = inp.costs.oneOffs.filter((e) => e.date >= monday && e.date <= addDays(monday, 6) && !e.name.endsWith(`(${sw.settlement.id})`)).reduce((t, e) => t + e.usd, 0);
   const grossUsd = sw.grossUsd + sum(extra, (m) => m.grossUsd);
   const cutUsd = sw.cutUsd + sum(extra, (m) => m.cutUsd);
   const fuelUsd = sw.fuelUsd + sum(extraFuel, (m) => m.fuelUsd);
   const tollsUsd = sw.tollsUsd + sum(extra, (m) => m.tollsUsd);
-  const loadsNetUsd = sw.netPayUsd + sw.otherUsd + sw.truckMileageUsd - defSettled + sum(extraKnown, (m) => m.netUsd);
+  // the statement's loads: earnings − billed fuel − tolls − DEF (the same as the sum of their load nets)
+  const loadsNetUsd = sw.grossUsd - sw.cutUsd - sw.fuelUsd - sw.tollsUsd - defSettled + sum(extraKnown, (m) => m.netUsd);
   const netUsd = loadsNetUsd - sw.otherUsd - sw.truckMileageUsd - maintUsd - oneOffUsd;
-  const loadedMiles = sum(per, (m) => m.loadedMiles);
   const fuelMiles = sum([...onIt, ...extraFuel], (m) => m.loadedMiles);
-  const costs = fuelUsd + defUsd + tollsUsd + sw.otherUsd + sw.truckMileageUsd + maintUsd + oneOffUsd;
+  const costs = sw.fuelUsd + defSettled + sw.tollsUsd + sum(extraFuel, (m) => (m.fuelUsd ?? 0) + (m.defUsd ?? 0) + m.tollsUsd)
+    + sw.otherUsd + sw.truckMileageUsd + maintUsd + oneOffUsd;
   return {
     loads: per, grossUsd, cutUsd, fuelUsd, defUsd, tollsUsd, loadsNetUsd,
     pendingFuel: extra.filter((m) => m.grossUsd !== null && m.fuelUsd === null).length,
@@ -203,7 +220,7 @@ function settledWeekMoney(monday: string, loads: readonly Load[], inp: LedgerInp
     truckMileageUsd: sw.truckMileageUsd, truckMiles: sw.truckMiles, maintUsd, oneOffUsd,
     daysCounted: TRIP.costs.daysPerWeek, netUsd,
     breakEvenPerMile: fuelMiles > 0 ? costs / fuelMiles : null,
-    earnedPerMile: loadedMiles > 0 ? (grossUsd - cutUsd) / loadedMiles : null,
+    earnedPerMile: earnedPerMileOf(per),
     settlementId: sw.settlement.id,
   };
 }
