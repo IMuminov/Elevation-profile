@@ -171,3 +171,10 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 ## Mileage log (2026-12-11, owner request; outside the numbered phases)
 - [x] Loads page → **Mileage log** card (top of the list): miles driven since the rental pickup (12/03, Allentown, PA; first reading 6,246.9 mi on 12/11), the loaded miles of the loads picked up since then and delivered by the reading's date, and the rest = deadhead + personal miles; add/delete readings, change since the previous reading, loads counted, loads still in progress, the deadhead the load board listed. `src/loads/mileage.ts` (pure, `tests/unit/loads/mileage.test.ts`), `mileageCard.ts`; e2e in `tests/e2e/loads.spec.ts` (phone + desktop)
 - [ ] Pre-existing, not from this change: `loads.spec.ts` "weeks: gross on top…" expects `$3,400 gross` but the page shows `$3.4K gross` since `moneyCompact`
+
+## Design review (2026-12-12; plan in docs/DESIGN_REVIEW.md)
+- [x] Audit of all pages (phone + desktop, light + dark), colour validation, layout and chart proposals
+- [ ] Phase 1 — Fixes
+- [ ] Phase 2 — One tokens file and signed grade colours
+- [ ] Phase 3 — Charts
+- [ ] Phase 4 — Home page and new tabs
