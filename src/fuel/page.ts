@@ -27,7 +27,7 @@ import { createForecast, type Forecast } from '../truck/ui/forecast';
 import { fmtGal, fmtMpg } from '../truck/ui/format';
 import { createMetricsView } from '../truck/ui/metricsView';
 import { createSpeedPanel } from '../truck/ui/speedPanel';
-import { buildMetrics, qualityIndicator, type Metric } from '../truck/ui/viewModel';
+import { buildMetrics, hasGpsFix, qualityIndicator, type Metric } from '../truck/ui/viewModel';
 import type { SimulationClient } from '../truck/worker/simulationClient';
 import { searchPlaces, type Place } from '../geocode/photon';
 import { createDaysView } from '../trip/daysView';
@@ -183,7 +183,7 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
     compare.update(f);
     diag.update(t.live, f, t.profile, dt);
     cards.setLoad(load ? { title: routeTitle(load), live: isLive(load, Date.now()) } : null);
-    cards.setLive(liveOn);
+    cards.setLive(liveOn, hasGpsFix(t.live));
     const noRoute = f.status === 'noRoute' || f.status === 'error';
     cards.setEmpty(!noRoute ? null : f.status === 'error' ? (f.message ?? 'The forecast could not be calculated.') : "Open a load's route on the Map to see its fuel.");
     cards.setProgress(t.tracking && price !== null && remaining?.covered ? { usedUsd: t.trip.fuelGal * price, leftUsd: remaining.remainingFuelGal * price } : null);

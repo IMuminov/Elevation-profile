@@ -71,3 +71,6 @@ div.fuel-row { cursor: default; }
 .fuel-page .tk-results .tk-fig { font-size: 15px; }
 .fuel-page .tk-speed .tk-hint { font-size: 12px; }
 .fp-badge:empty { display: none; }
+/* Right now: the tiles, or one line while there is no GPS fix */
+.fp-now-tiles { display: flex; flex-direction: column; gap: 12px; }
+.fp-now-wait { margin: 0; font-size: 17px; font-weight: 600; color: var(--c-muted); }

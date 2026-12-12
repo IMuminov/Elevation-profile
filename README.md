@@ -9,7 +9,7 @@ elevation profile, and live GPS tracking with a "what's ahead" look-ahead.
 |---|---|
 | ![Desktop](docs/img/desktop.png) | ![Phone](docs/img/mobile.png) |
 
-(Screenshots use mocked fixture terrain tiles.)
+(Screenshots use sample loads and costs with the network mocked; retake them with `docs/review/design-review/walkthrough.mjs`.)
 
 ## Features
 

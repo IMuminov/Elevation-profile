@@ -350,7 +350,7 @@ May be split over two sessions (8a tabs + redirects + Trips; 8b Money merge + El
 |---|---|---|---|
 | 0 | Review, report, this plan | done 2026-12-12 | see log |
 | 1 | Fix D1 (week names) and D2 (covered screens) | done 2026-12-12 | `Design Part 1` |
-| 2 | Readability fixes (D3, D4 interim, mileage bar, waiting states) | not started | |
+| 2 | Readability fixes (D3, D4 interim, mileage bar, waiting states) | done 2026-12-12 | `Design Part 2` |
 | 3 | Chart kit; G1 and G2 on Finance | not started | |
 | 4 | G3, G4, G5 | not started | |
 | 5 | G6, G7, G8 | not started | |
@@ -379,3 +379,12 @@ Add one line per session: date, part, what was done, what is left, anything the 
   `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` in cloud sessions; in a full parallel run "with no recorded days" can
   time out under load (passes alone); the `mobile-chromium` iPad two-panes test fails on the base commit too.
   Next: Part 2.
+- 2026-12-12 — Part 2. D3: the intervals table is in its own size container and becomes a card per interval at
+  ≤ 640 px (the old card CSS never reached the pushed screen); e2e checks 360/390/412 px and fails on the old code.
+  D4 interim: Fixed / Truck mileage / Maintenance get `--c-part-*` colours, the legend prints dollars. Mileage log:
+  8 px two-part bar + "Loaded … · %" / "Deadhead + personal … · %". Waiting states: `waitingText` + `waitChip` on the
+  Loads week card and the Finance hero, which say "so far". Fuel · Now: "Waiting for GPS" line (`hasGpsFix`); the
+  walkthrough gained shot 33 for it. README pictures retaken (Finance week desktop, Loads phone). The stale
+  `loads.spec.ts` expectation was already gone. Known failures, both also on the base commit: `trips.spec.ts` iPad
+  two panes in `mobile-chromium`, `fuelpage.spec.ts` "a load's saved estimate…" (Fuel page hidden after Show route
+  on map). Next: Part 3 (its G2 removes the stacked bar and the `--c-part-*` tokens).

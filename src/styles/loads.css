@@ -13,6 +13,7 @@
 .week-gross span, .week-net span { font-size: 13px; color: var(--c-muted); }
 .week-net[data-tone='ok'] strong, .load-net[data-tone='ok'] { color: var(--c-ok); }
 .week-net[data-tone='bad'] strong, .load-net[data-tone='bad'] { color: var(--c-bad); }
+.week-wait { align-self: center; }
 .week-line { margin-top: 4px !important; font-size: 14px; color: var(--c-fg); font-variant-numeric: tabular-nums; }
 .week-toggle { width: 44px; padding: 0; flex: none; }
 .fin-btn.fin-icon { width: 44px; padding: 0; }
@@ -124,6 +125,15 @@
 .mileage-row .fin-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .mileage-loads { list-style: none; margin: 0; padding: 0; font-size: 14px; }
 .mileage-loads li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+/* the split: an 8 px bar in two parts with a 2 px gap, then the two numbers with a key each */
+.mileage-bar { display: flex; gap: 2px; height: 8px; margin: 8px 0 6px; }
+.mileage-bar span { border-radius: 4px; min-width: 4px; }
+.mileage-bar-loaded { background: var(--c-primary); }
+.mileage-bar-other { background: var(--c-muted); }
+.mileage-split { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.mileage-split li { white-space: nowrap; }
+.mileage-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.mileage-pct { color: var(--c-muted); white-space: pre; }
 .mileage-neg { color: var(--fin-warn); }
 .mileage-detail { display: flex; flex-direction: column; gap: 6px; }
 .mileage-detail p, .mileage-detail ul { margin: 0; }

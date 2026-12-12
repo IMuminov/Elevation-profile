@@ -54,14 +54,24 @@
 .tr-usable { color: var(--fin-ok); font-weight: 650; }
 .tr-notused { display: flex; flex-direction: column; gap: 2px; }
 .tr-ok td:first-child { box-shadow: inset 3px 0 0 var(--fin-ok); }
+/* Card per interval: the fill-ups and place on top, the measured MPG large at the right, then label/value pairs. */
+.tr-ivl { container-type: inline-size; }
 @container (max-width: 640px) {
   .tr-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .tr-table, .tr-table tbody, .tr-table tr, .tr-table td { display: block; }
-  .tr-table tr { padding: 8px 0; border-bottom: 1px solid var(--c-border); }
-  .tr-table td { border: 0; padding: 3px 0; display: flex; justify-content: space-between; gap: 12px; text-align: right; }
+  .tr-table, .tr-table tbody { display: block; }
+  .tr-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 10px 0 10px 10px; border-bottom: 1px solid var(--c-border); }
+  .tr-table td { border: 0; padding: 3px 0; grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; text-align: right; min-width: 0; }
   .tr-table td::before { content: attr(data-label); color: var(--c-muted); font-size: 13px; text-align: left; flex: none; }
-  .tr-table td:first-child { display: block; text-align: left; font-weight: 650; }
-  .tr-table td:first-child::before { display: none; }
+  .tr-table td.tr-iv-when { grid-column: 1; grid-row: 1; display: block; text-align: left; font-weight: 650; overflow-wrap: anywhere; }
+  .tr-table td.tr-iv-mpg { grid-column: 2; grid-row: 1; display: block; text-align: right; }
+  .tr-table td.tr-iv-when::before { display: none; }
+  .tr-table td.tr-iv-mpg::before { display: block; font-size: 12px; text-align: right; }
+  .tr-table td.tr-iv-mpg b { display: block; font-size: 24px; line-height: 1.15; }
+  .tr-table td.tr-iv-mpg .tr-meta { display: block; font-size: 12px; max-width: 9em; margin-left: auto; }
+  .tr-table td.tr-iv-check { display: block; text-align: left; padding-top: 6px; }
+  .tr-table td.tr-iv-check::before { display: none; }
+  .tr-ok td:first-child { box-shadow: none; }
+  .tr-table tr.tr-ok { box-shadow: inset 3px 0 0 var(--fin-ok); }
 }
 
 /* detention */

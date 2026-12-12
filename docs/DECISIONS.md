@@ -817,3 +817,26 @@ up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $
 - Left as they are (owner to decide): the $250 security deposit counts as a cost of its week, and "Use as weekly costs"
   copies it as a weekly cost; Trips' per-load net (`loadInsights`, only its fuel and DEF are used, by Loads/Finance)
   uses the modelled fuel and typed tolls, not a statement's.
+
+## 2026-12-12 · Design Part 2 · Readability fixes (docs/DESIGN_REVIEW_PLAN.md)
+- **D3, one table drawn two ways instead of a separate card renderer.** The intervals table already had a card layout,
+  but it was keyed to a container (`.tr-trips`) that the pushed Fill-up intervals screen is not inside, so phones got
+  the seven-column table. The table now sits in its own size container (`.tr-ivl`) and, at 640 px or narrower, each
+  row is a grid card: fill-ups and place on top left, measured MPG large on the right, the rest as label/value pairs,
+  the check last. One DOM for both layouts (no duplicate text for screen readers or tests); the breakpoint follows
+  the column, not the window, so the iPad's narrow pane gets cards too. The 640 px lives in `trips.css` (a container
+  query cannot read `config.ts`), as it did before.
+- **D4 interim colours are three new tokens**, `--c-part-violet / -teal / -rose` (light and dark, `native.css`), for
+  Fixed, Truck mileage and Maintenance; Tolls keeps the grey. They exist only until G2 (Part 3) removes the stacked bar.
+  The legend prints each part's whole-dollar amount (`HeroBarSegment.amount`).
+- **Waiting chip** (`src/ui/waitChip.ts`, text from the pure `waitingText` in `money/summary.ts`) replaces the Loads
+  week card's "N loads have no rate yet" line and the "· N waiting for fuel" in the Finance hero's sub line; the
+  label becomes "Net so far" / "Net profit so far". The iPad weeks list rows do not get the chip (no room; the
+  selected week's hero shows it).
+- **Fuel · Now**: "Right now" shows the single line "Waiting for GPS" while live mode is on without an accepted fix
+  (`hasGpsFix` in `truck/ui/viewModel.ts`, also used by the two metrics).
+- **README pictures** are now the walkthrough's Finance week (1440 × 900) and phone Loads shots, not the map: the
+  walkthrough's mocked terrain is a sawtooth that would misrepresent the elevation view.
+- **Stale `loads.spec.ts` expectation** (`$3,400 gross`) was already gone from the spec; nothing to change. The
+  `fuelpage.spec.ts` test "a load's saved estimate is the trip cost…" fails on the base commit too (the Fuel page
+  stays hidden after "Show route on map"); left for a later session.

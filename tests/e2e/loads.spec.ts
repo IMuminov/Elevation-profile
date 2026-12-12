@@ -95,7 +95,7 @@ test('weeks: gross on top, the Sat→Mon load in last week, LIVE pinned first, n
   await expect(thisWeek.locator('.week-line')).toHaveText('2 loads · 1,650 mi');
   await expect(lastWeek.locator('.week-caption')).toHaveText('Last week · Nov 30 – Dec 6');
   await expect(lastWeek.locator('.week-gross')).toHaveText('$1,500Gross');
-  await expect(lastWeek.locator('.week-warn')).toHaveText('1 load has no rate yet');
+  await expect(lastWeek.locator('.week-wait')).toHaveText('1 load waiting for fuel · 1 load with no rate');
   // this week is open and its live load comes first; last week starts closed
   await expect(thisWeek.getByRole('article')).toHaveCount(2);
   await expect(thisWeek.getByRole('article').first()).toHaveAccessibleName(/^Live\. Jersey City/);
@@ -210,8 +210,8 @@ test('mileage log: miles since pickup, loaded miles of the loads since then, the
   // the seed reading (12/11, 6,246.9 mi since the 12/03 Allentown pickup); SATMON (780) is the only load delivered by then
   // whose pickup is on/after Dec 3 apart from LIVE (870, delivered 12/10); NEXT is delivered 12/12: not counted yet
   await expect(card).toContainText('6,246.9 mi');
-  await expect(card).toContainText('loaded 1,650 mi');
-  await expect(card).toContainText('deadhead + personal 4,597 mi');
+  await expect(card).toContainText('Loaded 1,650 mi');
+  await expect(card).toContainText('Deadhead + personal 4,597 mi');
   await card.getByRole('button', { name: 'Show the mileage log' }).click();
   await expect(card).toContainText('Not counted yet');
   await card.getByLabel('Miles since pickup').fill('5000');

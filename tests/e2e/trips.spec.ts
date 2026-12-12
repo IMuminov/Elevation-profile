@@ -240,6 +240,10 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   await expect(intervals).toContainText('date only');
   await expect(intervals.locator('tbody tr')).toHaveCount(2);
   await expect(intervals.locator('tr.tr-ok')).toContainText(/6\.9\d|7\.0\d/);
+  // every interval fits its column (a card on a phone): nothing sticks out to the right, the measured MPG is on screen
+  const col = (await intervals.boundingBox())!;
+  for (const r of await intervals.locator('tbody tr').all()) { const b = (await r.boundingBox())!; expect(b.x + b.width).toBeLessThanOrEqual(col.x + col.width + 1); }
+  await expect(intervals.locator('tr.tr-ok .tr-iv-mpg b')).toBeInViewport();
   expect(await infoText(page)).toContain('odometer miles are dash miles');
   await page.screenshot({ path: `tests/e2e/shots/${shot}-intervals.png` });
   await back(page);
@@ -421,6 +425,26 @@ test.describe('phone', () => {
     await page.getByRole('button', { name: 'Show track on map' }).click();
     await expect(page.locator('.fuel-page')).toBeHidden();
     await expect.poll(() => page.evaluate(() => window.__map!.getSource('trip-track') !== undefined && window.__map!.getLayer('trip-track') !== undefined)).toBe(true);
+  });
+
+  test('the fill-up intervals fit a phone from 360 to 412 px wide (D3)', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await boot(page);
+    await openTrips(page, false);
+    await openDay(page);
+    await openRow(page, 'Fill-up intervals');
+    const intervals = top(page).getByRole('region', { name: 'Fill-up intervals' });
+    for (const width of [360, 390, 412]) {
+      await page.setViewportSize({ width, height: 800 });
+      // measured against the card itself (the pushed screen may still be sliding in); the card must fit the window too
+      const over = await intervals.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const out = [...el.querySelectorAll('*')].filter((n) => n.getBoundingClientRect().right > box.right + 1).map((n) => `${n.tagName}.${n.className}`);
+        return box.width > document.documentElement.clientWidth ? ['the card', ...out] : out;
+      });
+      expect(over, `something sticks out at ${width} px`).toEqual([]);
+      await expect(intervals.locator('tr.tr-ok .tr-iv-mpg b')).toBeInViewport();
+    }
   });
 
   test('with one recorded day there is no compare row', async ({ page }) => {

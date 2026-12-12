@@ -17,8 +17,8 @@ export interface TripCards {
   setProgress(p: { usedUsd: number; leftUsd: number } | null): void;
   /** Replace the cards by the "no route" card (null shows the cards again). */
   setEmpty(text: string | null): void;
-  /** "Right now" (current MPG, speed, terrain) only means something while driving. */
-  setLive(on: boolean): void;
+  /** "Right now" (current MPG, speed, terrain) only means something while driving; without a GPS fix it is one line. */
+  setLive(on: boolean, hasFix: boolean): void;
   /** The state of "Track fuel on this drive" and its one-line trip summary; `hasTrip` shows Reset trip. */
   setTracking(on: boolean, text: string, hasTrip: boolean): void;
   /** The last fill-up row; null hides it. */
@@ -57,10 +57,12 @@ export function createTripCards(p: TripCardParts): TripCards {
     p.metrics.tile('tripCost'),
     h('div', { class: 'fp-pair' }, p.metrics.tile('totalFuel'), p.metrics.tile('tripMpg')),
     progress, p.metrics.el);
-  const nowCard = h('section', { class: 'ns-hero fp-now-card', 'aria-label': 'Right now', hidden: true },
-    h('h2', { class: 'fp-card-title' }, 'Right now'),
+  const nowWait = h('p', { class: 'fp-now-wait', role: 'status' }, 'Waiting for GPS');
+  const nowTiles = h('div', { class: 'fp-now-tiles' },
     h('div', { class: 'fp-pair' }, p.metrics.tile('currentMpg'), p.metrics.tile('currentSpeed')),
     p.metrics.tile('terrainImpact'));
+  const nowCard = h('section', { class: 'ns-hero fp-now-card', 'aria-label': 'Right now', hidden: true },
+    h('h2', { class: 'fp-card-title' }, 'Right now'), nowWait, nowTiles);
 
   const track = row({ title: 'Track fuel on this drive', subtitle: 'No trip tracked yet', toggle: { checked: false, onChange: p.setTracking } });
   const reset = row({ title: 'Reset trip', onClick: p.resetTrip });
@@ -87,8 +89,10 @@ export function createTripCards(p: TripCardParts): TripCards {
       bar.value = total > 0 ? Math.min(1, pr.usedUsd / total) : 0;
       barText.textContent = `Used so far ${usd(pr.usedUsd)} · Left ${usd(pr.leftUsd)}`;
     },
-    setLive(on) {
+    setLive(on, hasFix) {
       nowCard.hidden = !on;
+      nowWait.hidden = hasFix;
+      nowTiles.hidden = !hasFix;
     },
     setEmpty(text) {
       empty.hidden = text === null;
