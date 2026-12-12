@@ -20,6 +20,12 @@ export interface StepInput {
   targetSpeedMps: number;
   dtS: number;
   massKg?: number;
+  /** Air density here (kg/m³); default the profile's. */
+  airDensity?: number;
+  /** Multiplier on Crr here (cold tyres, model audit M7); default 1. */
+  crrFactor?: number;
+  /** Above the target the engine stops pulling; the brakes hold the speed only above target + this (m/s). Default 0. */
+  overspeedMps?: number;
 }
 
 export interface StepResult {
@@ -42,6 +48,9 @@ export interface StepResult {
   gearSource: Gear['source'];
 }
 
+/** At the target (within this, m/s) the engine still holds the speed on a level road; the band starts above it. */
+const HOLD_TOLERANCE_MPS = 0.1;
+
 export const initialState = (speedMps = 0, gear = 1): VehicleState => ({ speedMps, gear, shiftTimerS: 0, dwellS: 0 });
 
 /** One explicit step (keep dtS ≤ ~1 s). Returns null for invalid input. */
@@ -54,14 +63,22 @@ export function stepVehicle(dt: Drivetrain, profile: TruckProfile, s: VehicleSta
   const road = (a: number) =>
     roadForces({
       massKg: mass, speedMps: v, gradeFraction: i.gradeFraction, crr: profile.crr, cdA: profile.cdA,
-      airDensity: profile.airDensity, accelMps2: a, effectiveMassKg: meff,
+      airDensity: i.airDensity ?? profile.airDensity, crrFactor: i.crrFactor, accelMps2: a, effectiveMassKg: meff,
     });
   const r0 = road(0);
   if (!r0) return null;
+  const band = Math.max(0, i.overspeedMps ?? 0);
   const demandAt = (speedMps: number) => {
-    const desiredAccel = (i.targetSpeedMps - speedMps) / DRIVETRAIN.speedTauS;
-    const accel = Math.max(-DRIVETRAIN.maxDecelMps2, Math.min(DRIVETRAIN.maxAccelMps2, desiredAccel));
-    return r0.total + meff * accel;
+    const clampA = (a: number): number => Math.max(-DRIVETRAIN.maxDecelMps2, Math.min(DRIVETRAIN.maxAccelMps2, a));
+    if (band > 0) {
+      // under the target the engine pulls but never brakes; from the target to target + band neither engine nor
+      // brakes act; above that the brakes hold the speed at target + band
+      if (speedMps <= i.targetSpeedMps + HOLD_TOLERANCE_MPS) return Math.max(0, r0.total + meff * clampA((i.targetSpeedMps - speedMps) / DRIVETRAIN.speedTauS));
+      const ceiling = i.targetSpeedMps + band;
+      if (speedMps <= ceiling) return 0;
+      return Math.min(0, r0.total + meff * clampA((ceiling - speedMps) / DRIVETRAIN.speedTauS));
+    }
+    return r0.total + meff * clampA((i.targetSpeedMps - speedMps) / DRIVETRAIN.speedTauS);
   };
   const demand = demandAt(v);
   const dwellS = s.dwellS + i.dtS;
@@ -113,7 +130,7 @@ export interface Sustainable {
  */
 export function sustainableSpeed(
   dt: Drivetrain, profile: TruckProfile, gradeFraction: number,
-  opts: { massKg?: number; maxSpeedMps?: number } = {},
+  opts: { massKg?: number; maxSpeedMps?: number; airDensity?: number } = {},
 ): Sustainable {
   const mass = opts.massKg ?? profile.massKg;
   const vMax = opts.maxSpeedMps ?? DRIVETRAIN.searchMaxSpeedMps;
@@ -121,7 +138,7 @@ export function sustainableSpeed(
   const sorted = [...dt.gears].sort((a, b) => a.gear - b.gear);
   for (let v = vMax; v > 0; v -= step) {
     const r = roadForces({
-      massKg: mass, speedMps: v, gradeFraction, crr: profile.crr, cdA: profile.cdA, airDensity: profile.airDensity,
+      massKg: mass, speedMps: v, gradeFraction, crr: profile.crr, cdA: profile.cdA, airDensity: opts.airDensity ?? profile.airDensity,
     });
     if (!r) break;
     let best: { gear: Gear; f: number; fb: boolean } | null = null;

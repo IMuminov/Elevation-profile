@@ -3,6 +3,7 @@ import type { Profile, Route } from '../../types';
 import { TRUCK_OPT } from '../config';
 import { terrainFromProfile } from '../live/liveController';
 import { defaultDrivetrain } from '../physics/transmissionModel';
+import { monthSeaLevelTempC } from '../physics/atmosphere';
 import type { TruckProfile } from '../physics/profile';
 import {
   SimulationCache, computeScenarios, flatTerrain, hashOf, speedRange, terrainImpact,
@@ -102,17 +103,18 @@ export function createForecast(deps: ForecastDeps): Forecast {
     }
     const set = settings.get();
     const profile = deps.getProfile();
+    const seaLevelTempC = monthSeaLevelTempC(new Date());
     const terrain = terrainOf(prof);
     const range = speedRange(set.minSpeedMph, set.maxSpeedMph, TRUCK_OPT.stepMph);
     const inRange = (v: number): boolean => v >= set.minSpeedMph && v <= set.maxSpeedMph;
     const base = {
       routeId: routeKey(route), elevationVersion: elevationVersion(prof), profileHash: hashOf(profile),
-      settings: hashOf({ w: profile.massKg }),
+      settings: hashOf({ w: profile.massKg, t: seaLevelTempC }),
     };
     const speeds = [...new Set([set.cruiseMph, ...TRUCK_OPT.cachedSpeedsMph.filter(inRange)])];
     const sel = range.includes(set.selectedMph) ? set.selectedMph : Math.round(set.selectedMph);
     const run = (t: TruckTerrain) => (mph: number[]) =>
-      client.run({ terrain: t, profile, drivetrain: dt, base: {}, speedsMph: mph });
+      client.run({ terrain: t, profile, drivetrain: dt, base: { seaLevelTempC }, speedsMph: mph });
     const length = terrain.distance[terrain.distance.length - 1] ?? 0;
     if (!withSelected) emit({ ...EMPTY, status: 'computing', routeLengthM: length });
 
@@ -151,13 +153,14 @@ export function createForecast(deps: ForecastDeps): Forecast {
     const prof = s.profile;
     if (!route || !prof) return;
     const profile = deps.getProfile();
+    const seaLevelTempC = monthSeaLevelTempC(new Date());
     const base = {
       routeId: routeKey(route), elevationVersion: elevationVersion(prof), profileHash: hashOf(profile),
-      settings: hashOf({ w: profile.massKg }),
+      settings: hashOf({ w: profile.massKg, t: seaLevelTempC }),
     };
     const all = await computeScenarios({
       keyBase: base, speedsMph: [...main.map((x) => x.speedMph), sel], cache,
-      run: (mph) => client.run({ terrain: terrainOf(prof), profile, drivetrain: dt, base: {}, speedsMph: mph }),
+      run: (mph) => client.run({ terrain: terrainOf(prof), profile, drivetrain: dt, base: { seaLevelTempC }, speedsMph: mph }),
     });
     if (my !== token || !all) return;
     emit({

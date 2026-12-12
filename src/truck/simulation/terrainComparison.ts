@@ -12,7 +12,7 @@ export function flatTerrain(t: TruckTerrain): TruckTerrain {
   const zeros = (): Float64Array => new Float64Array(n);
   return {
     ...t,
-    elevation: zeros().fill(t.elevation[0] ?? 0),
+    elevation: t.elevation, // kept: the air density follows the real elevation, so the flat run differs by grade only
     responsiveGrade: zeros(), fuelGrade: zeros(), sustainedGrade: zeros(),
     quality: new Array(n).fill('reliable'),
     coverage: { ...t.coverage, reliableM: t.coverage.totalM, estimatedM: 0, lowM: 0, unavailableM: 0, usableFraction: 1 },

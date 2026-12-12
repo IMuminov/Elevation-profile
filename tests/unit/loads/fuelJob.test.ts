@@ -20,8 +20,8 @@ function setup(over: Partial<FuelJobDeps> = {}) {
   const timers = new Map<number, { fn: () => void; at: number }>();
   let tid = 0;
   const visSubs = new Set<() => void>();
-  let settings: FuelSettings = { weightLb: 70000, cruiseMph: 65 };
-  const calls = { search: [] as string[], route: 0, profile: 0, simulate: 0, inflight: 0, maxInflight: 0 };
+  let settings: FuelSettings = { cruiseMph: 65 };
+  const calls = { search: [] as string[], route: 0, profile: 0, simulate: 0, weights: [] as number[], inflight: 0, maxInflight: 0 };
   const track = async <T,>(fn: () => Promise<T> | T): Promise<T> => {
     calls.inflight++;
     calls.maxInflight = Math.max(calls.maxInflight, calls.inflight);
@@ -35,7 +35,7 @@ function setup(over: Partial<FuelJobDeps> = {}) {
     search: (q) => track(() => { calls.search.push(q); return [1, 2] as [number, number]; }),
     route: () => track(() => { calls.route++; return ROUTE; }),
     profile: () => track(() => { calls.profile++; return PROFILE; }),
-    simulate: () => track(() => { calls.simulate++; return { speedMph: 65, fuelGal: 80, distanceM: 804672, reducedFidelity: false, terrainUsableFraction: 1 }; }),
+    simulate: (_r, _p, _mph, weightLb) => track(() => { calls.simulate++; calls.weights.push(weightLb); return { speedMph: 65, fuelGal: 80, distanceM: 804672, reducedFidelity: false, terrainUsableFraction: 1 }; }),
     now: () => clock,
     setTimer: (fn, ms) => { const id = ++tid; timers.set(id, { fn, at: clock + ms }); return id; },
     clearTimer: (id) => void timers.delete(id),
@@ -126,6 +126,31 @@ describe('fuelJob', () => {
     expect(t.calls.simulate).toBe(2);
     expect(t.job.state('a')).toBe('done');
     expect(t.store.get('a')?.addressesHash).not.toBe(before);
+  });
+
+  it('simulates each load at tare + its own cargo (35,000 + 42,000 lb), typical cargo when unreadable', async () => {
+    const t = setup();
+    t.job.setLoads([load('a', '2026-12-08T10:00:00Z', { weight: '42,000 lbs' }), load('b', '2026-12-09T10:00:00Z', { weight: 'TBD' })]);
+    await flush();
+    await t.advance(1000);
+    expect(t.calls.weights).toEqual([77000, 55000]);
+    expect(t.store.get('a')?.weightLb).toBe(77000);
+    expect(t.store.get('b')?.weightLb).toBe(55000);
+  });
+
+  it('redoes a saved estimate made at another weight once, on its own, then leaves it', async () => {
+    const t = setup();
+    const l = load('a', '2026-12-08T10:00:00Z', { weight: '20000 lb' });
+    t.job.setLoads([l]);
+    await flush();
+    expect(t.job.state('a')).toBe('done');
+    t.job.setLoads([{ ...l, weight: '44000 lb' }]); // the bot re-read the weight
+    expect(t.job.state('a')).not.toBe('done');
+    await t.advance(1000);
+    expect(t.calls.weights).toEqual([55000, 79000]);
+    expect(t.job.state('a')).toBe('done');
+    await t.advance(10_000);
+    expect(t.calls.simulate).toBe(2);
   });
 
   it('retries a failure with backoff, gives up after the limit, and Retry starts over', async () => {

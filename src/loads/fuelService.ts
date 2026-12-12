@@ -7,6 +7,10 @@ import type { Load } from './api';
 import { createFuelJob, type FuelJob, type FuelState } from './fuelJob';
 import { sharedFillups } from '../fuel/fillupStore';
 import { planningFuel } from '../fuel/measuredMpg';
+import { recalledRunMph } from '../fuel/runSpeed';
+import { TRUCK } from '../truck/config';
+import { idleTempFactor } from '../truck/physics/idle';
+import { monthSurfaceTempC } from '../truck/physics/atmosphere';
 import type { FuelRecord } from './fuelRecord';
 import { priceRecord } from './fuelPrice';
 import { loadAuth } from './auth';
@@ -56,15 +60,16 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
       return (await getRouter(appStore.get()).route([from, to], { alternatives: false }))[0] ?? null;
     },
     profile: async (route) => (await import('../profile/buildProfile')).buildProfile(route),
-    simulate: async (_route, profile, cruiseMph) => {
+    simulate: async (_route, profile, cruiseMph, weightLb) => {
       const [{ SimulationClient }, { createRouteWorker }, { terrainFromProfile }, { profileFromSettings }, { defaultDrivetrain }] = await Promise.all([
         import('../truck/worker/simulationClient'), import('../truck/worker/createWorker'), import('../truck/live/liveController'),
         import('../truck/state/truckSettings'), import('../truck/physics/transmissionModel'),
       ]);
+      const [{ lbToKg }, { monthSeaLevelTempC }] = await Promise.all([import('../truck/physics/units'), import('../truck/physics/atmosphere')]);
       client ??= new SimulationClient(createRouteWorker);
       const sims = await client.run({
         terrain: terrainFromProfile(profile), profile: profileFromSettings(settings.get()).profile,
-        drivetrain: defaultDrivetrain(), base: {}, speedsMph: [cruiseMph],
+        drivetrain: defaultDrivetrain(), base: { massKg: lbToKg(weightLb), seaLevelTempC: monthSeaLevelTempC(new Date()) }, speedsMph: [cruiseMph],
       });
       const sim = sims?.[0];
       if (!sim) return null;
@@ -74,7 +79,12 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
       };
     },
     now: Date.now,
-    planning: () => { const p = planningFuel(fillups.all()); return { deadheadMpg: p.mpg, idleGalPerMile: p.idleGalPerMile }; },
+    planning: () => {
+      // idle priced at this month's rate (heater / A/C), driving time at the truck's own running speed (model audit M5, M10)
+      const idleGalPerH = TRUCK.priors.idleFuelGalPerH * idleTempFactor(monthSurfaceTempC(new Date()));
+      const p = planningFuel(fillups.all(), idleGalPerH, recalledRunMph(typeof localStorage === 'undefined' ? null : localStorage));
+      return { deadheadMpg: p.mpg, idleGalPerMile: p.idleGalPerMile };
+    },
     setTimer: (fn, ms) => window.setTimeout(fn, ms),
     clearTimer: (id) => window.clearTimeout(id),
     isVisible: () => document.visibilityState === 'visible',

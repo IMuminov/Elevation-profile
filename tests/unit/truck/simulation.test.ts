@@ -36,7 +36,8 @@ const rel = (a: number, b: number) => Math.abs(a - b) / Math.abs(b);
 
 describe('flat 500 mile fixture', () => {
   const lengthM = 500 * M_PER_MILE;
-  const sim = simulateRoute(terrainOf(lengthM, () => 100), profile, dt, opts);
+  // at sea level: the fixture's 8 MPG is defined in standard sea-level air (the route's density follows its elevation)
+  const sim = simulateRoute(terrainOf(lengthM, () => 0), profile, dt, opts);
   it('62.5 gal, 8 MPG, about 7 h 9 min at steady 70 mph', () => {
     expect(sim.status).toBe('complete');
     expect(sim.totals.fuelGal).toBeCloseTo(62.5, 0);
@@ -87,14 +88,41 @@ describe('terrain cases', () => {
     expect(Math.abs(sim.speedMps[sim.speedMps.length - 1]! - sus.speedMps)).toBeLessThan(2);
   });
 
-  it('downhill: speed held with braking, no regeneration, fuel at idle rate', () => {
+  it('downhill: runs up to the overspeed band, then brakes; no regeneration; no fuel in gear (cut-off)', () => {
     const sim = simulateRoute(terrainOf(10_000, grade(-5)), profile, dt, opts);
+    const band = mphToMps(TRUCK_SIM.descentOverspeedMph);
     expect(sim.brakingSpans.length).toBeGreaterThan(0);
     expect(sim.totals.fuelGal).toBeLessThan(flat.totals.fuelGal * 0.25);
-    expect(sim.totals.fuelGal).toBeGreaterThan(0);
+    expect(sim.totals.fuelGal).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...sim.speedMps)).toBeGreaterThan(V70 + band * 0.8);
+    expect(Math.max(...sim.speedMps)).toBeLessThan(V70 + band + 0.3);
+  });
+
+  it('with no overspeed band the speed is held at the target and the descent still burns no fuel', () => {
+    const sim = simulateRoute(terrainOf(10_000, grade(-5)), profile, dt, { ...opts, descentOverspeedMps: 0 });
     expect(Math.max(...sim.speedMps)).toBeLessThan(V70 + 1);
-    // idle fuel × time is the floor
-    expect(sim.totals.fuelGal).toBeGreaterThanOrEqual(profile.idleFuelGalPerH * (sim.totals.movingTimeS / 3600) * 0.99);
+    expect(sim.totals.fuelGal).toBeLessThan(0.05);
+  });
+
+  it('rolling hills cost less fuel with the overspeed band than braking to the target (model audit M4)', () => {
+    const t = terrainOf(40_000, hill(4_000, 50));
+    const held = simulateRoute(t, profile, dt, { ...opts, descentOverspeedMps: 0 });
+    const rolled = simulateRoute(t, profile, dt, opts);
+    expect(rolled.totals.fuelGal).toBeLessThan(held.totals.fuelGal);
+  });
+
+  it('never runs over a known speed limit on a descent', () => {
+    const lim = mphToMps(70);
+    const sim = simulateRoute(terrainOf(10_000, grade(-5)), profile, dt, { ...opts, speedLimits: [{ startM: 0, endM: 10_000, mps: lim }] });
+    expect(Math.max(...sim.speedMps)).toBeLessThan(lim + 0.5);
+  });
+
+  it('thinner air at altitude: less fuel on the same flat road at 2,000 m (model audit M2)', () => {
+    const low = simulateRoute(terrainOf(20_000, () => 0), profile, dt, opts);
+    const high = simulateRoute(terrainOf(20_000, () => 2_000), profile, dt, opts);
+    const cold = simulateRoute(terrainOf(20_000, () => 0), profile, dt, { ...opts, seaLevelTempC: -10 });
+    expect(high.totals.fuelGal).toBeLessThan(low.totals.fuelGal * 0.92);
+    expect(cold.totals.fuelGal).toBeGreaterThan(low.totals.fuelGal * 1.03);
   });
 
   it('steep long descent flags service brakes (no claim of safe descent)', () => {

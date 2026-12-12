@@ -3,14 +3,15 @@
 import type { Profile, Route } from '../types';
 import type { LngLat } from '../types';
 import type { Load, Stop } from './api';
-import { addressesHash, buildFuelRecord, type FuelRecord, type SimSummary } from './fuelRecord';
+import { addressesHash, buildFuelRecord, isOutdated, loadGrossLb, type FuelRecord, type SimSummary } from './fuelRecord';
 import type { FuelStore } from './fuelStore';
 import { stopQueries } from './openRoute';
 
 /** none: nothing to do (no addresses); queued/running: calculating; failed: gave up, offers Retry; stale: addresses changed. */
 export type FuelState = 'none' | 'queued' | 'running' | 'failed' | 'stale' | 'done';
 
-export interface FuelSettings { weightLb: number; cruiseMph: number }
+/** The cruising speed comes from the truck settings; the weight is each load's own (`loadGrossLb`). */
+export interface FuelSettings { cruiseMph: number }
 
 export interface FuelJobDeps {
   store: FuelStore;
@@ -19,8 +20,8 @@ export interface FuelJobDeps {
   search(query: string): Promise<LngLat | null>;
   route(from: LngLat, to: LngLat): Promise<Route | null>;
   profile(route: Route): Promise<Profile>;
-  /** The reference scenario (normal cruising speed). Null when the run was superseded. */
-  simulate(route: Route, profile: Profile, cruiseMph: number): Promise<SimSummary | null>;
+  /** The reference scenario (normal cruising speed) at the load's gross weight. Null when the run was superseded. */
+  simulate(route: Route, profile: Profile, cruiseMph: number, weightLb: number): Promise<SimSummary | null>;
   now(): number;
   /** Deadhead MPG and idle gallons per loaded mile learned from the fill-ups (src/fuel/measuredMpg.ts); absent: the old guesses. */
   planning?(): { deadheadMpg: number; idleGalPerMile: number };
@@ -68,7 +69,9 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     const l = loads.get(id);
     if (!l || !hasStops(l)) return false;
     if (forced.has(id)) return true;
-    return record(id) === null;
+    const r = record(id);
+    // a saved estimate made at another weight or with an older model is redone once, on its own (model audit M1)
+    return r === null || (r.addressesHash === addressesHash(l) && isOutdated(r, l));
   };
 
   function state(id: string): FuelState {
@@ -77,7 +80,9 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     const r = record(id);
     if (running === id) return 'running';
     if (r && forced.has(id)) return failures.get(id)?.gaveUp ? 'failed' : 'queued';
-    if (r) return r.addressesHash === addressesHash(l) ? 'done' : 'stale';
+    if (r && r.addressesHash !== addressesHash(l)) return 'stale';
+    if (r && isOutdated(r, l)) return failures.get(id)?.gaveUp ? 'failed' : 'queued';
+    if (r) return 'done';
     if (!hasStops(l)) return 'none';
     return failures.get(id)?.gaveUp ? 'failed' : 'queued';
   }
@@ -100,10 +105,11 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     if (!route) throw new Error('no route');
     const profile = await deps.profile(route);
     const set = deps.settings.get();
-    const sim = await deps.simulate(route, profile, set.cruiseMph);
+    const weightLb = loadGrossLb(l).lb;
+    const sim = await deps.simulate(route, profile, set.cruiseMph, weightLb);
     if (!sim) throw new Error('simulation superseded');
     return buildFuelRecord({
-      load: l, sim, weightLb: set.weightLb, cruiseMph: set.cruiseMph,
+      load: l, sim, weightLb, cruiseMph: set.cruiseMph,
       zipOnly: from.zip || to.zip, nowIso: new Date(deps.now()).toISOString(), planning: deps.planning?.(),
     });
   }
@@ -134,7 +140,7 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     running = id;
     const mine = ++runToken;
     emit();
-    const replace = forced.has(id);
+    const replace = forced.has(id) || record(id) !== null;
     try {
       const r = await calculate(l);
       if (disposed || mine !== runToken) return;

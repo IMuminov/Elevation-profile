@@ -4,7 +4,7 @@
 import { TRIP } from '../config';
 import type { KeyValueStorage } from '../truck/state/truckStore';
 import { FEATURES } from './calibFeatures';
-import { fitRidge, select, type CalibRow, type CalibStatus } from './calibrate';
+import { fitBest, select, type CalibRow, type CalibStatus, type Fit, type FitKind } from './calibrate';
 
 export interface CalibSaved {
   rows: Record<string, CalibRow>;
@@ -73,7 +73,9 @@ export const sharedCalibStore = (): CalibStore => (shared ??= createCalibStore(t
 /** The calibration as the UI and the model need it, for the current prior basis. */
 export interface CalibView {
   status: CalibStatus;
-  fit: ReturnType<typeof fitRidge>;
+  fit: Fit | null;
+  /** 'scale': one overall multiplier; 'six': the six causes apart (model audit M9). */
+  fitKind: FitKind | null;
   /** The switch is on AND there are enough good intervals. */
   active: boolean;
   enabled: boolean;
@@ -81,6 +83,7 @@ export interface CalibView {
 }
 export function calibView(saved: CalibSaved, basis: string): CalibView {
   const { good, status } = select(Object.values(saved.rows), basis);
-  const fit = fitRidge(good);
-  return { status, fit, active: saved.enabled && status.ready && fit !== null, enabled: saved.enabled, rows: Object.values(saved.rows).filter((r) => r.basis === basis).sort((a, b) => a.fromTs - b.fromTs) };
+  const best = fitBest(good);
+  const fit = best?.fit ?? null;
+  return { status, fit, fitKind: best?.kind ?? null, active: saved.enabled && status.ready && fit !== null, enabled: saved.enabled, rows: Object.values(saved.rows).filter((r) => r.basis === basis).sort((a, b) => a.fromTs - b.fromTs) };
 }

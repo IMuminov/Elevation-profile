@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TRIP } from '../../../src/config';
 import { addWork, emptyWork, FEATURES, featureVec, segmentWork } from '../../../src/trip/calibFeatures';
-import { calibratedProfile, fitRidge, judge, select, type CalibRow } from '../../../src/trip/calibrate';
+import { calibratedProfile, fitBest, fitRidge, fitScale, judge, select, type CalibRow } from '../../../src/trip/calibrate';
 import { calibView, createCalibStore, parseSaved } from '../../../src/trip/calibStore';
 import { loadWindows, massLookup, parseCargoLb } from '../../../src/trip/loadMass';
 import type { Stop } from '../../../src/trip/types';
@@ -196,30 +196,51 @@ describe('which intervals count, and the 15-interval gate', () => {
     expect(s.good).toHaveLength(2);
     expect(s.status.staleCount).toBe(1);
   });
-  it('the calibrated profile stays off below 15 good intervals even when switched on, and goes live at 15', () => {
+  it('the calibrated profile stays off below 3 good intervals even when switched on, and goes live at 3 with one multiplier', () => {
     const mem = new Map<string, string>();
     const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
     const store = createCalibStore(storage);
-    store.upsert(rows(14));
+    store.upsert(rows(2));
     store.setEnabled(true);
     let v = calibView(store.get(), 'b');
-    expect(v.status).toMatchObject({ goodCount: 14, needed: 15, ready: false });
+    expect(v.status).toMatchObject({ goodCount: 2, needed: 3, ready: false });
     expect(v.enabled).toBe(true);
     expect(v.active).toBe(false);
-    store.upsert(rows(15).slice(14));
+    store.upsert(rows(3).slice(2));
     v = calibView(store.get(), 'b');
     expect(v.status.ready).toBe(true);
     expect(v.active).toBe(true);
+    expect(v.fitKind).toBe('scale');
     // it survives a reload (a new store over the same storage) with the rows and the switch
     const again = createCalibStore(storage);
-    expect(Object.keys(again.get().rows)).toHaveLength(15);
+    expect(Object.keys(again.get().rows)).toHaveLength(3);
     expect(calibView(again.get(), 'b').active).toBe(true);
-    // a row that goes bad drops the count below 15 and the profile off again
+    // a row that goes bad drops the count below 3 and the profile off again
     const first = Object.values(again.get().rows)[0]!;
     again.upsert([{ ...first, massKnownShare: 0 }]);
     expect(calibView(again.get(), 'b').active).toBe(false);
     again.clear();
     expect(again.get()).toEqual({ rows: {}, enabled: false });
+  });
+  it('one multiplier (model audit M9): fits the overall level from a few intervals, the six only when they predict better', () => {
+    const r5 = rng(21);
+    // the truck burns 12 % more than the priors everywhere
+    const few = Array.from({ length: 4 }, (_, i) => { const iv = synthInterval(r5); return rowOf(i, iv, trueGal(iv, prior) * 1.12); });
+    const sc = fitScale(few)!;
+    expect(sc.theta.every((t) => t === sc.theta[0])).toBe(true);
+    expect(sc.theta[0]!).toBeGreaterThan(1.08);
+    expect(sc.theta[0]!).toBeLessThan(1.13);
+    expect(sc.looMae).toBeLessThan(0.03);
+    const p = calibratedProfile(prior, sc.theta);
+    expect(p.applied).toBe(true);
+    expect(fitBest(few)!.kind).toBe('scale');
+    expect(fitScale([])).toBeNull();
+    // with many intervals of a truth that differs by cause, the six-way fit wins on honest error
+    const r6 = rng(17);
+    const many = Array.from({ length: 40 }, (_, i) => { const iv = synthInterval(r6); return rowOf(i, iv, trueGal(iv, truth)); });
+    const best = fitBest(many)!;
+    expect(best.kind).toBe('six');
+    expect(best.fit.looMae).toBeLessThan(fitScale(many)!.looMae);
   });
   it('unreadable saved data is ignored', () => {
     expect(parseSaved('nope')).toEqual({ rows: {}, enabled: false });

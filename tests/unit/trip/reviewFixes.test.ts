@@ -27,7 +27,7 @@ const parts = (g: number) => ({ baseline: g * 0.7, terrain: g * 0.1, wind: g * 0
 /** Ten one-hour driving segments two hours apart, 100 km and 10 gal each. */
 const segments = Array.from({ length: 10 }, (_, i): SegmentModel => ({
   startTs: T0 + i * 2 * H, endTs: T0 + i * 2 * H + H, mode: 'cruise', distanceM: 100_000, movingS: 3600, parts: parts(10), noWeather: false,
-  work: { aeroJ: 0, rollJ: 0, climbJ: 0, kineticJ: 0, movingS: 3600, standingS: 0, coastS: 0 }, massKind: 'loaded', gradeTotalM: 0, gradeMissingM: 0,
+  work: { aeroJ: 0, rollJ: 0, climbJ: 0, kineticJ: 0, movingS: 3600, standingS: 0, coastS: 0, cutoffS: 0 }, massKind: 'loaded', gradeTotalM: 0, gradeMissingM: 0,
 }));
 const run: TripModelRun = { segments, gradeGapShare: 0, idleGalPerH: 0.7, capMph: 72, basis: 'b' };
 const stop = (kind: Stop['kind'], loadId: string | undefined, a: number, b: number): Stop =>
@@ -135,7 +135,10 @@ describe('calibration', () => {
       expect(cal.clamped, th.join()).toEqual([]);
       for (const [k, s] of Object.entries(cases)) {
         const want = th.reduce((t, v, i) => t + v * featureVec(segmentWork(s, prior, 24_948, params), 0, prior)[i]!, 0);
-        expect(Math.abs(runSegment(s, cal.profile, RUNS[0]!, params) / want - 1), `${th.join()} ${k}`).toBeLessThan(0.005);
+        const got = runSegment(s, cal.profile, RUNS[0]!, params);
+        // a fast descent burns nothing in gear (fuel cut-off, model audit M6): both sides are 0 there
+        if (want < 1e-9) expect(got, `${th.join()} ${k}`).toBeLessThan(1e-9);
+        else expect(Math.abs(got / want - 1), `${th.join()} ${k}`).toBeLessThan(0.005);
       }
     }
   });

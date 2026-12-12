@@ -8,6 +8,7 @@ import {
   hashOf, simKey, speedRange, type ScenarioOutcome,
 } from '../../../src/truck/simulation';
 import { buildTruckTerrain } from '../../../src/truck/terrain';
+import { TRUCK_SIM } from '../../../src/truck/config';
 import { handleScenarioRequest } from '../../../src/truck/worker/handler';
 import type { ScenarioResponse } from '../../../src/truck/worker/protocol';
 import { SimulationClient, type WorkerLike } from '../../../src/truck/worker/simulationClient';
@@ -133,7 +134,8 @@ describe('scenarios share inputs; only the target changes', () => {
       expect(x.complete).toBe(true);
       expect(x.hypothetical).toBe(true);
       expect(x.sim.totals.distanceM).toBeCloseTo(60_000, 0);
-      expect(x.achievedAvgMph).toBeLessThanOrEqual(x.targetMph + 0.2);
+      // descents may run up to the overspeed band over the target (model audit M4), never more
+      expect(x.achievedAvgMph).toBeLessThanOrEqual(x.targetMph + TRUCK_SIM.descentOverspeedMph);
     }
     expect(s[0]!.timeS).toBeGreaterThan(s[1]!.timeS);
     expect(s[1]!.timeS).toBeGreaterThan(s[2]!.timeS);

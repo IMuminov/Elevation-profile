@@ -71,7 +71,14 @@ export function willansSlope(p: TruckProfile): number {
   return p.efficiency.refPowerW / (p.efficiency.refPowerW / p.efficiency.etaRef - idleFuelWatts(p));
 }
 
-/** Fuel energy rate (W) for a brake power ≥ 0. Willans: F0 + P·rpmFactor/slope. Constant η: P/η (idle floor). */
+/** Multiplier on the variable fuel near full power (model audit M8): 1 up to `fullLoadFrom` of rated power. */
+export function fullLoadFactor(p: TruckProfile, enginePowerW: number): number {
+  if (p.efficiency.kind !== 'willans' || !(p.ratedPowerW > 0)) return 1;
+  const x = (enginePowerW / p.ratedPowerW - TRUCK_MODEL.fullLoadFrom) / (1 - TRUCK_MODEL.fullLoadFrom);
+  return x > 0 ? 1 + TRUCK_MODEL.fullLoadPenalty * Math.min(1, x) ** 2 : 1;
+}
+
+/** Fuel energy rate (W) for a brake power ≥ 0. Willans: F0 + P·rpmFactor·loadFactor/slope. Constant η: P/η (idle floor). */
 export function fuelPowerW(p: TruckProfile, enginePowerW: number, rpm?: number): number {
   const P = Math.max(0, enginePowerW);
   const e = p.efficiency;
@@ -80,10 +87,11 @@ export function fuelPowerW(p: TruckProfile, enginePowerW: number, rpm?: number):
   if (rpm !== undefined && Number.isFinite(rpm) && rpm > 0) {
     rpmFactor = 1 + e.rpmPenalty * ((rpm - e.rpmBest) / e.rpmBest) ** 2;
   }
-  return idleFuelWatts(p) + (P * rpmFactor) / willansSlope(p);
+  return idleFuelWatts(p) + (P * rpmFactor * fullLoadFactor(p, P)) / willansSlope(p);
 }
 
-/** Brake power (W) that burns the given fuel power at no RPM penalty; inverse of fuelPowerW. */
+/** Brake power (W) that burns the given fuel power at no RPM penalty and below the full-load range (where flat-road
+ *  calibration works); inverse of fuelPowerW there. */
 export function enginePowerForFuelW(p: TruckProfile, fuelW: number): number {
   const e = p.efficiency;
   if (e.kind === 'constant') return fuelW * e.eta;

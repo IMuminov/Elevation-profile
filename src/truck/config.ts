@@ -31,11 +31,18 @@ const rpmPerMph = {
  * tunnel data, rough). Both are priors until Part 9 can calibrate them.
  */
 export const WET_CRR_FACTOR = 1.15;
+/**
+ * Model audit M7 (priors): rolling resistance rises as tyres run colder, +0.5 % per °C below 15 °C (capped at +25 %),
+ * and on snow or slush (a wet road at or below freezing) by SNOW_CRR_FACTOR instead of the wet factor. Calibration's
+ * rolling multiplier corrects the level; logged in docs/DECISIONS.md.
+ */
+export const ROLLING_TEMP = { refC: 15, perColdC: 0.005, maxFactor: 1.25, snowAtOrBelowC: 0.5 } as const;
+export const SNOW_CRR_FACTOR = 1.3;
 export const YAW_DRAG_K = 8;
 
 export const TRUCK = {
   /** Bump whenever physics change; part of every cache key. */
-  modelVersion: 2,
+  modelVersion: 3,
   /** Road-load and energy priors (spec §4). */
   priors: {
     crr: 0.0055,
@@ -84,6 +91,14 @@ export const TRUCK = {
   /** Financial defaults. */
   defaults: { dieselPriceUsdPerGal: 4.0, timeValueUsdPerH: 0 },
 } as const;
+
+/**
+ * Idle fuel against outside temperature (model audit M5, prior): the cab heater or the A/C, and the higher idle speed a
+ * cold engine holds, raise the idle rate. Multiplier on `TRUCK.priors.idleFuelGalPerH`: 1 between coldC and hotC, then
+ * + per °C beyond, capped (0.7 gal/h → about 1.0 at −5 °C, 1.12 at −20 °C; 0.8 at 35 °C). Calibration's idle
+ * multiplier corrects the level; logged in docs/DECISIONS.md.
+ */
+export const IDLE_TEMP = { coldC: 10, perColdC: 0.02, hotC: 27, perHotC: 0.015, maxFactor: 1.6 } as const;
 
 /** Elevation/grade quality constants (spec §5). Meters unless the name says otherwise. */
 export const TERRAIN = {
@@ -202,6 +217,24 @@ export const TRUCK_SIM = {
   minTerrainCoverage: 0.8,
   /** Flat counterfactual cache size. */
   flatCacheMax: 6,
+  /**
+   * Air (model audit M2, prior): planning runs at the density of the standard atmosphere at each point's elevation, with a
+   * sea-level temperature taken from the month. Normals: contiguous-US monthly means (NOAA 1991–2020, rounded) moved to
+   * sea level with the 6.5 °C/km lapse rate (about +3 °C); approximate, logged in docs/DECISIONS.md.
+   */
+  air: {
+    standardTempC: 15,
+    lapseCPerM: 0.0065,
+    seaLevelTempByMonthC: [3, 5, 9, 14, 19, 24, 27, 26, 22, 16, 10, 4],
+    /** The normals were moved to sea level by about this much; the outside temperature where the truck is, roughly. */
+    surfaceBelowSeaLevelC: 3,
+  },
+  /**
+   * Descents (model audit M4, prior): above the cruise target the engine stops pulling and the truck may run this far
+   * over the target before the brakes hold it (momentum carried into the next climb, as a cruise control's brake offset
+   * does). Never above a known speed limit.
+   */
+  descentOverspeedMph: 4,
 } as const;
 
 /** Speed optimisation (T07). */
@@ -218,7 +251,7 @@ export const TRUCK_OPT = {
   /** Fuel-cost differences below this ($) count as "about the same fuel". */
   nearZeroMoney: 0.5,
   /** Bumped whenever physics/fuel/drivetrain behaviour changes, to invalidate cached simulations. */
-  physicsModelVersion: 'truck-physics-2',
+  physicsModelVersion: 'truck-physics-3',
   /** Bounded LRU size of cached scenario simulations. */
   simCacheMax: 24,
   /** Debounce for exact computation of intermediate slider speeds (ms). */

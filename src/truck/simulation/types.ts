@@ -19,6 +19,11 @@ export interface SimOptions {
   /** Speed to be reached at the end of the route (default: no end constraint beyond the target/limits). */
   endSpeedMps?: number;
   massKg?: number;
+  /** Sea-level temperature (°C) for the air density along the route (model audit M2); default the standard 15 °C. */
+  seaLevelTempC?: number;
+  /** How far over the target the truck may run downhill before braking (m/s; model audit M4). Default
+   *  TRUCK_SIM.descentOverspeedMph; 0 = hold the target exactly. */
+  descentOverspeedMps?: number;
   maxDtS?: number;
   /** AbortSignal-compatible; checked every segment. */
   signal?: { aborted: boolean };

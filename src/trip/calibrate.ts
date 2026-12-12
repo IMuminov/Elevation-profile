@@ -113,6 +113,7 @@ export function fitRidge(rows: readonly CalibRow[]): Fit | null {
 
 export interface CalibStatus {
   goodCount: number;
+  /** Good intervals needed before the calibrated profile can be switched on (the one-multiplier fit). */
   needed: number;
   /** Rows skipped and why (count per reason). */
   excluded: Array<{ key: string; reasons: string[] }>;
@@ -140,7 +141,48 @@ export function select(rows: readonly CalibRow[], basis: string): { good: CalibR
     const v = judge(r);
     if (v.good) good.push(r); else excluded.push({ key: r.key, reasons: v.reasons });
   }
-  return { good, status: { goodCount: good.length, needed: C.minGoodIntervals, excluded, staleCount, supersededCount, ready: good.length >= C.minGoodIntervals } };
+  return { good, status: { goodCount: good.length, needed: C.minScaleIntervals, excluded, staleCount, supersededCount, ready: good.length >= C.minScaleIntervals } };
+}
+
+/** Ridge-style fit of one multiplier s on the whole prior model (every θ = s), toward 1 (model audit M9). Its
+ *  leave-one-out error is comparable with `fitRidge`'s. Null with no rows. */
+export function fitScale(rows: readonly CalibRow[]): Fit | null {
+  if (!rows.length) return null;
+  const K = FEATURES.length;
+  const sum = (r: CalibRow): number => r.x.reduce((t, v) => t + v, 0);
+  const p0 = 1 / C.scalePriorSd ** 2;
+  let A = p0, b = p0;
+  for (const r of rows) { const w = 1 / noiseSd(r.measuredGal) ** 2, x = sum(r); A += w * x * x; b += w * x * r.measuredGal; }
+  const s = b / A, sd = Math.sqrt(1 / A);
+  const intervals = rows.map((r): IntervalFit => {
+    const w = 1 / noiseSd(r.measuredGal) ** 2, x = sum(r);
+    const fitGal = s * x, h = (w * x * x) / A;
+    const looGal = r.measuredGal - (r.measuredGal - fitGal) / Math.max(1e-9, 1 - h);
+    const e = (g: number): number => (g - r.measuredGal) / r.measuredGal;
+    return { key: r.key, measuredGal: r.measuredGal, priorGal: x, fitGal, priorErr: e(x), fitErr: e(fitGal), looGal, looErr: e(looGal) };
+  });
+  const abs = (f: (i: IntervalFit) => number): number => mean(intervals.map((i) => Math.abs(f(i))));
+  const sgn = (f: (i: IntervalFit) => number): number => mean(intervals.map(f));
+  return {
+    n: rows.length, theta: new Array<number>(K).fill(s), sd: new Array<number>(K).fill(sd),
+    corr: Array.from({ length: K }, () => new Array<number>(K).fill(1)), intervals,
+    priorMae: abs((i) => i.priorErr), fitMae: abs((i) => i.fitErr), looMae: abs((i) => i.looErr),
+    priorBias: sgn((i) => i.priorErr), fitBias: sgn((i) => i.fitErr), looBias: sgn((i) => i.looErr),
+  };
+}
+
+export type FitKind = 'scale' | 'six';
+
+/** The fit to use: one multiplier from `minScaleIntervals`; the six separate ones from `minGoodIntervals`, but only when
+ *  their honest (leave-one-out) error beats the one multiplier's. */
+export function fitBest(rows: readonly CalibRow[]): { fit: Fit; kind: FitKind } | null {
+  const scale = fitScale(rows);
+  if (!scale) return null;
+  if (rows.length >= C.minGoodIntervals) {
+    const six = fitRidge(rows);
+    if (six && six.looMae < scale.looMae) return { fit: six, kind: 'six' };
+  }
+  return { fit: scale, kind: 'scale' };
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
