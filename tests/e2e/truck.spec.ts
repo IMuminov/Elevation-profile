@@ -140,7 +140,8 @@ test('settings: three ordinary truck settings validate and persist after reload;
   await expect(sheet).toBeHidden();
 
   await page.reload();
-  await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
+  // the reload opens the page it was on, not the Map (the map starts with the Map page): wait for the app itself
+  await page.waitForFunction(() => window.__store !== undefined);
   await openSettings(page);
   await expect(rows.getByRole('button', { name: /^Gross vehicle weight/ })).toContainText('62,000 lb');
   await expect(rows.getByRole('button', { name: /^Typical fuel economy/ })).toContainText('7.5 mpg');
