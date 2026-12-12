@@ -27,6 +27,7 @@ import { needsAttention, statementDiffCount } from './attention';
 import { createCounters, type Counters, type Currency } from './counters';
 import { extrapolateAlong, liveEarnings } from './earnings';
 import { liveCardModel, type LiveCardModel } from './liveCard';
+import { tripDistance } from '../live/tripDistance';
 
 export interface TodayPageDeps {
   store: Store;
@@ -116,8 +117,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const s = deps.store.get();
     if (!card || s.liveMode === 'off' || s.routeSource.kind !== 'load' || s.routeSource.loadId !== card.load.id) return null;
     if (!s.progress || !s.profile) return null;
-    // after automatic reroutes the route starts where the truck left the old one: count what was driven before too
-    return { alongM: s.drivenBeforeM + s.progress.distanceAlong, totalM: s.drivenBeforeM + s.profile.stats.totalDistance };
+    // after automatic reroutes: the planned trip length, done = that minus the miles left on the current route
+    return tripDistance(s.tripPlannedM, s.profile.stats.totalDistance, s.progress.distanceAlong);
   };
 
   function liveCard(card: LiveCardModel, counters: Counters | null): HTMLElement {
@@ -192,12 +193,14 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const s = deps.store.get();
     const t = now();
     if (s.progress !== lastProgress) { lastProgress = s.progress; lastProgressAt = t; }
-    const own = s.routeSource.kind === 'load' && s.routeSource.loadId === live.load.id && s.profile ? s.drivenBeforeM + s.profile.stats.totalDistance : null;
-    const tracking = own !== null && s.liveMode !== 'off' && s.progress !== null;
+    const trip = s.routeSource.kind === 'load' && s.routeSource.loadId === live.load.id && s.profile
+      ? tripDistance(s.tripPlannedM, s.profile.stats.totalDistance, s.progress?.distanceAlong ?? 0) : null;
+    const own = trip?.totalM ?? null;
+    const tracking = trip !== null && s.liveMode !== 'off' && s.progress !== null;
     let alongM: number | null = null;
-    if (tracking && s.progress && own !== null) {
-      // a GPS correction must not wind the counters back
-      const ahead = extrapolateAlong(s.drivenBeforeM + s.progress.distanceAlong, s.liveMode === 'gps' ? s.speedMps : null, t - lastProgressAt, TODAY_UI.counterExtrapolateMaxMs, own);
+    if (tracking && trip && own !== null) {
+      // a GPS correction (or a reroute onto a longer road) must not wind the counters back
+      const ahead = extrapolateAlong(trip.alongM, s.liveMode === 'gps' ? s.speedMps : null, t - lastProgressAt, TODAY_UI.counterExtrapolateMaxMs, own);
       alongM = Math.max(ahead, shownAlong.get(live.load.id) ?? 0);
       shownAlong.set(live.load.id, alongM);
     }
