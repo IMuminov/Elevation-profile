@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Faster start: the map loads only when the Map page is opened, so Today shows in about half the time on a phone; the elevation chart and contour lines load when needed. The map tiles are kept on the phone after the first visit instead of being downloaded again on every open
 - Money audit fixes: the truck mileage charge and the maintenance reserve are charged on loaded + deadhead miles (a settled week's maintenance on the truck miles the statement charged); a statement's billed fuel is shared over its loads by loaded + empty miles; advances on a statement no longer count as profit; break-even and earned per mile only count the loads they describe; a fill-up saved with Now in the evening now matches its billed transaction instead of being added twice; billed fuel is labelled "Fuel (billed)" on Loads
 - Truck mileage: the carrier charges per truck mile ($0.09 on the latest statement). A settled week shows the miles it was charged for (charge ÷ rate) beside the loads' miles; every week not settled yet is charged the newest rate on its miles, as its own line (Finance bar, net, break-even). Finance → Costs shows the rate; a weekly "Truck mileage" row no longer counts once the rate is known
 - Fuel → Days: a day saved on the phone while it was still being recorded is brought up to date from the bot (when the Fuel page opens, at most every 5 minutes), so Days shows the whole day, as Settings → Trip recorder does, instead of the part saved earlier

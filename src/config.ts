@@ -120,7 +120,14 @@ export const GPX_MAX_BYTES = 20 * 1024 * 1024;
 
 /** PWA runtime caching (PLAN §10) */
 export const DEM_CACHE = { name: 'dem-tiles', maxEntries: 2000, maxAgeSeconds: 30 * 24 * 3600 };
-export const BASEMAP_CACHE = { name: 'basemap', maxEntries: 3000 };
+/** Basemap tiles, fonts and icons: their addresses carry the data version (`/planet/<version>/…`), so a cached copy is kept, not fetched again. */
+export const BASEMAP_CACHE = { name: 'basemap', maxEntries: 3000, maxAgeSeconds: 30 * 24 * 3600 };
+/** The basemap style and tile index name the current version: network first, the cached copy when the network is slow or down. */
+export const BASEMAP_META_CACHE = { name: 'basemap-meta', maxEntries: 10, networkTimeoutSeconds: 3 };
+/** OpenFreeMap requests that name the data version: the style (`/styles/…`) and the TileJSON (`/planet`). */
+export const BASEMAP_META_URL = /^https:\/\/tiles\.openfreemap\.org\/(styles\/[^/]+|planet)\/?$/;
+/** Every other OpenFreeMap request: versioned vector tiles, the natural-earth relief, fonts and sprites. */
+export const BASEMAP_TILE_URL = /^https:\/\/tiles\.openfreemap\.org\/(?!styles\/[^/]+\/?$|planet\/?$)/;
 
 /** Warn when more than this share of a route has no elevation data. */
 export const MISSING_DATA_WARN_FRACTION = 0.05;
