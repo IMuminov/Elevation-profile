@@ -4,11 +4,12 @@ import { miles, routeTitle, stopDayTime } from '../loads/format';
 import { weekLabel } from '../loads/weeks';
 import { barMiles } from '../loads/summary';
 import type { LoadMoney } from '../money/ledger';
-import { usdCents, usdWhole, weekBarParts, type BarPart } from '../money/summary';
+import { usdCents, usdWhole, waitingText, weekBarParts, type BarPart } from '../money/summary';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { hero } from '../ui/hero';
 import { row, rowGroup } from '../ui/listRow';
+import { waitChip } from '../ui/waitChip';
 import type { WeekEntry } from './model';
 
 export interface WeekViewDeps {
@@ -18,7 +19,10 @@ export interface WeekViewDeps {
   extra?(e: WeekEntry): HTMLElement | null;
 }
 
-const TONE: Record<BarPart['tone'], string> = { ok: 'var(--c-ok)', primary: 'var(--c-primary)', warn: 'var(--c-warn)', muted: 'var(--c-muted)' };
+const TONE: Record<BarPart['tone'], string> = {
+  ok: 'var(--c-ok)', primary: 'var(--c-primary)', warn: 'var(--c-warn)', muted: 'var(--c-muted)',
+  violet: 'var(--c-part-violet)', teal: 'var(--c-part-teal)', rose: 'var(--c-part-rose)',
+};
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 const netTone = (n: number | null): 'ok' | 'bad' | undefined => (n === null ? undefined : n < 0 ? 'bad' : 'ok');
 
@@ -58,12 +62,12 @@ export function weekDetail(e: WeekEntry, deps: WeekViewDeps): HTMLElement {
   const subBits = [
     m.grossUsd > 0 ? `from ${usdWhole(m.grossUsd)} gross` : null,
     plural(e.loads.length, 'load'),
-    m.pendingFuel ? `${m.pendingFuel} waiting for fuel` : null,
   ].filter(Boolean);
+  const waiting = waitingText(m.pendingFuel, m.noRate);
   const parts = weekBarParts(m);
   const top = hero({
-    caption: 'Net profit', value: m.netUsd === null ? '—' : usdWhole(m.netUsd), tone: netTone(m.netUsd), sub: subBits.join(' · '),
-    bar: parts.length ? { legend: true, segments: parts.map((p) => ({ label: p.label, value: p.value, color: TONE[p.tone] })) } : undefined,
+    caption: waiting ? 'Net profit so far' : 'Net profit', badge: waiting ? waitChip(waiting) : null, value: m.netUsd === null ? '—' : usdWhole(m.netUsd), tone: netTone(m.netUsd), sub: subBits.join(' · '),
+    bar: parts.length ? { legend: true, segments: parts.map((p) => ({ label: p.label, value: p.value, amount: usdWhole(p.value), color: TONE[p.tone] })) } : undefined,
   });
   const extra = deps.extra?.(e) ?? null;
   if (!e.loads.length) {

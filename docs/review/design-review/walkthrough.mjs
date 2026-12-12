@@ -185,6 +185,8 @@ await step('map', async () => {
   for (const m of ['elevation', 'tolls', 'live']) await step(`mode-${m}`, async () => { const b = page.locator(`.map-menu [data-mode="${m}"]`); if (await b.count() && await b.isVisible()) { await b.click(); await shot(`map-mode-${m}`, { wait: 1500 }); } });
   await go('fuel'); await page.locator('.fuel-page .ns-seg').getByRole('tab', { name: 'Now', exact: true }).click(); await shot('fuel-now-with-route', { wait: 6000 });
   await scrollPage('.fuel-page .ns-seg', 650); await shot('fuel-now-with-route-scrolled');
+  // live on with no GPS fix: "Right now" is one line (Design Part 2)
+  await step('fuel-now-no-fix', async () => { await page.evaluate(() => window.__store.set({ liveMode: 'gps', position: null })); await scrollPage('.fuel-page .ns-seg', 0); await shot('fuel-now-live-no-fix', { wait: 1500 }); await page.evaluate(() => window.__store.set({ liveMode: 'off' })); });
 });
 console.log('errors', errors.slice(0, 5));
 await browser.close();

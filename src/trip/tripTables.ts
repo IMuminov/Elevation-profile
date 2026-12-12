@@ -14,7 +14,7 @@ export const DETENTION_NOTE = `Measured: arrival and departure are the first and
 
 export function renderIntervals(intervals: readonly FillupInterval[], fills: readonly Fillup[], tz: string | null, o: { compact?: boolean } = {}): HTMLElement {
   const byId = new Map(fills.map((f) => [f.id, f]));
-  const cell = (label: string, ...kids: Array<Node | string | null>) => h('td', { 'data-label': label }, ...kids);
+  const cell = (label: string, cls: string, ...kids: Array<Node | string | null>) => h('td', { 'data-label': label, class: `tr-iv-${cls}` }, ...kids);
   const rows = intervals.map((i) => {
     const to = byId.get(i.toFillupId);
     const approx = i.flags.some((f) => f.kind === 'time-approximate');
@@ -22,20 +22,21 @@ export function renderIntervals(intervals: readonly FillupInterval[], fills: rea
       ? h('span', { class: 'tr-usable' }, '✓ Usable for calibration')
       : h('span', { class: 'tr-notused' }, h('b', null, 'Not used'), i.flags.map((f) => h('span', { class: 'tr-flag' }, `⚑ ${f.message}`)));
     return h('tr', { class: i.usable ? 'tr-ok' : '' },
-      cell('Fill-ups', `${fmtDayClock(i.fromTs, tz)}${approx ? ' (date only)' : ''} → ${fmtDayClock(i.toTs, tz)}`, to?.location.label ? h('span', { class: 'tr-meta' }, to.location.label) : null),
-      cell('Gallons', i.gallonsMeasured.toFixed(1)),
-      cell('Odometer miles', miles(i.milesOdometer)),
-      cell('GPS miles', miles(i.milesGps)),
-      cell('Track coverage', `${Math.round(i.coverage * 100)} %`),
-      cell('Measured MPG', i.mpg === null ? '—' : h('span', null, h('b', null, i.mpg.toFixed(2)), h('span', { class: 'tr-meta' }, i.mpgSource === 'odometer' ? 'gallons ÷ odometer miles' : 'gallons ÷ GPS miles'))),
-      cell('Check', check));
+      cell('Fill-ups', 'when', `${fmtDayClock(i.fromTs, tz)}${approx ? ' (date only)' : ''} → ${fmtDayClock(i.toTs, tz)}`, to?.location.label ? h('span', { class: 'tr-meta' }, to.location.label) : null),
+      cell('Gallons', 'kv', i.gallonsMeasured.toFixed(1)),
+      cell('Odometer miles', 'kv', miles(i.milesOdometer)),
+      cell('GPS miles', 'kv', miles(i.milesGps)),
+      cell('Track coverage', 'kv', `${Math.round(i.coverage * 100)} %`),
+      cell('Measured MPG', 'mpg', i.mpg === null ? '—' : h('span', null, h('b', null, i.mpg.toFixed(2)), h('span', { class: 'tr-meta' }, i.mpgSource === 'odometer' ? 'gallons ÷ odometer miles' : 'gallons ÷ GPS miles'))),
+      cell('Check', 'check', check));
   });
   const head = ['Fill-ups', 'Gallons', 'Odometer miles', 'GPS miles', 'Track coverage', 'Measured MPG', 'Check'];
   return h('section', { class: 'fp-card tr-sec', 'aria-label': 'Fill-up intervals' },
     title('Fill-up intervals'),
     o.compact ? null : h('p', { class: 'tr-hint' }, INTERVALS_NOTE),
     rows.length
-      ? h('table', { class: 'tr-table' }, h('thead', null, h('tr', null, head.map((c) => h('th', { scope: 'col' }, c)))), h('tbody', null, rows))
+      // The wrapper is a size container: in a column narrower than 640 px (a phone, a pushed screen) each row is drawn as a card (trips.css).
+      ? h('div', { class: 'tr-ivl' }, h('table', { class: 'tr-table' }, h('thead', null, h('tr', null, head.map((c) => h('th', { scope: 'col' }, c)))), h('tbody', null, rows)))
       : h('p', { class: 'tr-empty' }, 'No two fill-ups fall within these days yet. Log fill-ups in the bot, or pick more days.'));
 }
 

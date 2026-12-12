@@ -3,6 +3,7 @@
 // Built once per page: the page's redraws call update(), which leaves the form (and anything being typed) alone.
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
+import { barShares } from '../ui/nativeLogic';
 import type { Load } from './api';
 import { routeTitle } from './format';
 import { addReading, mileageHistory, parseMilesText, removeReading, type MileageStore } from './mileage';
@@ -14,6 +15,17 @@ const md = (iso: string): string => { const [, m, d] = iso.split('-').map(Number
 const mi = (n: number, tenths = false): string =>
   `${n.toLocaleString('en-US', { minimumFractionDigits: tenths && n % 1 ? 1 : 0, maximumFractionDigits: tenths ? 1 : 0 })} mi`;
 const pct = (part: number, whole: number): string => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '');
+/** The thin two-part bar over the split: loaded miles, then the rest (a negative rest draws nothing). */
+function splitBar(loaded: number, other: number): HTMLElement {
+  const [a = 0, b = 0] = barShares([loaded, other]);
+  return h('div', { class: 'mileage-bar', 'aria-hidden': 'true' },
+    a > 0 ? h('span', { class: 'mileage-bar-loaded', style: { width: `${a}%` } }) : null,
+    b > 0 ? h('span', { class: 'mileage-bar-other', style: { width: `${b}%` } }) : null);
+}
+/** One labelled number of the split: a key swatch, the label, the miles in bold, the share. */
+const splitItem = (kind: 'loaded' | 'other', label: string, miles: string, share: string, neg = false): HTMLElement =>
+  h('li', null, h('span', { class: `mileage-key mileage-bar-${kind}`, 'aria-hidden': 'true' }), `${label} `,
+    h('strong', { class: neg ? 'mileage-neg' : '' }, miles), share ? h('span', { class: 'mileage-pct' }, ` · ${share}`) : null);
 const some = (xs: (HTMLElement | null)[]): HTMLElement[] => xs.filter((x): x is HTMLElement => x !== null);
 
 export interface MileageCardCtx {
@@ -79,9 +91,10 @@ export function createMileageCard(ctx: MileageCardCtx): MileageCard {
 
     summary.replaceChildren(...some(last ? [
       h('p', { class: 'week-gross' }, h('strong', null, mi(last.driven, true)), h('span', null, ` driven · as of ${md(last.reading.date)}`)),
-      h('p', { class: 'week-fuel mileage-split' },
-        h('span', null, 'loaded ', h('strong', null, mi(last.loaded)), ` ${pct(last.loaded, last.driven)}`),
-        h('span', null, 'deadhead + personal ', h('strong', { class: last.other < 0 ? 'mileage-neg' : '' }, mi(last.other)), ` ${pct(last.other, last.driven)}`)),
+      splitBar(last.loaded, last.other),
+      h('ul', { class: 'mileage-split' },
+        splitItem('loaded', 'Loaded', mi(last.loaded), pct(last.loaded, last.driven)),
+        splitItem('other', 'Deadhead + personal', mi(last.other), pct(last.other, last.driven), last.other < 0)),
       last.other < 0 ? h('p', { class: 'week-warn' }, 'The loads list more miles than the truck drove: check the reading or the loads’ miles.') : null,
     ] : [h('p', { class: 'week-line' }, 'No reading yet. Add the miles driven since pickup.')]));
 
