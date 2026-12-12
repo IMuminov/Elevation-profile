@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Load } from '../../../src/loads/api';
 import type { WeekMoney } from '../../../src/money/ledger';
-import { loadHours, loadRates, usdCents, usdWhole, weekBarParts } from '../../../src/money/summary';
+import { loadHours, loadRates, usdCents, usdWhole, waitingText, weekBarParts } from '../../../src/money/summary';
 
 describe('usdWhole / usdCents', () => {
   it('whole dollars with separators and a leading minus', () => {
@@ -21,6 +21,11 @@ describe('weekBarParts', () => {
     expect(weekBarParts({ ...base, netUsd: -50 }).some((p) => p.label === 'Net')).toBe(false);
     expect(weekBarParts({ ...base, netUsd: null, fuelUsd: null }).find((p) => p.label === 'Fuel + DEF')?.value).toBe(3);
   });
+  it('no two parts share a colour', () => {
+    const parts = weekBarParts({ ...base, tollsUsd: 40, truckMileageUsd: 30, maintUsd: 10 });
+    expect(parts).toHaveLength(7);
+    expect(new Set(parts.map((p) => p.tone)).size).toBe(7);
+  });
 });
 
 describe('loadHours / loadRates', () => {
@@ -37,5 +42,14 @@ describe('loadHours / loadRates', () => {
     expect(r.perHour).toBeCloseTo(40, 6);
     expect(loadRates(l, { netUsd: null, loadedMiles: 200 })).toEqual({ perMile: null, perHour: null });
     expect(loadRates(l, { netUsd: 400, loadedMiles: null }).perMile).toBeNull();
+  });
+});
+
+describe('waitingText', () => {
+  it('names the loads that keep the net from being final, or null when none', () => {
+    expect(waitingText(0, 0)).toBeNull();
+    expect(waitingText(1, 0)).toBe('1 load waiting for fuel');
+    expect(waitingText(2, 1)).toBe('2 loads waiting for fuel · 1 load with no rate');
+    expect(waitingText(0, 3)).toBe('3 loads with no rate');
   });
 });

@@ -2,11 +2,13 @@
    Tokens come from base.css / theme.css; --c-card, --c-ok, --c-bad, --c-warn are added here for both themes. */
 :root {
   --c-card: #ffffff; --c-ok: #1f6b40; --c-bad: #b3261e; --c-warn: #8a5200;
+  /* The cost bar's extra parts (Finance → Week), distinct from ok / primary / warn / muted. */
+  --c-part-violet: #6b4fa8; --c-part-teal: #11807a; --c-part-rose: #a3456b;
   --ns-bar-h: 44px; --ns-ease: cubic-bezier(.2, .8, .2, 1);
 }
-:root[data-theme='dark'] { --c-card: #1b222b; --c-ok: #6fcf97; --c-bad: #ff8a80; --c-warn: #f2b45a; }
+:root[data-theme='dark'] { --c-card: #1b222b; --c-ok: #6fcf97; --c-bad: #ff8a80; --c-warn: #f2b45a; --c-part-violet: #b9a6f0; --c-part-teal: #4fd1c5; --c-part-rose: #f08cb4; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) { --c-card: #1b222b; --c-ok: #6fcf97; --c-bad: #ff8a80; --c-warn: #f2b45a; }
+  :root:not([data-theme]) { --c-card: #1b222b; --c-ok: #6fcf97; --c-bad: #ff8a80; --c-warn: #f2b45a; --c-part-violet: #b9a6f0; --c-part-teal: #4fd1c5; --c-part-rose: #f08cb4; }
 }
 
 /* ---- page + stack ---- */
@@ -82,10 +84,14 @@
 .ns-hero-value { font-size: 44px; line-height: 1.05; font-weight: 750; letter-spacing: -.02em; }
 .ns-hero-value[data-tone='ok'] { color: var(--c-ok); }
 .ns-hero-value[data-tone='bad'] { color: var(--c-bad); }
+.ns-hero-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.ns-wait-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor; color: var(--c-warn); font-size: 13px; font-weight: 650; line-height: 1.3; letter-spacing: 0; text-transform: none; white-space: normal; }
+.ns-wait-chip > svg, .ns-wait-chip > .icon { flex: none; }
 .ns-hero-sub { font-size: 14px; color: var(--c-muted); }
 .ns-bar-stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--c-field); margin-top: 6px; }
 .ns-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--c-muted); }
 .ns-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.ns-legend-amt { color: var(--c-fg); font-weight: 650; font-variant-numeric: tabular-nums; }
 .ns-dot { width: 9px; height: 9px; border-radius: 50%; }
 .ns-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--c-border); }
 .ns-fig { display: flex; flex-direction: column; gap: 2px; }

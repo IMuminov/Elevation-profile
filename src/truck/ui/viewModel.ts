@@ -38,10 +38,15 @@ function terrainMeaning(i: TerrainImpact): string {
     : `Terrain saves about ${(-i.fuelGal).toFixed(1)} gal vs a flat road${pct}`;
 }
 
+/** True once the live estimator has accepted a GPS fix; until then "Right now" has nothing to show. */
+export function hasGpsFix(live: LiveResult | null): live is LiveResult {
+  return live !== null && live.state !== 'unavailable' && live.accepted;
+}
+
 function currentMetric(live: LiveResult | null, liveOn: boolean): Metric {
   const base = { id: 'currentMpg', label: 'Current MPG', unit: 'mpg' } as const;
   if (!liveOn) return { ...base, value: DASH, note: 'Start GPS or Simulate on the map', empty: true };
-  if (!live || live.state === 'unavailable' || !live.accepted) {
+  if (!hasGpsFix(live)) {
     return { ...base, value: DASH, note: 'Waiting for a usable GPS fix', empty: true };
   }
   if (live.mpg === null) {
