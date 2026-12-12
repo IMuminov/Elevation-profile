@@ -261,7 +261,7 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   const col = (await intervals.boundingBox())!;
   for (const r of await intervals.locator('tbody tr').all()) { const b = (await r.boundingBox())!; expect(b.x + b.width).toBeLessThanOrEqual(col.x + col.width + 1); }
   await expect(intervals.locator('tr.tr-ok .tr-iv-mpg b')).toBeInViewport();
-  expect(await infoText(page)).toContain('odometer miles are dash miles');
+  expect(await infoText(page)).toContain('trip miles are the dash trip counter');
   await page.screenshot({ path: `tests/e2e/shots/${shot}-intervals.png` });
   await back(page);
 

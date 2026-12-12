@@ -1,5 +1,6 @@
 // Diesel fill-ups the owner logged in the bot (its "Fill up" button): parsing what the bot returns, ordering, and the
-// plain text shown on the Fuel page. Pure. Money is dollars; the odometer is the truck's own reading, in miles as entered.
+// plain text shown on the Fuel page. Pure. Money is dollars; `odometer` is the dash TRIP
+// counter read at the fill-up and then reset: miles driven since the previous fill-up (not the truck's total), as entered.
 import { FILLUPS } from '../config';
 
 export interface FillupPlace { lat: number | null; lng: number | null; label: string | null }
@@ -13,6 +14,7 @@ export interface Fillup {
   retailPerGal: number | null;
   /** The receipt number, when known. */
   receiptNo: string | null;
+  /** Dash trip miles since the previous fill-up (the counter is reset at every fill-up); not the truck's total. */
   odometer: number | null;
   /** The bot's moment: an ISO instant when the person tapped Now, else what they typed ("2026-12-08" or "2026-12-08T15:45", no zone). */
   when: string;
@@ -106,9 +108,9 @@ export function receiptLine(f: Fillup): string {
   return [f.retailPerGal !== null ? `Pump ${pricePerGal(f.retailPerGal)}/gal` : '', saved !== null ? `saved ${usd(saved)}` : '', f.receiptNo ? `receipt #${f.receiptNo}` : ''].filter(Boolean).join(' · ');
 }
 
-/** "112.4 gal × $3.459/gal · 812,345 mi". */
+/** "112.4 gal × $3.459/gal · 1,045 mi since last fill-up". */
 export const detailLine = (f: Fillup): string =>
-  [`${trim(f.gallons)} gal × ${pricePerGal(f.pricePerGal)}`, f.odometer !== null ? `${Math.round(f.odometer).toLocaleString('en-US')} mi` : ''].filter(Boolean).join(' · ');
+  [`${trim(f.gallons)} gal × ${pricePerGal(f.pricePerGal)}`, f.odometer !== null ? `${Math.round(f.odometer).toLocaleString('en-US')} mi since last fill-up` : ''].filter(Boolean).join(' · ');
 
 export interface FillupTotals { count: number; gallons: number; spendUsd: number; avgPrice: number | null; savedUsd: number }
 export function fillupTotals(list: readonly Fillup[]): FillupTotals {
