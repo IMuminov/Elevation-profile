@@ -139,7 +139,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const st = svc.status();
     const loads = svc.current();
     const view = todayView(st, loads.length);
-    main.hidden = side.hidden = view !== 'ready';
+    // Fuel now is about the route on the map, not the bot: it stays reachable logged out or while the bot is down
+    main.hidden = attentionSlot.el.hidden = view !== 'ready';
     if (view !== 'ready') {
       live = null;
       stateSlot.show(`${view}|${st.text}|${st.loginNote}`, () => stateView(view, st, { showMoney: deps.showMoney, retry: () => void svc.refresh() }));
