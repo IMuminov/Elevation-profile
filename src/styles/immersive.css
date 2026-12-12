@@ -49,9 +49,9 @@
   border: 1px solid var(--c-border); border-radius: 16px; background: var(--c-glass); color: var(--c-fg); box-shadow: var(--shadow);
   -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px);
 }
-#app.immersive .imm-bar { bottom: calc(10px + var(--safe-b)); }
+#app.immersive .imm-bar:not([hidden]) { bottom: calc(10px + var(--safe-b)); padding: 8px 10px; gap: 6px; border-radius: 14px; }
 /* one slim pill at the top: "Tilt 45°" then the slider. The slider keeps a 44 px touch area that spills past the pill. */
-#app.immersive .imm-tiltbar { top: calc(10px + var(--safe-t)); height: 32px; padding: 0 12px; justify-content: center; border-radius: 16px; }
+#app.immersive .imm-tiltbar:not([hidden]) { top: calc(10px + var(--safe-t)); height: 32px; padding: 0 12px; justify-content: center; border-radius: 16px; }
 .imm-tiltbar .tilt-slider { flex-direction: row; align-items: center; gap: 10px; font-size: 12px; }
 .imm-tiltbar .tp-row { flex: none; gap: 6px; min-width: 64px; }
 .imm-tiltbar .tilt-range { height: 44px; min-height: 44px; margin: -6px 0; }
@@ -59,14 +59,20 @@
 .tilt-slider .tp-row { display: flex; justify-content: space-between; }
 .tilt-range { width: 100%; min-height: 32px; accent-color: var(--c-primary); }
 @media (pointer: coarse) { .tilt-range { min-height: 44px; } }
-.imm-drone { display: flex; flex-direction: column; gap: 8px; }
+/* slim drone panel: 34 px mode buttons and one "One circle takes 60 s ——" row; touch areas still reach 44 px */
+.imm-drone { display: flex; flex-direction: column; gap: 6px; }
+.imm-drone .tilt-slider { flex-direction: row; align-items: center; gap: 10px; font-size: 12px; height: 32px; }
+.imm-drone .tp-row { flex: none; gap: 6px; }
+.imm-drone .tilt-range { height: 44px; min-height: 44px; margin: -6px 0; }
 .imm-modes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .imm-mode {
-  min-height: 44px; padding: 0 4px; border: 1px solid var(--c-border); border-radius: 12px; background: var(--c-panel); color: var(--c-fg);
-  font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
+  position: relative; height: 34px; padding: 0 4px; border: 1px solid var(--c-border); border-radius: 10px; background: var(--c-panel); color: var(--c-fg);
+  font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer;
 }
+.imm-mode::after { content: ''; position: absolute; inset: -5px 0; } /* 44 px tall to a finger */
+@media (pointer: coarse) { .imm-modes .imm-mode { min-height: 0; } } /* the ::after above gives the 44 px */
 .imm-mode[aria-pressed='true'] { background: var(--c-primary); border-color: transparent; color: var(--c-on-primary); }
 .imm-mode:disabled { opacity: .45; cursor: not-allowed; }
 .imm-mode:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
-.imm-hint { margin: 0; font-size: 12px; color: var(--c-muted); }
+.imm-hint { margin: 0; font-size: 11.5px; line-height: 1.3; color: var(--c-muted); }
 .imm-ctrl .imm-drone-btn[aria-expanded='true']:not([aria-pressed='true']) { color: var(--c-primary); }

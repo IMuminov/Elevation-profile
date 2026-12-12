@@ -138,7 +138,7 @@ test('phone: the drone circles, lands when tapped again or when the map is dragg
   const modes = page.getByRole('group', { name: 'Drone camera' });
   await expect(modes.getByRole('button')).toHaveText(['Orbit', 'Helix', 'Behind', 'Side', 'Front']);
   for (const m of ['Behind', 'Side', 'Front']) await expect(modes.getByRole('button', { name: m })).toBeDisabled();
-  await expect(page.getByText(/follow you during live navigation/)).toBeVisible();
+  await expect(page.getByText(/Behind, Side and Front need Live/)).toBeVisible();
 
   // Orbit: one circle per minute by default → about 6° a second
   await expect(page.locator('output[for="imm-speed"]')).toHaveText('60 s');
