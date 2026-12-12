@@ -1,4 +1,4 @@
-// Fuel → Fill-ups: a week stepper, the week's spend as the hero, and one row per fill-up (place, day and time, $ and
+// Fuel → Fill-ups: the MPG and price charts (all weeks), a week stepper, the week's spend as the hero, and one row per fill-up (place, day and time, $ and
 // gal). A row opens a sheet with the price, odometer, receipt and the Maps link.
 import { weekLabel, todayKey } from '../loads/weeks';
 import { savedLabel } from '../loads/format';
@@ -8,6 +8,7 @@ import { icon } from '../ui/icons';
 import { row, rowGroup } from '../ui/listRow';
 import { openSheet } from '../ui/sheet';
 import { detailLine, mapsUrl, placeText, pricePerGal, receiptLine, usd, whenLabel, type Fillup } from './fillups';
+import { fillupCharts } from './fillupCharts';
 import { fillupWeeks, type FillupWeek } from './fillupWeeks';
 
 export interface FillupsInput {
@@ -23,6 +24,8 @@ export interface FillupsInput {
   /** The Monday of the week shown; null or unknown = this week. */
   weekKey?: string | null;
   onWeek?(key: string): void;
+  /** Typical MPG from the truck settings: the MPG chart's reference line; null = none. */
+  typicalMpg?: number | null;
 }
 
 const whole = (n: number): string => '$' + Math.round(n).toLocaleString('en-US');
@@ -91,6 +94,8 @@ export function renderFillups(inp: FillupsInput): HTMLElement {
     return r;
   });
   return h('section', { class: 'ns-fillups', 'aria-label': 'Fill-ups' },
+    // the charts span all weeks, so they sit above the week's stepper (as the net chart does on Finance)
+    fillupCharts(inp.fillups, inp.typicalMpg ?? null, inp.now),
     stepper(weeks, index, today, (k) => inp.onWeek?.(k)),
     hero({ caption: 'Fuel bought', value: whole(t.spendUsd), sub: t.count ? `${plural(t.count, 'fill-up')} · ${gal(t.gallons)}` : 'No fill-ups this week', figures }),
     rows.length ? rowGroup(rows, { heading: 'Fill-ups' }) : null,

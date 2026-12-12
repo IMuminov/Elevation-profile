@@ -351,10 +351,10 @@ May be split over two sessions (8a tabs + redirects + Trips; 8b Money merge + El
 | 0 | Review, report, this plan | done 2026-12-12 | see log |
 | 1 | Fix D1 (week names) and D2 (covered screens) | done 2026-12-12 | `Design Part 1` |
 | 2 | Readability fixes (D3, D4 interim, mileage bar, waiting states) | done 2026-12-12 | `Design Part 2` |
-| 3 | Chart kit; G1 and G2 on Finance | not started | |
-| 4 | G3, G4, G5 | not started | |
-| 5 | G6, G7, G8 | not started | |
-| 6 | Wide-screen layouts | not started | |
+| 3 | Chart kit; G1 and G2 on Finance | done 2026-12-12 | `Design Part 3` |
+| 4 | G3, G4, G5 | done 2026-12-12 | `Design Part 4` |
+| 5 | G6, G7, G8 | done 2026-12-12 | `Design Part 5` |
+| 6 | Wide-screen layouts | done 2026-12-12 | `Design Part 6` |
 | 7 | Today page | not started | |
 | 8 | Regroup the navigation | not started | |
 | 9 | Colour tokens and six schemes | not started | |
@@ -388,3 +388,33 @@ Add one line per session: date, part, what was done, what is left, anything the 
   `loads.spec.ts` expectation was already gone. Known failures, both also on the base commit: `trips.spec.ts` iPad
   two panes in `mobile-chromium`, `fuelpage.spec.ts` "a load's saved estimate…" (Fuel page hidden after Show route
   on map). Next: Part 3 (its G2 removes the stacked bar and the `--c-part-*` tokens).
+- 2026-12-12 — Part 3. Chart kit in `src/chart/` (pure `scale.ts`, `chartLayout.ts`; `tooltip.ts`; `columns.ts` = G1;
+  `waterfall.ts` = G2; `svg()` in `ui/dom.ts`), sizes in `CHARTS`, `--viz-*` tokens (+ `--viz-neg`) in
+  `styles/charts.css`. G1 heads Finance · Week (phone: above the kept ‹ › stepper; iPad: top of the detail pane) and
+  Finance · Month (weeks grouped by month, a column opens its week). G2 replaces the stacked bar on the week and the
+  receipt in the load sheet; `money/waterfall.ts` adds a "Not in the net yet" row so the rows always add up to the net
+  (loads waiting for fuel). `--c-part-*` and `weekBarParts` are gone. e2e: column tap + arrow key change the week,
+  waterfall rows sum to the hero, Month column opens its week, iPad chart above the hero, columns ≥ 44 px wide.
+  Next: Part 4 (G3 dot strip, G4 MPG line, G5 dumbbells) can reuse `columnRect`/`linearScale`/`niceTicks`, the
+  tooltip and the `--viz-*` tokens; `bandLayout` and `svg()` are ready but unused so far.
+- 2026-12-12 — Part 4. G3 dot strip (`chart/dotStrip.ts`; data `money/rateDots.ts`; `finance-page/rateChart.ts`) on
+  Finance · Week after the per-mile tiles and on a month's pushed screen (loads of the weeks whose Thursday is in the
+  month; mile-weighted break-even). G4 line (`chart/lineChart.ts`, SVG path + focusable HTML marks) and G5 dumbbells
+  (`chart/dumbbells.ts`) above the stepper on Fuel · Fill-ups (`fuel/fillupSeries.ts`, `fuel/fillupCharts.ts`); G4 uses
+  odometer intervals of the fill-ups alone (see DECISIONS). New pure helpers `paddedDomain`, `labelledIndexes`; sizes
+  in `CHARTS`; styles `.viz-card`, `.viz-dot*`, `.viz-pt*`, `.viz-grid*`, `.viz-db*`. e2e: G3 dots/labels/month screen,
+  G4/G5 values, order and axe light+dark, empty states. Shots `fuel-fillups-charts-phone.png`, `finance-rate-phone.png`.
+  Known failure unchanged: `fuelpage.spec.ts` "a load's saved estimate…". e2e here needs
+  `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` (the project's Playwright wants a newer headless shell). Next: Part 5
+  (G6, G7, G8) can reuse `lineChart`'s SVG-path-plus-marks pattern and `dumbbells`' shared-scale rows.
+- 2026-12-12 — Part 5. G6: `chart/divergingBars.ts` (+ pure `divergingSpan`) above the cause table, fed by
+  `trip/causeBars.ts` (baseline left out; same rounding as the table); the table lost its bars. G7: pure
+  `trip/dayChart.ts` (activity classes, 2-min speed/altitude bins, `nearestAt`, `activityAt`) and `trip/dayChartView.ts`
+  on the Day screen; `renderTimeline` removed. G8: `profile/gradeStrip.ts` (`signedGradeClass`, `gradeStripBins`) and
+  `drawGradeStrip` in `chart/gradePaint.ts`; grade colours are tokens read by `ui/gradeTokens.ts`; `ui/gradeColor.ts`
+  gone, the stats strip uses the climb/descent tokens. Checked on a real Denver → Grand Junction route (light, dark,
+  desktop): red on the climbs to the passes, blue on the descents. Trip shots retaken. Known failure unchanged:
+  `trips.spec.ts` iPad two panes in `mobile-chromium` (the `fuelpage.spec.ts` one was not re-run, untouched). Next:
+  Part 6 (wide-screen layouts); Part 9 should move the `--grade-*`, `--act-*`, `--tl-*`, `--tag-*` tokens into the
+  scheme token file.
+- 2026-12-12 — Part 6. Wide panes by container query, not by window: `.ns-split-detail` is a `pane` container (`native.css`). Days: the page is no longer capped at 760 px while split; in a pane ≥ 760 px the day is tiles (4 across from 640 px) over a chart column and a lists column (`trips.css`). Finance · Week: ≥ 760 px the waterfall and the loads sit side by side under the full-width hero. Loads: page cap 1160 → 1600 px, columns unchanged (an e2e pins the list at 440 px). Checked at 1440 × 900 (shots 03, 04, 21). Known failures unchanged: `trips.spec.ts` iPad two panes in `mobile-chromium`. Not done: a literal third pane for Loads; its detail pane is short, so the room goes to the list and pane. Next: Part 7 only when the owner says so.

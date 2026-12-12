@@ -34,3 +34,22 @@ export function qs<T extends Element = HTMLElement>(selector: string, root: Pare
   if (!el) throw new Error(`Element not found: ${selector}`);
   return el;
 }
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/** `h()` for SVG: attributes are set as given (`viewBox`, `stroke-dasharray`, …); `class` sets the class attribute. */
+export function svg<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs?: Record<string, string | number | null | undefined | false> | null,
+  ...children: (Node | string | null | undefined | false)[]
+): SVGElementTagNameMap[K] {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [key, value] of Object.entries(attrs ?? {})) {
+    if (value === undefined || value === null || value === false) continue;
+    el.setAttribute(key, String(value));
+  }
+  for (const child of children) {
+    if (child === null || child === undefined || child === false) continue;
+    el.append(child);
+  }
+  return el;
+}

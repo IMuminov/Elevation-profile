@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Load } from '../../../src/loads/api';
-import type { WeekMoney } from '../../../src/money/ledger';
-import { loadHours, loadRates, usdCents, usdWhole, waitingText, weekBarParts } from '../../../src/money/summary';
+import { loadHours, loadRates, usdCents, usdWhole, waitingText } from '../../../src/money/summary';
 
 describe('usdWhole / usdCents', () => {
   it('whole dollars with separators and a leading minus', () => {
@@ -9,22 +8,6 @@ describe('usdWhole / usdCents', () => {
     expect(usdWhole(-120.4)).toBe('-$120');
     expect(usdCents(1487.25)).toBe('$1,487.25');
     expect(usdCents(5)).toBe('$5.00');
-  });
-});
-
-describe('weekBarParts', () => {
-  const base = { cutUsd: 216, fuelUsd: 97, defUsd: 3, tollsUsd: 0, fixedUsd: 100, maintUsd: 0, oneOffUsd: 20, netUsd: 1364 } as WeekMoney;
-  it('lists the non-zero parts in order, one-offs with maintenance', () => {
-    expect(weekBarParts(base).map((p) => [p.label, p.value])).toEqual([['Net', 1364], ['Company', 216], ['Fuel + DEF', 100], ['Fixed', 100], ['Maintenance', 20]]);
-  });
-  it('a negative or unknown net has no net part', () => {
-    expect(weekBarParts({ ...base, netUsd: -50 }).some((p) => p.label === 'Net')).toBe(false);
-    expect(weekBarParts({ ...base, netUsd: null, fuelUsd: null }).find((p) => p.label === 'Fuel + DEF')?.value).toBe(3);
-  });
-  it('no two parts share a colour', () => {
-    const parts = weekBarParts({ ...base, tollsUsd: 40, truckMileageUsd: 30, maintUsd: 10 });
-    expect(parts).toHaveLength(7);
-    expect(new Set(parts.map((p) => p.tone)).size).toBe(7);
   });
 });
 

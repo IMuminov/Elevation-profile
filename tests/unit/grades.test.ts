@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeGrades, findSteepSections, gradeClass, gradeColor } from '../../src/profile/grades';
+import { computeGrades, findSteepSections, gradeClass } from '../../src/profile/grades';
 
 const mk = (n: number, step: number, fn: (d: number) => number) => {
   const d = Float64Array.from({ length: n }, (_, i) => i * step);
@@ -35,8 +35,6 @@ describe('grade classes', () => {
     expect(gradeClass(6)).toBe(3);
     expect(gradeClass(8)).toBe(4);
     expect(gradeClass(-20)).toBe(4);
-    expect(gradeColor(0)).toBe('#2e7d32');
-    expect(gradeColor(9)).toBe('#c62828');
   });
 });
 

@@ -8,7 +8,7 @@ import { infoRow } from '../ui/infoSheet';
 import { row, rowGroup } from '../ui/listRow';
 import { fuelHero, waterfallNotes } from './daySummary';
 import { pushLive, type Nav } from './liveScreen';
-import { causeTable, MODEL_NOTE } from './modelSection';
+import { causeChart, causeTable, MODEL_NOTE } from './modelSection';
 import { PART_TEXT, fmtGal } from './modelText';
 import { PART_KEYS, type Waterfall } from './modelTotals';
 import type { TripController, TripState } from './tripController';
@@ -50,6 +50,7 @@ export function renderWaterfall(w: Waterfall, s: TripState): HTMLElement {
       caption: w.title, value: w.parts.total > 0 ? `≈ ${fmtGal(w.parts.total)} gal` : '—', sub: when(w, tz),
       figures: [{ label: 'Burned', value: f.burned }, { label: 'Model', value: f.model }, { label: 'Gap', value: f.gap }],
     }),
+    causeChart(w),
     causeTable(w),
     infoRow(infoParagraphs(w, s)));
 }

@@ -840,3 +840,92 @@ up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $
 - **Stale `loads.spec.ts` expectation** (`$3,400 gross`) was already gone from the spec; nothing to change. The
   `fuelpage.spec.ts` test "a load's saved estimate is the trip cost…" fails on the base commit too (the Fuel page
   stays hidden after "Show route on map"); left for a later session.
+
+## 2026-12-12 · Design Part 3 · Chart kit, G1 and G2 on Finance (docs/DESIGN_REVIEW_PLAN.md)
+- **Chart kit** in `src/chart/`: pure `scale.ts` (`linearScale`, `niceStep`/`niceTicks`, `bandLayout`) and
+  `chartLayout.ts` (`waterfallSpans`, `spanExtent`, `columnRect`, `columnsThatFit`, `columnWindow`, `roundToTotal`), a
+  shared `tooltip.ts` (hover + focus, aria-hidden: the numbers are in the marks' names or printed), `svg()` beside `h()`
+  in `src/ui/dom.ts`. Sizes in `CHARTS` (`src/config.ts`). Styles and the `--viz-*` tokens in `src/styles/charts.css`.
+  `niceTicks`, `bandLayout` and `svg()` are not used by G1/G2 yet (both are DOM, which gives buttons and text for free);
+  they are there for G3–G8.
+- **Tokens**: `--viz-1`, `--viz-2`, `--viz-dim`, `--viz-grid`, `--viz-pos` as planned, plus **`--viz-neg`** (the red
+  diverging pole from §2.3), used for loss weeks. `--viz-pos` is `--viz-1`. The waterfall's net bar uses `--c-ok` /
+  `--c-bad` (money kept is a status, §2.4). The `--c-part-*` tokens of Part 2 are removed.
+- **G1 (Week)**: as many columns as fit at ≥ 44 px (8 on a 390 px phone, at most 12), always the same slot width; with
+  fewer weeks they sit at the right. Columns are the model's weeks (weeks with loads, the current week, settled weeks);
+  empty weeks in between are not invented. Columns are buttons with roving tabindex; arrow keys / Home / End select
+  (focus is restored after the redraw). The **‹ › stepper stays under the chart** on phones (the plan allowed keeping
+  it): it names the selected week and serves keyboard and screen-reader users. On iPad the chart heads the detail pane.
+- **Average line**: dashed across the plot, but its "Avg $X" label sits in the chart's title row as a key with a dashed
+  swatch: on the plot it covered the newest column.
+- **G2 (waterfall)**: `src/money/waterfall.ts` builds the rows from `WeekMoney` / `LoadMoney`. A week's net leaves out
+  loads waiting for fuel (and counts the fuel of a load with no rate in the costs but not in the net), so when the
+  rows would not add up to the net, one **"Not in the net yet"** row (hatched, with the waiting text) carries exactly
+  the difference. Week amounts are whole dollars rounded by largest remainder (`roundToTotal`) so the printed rows add
+  up to the printed net (e2e checks it). A settled week's `fixedUsd` is labelled "Other deductions · from the statement".
+- **Load sheet**: the receipt rows are replaced by the waterfall in cents, each step's source as its sub line (typed,
+  measured gallons, settlement id, "as paid", "billed, shared by miles"). The tolls editor became its own row,
+  "Tolls on this load" (not on a settled load, as before).
+- **Month (G1)**: the newest week parts that fit, grouped under their months with a hairline between months; a week
+  across two months shows once in each, by days (the same split as the month rows). A column opens that week on the
+  Week segment. The month rows stay beneath.
+- `hero()` keeps its `bar` option: the Settings demo still uses it.
+- The dark-theme axe check of `finance-page.spec.ts` failed once in `mobile-chromium` during a full parallel run and
+  passed in 4 runs since (alone and in the full spec); probably a sheet mid-transition. Noted, not chased.
+
+## 2026-12-12 · Design Part 4 · Fuel and rate charts: G3, G4, G5 (docs/DESIGN_REVIEW_PLAN.md)
+- **G4 data**: the plan says "intervals from the trip controller's fill-up intervals". Those need the recorded track
+  (Days store, time zone) and live behind the Days page. The Fill-ups chart instead runs the same pure `fillupIntervals`
+  on the fill-ups alone (`fuel/fillupSeries.ts`, no steps, device zone): only **odometer** intervals have an MPG then,
+  and any interval Trips would flag as implausible (`mpg-low`, `mpg-high`, `odometer-backwards`, `no-miles`) is left
+  out. GPS-only intervals stay on the Day screen. The time zone only moves points along the time axis, not their MPG.
+- **G3 on Month**: the month screen (the pushed screen behind a month row), under its weeks. A month's loads are those
+  of the weeks counted in it, a week counting in its Thursday's month, as `groupMonths` counts loads (not split by days
+  like the money: a load is one dot). Its break-even is the weeks' break-evens weighted by their miles
+  (`combinedBreakEven`); the ledger has no month break-even.
+- **G3 value**: gross after the cut per loaded mile (the ledger's "You earned" per load), so it reads against the
+  break-even, which is in the same terms. A load with no rate or no miles has no dot; the note counts them.
+- **G3 on Week** sits after the "Per mile" tiles (it explains them), not at the top.
+- **Placement on Fill-ups**: the two charts sit above the week stepper (they span all weeks), as G1 does on Finance.
+- **Empty states**: every new chart shows a sentence instead of a plot under two points; that includes the dumbbells
+  (one fill-up is not a comparison).
+- **Axes**: G3 and G4 have faint value gridlines labelled on the left (the marks start 12 % in to clear them); G5 has one
+  price axis under the tracks. Label selection: G3 the weakest, the strongest and the last; G4 the lowest, the highest
+  and the last.
+- `finance-page.spec.ts` G1 test: the column widths are now read in one `evaluateAll` (a background redraw could replace
+  a column between `all()` and `boundingBox()`; the longer week page made that race show up 1 in 8).
+
+
+## 2026-12-12 · Design Part 5 · Day and Elevation charts: G6, G7, G8 (docs/DESIGN_REVIEW_PLAN.md)
+
+- **G6 leaves the baseline out of the bars.** The baseline is what the miles cost on a flat road, not a cause; the bars
+  are the five causes against it (saved left in series 1, extra right in the diverging red), and the chart's note
+  names the baseline in gallons. The cause table stays under the chart as its text view, without its old bars; the
+  bars' gallons are rounded together with the table's (`roundTogether`), so both print the same figures.
+- **G7 altitude is GPS altitude, labelled "approximate".** The DEM elevations live inside the model run and are not
+  kept per time, so the Day chart bins the track points' `altM` (2-minute bins, `TRIP.ui.chartBinS`); a flat day stays a
+  low band (span at least 30 m). Speed is the steps' GPS speed with standing steps at 0, in the same bins; a bin with
+  no fix breaks the line.
+- **G7 "held" is a stop of 2 h or more** (`TRIP.ui.heldMinS`, the dock free time), whatever its kind. Detention keeps
+  its own amber chip under the chart. The old ten-colour `renderTimeline` is removed; the Driving screen keeps the
+  driving-mode legend (now `--tl-*` tokens). The new key is a list named "Key"; the activity strip keeps the old
+  accessible name ("Wed, Dec 9: 4 stops between …") and adds the time per class. Pointer or arrow keys move a cursor
+  whose tooltip reads time · speed · altitude · activity.
+- **G8 strip** is drawn inside the bottom 10 px of the plot (2 px page-colour gap above), not as a separate axis. Each
+  4 px column shows the length-weighted mean grade under it (`gradeStripBins`), because per-sample grades speckled it
+  on a real route (Denver → Grand Junction). Thresholds 2 % / 6 % (`GRADE_STRIP`). Steep-section bands stop above the
+  strip so it keeps its colours.
+- **One signed encoding: climb red, descent blue.** `src/ui/gradeColor.ts` (green up / red down, continuous) is
+  deleted with `GRADE_COLOR_FULL_PCT`. The stats strip's grade number now takes the strong climb / descent token from
+  2 % (text-safe on the page, light and dark) and the text colour when flat — a visible change for drivers used to
+  green-up. The look-ahead pill reads the class tokens and picks its text with `inkOn()`; steep list items carry a
+  climb / descent edge.
+- **The map has no grade legend**: the route has been a solid blue line since an earlier change, and
+  `buildGradeGradient` is not used by the app. It now takes the colours as a parameter (`gradeClassColors()` reads
+  them) instead of reading `GRADE_CLASSES`, which keeps thresholds and labels only.
+- **Tokens live where their users are for now** (grades in `styles/charts.css`; activity, tag and mode colours in
+  `styles/trips.css`); Part 9 gathers them into one token file per scheme. `src/ui/gradeTokens.ts` falls back to
+  Paper's values when the stylesheet is not loaded (unit tests).
+- e2e: `profile.spec.ts` samples the strip's pixels and expects only the five signed tokens (rectangles are snapped
+  to device pixels so a sample never lands on a blended edge); `trips.spec.ts` checks the G7 classes, key and tooltip
+  and that G6's rows print the table's figures.

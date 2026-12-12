@@ -1,4 +1,4 @@
-// The Day screen: four figure tiles, the timeline with one row of stop chips, and the "More about this day" list whose
+// The Day screen: four figure tiles, the day chart (design G7) with one row of stop chips, and the "More about this day" list whose
 // rows each push the section that holds the detail. Drawn from the trip controller (the model and the weather fill in
 // when they arrive).
 import { h } from '../ui/dom';
@@ -11,7 +11,8 @@ import type { Waterfall } from './modelTotals';
 import { fmtGal } from './modelText';
 import type { TripController, TripState } from './tripController';
 import { fmtDur, fmtMiles, fmtMph, fmtRange } from './tripFormat';
-import { renderNotes, renderStopChips, renderTimeline } from './tripSections';
+import { renderDayChart } from './dayChartView';
+import { renderNotes, renderStopChips } from './tripSections';
 
 const approx = (text: string): Array<Node | string> => [h('span', { class: 'sr-only' }, 'estimated '), `≈ ${text}`];
 const usd0 = (v: number): string => `$${Math.round(v).toLocaleString('en-US')}`;
@@ -72,7 +73,7 @@ export function renderDay(s: TripState, ctl: TripController, nav: Nav, back: str
   }
   return [
     tiles(s),
-    h('div', { class: 'fp-timeline' }, renderTimeline(r, s.fills, s.loadNos, s.wx, { legend: false, list: false }), renderStopChips(r)),
+    h('div', { class: 'fp-timeline' }, renderDayChart(r, s.wx), renderStopChips(r)),
     renderNotes(r, s.loadNos),
     more(s, ctl, nav, back),
     s.status ? h('p', { class: 'ns-note', role: 'status' }, s.status) : null,

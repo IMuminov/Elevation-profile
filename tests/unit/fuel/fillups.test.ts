@@ -197,6 +197,8 @@ describe('receipts: pump price, receipt number, savings', () => {
     expect([...el.querySelectorAll('.ns-fig')].map((f) => f.textContent)).toContain('Saved$123');
     el.querySelector<HTMLElement>('.ns-row-btn')!.click();
     expect(document.body.textContent).toContain('Pump $5.08/gal · saved $122.60 · receipt #6851639');
-    expect(renderFillups({ now: NOW, openLoads: () => undefined, syncedAt: null, botReached: true, loggedIn: true, fillups: parseFillups([receipt(), rec()]) }).textContent).not.toContain('Pump');
+    const thisWeek = renderFillups({ now: NOW, openLoads: () => undefined, syncedAt: null, botReached: true, loggedIn: true, fillups: parseFillups([receipt(), rec()]) });
+    thisWeek.querySelector('.fp-charts')!.remove(); // the charts span all weeks; the week itself has no receipt
+    expect(thisWeek.textContent).not.toContain('Pump');
   });
 });

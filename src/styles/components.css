@@ -534,3 +534,6 @@ a:focus-visible {
 
 .pp-spans { display: flex; gap: 4px; align-items: center; }
 .pp-spans .pp-span { min-width: 44px; min-height: 44px; padding: 0 8px; font-weight: 600; }
+/* G8: a steep section's direction in the grade tokens (climb / descent) */
+.pp-steep-item[data-dir='up'] { box-shadow: inset 4px 0 0 var(--grade-climb); }
+.pp-steep-item[data-dir='down'] { box-shadow: inset 4px 0 0 var(--grade-descent); }

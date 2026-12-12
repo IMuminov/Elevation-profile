@@ -1,16 +1,20 @@
-// Finance → Week: the hero (net profit), the loads of the week with gross over net, and the per-mile tiles.
+// Finance → Week: the hero (net profit), the loads of the week with gross over net, the per-mile tiles and the rate per
+// mile of each load against the break-even (G3).
 import type { Load } from '../loads/api';
 import { miles, routeTitle, stopDayTime } from '../loads/format';
 import { weekLabel } from '../loads/weeks';
 import { barMiles } from '../loads/summary';
 import type { LoadMoney } from '../money/ledger';
-import { usdCents, usdWhole, waitingText, weekBarParts, type BarPart } from '../money/summary';
+import { usdCents, usdWhole, waitingText } from '../money/summary';
+import { weekWaterfall } from '../money/waterfall';
+import { waterfallChart } from '../chart/waterfall';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { hero } from '../ui/hero';
 import { row, rowGroup } from '../ui/listRow';
 import { waitChip } from '../ui/waitChip';
 import type { WeekEntry } from './model';
+import { weekRateChart } from './rateChart';
 
 export interface WeekViewDeps {
   today: string;
@@ -19,10 +23,6 @@ export interface WeekViewDeps {
   extra?(e: WeekEntry): HTMLElement | null;
 }
 
-const TONE: Record<BarPart['tone'], string> = {
-  ok: 'var(--c-ok)', primary: 'var(--c-primary)', warn: 'var(--c-warn)', muted: 'var(--c-muted)',
-  violet: 'var(--c-part-violet)', teal: 'var(--c-part-teal)', rose: 'var(--c-part-rose)',
-};
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 const netTone = (n: number | null): 'ok' | 'bad' | undefined => (n === null ? undefined : n < 0 ? 'bad' : 'ok');
 
@@ -56,7 +56,7 @@ export function loadRow(l: Load, m: LoadMoney, deps: WeekViewDeps): HTMLElement 
   return r;
 }
 
-/** The hero, the stacked bar, the loads and the per-mile tiles of one week. */
+/** The hero, where the gross went (the waterfall), the loads and the per-mile tiles of one week. */
 export function weekDetail(e: WeekEntry, deps: WeekViewDeps): HTMLElement {
   const m = e.money;
   const subBits = [
@@ -64,14 +64,14 @@ export function weekDetail(e: WeekEntry, deps: WeekViewDeps): HTMLElement {
     plural(e.loads.length, 'load'),
   ].filter(Boolean);
   const waiting = waitingText(m.pendingFuel, m.noRate);
-  const parts = weekBarParts(m);
   const top = hero({
     caption: waiting ? 'Net profit so far' : 'Net profit', badge: waiting ? waitChip(waiting) : null, value: m.netUsd === null ? '—' : usdWhole(m.netUsd), tone: netTone(m.netUsd), sub: subBits.join(' · '),
-    bar: parts.length ? { legend: true, segments: parts.map((p) => ({ label: p.label, value: p.value, amount: usdWhole(p.value), color: TONE[p.tone] })) } : undefined,
   });
+  // where the gross went, in dollars (G2); a week with no gross has nothing to show
+  const flow = m.grossUsd > 0 ? waterfallChart({ rows: weekWaterfall(m), format: usdWhole, whole: true, title: 'Where the gross went' }) : null;
   const extra = deps.extra?.(e) ?? null;
   if (!e.loads.length) {
-    return h('div', { class: 'ns-week' }, top, h('p', { class: 'ns-note' }, 'No loads this week yet.'), extra);
+    return h('div', { class: 'ns-week' }, top, flow, h('p', { class: 'ns-note' }, 'No loads this week yet.'), extra);
   }
   const loads = rowGroup(e.loads.map((l, i) => loadRow(l, m.loads[i]!, deps)), { heading: 'Loads' });
   const tiles = h('div', { class: 'ns-group' },
@@ -79,7 +79,7 @@ export function weekDetail(e: WeekEntry, deps: WeekViewDeps): HTMLElement {
     h('div', { class: 'ns-tiles' },
       tile('You earned', m.earnedPerMile === null ? '—' : usdCents(m.earnedPerMile)),
       tile('Break-even', m.breakEvenPerMile === null ? '—' : usdCents(m.breakEvenPerMile))));
-  return h('div', { class: 'ns-week' }, top, loads, extra, tiles);
+  return h('div', { class: 'ns-week' }, top, flow, loads, extra, tiles, weekRateChart(e));
 }
 
 /** A weeks-list row (iPad master list): week and loads on the left, green net over gross on the right. */

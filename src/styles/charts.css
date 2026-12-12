@@ -1,0 +1,147 @@
+/* The small money charts (src/chart/columns.ts, waterfall.ts, tooltip.ts). Design review §2.3: one axis per chart, a
+   2 px gap between touching marks, bars ≤ 24 px with a rounded data end, dashed labelled reference lines, text in the
+   text tokens (never the series colour). Chart colours are tokens, validated for colour-blind separation. */
+:root {
+  --viz-1: #257de0; --viz-2: #f47230; --viz-neg: #ec4647; --viz-pos: var(--viz-1);
+  --viz-dim: #c9d0d9; --viz-grid: rgba(15, 23, 42, .14);
+}
+:root[data-theme='dark'] { --viz-1: #338ced; --viz-2: #e76624; --viz-neg: #eb6263; --viz-dim: #3b4655; --viz-grid: rgba(255, 255, 255, .16); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { --viz-1: #338ced; --viz-2: #e76624; --viz-neg: #eb6263; --viz-dim: #3b4655; --viz-grid: rgba(255, 255, 255, .16); }
+}
+
+.viz-host { position: relative; }
+.viz-tip {
+  position: absolute; z-index: 5; pointer-events: none; white-space: nowrap;
+  padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+  background: var(--c-fg); color: var(--c-bg); box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+.viz-tip[hidden] { display: none; }
+.viz-title { font-size: 13px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--c-muted); margin: 0 0 8px; }
+
+/* ---- G1: columns ---- */
+.viz-cols { margin: 0; padding: 14px 12px 8px; border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-border); font-variant-numeric: tabular-nums; }
+.viz-cols-plot { position: relative; }
+.viz-zero { position: absolute; left: 0; right: 0; height: 1px; background: var(--viz-grid); pointer-events: none; }
+.viz-sep { position: absolute; top: -6px; bottom: 0; width: 1px; background: var(--viz-grid); pointer-events: none; }
+.viz-ref { position: absolute; left: 0; right: 0; z-index: 2; border-top: 1.5px dashed var(--c-muted); pointer-events: none; }
+.viz-title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.viz-ref-key { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--c-muted); white-space: nowrap; }
+.viz-ref-swatch { width: 18px; border-top: 1.5px dashed var(--c-muted); }
+.viz-col {
+  position: absolute; top: 0; bottom: 0; min-width: 0; padding: 0; margin: 0; border: 0; border-radius: 8px;
+  background: transparent; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.viz-col:hover, .viz-col[aria-current='true'] { background: var(--c-field); }
+.viz-col:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -2px; }
+.viz-col-bar {
+  position: absolute; left: 50%; transform: translateX(-50%); width: calc(100% - 2px);
+  background: var(--viz-dim); border-radius: 4px 4px 0 0;
+}
+.viz-col-bar[data-neg='true'] { background: var(--viz-neg); border-radius: 0 0 4px 4px; opacity: .55; }
+.viz-col[aria-current='true'] .viz-col-bar { background: var(--viz-1); }
+.viz-col[aria-current='true'] .viz-col-bar[data-neg='true'] { background: var(--viz-neg); opacity: 1; }
+.viz-col-none { position: absolute; left: 50%; width: 12px; transform: translateX(-50%); border-top: 2px dashed var(--viz-dim); }
+.viz-col-val { position: absolute; left: -10px; right: -10px; text-align: center; font-size: 12px; font-weight: 650; white-space: nowrap; color: var(--c-fg); pointer-events: none; }
+.viz-cols-ticks { position: relative; height: 20px; margin-top: 4px; }
+.viz-tick { position: absolute; top: 0; text-align: center; font-size: 12px; color: var(--c-muted); white-space: nowrap; overflow: visible; }
+.viz-tick[data-sel='true'] { color: var(--c-fg); font-weight: 650; }
+.viz-tick.is-group { text-align: left; padding-left: 4px; font-weight: 650; }
+
+/* ---- G2: waterfall ---- */
+.viz-wf { margin: 0; padding: 14px 16px 10px; border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-border); font-variant-numeric: tabular-nums; }
+.viz-wf-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.viz-wf-row { display: grid; grid-template-columns: minmax(96px, 42%) minmax(40px, 1fr) auto; align-items: center; gap: 10px; min-height: 34px; padding: 3px 0; }
+.viz-wf-row[data-kind='total'] { border-top: 1px solid var(--c-border); margin-top: 4px; padding-top: 7px; }
+.viz-wf-label { display: flex; flex-direction: column; min-width: 0; }
+.viz-wf-name { font-size: 15px; overflow-wrap: anywhere; }
+.viz-wf-row[data-kind='total'] .viz-wf-name { font-weight: 700; }
+.viz-wf-note { font-size: 12px; color: var(--c-muted); overflow-wrap: anywhere; }
+.viz-wf-track { position: relative; height: 14px; }
+.viz-wf-bar { position: absolute; top: 0; bottom: 0; background: var(--viz-2); border-radius: 0 4px 4px 0; }
+.viz-wf-bar[data-end='left'] { border-radius: 4px 0 0 4px; }
+.viz-wf-bar[data-kind='start'] { background: var(--viz-1); }
+.viz-wf-bar[data-kind='pending'] { background: repeating-linear-gradient(135deg, var(--viz-dim) 0 4px, transparent 4px 7px); box-shadow: inset 0 0 0 1px var(--viz-dim); }
+.viz-wf-bar[data-kind='total'] { background: var(--c-ok); }
+.viz-wf-bar[data-kind='total'][data-neg='true'] { background: var(--c-bad); }
+.viz-wf-amt { font-size: 15px; font-weight: 600; text-align: right; white-space: nowrap; }
+.viz-wf-amt[data-tone='ok'] { color: var(--c-ok); font-weight: 750; }
+.viz-wf-amt[data-tone='bad'] { color: var(--c-bad); font-weight: 750; }
+
+/* Shared card for the point charts (G3 dot strip, G4 line, G5 dumbbells) */
+.viz-card { margin: 0; padding: 14px 16px 10px; border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-border); font-variant-numeric: tabular-nums; }
+.viz-empty { margin: 4px 0 2px; font-size: 15px; color: var(--c-muted); }
+.viz-note { margin: 8px 0 0; font-size: 12px; color: var(--c-muted); }
+
+/* G3 dot strip and G4 line: marks are absolutely placed; the hit area is 44 px square, centred on the value */
+.viz-dots-plot, .viz-line-plot { position: relative; margin: 6px 0 4px; }
+.viz-dot, .viz-pt {
+  position: absolute; z-index: 3; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: default; outline: none;
+}
+.viz-dot:focus-visible, .viz-pt:focus-visible { box-shadow: inset 0 0 0 2px var(--c-primary); }
+.viz-dot-mark { border-radius: 50%; background: var(--viz-1); box-shadow: 0 0 0 2px var(--c-card); }
+.viz-dot[data-under='true'] .viz-dot-mark { background: var(--viz-neg); }
+.viz-dot-val, .viz-pt-val {
+  position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 650;
+  white-space: nowrap; color: var(--c-fg); pointer-events: none;
+}
+.viz-grid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--viz-grid); pointer-events: none; }
+.viz-grid-l { position: absolute; left: 0; top: -15px; font-size: 11px; color: var(--c-muted); }
+.viz-line-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.viz-line-path { fill: none; stroke: var(--viz-1); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.viz-pt-mark { width: 8px; height: 8px; border-radius: 50%; background: var(--c-card); border: 2px solid var(--viz-1); }
+.viz-pt[data-last='true'] .viz-pt-mark { width: 10px; height: 10px; background: var(--viz-1); }
+
+/* G5 dumbbells */
+.viz-db-key { display: inline-flex; gap: 12px; font-size: 12px; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--c-muted); }
+.viz-db-k { display: inline-flex; align-items: center; gap: 5px; }
+.viz-db-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.viz-db-row, .viz-db-axis {
+  display: grid; grid-template-columns: minmax(84px, 32%) minmax(60px, 1fr) 76px; align-items: center; gap: 10px;
+  min-height: 44px; border-radius: 8px; outline: none;
+}
+.viz-db-row:focus-visible { box-shadow: inset 0 0 0 2px var(--c-primary); }
+.viz-db-label { display: flex; flex-direction: column; min-width: 0; padding: 4px 0; }
+.viz-db-name { font-size: 14px; }
+.viz-db-sub { font-size: 12px; color: var(--c-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viz-db-axis { min-height: 0; margin-top: 2px; }
+.viz-db-ticks { position: relative; height: 16px; border-top: 1px solid var(--viz-grid); }
+.viz-db-tick { position: absolute; top: 2px; transform: translateX(-50%); font-size: 11px; color: var(--c-muted); white-space: nowrap; }
+.viz-db-track { position: relative; height: 14px; }
+.viz-db-join { position: absolute; top: 6px; height: 2px; background: var(--viz-dim); }
+.viz-db-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+.viz-db-track .viz-db-dot { position: absolute; top: 1px; margin-left: -6px; }
+.viz-db-dot.is-value { background: var(--viz-1); }
+.viz-db-dot.is-ref { background: var(--viz-dim); box-shadow: inset 0 0 0 1.5px var(--c-muted); }
+.viz-db-end { font-size: 14px; font-weight: 650; text-align: right; white-space: nowrap; }
+.viz-db-end[data-tone='ok'] { color: var(--c-ok); }
+.viz-db-end[data-tone='bad'] { color: var(--c-bad); }
+
+/* G6 diverging bars: saved to the left of 0 (series 1), extra to the right (the diverging red) */
+.viz-dv-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.viz-dv-row { display: grid; grid-template-columns: minmax(92px, 36%) minmax(80px, 1fr) 72px; align-items: center; gap: 10px; min-height: 44px; border-radius: 8px; outline: none; }
+.viz-dv-row:focus-visible { box-shadow: inset 0 0 0 2px var(--c-primary); }
+.viz-dv-head { min-height: 0; padding-bottom: 2px; }
+.viz-dv-sides { display: flex; justify-content: space-between; gap: 4px; white-space: nowrap; font-size: 12px; font-weight: 650; color: var(--c-muted); }
+.viz-dv-label { display: flex; flex-direction: column; min-width: 0; padding: 4px 0; }
+.viz-dv-name { font-size: 14px; overflow-wrap: anywhere; }
+.viz-dv-sub { font-size: 12px; color: var(--c-muted); }
+.viz-dv-track { position: relative; height: 14px; }
+.viz-dv-zero { position: absolute; left: 50%; top: -6px; bottom: -6px; width: 1px; background: var(--c-muted); }
+.viz-dv-bar { position: absolute; top: 0; bottom: 0; background: var(--viz-neg); border-radius: 0 4px 4px 0; }
+.viz-dv-bar[data-sign='pos'] { margin-left: 2px; }
+.viz-dv-bar[data-sign='neg'] { background: var(--viz-1); border-radius: 4px 0 0 4px; margin-left: -2px; }
+.viz-dv-end { font-size: 14px; font-weight: 650; text-align: right; white-space: nowrap; color: var(--c-fg); }
+
+/* Grade colours (design Part 5 step 3; per scheme in Part 9). Five steepness classes mild → severe, and the G8 strip's
+   signed set: climb (power) and descent (brakes) in opposed hues, stronger when steeper, flat neutral. */
+:root {
+  --grade-1: #2e7d32; --grade-2: #9ccc65; --grade-3: #fbc02d; --grade-4: #f57c00; --grade-5: #c62828;
+  --grade-climb: #c62828; --grade-climb-soft: #ef9a9a; --grade-descent: #1f5fbf; --grade-descent-soft: #9dbbe9; --grade-flat: #d6d0c2;
+  --grade-steep-band: rgba(198, 40, 40, .18); --grade-steep-ink: #873514;
+}
+:root[data-theme='dark'] {
+  --grade-climb: #ff7b72; --grade-climb-soft: #8c3b38; --grade-descent: #6ea8ff; --grade-descent-soft: #2f4f80; --grade-flat: #3a3f47;
+  --grade-steep-ink: #ffb36b;
+}

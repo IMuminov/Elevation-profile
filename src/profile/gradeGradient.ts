@@ -1,4 +1,3 @@
-import { GRADE_CLASSES } from '../config';
 import type { ProfilePoint } from '../types';
 import { gradeClass } from './grades';
 
@@ -10,13 +9,17 @@ interface Run {
   startP: number;
 }
 
-/** MapLibre `line-gradient` expression colouring the route by grade class (uses `line-progress`). */
+/**
+ * MapLibre `line-gradient` expression colouring the route by grade class (uses `line-progress`). `colors` are the five
+ * classes' colours, mild to severe (`gradeClassColors()` reads them from the theme).
+ */
 export function buildGradeGradient(
   points: Pick<ProfilePoint, 'd' | 'grade'>[],
+  colors: readonly string[],
   maxStops = MAX_GRADIENT_STOPS,
 ): unknown[] {
   const total = points.at(-1)?.d ?? 0;
-  const color = (cls: number) => GRADE_CLASSES[cls]!.color;
+  const color = (cls: number) => colors[cls]!;
   const head: unknown[] = ['interpolate', ['linear'], ['line-progress']];
   if (points.length < 2 || total <= 0) return [...head, 0, color(0), 1, color(0)];
 

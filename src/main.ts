@@ -8,6 +8,7 @@ import './styles/workspace.css';
 import './styles/tolls.css';
 import './styles/nav.css';
 import './styles/native.css';
+import './styles/charts.css';
 import './styles/mapmodes.css';
 import './styles/graphfocus.css';
 import { DEFERRED_EXTRAS_MS } from './config';

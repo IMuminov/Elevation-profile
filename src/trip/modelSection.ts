@@ -4,29 +4,23 @@ import { TRIP } from '../config';
 import { h } from '../ui/dom';
 import { fmtDelta, fmtDeltaUsd, fmtGal, fmtUsd, PART_TEXT, roundTogether } from './modelText';
 import { PART_KEYS, type Waterfall } from './modelTotals';
+import { divergingBars } from '../chart/divergingBars';
+import { causeRows } from './causeBars';
 
 export type ModelState = 'loading' | 'failed' | 'ready';
 const tag = (kind: 'measured' | 'estimated') => h('b', { class: `tr-tag tr-${kind}` }, kind === 'measured' ? 'Measured' : 'Estimated');
 
 export const MODEL_NOTE = `Modelled from your recorded speed, the elevation map along the track and the weather, with the truck model's priors until the calibration has enough good fill-up intervals. Every modelled figure is Estimated; measured ones come from your fill-up log. "Baseline" is what the same miles would cost on a flat road, in still air, at ${TRIP.model.targetGpsMph} mph at most, steady in town and with the engine off at stops.`;
 
-/** One waterfall as rows: each part is a bar that starts where the one before ended (a negative part steps back). */
+/** One waterfall as a table: baseline, each cause's gallons (and dollars), the modelled total. The picture of the same
+ *  figures is the diverging chart above it (`causeChart`); this is its text view. */
 export function causeTable(w: Waterfall): HTMLElement {
   const gal = roundTogether(PART_KEYS.map((k) => w.parts[k]), 0.1);
   const total = Math.round(gal.reduce((t, g) => t + g, 0) * 10) / 10;
   const usd = w.price ? roundTogether(PART_KEYS.map((k) => w.parts[k] * w.price!.perGal), 0.01) : null;
-  let acc = 0;
-  const reach = PART_KEYS.map((k) => { acc += w.parts[k]; return acc; });
-  const span = Math.max(1e-9, ...reach, w.parts.total);
   const rows = PART_KEYS.map((k, i) => {
-    const from = i === 0 ? 0 : reach[i - 1]!, to = reach[i]!;
-    const left = (Math.min(from, to) / span) * 100, width = (Math.abs(to - from) / span) * 100;
-    const bar = h('span', { class: `tr-wf-bar ${w.parts[k] < 0 ? 'tr-wf-neg' : 'tr-wf-pos'}${k === 'baseline' ? ' tr-wf-base' : ''}`, style: { left: `${left.toFixed(2)}%`, width: `${Math.max(width, 0.6).toFixed(2)}%` } });
-    bar.setAttribute('aria-hidden', 'true');
-    const track = h('span', { class: 'tr-wf-track' }, bar);
-    track.setAttribute('aria-hidden', 'true');
     return h('tr', null,
-      h('th', { scope: 'row' }, h('span', { class: 'tr-wf-name' }, PART_TEXT[k].label), track),
+      h('th', { scope: 'row' }, h('span', { class: 'tr-wf-name' }, PART_TEXT[k].label)),
       h('td', { 'data-label': 'Gallons' }, k === 'baseline' ? fmtGal(gal[i]!) : fmtDelta(gal[i]!)),
       usd ? h('td', { 'data-label': 'Dollars' }, k === 'baseline' ? fmtUsd(usd[i]!) : fmtDeltaUsd(usd[i]!)) : null);
   });
@@ -41,3 +35,15 @@ export function causeTable(w: Waterfall): HTMLElement {
       totalUsd !== null ? h('td', { 'data-label': 'Dollars' }, h('b', null, fmtUsd(totalUsd))) : null)));
 }
 
+
+/** Design G6: what each cause cost or saved against the baseline, as bars around zero. */
+export function causeChart(w: Waterfall): HTMLElement {
+  return divergingBars({
+    title: 'What cost or saved fuel',
+    rows: causeRows(w),
+    sides: ['Saved', 'Extra'],
+    speak: (g) => `${fmtGal(g)} gallons`,
+    empty: 'No causes to show.',
+    note: `Against the baseline of ${fmtGal(w.parts.baseline)} gal: the same miles on a flat road, in still air, at your target speed.`,
+  });
+}
