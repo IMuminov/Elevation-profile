@@ -209,7 +209,7 @@ answer, use the default and log it in `docs/DECISIONS.md`.
 |---|---|---|---|---|
 | Q1 | Navigation | A keep five tabs · B Today/Trips/Money/Map · C one timeline | B | **B** (owner, 2026-12-12) |
 | Q2 | Colour scheme | Keep Paper · Instrument + Night cab · Road sign | Keep Paper (do only the token clean-up of Part 9) | **Instrument by day, Night cab by night as the default; Paper, Road sign, Carnival (new, colourful) and Ink (new, minimalist) selectable in Settings** (owner, 2026-12-12; see §2.4) |
-| Q3 | Elevation grade colours | Keep five steepness classes · switch to climb/descent strip (G8) · offer both with a setting | G8 strip added under the existing chart | _open_ |
+| Q3 | Elevation grade colours | Keep five steepness classes · switch to climb/descent strip (G8) · offer both with a setting | G8 strip added under the existing chart | **Add the G8 strip, and make grade colours part of the colour schemes** (owner, 2026-12-12; see Part 5 step 3 and Part 9 step 6) |
 
 ---
 
@@ -279,8 +279,13 @@ Done when: each chart has an empty state (fewer than two points → a sentence, 
 2. G7 on the Day screen (`src/trip/dayScreen.ts`, `timeline.ts`): three activity classes with a visible key, stop
    numbers kept, speed and elevation strips sharing the time axis. Move the colours out of `trips.css` literals
    into tokens.
-3. G8 per Q3 (default: add the grade strip under the existing profile; `src/chart/gradePaint.ts`). Settle on one
-   grade encoding and delete or align `src/ui/gradeColor.ts`.
+3. G8 (Q3 answered): add the climb/descent grade strip under the existing profile (`src/chart/gradePaint.ts`).
+   Grade colours become tokens, not literals: the five steepness classes (`--grade-1` … `--grade-5`, today's
+   `GRADE_CLASSES` colours as the Paper values) and the strip's four (`--grade-climb`, `--grade-climb-soft`,
+   `--grade-descent`, `--grade-descent-soft`) plus `--grade-flat`. The canvas reads them from computed style and
+   repaints on `ep:theme`. `GRADE_CLASSES` in `src/config.ts` keeps the thresholds and labels only. Settle on one
+   signed encoding and delete or align `src/ui/gradeColor.ts`. The map legend, the steep-section list and the
+   look-ahead badges use the same tokens.
 
 Done when: the Day screen needs no colour knowledge to read (key present); retake `trips-*` reference shots.
 
@@ -319,6 +324,15 @@ May be split over two sessions (8a tabs + redirects + Trips; 8b Money merge + El
    switch. The map's route and chart colours read the tokens (they listen for `ep:theme` today).
 4. Chart tokens per scheme: Ink uses greys plus one dark series colour; Carnival may use the full palette of §2.3.
 5. Run axe on every page for every scheme, day and night; add a unit test that every scheme defines every token.
+6. Grade colours per scheme (tokens from Part 5 step 3), day and night. Rules: five steepness steps must read in
+   order from mild to severe and stay distinguishable with red-green colour blindness (check with the palette
+   validator; vary lightness, not only hue); climb and descent use two opposed hues. Starting points, to be
+   validated and adjusted when built: Instrument and Night cab — steepness as one ramp light-to-dark amber into
+   red, climb red / descent blue; Paper — today's green-to-red classes kept; Road sign — yellow → orange → red
+   (warning-sign colours), climb orange / descent blue; Carnival — teal → yellow → orange → magenta → violet,
+   climb magenta / descent teal; Ink — five greys light to black with a hatch on the steepest class, climb black /
+   descent mid-grey with a ▲ / ▼ mark. Settings → Appearance also gets "Grade colours: follow the scheme /
+   classic green-to-red" so the familiar colours stay available in any scheme.
 
 ---
 
@@ -354,3 +368,5 @@ Add one line per session: date, part, what was done, what is left, anything the 
 - 2026-12-12 — Owner decisions recorded: Q1 = B; Q2 = Instrument/Night cab default with Paper, Road sign, Carnival and
   Ink in Settings (two schemes added to §2.4). Q3 still open (default applies). Waiting for the owner's word to start
   Part 1.
+- 2026-12-12 — Q3 answered: add the G8 strip and give every colour scheme its own grade colours (Part 5 step 3,
+  Part 9 step 6). All three questions are now closed. Still waiting for the owner's word to start Part 1.
