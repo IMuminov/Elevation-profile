@@ -57,6 +57,24 @@ test('the live card counts the money: earned, fuel, kept, per hour; by the clock
   await expect(earned).not.toHaveText(before ?? '');
 });
 
+test("the switch in the live card shows the money in Uzbek so'm and back in dollars", async ({ page }) => {
+  await boot(page, [LIVE]);
+  const sw = today(page).getByRole('button', { name: "Show the money in Uzbek so'm" });
+  const earned = today(page).locator('.td-ct-v').first();
+  await expect(sw).toHaveAttribute('aria-pressed', 'false');
+  await expect(earned).toContainText('$');
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-pressed', 'true');
+  await expect(earned).toContainText("so'm");
+  await expect(today(page).locator('.td-ct-fx')).toContainText("1 $ = 12\u202f172.12 so'm · Central Bank of Uzbekistan, 09.12.2026");
+  await page.screenshot({ path: `tests/e2e/shots/today-counters-uzs-${test.info().project.name}.png` });
+  await page.reload();
+  await expect(today(page).locator('.td-ct-v').first()).toContainText("so'm"); // the choice and the rate are kept
+  await today(page).getByRole('button', { name: "Show the money in Uzbek so'm" }).click();
+  await expect(today(page).locator('.td-ct-v').first()).toContainText('$');
+  await expect(today(page).locator('.td-ct-fx')).toBeHidden();
+});
+
 test('while the tracker follows the load the counters go by the miles driven', async ({ page }) => {
   await boot(page, [LIVE]);
   await expect.poll(() => page.evaluate(() => { const s = window.__store!.get(); return s.routeSource.kind === 'load' && s.profile !== null; }), { timeout: 20_000 }).toBe(true);
