@@ -40,7 +40,7 @@ async function mockBot(page: Page, loads: unknown[] = ALL): Promise<string[]> {
   return auths;
 }
 
-async function boot(page: Page, path = '/?debug') {
+async function boot(page: Page, path = '/?debug&tab=loads') {
   await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await mockMapNetwork(page);
@@ -234,7 +234,7 @@ test('the Map tab leaves the loads for the map, and ?map starts there', async ({
   await boot(page, '/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await expect(page.locator('.loads-page')).toBeHidden();
-  await page.goto('/?debug');
+  await page.goto('/?debug&tab=loads');
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' }).click();
   await expect(page.locator('.loads-page')).toBeHidden();
 });

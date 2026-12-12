@@ -929,3 +929,11 @@ up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $
 - e2e: `profile.spec.ts` samples the strip's pixels and expects only the five signed tokens (rectangles are snapped
   to device pixels so a sample never lands on a blended edge); `trips.spec.ts` checks the G7 classes, key and tooltip
   and that G6's rows print the table's figures.
+
+## 2026-12-12 — Design Part 7: the Today page
+- **`today` is a sixth `Tab`** and the default: `tabFromUrl('')` is `today`, `urlForTab` omits `tab=` for Today and writes `tab=loads` for Loads. Telegram login links (`finance=1`, `tgWebAppData`) still open Loads. Old bookmarks with no `tab=` now land on Today instead of Loads. Tests that relied on the old default (`loads.spec`, `fuel.spec`, `trips.spec`, `nav.spec`) now pass `tab=loads`.
+- **Phone bar has six items for now** (Today · Loads · Map · Elevation · Fuel · Finance; Settings is the gear). Labels still fit on one line at 360 px (checked in `nav.spec`). Part 8 regroups the bar.
+- **Needs attention** = loads with no rate, loads with a rate still waiting for fuel, and pay statements that differ from the app (`reconcile()` difference count: gross, week, loads missing either way, missing fuel, price differences), over the newest `TODAY_UI.attentionWeeks` (4) weeks, at most `TODAY_UI.attentionMax` (8) items. Pure code in `src/today/attention.ts`; tapping a load item opens Loads, a statement item opens Finance.
+- **Live card**: the live load, else the next pickup ("NEXT"). It shows a progress meter only while the tracker runs (`liveMode !== 'off'`), the route came from this load and a profile exists; otherwise the pickup → delivery times. Pure code in `src/today/liveCard.ts`.
+- **Week tiles** (Net so far, Gross, Fuel, Miles) come from the same `buildModel` the Finance page uses, so the figures match; the "waiting for fuel / no rate" chip is the shared `waitChip`.
+- Not done: Telegram-login deep links to Today (they open Loads by design); a "fuel this trip" tile (Fuel · Now lives on the Fuel page until Part 8 decides where it goes).

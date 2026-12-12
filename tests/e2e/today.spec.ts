@@ -1,0 +1,67 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+
+// The Today page: the live load, the week so far, what needs attention. "Now" is Wed 2026-12-09 10:00 in New York.
+const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const base = { broker: 'TRAFFIX', weight: null, equipment: null, commodity: null, addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
+const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
+const JC = '80 COUNTY RD JERSEY CITY, NJ 07097';
+const OC = '2201 E COLLEGE AVE OAK CREEK, WI 53154';
+const DAL = '10 MAIN ST DALLAS, TX 75201';
+const ATL = '500 PEACHTREE ST ATLANTA, GA 30303';
+const LIVE = { ...base, id: 'T1', loadNo: 'T1', rate: 2400, pickup: stopOf('12-08-2026 08:00', JC, '07097'), delivery: stopOf('12-10-2026 18:00', OC, '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
+const NORATE = { ...base, id: 'T2', loadNo: 'T2', rate: null, pickup: stopOf('12-11-2026', DAL, '75201'), delivery: stopOf('12-12-2026', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
+
+async function boot(page: Page, loads: unknown[], path = '/?debug'): Promise<void> {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
+  await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
+  await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
+  await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
+  await page.route(`${API}/**`, (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads }) });
+  });
+  await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await mockMapNetwork(page);
+  await mockGeocodeAndRoute(page);
+  await page.goto(path);
+}
+
+const today = (page: Page) => page.locator('.ns-page[data-page="today"]');
+
+test('opens on Today: the live load, the week so far, and what needs attention', async ({ page }) => {
+  await boot(page, [LIVE, NORATE]);
+  await expect(today(page)).toBeVisible();
+  const live = today(page).getByRole('region', { name: 'Live load' });
+  await expect(live).toContainText('Jersey City');
+  await expect(live).toContainText('→'); // times, not a meter: the tracker is not running
+  await expect(today(page).getByRole('group', { name: 'This week in figures' })).toContainText('Gross');
+  const attention = today(page).locator('.ns-group').filter({ hasText: 'Needs attention' });
+  await expect(attention).toContainText('No rate yet');
+  await page.screenshot({ path: 'tests/e2e/shots/today.png' });
+  await attention.getByRole('button').first().click();
+  await expect(page.locator('.loads-page')).toBeVisible();
+});
+
+test('with no loads: nothing live, nothing to do', async ({ page }) => {
+  await boot(page, []);
+  await expect(today(page)).toContainText('No live or upcoming load.');
+  await expect(today(page)).toContainText('Nothing needs attention.');
+});
+
+test('Telegram login links still open Loads', async ({ page }) => {
+  await boot(page, [LIVE], '/?debug&finance=1');
+  await expect(page.locator('.loads-page')).toBeVisible();
+  await expect(today(page)).toBeHidden();
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`Today is axe clean (${theme})`, async ({ page }) => {
+    await boot(page, [LIVE, NORATE]);
+    if (theme === 'dark') await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    await expect(today(page).getByRole('region', { name: 'Live load' })).toBeVisible();
+    const r = await new AxeBuilder({ page }).include('.ns-page[data-page="today"]').analyze();
+    expect(r.violations).toEqual([]);
+  });
+}
