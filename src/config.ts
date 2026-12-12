@@ -524,6 +524,14 @@ export const TRIP = {
     /** Fill-up intervals of the picked days count the track of the other saved days they span, at most this many dates
      *  around the picked ones (an interval is one tank: a day or three). */
     contextMaxDays: 7,
+    /** A hole in the track whose two sides are this close is the truck parked with the logger stopped (power off), not
+     *  missing track (GPS drift and a cold first fix stay well under it). */
+    parkedHoleM: 500,
+    /** …and the time before the first fix / after the last one is parked when that fix is this close to the fill-up's
+     *  saved place (the bot's place may be the station's, not the pump's). */
+    parkedEdgeM: 1500,
+    /** Straight-line distance across a hole in the track where the truck moved → road miles (an estimate). */
+    holeRoadFactor: 1.1,
     /** Fill-ups this close in time (and not at different odometer readings) are one fill split over two receipts or
      *  tanks: their gallons are added up. Untuned prior. */
     splitFillMin: 30,
