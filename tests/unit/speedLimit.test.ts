@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunkRoute, encodePolyline6, isOver, joinSpans, limitAt, parseTrace, signNumber, traceBody } from '../../src/live/speedLimit';
+import { chunkRoute, edgeLimit, encodePolyline6, isOver, joinSpans, limitAt, parseTrace, signNumber, spanAt, speedNumber, traceBody } from '../../src/live/speedLimit';
 import { readRouteLimits } from '../../src/live/speedLimitController';
 import { signView } from '../../src/ui/speedLimitSign';
 import type { LngLat, Route } from '../../src/types';
@@ -15,6 +15,7 @@ describe('encodePolyline6', () => {
     const b = JSON.parse(traceBody([[0, 0], [0.001, 0]])) as { shape_match: string; filters: { attributes: string[] } };
     expect(b.shape_match).toBe('walk_or_snap');
     expect(b.filters.attributes).toContain('edge.speed_limit');
+    expect(b.filters.attributes).toContain('edge.truck_speed');
   });
 });
 
@@ -54,6 +55,20 @@ describe('parseTrace / joinSpans', () => {
     ] };
     expect(parseTrace(json, d)).toEqual([{ fromM: 0, toM: 200, kmh: 105 }, { fromM: 300, toM: 500, kmh: 89 }]);
   });
+  it('a lower truck limit (maxspeed:hgv) wins and is marked; a higher or missing one does not', () => {
+    // California I-5: 70 mph posted, trucks 55 (Valhalla: speed_limit 113, truck_speed 89)
+    expect(edgeLimit(113, 89)).toEqual({ kmh: 89, truck: true });
+    expect(edgeLimit(105, undefined)).toEqual({ kmh: 105, truck: false });
+    expect(edgeLimit(89, 105)).toEqual({ kmh: 89, truck: false });
+    expect(edgeLimit(undefined, 97)).toEqual({ kmh: 97, truck: true });
+    expect(edgeLimit(0, 999)).toBeNull();
+    const json = { edges: [
+      { speed_limit: 113, truck_speed: 89, begin_shape_index: 0, end_shape_index: 1 },
+      { speed_limit: 113, truck_speed: 89, begin_shape_index: 1, end_shape_index: 2 },
+      { speed_limit: 89, begin_shape_index: 2, end_shape_index: 3 },
+    ] };
+    expect(parseTrace(json, d)).toEqual([{ fromM: 0, toM: 200, kmh: 89, truck: true }, { fromM: 200, toM: 300, kmh: 89 }]);
+  });
   it('bad answers give nothing', () => {
     expect(parseTrace(null, d)).toEqual([]);
     expect(parseTrace({ edges: 'x' }, d)).toEqual([]);
@@ -72,6 +87,7 @@ describe('limitAt', () => {
     expect(limitAt(spans, 1500, 300)).toBeNull();
     expect(limitAt(spans, 2500)).toBe(89);
     expect(limitAt([{ fromM: 100, toM: 200, kmh: 50 }], 50)).toBeNull();
+    expect(spanAt([{ fromM: 0, toM: 100, kmh: 89, truck: true }], 50)).toEqual({ fromM: 0, toM: 100, kmh: 89, truck: true });
   });
 });
 
@@ -86,6 +102,12 @@ describe('signNumber / isOver', () => {
     expect(isOver(66.5 * MPH, 105, 'imperial', 1)).toBe(true);
     expect(isOver(null, 105, 'imperial')).toBe(false);
     expect(isOver(110 / 3.6, 100, 'metric', 1)).toBe(true);
+  });
+  it('current speed in the sign\'s unit', () => {
+    expect(speedNumber(62.4 * MPH, 'imperial')).toBe(62);
+    expect(speedNumber(100 / 3.6, 'metric')).toBe(100);
+    expect(speedNumber(-0.1, 'imperial')).toBe(0);
+    expect(speedNumber(null, 'imperial')).toBeNull();
   });
 });
 
@@ -112,8 +134,16 @@ describe('signView', () => {
     speedLimits: { route, spans: [{ fromM: 0, toM: 1000, kmh: 105 }], status: 'ready' as const },
   };
   it('shows the posted number, black under the limit, red over it', () => {
-    expect(signView(base)).toEqual({ kind: 'limit', number: 65, unit: 'mph', over: false });
-    expect(signView({ ...base, speedMps: 72 * MPH })).toMatchObject({ over: true });
+    expect(signView(base)).toEqual({ kind: 'limit', number: 65, truck: false, unit: 'mph', over: false, speed: 60 });
+    expect(signView({ ...base, speedMps: 72 * MPH })).toMatchObject({ over: true, speed: 72 });
+  });
+  it('the truck limit, and over it, where the road has one', () => {
+    const truck = { ...base, speedLimits: { ...base.speedLimits, spans: [{ fromM: 0, toM: 1000, kmh: 89, truck: true }] } };
+    expect(signView(truck)).toEqual({ kind: 'limit', number: 55, truck: true, unit: 'mph', over: true, speed: 60 });
+  });
+  it('the current speed shows with an unknown limit too', () => {
+    expect(signView({ ...base, speedLimits: null })).toMatchObject({ kind: 'unknown', speed: 60, unit: 'mph' });
+    expect(signView({ ...base, progress: null, speedMps: null })).toMatchObject({ kind: 'unknown', speed: null });
   });
   it('hidden only when not driving', () => expect(signView({ ...base, liveMode: 'off' })).toBeNull());
   it('a question mark, with the reason, whenever the limit is not known', () => {

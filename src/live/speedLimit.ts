@@ -1,12 +1,16 @@
-// Posted speed limits along the route (OpenStreetMap `maxspeed`, read through Valhalla's trace_attributes) and the
-// limit at a point on it. Pure: the request body, the answer's parser, lookups and the "over the limit" test.
+// Posted speed limits along the route (OpenStreetMap `maxspeed`, and `maxspeed:hgv` where trucks have a lower one, read
+// through Valhalla's trace_attributes) and the limit at a point on it. Pure: the request body, the answer's parser,
+// lookups and the "over the limit" test.
 import { SPEED_LIMIT } from '../config';
 import type { LngLat } from '../types';
 import { cumulativeDistances } from '../util/geo';
 import { M_PER_MI, type Units } from '../util/units';
 
-/** One stretch of the route with one posted limit (km/h), by distance along the route (meters). */
-export interface LimitSpan { fromM: number; toM: number; kmh: number }
+/**
+ * One stretch of the route with one posted limit (km/h), by distance along the route (meters). `truck`: the limit is
+ * the road's truck limit (OSM `maxspeed:hgv`, lower than the general one), not the general posted limit.
+ */
+export interface LimitSpan { fromM: number; toM: number; kmh: number; truck?: boolean }
 
 /**
  * The limits of one route; `route` is the route object they were read for (they are dropped when it changes).
@@ -57,9 +61,24 @@ export function traceBody(coords: readonly LngLat[]): string {
     costing: 'truck',
     // follow the router's own edges when the line came from it; snap to the map otherwise (OSRM, GPX)
     shape_match: 'walk_or_snap',
-    filters: { attributes: ['edge.speed_limit', 'edge.begin_shape_index', 'edge.end_shape_index'], action: 'include' },
+    filters: { attributes: ['edge.speed_limit', 'edge.truck_speed', 'edge.begin_shape_index', 'edge.end_shape_index'], action: 'include' },
   });
 }
+
+const validKmh = (v: unknown): v is number => typeof v === 'number' && v > 0 && v <= SPEED_LIMIT.maxKmh;
+
+/**
+ * The limit a truck drives by on one edge: the truck limit where the road has one (Valhalla's `truck_speed` is OSM
+ * `maxspeed:hgv`; it is absent where that tag is) and it is lower, else the general posted limit. Null when neither.
+ */
+export function edgeLimit(speedLimit: unknown, truckSpeed: unknown): { kmh: number; truck: boolean } | null {
+  const car = validKmh(speedLimit) ? speedLimit : null;
+  const truck = validKmh(truckSpeed) ? truckSpeed : null;
+  if (truck !== null && (car === null || truck < car)) return { kmh: truck, truck: true };
+  return car === null ? null : { kmh: car, truck: false };
+}
+
+const sameLimit = (a: LimitSpan, kmh: number, truck: boolean): boolean => a.kmh === kmh && (a.truck ?? false) === truck;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -72,14 +91,15 @@ export function parseTrace(json: unknown, d: ArrayLike<number>): LimitSpan[] {
   const out: LimitSpan[] = [];
   for (const e of json.edges as unknown[]) {
     if (!isRecord(e)) continue;
-    const kmh = e.speed_limit, b = e.begin_shape_index, f = e.end_shape_index;
-    if (typeof kmh !== 'number' || kmh <= 0 || kmh > SPEED_LIMIT.maxKmh || typeof b !== 'number' || typeof f !== 'number') continue;
+    const lim = edgeLimit(e.speed_limit, e.truck_speed), b = e.begin_shape_index, f = e.end_shape_index;
+    if (!lim || typeof b !== 'number' || typeof f !== 'number') continue;
+    const { kmh, truck } = lim;
     const fromM = d[Math.max(0, Math.min(b, d.length - 1))]!;
     const toM = d[Math.max(0, Math.min(f, d.length - 1))]!;
     if (!(toM > fromM)) continue;
     const prev = out.at(-1);
-    if (prev && prev.kmh === kmh && fromM - prev.toM < 1) prev.toM = Math.max(prev.toM, toM);
-    else out.push({ fromM, toM, kmh });
+    if (prev && sameLimit(prev, kmh, truck) && fromM - prev.toM < 1) prev.toM = Math.max(prev.toM, toM);
+    else out.push(truck ? { fromM, toM, kmh, truck } : { fromM, toM, kmh });
   }
   return out;
 }
@@ -89,7 +109,7 @@ export function joinSpans(parts: readonly LimitSpan[][]): LimitSpan[] {
   const out: LimitSpan[] = [];
   for (const s of parts.flat()) {
     const prev = out.at(-1);
-    if (prev && prev.kmh === s.kmh && s.fromM - prev.toM < 1) prev.toM = Math.max(prev.toM, s.toM);
+    if (prev && sameLimit(prev, s.kmh, s.truck ?? false) && s.fromM - prev.toM < 1) prev.toM = Math.max(prev.toM, s.toM);
     else out.push({ ...s });
   }
   return out;
@@ -100,6 +120,11 @@ export function joinSpans(parts: readonly LimitSpan[][]): LimitSpan[] {
  * unmapped bits, e.g. a bridge, should not make the sign blink). Null when unknown.
  */
 export function limitAt(spans: readonly LimitSpan[], alongM: number, carryM: number = SPEED_LIMIT.carryM): number | null {
+  return spanAt(spans, alongM, carryM)?.kmh ?? null;
+}
+
+/** The span whose limit applies at `alongM` (see limitAt), or null. */
+export function spanAt(spans: readonly LimitSpan[], alongM: number, carryM: number = SPEED_LIMIT.carryM): LimitSpan | null {
   let lo = 0, hi = spans.length - 1, last = -1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
@@ -107,13 +132,20 @@ export function limitAt(spans: readonly LimitSpan[], alongM: number, carryM: num
   }
   if (last < 0) return null;
   const s = spans[last]!;
-  return alongM <= s.toM + carryM ? s.kmh : null;
+  return alongM <= s.toM + carryM ? s : null;
 }
 
 /** The sign's number: mph rounded to the 5 the US posts (105 km/h → 65), or km/h. */
 export function signNumber(kmh: number, units: Units): number {
   if (units === 'metric') return Math.round(kmh);
   return Math.round((kmh * 1000) / M_PER_MI / 5) * 5;
+}
+
+/** The current speed in the sign's units, rounded (mph, or km/h in metric); null when unknown. */
+export function speedNumber(speedMps: number | null, units: Units): number | null {
+  if (speedMps === null || !Number.isFinite(speedMps)) return null;
+  const v = units === 'metric' ? speedMps * KMH_PER_MPS : (speedMps * 3600) / M_PER_MI;
+  return Math.max(0, Math.round(v));
 }
 
 /** Over the limit: the speed, in the sign's units, above the posted number by more than the tolerance. */

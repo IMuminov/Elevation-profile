@@ -1002,6 +1002,14 @@ up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $
 | **Fix (same day):** the public server refuses a trace over 200 km (`error_code 154`, "Path distance exceeds the max distance limit: 200000 meters"), so every 400 km piece failed on long routes and the sign never showed. Pieces are now ≤ 180 km (`SPEED_LIMIT.chunkMaxM`); checked on I-80 Cheyenne → Salt Lake City (710 km, 97 % known) and I-10 El Paso → San Antonio (893 km, 96 %). A route where nothing could be read is tried again after `SPEED_LIMIT.retryMs`. | Owner: the sign did not show on the road. |
 | While driving the sign always shows; with no known limit it shows "?" and a small reason (waiting for GPS, off the route, loading, not on the map, could not load). With the map and the graph both on screen (iPad side by side) only the graph's sign shows (`graphSignOnScreen`). | Owner request. |
 
+## 2026-12-12 — Speed limit: truck limits, current speed on the sign, smaller on phones (owner request)
+| What | Why |
+|---|---|
+| **Truck limits are now read.** The trace request also asks for `edge.truck_speed`, which is OSM `maxspeed:hgv` (absent where the tag is; it is not a routing default: I-80 in Wyoming returns none). Where it is lower than the posted limit the sign shows it, headed "TRUCK LIMIT" (`edgeLimit`, `LimitSpan.truck`). Checked 2026-12-12: CA I-5 and I-10 posted 70, trucks 55; WA I-90 70 / 60; OR I-5 65 / 60; MI I-94 70 / 65; IN I-65 partly tagged 70 / 65. | The old sign showed the car limit (70 on California interstates) to a truck that must do 55. The data was already in the same answer. |
+| Still a gap: roads where the state's truck limit applies but OSM has no `maxspeed:hgv` (e.g. CA I-15 Barstow → Baker, untagged). No state-rule table was added (it needs state borders and per-state rules). | A commercial source (HERE Routing/Map Attributes with a vehicle profile, or TomTom) has sign-observed truck limits but needs an API key; not added without the owner choosing one. |
+| The sign shows the current speed (GPS, rounded, in the sign's unit) in a black band at its foot, also when the limit is unknown ("–" with no speed). The sign no longer has a fixed 4:5 shape; its height follows its content. | Owner: both numbers in one sign. |
+| On phones (< 760 px) the sign is 58 px wide (was 72) with a 30 px number (was 38). Tablets keep 88 px. It is not a tap target (pointer-events: none), so the 44 px rule does not apply. | Owner: 20 % smaller on a phone. |
+
 ## 2026-12-12 — Fill-up intervals count the track of every saved day they span (owner bug report)
 | What | Why |
 |---|---|
