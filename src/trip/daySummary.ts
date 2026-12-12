@@ -92,7 +92,7 @@ export function waterfallNotes(w: Waterfall, calibrated: boolean): string[] {
   const mi = w.distanceM / 1609.344;
   if (w.measured) {
     const m = w.measured;
-    out.push(`Measured: ${m.mpg === null ? 'no mpg' : `${m.mpg.toFixed(2)} mpg`}, ${fmtGal(m.gallons)} gal burned${m.miles === null ? '' : ` over ${Math.round(m.miles).toLocaleString('en-US')} ${m.source === 'odometer' ? 'odometer (ground)' : 'GPS'} miles`}. From your fill-up log: the later fill-up's gallons, every fill-up is full.`);
+    out.push(`Measured: ${m.mpg === null ? 'no mpg' : `${m.mpg.toFixed(2)} mpg`}, ${fmtGal(m.gallons)} gal burned${m.miles === null ? '' : ` over ${Math.round(m.miles).toLocaleString('en-US')} ${m.source === 'odometer' ? 'trip-counter (ground)' : 'GPS'} miles`}. From your fill-up log: the later fill-up's gallons, every fill-up is full.`);
   }
   out.push(`Estimated: ${mi > 0 && w.parts.total > 0 ? `${(mi / w.parts.total).toFixed(2)} mpg` : '—'} modelled, ${fmtGal(w.parts.total)} gal${w.price ? `, ${fmtUsd(w.parts.total * w.price.perGal)} at ${fmtUsd(w.price.perGal)}/gal (${w.price.label})` : '. Add a fill-up price to see dollars.'}`);
   if (w.vsMeasured !== null && w.measured) {
