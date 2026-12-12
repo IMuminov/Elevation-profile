@@ -185,6 +185,22 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   await expect(page.getByRole('list', { name: 'Stop summary' }).getByRole('listitem')).toHaveCount(4);
   await expect(page.getByRole('list', { name: 'Stop summary' }).locator('.fp-chip-warn')).toHaveCount(1); // the delivery ran into detention
   await expect(timeline.getByRole('list', { name: 'Legend' })).toHaveCount(0);
+  // G7: one time axis: the activity strip in three classes with a key, the speed line and the altitude area beneath it
+  await expect(timeline.getByRole('img', { name: /Wed, Dec 9: 4 stops/ })).toHaveAttribute('aria-label', /Driving \d+ h.*held 3 h 10 min at 1 stop\./);
+  await expect(timeline.locator('.tr-dc-act .tr-act-held')).toHaveCount(1);
+  await expect(timeline.locator('.tr-dc-act .tr-act-stop')).toHaveCount(3);
+  await expect(timeline.getByRole('img', { name: /^Speed from GPS: top \d+ mph$/ })).toBeVisible();
+  const key = timeline.getByRole('list', { name: 'Key' });
+  await expect(key.getByRole('listitem')).toHaveText([/^Driving · \d+ h/, /^Stopped · /, /^Held 2 h or more · 3 h 10 min$/, 'Speed (GPS)', /^Altitude/]);
+  const plots = timeline.locator('.tr-dc-plots').first();
+  await timeline.locator('.tr-dc-act .tr-act-held').hover();
+  await expect(plots.locator('.viz-tip')).toBeVisible();
+  await expect(plots.locator('.viz-tip')).toContainText(/(AM|PM) · .*Held 2 h or more · stop 4$/);
+  await plots.focus();
+  await page.keyboard.press('Home');
+  await expect(plots.locator('.viz-tip')).toContainText(/(AM|PM)/);
+  await page.mouse.move(0, 0);
+  await page.keyboard.press('Escape');
   expect(await page.evaluate(() => (window as unknown as { __weatherCalls(): Promise<number> }).__weatherCalls())).toBeGreaterThan(0);
   // the subtitles of More about this day
   await expect(page.getByRole('button', { name: /^Stops/ })).toContainText(/4 stops · 1 detention \(1 h/);
@@ -276,6 +292,12 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   await expect(card).toContainText('Gap');
   for (const name of ['Baseline', 'Terrain', 'Wind and weather', 'Idle', 'Speed over 72 mph', 'Stop-and-go']) await expect(card.getByRole('rowheader', { name: new RegExp(name) })).toBeVisible();
   await expect(card.getByRole('rowheader', { name: /Modelled total/ })).toContainText('Estimated');
+  // G6: the causes as bars around zero, the same figures as the table (the table is the text view)
+  const bars = card.getByRole('list', { name: 'What cost or saved fuel' }).getByRole('listitem');
+  await expect(bars).toHaveCount(5);
+  const terrainCell = (await card.locator('tbody tr').filter({ has: page.getByRole('rowheader', { name: /^Terrain/ }) }).locator('td').first().innerText()).trim();
+  await expect(bars.first()).toContainText(`${terrainCell} gal`);
+  await expect(bars.first()).toHaveAttribute('aria-label', /^Terrain: (extra|saved|no change)/);
   const gal = async (r: Locator): Promise<number> => Number((await r.locator('td').first().innerText()).replace(/[+,]/g, '').replace('−', '-'));
   let sum = 0;
   for (const name of ['Baseline', 'Terrain', 'Wind and weather', 'Idle', 'Speed over 72 mph', 'Stop-and-go']) sum += await gal(card.locator('tbody tr').filter({ has: page.getByRole('rowheader', { name: new RegExp(name) }) }));

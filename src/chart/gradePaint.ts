@@ -1,6 +1,8 @@
 import type uPlot from 'uplot';
-import { GRADE_CLASSES } from '../config';
+import { GRADE_CLASSES, GRADE_STRIP } from '../config';
 import { gradeClass } from '../profile/grades';
+import { gradeStripBins, type SignedGradeClass } from '../profile/gradeStrip';
+import { gradeClassColors, signedGradeColor } from '../ui/gradeTokens';
 import type { Segment } from '../types';
 import { cssVar } from '../util/theme';
 import { smoothSlice, visibleRange } from './chartMath';
@@ -69,8 +71,9 @@ export function drawGradeFill(
   ctx.beginPath();
   ctx.rect(bbox.left, bbox.top, bbox.width, bbox.height);
   ctx.clip();
-  GRADE_CLASSES.forEach((c, k) => {
-    ctx.fillStyle = c.color;
+  const colors = gradeClassColors();
+  GRADE_CLASSES.forEach((_, k) => {
+    ctx.fillStyle = colors[k]!;
     ctx.fill(paths[k]!);
   });
   ctx.lineJoin = 'round';
@@ -97,6 +100,47 @@ export function drawGradeFill(
   ctx.restore();
 }
 
+/**
+ * Design G8: the signed grade strip along the bottom of the plot (climb and descent in opposed hues, stronger when
+ * steeper, flat neutral), with a gap in the page colour above it so it reads as its own band under the profile.
+ */
+export function drawGradeStrip(u: uPlot, xs: ArrayLike<number>, grades: ArrayLike<number>): void {
+  const { ctx, bbox } = u;
+  const xMin = u.scales.x?.min;
+  const xMax = u.scales.x?.max;
+  if (xMin == null || xMax == null || xs.length < 2 || !(xMax > xMin)) return;
+  const dpr = devicePixelRatio || 1;
+  const hPx = GRADE_STRIP.heightPx * dpr;
+  const gap = GRADE_STRIP.gapPx * dpr;
+  const bottom = bbox.top + bbox.height;
+  const n = Math.max(1, Math.round(bbox.width / (GRADE_STRIP.binPx * dpr)));
+  const bins = gradeStripBins(xs, grades, xMin, xMax, n);
+  const colors = new Map<SignedGradeClass, string>();
+  const color = (c: SignedGradeClass): string => {
+    let v = colors.get(c);
+    if (!v) { v = signedGradeColor(c); colors.set(c, v); }
+    return v;
+  };
+  const bw = bbox.width / n;
+  ctx.save();
+  ctx.fillStyle = cssVar('--c-bg') || '#ffffff';
+  ctx.fillRect(bbox.left, Math.round(bottom - hPx) - gap, bbox.width, Math.round(hPx) + gap);
+  // neighbouring bins of one class are filled as one rectangle (no seams)
+  for (let k = 0; k < n;) {
+    const c = bins[k];
+    let e = k + 1;
+    while (e < n && bins[e] === c) e++;
+    if (c !== null && c !== undefined) {
+      // whole device pixels: every pixel belongs to one bin, so no two classes blend at an edge
+      const x0 = Math.round(bbox.left + k * bw), x1 = Math.round(bbox.left + e * bw);
+      ctx.fillStyle = color(c);
+      ctx.fillRect(x0, Math.round(bottom - hPx), x1 - x0, Math.round(hPx));
+    }
+    k = e;
+  }
+  ctx.restore();
+}
+
 export function drawSteepBands(
   u: uPlot,
   sections: Segment[],
@@ -114,10 +158,11 @@ export function drawSteepBands(
     const x0 = u.valToPos(toDisplayDistance(s.startD), 'x', true);
     const x1 = u.valToPos(toDisplayDistance(s.endD), 'x', true);
     if (x1 < bbox.left || x0 > bbox.left + bbox.width) continue;
-    ctx.fillStyle = 'rgba(198,40,40,0.18)';
-    ctx.fillRect(x0, bbox.top, Math.max(1, x1 - x0), bbox.height);
+    ctx.fillStyle = cssVar('--grade-steep-band') || 'rgba(198,40,40,0.18)';
+    // stops above the G8 strip, so the strip keeps its own colours
+    ctx.fillRect(x0, bbox.top, Math.max(1, x1 - x0), bbox.height - (GRADE_STRIP.heightPx + GRADE_STRIP.gapPx) * dpr);
     if (x1 - x0 >= 30 * dpr) {
-      ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#ffb36b' : '#873514';
+      ctx.fillStyle = cssVar('--grade-steep-ink') || '#873514';
       ctx.fillText(`${Math.abs(s.avgGrade).toFixed(1)} %`, x0 + 3 * dpr, bbox.top + 3 * dpr);
     }
   }

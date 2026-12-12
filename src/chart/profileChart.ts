@@ -8,7 +8,7 @@ import { cssVar } from '../util/theme';
 import { CHART_COMPACT, CHART_CRAMPED, Y_MIN_SPAN_FT, Y_MIN_SPAN_M } from '../config';
 import { compactRange, distanceSplits, gainOverNext, interpolateY, paddedRange, threeSplits } from './chartMath';
 import { attachSwipe, type SwipeHandle } from './swipePan';
-import { drawAxisUnits, drawElevationTick, drawGradeFill, drawPositionMarker, drawSteepBands } from './gradePaint';
+import { drawAxisUnits, drawElevationTick, drawGradeFill, drawGradeStrip, drawPositionMarker, drawSteepBands } from './gradePaint';
 
 export interface ProfileChartOptions {
   onHover?: (dMeters: number | null) => void;
@@ -116,6 +116,7 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
       dimBeforeX: positionM != null ? toDispD(positionM) : null,
       ...(compact ? { outlinePx: CHART_COMPACT.outlinePx, halo: true } : {}),
     });
+    drawGradeStrip(self, xs, grades);
     const dt = performance.now() - t0;
     if (dt > 16 && new URLSearchParams(location.search).has('debug'))
       console.warn(`chart fill draw ${dt.toFixed(1)} ms`);

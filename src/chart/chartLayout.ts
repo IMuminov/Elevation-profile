@@ -114,3 +114,13 @@ export function labelledIndexes(values: readonly number[], opts: { highest?: boo
   values.forEach((v, i) => { if (v < values[lo]!) lo = i; if (v > values[hi]!) hi = i; });
   return [...new Set([lo, ...(opts.highest ? [hi] : []), values.length - 1])].sort((a, b) => a - b);
 }
+
+/**
+ * A diverging bar on a track whose middle is 0 and whose ends are ± `maxAbs` (design G6): left edge and width as % of the
+ * track. A non-zero value is at least `minPct` wide so it never vanishes; 0 (or no scale) gives a zero-width bar at the middle.
+ */
+export function divergingSpan(value: number, maxAbs: number, minPct = 0.6): { left: number; width: number } {
+  if (!Number.isFinite(value) || !(maxAbs > 0) || value === 0) return { left: 50, width: 0 };
+  const w = Math.max(minPct, Math.min(50, (Math.abs(value) / maxAbs) * 50));
+  return value < 0 ? { left: 50 - w, width: w } : { left: 50, width: w };
+}
