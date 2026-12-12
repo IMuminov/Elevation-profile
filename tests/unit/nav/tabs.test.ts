@@ -29,6 +29,14 @@ describe('tabFromUrl', () => {
     expect(tabFromUrl(at('', '#tgWebAppData=abc'))).toBe('money');
   });
   it('lets an explicit tab beat a route', () => expect(tabFromUrl(at('?tab=money&r=1,2;3,4'))).toBe('money'));
+  it('reads the tab in any letter case, old names included', () => {
+    expect(tabFromUrl(at('?tab=Loads'))).toBe('money');
+    expect(tabFromUrl(at('?tab=MONEY'))).toBe('money');
+    expect(tabFromUrl(at('?tab=Trips'))).toBe('trips');
+    expect(tabFromUrl(at('?tab=FuEl'))).toBe('trips');
+    expect(tabFromUrl(at('?tab=%20Map%20'))).toBe('map');
+    expect(tabFromUrl(at('?tab=Elevation'))).toBe('map');
+  });
 });
 
 describe('resolveTab', () => {
@@ -36,6 +44,9 @@ describe('resolveTab', () => {
     expect(resolveTab('trips')).toBe('trips');
     expect(resolveTab('loads')).toBe('money');
     expect(resolveTab('toString')).toBeNull();
+    expect(resolveTab('TOSTRING')).toBeNull();
+    expect(resolveTab('Settings')).toBe('settings');
+    expect(resolveTab('FINANCE')).toBe('money');
     expect(resolveTab(null)).toBeNull();
   });
 });
@@ -43,6 +54,7 @@ describe('resolveTab', () => {
 describe('opensElevation', () => {
   it('is true only for the old Elevation address', () => {
     expect(opensElevation(at('?tab=elevation'))).toBe(true);
+    expect(opensElevation(at('?tab=Elevation'))).toBe(true);
     expect(opensElevation(at('?tab=map'))).toBe(false);
     expect(opensElevation(at(''))).toBe(false);
   });

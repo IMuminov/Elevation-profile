@@ -15,6 +15,10 @@ export interface LoadsStatus {
   text: string;
   /** Why the login was dropped (the bot refused it); shown on the login screen. */
   loginNote: string;
+  /** A Telegram login is saved on this device (read when asked: the login screen saves it outside the service). */
+  loggedIn: boolean;
+  /** When the bot last answered (epoch ms); null when it has not this session. */
+  readAt: number | null;
 }
 
 export interface LoadsService {
@@ -27,6 +31,11 @@ export interface LoadsService {
   sync(): Promise<boolean>;
   /** Reads the bot now; when logged out it only clears the loads. */
   refresh(): Promise<void>;
+  /**
+   * Reads the bot unless a read began less than `minGapMs` ago (then shares or skips it): for a page opening or the app
+   * coming back, so two pages, or a page and its poll, do not ask twice in a row.
+   */
+  refreshIfStale(minGapMs: number): Promise<void>;
   subscribe(fn: () => void): () => void;
 }
 
@@ -46,19 +55,21 @@ export function createLoadsService(deps: LoadsServiceDeps = {}): LoadsService {
   const subs = new Set<() => void>();
   let loads: Load[] = [];
   let reached = false;
-  let status: LoadsStatus = { phase: 'idle', text: '', loginNote: '' };
+  let status: Omit<LoadsStatus, 'loggedIn'> = { phase: 'idle', text: '', loginNote: '', readAt: null };
+  let startedAt: number | null = null;
   let ctl: AbortController | null = null;
   let inflight: Promise<void> | null = null;
 
   const emit = (): void => { for (const fn of [...subs]) fn(); };
-  const set = (phase: LoadsStatus['phase'], text: string, loginNote = ''): void => { status = { phase, text, loginNote }; emit(); };
+  const set = (phase: LoadsStatus['phase'], text: string, loginNote = '', readAt = status.readAt): void => { status = { phase, text, loginNote, readAt }; emit(); };
 
   async function fetchAll(): Promise<void> {
     const auth = loadAuth();
     reached = false;
-    if (!auth) { loads = []; set('idle', '', status.loginNote); return; }
+    if (!auth) { loads = []; set('idle', '', status.loginNote, null); return; }
     ctl?.abort();
     const c = (ctl = new AbortController());
+    startedAt = now().getTime();
     set('updating', 'Updating…');
     try {
       const data = await fetchData(auth, c.signal);
@@ -70,10 +81,11 @@ export function createLoadsService(deps: LoadsServiceDeps = {}): LoadsService {
       reached = true;
       deps.fuel?.hydrate(data.fuel); // the bot's estimates first, so nothing it already has is calculated again
       deps.fuel?.setLoads(loads);
-      set('updated', `Updated ${now().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`);
+      const t = now();
+      set('updated', `Updated ${t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`, '', t.getTime());
     } catch (e) {
       if (c.signal.aborted) return;
-      if (e instanceof LoadsError && e.kind === 'login') { saveAuth(null); loads = []; set('idle', '', e.message); return; }
+      if (e instanceof LoadsError && e.kind === 'login') { saveAuth(null); loads = []; set('idle', '', e.message, null); return; }
       const msg = e instanceof Error ? e.message : 'Could not load';
       set('error', loads.length ? `Not updated: ${msg}` : msg);
     }
@@ -82,8 +94,13 @@ export function createLoadsService(deps: LoadsServiceDeps = {}): LoadsService {
 
   return {
     current: () => loads,
-    status: () => status,
+    status: () => ({ ...status, loggedIn: loadAuth() !== null }),
     refresh,
+    refreshIfStale(minGapMs) {
+      if (inflight) return inflight;
+      if (startedAt !== null && now().getTime() - startedAt < minGapMs && loadAuth()) return Promise.resolve();
+      return refresh();
+    },
     async ready() {
       if (!loads.length && loadAuth()) await refresh();
       return loads;

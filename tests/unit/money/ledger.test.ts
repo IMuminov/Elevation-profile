@@ -90,6 +90,11 @@ describe('weekMoney', () => {
     const w = weekMoney('2026-12-07', l2, inputs(costs(), { a: { costUsd: 100, gallons: 0 } }), '2026-12-20');
     expect(w.pendingFuel).toBe(1);
     expect(w.breakEvenPerMile).toBeCloseTo(100 / 200, 9); // 200 loaded miles with fuel, not 400
+    // its parts, for combining weeks (Money → Month): the costs and the miles with fuel, while `miles` holds all 400
+    expect(w.breakEvenCostsUsd).toBeCloseTo(100, 9);
+    expect(w.breakEvenMiles).toBe(200);
+    expect(w.miles).toBe(400);
+    expect(w.breakEvenCostsUsd! / w.breakEvenMiles).toBeCloseTo(w.breakEvenPerMile!, 9);
   });
   it('the Undated group carries no fixed costs', () => {
     expect(weekMoney(null, loads, inputs(fixed, est), '2026-12-20').fixedUsd).toBe(0);

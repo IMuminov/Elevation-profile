@@ -62,8 +62,10 @@ export const GRADE_CLASSES = [
  * Design G8, the signed grade strip under the profile: flat under `flatPct`, a soft climb / descent up to `steepPct`, a
  * strong one from there (tokens `--grade-flat`, `--grade-climb(-soft)`, `--grade-descent(-soft)`). Each `binPx`-wide
  * column of the strip shows the mean grade under it, so single noisy samples do not speckle it. Sizes in CSS px.
+ * The profile's y range leaves `heightPx + gapPx + lineClearPx` under the lowest point, so the strip never covers the line.
+ * `markMinPx`: in a scheme without hues (Ink, `--grade-marks: 1`) a climb or descent run at least this wide carries a ▲ / ▼.
  */
-export const GRADE_STRIP = { flatPct: 2, steepPct: 6, heightPx: 10, gapPx: 2, binPx: 4 } as const;
+export const GRADE_STRIP = { flatPct: 2, steepPct: 6, heightPx: 10, gapPx: 2, binPx: 4, lineClearPx: 2, markMinPx: 16 } as const;
 
 // Live tracking (phase 6)
 export const TRACKER_WINDOW_BACK = 50;
@@ -180,17 +182,31 @@ export const CHARTS = {
   columnMinPx: 44,
   minColumns: 4,
   maxColumns: 12,
-  /** Bars are at most this thick (px) with this gap between touching marks. */
+  /** Bars are at most this thick (px) with this gap between touching marks (set as `--viz-gap` on the chart). */
   barMaxPx: 24,
   gapPx: 2,
   /** A non-zero bar is at least this many px long, so a small value never vanishes. */
   minBarPx: 2,
-  /** A waterfall bar's thickness (px). */
+  /** A column's slot is at most this wide (px): with few weeks on a wide screen the group is centred, not stretched thin. */
+  columnSlotMaxPx: 120,
+  /** Headroom above / below the tallest column for its printed value (a share of the value span). */
+  columnHeadroom: 0.22,
+  /** A printed column value sits this far (px) above a positive bar's top, and `columnLabelGapPx` below a negative one. */
+  columnLabelPx: 18,
+  columnLabelGapPx: 2,
+  /** The week chart's share of the page width beside the weeks list (wide Money), and the page + card padding (px). */
+  columnPaneShare: 0.6,
+  columnInsetPx: 56,
+  /** A waterfall bar's thickness (px; set as `--viz-wf-bar` on the chart), and its least width (% of the track). */
   waterfallBarPx: 14,
+  waterfallMinPct: 0.6,
   /** Height of a dot strip's / line chart's plot (px). */
   dotPlotPx: 120,
   linePlotPx: 120,
-  /** A dot's diameter (px); its tap target is at least `columnMinPx` square. */
+  /** The point charts' marks start this far in (% of the width; the axis labels live to its left) and end by this. */
+  pointLeftPct: 12,
+  pointRightPct: 96,
+  /** A dot's diameter (px). */
   dotPx: 12,
   /** The MPG line shows at most this many fill-up intervals (the newest). */
   maxLinePoints: 16,
@@ -287,13 +303,11 @@ export const TOLL_DEFAULTS = {
   mpg: 7.5,
 } as const;
 
-/** Grade (%) at which the strip's grade colour is fully saturated green (uphill) / red (downhill). */
-
 /** The elevation profile's Y axis never spans less than this (100 ft; 30 m for metric). */
 export const Y_MIN_SPAN_FT = 100;
 export const Y_MIN_SPAN_M = 30;
 
-/** Loads from the Telegram load-board bot (repository IMuminov/load-board-bot), shown by the Finance button on this site.
+/** Loads from the Telegram load-board bot (repository IMuminov/load-board-bot), shown on Money and Today.
  *  Telegram confirms who is asking ("Log in with Telegram", or opened from the bot's button), so there is nothing to set up here. */
 export const LOADS = {
   api: 'https://load-board-bot.imuminov1-618.workers.dev/api',
@@ -303,9 +317,11 @@ export const LOADS = {
   requestTimeoutMs: 12_000,
   /** Refresh while the page is open and visible. */
   pollMs: 60_000,
+  /** Opening a page or returning to the app re-reads the bot only when the last read began at least this long ago (ms). */
+  refreshMinGapMs: 10_000,
 } as const;
 
-/** Diesel fill-ups the owner logs in the bot (button "Fill up"), shown on the Fuel page. */
+/** Diesel fill-ups the owner logs in the bot (button "Fill up"), shown on Trips → Fill-ups. */
 export const FILLUPS = {
   /** A Google Maps search for a fill-up's saved coordinates (lat,lng appended). */
   mapsQueryUrl: 'https://www.google.com/maps/search/?api=1&query=',
@@ -340,8 +356,6 @@ export const LOADS_UI = {
   mileageOpenKey: 'ep:mileage-open',
   /** Saved fuel estimates (one JSON object keyed by load id). */
   fuelKey: 'ep:fuel:v1',
-  /** Which weeks are open on the Fuel page's By week view (per session). */
-  fuelWeekOpenKey: 'ep:fuel-weeks-open',
   /** Automatic retries per load and session after a failed estimate; then the load shows "Retry". */
   fuelRetries: 2,
   /** Wait before each automatic retry (ms), by attempt. */
@@ -351,7 +365,7 @@ export const LOADS_UI = {
 } as const;
 
 /**
- * Mileage log on the Loads page: the truck's miles since the rental was picked up, against the loaded miles of the loads
+ * Mileage log on Money → Month: the truck's miles since the rental was picked up, against the loaded miles of the loads
  * since then; the rest is deadhead and personal driving. Saved on this device. `seed` is the log a device starts with.
  */
 export const MILEAGE = {
@@ -379,16 +393,8 @@ export const STATE_ZONES: Readonly<Record<string, string>> = {
   WY: 'America/Denver',
 };
 
-/** Finance page (owner-only; see docs/FINANCE.md). Same-origin API: the owner hostname serves this build and /api/finance. */
+/** A load's fuel estimate (src/finance/fuelEstimate.ts; payload documented in docs/FINANCE.md). */
 export const FINANCE = {
-  apiBase: '/api/finance',
-  /** Refresh when opened / returning to the foreground, then poll while visible. */
-  pollMs: 20_000,
-  /** Visibility returns inside this window do not trigger an extra fetch. */
-  minGapMs: 3_000,
-  requestTimeoutMs: 12_000,
-  probeTimeoutMs: 4_000,
-  pageSize: 50,
   /** Fuel model identity saved with every estimate; bump when the simulator changes. */
   fuelModelVersion: 'truck-sim-1',
   /** Mixed-trip fallback used for deadhead miles that the route simulation does not cover. */
@@ -544,6 +550,17 @@ export const TRIP = {
     chartActivityPx: 30,
     chartSpeedPx: 56,
     chartAltPx: 40,
+    /** The altitude area spans at least this many metres, so a flat day stays a low band, not a magnified wobble. */
+    chartAltMinSpanM: 30,
+    /** The speed line's top is rounded up to a multiple of this (mph), and is never below it. */
+    chartSpeedStepMph: 10,
+    /** Arrow keys move the Day chart's cursor by this share of the row (Shift: the larger step). */
+    chartKeyStep: 1 / 48,
+    chartKeyStepShift: 1 / 8,
+    /** A stop piece narrower than this share of the row shows no number (it would not fit). */
+    chartStopNumMinWidth: 0.025,
+    /** The cursor reads a speed or altitude bin within this many bins of it; further away the line has a gap. */
+    chartReadGapBins: 1.5,
   },
   /** Part 8: the truck model run on the recorded drive. */
   model: {
@@ -707,6 +724,14 @@ export const TODAY_UI = {
   counterExtrapolateMaxMs: 1000,
   /** Per hour shows only from this many hours after pickup (a few minutes in, it is noise). */
   perHourMinHours: 0.25,
+  /**
+   * …and only while it is believable: at most this many times the planned rate (net over the pickup-to-delivery window)
+   * and never above `perHourMaxUsd`. A tracker far ahead of the clock (a route started late, a simulation) is not a rate.
+   */
+  perHourMaxRatio: 3,
+  perHourMaxUsd: 500,
+  /** From this page width (px) Today shows two columns (live card and week | attention and fuel); src/styles/today.css. */
+  wideMinPx: 1000,
 } as const;
 
 /** Colour schemes (design review §2.4). The first is the default; the colours are in src/styles/tokens.css. */

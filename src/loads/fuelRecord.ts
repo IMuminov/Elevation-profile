@@ -1,4 +1,4 @@
-// The fuel estimate saved with a load: pure helpers. The gallons maths is the Finance page's `previewEstimate`.
+// The fuel estimate saved with a load: pure helpers. The gallons maths is `previewEstimate` (src/finance/fuelEstimate.ts).
 import { FINANCE } from '../config';
 import { previewEstimate } from '../finance/fuelEstimate';
 import type { PriceBasis } from '../fuel/dieselPrice';

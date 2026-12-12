@@ -52,7 +52,7 @@ function notes(l: Load, m: LoadMoney): Partial<Record<WaterfallId, string>> {
 function receipt(l: Load, m: LoadMoney, deps: LoadSheetDeps): HTMLElement[] {
   const cut = deps.inputs().cutPercent ?? LOADS_UI.companyCutPercent;
   const n = notes(l, m);
-  const chart = waterfallChart({ rows: loadWaterfall(m, m.settlementId ? 'Company' : `Company ${cut}%`), format: usdCents, note: (r) => n[r.id] });
+  const chart = waterfallChart({ rows: loadWaterfall(m, m.settlementId ? 'Company' : `Company ${cut}%`), format: usdCents, step: 0.01, note: (r) => n[r.id] });
   if (m.settlementId) return [chart];
   let editor: HTMLElement | null = null;
   const tollsRow = row({

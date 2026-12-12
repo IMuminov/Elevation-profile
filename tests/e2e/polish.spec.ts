@@ -20,6 +20,7 @@ const VIEWPORTS = [
   { name: '844x390', width: 844, height: 390 }, // a rotated phone
   { name: '834x1194', width: 834, height: 1194 },
   { name: '1194x834', width: 1194, height: 834 },
+  { name: '1440x900', width: 1440, height: 900 }, // a desktop (design Part 6)
 ] as const;
 
 async function boot(page: Page): Promise<void> {
@@ -62,7 +63,7 @@ async function check(page: Page, s: Screen, label: string): Promise<void> {
   const scope = page.locator(s.scope).first();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${label}: horizontal scroll`).toBe(true);
   // nothing inside a row, card or tile is wider than its box (text cut off or overflowing)
-  const cut = await scope.evaluate((el) => [...el.querySelectorAll<HTMLElement>('.ns-row, .ns-hero, .ns-tile, .ns-seg, .week-card, .load-bar, .stat-box')]
+  const cut = await scope.evaluate((el) => [...el.querySelectorAll<HTMLElement>('.ns-row, .ns-hero, .ns-tile, .ns-seg, .load-bar, .stat-box')]
     .filter((n) => n.offsetParent !== null && n.scrollWidth > n.clientWidth + 1).map((n) => n.className));
   expect(cut, `${label}: wider than its box`).toEqual([]);
   for (const b of await scope.locator('button:visible, [role="tab"]:visible, [role="switch"]:visible').all()) {
@@ -88,10 +89,32 @@ for (const vp of VIEWPORTS) {
         await check(page, s, label);
         // the bottom bar: labels on one line (a phone), never wrapped
         for (const l of await page.locator('nav .nav-item:visible .nav-label:visible').all()) expect((await l.boundingBox())!.height, `${label}: nav label`).toBeLessThan(16);
-        if (process.env.AFTER_SHOTS === '1' && theme === 'light' && ['390x844', '1194x834'].includes(vp.name)) {
+        if (process.env.AFTER_SHOTS === '1' && theme === 'light' && ['390x844', '1194x834', '1440x900'].includes(vp.name)) {
           await page.screenshot({ path: `docs/review/fuel-finance/after/${vp.name}-${s.id}.png` });
         }
       }
     }
   });
 }
+
+// Design Part 6: Money · Week on a desktop: the weeks list is a narrow column (no calc height), and the week beside it
+// uses three columns: the hero beside the money flow, the loads two columns wide.
+test('1440x900: Money · Week uses the width', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'wide checks run once, in the desktop project');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boot(page);
+  const money = page.locator('.ns-page[data-page="money"]');
+  await money.getByRole('tab', { name: 'Week' }).click();
+  const split = money.locator('.ns-split');
+  await expect(split.locator('.ns-week .ns-hero')).toBeVisible();
+  const cols = await split.locator('.ns-week').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').filter((t) => t.endsWith('px')).length);
+  expect(cols).toBe(3);
+  const master = (await split.locator('.ns-split-master').boundingBox())!;
+  const detail = (await split.locator('.ns-split-detail').boundingBox())!;
+  expect(master.width).toBeLessThanOrEqual(301);
+  expect(detail.width).toBeGreaterThan(900);
+  const hero = (await split.locator('.ns-week > .ns-hero').boundingBox())!;
+  const flow = split.locator('.ns-week > .viz-wf');
+  if (await flow.count()) expect(Math.abs((await flow.boundingBox())!.y - hero.y)).toBeLessThan(4); // side by side
+  await page.screenshot({ path: 'tests/e2e/shots/money-1440-week.png' });
+});

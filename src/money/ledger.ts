@@ -124,6 +124,10 @@ export interface WeekMoney {
   /** The costs of the loads whose fuel is known (fuel, DEF, tolls, per-mile costs) + the week's fixed and one-off costs, per
    *  loaded mile of those loads: the gross after the cut each loaded mile must earn. Null without those or without any fuel. */
   breakEvenPerMile: number | null;
+  /** The break-even's parts, so weeks can be combined (Σ costs ÷ Σ miles): its costs (null without any fuel known) and the
+   *  loaded miles of the loads whose fuel is known (not `miles`, which also holds the loads waiting for fuel). */
+  breakEvenCostsUsd: number | null;
+  breakEvenMiles: number;
   /** Gross after the cut, per loaded mile of the loads with a rate; null without such miles. */
   earnedPerMile: number | null;
   /** The pay settlement this week's money comes from, or null. */
@@ -176,6 +180,7 @@ export function weekMoney(monday: string | null, loads: readonly Load[], inp: Le
     maintUsd, oneOffUsd, daysCounted: days,
     netUsd: loadsNetUsd === null ? null : loadsNetUsd - fixedUsd - truckMileageUsd - maintUsd - oneOffUsd,
     breakEvenPerMile: costs !== null && fuelMiles > 0 ? costs / fuelMiles : null,
+    breakEvenCostsUsd: costs, breakEvenMiles: fuelMiles,
     earnedPerMile: earnedPerMileOf(per),
     settlementId: null,
   };
@@ -220,12 +225,13 @@ function settledWeekMoney(monday: string, loads: readonly Load[], inp: LedgerInp
     truckMileageUsd: sw.truckMileageUsd, truckMiles: sw.truckMiles, maintUsd, oneOffUsd,
     daysCounted: TRIP.costs.daysPerWeek, netUsd,
     breakEvenPerMile: fuelMiles > 0 ? costs / fuelMiles : null,
+    breakEvenCostsUsd: costs, breakEvenMiles: fuelMiles,
     earnedPerMile: earnedPerMileOf(per),
     settlementId: sw.settlement.id,
   };
 }
 
-/** Inputs from a fuel lookup (the Loads page's saved estimates), the typed costs and the measured store. */
+/** Inputs from a fuel lookup (the saved estimates of the loads service), the typed costs and the measured store. */
 export function ledgerInputs(
   fuel: ReadonlyMap<string, FuelEstimate>, costs: CostSettings, measured: (id: string) => MeasuredLoad | null | undefined = () => null,
   settled?: SettledLookup,

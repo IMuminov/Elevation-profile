@@ -48,7 +48,7 @@ export function dateLabel(date: string): string {
   return `${WEEKDAY[wd]}, ${MONTH[m - 1]} ${d}`;
 }
 
-/** "142 mi · 9.5 h recorded · 31,200 fixes" (imperial, as the rest of the Fuel page). */
+/** "142 mi · 9.5 h recorded · 31,200 fixes" (imperial, as the rest of the Trips page). */
 export function detailLabel(r: Pick<DayRow, 'distanceM' | 'firstTs' | 'lastTs' | 'points'>): string {
   const mi = r.distanceM / M_PER_MI;
   const parts = [`${mi >= 10 ? Math.round(mi).toLocaleString('en-US') : mi.toFixed(1)} mi`];

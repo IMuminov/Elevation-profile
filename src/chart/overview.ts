@@ -42,7 +42,7 @@ export function createOverview(onMove: (startM: number, endM: number) => void): 
     for (const p of pts) ctx.lineTo((p.d / total()) * w, hh - 2 - ((p.e - minElev) / span) * (hh - 6));
     ctx.lineTo(w, hh);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(96,125,139,0.55)';
+    ctx.fillStyle = cssVar('--c-chart-raw') || '#8a97a3'; // the whole route's silhouette, quiet under the window
     ctx.fill();
     const x0 = (win[0] / total()) * w;
     const x1 = (win[1] / total()) * w;
@@ -81,6 +81,7 @@ export function createOverview(onMove: (startM: number, endM: number) => void): 
   canvas.addEventListener('pointercancel', end);
   const ro = new ResizeObserver(draw);
   ro.observe(canvas);
+  window.addEventListener('ep:theme', draw); // scheme or day/night changed
 
   return {
     el: canvas,
@@ -95,6 +96,7 @@ export function createOverview(onMove: (startM: number, endM: number) => void): 
     },
     destroy() {
       ro.disconnect();
+      window.removeEventListener('ep:theme', draw);
     },
   };
 }

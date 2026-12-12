@@ -69,3 +69,46 @@ describe('createLoadsService', () => {
     expect(svc.status()).toMatchObject({ phase: 'idle', loginNote: 'Log in with Telegram again.' });
   });
 });
+
+describe('createLoadsService status and refreshIfStale', () => {
+  it('says whether a login is saved and when the bot last answered', async () => {
+    let t = NOW.getTime();
+    const svc = createLoadsService({ fetch: async () => data('a'), now: () => new Date(t) });
+    expect(svc.status()).toMatchObject({ loggedIn: false, readAt: null });
+    saveAuth({ kind: 'tg', value: 'x' });
+    expect(svc.status().loggedIn).toBe(true); // a login saved outside the service shows at once
+    await svc.refresh();
+    expect(svc.status()).toMatchObject({ phase: 'updated', loggedIn: true, readAt: t });
+    t += 60_000;
+    saveAuth(null);
+    await svc.refresh();
+    expect(svc.status()).toMatchObject({ phase: 'idle', loggedIn: false, readAt: null });
+    expect(svc.current()).toEqual([]);
+  });
+
+  it('a failed read keeps the time of the last answer', async () => {
+    saveAuth({ kind: 'tg', value: 'x' });
+    const fetch = vi.fn<() => Promise<LoadsData>>().mockResolvedValueOnce(data('a')).mockRejectedValueOnce(new Error('down'));
+    const svc = createLoadsService({ fetch, now: () => NOW });
+    await svc.refresh();
+    await svc.refresh();
+    expect(svc.status()).toMatchObject({ phase: 'error', readAt: NOW.getTime() });
+  });
+
+  it('refreshIfStale reads once inside the gap, shares a read under way, and reads again after the gap', async () => {
+    saveAuth({ kind: 'tg', value: 'x' });
+    let t = NOW.getTime();
+    const fetch = vi.fn(async () => data('a'));
+    const svc = createLoadsService({ fetch, now: () => new Date(t) });
+    await Promise.all([svc.refreshIfStale(10_000), svc.refreshIfStale(10_000)]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    t += 5_000;
+    await svc.refreshIfStale(10_000);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    t += 6_000;
+    await svc.refreshIfStale(10_000);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await svc.refresh(); // an explicit refresh always reads
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+});

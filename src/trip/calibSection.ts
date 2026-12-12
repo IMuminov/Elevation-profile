@@ -1,4 +1,4 @@
-// The "Calibrating the truck model" card in the Trips view (PLAN Part 9): how many good fill-up intervals there are,
+// The "Calibrating the truck model" card, shown on Settings → Fuel model → Model calibration (PLAN Part 9): how many good fill-up intervals there are,
 // what the fit says (with its uncertainty), the honest accuracy, and the owner's switch for the calibrated profile.
 import { TRIP } from '../config';
 import { h } from '../ui/dom';

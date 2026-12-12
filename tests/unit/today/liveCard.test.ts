@@ -25,6 +25,13 @@ describe('liveCardModel', () => {
     expect(m.line).toBe('100 of 400 mi · 300 mi to go');
     expect(liveCardModel([live], NOW, { alongM: 9e9, totalM: 1000 })!.fraction).toBe(1);
   });
+  it('tells the progress in the load\'s miles (as Money does) when it has them', () => {
+    // a 724-mile route for a 780-mile load, a quarter done
+    const m = liveCardModel([live], NOW, { alongM: 1609.344 * 181, totalM: 1609.344 * 724 }, (l) => l.miles.loaded)!;
+    expect(m.fraction).toBeCloseTo(0.25);
+    expect(m.line).toBe('195 of 780 mi · 585 mi to go');
+    expect(liveCardModel([live], NOW, { alongM: 1609.344 * 1810, totalM: 1609.344 * 7240 }, () => 7800)!.line).toBe('1,950 of 7,800 mi · 5,850 mi to go');
+  });
   it('falls back to the times with no meter when not tracking', () => {
     const m = liveCardModel([live], NOW, null)!;
     expect(m.fraction).toBeNull();

@@ -24,11 +24,15 @@ export function rateDots(loads: readonly { id: string; name: string; money: Pick
   return out;
 }
 
-/** The break-even of several weeks as one number: each week's, weighted by its miles. Null when no week has one. */
-export function combinedBreakEven(weeks: readonly { breakEvenPerMile: number | null; miles: number }[]): number | null {
-  const known = weeks.filter((w): w is { breakEvenPerMile: number; miles: number } => w.breakEvenPerMile !== null && w.miles > 0);
-  const mi = known.reduce((t, w) => t + w.miles, 0);
-  return mi > 0 ? known.reduce((t, w) => t + w.breakEvenPerMile * w.miles, 0) / mi : null;
+/**
+ * The break-even of several weeks as one number: Σ costs ÷ Σ miles, with each week's break-even parts (its costs and the
+ * loaded miles of its loads whose fuel is known — `WeekMoney.breakEvenCostsUsd` / `breakEvenMiles`). A week without a
+ * break-even of its own (no fuel known, or no such miles) adds nothing. Null when no week has one.
+ */
+export function combinedBreakEven(weeks: readonly { breakEvenCostsUsd: number | null; breakEvenMiles: number }[]): number | null {
+  const known = weeks.filter((w): w is { breakEvenCostsUsd: number; breakEvenMiles: number } => w.breakEvenCostsUsd !== null && w.breakEvenMiles > 0);
+  const mi = known.reduce((t, w) => t + w.breakEvenMiles, 0);
+  return mi > 0 ? known.reduce((t, w) => t + w.breakEvenCostsUsd, 0) / mi : null;
 }
 
 /** The weeks (Mondays) whose loads count in a month: as in groupMonths, a week's loads count in the month of its Thursday. */

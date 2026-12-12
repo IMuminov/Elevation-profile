@@ -5,11 +5,18 @@ const ROOT = new URL('../../../', import.meta.url).pathname;
 const require = createRequire(ROOT);
 const { chromium } = require('playwright');
 
-const OUT = process.argv[2]; // usage: PW_EXE=/opt/pw-browsers/chromium node walkthrough.mjs <out-dir> phone|ipad|desktop light|dark [scheme] (serve dist on :4173 first)
-const MODE = process.argv[3] ?? 'phone'; // phone | desktop
+// usage: PW_EXE=/opt/pw-browsers/chromium node walkthrough.mjs <out-dir>|after phone|ipad|desktop light|dark [scheme]
+// (serve dist on :4173 first). `after` writes into the committed evidence folder
+// docs/review/design-review/after/<viewport>-<theme>[-<scheme>]/ instead of a scratch directory.
+const MODE = process.argv[3] ?? 'phone'; // phone | ipad | desktop
 const THEME = process.argv[4] ?? 'light';
 const SCHEME = process.argv[5] ?? 'instrument'; // instrument | paper | roadsign | carnival | ink
+const COMMITTED = `${ROOT}docs/review/design-review/after/${MODE}-${THEME}${SCHEME === 'instrument' ? '' : `-${SCHEME}`}`;
+const OUT = process.argv[2] === 'after' ? COMMITTED : process.argv[2];
+if (!OUT) { console.error('usage: node walkthrough.mjs <out-dir>|after phone|ipad|desktop light|dark [scheme]'); process.exit(2); }
 mkdirSync(OUT, { recursive: true });
+/** Progress lines go to stdout (a CLI script, so not console.log, which the lint rule keeps out of the app). */
+const log = (...parts) => process.stdout.write(`${parts.map((p) => (typeof p === 'string' ? p : JSON.stringify(p))).join(' ')}\n`);
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const story = JSON.parse(readFileSync(`${ROOT}tests/fixtures/trip/story.json`, 'utf8'));
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
@@ -120,9 +127,9 @@ const shot = async (name, opts = {}) => {
   await page.waitForTimeout(opts.wait ?? 700);
   const f = `${OUT}/${String(++n).padStart(2, '0')}-${MODE}-${name}.png`;
   await page.screenshot({ path: f, fullPage: false });
-  console.log('shot', f);
+  log('shot', f);
 };
-const step = async (name, fn) => { try { await fn(); } catch (e) { console.log('FAIL', name, String(e).split('\n')[0]); } };
+const step = async (name, fn) => { try { await fn(); } catch (e) { console.error('FAIL', name, String(e).split('\n')[0]); } };
 const go = (tab) => page.evaluate((t) => window.dispatchEvent(new CustomEvent('ep:go', { detail: t })), tab);
 const scrollPage = (sel, y) => page.evaluate(({ sel, y }) => { const els = [...document.querySelectorAll(sel)]; for (const el of els) { let p = el; while (p) { if (p.scrollHeight > p.clientHeight + 4 && getComputedStyle(p).overflowY !== 'visible') { p.scrollTop = y; return p.className; } p = p.parentElement; } } window.scrollTo(0, y); return 'window'; }, { sel, y });
 
@@ -196,5 +203,5 @@ await step('map', async () => {
   // live on with no GPS fix: "Right now" is one line (Design Part 2)
   await step('fuel-now-no-fix', async () => { await page.evaluate(() => window.__store.set({ liveMode: 'gps', position: null })); await scrollPage('.fp-nowscreen .fp-trip', 0); await shot('today-fuel-now-live-no-fix', { wait: 1500 }); await page.evaluate(() => window.__store.set({ liveMode: 'off' })); });
 });
-console.log('errors', errors.slice(0, 5));
+log('errors', errors.slice(0, 5));
 await browser.close();

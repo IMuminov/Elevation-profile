@@ -228,10 +228,20 @@ test.describe('phone', () => {
     await expect(flow).toContainText('Company');
     await expect(flow.locator('.viz-wf-row[data-id="cut"] .viz-wf-amt')).toHaveText('− $408');
     await expect(flow.locator('.viz-wf-row[data-id="fuel"] .viz-wf-amt')).toHaveText('− $515');
-    await expect(flow.locator('.viz-wf-row[data-id="pending"]')).toContainText('1 load waiting for fuel');
+    // the load waiting for fuel: its pay is set aside in its own row (not one blended "Not in the net yet" plug)
+    await expect(flow.locator('.viz-wf-row[data-id="waiting"]')).toContainText('1 load waiting for fuel');
+    await expect(flow.locator('.viz-wf-row[data-id="pending"]')).toHaveCount(0);
+    // every row is reachable by keyboard, with its amount in its name
+    await flow.locator('.viz-wf-row[data-id="cut"]').focus();
+    await expect(flow.locator('.viz-tip')).toBeVisible();
+    await expect(flow.locator('.viz-wf-row[data-id="cut"]')).toHaveAttribute('aria-label', /^Company: − \$408 · leaves \$/);
     const dollars = (t: string): number => (t.trim().startsWith('−') ? -1 : 1) * Number(t.replace(/[^0-9.]/g, ''));
     const amts = await flow.locator('.viz-wf-row:not([data-kind="total"]) .viz-wf-amt').allTextContents();
-    const net = dollars(await flow.locator('.viz-wf-row[data-kind="total"] .viz-wf-amt').textContent() ?? '');
+    // every row prints a number: "pending" or "—" would sum as 0 and hide a gap
+    for (const a of amts) expect(a).toMatch(/^[−+]? ?\$[\d,]+$/);
+    const netText = await flow.locator('.viz-wf-row[data-kind="total"] .viz-wf-amt').textContent() ?? '';
+    expect(netText).toMatch(/^-?\$[\d,]+$/);
+    const net = dollars(netText);
     expect(amts.reduce((t, a) => t + dollars(a), 0)).toBe(net);
     expect(`$${net.toLocaleString('en-US')}`).toBe(await hero(page).textContent());
     await expect(fin(page).locator('.ns-bar-stack, .ns-legend')).toHaveCount(0); // the stacked bar and its legend are gone
@@ -280,6 +290,15 @@ test.describe('phone', () => {
     await dots.nth(1).focus();
     await expect(strip.locator('.viz-tip')).toBeVisible();
     await dots.nth(1).blur();
+    // touch (B6): a tap on the plot shows the nearest dot's tooltip and keeps it after the finger lifts; a tap elsewhere hides it
+    const plot = strip.locator('.viz-dots-plot');
+    const box = (await dots.nth(1).boundingBox())!;
+    await plot.dispatchEvent('pointerdown', { pointerType: 'touch', clientX: box.x + box.width / 2 + 3, clientY: box.y + box.height / 2, bubbles: true });
+    await plot.dispatchEvent('pointerleave', { pointerType: 'touch' });
+    await expect(strip.locator('.viz-tip')).toBeVisible();
+    await expect(strip.locator('.viz-tip')).toHaveText((await dots.nth(1).getAttribute('aria-label'))!);
+    await fin(page).locator('.ns-hero').first().dispatchEvent('pointerdown', { pointerType: 'touch', bubbles: true });
+    await expect(strip.locator('.viz-tip')).toBeHidden();
     await noOverflow(page);
     await page.mouse.move(0, 0);
     await strip.screenshot({ path: 'tests/e2e/shots/finance-rate-phone.png' });

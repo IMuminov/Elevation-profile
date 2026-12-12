@@ -12,7 +12,7 @@
 /* headings are focused for screen readers on page change; no ring for that */
 h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
 /* Elevation is a phone page; wider screens dock the chart under the map */
-#app > .fin-page, #app > .truck-page { inset: 0 0 var(--nav-b) var(--nav-l); }
+#app > .truck-page { inset: 0 0 var(--nav-b) var(--nav-l); }
 
 .nav-shell {
   position: fixed; z-index: 50; display: flex; background: var(--c-nav-bg); border: 0 solid var(--c-border);

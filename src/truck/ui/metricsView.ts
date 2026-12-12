@@ -6,7 +6,7 @@ type MetricId = Metric['id'];
 export interface MetricsView {
   /** The quality line ("Estimate, good elevation data"). */
   el: HTMLElement;
-  /** One tile per metric; the Fuel page places them into its cards. */
+  /** One tile per metric; Today's Fuel now screen places them into its cards. */
   tile(id: MetricId): HTMLElement;
   update(metrics: Metric[], quality: Quality): void;
 }

@@ -35,11 +35,20 @@ export function resolveTheme(): Theme {
 export const resolveScheme = (): SchemeId => parseScheme(stored(THEME_KEYS.scheme));
 export const resolveGradeColors = (): GradeColorMode => parseGradeColors(stored(THEME_KEYS.grades));
 
+// index.html has an inline copy of applyTheme() that runs before the stylesheet paints (no flash of the default set).
 export function applyTheme(theme: Theme = resolveTheme()): void {
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.dataset.scheme = resolveScheme();
   root.dataset.grades = resolveGradeColors();
+  syncThemeColor();
+}
+
+/** The browser bar (<meta name="theme-color">) takes the page colour of the current scheme, day or night. */
+export function syncThemeColor(): void {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const bg = cssVar('--c-bg');
+  if (meta && bg) meta.setAttribute('content', bg);
 }
 
 export function saveTheme(theme: Theme): void {
@@ -64,6 +73,7 @@ export function setTheme(theme: Theme): void {
 export function setScheme(scheme: SchemeId): void {
   store(THEME_KEYS.scheme, scheme);
   document.documentElement.dataset.scheme = scheme;
+  syncThemeColor();
   repaint();
 }
 

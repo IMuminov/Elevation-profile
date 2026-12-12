@@ -1,10 +1,10 @@
-// The screens behind "More about this day": Stops, Weather, Fill-up intervals, Driving and the model calibration. Each one
-// holds the section that used to sit in the long Trips view; the paragraphs that used to open the sections are behind
-// "How this is worked out".
+// The screens behind "More about this day": Stops, Weather, Fill-up intervals and Driving (the model calibration is
+// in Settings). Each one holds the section that used to sit in the long Trips view; the paragraphs that used to open the
+// sections are behind "How this is worked out".
 import { h } from '../ui/dom';
 import { infoRow } from '../ui/infoSheet';
 import type { TripController, TripState } from './tripController';
-import { renderLegend, renderStats, renderStopList } from './tripSections';
+import { renderModeList, renderStats, renderStopList } from './tripSections';
 import { DETENTION_NOTE, INTERVALS_NOTE, renderDetentions, renderIntervals } from './tripTables';
 import { renderWeather } from './weatherSection';
 import { withModelled } from './modelTotals';
@@ -36,6 +36,8 @@ export function drivingScreen(s: TripState): Node[] {
   if (!r) return empty(s);
   return [
     renderStats(r.stats),
-    h('section', { class: 'fp-card tr-sec', 'aria-label': 'Driving modes' }, h('h2', { class: 'fp-card-title' }, 'Driving modes'), renderLegend(r, s.wx)),
+    h('section', { class: 'fp-card tr-sec', 'aria-label': 'Driving modes' }, h('h2', { class: 'fp-card-title' }, 'Driving modes'),
+      h('p', { class: 'tr-hint' }, 'Each minute of driving is sorted by its GPS speed: steady highway cruise, slower highway, city stop-and-go, or crawling.'),
+      renderModeList(r, s.wx)),
   ];
 }

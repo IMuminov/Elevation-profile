@@ -1,5 +1,5 @@
 // Wires the fuel job to the real app: the geocoder, the user's router, the elevation profile and the truck simulator.
-// The heavy modules are imported when the first estimate runs, so the Loads page itself stays light.
+// The heavy modules are imported when the first estimate runs, so Today and Money themselves stay light.
 import { LOADS_UI } from '../config';
 import type { Store } from '../state/store';
 import { sharedSettings } from '../truck/state/sharedSettings';
@@ -14,7 +14,7 @@ import { BotFuelStore } from './botFuelStore';
 import { LocalFuelStore } from './fuelStore';
 import type { FuelLookup } from './weeks';
 
-/** What the Loads page needs: the saved estimates, each load's status, and the two buttons. */
+/** What the load rows (Money, Today) need: the saved estimates, each load's status, and the two buttons. */
 export interface FuelView {
   lookup(): FuelLookup;
   lookupRecords(): ReadonlyMap<string, import('./fuelRecord').FuelRecord>;
@@ -25,7 +25,7 @@ export interface FuelView {
   retry(id: string): void;
   recalculate(id: string): void;
   subscribe(fn: () => void): () => void;
-  /** The saved estimate of a load (for the Fuel page). */
+  /** The saved estimate of a load (for Trips → Fill-ups). */
   record(id: string): import('./fuelRecord').FuelRecord | null;
 }
 

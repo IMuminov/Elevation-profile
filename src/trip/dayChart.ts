@@ -59,10 +59,13 @@ export function binSeries(samples: ReadonlyArray<{ ts: number; v: number; w: num
   return runs;
 }
 
-/** The activity strip of one row: drive pieces of every mode become "drive"; stops are "stop" or "held". */
+/**
+ * The activity strip of one row: drive pieces of every mode become "drive"; stops are "stop" or "held". "Held" is decided
+ * on the whole stop (`wholeS`), not on the piece cut to this day, so an overnight stop is held on both days.
+ */
 export function activityPieces(row: TimelineRow, heldMinS: number): ActivityPiece[] {
   return row.pieces.map((p) => {
-    const cls: Activity = p.kind === 'drive' ? 'drive' : (p.endTs - p.startTs) / 1000 >= heldMinS ? 'held' : 'stop';
+    const cls: Activity = p.kind === 'drive' ? 'drive' : (p.wholeS ?? (p.endTs - p.startTs) / 1000) >= heldMinS ? 'held' : 'stop';
     return { cls, startTs: p.startTs, endTs: p.endTs, left: p.left, width: p.width, ...(p.ref !== undefined ? { ref: p.ref } : {}) };
   });
 }
@@ -81,6 +84,16 @@ export function dayChartData(row: TimelineRow, steps: readonly Step[], points: r
     topSpeedMps: sp.length ? Math.max(...sp) : null,
     altRange: al.length ? [Math.min(...al), Math.max(...al)] : null,
   };
+}
+
+/**
+ * The altitude area's vertical domain: the day's range, widened to at least `minSpanM` about its middle. A flat day
+ * (one altitude all day) then fills half the strip instead of collapsing onto the baseline as a hairline.
+ */
+export function altDomain(range: readonly [number, number], minSpanM: number): [number, number] {
+  const [lo, hi] = range;
+  const pad = Math.max(0, minSpanM - (hi - lo)) / 2;
+  return [lo - pad, hi + pad];
 }
 
 /** The point of `runs` nearest to `at` within `maxGap` (a fraction of the row), else null (no line there). */
