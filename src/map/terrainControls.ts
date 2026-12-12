@@ -141,7 +141,7 @@ export class TerrainControl implements IControl {
       showVals(s.terrain);
       const mode = effectiveBasemap(s);
       tint.disabled = mode !== 'map'; // the colour tint is only drawn on the Map look
-      applyTerrainSettings(map, s.terrain, mode);
+      applyTerrainSettings(map, s.terrain, mode, s.immersive);
     });
     tint.disabled = effectiveBasemap(store.get()) !== 'map';
     this.unsub = () => { unsubTerrain(); basemapSwitch.unsub(); tiltSlider.off(); };

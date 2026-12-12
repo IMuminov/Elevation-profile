@@ -83,7 +83,7 @@ export function createMap(container: HTMLElement, store: Store, onBasemap: (s: B
 
   const loaded = new Promise<void>((resolve) => {
     map.once('load', () => {
-      addTerrainLayers(map, store.get().terrain, effectiveBasemap(store.get()));
+      addTerrainLayers(map, store.get().terrain, effectiveBasemap(store.get()), store.get().immersive);
       map.addSource('idot-restrictions', {
         type: 'raster',
         tiles: [IDOT_RESTRICTIONS_TILES],
@@ -120,7 +120,7 @@ export function createMap(container: HTMLElement, store: Store, onBasemap: (s: B
     map.setStyle(paletteStyle(style, currentTheme()), { transformStyle: (prev, next) => mergeStyle(prev, next) });
     map.once('style.load', () => {
       // the new basemap's layers arrive visible: hide what the current look hides
-      applyBasemapMode(map, effectiveBasemap(store.get()), store.get().terrain.hillshade);
+      applyBasemapMode(map, effectiveBasemap(store.get()), store.get().terrain.hillshade, store.get().immersive);
       setState('ready');
     });
   };

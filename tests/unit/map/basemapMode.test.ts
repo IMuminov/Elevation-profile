@@ -37,6 +37,17 @@ describe('layerVisible', () => {
     expect(layerVisible(L('road_motorway'), 'satellite', true)).toBe(true);
     expect(layerVisible(L('label_city', 'symbol'), 'satellite', true)).toBe(true);
   });
+  it('immersive Satellite is clean: no basemap streets, rails, borders, road names or shop pins; town, water and peak names stay', () => {
+    const S = (id: string, sl: string, type = 'symbol') => ({ id, type, 'source-layer': sl });
+    expect(layerVisible(L(IMAGERY_LAYERS.satellite, 'raster'), 'satellite', true, true)).toBe(true);
+    for (const l of [S('road_motorway', 'transportation', 'line'), S('bridge_street', 'transportation', 'line'), S('boundary_2', 'boundary', 'line'),
+      S('highway-name-major', 'transportation_name'), S('highway-shield-us-interstate', 'transportation_name'), S('poi_r1', 'poi'), S('road_one_way_arrow', 'transportation')]) {
+      expect(layerVisible(l, 'satellite', true, true)).toBe(false);
+      expect(layerVisible(l, 'satellite', true, false)).toBe(true); // the normal Satellite look keeps them
+    }
+    for (const l of [S('label_city', 'place'), S('water_name_point_label', 'water_name'), S('mountain_peak', 'mountain_peak')]) expect(layerVisible(l, 'satellite', true, true)).toBe(true);
+    for (const id of ['route-line', 'toll-runs', 'me']) expect(layerVisible(L(id), 'satellite', true, true)).toBe(true);
+  });
   it('Topo: the topo map and shading only; every basemap layer goes', () => {
     expect(layerVisible(L(IMAGERY_LAYERS.topo, 'raster'), 'topo', true)).toBe(true);
     expect(layerVisible(L('hillshade'), 'topo', true)).toBe(true);

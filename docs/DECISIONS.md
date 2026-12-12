@@ -1178,3 +1178,9 @@ Each line says what deviates from the plan, or from the earlier parts' logged de
 |---|---|
 | `DEFAULT_EXAGGERATION` 3 → 1.5; `EXAGGERATION_SCHEMA` 4. Saved schema-3 settings with exactly 3× become 1.5×; every other saved value is kept. | Owner request, after the terrain comparison (1–1.5× is the usual range; 3× made slopes spiky). A deliberate 3× from the old build cannot be told apart from the untouched default, the same trade-off as the earlier 1× → 3× move; the driver can set 3× again on the slider. |
 
+## 2026-12-12 — Clean immersive Satellite; tiles fetched ahead
+| What | Why |
+|---|---|
+| In the immersive view the Satellite look hides all basemap lines and every basemap label except place, water and peak names. The normal Satellite look keeps roads and names. | Owner: the white street lines over the photos were distracting in the immersive view. Roads stay useful on the planning map. |
+| Immersive tiles are fetched ahead around the camera (~170 requests, ≈3–5 MB per new spot) and USGS tiles are cached by the service worker CacheFirst for 30 days. | Owner: details loaded slowly. USGS tiles take 0.2–0.5 s each and the server only allows a day of browser caching; fetching nearby levels ahead and keeping them makes circling and tilting sharp sooner. Limited to the immersive view with photos or topo, 4 requests at a time so on-screen tiles still come first, and off with Save-Data. |
+

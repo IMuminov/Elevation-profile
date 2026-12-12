@@ -1,6 +1,7 @@
 // The map's look: Map (the vector basemap with the app's tint, hillshade and contours), Satellite (USGS aerial photos
 // draped over the terrain, with the basemap's roads and labels on top) or Topo (the USGS topo map, which has its own
-// roads, names and contours). Chosen in the terrain options; the immersive view keeps its own choice (satellite).
+// roads, names and contours). Chosen in the terrain options; the immersive view keeps its own choice (satellite) and
+// shows it clean: no basemap roads, road names or shop pins over the photos, only place, water and peak names.
 import type { Map as MlMap } from 'maplibre-gl';
 import { RASTER_BASEMAPS } from '../config';
 import type { AppState, Basemap } from '../state/store';
@@ -16,16 +17,21 @@ export function effectiveBasemap(s: Pick<AppState, 'immersive' | 'terrain'>): Ba
 export interface LayerKind {
   id: string;
   type: string;
+  'source-layer'?: string;
 }
+
+/** Basemap label groups the clean (immersive) Satellite look keeps: towns, water and peaks. */
+const CLEAN_LABELS = new Set(['place', 'water_name', 'mountain_peak']);
 
 /**
  * Which layers show for a look (pure). Own layers: the imagery of the look; elevation tint only on Map; hillshade
  * (if switched on) on Map and Topo, not on photos, which have real shadows; the app's contours only on Map (dense lines
  * stripe the photos, and Topo has its own). Basemap layers: all on Map; on Satellite the area fills go (photos show
- * the ground) and lines and labels stay; on Topo all go (the topo map draws its own). Route, tolls, live position stay.
- * null: not this module's to decide.
+ * the ground) and lines and labels stay; on Topo all go (the topo map draws its own). `clean` (the immersive view):
+ * Satellite also drops the basemap's lines (white streets, rails, borders) and every label but place, water and peak
+ * names. Route, tolls, live position stay. null: not this module's to decide.
  */
-export function layerVisible(l: LayerKind, mode: Basemap, hillshade: boolean): boolean | null {
+export function layerVisible(l: LayerKind, mode: Basemap, hillshade: boolean, clean = false): boolean | null {
   if (l.id === IMAGERY_LAYERS.satellite) return mode === 'satellite';
   if (l.id === IMAGERY_LAYERS.topo) return mode === 'topo';
   if (l.id === 'elevation-tint') return mode === 'map';
@@ -35,7 +41,9 @@ export function layerVisible(l: LayerKind, mode: Basemap, hillshade: boolean): b
   if (isOwnLayer(l.id)) return true;
   if (mode === 'map') return true;
   if (mode === 'topo') return false;
-  return !(l.type === 'fill' || l.type === 'fill-extrusion' || l.type === 'raster' || l.type === 'background');
+  if (l.type === 'fill' || l.type === 'fill-extrusion' || l.type === 'raster' || l.type === 'background') return false;
+  if (!clean) return true;
+  return l.type === 'symbol' && CLEAN_LABELS.has(l['source-layer'] ?? '');
 }
 
 /** Adds the two imagery sources and layers once (hidden), right under the app's terrain shading. */
@@ -59,9 +67,9 @@ export function addImageryLayers(map: MlMap): void {
 }
 
 /** Shows and hides layers for the look. Cheap to call again (after a basemap swap, contours arriving, a setting). */
-export function applyBasemapMode(map: MlMap, mode: Basemap, hillshade: boolean): void {
+export function applyBasemapMode(map: MlMap, mode: Basemap, hillshade: boolean, clean = false): void {
   for (const l of map.getStyle()?.layers ?? []) {
-    const show = layerVisible(l, mode, hillshade);
+    const show = layerVisible(l, mode, hillshade, clean);
     if (show === null) continue;
     const want = show ? 'visible' : 'none';
     if ((map.getLayoutProperty(l.id, 'visibility') ?? 'visible') !== want) map.setLayoutProperty(l.id, 'visibility', want);
