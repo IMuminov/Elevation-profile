@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elevation Profile design review</title>
+<meta name="claude:search" content="A design review and plan for a trucking web app with pages for loads, map, elevation, fuel and finance. It rates how easy each page makes it to reach data, shows defects found with screenshots, and compares options for navigation, page layouts, colour schemes and chart types using live phone mockups and sample charts. It ends with a phased plan and the choices the owner needs to make. UX audit, redesign proposal, information architecture review.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column of findings, with wide bands for mockups and charts. Road-sign green accent, sign typeface for headings. */
+:root {
+  --bg: #f3f5f2; --card: #ffffff; --ink: #16201c; --muted: #55625c; --line: #d5dcd6;
+  --accent: #0a6b50; --accent-soft: #e1efe9; --warn: #8a5a00; --warn-soft: #f6ead2; --bad: #b3261e; --bad-soft: #f7dfdc;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --pos: #ec4647; --dim: #c3cbc5; --grid: #e2e7e3;
+  --font-display: 'Overpass', 'Arial Narrow', Arial, sans-serif;
+  --font-body: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1513; --card: #18211e; --ink: #e7efea; --muted: #a0b2a9; --line: #2a3833;
+    --accent: #58cfa3; --accent-soft: #173128; --warn: #f0b54a; --warn-soft: #3a2e14; --bad: #ff8a80; --bad-soft: #3d1f1c;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --pos: #eb6263; --dim: #44514b; --grid: #24302c;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1513; --card: #18211e; --ink: #e7efea; --muted: #a0b2a9; --line: #2a3833;
+  --accent: #58cfa3; --accent-soft: #173128; --warn: #f0b54a; --warn-soft: #3a2e14; --bad: #ff8a80; --bad-soft: #3d1f1c;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --pos: #eb6263; --dim: #44514b; --grid: #24302c;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--font-body); }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+header.top { padding: 40px 0 8px; }
+.eyebrow { font: 700 12px/1 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font: 800 38px/1.08 var(--font-display); margin: 10px 0 12px; text-wrap: balance; }
+h2 { font: 800 27px/1.15 var(--font-display); margin: 0 0 6px; text-wrap: balance; }
+h3 { font: 700 18px/1.25 var(--font-display); margin: 0 0 4px; text-wrap: balance; }
+h4 { font: 700 14px/1.3 var(--font-body); margin: 0 0 4px; }
+p { margin: 0 0 12px; max-width: 68ch; }
+.lede { font-size: 18px; max-width: 62ch; }
+.muted { color: var(--muted); }
+.small { font-size: 13.5px; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0 6px; }
+nav.toc a { text-decoration: none; padding: 7px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--ink); font-weight: 600; font-size: 14px; }
+nav.toc a:hover { border-color: var(--accent); color: var(--accent); }
+section { padding: 34px 0 6px; border-top: 1px solid var(--line); margin-top: 30px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+.grid { display: grid; gap: 14px; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.g3 { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.g4 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.verdict { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 18px 0 4px; }
+.verdict .card { border-left: 5px solid var(--accent); }
+.verdict .card.w { border-left-color: var(--warn); }
+.verdict .card.b { border-left-color: var(--bad); }
+.verdict strong { display: block; font: 700 16px/1.3 var(--font-display); margin-bottom: 4px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 99px; font: 700 12px/1.5 var(--font-body); white-space: nowrap; }
+.pill.good { background: var(--accent-soft); color: var(--accent); }
+.pill.ok { background: var(--warn-soft); color: var(--warn); }
+.pill.hard { background: var(--bad-soft); color: var(--bad); }
+.pill.pick { background: var(--accent); color: var(--card); }
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 640px; }
+th, td { text-align: left; padding: 10px 14px; border-top: 1px solid var(--line); vertical-align: top; }
+thead th { border-top: 0; font: 700 12px/1.3 var(--font-body); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td b { font-weight: 600; }
+.finding { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; margin-top: 14px; }
+.finding.narrow-img { grid-template-columns: minmax(0, 1.6fr) minmax(0, .7fr); }
+@media (max-width: 760px) { .finding, .finding.narrow-img { grid-template-columns: 1fr; } }
+.finding img, figure img { max-width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 10px; }
+figure { margin: 0; }
+figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.sev { font: 700 11px/1 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--bad); }
+.sev.w { color: var(--warn); }
+code { font: 500 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+ul.tight { margin: 0 0 12px; padding-left: 20px; max-width: 68ch; }
+ul.tight li { margin-bottom: 5px; }
+.opt-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.tabs-demo { display: flex; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
+.tabs-demo span { flex: 1 1 0; min-width: 62px; text-align: center; padding: 8px 4px; border: 1px solid var(--line); border-radius: 8px; font: 700 13px/1.2 var(--font-body); background: var(--bg); }
+.tabs-demo span small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; margin-top: 3px; }
+.pc { font-size: 14px; margin: 0; padding-left: 18px; }
+.pc li { margin-bottom: 4px; }
+
+/* ---------- phone mockups ---------- */
+.phones { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+.ph { width: 214px; flex: none; border-radius: 22px; border: 1px solid var(--m-line); background: var(--m-bg); color: var(--m-fg); font: 500 10px/1.35 var(--font-body); overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 6px 22px rgba(0,0,0,.12); }
+.ph-b { padding: 12px 10px 9px; display: flex; flex-direction: column; gap: 7px; flex: 1; min-height: 372px; }
+.ph h5 { font: 800 16px/1.1 var(--font-display); margin: 0; display: flex; justify-content: space-between; align-items: baseline; }
+.ph h5 small { font: 500 9px var(--font-body); color: var(--m-muted); }
+.m-seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--m-field); border-radius: 7px; padding: 2px; }
+.m-seg span { padding: 3px 0; text-align: center; border-radius: 5px; color: var(--m-muted); }
+.m-seg .on { background: var(--m-card); color: var(--m-fg); font-weight: 700; }
+.m-card { background: var(--m-card); border: 1px solid var(--m-line); border-radius: 10px; padding: 8px; }
+.m-card.flush { padding: 0; }
+.m-cap { font-size: 8px; letter-spacing: .06em; text-transform: uppercase; color: var(--m-muted); font-weight: 700; }
+.m-big { font: 800 23px/1.1 var(--font-display); color: var(--m-ok); }
+.m-big.plain { color: var(--m-fg); }
+.m-sub { color: var(--m-muted); }
+.m-cols { display: flex; align-items: flex-end; gap: 4px; height: 40px; margin-top: 5px; }
+.m-cols i { flex: 1; background: var(--m-dim); border-radius: 2px 2px 0 0; }
+.m-cols i.on { background: var(--m-accent); }
+.m-axis { display: flex; justify-content: space-between; font-size: 8px; color: var(--m-muted); margin-top: 2px; }
+.m-row { display: flex; justify-content: space-between; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--m-line); }
+.m-row:first-child { border-top: 0; }
+.m-row b { font-weight: 700; }
+.m-row .r { text-align: right; white-space: nowrap; }
+.m-ok { color: var(--m-ok); } .m-warn { color: var(--m-warn); } .m-bad { color: var(--m-bad); }
+.m-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.m-chip { display: inline-flex; gap: 3px; align-items: center; padding: 1px 6px; border-radius: 99px; font-size: 8.5px; font-weight: 700; border: 1px solid currentColor; }
+.m-nav { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--m-line); background: var(--m-nav); padding: 7px 0 9px; text-align: center; font-size: 8.5px; color: var(--m-nav-fg, var(--m-muted)); }
+.m-nav .on { color: var(--m-nav-on, var(--m-accent)); font-weight: 700; }
+.m-meter { height: 6px; border-radius: 3px; background: var(--m-dim); overflow: hidden; margin: 5px 0 3px; }
+.m-meter i { display: block; height: 100%; background: var(--m-accent); border-radius: 3px; }
+.m-strip { display: flex; height: 13px; border-radius: 3px; overflow: hidden; gap: 1px; }
+.m-strip i { display: block; }
+.m-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.m-tiles .m-card b { display: block; font: 800 14px/1.2 var(--font-display); }
+.m-btn { background: var(--m-accent); color: var(--m-bg); border-radius: 8px; text-align: center; padding: 6px; font-weight: 700; }
+.ph-cap { font-size: 12.5px; color: var(--muted); margin-top: 8px; width: 214px; }
+.sc-paper-l { --m-bg: #f7f2e7; --m-card: #fff; --m-fg: #30291e; --m-muted: #64594b; --m-line: #d9cfbc; --m-accent: #205d83; --m-ok: #1f6b40; --m-warn: #8a5200; --m-bad: #b3261e; --m-field: #ebe4d6; --m-dim: #cfc5b2; --m-nav: #ebe4d6; }
+.sc-paper-d { --m-bg: #101419; --m-card: #1b222b; --m-fg: #e4ebf3; --m-muted: #a9b7c8; --m-line: #303b49; --m-accent: #65b4ff; --m-ok: #6fcf97; --m-warn: #f2b45a; --m-bad: #ff8a80; --m-field: #1c242e; --m-dim: #3a4757; --m-nav: #161c23; }
+.sc-instr-l { --m-bg: #eef1f4; --m-card: #fff; --m-fg: #111a24; --m-muted: #4f5d6c; --m-line: #d3dae2; --m-accent: #0b4f9e; --m-ok: #0b6a3a; --m-warn: #8a4b00; --m-bad: #b3211c; --m-field: #e0e5eb; --m-dim: #c3ccd6; --m-nav: #fff; }
+.sc-instr-d { --m-bg: #0e1318; --m-card: #182029; --m-fg: #e8eef4; --m-muted: #9fb0c0; --m-line: #2a3642; --m-accent: #7db8ff; --m-ok: #62d394; --m-warn: #f2b45a; --m-bad: #ff8a80; --m-field: #1c2630; --m-dim: #354453; --m-nav: #131a21; }
+.sc-sign-l { --m-bg: #f3f5f1; --m-card: #fff; --m-fg: #14201a; --m-muted: #52605a; --m-line: #d2dbd3; --m-accent: #17509e; --m-ok: #006b4d; --m-warn: #8a5a00; --m-bad: #b3211c; --m-field: #e3e9e3; --m-dim: #c2cdc5; --m-nav: #006b4d; --m-nav-fg: #cfe6dd; --m-nav-on: #fff; }
+.sc-sign-d { --m-bg: #0c1512; --m-card: #14221d; --m-fg: #e6efe9; --m-muted: #9db3a9; --m-line: #24362f; --m-accent: #7db1ff; --m-ok: #4fd1a1; --m-warn: #ffc531; --m-bad: #ff8a80; --m-field: #182721; --m-dim: #2f453c; --m-nav: #0d4a39; --m-nav-fg: #a9cfc1; --m-nav-on: #fff; }
+.sc-night { --m-bg: #0b0a08; --m-card: #17140f; --m-fg: #f1e6d2; --m-muted: #a89a82; --m-line: #2b251b; --m-accent: #ffb347; --m-ok: #8fd18a; --m-warn: #ff8f3d; --m-bad: #ff7b6b; --m-field: #1d1912; --m-dim: #3a3122; --m-nav: #100e0a; }
+.swatches { display: flex; gap: 5px; margin: 8px 0 12px; flex-wrap: wrap; }
+.swatches span { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line); }
+
+/* desktop wireframe */
+.desk { border: 1px solid var(--m-line); border-radius: 12px; overflow: hidden; background: var(--m-bg); color: var(--m-fg); font: 500 10px/1.35 var(--font-body); display: grid; grid-template-columns: 54px 1fr 1.5fr 1.2fr; min-height: 300px; min-width: 640px; }
+.desk > div { padding: 10px; border-right: 1px solid var(--m-line); display: flex; flex-direction: column; gap: 7px; }
+.desk > div:last-child { border-right: 0; }
+.desk .rail { background: var(--m-nav); align-items: center; gap: 12px; font-size: 8.5px; color: var(--m-muted); }
+.desk .rail .on { color: var(--m-accent); font-weight: 700; }
+
+/* ---------- charts ---------- */
+.viz { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.viz h3 { font-size: 16px; }
+.viz .for { font-size: 13px; color: var(--muted); margin: 0; }
+.viz .plot { width: 100%; min-width: 0; }
+.viz svg { display: block; max-width: 100%; }
+.viz svg text { font-family: var(--font-body); }
+.viz [data-tip] { cursor: default; outline: none; }
+.viz [data-tip]:focus-visible { stroke: var(--ink); stroke-width: 2; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.legend i.ln { height: 2px; width: 14px; border-radius: 1px; }
+.readout { font-size: 13.5px; min-height: 20px; }
+.readout b { font-weight: 700; }
+.sample { font: 700 10.5px/1 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; align-self: flex-start; }
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: var(--bg); padding: 6px 9px; border-radius: 7px; font-size: 12.5px; line-height: 1.35; max-width: 240px; opacity: 0; transition: opacity .1s; }
+#tip b { display: block; font-size: 14px; }
+#tip.on { opacity: 1; }
+.seg-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; margin: 8px 0 6px; }
+.seg-bar i { display: block; border-radius: 4px; }
+.phase { display: grid; grid-template-columns: 74px 1fr; gap: 14px; padding: 16px 0; border-top: 1px solid var(--line); }
+.phase:first-of-type { border-top: 0; }
+.phase .n { font: 800 26px/1 var(--font-display); color: var(--accent); }
+.phase .n small { display: block; font: 700 11px/1.4 var(--font-body); letter-spacing: .05em; color: var(--muted); margin-top: 6px; text-transform: uppercase; }
+.phase ul { margin: 6px 0 0; padding-left: 18px; font-size: 14.5px; max-width: 76ch; }
+.phase li { margin-bottom: 4px; }
+footer { padding: 30px 0 50px; color: var(--muted); font-size: 13.5px; }
+</style>
+</head>
+<body>
+<div id="tip" role="status"></div>
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Design review and plan · 12 December 2026</div>
+  <h1>Elevation Profile: how easy is the data to reach, and what to change</h1>
+  <p class="lede">I ran the current build on a phone (390 px), an iPad and a desktop (1440 px) with four weeks of made-up loads, fill-ups, one recorded day and one settlement, and opened every page. This page gives the evaluation, then options for organizing, layout, colour and charts, then a plan.</p>
+  <div class="verdict">
+    <div class="card"><strong>One period at a time is easy</strong>This week's gross and net show the moment the app opens. Receipts add up line by line and say where each number came from.</div>
+    <div class="card w"><strong>Comparing periods is hard</strong>There is no trend chart anywhere. Weeks are stepped through one by one, and Month is a list of two totals.</div>
+    <div class="card b"><strong>Two defects hide data today</strong>Finance names the current week "Last week" from Friday to Sunday, and on a phone the Day screens are covered by the page underneath.</div>
+    <div class="card w"><strong>Wide screens waste the space</strong>At 1440 px the content sits in phone-width columns and about half the screen or more stays empty.</div>
+  </div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#evaluation">1 Evaluation</a><a href="#organizing">2 Organizing</a><a href="#layouts">3 Layouts</a><a href="#colour">4 Colour</a><a href="#graphs">5 Graphs</a><a href="#plan">6 Plan</a>
+  </nav>
+</header>
+
+<section id="evaluation">
+  <h2>1. Ease of access to data</h2>
+  <p>Ratings are for a phone, where the app is used most. "Taps" counts from the app's opening page.</p>
+
+  <h3 style="margin-top:18px">Page by page</h3>
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>Page</th><th>Rating</th><th>What works</th><th>What gets in the way</th></tr></thead>
+    <tbody>
+      <tr><td><b>Loads</b></td><td><span class="pill good">● Easy</span></td><td>Gross and net per week on open; the live load is marked; a load expands in place.</td><td>The mileage log is one sentence of five numbers. A week's cost breakdown is on another tab.</td></tr>
+      <tr><td><b>Map</b></td><td><span class="pill good">● Easy</span></td><td>Route, tolls and live modes are one tap apart. Distance and time sit in a sheet.</td><td>With a live load, the banner, stops pill and mode chips stack over the top quarter of the map on a phone.</td></tr>
+      <tr><td><b>Elevation</b></td><td><span class="pill good">● Easy</span></td><td>Full-screen profile, window buttons for the next 10, 30 and 100 miles.</td><td>Green-to-red grade colours are hard to tell apart with red-green colour blindness. Climb and descent look the same.</td></tr>
+      <tr><td><b>Fuel · Now</b></td><td><span class="pill ok">▲ Mixed</span></td><td>Trip cost, gallons and MPG lead the page.</td><td>Without a GPS fix the "Right now" card is three dashes with "Waiting for a usable GPS fix" twice.</td></tr>
+      <tr><td><b>Fuel · Fill-ups</b></td><td><span class="pill ok">▲ Mixed</span></td><td>Week total, average price and savings in one card.</td><td>One week at a time. No view of price or MPG across fill-ups.</td></tr>
+      <tr><td><b>Fuel · Days</b></td><td><span class="pill hard">■ Hard</span></td><td>Rich detail: timeline, stops, weather, causes of fuel use, each marked measured or estimated.</td><td>Covered screens (defect 2). The intervals table does not fit a phone. A trip log is filed under Fuel, so stops and detention are hard to find.</td></tr>
+      <tr><td><b>Finance · Week</b></td><td><span class="pill ok">▲ Mixed</span></td><td>Net profit as the headline; each load opens a receipt; settlements are checked against what was typed.</td><td>Wrong week name (defect 1). The cost bar has no amounts, and three of its parts share one grey.</td></tr>
+      <tr><td><b>Finance · Month</b></td><td><span class="pill hard">■ Hard</span></td><td>Totals are right and split weeks by days.</td><td>Two rows and an empty page. No comparison between months or weeks.</td></tr>
+      <tr><td><b>Finance · Costs</b></td><td><span class="pill good">● Easy</span></td><td>Every cost is a labelled row with its value and an edit sheet.</td><td>Nothing significant.</td></tr>
+      <tr><td><b>Settings</b></td><td><span class="pill good">● Easy</span></td><td>Grouped, each row shows its current value.</td><td>Recorded days and imports are data, not settings; they belong with the trip log.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 style="margin-top:26px">Taps to answer common questions</h3>
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>Question</th><th>Path today</th><th>Taps</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>What did I net this week?</td><td>Loads opens with it</td><td class="num">0</td><td><span class="pill good">● Easy</span></td></tr>
+      <tr><td>What grade is ahead of me?</td><td>Elevation tab</td><td class="num">1</td><td><span class="pill good">● Easy</span></td></tr>
+      <tr><td>What did each cost take out of one load?</td><td>Finance → load</td><td class="num">2</td><td><span class="pill good">● Easy</span></td></tr>
+      <tr><td>How does this week compare with the last four?</td><td>Finance → Older week, one press per week, never side by side</td><td class="num">1 + 4</td><td><span class="pill ok">▲ Mixed</span></td></tr>
+      <tr><td>How many dollars went to fuel, to the company, to fixed costs this week?</td><td>The bar shows proportions only; amounts appear only once a settlement arrives</td><td class="num">n/a</td><td><span class="pill hard">■ Hard</span></td></tr>
+      <tr><td>How long was I held at the last delivery?</td><td>Fuel → Days → the day → Stops</td><td class="num">4</td><td><span class="pill hard">■ Hard</span></td></tr>
+      <tr><td>Is my MPG getting better or worse?</td><td>Open each day or each fill-up interval separately and remember the numbers</td><td class="num">3, then 1 per day</td><td><span class="pill hard">■ Hard</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 style="margin-top:28px">Defects found during the walkthrough</h3>
+
+  <div class="finding">
+    <div>
+      <div class="sev">Defect 1 · wrong label on real data</div>
+      <h4>Finance calls the current week "Last week" from Friday to Sunday</h4>
+      <p class="small">Loads passes the week's Monday to the label; Finance passes today's date. The label rounds the gap in weeks, so four or more days into a week the name shifts by one: "This week" becomes "Last week", "Last week" becomes "2 weeks ago". Today is a Saturday, so the live site shows this now. The existing test runs on a Wednesday, which is why it passes.</p>
+      <p class="small">Where: <code>weekLabel</code> in <code>src/loads/weeks.ts:98</code>, called with a plain date from <code>src/finance-page/</code>. A one-line fix plus a test with the clock on a Saturday.</p>
+    </div>
+    <figure><img src="ev-weeklabel.jpg" alt="Loads page says This week, Dec 7 to 13. Finance page says Last week, Dec 7 to 13, for the same week." width="1200" height="213"><figcaption>Same week, same moment: Loads (left) and Finance (right).</figcaption></figure>
+  </div>
+
+  <div class="finding">
+    <div>
+      <div class="sev">Defect 2 · values covered on a phone</div>
+      <h4>Screens pushed over Fuel are painted under the page beneath them</h4>
+      <p class="small">On the Day screen the Now · Fill-ups · Days control sits on top of the Driven and Fuel tiles and hides their values. The Back button and the title are blurred behind the page's top bar. On Stops, the timeline's numbered markers from the screen below float over the text.</p>
+      <p class="small">Where: the page's sticky bars and the stop markers carry a <code>z-index</code>, and the pushed <code>.ns-layer</code> has none (<code>src/styles/native.css:20</code>). Giving the layer its own stacking order fixes all three. The repository's own reference screenshots already show the overlap, so the test suite has been accepting it.</p>
+    </div>
+    <figure><img src="ev-covered.jpg" alt="Phone Day screen with the segmented control covering the Driven and Fuel tiles, and the Stops screen with numbered markers over the text." width="1200" height="535"><figcaption>Day (left) and Stops (right) at 390 px.</figcaption></figure>
+  </div>
+
+  <div class="finding narrow-img">
+    <div>
+      <div class="sev w">Defect 3 · unreadable on a phone</div>
+      <h4>The fill-up intervals table does not fit</h4>
+      <p class="small">Seven columns in 390 px. The first column wraps to one or two words per line, a row grows to half a screen, and the measured MPG, which is the point of the table, is off the right edge. On a phone each interval should be a card: place and time on top, measured MPG large, the rest as labelled pairs.</p>
+      <div class="sev w" style="margin-top:14px">Defect 4 · colour carries nothing</div>
+      <h4>Three parts of the cost bar share one grey, and no part has an amount</h4>
+      <p class="small">Fixed, Truck mileage and Maintenance cannot be told apart in the bar or the legend. The legend names six parts and gives no dollars. See the waterfall in section 5 for a replacement that needs no legend.</p>
+      <figure style="max-width:420px"><img src="ev-legend.jpg" alt="Net profit card with a stacked bar whose last three segments are the same grey." width="600" height="300"></figure>
+    </div>
+    <figure><img src="ev-intervals.jpg" alt="Fill-up intervals table on a phone with text wrapped one word per line." width="520" height="780"><figcaption>Fill-up intervals at 390 px.</figcaption></figure>
+  </div>
+
+  <h3 style="margin-top:28px">Structural gaps</h3>
+  <div class="grid g2">
+    <div class="card">
+      <h4>Wide screens use phone-width columns</h4>
+      <p class="small">At 1440 px the Day detail is a column about 235 px wide beside a list about 240 px wide; "71.4 mph GPS" wraps to two lines while about 60% of the screen is blank. Loads, Fuel and Month behave the same way.</p>
+      <figure><img src="ev-desktop.jpg" alt="Desktop Fuel Days page with content in two narrow columns and the rest of the screen empty." width="1200" height="750"></figure>
+    </div>
+    <div class="card">
+      <h4>The same facts live in two places</h4>
+      <p class="small">Loads and Finance · Week both list the week's loads with gross and net. Fill-ups appear under Fuel and again as costs in Finance. Each copy has a different level of detail, so the reader has to learn which tab holds which half.</p>
+      <h4 style="margin-top:14px">Waiting states are quiet</h4>
+      <p class="small">"net —" and "fuel pending" are small grey text. A week whose net is $997 because two loads have no fuel yet looks like a bad week, not an unfinished one.</p>
+      <h4 style="margin-top:14px">Timeline colours have no key</h4>
+      <p class="small">The day strip uses ten colours (cruise, slow, city, creep, pickup, delivery, fuel, rest, traffic, unknown) and shows no legend. Three classes with a key would read faster.</p>
+      <h4 style="margin-top:14px">Small things</h4>
+      <p class="small">The mileage log reads "loaded 1,509 mi 24%deadhead + personal 4,738 mi 76%". The README screenshots show an older version of the interface.</p>
+    </div>
+  </div>
+</section>
+
+<section id="organizing">
+  <h2>2. Ways of organizing the app</h2>
+  <p>Today's tabs follow the order the features were built: Loads, Map, Elevation, Fuel, Finance. These are three ways to regroup them. The data and the calculations stay the same in all three.</p>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card">
+      <div class="opt-head"><h3>A. Keep the tabs, fix the seams</h3></div>
+      <div class="tabs-demo"><span>Loads</span><span>Map</span><span>Elevation</span><span>Fuel</span><span>Finance</span></div>
+      <ul class="pc">
+        <li>Fix the defects and add charts inside the current pages.</li>
+        <li>Rename Fuel · Days to "Trips" and link to it from each load.</li>
+        <li>Nothing to relearn, smallest change.</li>
+        <li>Loads and Finance still overlap; the trip log stays under Fuel.</li>
+      </ul>
+    </div>
+    <div class="card" style="border-color:var(--accent)">
+      <div class="opt-head"><h3>B. Group by the question asked</h3><span class="pill pick">Recommended</span></div>
+      <div class="tabs-demo">
+        <span>Today<small>live load, next stop, week so far, what needs attention</small></span>
+        <span>Trips<small>days, stops, fill-ups, MPG</small></span>
+        <span>Money<small>weeks, loads, months, costs, settlements</small></span>
+        <span>Map<small>route, elevation, tolls, live</small></span>
+      </div>
+      <ul class="pc">
+        <li>Four tabs. Each answers one kind of question: now, what happened, what I earned, where I'm going.</li>
+        <li>Loads merge into Money · Week, so a load has one home.</li>
+        <li>Elevation becomes a switch on Map (it already is on wide screens).</li>
+        <li>Old <code>?tab=</code> links need redirects.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="opt-head"><h3>C. One timeline</h3></div>
+      <div class="tabs-demo"><span>Timeline<small>loads, fill-ups, days and settlements in date order, with filters</small></span><span>Summary<small>weeks and months</small></span><span>Map</span></div>
+      <ul class="pc">
+        <li>Everything that happened, newest first. A filter row narrows to loads, fuel or pay.</li>
+        <li>Matches how a week is remembered, and makes gaps visible (a day with no fill-up, a load with no rate).</li>
+        <li>Largest rebuild. Long lists need good search and grouping to stay usable.</li>
+      </ul>
+    </div>
+  </div>
+  <p style="margin-top:16px">I recommend B. It removes the duplicate lists, gives the trip log a name people would look for, and leaves room for a first page that answers "how am I doing right now" without visiting three tabs.</p>
+</section>
+
+<section id="layouts">
+  <h2>3. Page layouts</h2>
+  <p>Mockups of the three pages that change most under option B, plus a wide-screen layout. They use the same made-up data as the walkthrough.</p>
+  <div class="phones sc-instr-l" style="margin-top:16px">
+    <div>
+      <div class="ph"><div class="ph-b">
+        <h5>Today <small>Fri, Dec 11</small></h5>
+        <div class="m-card">
+          <div class="m-chips"><span class="m-chip m-bad">● Live</span></div>
+          <div style="font-weight:700;font-size:12px;margin-top:4px">Dallas, TX → Atlanta, GA</div>
+          <div class="m-meter"><i style="width:53%"></i></div>
+          <div class="m-sub">412 of 780 mi · delivery Sat 6 PM</div>
+          <div class="m-btn" style="margin-top:7px">Open route</div>
+        </div>
+        <div class="m-tiles">
+          <div class="m-card"><span class="m-cap">Net so far</span><b class="m-ok">$997</b><span class="m-sub">of $6,300 gross</span></div>
+          <div class="m-card"><span class="m-cap">Fuel this trip</span><b>$62</b><span class="m-sub">18.3 gal · 7.7 mpg</span></div>
+        </div>
+        <div class="m-cap" style="margin-top:2px">Needs attention</div>
+        <div class="m-card flush">
+          <div class="m-row"><span><b class="m-warn">▲</b> Atlanta → Memphis has no rate</span><span class="r">Add</span></div>
+          <div class="m-row"><span><b class="m-warn">▲</b> 2 loads waiting for fuel</span><span class="r">See</span></div>
+        </div>
+      </div><div class="m-nav"><span class="on">Today</span><span>Trips</span><span>Money</span><span>Map</span></div></div>
+      <div class="ph-cap"><b>Today.</b> New. The live load, the week so far, and a short list of what is incomplete.</div>
+    </div>
+    <div>
+      <div class="ph"><div class="ph-b">
+        <h5>Money</h5>
+        <div class="m-seg"><span class="on">Week</span><span>Month</span><span>Costs</span></div>
+        <div class="m-card">
+          <span class="m-cap">Net by week</span>
+          <div class="m-cols"><i style="height:62%"></i><i style="height:71%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:79%"></i><i style="height:67%"></i><i class="on" style="height:82%"></i><i style="height:20%"></i></div>
+          <div class="m-axis"><span>Oct 19</span><span>Nov 30</span><span>now</span></div>
+        </div>
+        <div class="m-card">
+          <span class="m-cap">Nov 30 – Dec 6 · settled</span>
+          <div class="m-big">$4,107</div>
+          <div class="m-sub">from $8,300 gross · 3 loads</div>
+        </div>
+        <div class="m-card flush">
+          <div class="m-row"><span>Gross</span><span class="r"><b>$8,300</b></span></div>
+          <div class="m-row"><span>Company 12%</span><span class="r">− $996</span></div>
+          <div class="m-row"><span>Fuel and DEF</span><span class="r">− $1,339</span></div>
+          <div class="m-row"><span>Truck and fixed</span><span class="r">− $1,858</span></div>
+        </div>
+      </div><div class="m-nav"><span>Today</span><span>Trips</span><span class="on">Money</span><span>Map</span></div></div>
+      <div class="ph-cap"><b>Money · Week.</b> The trend replaces the ‹ › stepper: tap a column to open that week. Costs are listed with amounts.</div>
+    </div>
+    <div>
+      <div class="ph"><div class="ph-b">
+        <h5>Wed, Dec 9 <small>‹ Trips</small></h5>
+        <div class="m-tiles">
+          <div class="m-card"><span class="m-cap">Driven</span><b>201 mi</b><span class="m-sub">2 h 53 min moving</span></div>
+          <div class="m-card"><span class="m-cap">Fuel</span><b>7.0 mpg</b><span class="m-sub">17.0 gal · $58</span></div>
+        </div>
+        <div class="m-card">
+          <span class="m-cap">The day, 8 AM to 5 PM</span>
+          <div class="m-strip" style="margin-top:5px"><i style="width:5%;background:var(--m-dim)"></i><i style="width:8%;background:var(--m-accent)"></i><i style="width:15%;background:var(--m-dim)"></i><i style="width:16%;background:var(--m-accent)"></i><i style="width:4%;background:var(--m-dim)"></i><i style="width:13%;background:var(--m-accent)"></i><i style="width:35%;background:var(--m-warn)"></i></div>
+          <div class="m-axis"><span>8</span><span>10</span><span>12</span><span>2</span><span>4</span></div>
+          <div class="m-chips" style="margin-top:5px"><span class="m-chip" style="color:var(--m-accent)">■ Driving</span><span class="m-chip" style="color:var(--m-muted)">■ Stopped</span><span class="m-chip m-warn">■ Held over 2 h</span></div>
+        </div>
+        <div class="m-card flush">
+          <div class="m-row"><span><b>Delivery</b> · Wichita Falls<br><span class="m-sub">12:59 – 4:09 PM</span></span><span class="r m-warn"><b>3 h 10 min</b><br>1 h 10 detention</span></div>
+          <div class="m-row"><span><b>Pickup</b> · Amarillo<br><span class="m-sub">8:44 – 10:05 AM</span></span><span class="r"><b>1 h 21 min</b></span></div>
+        </div>
+      </div><div class="m-nav"><span>Today</span><span class="on">Trips</span><span>Money</span><span>Map</span></div></div>
+      <div class="ph-cap"><b>Trips · a day.</b> Three timeline colours with a key. Stops are on the page, longest first, with detention called out.</div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:26px">Wide screens: three panes</h3>
+  <p>List, detail and charts side by side, using the full width. The same pattern serves Money, Trips and Loads.</p>
+  <div style="overflow-x:auto" class="sc-instr-l">
+    <div class="desk">
+      <div class="rail"><span>Today</span><span>Trips</span><span class="on">Money</span><span>Map</span></div>
+      <div>
+        <div class="m-seg"><span class="on">Week</span><span>Month</span><span>Costs</span></div>
+        <div class="m-card flush">
+          <div class="m-row"><span><b>This week</b><br><span class="m-sub">Dec 7 – 13 · 4 loads</span></span><span class="r"><b class="m-ok">$997</b><br><span class="m-warn">2 pending</span></span></div>
+          <div class="m-row" style="background:var(--m-field)"><span><b>Last week</b><br><span class="m-sub">Nov 30 – Dec 6 · settled</span></span><span class="r"><b class="m-ok">$4,107</b></span></div>
+          <div class="m-row"><span><b>2 weeks ago</b><br><span class="m-sub">Nov 23 – 29</span></span><span class="r"><b class="m-ok">$3,337</b></span></div>
+          <div class="m-row"><span><b>3 weeks ago</b><br><span class="m-sub">Nov 16 – 22</span></span><span class="r"><b class="m-ok">$3,935</b></span></div>
+        </div>
+      </div>
+      <div>
+        <div class="m-card"><span class="m-cap">Net profit · Nov 30 – Dec 6</span><div class="m-big">$4,107</div><div class="m-sub">from $8,300 gross · 3 loads · settled</div></div>
+        <div class="m-card flush">
+          <div class="m-row"><span><b>Jersey City → Oak Creek</b><br><span class="m-sub">870 mi</span></span><span class="r"><b>$2,400</b><br><span class="m-ok">net $1,574</span></span></div>
+          <div class="m-row"><span><b>Chicago → Jersey City</b><br><span class="m-sub">790 mi</span></span><span class="r"><b>$3,100</b><br><span class="m-ok">net $2,207</span></span></div>
+          <div class="m-row"><span><b>Memphis → Chicago</b><br><span class="m-sub">533 mi</span></span><span class="r"><b>$2,800</b><br><span class="m-ok">net $2,140</span></span></div>
+        </div>
+      </div>
+      <div>
+        <div class="m-card"><span class="m-cap">Net by week</span><div class="m-cols" style="height:54px"><i style="height:62%"></i><i style="height:71%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:79%"></i><i style="height:67%"></i><i class="on" style="height:82%"></i><i style="height:20%"></i></div></div>
+        <div class="m-card"><span class="m-cap">Where the gross went</span>
+          <div class="m-row" style="padding:4px 0"><span>Company</span><span class="r">− $996</span></div>
+          <div class="m-row" style="padding:4px 0"><span>Fuel and DEF</span><span class="r">− $1,339</span></div>
+          <div class="m-row" style="padding:4px 0"><span>Truck and fixed</span><span class="r">− $1,858</span></div>
+          <div class="m-row" style="padding:4px 0"><span><b>Net</b></span><span class="r m-ok"><b>$4,107</b></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="colour">
+  <h2>4. Colour schemes</h2>
+  <p>Four schemes on the same Money screen. In every one, money you keep, warnings and problems each have a fixed colour that the accent never borrows, and every text colour passes 4.5:1 contrast on its background. Colour is the least urgent item on this page: the current scheme is readable, and the gains are in structure and charts.</p>
+  <div class="grid" id="schemes" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr))"></div>
+  <p style="margin-top:16px">If one changes, I would pair <b>Instrument</b> for day with <b>Night cab</b> for night. Instrument has the highest contrast in sunlight. Night cab keeps the screen dim and warm, which is easier on eyes adjusted to a dark road than a blue-white display.</p>
+</section>
+
+<section id="graphs">
+  <h2>5. Graphs matched to the data</h2>
+  <p>Each chart below is drawn from sample numbers and answers one question the app cannot answer at a glance today. Hover or focus a mark for its value. The app already ships uPlot for the elevation profile; these bars and strips are simple enough to build as small DOM/SVG modules with the existing <code>h()</code> helper, so no new library is needed.</p>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="viz">
+      <span class="sample">Sample data</span>
+      <h3>Net profit by week</h3>
+      <p class="for">Replaces the ‹ › week stepper on Finance and fills the Month page. Columns, one highlighted, the average of the seven full weeks as a dashed line. Click a column.</p>
+      <div class="plot" id="g-weeks" data-label="Column chart of net profit for eight weeks with the selected week highlighted"></div>
+      <div class="readout" id="g-weeks-read"></div>
+    </div>
+    <div class="viz">
+      <span class="sample">Sample data</span>
+      <h3>From gross to net</h3>
+      <p class="for">Replaces the stacked bar with three greys. A waterfall: every cost has a name, a length and an amount, so no legend is needed.</p>
+      <div class="plot" id="g-fall" data-label="Waterfall from 8,300 dollars gross through six costs to 4,107 dollars net"></div>
+    </div>
+    <div class="viz">
+      <span class="sample">Sample data</span>
+      <h3>Rate per mile, load by load</h3>
+      <p class="for">For Money · Week and Month. One dot per load on one scale, against the break-even line. A weak load stands out without reading a list.</p>
+      <div class="plot" id="g-rate" data-label="Dot plot of ten loads by dollars per mile with the break-even rate marked"></div>
+    </div>
+    <div class="viz">
+      <span class="sample">Sample data</span>
+      <h3>MPG between fill-ups</h3>
+      <p class="for">For Trips. One line, the latest value labelled, your typical MPG from Settings as the reference. Answers "better or worse" in one look.</p>
+      <div class="plot" id="g-mpg" data-label="Line chart of measured miles per gallon across eight fill-up intervals"></div>
+    </div>
+    <div class="viz">
+      <span class="sample">Sample data</span>
+      <h3>Price paid against the pump price</h3>
+      <p class="for">For Fill-ups. One row per fill-up, a dot for each price and a line for the saving. The length of the line is the discount.</p>
+      <div class="legend"><span><i style="background:var(--s1);border-radius:50%"></i>Paid</span><span><i style="background:var(--dim);border-radius:50%"></i>Pump price</span></div>
+      <div class="plot" id="g-price" data-label="Dumbbell chart of six fill-ups comparing price paid with pump price per gallon"></div>
+    </div>
+    <div class="viz">
+      <span class="sample">Sample data</span>
+      <h3>Where the fuel went</h3>
+      <p class="for">Replaces the causes table on a day. Bars left of zero saved fuel, bars right of zero cost fuel, against a flat, calm, steady drive.</p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Saved</span><span><i style="background:var(--pos)"></i>Extra</span></div>
+      <div class="plot" id="g-cause" data-label="Diverging bar chart of gallons saved or added by wind, terrain, speed, idling and stop-and-go"></div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:14px">
+    <div class="viz">
+      <span class="sample">Sample data</span>
+      <h3>One day on one time axis</h3>
+      <p class="for">Replaces the ten-colour strip. Activity, speed and elevation share the hours across the bottom, so a slow stretch lines up with the climb that caused it.</p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Driving</span><span><i style="background:var(--dim)"></i>Stopped</span><span><i style="background:var(--s2)"></i>Held over 2 h</span></div>
+      <div class="plot" id="g-day" data-label="Three aligned strips for one day: activity, speed and elevation from 8 AM to 5 PM"></div>
+    </div>
+    <div class="viz">
+      <span class="sample">Sample profile, shaped like I-70 from Denver to Grand Junction</span>
+      <h3>Elevation with climbs and descents told apart</h3>
+      <p class="for">For the Elevation page. The line shows height; a strip under it shows grade, red for climbing and blue for descending, darker when steeper. A climb costs power and a descent costs brakes, so they should not share a colour. Red and blue also stay distinct for red-green colour blindness.</p>
+      <div class="legend"><span><i style="background:var(--pos)"></i>Climb over 3%</span><span><i style="background:var(--pos);opacity:.45"></i>Climb 1–3%</span><span><i style="background:var(--dim)"></i>Flat</span><span><i style="background:var(--s1);opacity:.45"></i>Descent 1–3%</span><span><i style="background:var(--s1)"></i>Descent over 3%</span></div>
+      <div class="plot" id="g-elev" data-label="Elevation profile over 243 miles with a grade strip coloured by climb or descent"></div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:26px">Patterns that are not charts</h3>
+  <div class="grid g3">
+    <div class="card">
+      <h4>A split as a thin bar</h4>
+      <p class="small">The mileage log sentence becomes one bar and two labelled numbers.</p>
+      <div class="seg-bar"><i style="width:24%;background:var(--s1)"></i><i style="width:76%;background:var(--dim)"></i></div>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Loaded 1,509 mi · 24%</span><span><i style="background:var(--dim)"></i>Deadhead and personal 4,738 mi · 76%</span></div>
+    </div>
+    <div class="card">
+      <h4>Where a number came from</h4>
+      <p class="small">The Trips pages already tag values "Estimated". Use the same three tags on every money and fuel figure so the reader knows how far to trust it.</p>
+      <p class="small" style="display:flex;gap:6px;flex-wrap:wrap;margin:0"><span class="pill good">● Billed</span><span class="pill good" style="background:transparent;border:1px solid currentColor">○ Measured</span><span class="pill ok">≈ Estimated</span></p>
+    </div>
+    <div class="card">
+      <h4>Statement against what was typed</h4>
+      <p class="small">Show only the lines that differ, each with its difference. Collapse the rest into "5 lines match". Today all eight lines print whether they match or not.</p>
+      <p class="small" style="margin:0"><b>Fuel</b> $1,299.10 <span class="pill ok">▲ $273 more than typed</span></p>
+    </div>
+  </div>
+</section>
+
+<section id="plan">
+  <h2>6. Plan</h2>
+  <p>Ordered so that each phase leaves the app better on its own. Sizes are relative: S is a few files, L touches most pages. Each phase ends with <code>npm run check</code> and screenshots at 390, 1194 and 1440 px in both themes.</p>
+  <div class="card" style="margin-top:14px">
+    <div class="phase"><div class="n">1<small>Size S</small></div><div>
+      <h3>Fix what hides or mislabels data</h3>
+      <ul>
+        <li>Week names in Finance: normalise the date inside <code>weekLabel</code>; add a unit test and an end-to-end test with the clock on a Saturday.</li>
+        <li>Pushed screens on a phone: give <code>.ns-layer</code> its own stacking order; retake the reference screenshots.</li>
+        <li>Fill-up intervals: cards below the wide breakpoint, the table above it.</li>
+        <li>Cost bar: amounts beside each legend entry and distinct tones, until the waterfall replaces it.</li>
+        <li>Mileage log sentence to a segmented bar. README screenshots refreshed.</li>
+      </ul>
+    </div></div>
+    <div class="phase"><div class="n">2<small>Size M</small></div><div>
+      <h3>A small chart kit, then the charts</h3>
+      <ul>
+        <li>New modules in <code>src/chart/</code>: scales and layout as pure functions with unit tests; columns, waterfall, dot strip, dumbbell, diverging bars and the aligned day strips as DOM/SVG built with <code>h()</code>. The MPG line can reuse uPlot.</li>
+        <li>Chart colours as theme tokens, checked for colour-blind separation in light and dark.</li>
+        <li>Place them: weekly trend on Finance Week and Month, waterfall on a week and a load, rate strip on Week, MPG line and price dumbbell on Fill-ups, diverging bars and day strips on a Day, grade strip on Elevation.</li>
+        <li>Every chart keeps its numbers reachable as text for screen readers.</li>
+      </ul>
+    </div></div>
+    <div class="phase"><div class="n">3<small>Size M</small></div><div>
+      <h3>Wide-screen layouts</h3>
+      <ul>
+        <li>Three panes (list, detail, charts) from the iPad breakpoint up for Loads, Finance and Days.</li>
+        <li>Let the Day detail use the width it has; drop the fixed 235 px column.</li>
+      </ul>
+    </div></div>
+    <div class="phase"><div class="n">4<small>Size L</small></div><div>
+      <h3>Regroup the navigation (option B)</h3>
+      <ul>
+        <li>New Today page from data the app already has: live load, week to date, items that need attention.</li>
+        <li>Trips takes Days and Fill-ups out of Fuel; recorded days and imports move there from Settings.</li>
+        <li>Money takes Finance and absorbs the Loads list. Elevation becomes a switch on Map for phones.</li>
+        <li><code>src/nav/tabs.ts</code> keeps old <code>?tab=</code> addresses working by redirecting them.</li>
+      </ul>
+    </div></div>
+    <div class="phase"><div class="n">5<small>Size S–M</small></div><div>
+      <h3>Colour, if wanted</h3>
+      <ul>
+        <li>Move every colour into one token file (today tokens are spread over <code>base.css</code>, <code>theme.css</code> and <code>native.css</code>, plus hard-coded timeline colours in <code>trips.css</code>).</li>
+        <li>Add the chosen scheme as a token set; Night mode switches to its dark partner.</li>
+      </ul>
+    </div></div>
+  </div>
+
+  <h3 style="margin-top:24px">Three choices that are yours</h3>
+  <div class="grid g3">
+    <div class="card"><h4>Navigation</h4><p class="small" style="margin:0">A (keep five tabs), B (Today · Trips · Money · Map) or C (one timeline). Phases 1 to 3 do not depend on the answer.</p></div>
+    <div class="card"><h4>Colour scheme</h4><p class="small" style="margin:0">Keep Paper, or switch to Instrument, Road sign or Night cab. This can wait until last.</p></div>
+    <div class="card"><h4>Where to start</h4><p class="small" style="margin:0">I suggest phase 1 now, since the week label is wrong on the live site today, and phase 2 next.</p></div>
+  </div>
+</section>
+
+<footer>
+  Method: the current branch was built and opened in Chromium at 390 × 844, 1194 × 834 and 1440 × 900 with network calls mocked and a synthetic dataset (13 loads over four weeks, 11 fill-ups, one recorded day, one settlement). Map and elevation were also checked with real map tiles and a real Denver to Grand Junction route. All numbers in mockups and charts are made up. I did not test on a physical phone or with a screen reader.
+</footer>
+</div>
+
+<script>
+(() => {
+  // ---------- colour scheme specimens ----------
+  const weekScreen = `<div class="ph-b">
+    <h5>Money</h5>
+    <div class="m-seg"><span class="on">Week</span><span>Month</span><span>Costs</span></div>
+    <div class="m-card"><span class="m-cap">Net by week</span>
+      <div class="m-cols"><i style="height:62%"></i><i style="height:71%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:79%"></i><i style="height:67%"></i><i class="on" style="height:82%"></i><i style="height:20%"></i></div></div>
+    <div class="m-card"><span class="m-cap">Net profit · Nov 30 – Dec 6</span><div class="m-big">$4,107</div><div class="m-sub">from $8,300 gross · 3 loads</div>
+      <div class="m-chips" style="margin-top:5px"><span class="m-chip m-ok">● Settled</span><span class="m-chip m-warn">▲ Fuel pending</span><span class="m-chip m-bad">■ No rate</span></div></div>
+    <div class="m-card flush">
+      <div class="m-row"><span><b>Chicago → Jersey City</b><br><span class="m-sub">Thu 5 PM · 790 mi</span></span><span class="r"><b>$3,100</b><br><span class="m-ok">net $2,207</span></span></div>
+      <div class="m-row"><span><b>Memphis → Chicago</b><br><span class="m-sub">Tue 12 PM · 533 mi</span></span><span class="r"><b>$2,800</b><br><span class="m-ok">net $2,140</span></span></div>
+    </div>
+  </div><div class="m-nav"><span>Today</span><span>Trips</span><span class="on">Money</span><span>Map</span></div>`;
+  const schemes = [
+    { name: 'Paper', tag: 'Current', why: 'Warm cream and brown with a slate-blue accent. Calm and readable. In direct sun the cream cards and the cream page sit close together.', modes: [['sc-paper-l', 'Day'], ['sc-paper-d', 'Night']], sw: ['#f7f2e7', '#ffffff', '#30291e', '#205d83', '#1f6b40', '#8a5200', '#b3261e'] },
+    { name: 'Instrument', tag: 'Suggested for day', why: 'Cool grey page, white cards, near-black text, navy accent. The strongest separation between page, card and text, for a screen read at arm’s length in daylight.', modes: [['sc-instr-l', 'Day'], ['sc-instr-d', 'Night']], sw: ['#eef1f4', '#ffffff', '#111a24', '#0b4f9e', '#0b6a3a', '#8a4b00', '#b3211c'] },
+    { name: 'Road sign', tag: '', why: 'Borrows the meanings drivers already know from highway signs: green for guidance and navigation, blue for services and actions, yellow for warnings.', modes: [['sc-sign-l', 'Day'], ['sc-sign-d', 'Night']], sw: ['#f3f5f1', '#ffffff', '#14201a', '#006b4d', '#17509e', '#8a5a00', '#b3211c'] },
+    { name: 'Night cab', tag: 'Suggested for night', why: 'Near-black with warm amber text and accent, no blue-white areas. A night mode for any of the others, meant for a dark cab.', modes: [['sc-night', 'Night only']], sw: ['#0b0a08', '#17140f', '#f1e6d2', '#ffb347', '#8fd18a', '#ff8f3d', '#ff7b6b'] },
+  ];
+  const host = document.getElementById('schemes');
+  for (const s of schemes) {
+    const card = document.createElement('div'); card.className = 'card';
+    const head = document.createElement('div'); head.className = 'opt-head';
+    const h3 = document.createElement('h3'); h3.textContent = s.name; head.append(h3);
+    if (s.tag) { const p = document.createElement('span'); p.className = s.tag === 'Current' ? 'pill ok' : 'pill pick'; p.textContent = s.tag; head.append(p); }
+    const why = document.createElement('p'); why.className = 'small'; why.textContent = s.why;
+    const sw = document.createElement('div'); sw.className = 'swatches'; sw.setAttribute('aria-hidden', 'true');
+    for (const c of s.sw) { const i = document.createElement('span'); i.style.background = c; sw.append(i); }
+    const phones = document.createElement('div'); phones.className = 'phones';
+    for (const [cls, label] of s.modes) {
+      const w = document.createElement('div');
+      const ph = document.createElement('div'); ph.className = `ph ${cls}`; ph.innerHTML = weekScreen;
+      const cap = document.createElement('div'); cap.className = 'ph-cap'; cap.textContent = label;
+      w.append(ph, cap); phones.append(w);
+    }
+    card.append(head, why, sw, phones); host.append(card);
+  }
+
+  // ---------- chart helpers ----------
+  const NS = 'http://www.w3.org/2000/svg';
+  const S = (tag, attrs = {}, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+  const usd = (n) => '$' + Math.round(n).toLocaleString('en-US');
+  const tip = (el, value, label) => { el.dataset.tip = value; el.dataset.tipLabel = label; el.setAttribute('tabindex', '0'); return el; };
+  const T = (x, y, text, o = {}) => S('text', { x, y, 'font-size': o.size ?? 12, fill: `var(--${o.fill ?? 'muted'})`, 'text-anchor': o.anchor ?? 'start', 'font-weight': o.weight ?? 400, ...(o.tab ? { style: 'font-variant-numeric:tabular-nums' } : {}) }, text);
+  const colPath = (x, y, w, h, r) => { r = Math.min(r, h, w / 2); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; };
+  const barPath = (x0, x1, y, h, r) => { // from x0 (square) to x1 (rounded)
+    const d = x1 >= x0 ? 1 : -1; r = Math.min(r, Math.abs(x1 - x0), h / 2);
+    return `M${x0},${y}H${x1 - d * r}Q${x1},${y} ${x1},${y + r}V${y + h - r}Q${x1},${y + h} ${x1 - d * r},${y + h}H${x0}Z`;
+  };
+  function chart(id, height, draw) {
+    const el = document.getElementById(id);
+    let last = 0;
+    const render = () => {
+      const w = Math.max(260, Math.floor(el.clientWidth));
+      if (w === last) return; last = w;
+      const svg = S('svg', { width: w, height, viewBox: `0 0 ${w} ${height}`, role: 'img', 'aria-label': el.dataset.label });
+      draw(svg, w, height); el.replaceChildren(svg);
+    };
+    new ResizeObserver(render).observe(el); render();
+    return () => { last = 0; render(); };
+  }
+  const tipEl = document.getElementById('tip');
+  const showTip = (t, x, y) => {
+    const b = document.createElement('b'); b.textContent = t.dataset.tip;
+    tipEl.replaceChildren(b, document.createTextNode(t.dataset.tipLabel ?? ''));
+    tipEl.classList.add('on');
+    const r = tipEl.getBoundingClientRect();
+    tipEl.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, x + 12)) + 'px';
+    tipEl.style.top = Math.max(8, y - r.height - 10) + 'px';
+  };
+  document.addEventListener('pointermove', (e) => { const t = e.target.closest?.('[data-tip]'); if (t) showTip(t, e.clientX, e.clientY); else tipEl.classList.remove('on'); });
+  document.addEventListener('focusin', (e) => { const t = e.target.closest?.('[data-tip]'); if (t) { const r = t.getBoundingClientRect(); showTip(t, r.left + r.width / 2, r.top); } });
+  document.addEventListener('focusout', () => tipEl.classList.remove('on'));
+
+  // ---------- 1. net by week ----------
+  const weeks = [
+    { l: 'Oct 19', r: 'Oct 19 – 25', net: 3120, gross: 6100 }, { l: 'Oct 26', r: 'Oct 26 – Nov 1', net: 3560, gross: 6900 },
+    { l: 'Nov 2', r: 'Nov 2 – 8', net: 2740, gross: 5400 }, { l: 'Nov 9', r: 'Nov 9 – 15', net: 4010, gross: 7800 },
+    { l: 'Nov 16', r: 'Nov 16 – 22', net: 3935, gross: 6050 }, { l: 'Nov 23', r: 'Nov 23 – 29', net: 3337, gross: 5800 },
+    { l: 'Nov 30', r: 'Nov 30 – Dec 6', net: 4107, gross: 8300 }, { l: 'Dec 7', r: 'Dec 7 – 13, so far', net: 997, gross: 6300 },
+  ];
+  let sel = 6;
+  const avg = weeks.slice(0, 7).reduce((t, w) => t + w.net, 0) / 7;
+  const read = document.getElementById('g-weeks-read');
+  const redrawWeeks = chart('g-weeks', 230, (svg, W, H) => {
+    const L = 50, R = 62, top = 22, bot = H - 26, max = 5000;
+    const y = (v) => bot - (v / max) * (bot - top);
+    for (const v of [0, 1000, 2000, 3000, 4000, 5000]) {
+      svg.append(S('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'var(--grid)', 'stroke-width': 1 }));
+      svg.append(T(L - 8, y(v) + 4, usd(v), { anchor: 'end', size: 11, tab: 1 }));
+    }
+    const band = (W - L - R) / weeks.length, bw = Math.min(24, band * 0.6);
+    weeks.forEach((w, i) => {
+      const x = L + band * i + (band - bw) / 2, on = i === sel;
+      const p = tip(S('path', { d: colPath(x, y(w.net), bw, bot - y(w.net), 4), fill: on ? 'var(--s1)' : 'var(--dim)', style: 'cursor:pointer' }), usd(w.net) + ' net', `${w.r} · ${usd(w.gross)} gross`);
+      p.setAttribute('role', 'button'); p.setAttribute('aria-label', `${w.r}: ${usd(w.net)} net`);
+      const pick = () => { sel = i; redrawWeeks(); };
+      p.addEventListener('click', pick); p.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+      svg.append(p);
+      if (on) svg.append(T(x + bw / 2, y(w.net) - 6, usd(w.net), { anchor: 'middle', fill: 'ink', weight: 700, size: 12 }));
+      if (band > 44 || i % 2 === 0) svg.append(T(x + bw / 2, H - 8, w.l, { anchor: 'middle', size: 11 }));
+    });
+    svg.append(S('line', { x1: L, x2: W - R, y1: y(avg), y2: y(avg), stroke: 'var(--muted)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
+    svg.append(T(W - R + 6, y(avg) - 1, 'average', { size: 11 }));
+    svg.append(T(W - R + 6, y(avg) + 12, usd(avg), { size: 11, fill: 'ink', weight: 600 }));
+    const w = weeks[sel]; read.replaceChildren();
+    const b = document.createElement('b'); b.textContent = `${w.r}: ${usd(w.net)} net`; read.append(b, ` from ${usd(w.gross)} gross`);
+  });
+
+  // ---------- 2. waterfall ----------
+  const fall = [['Gross', 8300, 'total'], ['Company 12%', -996], ['Fuel and DEF', -1339], ['Tolls', -49], ['Truck and fixed', -1411], ['Truck mileage', -197], ['Maintenance', -201], ['Net profit', 4107, 'net']];
+  chart('g-fall', 250, (svg, W, H) => {
+    const L = 118, R = 70, rowH = (H - 8) / fall.length, bh = 16, max = 8300;
+    const x = (v) => L + (v / max) * (W - L - R);
+    let run = 0;
+    fall.forEach(([name, v, kind], i) => {
+      const yy = 4 + i * rowH + (rowH - bh) / 2;
+      svg.append(T(L - 10, yy + 12, name, { anchor: 'end', fill: kind ? 'ink' : 'muted', weight: kind ? 700 : 400 }));
+      let a, b, fill;
+      if (kind === 'total') { a = 0; b = v; run = v; fill = 'var(--dim)'; }
+      else if (kind === 'net') { a = 0; b = v; fill = 'var(--s1)'; }
+      else { a = run; b = run + v; run = b; fill = 'var(--s2)'; }
+      const share = Math.round(Math.abs(v) / max * 100);
+      svg.append(tip(S('path', { d: kind ? barPath(x(a), x(b), yy, bh, 4) : barPath(x(a), Math.min(x(b), x(a) - 3), yy, bh, 3), fill }), (v < 0 ? '− ' : '') + usd(Math.abs(v)), `${name} · ${share}% of gross`));
+      if (!kind) svg.append(S('line', { x1: x(run), x2: x(run), y1: yy + bh, y2: yy + rowH, stroke: 'var(--line)', 'stroke-width': 1 }));
+      svg.append(T(W - 4, yy + 12, (v < 0 ? '− ' : '') + usd(Math.abs(v)), { anchor: 'end', fill: 'ink', weight: kind ? 700 : 500, tab: 1 }));
+    });
+  });
+
+  // ---------- 3. rate per mile ----------
+  const loadsR = [['Jersey City → Indianapolis', 2.96], ['Indianapolis → Kansas City', 3.19], ['Kansas City → Denver', 3.81], ['Denver → Dallas', 2.39], ['Dallas → Atlanta', 3.21], ['Atlanta → Memphis', 3.47], ['Memphis → Chicago', 5.25], ['Chicago → Jersey City', 3.92], ['Jersey City → Oak Creek', 2.76], ['Denver → Amarillo', 3.84]];
+  chart('g-rate', 150, (svg, W, H) => {
+    const L = 14, R = 14, y0 = 82, min = 0, max = 6, be = 1.46;
+    const x = (v) => L + ((v - min) / (max - min)) * (W - L - R);
+    svg.append(S('line', { x1: L, x2: W - R, y1: y0, y2: y0, stroke: 'var(--line)', 'stroke-width': 1 }));
+    for (let v = 0; v <= 6; v++) { svg.append(S('line', { x1: x(v), x2: x(v), y1: y0, y2: y0 + 5, stroke: 'var(--line)' })); svg.append(T(x(v), y0 + 20, `$${v}`, { anchor: 'middle', size: 11, tab: 1 })); }
+    svg.append(T(W - R, H - 6, 'dollars per loaded mile', { anchor: 'end', size: 11 }));
+    svg.append(S('line', { x1: x(be), x2: x(be), y1: 26, y2: y0, stroke: 'var(--muted)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
+    svg.append(T(x(be), 18, `Break-even $${be.toFixed(2)}`, { anchor: 'middle', size: 11 }));
+    const lo = loadsR.reduce((a, b) => (b[1] < a[1] ? b : a)), hi = loadsR.reduce((a, b) => (b[1] > a[1] ? b : a));
+    for (const d of loadsR) {
+      const cx = x(d[1]), g = tip(S('g', {}), `$${d[1].toFixed(2)} a mile`, d[0]);
+      g.append(S('circle', { cx, cy: y0 - 16, r: 13, fill: 'transparent' }), S('circle', { cx, cy: y0 - 16, r: 6, fill: d === lo ? 'var(--s2)' : 'var(--s1)', stroke: 'var(--card)', 'stroke-width': 2 }));
+      svg.append(g);
+    }
+    svg.append(T(x(lo[1]), y0 - 32, `Lowest $${lo[1].toFixed(2)}`, { anchor: 'middle', size: 11, fill: 'ink', weight: 600 }));
+    svg.append(T(x(hi[1]), y0 - 32, `Best $${hi[1].toFixed(2)}`, { anchor: 'middle', size: 11, fill: 'ink', weight: 600 }));
+  });
+
+  // ---------- 4. mpg line ----------
+  const mpg = [['Nov 16', 7.1], ['Nov 18', 7.6], ['Nov 20', 6.4], ['Nov 24', 7.9], ['Nov 26', 8.2], ['Dec 1', 7.3], ['Dec 3', 6.9], ['Dec 5', 7.4]];
+  chart('g-mpg', 210, (svg, W, H) => {
+    const L = 34, R = 62, top = 16, bot = H - 28, min = 5, max = 9, typ = 7.75;
+    const x = (i) => L + (i / (mpg.length - 1)) * (W - L - R), y = (v) => bot - ((v - min) / (max - min)) * (bot - top);
+    for (const v of [5, 6, 7, 8, 9]) { svg.append(S('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'var(--grid)' })); svg.append(T(L - 8, y(v) + 4, String(v), { anchor: 'end', size: 11, tab: 1 })); }
+    svg.append(S('line', { x1: L, x2: W - R, y1: y(typ), y2: y(typ), stroke: 'var(--muted)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
+    svg.append(T(L + 4, y(typ) - 6, 'Typical 7.75', { size: 11 }));
+    const pts = mpg.map((d, i) => `${x(i)},${y(d[1])}`);
+    svg.append(S('path', { d: `M${pts.join('L')}L${x(mpg.length - 1)},${bot}L${x(0)},${bot}Z`, fill: 'var(--s1)', opacity: 0.1 }));
+    svg.append(S('path', { d: `M${pts.join('L')}`, fill: 'none', stroke: 'var(--s1)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    mpg.forEach((d, i) => {
+      const g = tip(S('g', {}), `${d[1].toFixed(1)} mpg`, `Interval ending ${d[0]}`);
+      g.append(S('circle', { cx: x(i), cy: y(d[1]), r: 13, fill: 'transparent' }));
+      if (i === mpg.length - 1) g.append(S('circle', { cx: x(i), cy: y(d[1]), r: 5, fill: 'var(--s1)', stroke: 'var(--card)', 'stroke-width': 2 }));
+      svg.append(g);
+      if (i % 2 === 0 || W > 430) svg.append(T(x(i), H - 8, d[0], { anchor: 'middle', size: 11 }));
+    });
+    const last = mpg[mpg.length - 1];
+    svg.append(T(x(mpg.length - 1) + 10, y(last[1]) + 4, `${last[1].toFixed(1)} mpg`, { fill: 'ink', weight: 700 }));
+  });
+
+  // ---------- 5. price dumbbell ----------
+  const fills = [['Dec 5 · Portage IN', 3.41, 3.83], ['Dec 3 · Hubbard OH', 3.58, 4.0], ['Dec 1 · Effingham IL', 3.47, 3.89], ['Nov 26 · Meridian MS', 3.44, 3.71], ['Nov 24 · Amarillo TX', 3.31, 3.73], ['Nov 20 · Limon CO', 3.29, 3.52]];
+  chart('g-price', 216, (svg, W, H) => {
+    const narrow = W < 400, L = narrow ? 96 : 146, R = 64, rowH = (H - 26) / fills.length, min = 3.2, max = 4.1;
+    const x = (v) => L + ((v - min) / (max - min)) * (W - L - R);
+    for (const v of [3.25, 3.5, 3.75, 4.0]) { svg.append(S('line', { x1: x(v), x2: x(v), y1: 0, y2: H - 24, stroke: 'var(--grid)' })); svg.append(T(x(v), H - 8, `$${v.toFixed(2)}`, { anchor: 'middle', size: 11, tab: 1 })); }
+    fills.forEach(([name, paid, pump], i) => {
+      const cy = i * rowH + rowH / 2;
+      svg.append(T(L - 12, cy + 4, narrow ? name.split(' · ')[0] : name, { anchor: 'end', size: 12 }));
+      const g = tip(S('g', {}), `Paid $${paid.toFixed(2)}, pump $${pump.toFixed(2)}`, `${name} · saved $${(pump - paid).toFixed(2)} a gallon`);
+      g.append(S('rect', { x: x(paid) - 12, y: cy - 12, width: x(pump) - x(paid) + 24, height: 24, fill: 'transparent' }),
+        S('line', { x1: x(paid), x2: x(pump), y1: cy, y2: cy, stroke: 'var(--dim)', 'stroke-width': 2 }),
+        S('circle', { cx: x(pump), cy, r: 5, fill: 'var(--dim)', stroke: 'var(--card)', 'stroke-width': 2 }),
+        S('circle', { cx: x(paid), cy, r: 5, fill: 'var(--s1)', stroke: 'var(--card)', 'stroke-width': 2 }));
+      svg.append(g);
+      svg.append(T(W - 4, cy + 4, `− $${(pump - paid).toFixed(2)}`, { anchor: 'end', fill: 'ink', weight: 600, tab: 1 }));
+    });
+  });
+
+  // ---------- 6. fuel causes ----------
+  const causes = [['Tailwind', -3.4], ['Terrain', 2.6], ['Speed over 72 mph', 1.9], ['Idling', 1.2], ['Stop-and-go', 0.4]];
+  chart('g-cause', 216, (svg, W, H) => {
+    const L = 128, R = 12, rowH = (H - 26) / causes.length, bh = 16, min = -4, max = 4;
+    const x = (v) => L + ((v - min) / (max - min)) * (W - L - R);
+    for (const v of [-4, -2, 0, 2, 4]) { svg.append(S('line', { x1: x(v), x2: x(v), y1: 0, y2: H - 24, stroke: v === 0 ? 'var(--muted)' : 'var(--grid)' })); svg.append(T(x(v), H - 8, (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + (v === 0 ? '' : ' gal'), { anchor: 'middle', size: 11, tab: 1 })); }
+    causes.forEach(([name, v], i) => {
+      const yy = i * rowH + (rowH - bh) / 2, txt = (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1);
+      svg.append(T(L - 12, yy + 12, name, { anchor: 'end' }));
+      svg.append(tip(S('path', { d: barPath(x(0), x(v), yy, bh, 4), fill: v < 0 ? 'var(--s1)' : 'var(--pos)' }), `${txt} gal`, `${name} · against a 17.8 gal baseline`));
+      svg.append(T((v < 0 ? x(0) : x(v)) + 6, yy + 12, txt, { fill: 'ink', weight: 600, tab: 1 }));
+    });
+  });
+
+  // ---------- 7. the day ----------
+  const segs = [[8, 8.42, 'stop', 'Fuel stop · Amarillo', '25 min'], [8.42, 8.73, 'drive', 'Driving', '19 min'], [8.73, 10.08, 'stop', 'Pickup · Amarillo', '1 h 21 min'], [10.08, 11.48, 'drive', 'Driving', '1 h 24 min'], [11.48, 11.83, 'stop', 'Fuel stop · Vega', '21 min'], [11.83, 12.98, 'drive', 'Driving', '1 h 09 min'], [12.98, 16.15, 'held', 'Delivery · Wichita Falls', '3 h 10 min, 1 h 10 min detention']];
+  const speedAt = (t) => { const s = segs.find((g) => t >= g[0] && t < g[1]); if (!s || s[2] !== 'drive') return 0; const u = (t - s[0]) / (s[1] - s[0]); return Math.max(0, 71 * Math.min(1, u * 9, (1 - u) * 9) - 9 * Math.max(0, Math.sin(t * 7))); };
+  const elevAt = (t) => { const d = segs.reduce((m, g) => m + (g[2] === 'drive' ? Math.max(0, Math.min(t, g[1]) - g[0]) : 0), 0); return 3650 - d * 620 + 180 * Math.sin(d * 3.1); };
+  chart('g-day', 250, (svg, W, H) => {
+    const L = 76, R = 12, t0 = 8, t1 = 17, x = (t) => L + ((t - t0) / (t1 - t0)) * (W - L - R);
+    for (let t = 8; t <= 17; t++) { svg.append(S('line', { x1: x(t), x2: x(t), y1: 6, y2: H - 22, stroke: 'var(--grid)' })); if (W > 520 || t % 2 === 0) svg.append(T(x(t), H - 6, `${((t + 11) % 12) + 1} ${t < 12 ? 'AM' : 'PM'}`, { anchor: 'middle', size: 11 })); }
+    svg.append(T(L - 10, 26, 'Activity', { anchor: 'end' }));
+    segs.forEach(([a, b, k, name, dur], i) => {
+      const fill = k === 'drive' ? 'var(--s1)' : k === 'held' ? 'var(--s2)' : 'var(--dim)';
+      svg.append(tip(S('rect', { x: x(a) + 1, y: 12, width: Math.max(2, x(b) - x(a) - 2), height: 22, rx: 4, fill }), dur, name));
+      if (k === 'held' && x(b) - x(a) > 130) svg.append(T(x(a) + 8, 27, 'Delivery, held 3 h 10', { size: 11, fill: 'card', weight: 700 }));
+    });
+    // speed
+    const sTop = 52, sBot = 122, sy = (v) => sBot - (v / 80) * (sBot - sTop);
+    svg.append(T(L - 10, sTop + 10, 'Speed', { anchor: 'end' })); svg.append(T(L - 10, sTop + 24, '0–80 mph', { anchor: 'end', size: 10 }));
+    svg.append(S('line', { x1: L, x2: W - R, y1: sBot, y2: sBot, stroke: 'var(--line)' }));
+    let d = '';
+    for (let i = 0; i <= 400; i++) { const t = t0 + (i / 400) * (t1 - t0); d += `${i ? 'L' : 'M'}${x(t).toFixed(1)},${sy(speedAt(t)).toFixed(1)}`; }
+    svg.append(S('path', { d, fill: 'none', stroke: 'var(--s1)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    svg.append(T(x(10.8), sy(71) - 6, '71 mph cruise', { anchor: 'middle', size: 11, fill: 'ink', weight: 600 }));
+    // elevation
+    const eTop = 142, eBot = 212, ey = (v) => eBot - ((v - 1000) / 3000) * (eBot - eTop);
+    svg.append(T(L - 10, eTop + 10, 'Elevation', { anchor: 'end' })); svg.append(T(L - 10, eTop + 24, '1,000–4,000 ft', { anchor: 'end', size: 10 }));
+    let e = '';
+    for (let i = 0; i <= 200; i++) { const t = t0 + (i / 200) * (t1 - t0); e += `${i ? 'L' : 'M'}${x(t).toFixed(1)},${ey(elevAt(t)).toFixed(1)}`; }
+    svg.append(S('path', { d: `${e}L${x(t1)},${eBot}L${x(t0)},${eBot}Z`, fill: 'var(--muted)', opacity: 0.12 }));
+    svg.append(S('path', { d: e, fill: 'none', stroke: 'var(--muted)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    svg.append(T(x(t0) + 6, ey(elevAt(t0)) - 6, '3,650 ft', { size: 11, fill: 'ink', weight: 600 }));
+    svg.append(T(x(t1) - 4, ey(elevAt(t1)) - 6, `${Math.round(elevAt(t1) / 10) * 10} ft`.replace(/(\d)(\d{3})/, '$1,$2'), { anchor: 'end', size: 11, fill: 'ink', weight: 600 }));
+  });
+
+  // ---------- 8. elevation with grade strip ----------
+  const prof = [[0, 5280], [15, 5900], [30, 7550], [45, 8500], [60, 11158], [68, 9050], [75, 9100], [90, 10662], [100, 8150], [130, 6600], [157, 5760], [200, 5100], [243, 4590]];
+  chart('g-elev', 250, (svg, W, H) => {
+    const L = 58, R = 14, top = 26, bot = 172, x = (m) => L + (m / 243) * (W - L - R), y = (ft) => bot - ((ft - 4000) / 8000) * (bot - top);
+    for (const v of [4000, 6000, 8000, 10000, 12000]) { svg.append(S('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'var(--grid)' })); svg.append(T(L - 8, y(v) + 4, v.toLocaleString('en-US'), { anchor: 'end', size: 11, tab: 1 })); }
+    svg.append(T(L - 8, top - 12, 'ft', { anchor: 'end', size: 11 }));
+    const pts = prof.map(([m, ft]) => `${x(m)},${y(ft)}`).join('L');
+    svg.append(S('path', { d: `M${pts}L${x(243)},${bot}L${x(0)},${bot}Z`, fill: 'var(--muted)', opacity: 0.1 }));
+    svg.append(S('path', { d: `M${pts}`, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    for (const [m, ft, name, short] of [[60, 11158, 'Eisenhower Tunnel 11,158 ft', 'Eisenhower'], [90, 10662, 'Vail Pass 10,662 ft', 'Vail Pass']]) {
+      svg.append(S('circle', { cx: x(m), cy: y(ft), r: 4.5, fill: 'var(--ink)', stroke: 'var(--card)', 'stroke-width': 2 }));
+      const narrow = W < 520;
+      svg.append(T(x(m) + (m === 60 ? -8 : 8), y(ft) - (m === 60 ? 8 : 2), narrow ? short : name, { anchor: m === 60 ? 'end' : 'start', size: 11, fill: 'ink', weight: 600 }));
+    }
+    const sy = bot + 12;
+    for (let i = 1; i < prof.length; i++) {
+      const [m0, f0] = prof[i - 1], [m1, f1] = prof[i], g = ((f1 - f0) / ((m1 - m0) * 5280)) * 100, a = Math.abs(g);
+      const fill = a < 1 ? 'var(--dim)' : g > 0 ? 'var(--pos)' : 'var(--s1)';
+      svg.append(tip(S('rect', { x: x(m0) + 1, y: sy, width: Math.max(2, x(m1) - x(m0) - 2), height: 14, rx: 3, fill, opacity: a < 1 || a >= 3 ? 1 : 0.45 }), `${g > 0 ? '+' : '−'}${a.toFixed(1)}% average`, `Mile ${m0} to ${m1} · ${a < 1 ? 'flat' : g > 0 ? 'climb' : 'descent'}`));
+    }
+    svg.append(T(L - 8, sy + 11, 'Grade', { anchor: 'end', size: 11 }));
+    for (const m of (W < 520 ? [0, 50, 100, 150, 243] : [0, 50, 100, 150, 200, 243])) svg.append(T(x(m), H - 8, `${m} mi`, { anchor: m === 243 ? 'end' : m === 0 ? 'start' : 'middle', size: 11, tab: 1 }));
+  });
+})();
+</script>
+</body>
+</html>
