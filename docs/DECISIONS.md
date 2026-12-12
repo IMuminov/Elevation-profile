@@ -759,3 +759,18 @@ Where things moved (old → new):
   last day, statement tolls → each load's tolls. Fuel is not copied (it comes from the fill-ups).
 - `finance-page.spec` `tapTargets` skips a button that a redraw detached between its two reads (it failed about 3 runs
   in 4 on `HEAD` alone).
+
+## 2026-12-12 — Fill-up mileage is the trip counter, not the total odometer (trip intervals, Part 5.3)
+
+- **What the owner enters**: at every fill-up they read the dash **trip** miles (and trip engine hours) and then reset
+  the counter. So a fill-up's `odometer` field (the bot's name, kept for compatibility) is the dash miles driven **since
+  the previous fill-up**, not the truck's total (e.g. 470, not 844,000). The plan and the first build took it as a total
+  and subtracted consecutive readings, which gave negative miles ("odometer did not go up") on every interval.
+- **Interval miles** = the later fill-up's reading alone × 33/34.5 to ground miles; the earlier fill-up needs none.
+- **Flags**: `odometer-backwards` is replaced by `trip-miles-bad`: a reading of 0 (counter reset before reading), or above
+  `TRIP.link.tripMilesMax` = 3,000 mi (more than a tank goes: a total odometer entered by mistake). Either way the reading
+  is not used and GPS miles stand in when coverage is good; the interval stays out of calibration. An unlogged fill-up or
+  a counter that was not reset now shows only as an odometer/GPS mismatch or an MPG outside 4.5–11.
+- **Split fills**: the second receipt reads the same trip miles (not reset yet) or about 0 (reset after the first pump);
+  both join. The joined fill keeps the first receipt's reading, else the second's unless it is the reset ~0.
+- Labels: "Odometer miles" → "Trip miles"; the fill-up sheet shows "N mi since last fill-up".

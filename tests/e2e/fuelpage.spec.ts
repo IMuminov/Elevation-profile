@@ -113,7 +113,7 @@ test("a load's saved estimate is the trip cost when its route is on the map", as
 // Diesel fill-ups logged in the bot ("Fill up" button) are listed on the Fuel page.
 const FILLUPS = [
   { id: 'F1', gallons: 100, pricePerGal: 4, totalUsd: 400, retailPerGal: 4.5, receiptNo: '777', odometer: null, when: '2026-12-02', whenIsNow: false, location: { lat: null, lng: null, label: '68801', source: 'place' }, addedAt: '2026-12-03T10:00:00Z' },
-  { id: 'F2', gallons: 112.4, pricePerGal: 3.459, totalUsd: 388.79, odometer: 812345, when: '2026-12-08T15:45', whenIsNow: false, location: { lat: 40.92, lng: -98.34, label: 'Grand Island, NE', source: 'place' }, addedAt: '2026-12-08T21:00:00Z' },
+  { id: 'F2', gallons: 112.4, pricePerGal: 3.459, totalUsd: 388.79, odometer: 1045, when: '2026-12-08T15:45', whenIsNow: false, location: { lat: 40.92, lng: -98.34, label: 'Grand Island, NE', source: 'place' }, addedAt: '2026-12-08T21:00:00Z' },
 ];
 
 const fillupsTab = async (page: Page) => {
@@ -144,7 +144,7 @@ test("phone: Fill-ups shows this week's fill-ups, steps to older weeks, and a ro
   await page.screenshot({ path: 'tests/e2e/shots/fuel-fillups-phone.png' });
   await rows.first().click(); // the sheet: price, odometer and the Maps link
   const sheet = page.locator('.ns-sheet');
-  await expect(sheet).toContainText('112.4 gal × $3.46 · 812,345 mi');
+  await expect(sheet).toContainText('112.4 gal × $3.46 · 1,045 mi since last fill-up');
   await expect(sheet).toContainText('$388.79');
   const link = sheet.getByRole('link', { name: /Grand Island, NE/ });
   await expect(link).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=40.92,-98.34');
