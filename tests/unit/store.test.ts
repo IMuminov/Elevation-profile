@@ -62,9 +62,13 @@ describe('store', () => {
   });
 
   it('resets exaggeration saved before the 50x default, keeps newer values', () => {
-    const terrain = { enabled3d: true, exaggeration: 1.5, tintOpacity: 0.5, hillshade: true };
+    const terrain = { enabled3d: true, exaggeration: 2, tintOpacity: 0.5, hillshade: true };
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ terrain }));
     expect(loadSettings().terrain?.exaggeration).toBe(DEFAULT_EXAGGERATION);
+    expect(DEFAULT_EXAGGERATION).toBe(1.5);
+    // the 3× default saved by the build before: 1.5×
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ terrain: { ...terrain, exaggeration: 3 }, exagSchema: 3, roadPalette: true }));
+    expect(loadSettings().terrain?.exaggeration).toBe(1.5);
     const s = defaultState();
     s.terrain.exaggeration = 7;
     saveSettings(s);

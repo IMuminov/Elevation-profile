@@ -32,16 +32,17 @@ export const US_BOUNDS: [[number, number], [number, number]] = [
 ];
 export const SEARCH_BBOX = [-179.2, 18.9, -66.9, 71.4] as const;
 /** Terrain exaggeration is visual only: it never feeds elevation, grade or cost calculations. */
-export const DEFAULT_EXAGGERATION = 3;
+export const DEFAULT_EXAGGERATION = 1.5;
 export const EXAGGERATION_MIN = 1;
 export const EXAGGERATION_MAX = 10;
 /** Half steps, so 1.5× (natural-looking 3D) is on the slider. */
 export const EXAGGERATION_STEP = 0.5;
 /**
  * Saved-settings schema for terrain exaggeration. 2 = 1–100× slider with a 1× default (Dec 2026);
- * 3 = 1–10× slider with a 3× default (1× steps, 0.5× since 12 Dec 2026; whole numbers stay valid). See migrateExaggeration().
+ * 3 = 1–10× slider with a 3× default (1× steps, then 0.5×); 4 = the same slider with a 1.5× default (12 Dec 2026).
+ * See migrateExaggeration().
  */
-export const EXAGGERATION_SCHEMA = 3;
+export const EXAGGERATION_SCHEMA = 4;
 export const DEFAULT_TINT_OPACITY = 0.1;
 export const TILE_CACHE_MAX = 300;
 export const TILE_FETCH_CONCURRENCY = 8;
