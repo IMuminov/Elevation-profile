@@ -65,11 +65,11 @@ test('the switch in the live card shows the money in UZS and back in dollars', a
   await expect(earned).toContainText('$');
   await sw.click();
   await expect(sw).toHaveAttribute('aria-pressed', 'true');
-  await expect(earned).toHaveText(/^[\d,]+K UZS$/);
+  await expect(earned).toHaveText(/^[\d,]+ UZS$/);
   await expect(today(page).locator('.td-ct-fx')).toContainText("1 $ = 12,172.12 UZS · Central Bank of Uzbekistan, 09.12.2026");
   await page.screenshot({ path: `tests/e2e/shots/today-counters-uzs-${test.info().project.name}.png` });
   await page.reload();
-  await expect(today(page).locator('.td-ct-v').first()).toContainText('K UZS'); // the choice and the rate are kept
+  await expect(today(page).locator('.td-ct-v').first()).toContainText(' UZS'); // the choice and the rate are kept
   await today(page).getByRole('button', { name: '$ UZS: show the money in Uzbek sum' }).click();
   await expect(today(page).locator('.td-ct-v').first()).toContainText('$');
   await expect(today(page).locator('.td-ct-fx')).toBeHidden();

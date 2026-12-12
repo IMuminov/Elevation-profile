@@ -1064,3 +1064,8 @@ and no speed-limit request is made. Routes still ask Valhalla for maneuvers (tol
 | What | Why |
 |---|---|
 | `drivenBeforeM` is replaced by `tripPlannedM` (store): the length of the trip's first route, recorded at its first automatic reroute and kept through later ones; null for a route the user or a load sets. Today's live load (miles done / total, meter, $ earned, $/mi, fuel, kept) uses `tripDistance()` (`src/live/tripDistance.ts`, pure): total = the planned length; done = planned − miles left on the current route, clamped to 0…total; the counters still never wind back. | The owner drives the road another truck navigation app picks. Each reroute made total = (distance along the old route where the truck left it) + (the new route's length): the off-route miles were lost and every new route changed the total, so $/mi and the earned ticker jumped. Miles left on a route from where the truck is is the one figure that stays right whichever road is driven. |
+
+## 2026-12-12 — UZS amounts in full, not thousands (owner request)
+| What | Why |
+|---|---|
+| UZS amounts show the whole so'm with comma separators (`11,329,412 UZS`), not rounded to thousands with a K (`11,329K UZS`). `uzsThousands` became `formatUzs` (`src/money/fx.ts`). Supersedes the "K" rule in the 2026-12-12 FX entry. | Owner: bring back real numbers. |

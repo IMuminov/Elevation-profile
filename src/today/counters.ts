@@ -1,6 +1,6 @@
 // The four live money tiles inside the Today live card (earned, fuel burned, kept so far, per hour). Built once; `set()`
 // rewrites only their text, so redrawing 10×/s keeps focus and costs little.
-import { uzsThousands, type FxRate } from '../money/fx';
+import { formatUzs, type FxRate } from '../money/fx';
 import { usdCents } from '../money/summary';
 import { h } from '../ui/dom';
 import type { Earnings } from './earnings';
@@ -13,8 +13,8 @@ export interface Counters {
   set(e: Earnings, cur: Currency): void;
 }
 
-/** One amount in the chosen currency: dollars with cents, UZS in thousands (`11,329K UZS`). */
-export const moneyIn = (usd: number, cur: Currency): string => (cur.kind === 'usd' ? usdCents(usd) : uzsThousands(usd * cur.rate.uzsPerUsd));
+/** One amount in the chosen currency: dollars with cents, UZS in whole so'm (`11,329,000 UZS`). */
+export const moneyIn = (usd: number, cur: Currency): string => (cur.kind === 'usd' ? usdCents(usd) : formatUzs(usd * cur.rate.uzsPerUsd));
 
 /** `1 $ = 12,172.12 UZS · Central Bank of Uzbekistan, 12.12.2026`. */
 export function rateLine(r: FxRate): string {

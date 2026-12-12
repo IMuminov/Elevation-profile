@@ -103,8 +103,8 @@ export function sharedFx(): FxService {
   return shared;
 }
 
-/** `12,346K UZS`: so'm rounded to the nearest thousand, thousands separated by commas. A negative amount keeps its sign in front. */
-export function uzsThousands(n: number): string {
-  const k = Math.round(Math.abs(n) / 1000);
-  return `${n < 0 && k > 0 ? '−' : ''}${k.toLocaleString('en-US')}K UZS`;
+/** `12,345,678 UZS`: the full amount in so'm, rounded to the whole so'm, thousands separated by commas. A negative amount keeps its sign in front. */
+export function formatUzs(n: number): string {
+  const v = Math.round(Math.abs(n));
+  return `${n < 0 && v > 0 ? '−' : ''}${v.toLocaleString('en-US')} UZS`;
 }
