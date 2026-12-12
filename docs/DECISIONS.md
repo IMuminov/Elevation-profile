@@ -1173,3 +1173,8 @@ Each line says what deviates from the plan, or from the earlier parts' logged de
 | Raster looks `USGSImageryOnly` and `USGSTopo` from basemap.nationalmap.gov (`RASTER_BASEMAPS` in `src/config.ts`), added beside the OpenFreeMap vector basemap; the immersive view opens on Satellite. | Owner found the 3D terrain ugly and picked these from a rendered comparison. US public domain, no key (CLAUDE.md: no keys in the repo), the app is US-only; Esri World Imagery and Sentinel-2 cloudless were reachable too but come with use terms. |
 | Exaggeration default (3×) left as it is. The comparison used 1.5×, which the 1× step of the slider could not give; the slider now has 0.5× steps (owner request), so 1.5× can be chosen. | The exaggeration has a history of owner choices (`src/state/migrate.ts`); it stays the driver's to set. |
 
+## 2026-12-12 — Default exaggeration 1.5×
+| What | Why |
+|---|---|
+| `DEFAULT_EXAGGERATION` 3 → 1.5; `EXAGGERATION_SCHEMA` 4. Saved schema-3 settings with exactly 3× become 1.5×; every other saved value is kept. | Owner request, after the terrain comparison (1–1.5× is the usual range; 3× made slopes spiky). A deliberate 3× from the old build cannot be told apart from the untouched default, the same trade-off as the earlier 1× → 3× move; the driver can set 3× again on the slider. |
+
