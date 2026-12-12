@@ -50,10 +50,11 @@
   -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px);
 }
 #app.immersive .imm-bar { bottom: calc(10px + var(--safe-b)); }
-/* one slim row at the top: "Tilt 45°" then the slider */
-#app.immersive .imm-tiltbar { top: calc(10px + var(--safe-t)); padding: 2px 14px; }
-.imm-tiltbar .tilt-slider { flex-direction: row; align-items: center; gap: 12px; }
-.imm-tiltbar .tp-row { flex: none; gap: 6px; min-width: 76px; }
+/* one slim pill at the top: "Tilt 45°" then the slider. The slider keeps a 44 px touch area that spills past the pill. */
+#app.immersive .imm-tiltbar { top: calc(10px + var(--safe-t)); height: 32px; padding: 0 12px; justify-content: center; border-radius: 16px; }
+.imm-tiltbar .tilt-slider { flex-direction: row; align-items: center; gap: 10px; font-size: 12px; }
+.imm-tiltbar .tp-row { flex: none; gap: 6px; min-width: 64px; }
+.imm-tiltbar .tilt-range { height: 44px; min-height: 44px; margin: -6px 0; }
 .tilt-slider { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 650; color: var(--c-muted); }
 .tilt-slider .tp-row { display: flex; justify-content: space-between; }
 .tilt-range { width: 100%; min-height: 32px; accent-color: var(--c-primary); }
