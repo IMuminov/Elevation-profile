@@ -6,14 +6,6 @@ export const NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
 /** US ZIP code lookup (CORS-enabled, no key). */
 export const ZIP_LOOKUP_URL = 'https://api.zippopotam.us/us';
 export const VALHALLA_URL = 'https://valhalla1.openstreetmap.de/route';
-/**
- * Posted speed limits along the route (src/live/speedLimit.ts): OpenStreetMap `maxspeed` read through the same public
- * Valhalla server's trace_attributes (POST, CORS-open). Fetched once per route while live; shown on the map and the graph.
- */
-export const NEXT_TURN = {
-  /** A turn stays on the sign until the truck is this far past it (meters): GPS and the route line are a few meters apart. */
-  passedM: 15,
-} as const;
 export const DRY_VAN = {
   height: 13.5 * 0.3048,
   width: 8.5 * 0.3048,
