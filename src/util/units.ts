@@ -26,6 +26,25 @@ export function formatDistance(m: number, units: Units): string {
   return `${text} ${units === 'imperial' ? 'mi' : 'km'}`;
 }
 
+/** A speed (m/s) in mph or km/h, rounded; null when unknown. */
+export function displaySpeed(mps: number | null, units: Units): number | null {
+  if (mps === null || !Number.isFinite(mps)) return null;
+  return Math.max(0, Math.round(units === 'metric' ? mps * 3.6 : (mps * 3600) / M_PER_MI));
+}
+
+/** Distance to a turn, as a navigation app says it: 450 ft / 0.3 mi / 12 mi, or 400 m / 2.5 km / 12 km. */
+export function formatTurnDistance(m: number, units: Units): string {
+  const v = Math.max(0, m);
+  if (units === 'imperial') {
+    if (v < 0.1 * M_PER_MI) return `${Math.round(v / M_PER_FT / 50) * 50} ft`;
+    const mi = v / M_PER_MI;
+    return mi < 10 ? `${mi.toFixed(1)} mi` : `${nf0.format(Math.round(mi))} mi`;
+  }
+  if (v < 1000) return `${Math.round(v / 50) * 50} m`;
+  const km = v / 1000;
+  return km < 10 ? `${km.toFixed(1)} km` : `${nf0.format(Math.round(km))} km`;
+}
+
 export function formatGrade(pct: number): string {
   const r = Math.round(pct * 10) / 10;
   return `${r >= 0 ? '+' : '-'}${Math.abs(r).toFixed(1)} %`;

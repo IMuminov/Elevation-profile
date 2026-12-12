@@ -10,23 +10,9 @@ export const VALHALLA_URL = 'https://valhalla1.openstreetmap.de/route';
  * Posted speed limits along the route (src/live/speedLimit.ts): OpenStreetMap `maxspeed` read through the same public
  * Valhalla server's trace_attributes (POST, CORS-open). Fetched once per route while live; shown on the map and the graph.
  */
-export const SPEED_LIMIT = {
-  traceUrl: 'https://valhalla1.openstreetmap.de/trace_attributes',
-  timeoutMs: 45_000,
-  /**
-   * One request covers at most this much route (meters) and this many points; longer routes go in pieces, one at a
-   * time. The public server refuses a piece over 200 km ("Path distance exceeds the max distance limit").
-   */
-  chunkMaxM: 180_000,
-  chunkMaxPoints: 4_000,
-  /** A stretch with no posted limit keeps the previous one for this far (meters), so short unmapped bits do not blink. */
-  carryM: 300,
-  /** Answers above this (km/h) are bad data. */
-  maxKmh: 140,
-  /** Red once the speed is above the posted number by more than this (mph, or km/h in metric): GPS speed wobbles ±1. */
-  overBy: 1,
-  /** When nothing at all could be read for a route, try it again after this long (ms). */
-  retryMs: 60_000,
+export const NEXT_TURN = {
+  /** A turn stays on the sign until the truck is this far past it (meters): GPS and the route line are a few meters apart. */
+  passedM: 15,
 } as const;
 export const DRY_VAN = {
   height: 13.5 * 0.3048,

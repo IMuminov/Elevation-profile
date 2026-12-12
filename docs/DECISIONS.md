@@ -1016,6 +1016,14 @@ up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $
 | **Bug:** trace_attributes' `begin/end_shape_index` count the points of the answer's own `shape` (the matched path), but they were read against the points we sent. When Valhalla snapped the line instead of walking it (OSRM/ORS/GPX routes, or a router line its edge walk could not follow) the answer's shape has more points, so every limit change was placed further down the route than it is: in a Newark test (route line thinned to every 4th point) a change 339 m in was placed at 1,314 m, later ones kilometers late. Owner saw 45 on a 35 road. | — |
 | **Fix:** the request also asks for `shape` and `matched.edge_index / distance_along_edge / type`; each matched point we sent anchors (meters along the answer's shape ↔ meters along our route), and edge ends are interpolated between anchors (`src/live/traceShape.ts`). With no shape in the answer (old fixtures) the indexes are read against our points as before. Checked live: the thinned Newark line now gives the same change points as the full line within ~3–30 m. | The answer is somewhat larger (one encoded shape per piece); still one request per ≤ 180 km piece. |
 
+## 2026-12-12 — Next-turn sign replaces the speed limit sign (owner request)
+| What | Why |
+|---|---|
+| The speed limit sign is gone, with its trace_attributes reading (`src/live/speedLimit*.ts`, `traceShape.ts`, `store.speedLimits`, `SPEED_LIMIT`). In its place, on the map and on the graph, the same rules (map top-right under the buttons; only the graph's when both are on screen): a green guide-sign card with the next turn's arrow, the distance to it (450 ft / 0.3 mi / 12 mi), what to do ("Turn left", "Exit right", "Roundabout, 2nd exit") and the road ("Exit 34A · NJ 15 South"); the current speed stays in the black band at its foot. | Owner: the limit changed late everywhere; a next turn like Google Maps is wanted instead. |
+| Turns come from the maneuvers Valhalla already returns with each route (`directions_type: 'maneuvers'`), now kept on `Route.turns` (`src/routing/turns.ts`): no extra request. Skipped: start, "becomes", continue, stay straight. The road is the exit's branch sign, else its "toward", else the street. Arrivals at stops the router added only to split a long trip are dropped. OSRM/ORS/GPX routes have no turns ("No turn info for this route"). | One data source, the router's own; those providers' steps were not wired in (the truck route is Valhalla's). |
+| A turn stays on the sign until the truck is 15 m past it (`NEXT_TURN.passedM`). | The tracker's position and the route line differ by a few meters. |
+| Phone 116 px wide, tablet 164 px. Not a tap target (pointer-events: none). | Room for a street name on two lines. |
+
 ## 2026-12-12 — Fill-up intervals count the track of every saved day they span (owner bug report)
 | What | Why |
 |---|---|

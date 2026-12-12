@@ -1,7 +1,6 @@
 import { DRY_VAN, DEFAULT_EXAGGERATION, DEFAULT_TINT_OPACITY, EXAGGERATION_SCHEMA } from '../config';
 import { migrateExaggeration } from './migrate';
 import type { Lookahead } from '../live/lookahead';
-import type { SpeedLimits } from '../live/speedLimit';
 import type { GeoFix, LngLat, Profile, Route, RouteProgress, Waypoint } from '../types';
 
 export type { LngLat };
@@ -50,8 +49,6 @@ export interface AppState {
   lookahead: Lookahead | null;
   lastFixAt: number | null;
   speedMps: number | null;
-  /** Posted speed limits along the active route (src/live/speedLimitController.ts); null until read. */
-  speedLimits: SpeedLimits | null;
   alertsEnabled: boolean;
   smoothing: Smoothing;
   vehicle: Vehicle;
@@ -115,7 +112,6 @@ export function defaultState(): AppState {
     lookahead: null,
     lastFixAt: null,
     speedMps: null,
-    speedLimits: null,
     alertsEnabled: false,
     smoothing: 'medium',
     vehicle: { ...DRY_VAN },
