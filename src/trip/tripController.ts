@@ -18,13 +18,14 @@ import { combinedWeather, liveCovers } from '../weather/live';
 import { loadWeather } from '../weather/service';
 import type { WeatherLookup } from '../weather/types';
 import { calibSignature, effectiveProfile, fitInUse, saveIntervals, tripMass, viewFor, type TripMass } from './calibLink';
+import { createCalibBackfill, createTriedStore } from './calibBackfill';
 import type { CalibStore } from './calibStore';
 import { sharedCalibStore } from './calibStore';
 import { buildLoadPlaces, relevantLoads, type GeoCache } from './loadPlaces';
 import type { LoadPlaces } from './loadLink';
 import { loadInsights } from './insights';
 import { attachCalibration, waterfalls, type Waterfall } from './modelTotals';
-import { newSegmentCache, runTripModel, type TripModelRun } from './tripModel';
+import { modelBasis, newSegmentCache, runTripModel, type TripModelRun } from './tripModel';
 import { computeTrip, mergedDay, prepareDay, type DayData, type TripResult } from './tripData';
 import type { TripStore } from './tripStore';
 import { computeTripWeather, type TripWeather } from './tripWeather';
@@ -37,6 +38,7 @@ import { createDaySync } from './daySync';
 import { fetchBotDay, fetchBotDays } from './botApi';
 import { loadAuth } from '../loads/auth';
 import type { ModelState } from './modelSection';
+import type { KeyValueStorage } from '../truck/state/truckStore';
 
 export interface TripControllerDeps {
   store: Promise<TripStore>;
@@ -56,6 +58,8 @@ export interface TripControllerDeps {
   costs?: CostStore;
   /** Where the measured fuel and DEF of each load are written for Loads and Finance. */
   measured?: MeasuredStore;
+  /** New fill-up intervals are modelled in the background (calibBackfill.ts); false turns it off (tests). */
+  backfill?: false | { delayMs?: number; tried?: KeyValueStorage | null; client?: Pick<TripModelClient, 'run'> };
 }
 
 export type WxState = 'loading' | 'failed' | 'ready';
@@ -192,7 +196,7 @@ export function createTripController(deps: TripControllerDeps): TripController {
     }
   }
 
-  const places = async (r: TripResult): Promise<LoadPlaces[]> => {
+  const places = async (r: TripResult, quiet = false): Promise<LoadPlaces[]> => {
     if (!r.range) return [];
     try { loadsCache ??= await deps.loads(); } catch { loadsCache = []; }
     const near = relevantLoads(loadsCache, r.range[0], r.range[1]);
@@ -200,7 +204,7 @@ export function createTripController(deps: TripControllerDeps): TripController {
     const p = geoLock.then(() => buildLoadPlaces(near, deps.search, geo));
     geoLock = p.catch(() => undefined);
     const out = await p;
-    if (out.failed) toast('Some load addresses could not be looked up, so those loads are not matched to stops. Try again later.', { type: 'error' });
+    if (out.failed && !quiet) toast('Some load addresses could not be looked up, so those loads are not matched to stops. Try again later.', { type: 'error' });
     return out.places;
   };
 
@@ -231,6 +235,31 @@ export function createTripController(deps: TripControllerDeps): TripController {
     } catch (e) {
       if (my === run) { status = ''; notify(); toast(e instanceof Error ? e.message : 'The trip could not be worked out.', { type: 'error' }); }
     }
+  }
+
+  /** The weather of `r` without touching the view (the background calibration): live readings, then a backfill. */
+  async function quietWeather(r: TripResult, signal: AbortSignal): Promise<TripWeather | null> {
+    const live = r.days.flatMap((d) => d.day.weather ?? []);
+    const steps = r.days.flatMap((d) => d.steps);
+    let backfill = fields.get(wxKey(r)) ?? null;
+    if (!backfill && !(live.length && liveCovers(live, steps.map((s) => [s.lng, s.lat, s.t1] as const)))) {
+      try { backfill = await getWeather(steps, signal); fields.set(wxKey(r), backfill); } catch { if (!live.length) return null; }
+    }
+    return computeTripWeather(r, combinedWeather(live, backfill), live.length ? backfill?.source ?? null : null);
+  }
+
+  /** One fill-up interval's days through the Days view's pipeline, off screen; the usable rows are saved. */
+  async function modelForCalibration(chosen: readonly DaySummary[], signal: AbortSignal, client: Pick<TripModelClient, 'run'>): Promise<void> {
+    const days: DayData[] = [];
+    for (const s of chosen) { const d = await dayData(s); if (!d) return; days.push(d); }
+    const first = computeTrip({ days, fillups: fills(), loads: [] });
+    if (!first.intervals.some((i) => i.usable)) return; // the fill-up check already rules it out: nothing to model
+    const found = await places(first, true);
+    const r = found.length ? computeTrip({ days, fillups: fills(), loads: found }) : first;
+    const wxr = await quietWeather(r, signal);
+    if (signal.aborted) return;
+    const m = await runTripModel(r, wxr, { ...modelDeps(), client }, signal, tripMass(r, loadsCache ?? [], found, priorProfile().massKg).at);
+    if (m && !signal.aborted) saveIntervals(calib, m, r, priorProfile(), Date.now());
   }
 
   const wxKey = (r: TripResult): string => r.days.map((d) => `${d.day.deviceId}:${d.day.date}:${d.steps.length}`).join('|');
@@ -340,6 +369,24 @@ export function createTripController(deps: TripControllerDeps): TripController {
   deps.fillups.subscribe(() => { if (selected.size && result) void recompute(); });
   void refreshList();
   void syncDays();
+
+  if (deps.backfill !== false) {
+    const o = deps.backfill ?? {};
+    let client: Pick<TripModelClient, 'run'> | null = o.client ?? deps.model?.client ?? null;
+    const backfill = createCalibBackfill({
+      days: async () => (await deps.store).list(),
+      fillups: () => deps.fillups.all(),
+      rows: () => calib.get().rows,
+      basis: () => modelBasis(priorProfile()),
+      tried: createTriedStore(o.tried !== undefined ? o.tried : typeof localStorage === 'undefined' ? null : localStorage),
+      // its own worker: a run here must not cancel the one the Days view is drawing
+      model: (days, signal) => modelForCalibration(days, signal, (client ??= new TripModelClient(createRouteWorker))),
+      ...(o.delayMs !== undefined ? { delayMs: o.delayMs } : {}),
+    });
+    deps.fillups.subscribe(backfill.poke);
+    void deps.store.then((s) => s.subscribe(backfill.poke));
+    calib.subscribe(backfill.poke);
+  }
 
   return {
     get,
