@@ -8,8 +8,11 @@ import { M_PER_MI, type Units } from '../util/units';
 /** One stretch of the route with one posted limit (km/h), by distance along the route (meters). */
 export interface LimitSpan { fromM: number; toM: number; kmh: number }
 
-/** The limits of one route; `route` is the route object they were read for (they are dropped when it changes). */
-export interface SpeedLimits { route: unknown; spans: LimitSpan[] }
+/**
+ * The limits of one route; `route` is the route object they were read for (they are dropped when it changes).
+ * `status`: still reading, read (spans may still have gaps), or nothing could be read.
+ */
+export interface SpeedLimits { route: unknown; spans: LimitSpan[]; status: 'loading' | 'ready' | 'failed' }
 
 const KMH_PER_MPS = 3.6;
 

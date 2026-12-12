@@ -39,14 +39,20 @@ export function startSpeedLimits(store: Store, post: PostJson = realPost): void 
   const check = (): void => {
     const s = store.get();
     const route = s.liveMode !== 'off' ? s.routes[s.activeRouteIndex] ?? null : null;
-    if (!route || s.speedLimits?.route === route || reading?.route === route || tried.has(route)) return;
+    if (!route || (s.speedLimits?.route === route && s.speedLimits.status !== 'failed') || reading?.route === route || tried.has(route)) return;
     reading?.ctl.abort();
     const ctl = new AbortController();
     reading = { route, ctl };
     tried.add(route);
+    store.set({ speedLimits: { route, spans: [], status: 'loading' } });
     readRouteLimits(route, post, ctl.signal).then(
-      (spans) => { if (!ctl.signal.aborted) store.set({ speedLimits: { route, spans } }); },
-      () => { if (!ctl.signal.aborted) toast('Speed limits could not load for this route.', { type: 'error' }); }, // tried again only when the route changes
+      (spans) => { if (!ctl.signal.aborted) store.set({ speedLimits: { route, spans, status: 'ready' } }); },
+      () => {
+        if (ctl.signal.aborted) return;
+        store.set({ speedLimits: { route, spans: [], status: 'failed' } });
+        toast('Speed limits could not load for this route. Trying again in a minute.', { type: 'error' });
+        window.setTimeout(() => { tried.delete(route); check(); }, SPEED_LIMIT.retryMs);
+      },
     ).finally(() => { if (reading?.ctl === ctl) reading = null; });
   };
   store.subscribe(['liveMode', 'routes', 'activeRouteIndex'], check);
