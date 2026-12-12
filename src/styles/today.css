@@ -21,3 +21,10 @@
 .td-ct-up { color: var(--c-ok); }
 .td-ct-down { color: var(--c-bad); }
 .td-ct-note { margin: 0; font-size: 13px; color: var(--c-warn); }
+/* The $ / so'm switch in the live card's top right corner */
+.td-card-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.td-cur { display: inline-flex; align-items: stretch; min-height: 44px; padding: 3px; border-radius: 22px; border: 1px solid var(--c-border); background: var(--c-field); color: var(--c-fg); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.td-cur > span { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; padding: 0 12px; border-radius: 19px; color: var(--c-muted); }
+.td-cur[aria-pressed='false'] .td-cur-usd, .td-cur[aria-pressed='true'] .td-cur-uzs { background: var(--c-primary); color: #fff; }
+.td-cur:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
+.td-ct-fx { margin: 0; font-size: 12px; color: var(--c-muted); font-variant-numeric: tabular-nums; }

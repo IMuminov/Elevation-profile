@@ -20,6 +20,11 @@ export async function mockMapNetwork(page: Page): Promise<void> {
       headers: { 'access-control-allow-origin': '*' },
     }),
   );
+  // the dollar → so'm rate (src/money/fx.ts): the bank answers, the fallback is never needed
+  await page.route('**/cbu.uz/**', (r) =>
+    r.fulfill({ json: [{ Ccy: 'USD', Nominal: '1', Rate: '12172.12', Date: '09.12.2026' }], headers: { 'access-control-allow-origin': '*' } }),
+  );
+  await page.route('**/open.er-api.com/**', (r) => r.abort());
 }
 
 export async function mockGeocodeAndRoute(page: Page): Promise<void> {
