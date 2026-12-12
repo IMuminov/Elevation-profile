@@ -26,7 +26,13 @@ export interface MapHandle {
  * The map is created straight away with a minimal style, so the app's terrain shading and route can render
  * while the basemap style is still on its way. The basemap is swapped in with `mergeStyle` when it arrives.
  */
-export function createMap(container: HTMLElement, store: Store, onBasemap: (s: BasemapState) => void): MapHandle {
+export function createMap(
+  container: HTMLElement,
+  store: Store,
+  onBasemap: (s: BasemapState) => void,
+  /** The basemap style, already on its way (src/map/warmup.ts): used by the first attempt instead of fetching again. */
+  firstStyle?: Promise<StyleSpecification>,
+): MapHandle {
   const map = new maplibregl.Map({
     container,
     style: startupStyle(currentTheme()),
@@ -107,7 +113,9 @@ export function createMap(container: HTMLElement, store: Store, onBasemap: (s: B
     setState('loading');
     let style: StyleSpecification;
     try {
-      style = await fetchJson<StyleSpecification>(BASEMAP_STYLE_URL, { timeoutMs: STYLE_TIMEOUT_MS, retries: 0 });
+      style = await (mine === 1 && firstStyle
+        ? firstStyle
+        : fetchJson<StyleSpecification>(BASEMAP_STYLE_URL, { timeoutMs: STYLE_TIMEOUT_MS, retries: 0 }));
     } catch (err) {
       if (mine !== attempt) return;
       console.warn('Basemap style failed', err);

@@ -197,6 +197,8 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
     frame = requestAnimationFrame(animate);
   };
   store.subscribe(['position', 'progress', 'liveMode'], update);
+  // the map can start after driving began (it opens with the Map page): show the position at once, not at the next fix
+  update();
   store.subscribe(['position', 'progress'], () => follow());
 
   map.on('movestart', (e) => {
