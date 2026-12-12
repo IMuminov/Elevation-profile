@@ -517,7 +517,7 @@ export const TRIP = {
     /** Measured MPG (ground miles) outside this is suspicious: an unlogged fill-up or a typo. */
     mpgLow: 4.5,
     mpgHigh: 11,
-    /** Odometer vs GPS ground miles disagreeing by more than this share flags the interval. */
+    /** Track miles above the trip miles by more than this share flag the interval (fewer track miles are only low coverage). */
     odoGpsTolerance: 0.05,
     /** Intervals with less track coverage than this are shown but left out of calibration. */
     minCoverage: 0.9,
@@ -530,8 +530,6 @@ export const TRIP = {
     /** …and the time before the first fix / after the last one is parked when that fix is this close to the fill-up's
      *  saved place (the bot's place may be the station's, not the pump's). */
     parkedEdgeM: 1500,
-    /** Straight-line distance across a hole in the track where the truck moved → road miles (an estimate). */
-    holeRoadFactor: 1.1,
     /** Fill-ups this close in time (and not at different odometer readings) are one fill split over two receipts or
      *  tanks: their gallons are added up. Untuned prior. */
     splitFillMin: 30,

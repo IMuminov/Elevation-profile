@@ -58,11 +58,12 @@ describe('fill-up interval over a day with a parked hole', () => {
     expect(i!.flags).toEqual([]);
     expect(i!.usable).toBe(true);
   });
-  it('still flags trip miles that disagree', () => {
-    const [i] = fillupIntervals([a, b(miles * 1.2)], parkedDay, 'UTC');
-    expect(i!.flags.map((f) => f.kind)).toContain('odo-gps-mismatch');
+  it('with trip miles the coverage is GPS miles ÷ trip miles, whatever the holes', () => {
+    const [i] = fillupIntervals([a, { ...b(miles * (34.5 / 33) * 1.25), gallons: 100 }], parkedDay, 'UTC');
+    expect(i!.coverage).toBeCloseTo(0.8, 2);
+    expect(i!.flags.map((f) => f.kind)).toEqual(['low-coverage']);
   });
-  it('a hole where the truck moved still lowers the coverage', () => {
+  it('without trip miles, a hole where the truck moved still lowers the coverage', () => {
     const moved = buildSteps([...leg1, ...drive(T0 + 7 * HOUR, 5 * 3600, endLng(leg1) + 1)]);
     const [i] = fillupIntervals([a, fill('b', end, null)], moved, 'UTC');
     expect(i!.coverage).toBeLessThan(0.9);
