@@ -773,3 +773,11 @@ Where things moved (old → new):
   replace the typed weekly costs. A load on a statement counts in the statement's pay week.
 - The Finance button that copied the statement into Costs now only sets weekly estimates for weeks not settled yet
   (no tolls, no one-off); a one-off named `… (<statement id>)` from the earlier button is not counted again in its week.
+
+### 2026-12-12 — Days showed part of a day (169 mi vs the bot's 534 mi)
+- **Cause**: Fuel → Days reads only the copies saved on the device; a day saved mid-day kept its partial copy, while
+  Settings → Trip recorder showed the bot's growing copy ("Saved here · more on the bot"). Only tapping that row
+  re-read it.
+- **Fix**: `src/trip/daySync.ts` re-reads from the bot the saved days it has more rows of (newest first, 3 per check, at
+  most every 5 minutes: `TRIP.botSync`), when the trip controller starts and when the Fuel page opens. Days only on the
+  bot are not downloaded (a day removed on this device stays removed); Check the bot / Import files add those as before.

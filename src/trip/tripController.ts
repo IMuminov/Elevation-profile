@@ -33,10 +33,15 @@ import { demSampler, type ElevationSampler } from './trackGrade';
 import { showDay } from './shown';
 import type { DaySummary } from './types';
 import type { DayBrief } from './daySummary';
+import { createDaySync } from './daySync';
+import { fetchBotDay, fetchBotDays } from './botApi';
+import { loadAuth } from '../loads/auth';
 import type { ModelState } from './modelSection';
 
 export interface TripControllerDeps {
   store: Promise<TripStore>;
+  /** Refreshes saved days the bot has more of (daySync.ts); by default the bot, with the Loads login. */
+  syncDays?(force?: boolean): Promise<number>;
   fillups: { all(): Fillup[]; subscribe(fn: () => void): () => void };
   /** The saved loads (empty when logged out). */
   loads(): Promise<Load[]>;
@@ -84,6 +89,8 @@ export interface TripController {
   select(keys: readonly string[]): void;
   /** Re-reads the list of days and the loads. */
   refresh(): void;
+  /** Re-reads from the bot the saved days it has more of (at most every few minutes). */
+  sync(): void;
   retryWeather(): void;
   retryModel(): void;
   /** Draws the picked days on the map and switches to it. */
@@ -93,6 +100,12 @@ export interface TripController {
 const sameDay = (a: DaySummary, b: DaySummary): boolean => a.date === b.date;
 
 export function createTripController(deps: TripControllerDeps): TripController {
+  const syncDays = deps.syncDays ?? createDaySync({
+    list: async () => (await deps.store).list(),
+    save: async (days) => (await deps.store).save(days),
+    botDays: () => { const a = loadAuth(); return a ? fetchBotDays(a) : null; },
+    botDay: (date, device) => { const a = loadAuth(); if (!a) throw new Error('Not logged in'); return fetchBotDay(a, date, { device }); },
+  });
   let summaries: DaySummary[] = [];
   const selected = new Set<string>();
   const analysed = new Map<string, DayData>(); // key + savedAt → analysed day
@@ -326,6 +339,7 @@ export function createTripController(deps: TripControllerDeps): TripController {
   void deps.store.then((s) => s.subscribe(() => { void refreshList(); }));
   deps.fillups.subscribe(() => { if (selected.size && result) void recompute(); });
   void refreshList();
+  void syncDays();
 
   return {
     get,
@@ -342,7 +356,8 @@ export function createTripController(deps: TripControllerDeps): TripController {
       state = null;
       void recompute();
     },
-    refresh() { loadsCache = null; void refreshList(); },
+    refresh() { loadsCache = null; void refreshList(); void syncDays(); },
+    sync() { void syncDays(); },
     retryWeather() { if (result) { void startWeather(result, run); draw(result, lastPlaces); } },
     retryModel() { modelKey = ''; if (result) { ensureModel(result); draw(result, lastPlaces); } },
     showOnMap() {

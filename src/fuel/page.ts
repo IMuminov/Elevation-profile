@@ -216,6 +216,7 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
       if (!loadsAsked || !loads.length) refreshLoads();
       botReached = null;
       refreshFillups(); // a fill-up may have been logged since the page was last open; the saved copy shows meanwhile
+      trips.controller.sync(); // a day saved mid-day gets the rest from the bot
       render();
       el.querySelector<HTMLElement>('h1')?.focus();
     },
