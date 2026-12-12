@@ -17,6 +17,7 @@ const NORATE = { ...base, id: 'T2', loadNo: 'T2', rate: null, pickup: stopOf('12
 async function boot(page: Page, loads: unknown[], path = '/?debug', opts: { auth?: boolean; status?: number } = {}): Promise<void> {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
   await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
+  await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1')); // a live load starts live navigation, which would ask
   if (opts.auth !== false) await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await page.route(`${API}/**`, (r) => {
@@ -53,6 +54,8 @@ test('logged out: Today asks for the login on Money instead of showing an empty 
   await expect(today(page)).toContainText('Log in on the Money page');
   await expect(today(page)).not.toContainText('Nothing needs attention.');
   await expect(today(page)).not.toContainText('No live or upcoming load.');
+  // Fuel now is about the route on the map, not the bot: still one tap away
+  await expect(today(page).getByRole('button', { name: /^Fuel now/ })).toBeVisible();
   await today(page).getByRole('button', { name: 'Log in on Money' }).click();
   await expect(page.locator('.ns-page[data-page="money"]')).toBeVisible();
 });
