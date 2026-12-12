@@ -16,6 +16,7 @@ export const NET_EXPLANATION: readonly string[] = [
   'Fuel is measured when a recorded day covers the load (the gallons between fill-ups, at the fill-up price); until then it is the estimate saved with the load on the Loads page. A load with no fuel yet shows "fuel pending" and no net: missing fuel is never counted as $0.',
   'DEF is the measured DEF when there is one, else a share of the diesel gallons at the DEF price from Finance → Costs.',
   'A week\'s net adds up its loads\' nets, then subtracts your fixed weekly costs for the days so far, the maintenance reserve for its miles and the one-off costs dated in that week.',
+  'Once the carrier\'s pay settlement for a week arrives, it supersedes what was typed: each load\'s rate and the company\'s share as paid, the fuel as billed (shared over the week\'s loads by miles), the tolls and the deductions (instead of your weekly costs). DEF, maintenance and one-off costs are not on the statement and still count.',
 ];
 
 export interface LoadSheetDeps {
@@ -49,6 +50,18 @@ function receipt(l: Load, m: LoadMoney, deps: LoadSheetDeps): HTMLElement[] {
     },
   });
   const net = m.netUsd;
+  if (m.settlementId) {
+    // settled: the statement's figures, which supersede what was typed (src/money/settled.ts)
+    const typed = typeof l.typedRate === 'number' && l.typedRate !== m.grossUsd ? `typed ${usdCents(l.typedRate)}` : undefined;
+    return [
+      row({ title: 'Gross', subtitle: typed ? `${typed} · settlement ${m.settlementId}` : `settlement ${m.settlementId}`, value: m.grossUsd === null ? '—' : usdCents(m.grossUsd) }),
+      row({ title: 'Company', subtitle: 'as paid', value: m.cutUsd === null ? '—' : minus(m.cutUsd) }),
+      row({ title: 'Fuel', subtitle: `billed${fuelSub ? `, ${fuelSub}` : ''}, shared by miles`, value: m.fuelUsd === null ? '—' : minus(m.fuelUsd) }),
+      row({ title: 'DEF', subtitle: 'not on the statement', value: m.defUsd === null ? '—' : minus(m.defUsd) }),
+      row({ title: 'Tolls', subtitle: 'from the statement', value: minus(m.tollsUsd) }),
+      row({ title: 'Net', value: net === null ? '—' : usdCents(net), tone: net === null ? 'muted' : net < 0 ? 'bad' : 'ok' }),
+    ];
+  }
   return [
     row({ title: 'Gross', subtitle: l.rate === null ? 'No rate in the message' : undefined, value: m.grossUsd === null ? '—' : usdCents(m.grossUsd) }),
     row({ title: `Company ${cut}%`, value: m.cutUsd === null ? '—' : minus(m.cutUsd) }),

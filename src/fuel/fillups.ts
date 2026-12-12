@@ -19,6 +19,10 @@ export interface Fillup {
   whenIsNow: boolean;
   location: FillupPlace;
   addedAt: string;
+  /** The pay settlement whose billed figures this fill-up carries (they supersede what was typed: src/money/settled.ts). */
+  settlement?: string;
+  /** The total that was typed before the settlement replaced it. */
+  typedTotalUsd?: number;
 }
 
 const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
@@ -45,6 +49,8 @@ export function parseFillups(raw: unknown): Fillup[] {
       when, whenIsNow: r.whenIsNow === true,
       location: { lat: geo ? (loc.lat as number) : null, lng: geo ? (loc.lng as number) : null, label: text(loc.label) },
       addedAt: text(r.addedAt) ?? '',
+      ...(text(r.settlement) ? { settlement: text(r.settlement)! } : {}),
+      ...(num(r.typedTotalUsd) ? { typedTotalUsd: r.typedTotalUsd } : {}),
     });
   }
   return out.sort(byNewest);

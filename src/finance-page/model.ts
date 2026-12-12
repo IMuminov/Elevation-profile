@@ -5,6 +5,8 @@ import type { CostSettings } from '../money/costs';
 import { ledgerInputs, weekMoney, type LedgerInputs, type WeekMoney } from '../money/ledger';
 import type { MeasuredLoad } from '../money/measured';
 import { groupMonths, type MonthTotals } from '../money/months';
+import type { Settlement } from '../money/settlement';
+import { settledLookup } from '../money/settled';
 
 export interface WeekEntry {
   /** Monday's ISO date. */
@@ -21,9 +23,10 @@ export interface MoneyModel {
 }
 
 export function buildModel(
-  loads: readonly Load[], fuel: FuelLookup, costs: CostSettings, measured: (id: string) => MeasuredLoad | null | undefined, now: number, settledWeeks: readonly string[] = [],
+  loads: readonly Load[], fuel: FuelLookup, costs: CostSettings, measured: (id: string) => MeasuredLoad | null | undefined, now: number, settlements: readonly Settlement[] = [],
 ): MoneyModel {
-  const inputs = ledgerInputs(fuel, costs, measured);
+  const inputs = ledgerInputs(fuel, costs, measured, settledLookup(settlements, loads));
+  const settledWeeks = settlements.map((s) => s.periodStart);
   const today = localDate(now);
   const dated = groupByWeek(loads, fuel, now, inputs).filter((w): w is typeof w & { key: string } => w.key !== null);
   const weeks: WeekEntry[] = dated.map((w) => ({ key: w.key, loads: w.loads, money: weekMoney(w.key, w.loads, inputs, today) }));

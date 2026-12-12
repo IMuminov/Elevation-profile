@@ -75,23 +75,33 @@ async function tapTargets(page: Page) {
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('a settled week shows the statement, checks it against the app and fills Costs from it', async ({ page }) => {
+  test('a settled week uses the statement over what was typed, lists the differences, and offers its costs for unsettled weeks', async ({ page }) => {
     await boot(page, { settlements: [SETTLEMENT] });
     await expect(hero(page)).toHaveText('$1,597');
     await expect(fin(page)).not.toContainText('Settlement ST-1');
     await fin(page).getByRole('button', { name: 'Older week' }).click();
+    // net pay $1,670 − DEF on the billed 100 gal (3 % at the assumed $3.50): the statement, not the estimates
+    await expect(hero(page)).toHaveText('$1,660');
     const st = fin(page).locator('.ns-settlement');
     await expect(st).toContainText('Settlement ST-1');
     await expect(st).toContainText('$1,670.00');
     await expect(st).toContainText('88% of $2,500 gross');
-    await expect(st.locator('.ns-row', { hasText: 'T3 · Dallas, TX → Atlanta, GA' })).toContainText('matches the app');
-    await expect(st).toContainText('T9 · Atlanta, GA → Dallas, TX');
-    await expect(st).toContainText('not in the app');
-    await expect(st).toContainText('no fill-up for Dec 3 (100 gal)');
+    await expect(st.locator('.ns-row', { hasText: 'T3 · Dallas, TX → Atlanta, GA' })).toContainText('same as typed');
+    await expect(st.locator('.ns-row', { hasText: 'T9 · Atlanta, GA → Dallas, TX' })).toContainText('not in the app');
+    await expect(st).toContainText('added Dec 3 (100 gal)');
     await noOverflow(page);
     await tapTargets(page);
-    await st.getByRole('heading', { name: 'Checked against the app' }).scrollIntoViewIfNeeded();
+    await st.getByRole('heading', { name: 'Statement vs what was typed' }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: 'tests/e2e/shots/finance-settlement-phone.png' });
+
+    // the load sheet shows the statement's figures
+    await fin(page).getByRole('button', { name: /Dallas, TX → Atlanta, GA/ }).first().click();
+    const sheet = page.getByRole('dialog', { name: /Dallas/ });
+    await expect(sheet).toContainText('settlement ST-1');
+    await expect(sheet).toContainText('− $180.00'); // company as paid: $1,500 − $1,320
+    await expect(sheet).toContainText('− $400.00'); // all the billed fuel: T3 is the only statement load the app has
+    await expect(sheet).toContainText('− $25.00'); // tolls from the statement
+    await page.keyboard.press('Escape');
 
     await st.getByRole('button', { name: /Everything on the statement/ }).click();
     const dlg = page.getByRole('dialog', { name: 'Settlement ST-1' });
@@ -99,8 +109,8 @@ test.describe('phone', () => {
     await expect(dlg).toContainText('100.00 gal');
     await page.keyboard.press('Escape');
 
-    await st.getByRole('button', { name: /Use these deductions in Costs/ }).click();
-    await expect(fin(page).locator('.ns-settlement')).toContainText('app $25.00 typed on these loads');
+    await st.getByRole('button', { name: /Use as weekly costs for unsettled weeks/ }).click();
+    await expect(hero(page)).toHaveText('$1,660'); // the settled week does not use the weekly costs
     await fin(page).getByRole('tab', { name: 'Costs' }).click();
     await expect(fin(page)).toContainText('Prepass');
     await expect(fin(page).locator('.ns-hero-value').first()).toHaveText('$105');
