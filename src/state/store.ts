@@ -63,10 +63,11 @@ export interface AppState {
   /** Automatic reroute while driving (src/live/autoReroute.ts): a new route is being asked for, or the last try failed. */
   rerouteStatus: 'idle' | 'loading' | 'failed';
   /**
-   * Metres already driven on earlier routes of this trip before automatic reroutes replaced them (each new route starts
-   * where the truck left the old one). 0 for a route the user or a load set.
+   * Length (m) of this trip's first route once automatic reroutes replaced it (each new route starts where the truck is
+   * and may take other roads); null for a route the user or a load set. Whole-trip counters use it with the miles left
+   * on the current route (src/live/tripDistance.ts).
    */
-  drivenBeforeM: number;
+  tripPlannedM: number | null;
   /** Which panel the Map page shows: the route, its elevation, tolls, or live driving. */
   mapMode: MapMode;
 }
@@ -107,7 +108,7 @@ export function defaultState(): AppState {
     routeSource: { kind: 'user' },
     mapMode: 'route',
     rerouteStatus: 'idle',
-    drivenBeforeM: 0,
+    tripPlannedM: null,
     waypoints: [],
     routeStatus: 'idle',
     routes: [],

@@ -101,7 +101,8 @@ export function startAutoReroute(deps: AutoRerouteDeps): AutoReroute {
         profileStatus: 'ready',
         profileProgress: 1,
         rerouteStatus: 'idle',
-        drivenBeforeM: cur.drivenBeforeM + passed,
+        // the first reroute of a trip keeps the planned route's length as the trip's
+        tripPlannedM: cur.tripPlannedM ?? old.stats.totalDistance,
       });
       routing.adopt();
       notify(`New route: ${formatDistance(route.distance, cur.units)} to go`, 'info');
@@ -148,7 +149,7 @@ export function startAutoReroute(deps: AutoRerouteDeps): AutoReroute {
     ours = null;
     lastGood = null;
     reset();
-    if (s.drivenBeforeM !== 0) store.set({ drivenBeforeM: 0 });
+    if (s.tripPlannedM !== null) store.set({ tripPlannedM: null });
   });
   store.subscribe(['liveMode'], (s) => {
     if (s.liveMode === 'off') reset();

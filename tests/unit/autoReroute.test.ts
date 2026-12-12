@@ -78,8 +78,7 @@ describe('automatic reroute', () => {
     expect(s.profile).not.toBe(before);
     expect(s.waypoints.map((w) => w.label)).toEqual(['My location', 'b']);
     expect(s.slots.via).toEqual([]);
-    expect(s.drivenBeforeM).toBeGreaterThan(7500);
-    expect(s.drivenBeforeM).toBeLessThan(8500);
+    expect(s.tripPlannedM).toBe(before!.stats.totalDistance);
     expect(s.rerouteStatus).toBe('idle');
     expect(notes.some((n) => /New route/.test(n))).toBe(true);
 
@@ -125,9 +124,9 @@ describe('automatic reroute', () => {
     await vi.advanceTimersByTimeAsync(10);
     expect(store.get().rerouteStatus).toBe('loading');
     const mine = [wp('c', x(0)), wp('d', x(10_000))];
-    store.set({ waypoints: mine, drivenBeforeM: 123 });
+    store.set({ waypoints: mine, tripPlannedM: 123 });
     expect(store.get().rerouteStatus).toBe('idle');
-    expect(store.get().drivenBeforeM).toBe(0);
+    expect(store.get().tripPlannedM).toBeNull();
     release([]);
     await vi.advanceTimersByTimeAsync(10);
     expect(store.get().waypoints).toBe(mine);
