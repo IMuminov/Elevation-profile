@@ -1,16 +1,4 @@
-/* Trip colours as tokens (design Part 5): the driving-mode legend (Driving screen), the G7 activity classes, the
-   measured / estimated / entered tags. Light first, then dark. */
-:root {
-  --tl-cruise: #2e7d32; --tl-highway-slow: #9e9d24; --tl-city: #ef6c00; --tl-creep: #c62828; --tl-stop: #546e7a;
-  --act-drive: var(--viz-1); --act-stop: #5f6b7a; --act-stop-ink: #ffffff; --act-held: var(--viz-2); --act-held-ink: #1b1f24;
-  --tag-measured-bg: #dcefe3; --tag-measured-fg: #14532d; --tag-estimated-bg: #fdecc8; --tag-estimated-fg: #7a4300;
-  --tag-entered-bg: #dde7f7; --tag-entered-fg: #1c3d73;
-}
-:root[data-theme='dark'] {
-  --act-stop: #8a96a6; --act-stop-ink: #10141a;
-  --tag-measured-bg: #1d3a2a; --tag-measured-fg: #9ee3b8; --tag-estimated-bg: #4a3510; --tag-estimated-fg: #f6cf86;
-  --tag-entered-bg: #1f3250; --tag-entered-fg: #a9c6f5;
-}
+/* Trip colours (driving modes, activity classes, measured / estimated / entered tags) are tokens in tokens.css. */
 
 /* Fuel page → Trips view (src/trip/tripsView.ts) */
 .tr-trips, .tr-body { display: flex; flex-direction: column; gap: 14px; }
@@ -166,8 +154,8 @@
 .fp-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .fp-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 6px; border-radius: 16px; background: var(--c-field); border: 1px solid var(--c-border); font-size: 13px; font-variant-numeric: tabular-nums; }
 .fp-chip-n { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--c-primary); color: var(--c-bg); font-size: 12px; font-weight: 700; }
-.fp-chip-warn { border-color: var(--fin-warn, #8a5200); color: var(--fin-warn, #8a5200); font-weight: 600; }
-.fp-chip-warn .fp-chip-n { background: var(--fin-warn, #8a5200); }
+.fp-chip-warn { border-color: var(--c-warn); color: var(--c-warn); font-weight: 600; }
+.fp-chip-warn .fp-chip-n { background: var(--c-warn); }
 .fp-compare { display: flex; flex-direction: column; gap: 14px; }
 .fp-compare-days { display: flex; flex-wrap: wrap; gap: 8px; }
 .fp-fw-card { display: flex; flex-direction: column; gap: 14px; }

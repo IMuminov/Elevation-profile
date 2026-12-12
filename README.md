@@ -28,7 +28,7 @@ A bottom bar on a phone (a side rail on an iPad) opens the pages:
 - **Trips** (`Days · Fill-ups · Recorded`): *Days* lists the days the Trip Logger phone recorded, and a day opens its figures, timeline, stops, weather, fill-up intervals and where the fuel went; *Fill-ups* lists the diesel fill-ups by week with the MPG and price charts; *Recorded* holds the saved days, Import files and Check the bot.
 - **Money** (`Week · Month · Costs`): log in with Telegram here. *Week* shows the net profit, where the gross went and the week's loads; a load opens in place (figures, stops, Show route on map, Receipt: gross − company cut − fuel − DEF − tolls = net). *Month* has the months and the mileage log; *Costs* the costs you enter (weekly, per mile, one-offs).
 - **Map**: the 3D terrain map, the route planner and live GPS, with four views: `Route · Elevation · Tolls · Live`. On a phone *Elevation* shows the grade-coloured profile over the whole page (the corner Map button goes back); wider screens dock it under the map.
-- **Settings** (the gear; the bottom item on the rail): the truck (weight, MPG, cruising speed, advanced model), the fuel model's calibration, Night mode and Log out. Everything is stored on this device.
+- **Settings** (the gear; the bottom item on the rail): the truck (weight, MPG, cruising speed, advanced model), the fuel model's calibration, Appearance (Night mode, the colour scheme, classic grade colours) and Log out. Everything is stored on this device.
 
 Links from before the pages were regrouped still work: `?tab=loads` and `?tab=finance` open Money, `?tab=fuel` opens Trips, `?tab=elevation` opens the Map on its Elevation view.
 

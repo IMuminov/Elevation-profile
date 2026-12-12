@@ -80,10 +80,7 @@
   font-style: normal;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #137333;
-}
-:root[data-theme='dark'] .toll-best {
-  color: #81c995;
+  color: var(--c-ok);
 }
 .toll-grid,
 .toll-charge dl {
@@ -106,10 +103,7 @@
 .toll-kind-partial,
 .toll-kind-free-unverified,
 .toll-kind-unknown {
-  color: #b06000;
-}
-:root[data-theme='dark'] :is(.toll-kind-partial, .toll-kind-free-unverified, .toll-kind-unknown) {
-  color: #fdd663;
+  color: var(--c-warn);
 }
 .toll-tradeoff {
   margin: 6px 0 0;

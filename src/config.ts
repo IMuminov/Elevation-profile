@@ -695,3 +695,21 @@ export const TODAY_UI = {
   /** Per hour shows only from this many hours after pickup (a few minutes in, it is noise). */
   perHourMinHours: 0.25,
 } as const;
+
+/** Colour schemes (design review §2.4). The first is the default; the colours are in src/styles/tokens.css. */
+export const SCHEMES = [
+  { id: 'instrument', name: 'Instrument', note: 'Cool grey by day, Night cab (amber on black) by night' },
+  { id: 'paper', name: 'Paper', note: 'Warm cream, slate-blue accent' },
+  { id: 'roadsign', name: 'Road sign', note: 'Highway-sign green, blue and yellow' },
+  { id: 'carnival', name: 'Carnival', note: 'Colourful: magenta, violet and sky' },
+  { id: 'ink', name: 'Ink', note: 'Black, white and grey only' },
+] as const;
+export type SchemeId = (typeof SCHEMES)[number]['id'];
+/** Grade colours: the scheme's own, or the classic green-to-red in any scheme. */
+export const GRADE_COLOR_MODES = ['scheme', 'classic'] as const;
+export type GradeColorMode = (typeof GRADE_COLOR_MODES)[number];
+/** localStorage keys of the appearance choices. */
+export const THEME_KEYS = { theme: 'ep:theme', scheme: 'ep:scheme', grades: 'ep:grades' } as const;
+/** The hatch over the steepest grade class in a scheme without hues (Ink): line spacing and width, px. */
+export const GRADE_HATCH = { spacingPx: 6, widthPx: 1.5 } as const;
+

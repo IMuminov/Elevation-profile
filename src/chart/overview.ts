@@ -1,5 +1,6 @@
 import type { Profile } from '../types';
 import { h } from '../ui/dom';
+import { cssVar } from '../util/theme';
 import { clampWindow } from './chartMath';
 
 export interface Overview {
@@ -45,8 +46,8 @@ export function createOverview(onMove: (startM: number, endM: number) => void): 
     ctx.fill();
     const x0 = (win[0] / total()) * w;
     const x1 = (win[1] / total()) * w;
-    ctx.fillStyle = 'rgba(21,101,192,0.22)';
-    ctx.strokeStyle = '#1565c0';
+    ctx.fillStyle = cssVar('--c-primary-soft') || 'rgba(21,101,192,0.22)';
+    ctx.strokeStyle = cssVar('--c-primary') || '#1565c0';
     ctx.lineWidth = 2 * dpr;
     ctx.fillRect(x0, 0, Math.max(2, x1 - x0), hh);
     ctx.strokeRect(x0, 0, Math.max(2, x1 - x0), hh);

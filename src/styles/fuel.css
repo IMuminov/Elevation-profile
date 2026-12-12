@@ -1,7 +1,5 @@
 /* Trips page: Days · Fill-ups · Recorded under the large title (src/styles/native.css has the kit), and the Fuel now
    screen Today pushes (.fp-nowscreen). */
-:is(.fuel-page, .fp-nowscreen), .ns-page[data-page='settings'] { --fin-warn: #8a5200; --fin-ok: #1f6b40; --fin-bad: #b3261e; }
-:root[data-theme='dark'] :is(:is(.fuel-page, .fp-nowscreen), .ns-page[data-page='settings']) { --fin-warn: #f2b45a; --fin-ok: #6fcf97; --fin-bad: #ff8a80; }
 :is(:is(.fuel-page, .fp-nowscreen), .ns-page[data-page='settings']) .fin-primary { background: var(--c-primary); color: var(--c-bg); border-color: transparent; }
 :is(:is(.fuel-page, .fp-nowscreen), .ns-page[data-page='settings']) .fin-primary:hover { background: var(--c-primary-hover); }
 

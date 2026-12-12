@@ -1,14 +1,6 @@
 /* The small money charts (src/chart/columns.ts, waterfall.ts, tooltip.ts). Design review §2.3: one axis per chart, a
    2 px gap between touching marks, bars ≤ 24 px with a rounded data end, dashed labelled reference lines, text in the
    text tokens (never the series colour). Chart colours are tokens, validated for colour-blind separation. */
-:root {
-  --viz-1: #257de0; --viz-2: #f47230; --viz-neg: #ec4647; --viz-pos: var(--viz-1);
-  --viz-dim: #c9d0d9; --viz-grid: rgba(15, 23, 42, .14);
-}
-:root[data-theme='dark'] { --viz-1: #338ced; --viz-2: #e76624; --viz-neg: #eb6263; --viz-dim: #3b4655; --viz-grid: rgba(255, 255, 255, .16); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) { --viz-1: #338ced; --viz-2: #e76624; --viz-neg: #eb6263; --viz-dim: #3b4655; --viz-grid: rgba(255, 255, 255, .16); }
-}
 
 .viz-host { position: relative; }
 .viz-tip {
@@ -134,14 +126,4 @@
 .viz-dv-bar[data-sign='neg'] { background: var(--viz-1); border-radius: 4px 0 0 4px; margin-left: -2px; }
 .viz-dv-end { font-size: 14px; font-weight: 650; text-align: right; white-space: nowrap; color: var(--c-fg); }
 
-/* Grade colours (design Part 5 step 3; per scheme in Part 9). Five steepness classes mild → severe, and the G8 strip's
-   signed set: climb (power) and descent (brakes) in opposed hues, stronger when steeper, flat neutral. */
-:root {
-  --grade-1: #2e7d32; --grade-2: #9ccc65; --grade-3: #fbc02d; --grade-4: #f57c00; --grade-5: #c62828;
-  --grade-climb: #c62828; --grade-climb-soft: #ef9a9a; --grade-descent: #1f5fbf; --grade-descent-soft: #9dbbe9; --grade-flat: #d6d0c2;
-  --grade-steep-band: rgba(198, 40, 40, .18); --grade-steep-ink: #873514;
-}
-:root[data-theme='dark'] {
-  --grade-climb: #ff7b72; --grade-climb-soft: #8c3b38; --grade-descent: #6ea8ff; --grade-descent-soft: #2f4f80; --grade-flat: #3a3f47;
-  --grade-steep-ink: #ffb36b;
-}
+/* Grade colours are tokens (tokens.css): five steepness classes mild → severe, and the G8 strip's signed set. */
