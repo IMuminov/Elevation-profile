@@ -579,14 +579,17 @@ test.describe('desktop 1440', () => {
     await expect(view.getByRole('group', { name: 'The day in figures' })).toBeVisible();
     const live = view.locator('.fp-day-live');
     expect(await gridColumns(live)).toBeGreaterThanOrEqual(3);
-    // the tiles, the chart and the "More about this day" list side by side, all starting near the top of the pane
-    const tiles = (await live.locator('.ns-tiles').boundingBox())!;
-    const chart = (await live.locator('.fp-timeline').boundingBox())!;
-    const more = (await live.getByRole('button', { name: /^Stops/ }).boundingBox())!;
-    expect(tiles.x + tiles.width).toBeLessThanOrEqual(chart.x + 1);
-    expect(chart.x + chart.width).toBeLessThanOrEqual(more.x + 1);
-    expect(Math.abs(tiles.y - chart.y)).toBeLessThan(4);
-    expect(more.y).toBeLessThan(900 * 0.75); // above the fold, not under the chart
+    // the day pane is drawn again when its lists and weather arrive: measure all three in one snapshot, until it settles
+    const layout = () => live.evaluate((el) => {
+      const r = (x: Element | null | undefined) => (x ? x.getBoundingClientRect() : null);
+      const stops = [...el.querySelectorAll('button')].find((b) => /^\s*Stops/.test(b.textContent ?? ''));
+      const [tiles, chart, more] = [r(el.querySelector('.ns-tiles')), r(el.querySelector('.fp-timeline')), r(stops)];
+      if (!tiles || !chart || !more) return 'not yet';
+      const ok = tiles.right <= chart.left + 1 && chart.right <= more.left + 1 && Math.abs(tiles.top - chart.top) < 4 && more.top < 900 * 0.75;
+      return ok ? 'ok' : JSON.stringify({ tiles, chart, more });
+    });
+    // tiles | chart | lists side by side, all near the top of the pane (the lists above the fold)
+    await expect.poll(layout, { timeout: 10_000 }).toBe('ok');
     await fillsViewport(page, view);
     // ~70 characters: no paragraph in the pane runs wider than the measure
     const tooWide = await view.locator('.ns-split-detail p').evaluateAll((ps) => ps.filter((p) => {

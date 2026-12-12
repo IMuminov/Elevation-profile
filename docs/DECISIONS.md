@@ -1130,3 +1130,34 @@ Each line says what deviates from the plan, or from the earlier parts' logged de
   - The toll comparison specs expected cents. Toll amounts have been whole dollars since 2026-12-11 (`7ed7814`).
   - The fuel specs counted the app-start live-load routing (2026-12-11) as fuel re-estimates. They now count only the fuel job's requests.
   - The `trips.spec` iPad block ran in the Pixel 7 project, whose phone-sized touch screen correctly gets the phone layout. It is now desktop-only, like the other iPad specs.
+
+## 2026-12-12 — Automatic reroute while driving (owner request)
+| What | Why |
+|---|---|
+| With live **GPS** on, once the tracker reports off route (`OFF_ROUTE_M` for `OFF_ROUTE_FIXES` fixes) the app asks for a new route from the current position to the stops not yet passed (`src/live/reroute.ts` pure, `src/live/autoReroute.ts`). A stop counts as passed once the last on-route position is `REROUTE.passedMarginM` beyond it; the old start is dropped; the last stop is always kept. | The router does not always pick the road the driver takes; the elevation and lookahead stopped ("off route") until the route was redone by hand. |
+| The old route, its profile and live tracking stay on screen until the new route **and** its profile are built; then slots, waypoints, routes and profile go into the store in one change. The routing controller (`adopt()`) and profile controller (`expect()`) take that change as their own, so nothing is requested or rebuilt twice. | The old "Re-route from here" set the start slot, which emptied routes → profile null → the live controller stopped live mode: the elevation went blank. The button now uses the same path. |
+| Limits: not in Simulate (the simulator follows its own route), not on a fix vaguer than `REROUTE.maxAccuracyM`, not within `REROUTE.nearEndM` of the last stop, at most one request per `REROUTE.minGapMs` (doubled after each failure, up to `maxBackoffMs`; the failure toast shows once per streak), not on an imported GPX route (it is followed as it is). | The public router allows about 1 request/s; a GPS jump or a bad signal must not cause a storm of requests. |
+| Valhalla gets the travel heading on the first location (`heading`, `heading_tolerance: 45`) when the fix has one and the truck moves ≥ `REROUTE.headingMinMps`. OSRM/ORS ignore it. | Without it the new route can start with a U-turn onto the other carriageway. |
+| `drivenBeforeM` (store): metres driven on the earlier routes of this trip. Today's live counters use `drivenBeforeM + distanceAlong` over `drivenBeforeM + total`, so a reroute does not reset the share of the load driven. Reset to 0 when the user or a load sets the route. The route source (load) is kept. | Each new route starts where the truck left the old one. |
+
+## 2026-12-12 — Whole-trip counters after a reroute follow the miles left (owner bug report)
+| What | Why |
+|---|---|
+| `drivenBeforeM` is replaced by `tripPlannedM` (store): the length of the trip's first route, recorded at its first automatic reroute and kept through later ones; null for a route the user or a load sets. Today's live load (miles done / total, meter, $ earned, $/mi, fuel, kept) uses `tripDistance()` (`src/live/tripDistance.ts`, pure): total = the planned length; done = planned − miles left on the current route, clamped to 0…total; the counters still never wind back. | The owner drives the road another truck navigation app picks. Each reroute made total = (distance along the old route where the truck left it) + (the new route's length): the off-route miles were lost and every new route changed the total, so $/mi and the earned ticker jumped. Miles left on a route from where the truck is is the one figure that stays right whichever road is driven. |
+
+## 2026-12-12 — UZS amounts in full, not thousands (owner request)
+| What | Why |
+|---|---|
+| UZS amounts show the whole so'm with comma separators (`11,329,412 UZS`), not rounded to thousands with a K (`11,329K UZS`). `uzsThousands` became `formatUzs` (`src/money/fx.ts`). Supersedes the "K" rule in the 2026-12-12 FX entry. | Owner: bring back real numbers. |
+
+## 2026-12-12 — Self-repair when the app's own CSS/JS is gone (owner bug report: phone showed the page unstyled)
+| What | Why |
+|---|---|
+| A small inline script in `index.html` (before the app's own scripts) listens, in the capture phase, for load errors of `<link>`/`<script>` files under `/assets/` and for `vite:preloadError`. On the first one it unregisters the service workers, deletes the Cache Storage and reloads once (`sessionStorage` key `ep:selfRepair`, cleared 15 s after a good load so a later deploy can repair again; no loop when the network is really down). Checked on the built app with the main stylesheet answering 404 once: the page reloaded and came back styled. | A phone can hold an old `index.html` (GitHub Pages `max-age=600`) or an old service-worker shell whose hashed files a newer deploy deleted: the script ran, the stylesheet did not. Inline, because the app's own modules may be the files that are missing. |
+| Update behaviour is unchanged (`registerType: 'prompt'`). | An automatic reload could interrupt live GPS driving. |
+
+## 2026-12-12 — Real cause of the unstyled phone page: an unclosed `@media` in `gradeSign.css`
+| What | Why |
+|---|---|
+| The grade-sign rewrite (`fbaf665`) dropped the `}` that closed `@media (min-width: 760px) { … }` in `src/styles/gradeSign.css`. That file is bundled first, so every later rule of the app's stylesheet ended up inside the media query: screens ≥ 760 px (the iPad) were styled, phones got no app CSS at all (the built `index-*.css` had 4 top-level rules instead of ~740). Brace restored; the wide-screen padding lost its `0` bottom (the speed foot is gone). | Owner bug report: both phones unstyled, iPad fine. The self-repair entry above guessed a stale cache; the files were loading fine. The self-repair script stays as a harmless guard. |
+| New unit test `tests/unit/cssBalance.test.ts`: every `.css` under `src/` must have balanced braces (comments and strings skipped). | One missing brace silently breaks the whole app on phones only; the test fails on the broken file. |

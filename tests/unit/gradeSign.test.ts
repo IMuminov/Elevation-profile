@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gradeText, gradeView } from '../../src/ui/gradeSign';
+import { gradeColor, gradeText, gradeView } from '../../src/ui/gradeSign';
 import type { Lookahead } from '../../src/live/lookahead';
 import type { LngLat } from '../../src/types';
 import { displaySpeed } from '../../src/util/units';
@@ -8,8 +8,19 @@ const MPH = 0.44704; // m/s
 const look = (currentGrade: number): Lookahead => ({ currentGrade }) as Lookahead;
 
 describe('gradeText', () => {
-  it('one decimal under 10 %, whole percent from 10; never signed', () => {
-    expect([6.34, -6.34, 0, 9.94, 9.96, -12.4, 14.6].map(gradeText)).toEqual(['6.3', '6.3', '0.0', '9.9', '10', '12', '15']);
+  it('a whole number, never signed', () => {
+    expect([6.34, -6.34, 0, 9.94, 9.96, -12.4, 14.6].map(gradeText)).toEqual(['6', '6', '0', '10', '10', '12', '15']);
+  });
+});
+
+describe('gradeColor', () => {
+  it('red from +6 % up, the opposite of red from -6 % down, a blend between', () => {
+    expect(gradeColor(6)).toBe('#e5251b');
+    expect(gradeColor(11)).toBe('#e5251b');
+    expect(gradeColor(-6)).toBe('#1bcde5');
+    expect(gradeColor(-9)).toBe('#1bcde5');
+    expect(gradeColor(0)).toBe('#807980');
+    expect(gradeColor(3)).not.toBe(gradeColor(0));
   });
 });
 
@@ -28,9 +39,9 @@ describe('gradeView', () => {
     progress: { distanceAlong: 500, offsetMeters: 0, segmentIndex: 0, offRoute: false, snapped: [0, 0] as LngLat },
   };
   it('uphill, downhill and level, with the current speed', () => {
-    expect(gradeView(base)).toEqual({ kind: 'grade', grade: '6.3', dir: 'up', unit: 'mph', speed: 60 });
-    expect(gradeView({ ...base, lookahead: look(-4.04) })).toMatchObject({ grade: '4.0', dir: 'down' });
-    expect(gradeView({ ...base, lookahead: look(0.3) })).toMatchObject({ grade: '0.3', dir: 'level' });
+    expect(gradeView(base)).toEqual({ kind: 'grade', grade: '6', pct: 6.34, dir: 'up', unit: 'mph', speed: 60 });
+    expect(gradeView({ ...base, lookahead: look(-4.04) })).toMatchObject({ grade: '4', dir: 'down' });
+    expect(gradeView({ ...base, lookahead: look(0.3) })).toMatchObject({ grade: '0', dir: 'level' });
     expect(gradeView({ ...base, lookahead: look(-11.2), units: 'metric', speedMps: 100 / 3.6 })).toMatchObject({ grade: '11', dir: 'down', unit: 'km/h', speed: 100 });
   });
   it('hidden only when not driving', () => expect(gradeView({ ...base, liveMode: 'off' })).toBeNull());

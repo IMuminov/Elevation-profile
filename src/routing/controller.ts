@@ -23,10 +23,19 @@ export interface RoutingControllerOptions {
   onAvoid?: (status: AvoidStatus) => void;
 }
 
+export interface RoutingController {
+  reroute(): void;
+  /**
+   * The waypoints and routes now in the store were set together by someone else (the automatic reroute while driving):
+   * take them as this controller's own answer, so the waypoint change sends no second request.
+   */
+  adopt(): void;
+}
+
 export function startRoutingController(
   store: Store,
   opts: RoutingControllerOptions = {},
-): { reroute(): void } {
+): RoutingController {
   const onAvoid = opts.onAvoid ?? (() => {});
   let ctl: AbortController | null = null;
   let lastPublicRequestAt = 0;
@@ -143,6 +152,13 @@ export function startRoutingController(
       debounced.cancel();
       // explicit retry after an error always goes out; otherwise an identical request is skipped
       void run(store.get().routeStatus === 'error');
+    },
+    adopt: () => {
+      debounced.cancel();
+      ctl?.abort();
+      seq++;
+      inflightKey = null;
+      doneKey = keyOf(store.get());
     },
   };
 }

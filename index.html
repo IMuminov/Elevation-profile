@@ -26,6 +26,48 @@
     </script>
     <title>US Elevation Profile</title>
     <link rel="icon" href="./favicon.svg" />
+    <script>
+      // Self-repair: a phone can hold an old index.html (or an old service-worker shell) whose hashed CSS/JS files a newer
+      // deploy has deleted. If one of the app's own stylesheets or scripts fails to load, drop the service worker and its
+      // caches and reload once, so the page comes back whole. The guard stops a loop when the network is really down.
+      (function () {
+        var KEY = 'ep:selfRepair';
+        var repairing = false;
+        function repair() {
+          if (repairing) return;
+          try {
+            if (sessionStorage.getItem(KEY)) return;
+            sessionStorage.setItem(KEY, String(Date.now()));
+          } catch (e) { /* storage blocked: still try once per page load */ }
+          repairing = true;
+          var tasks = [];
+          if (navigator.serviceWorker) {
+            tasks.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+              return Promise.all(rs.map(function (r) { return r.unregister(); }));
+            }));
+          }
+          if (window.caches) {
+            tasks.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+          }
+          var go = function () { location.reload(); };
+          Promise.all(tasks).then(go, go);
+        }
+        // load errors do not bubble: listen in the capture phase
+        window.addEventListener('error', function (e) {
+          var t = e.target;
+          if (!t || t === window || !t.tagName) return;
+          var url = t.href || t.src || '';
+          var own = url.indexOf(location.origin) === 0 && url.indexOf('/assets/') !== -1;
+          if (own && (t.tagName === 'LINK' || t.tagName === 'SCRIPT')) repair();
+        }, true);
+        // a lazy page chunk (or its CSS) that is gone
+        window.addEventListener('vite:preloadError', repair);
+        // the app started fine: the next failure may repair again
+        window.addEventListener('load', function () {
+          setTimeout(function () { try { sessionStorage.removeItem(KEY); } catch (e) { /* ignore */ } }, 15000);
+        });
+      })();
+    </script>
   </head>
   <body>
     <div id="app">

@@ -2,7 +2,6 @@ import { ALERT_DISTANCE_M, MIN_ETA_SPEED_MPS, MIN_MOVING_MPS } from '../config';
 import { gradeClass } from '../profile/grades';
 import { gradeClassColors, inkOn } from './gradeTokens';
 import type { Store } from '../state/store';
-import { makeWaypoint, setSlot } from '../state/waypoints';
 import { throttle } from '../util/debounce';
 import { formatDistance, formatDuration, formatElevation, formatGrade } from '../util/units';
 import { h } from './dom';
@@ -17,7 +16,12 @@ export interface AheadPanel {
   cards: HTMLElement;
 }
 
-export function createAheadPanel(store: Store): AheadPanel {
+export interface AheadPanelOptions {
+  /** Ask for a new route from the current position (the automatic reroute, by hand). */
+  rerouteNow(): void;
+}
+
+export function createAheadPanel(store: Store, opts: AheadPanelOptions): AheadPanel {
   const banner = h('div', { class: 'ahead-banner', role: 'alert', hidden: true });
   const cards = h('div', { class: 'ahead-cards' });
   const root = h('div', { class: 'ahead', 'aria-label': "What's ahead" }, cards);
@@ -35,19 +39,17 @@ export function createAheadPanel(store: Store): AheadPanel {
     const u = s.units;
     if (prog.offRoute) {
       banner.hidden = false;
+      const finding = s.rerouteStatus === 'loading';
       banner.replaceChildren(
-        h('span', null, `Off route — ${formatDistance(prog.offsetMeters, u)} from route`),
+        h(
+          'span',
+          null,
+          `Off route — ${formatDistance(prog.offsetMeters, u)} from route${finding ? ' · finding a new route…' : s.rerouteStatus === 'failed' ? ' · new route failed' : ''}`,
+        ),
         h(
           'button',
-          {
-            type: 'button',
-            class: 'pp-btn',
-            onclick: () => {
-              const pos = store.get().position;
-              if (pos) setSlot(store, 'start', 0, makeWaypoint(pos.lngLat, 'My location'));
-            },
-          },
-          'Re-route from here',
+          { type: 'button', class: 'pp-btn', disabled: finding, onclick: () => opts.rerouteNow() },
+          finding ? 'Re-routing…' : 'Re-route from here',
         ),
       );
     } else banner.hidden = true;
@@ -117,7 +119,7 @@ export function createAheadPanel(store: Store): AheadPanel {
     cards.replaceChildren(now, nextN, steep, high);
   };
   const throttled = throttle(render, 250);
-  store.subscribe(['liveMode', 'lookahead', 'progress', 'units', 'speedMps'], throttled);
+  store.subscribe(['liveMode', 'lookahead', 'progress', 'units', 'speedMps', 'rerouteStatus'], throttled);
   render();
   return { banner, cards: root };
 }
