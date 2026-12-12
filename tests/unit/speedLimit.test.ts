@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chunkRoute, edgeLimit, encodePolyline6, isOver, joinSpans, limitAt, parseTrace, signNumber, spanAt, speedNumber, traceBody } from '../../src/live/speedLimit';
+import { decodePolyline6 } from '../../src/live/traceShape';
+import { cumulativeDistances } from '../../src/util/geo';
 import { readRouteLimits } from '../../src/live/speedLimitController';
 import { signView } from '../../src/ui/speedLimitSign';
 import type { LngLat, Route } from '../../src/types';
@@ -16,6 +18,7 @@ describe('encodePolyline6', () => {
     expect(b.shape_match).toBe('walk_or_snap');
     expect(b.filters.attributes).toContain('edge.speed_limit');
     expect(b.filters.attributes).toContain('edge.truck_speed');
+    expect(b.filters.attributes).toEqual(expect.arrayContaining(['shape', 'matched.edge_index', 'matched.distance_along_edge']));
   });
 });
 
@@ -68,6 +71,28 @@ describe('parseTrace / joinSpans', () => {
       { speed_limit: 89, begin_shape_index: 2, end_shape_index: 3 },
     ] };
     expect(parseTrace(json, d)).toEqual([{ fromM: 0, toM: 200, kmh: 89, truck: true }, { fromM: 200, toM: 300, kmh: 89 }]);
+  });
+  it('places edges by the answer\'s own shape when Valhalla snapped the line (more points than were sent)', () => {
+    // sent: 3 points 0, ~111, ~222 m; answer: the same road in 5 points (~55.6 m apart); the limit changes at ~111 m
+    const sent: LngLat[] = [[0, 0], [0.001, 0], [0.002, 0]];
+    const dSent = cumulativeDistances(sent);
+    const shape: LngLat[] = [0, 0.0005, 0.001, 0.0015, 0.002].map((x) => [x, 0]);
+    const json = {
+      shape: encodePolyline6(shape),
+      edges: [{ speed_limit: 72, begin_shape_index: 0, end_shape_index: 2 }, { speed_limit: 56, begin_shape_index: 2, end_shape_index: 4 }],
+      matched_points: [{ type: 'matched', edge_index: 0, distance_along_edge: 0 }, { type: 'matched', edge_index: 1, distance_along_edge: 0 },
+        { type: 'matched', edge_index: 1, distance_along_edge: 1 }],
+    };
+    const spans = parseTrace(json, dSent);
+    expect(spans).toHaveLength(2);
+    expect(spans[0]!.toM).toBeCloseTo(dSent[1]!, 3);
+    expect(spans[1]!.fromM).toBeCloseTo(dSent[1]!, 3);
+    expect(spans[1]!.toM).toBeCloseTo(dSent[2]!, 3);
+    // read against the sent points, edge 1 would start at index 2 (the route's end) and the change would come ~111 m late
+  });
+  it('decodes polyline6', () => {
+    const line: LngLat[] = [[-120.2, 38.5], [-120.95, 40.7], [-126.453, 43.252]];
+    expect(decodePolyline6(encodePolyline6(line))).toEqual(line);
   });
   it('bad answers give nothing', () => {
     expect(parseTrace(null, d)).toEqual([]);

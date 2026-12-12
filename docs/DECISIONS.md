@@ -1010,6 +1010,12 @@ up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $
 | The sign shows the current speed (GPS, rounded, in the sign's unit) in a black band at its foot, also when the limit is unknown ("–" with no speed). The sign no longer has a fixed 4:5 shape; its height follows its content. | Owner: both numbers in one sign. |
 | On phones (< 760 px) the sign is 58 px wide (was 72) with a 30 px number (was 38). Tablets keep 88 px. It is not a tap target (pointer-events: none), so the 44 px rule does not apply. | Owner: 20 % smaller on a phone. |
 
+## 2026-12-12 — Speed limit changed too late on the road (owner bug report)
+| What | Why |
+|---|---|
+| **Bug:** trace_attributes' `begin/end_shape_index` count the points of the answer's own `shape` (the matched path), but they were read against the points we sent. When Valhalla snapped the line instead of walking it (OSRM/ORS/GPX routes, or a router line its edge walk could not follow) the answer's shape has more points, so every limit change was placed further down the route than it is: in a Newark test (route line thinned to every 4th point) a change 339 m in was placed at 1,314 m, later ones kilometers late. Owner saw 45 on a 35 road. | — |
+| **Fix:** the request also asks for `shape` and `matched.edge_index / distance_along_edge / type`; each matched point we sent anchors (meters along the answer's shape ↔ meters along our route), and edge ends are interpolated between anchors (`src/live/traceShape.ts`). With no shape in the answer (old fixtures) the indexes are read against our points as before. Checked live: the thinned Newark line now gives the same change points as the full line within ~3–30 m. | The answer is somewhat larger (one encoded shape per piece); still one request per ≤ 180 km piece. |
+
 ## 2026-12-12 — Fill-up intervals count the track of every saved day they span (owner bug report)
 | What | Why |
 |---|---|

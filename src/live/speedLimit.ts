@@ -5,6 +5,7 @@ import { SPEED_LIMIT } from '../config';
 import type { LngLat } from '../types';
 import { cumulativeDistances } from '../util/geo';
 import { M_PER_MI, type Units } from '../util/units';
+import { shapeToRoute } from './traceShape';
 
 /**
  * One stretch of the route with one posted limit (km/h), by distance along the route (meters). `truck`: the limit is
@@ -61,7 +62,12 @@ export function traceBody(coords: readonly LngLat[]): string {
     costing: 'truck',
     // follow the router's own edges when the line came from it; snap to the map otherwise (OSRM, GPX)
     shape_match: 'walk_or_snap',
-    filters: { attributes: ['edge.speed_limit', 'edge.truck_speed', 'edge.begin_shape_index', 'edge.end_shape_index'], action: 'include' },
+    // the shape and matched points place the edges on our route (traceShape.ts)
+    filters: {
+      attributes: ['edge.speed_limit', 'edge.truck_speed', 'edge.begin_shape_index', 'edge.end_shape_index', 'shape',
+        'matched.edge_index', 'matched.distance_along_edge', 'matched.type'],
+      action: 'include',
+    },
   });
 }
 
@@ -88,14 +94,15 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
  */
 export function parseTrace(json: unknown, d: ArrayLike<number>): LimitSpan[] {
   if (!isRecord(json) || !Array.isArray(json.edges)) return [];
+  const along = shapeToRoute(json, d);
   const out: LimitSpan[] = [];
   for (const e of json.edges as unknown[]) {
     if (!isRecord(e)) continue;
     const lim = edgeLimit(e.speed_limit, e.truck_speed), b = e.begin_shape_index, f = e.end_shape_index;
     if (!lim || typeof b !== 'number' || typeof f !== 'number') continue;
     const { kmh, truck } = lim;
-    const fromM = d[Math.max(0, Math.min(b, d.length - 1))]!;
-    const toM = d[Math.max(0, Math.min(f, d.length - 1))]!;
+    const fromM = along(b);
+    const toM = along(f);
     if (!(toM > fromM)) continue;
     const prev = out.at(-1);
     if (prev && sameLimit(prev, kmh, truck) && fromM - prev.toM < 1) prev.toM = Math.max(prev.toM, toM);
