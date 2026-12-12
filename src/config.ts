@@ -656,3 +656,12 @@ export const WEATHER = {
    */
   live: { reachMs: 20 * 60_000, maxGapMs: 40 * 60_000, maxKm: 40 },
 } as const;
+/** The Today page (design Part 7). */
+export const TODAY_UI = {
+  /** "Needs attention" looks at this many weeks, newest first (the current week counts). */
+  attentionWeeks: 4,
+  /** …and lists at most this many items. */
+  attentionMax: 8,
+  /** The live card re-reads the clock this often (ms). */
+  tickMs: 30_000,
+} as const;

@@ -16,10 +16,13 @@ const nav = (page: Page) => page.getByRole('navigation', { name: 'Pages' });
 const loads = (page: Page) => page.locator('.loads-page');
 const fuel = (page: Page) => page.locator('.fuel-page');
 
-test('opens on Loads; each tab shows its page and the address; Back and reload keep the tab', async ({ page }) => {
+test('opens on Today; each tab shows its page and the address; Back and reload keep the tab', async ({ page }) => {
   await boot(page, '/?debug');
+  await expect(page.locator('.ns-page[data-page="today"]')).toBeVisible();
+  await expect(nav(page).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
+  await nav(page).getByRole('link', { name: 'Loads' }).click();
   await expect(loads(page)).toBeVisible();
-  await expect(nav(page).getByRole('link', { name: 'Loads' })).toHaveAttribute('aria-current', 'page');
+  await expect(page).toHaveURL(/tab=loads/);
 
   await nav(page).getByRole('link', { name: 'Map' }).click();
   await expect(loads(page)).toBeHidden();
@@ -69,7 +72,7 @@ test('a shared route link (r=) opens the Map, and the map keeps its size while a
 });
 
 test('wide screens get the side rail, phones get the bottom bar', async ({ page }) => {
-  await boot(page, '/?debug');
+  await boot(page, '/?debug&tab=loads');
   const link = nav(page).getByRole('link', { name: 'Map' });
   await page.setViewportSize({ width: 1194, height: 834 });
   let box = await link.boundingBox();
@@ -81,15 +84,15 @@ test('wide screens get the side rail, phones get the bottom bar', async ({ page 
   expect(box!.y).toBeGreaterThan(844 - 70);
   expect(box!.height).toBeGreaterThanOrEqual(44);
   await expect(page.locator('.fin-page')).toHaveCSS('left', '0px');
-  // phones: Loads · Map · Elevation · Fuel · Finance (Settings opens from the gear), labels on one line
-  await expect(nav(page).getByRole('link')).toHaveCount(5);
+  // phones: Today · Loads · Map · Elevation · Fuel · Finance (Settings opens from the gear), labels on one line
+  await expect(nav(page).getByRole('link')).toHaveCount(6);
   await expect(nav(page).getByRole('link', { name: 'Settings' })).toBeHidden();
   for (const l of await nav(page).getByRole('link').all()) expect((await l.boundingBox())!.height).toBeLessThan(70);
   await page.setViewportSize({ width: 360, height: 780 });
   for (const l of await nav(page).locator('.nav-item:visible .nav-label').all()) expect((await l.boundingBox())!.height).toBeLessThan(16);
   // the rail: no Elevation page, Settings is the bottom item
   await page.setViewportSize({ width: 1194, height: 834 });
-  await expect(nav(page).getByRole('link')).toHaveCount(5);
+  await expect(nav(page).getByRole('link')).toHaveCount(6);
   await expect(nav(page).getByRole('link', { name: 'Elevation' })).toBeHidden();
   const settings = (await nav(page).getByRole('link', { name: 'Settings' }).boundingBox())!;
   const finance = (await nav(page).getByRole('link', { name: 'Finance' }).boundingBox())!;
