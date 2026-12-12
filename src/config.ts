@@ -100,15 +100,38 @@ export const FOLLOW_PAUSE_MS = 10000;
 export const MAP_TILT = 45;
 
 /** Immersive map view (src/map/immersiveControl.ts): only the map, zoom, compass, terrain options and these. */
+/** The map's tilt limit: the tilt slider goes from straight down (0°) to the horizon (90°). */
+export const MAP_MAX_PITCH = 90;
+/**
+ * High tilts lift the camera: past about 72° the point it looks at is raised so the camera stays at least this share
+ * of its distance above the ground (src/map/cameraLift.ts). Without it MapLibre puts the camera at ground level at 90°.
+ */
+export const CAMERA_MIN_HEIGHT_SHARE = 0.3;
+
 export const IMMERSIVE = {
-  /** The tilt button steps through these camera pitches (degrees), then back to the first. */
-  tiltStops: [0, 45, 70] as readonly number[],
   /** Pitch on entering when the map is flat, so the terrain shows in 3D at once. */
   enterPitch: MAP_TILT,
   /** "My location" without live navigation: zoom in at least this far on the fix. */
   locateZoom: 14,
   locateTimeoutMs: 15000,
   cameraMs: 800,
+} as const;
+
+/** Drone camera in the immersive view (src/map/droneController.ts, droneMath.ts). */
+export const DRONE = {
+  /** Seconds for one full circle (Orbit, Helix): the speed slider's range and starting value. */
+  turnSecondsMin: 20,
+  turnSecondsMax: 180,
+  turnSecondsDefault: 60,
+  /** Helix: the tilt swings between these (degrees; high = low over the ground, looking out) ... */
+  helixPitch: [50, 85] as const,
+  /** ... and the height rises and falls by this many zoom levels around where it started. */
+  helixZoomSwing: 0.6,
+  /** The camera eases toward a new GPS position and heading over about this long (s), so 1 Hz fixes look smooth. */
+  followTauS: 0.6,
+  /** Started over a nearly flat map, a drone first tilts up to this (degrees). */
+  liftPitch: 60,
+  headingTauS: 1.2,
 } as const;
 
 /** Expanded elevation chart: one-finger swipe pans the visible range (see src/chart/swipePan.ts). */

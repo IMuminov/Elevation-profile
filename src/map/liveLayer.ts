@@ -2,7 +2,7 @@ import type { Feature, FeatureCollection, Point } from 'geojson';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import { FOLLOW_PAUSE_MS, MAP_TILT } from '../config';
 import type { Store } from '../state/store';
-import { bearing } from '../util/geo';
+import { travelHeading } from './droneMath';
 import { h } from '../ui/dom';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -92,20 +92,11 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
     recenterBtn.hidden = !(s.liveMode !== 'off' && Date.now() < pausedUntil);
   };
 
-  const heading = (): number | null => {
-    const s = store.get();
-    if (s.position?.heading != null) return s.position.heading;
-    const pts = s.profile?.points;
-    const i = s.progress?.segmentIndex;
-    if (!pts || i == null) return null;
-    const a = pts[i];
-    const b = pts[Math.min(i + 1, pts.length - 1)];
-    return a && b ? bearing([a.lng, a.lat], [b.lng, b.lat]) : null;
-  };
+  const heading = (): number | null => travelHeading(store.get());
 
   const follow = (force = false) => {
     const s = store.get();
-    if (!s.position || s.liveMode === 'off') return;
+    if (!s.position || s.liveMode === 'off' || s.drone) return; // a flying drone has the camera
     if (!force && (!s.followMode || Date.now() < pausedUntil)) return;
     const starting = initialFollow;
     initialFollow = false;
