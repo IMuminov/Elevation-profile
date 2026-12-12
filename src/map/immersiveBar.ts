@@ -52,7 +52,7 @@ export function createImmersiveBar(map: MlMap, store: Store, drone: DroneControl
   // left = faster: the slider is the time for one circle
   speed.addEventListener('input', () => { drone.setTurnSeconds(Number(speed.value)); showSpeed(); });
   showSpeed();
-  const hint = h('p', { class: 'imm-hint' }, 'Behind, Side and Front follow you during live navigation (Live → Start or Simulate).');
+  const hint = h('p', { class: 'imm-hint' }, 'Behind, Side and Front need Live (Start or Simulate).');
   const panel = h(
     'div',
     { class: 'imm-drone', id: 'imm-drone', hidden: true },
