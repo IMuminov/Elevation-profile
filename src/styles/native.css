@@ -154,3 +154,16 @@
 .ns-weeks-list .ns-row.is-selected { background: var(--c-field-hover); }
 .ns-seg-wrap .ns-seg { max-width: 420px; }
 .ns-fin-body .ns-split-detail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* ---- wide screens (design Part 6): panes use the room; text stays under ~70 characters inside a pane ---- */
+.ns-content:has(.fp-days-view.is-split) { max-width: none; }
+.ns-split-detail { container-type: inline-size; container-name: pane; }
+.ns-split { grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); }
+@container pane (min-width: 640px) {
+  .ns-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Finance · Week: the hero and the net-by-week chart across the top, the money flow and the loads side by side */
+@container pane (min-width: 760px) {
+  .ns-fin-body .ns-week { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+  .ns-fin-body .ns-week > .ns-hero, .ns-fin-body .ns-week > .ns-note { grid-column: 1 / -1; }
+}

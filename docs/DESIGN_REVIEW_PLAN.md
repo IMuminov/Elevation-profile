@@ -354,7 +354,7 @@ May be split over two sessions (8a tabs + redirects + Trips; 8b Money merge + El
 | 3 | Chart kit; G1 and G2 on Finance | done 2026-12-12 | `Design Part 3` |
 | 4 | G3, G4, G5 | done 2026-12-12 | `Design Part 4` |
 | 5 | G6, G7, G8 | done 2026-12-12 | `Design Part 5` |
-| 6 | Wide-screen layouts | not started | |
+| 6 | Wide-screen layouts | done 2026-12-12 | `Design Part 6` |
 | 7 | Today page | not started | |
 | 8 | Regroup the navigation | not started | |
 | 9 | Colour tokens and six schemes | not started | |
@@ -417,3 +417,4 @@ Add one line per session: date, part, what was done, what is left, anything the 
   `trips.spec.ts` iPad two panes in `mobile-chromium` (the `fuelpage.spec.ts` one was not re-run, untouched). Next:
   Part 6 (wide-screen layouts); Part 9 should move the `--grade-*`, `--act-*`, `--tl-*`, `--tag-*` tokens into the
   scheme token file.
+- 2026-12-12 — Part 6. Wide panes by container query, not by window: `.ns-split-detail` is a `pane` container (`native.css`). Days: the page is no longer capped at 760 px while split; in a pane ≥ 760 px the day is tiles (4 across from 640 px) over a chart column and a lists column (`trips.css`). Finance · Week: ≥ 760 px the waterfall and the loads sit side by side under the full-width hero. Loads: page cap 1160 → 1600 px, columns unchanged (an e2e pins the list at 440 px). Checked at 1440 × 900 (shots 03, 04, 21). Known failures unchanged: `trips.spec.ts` iPad two panes in `mobile-chromium`. Not done: a literal third pane for Loads; its detail pane is short, so the room goes to the list and pane. Next: Part 7 only when the owner says so.
