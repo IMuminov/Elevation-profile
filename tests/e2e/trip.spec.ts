@@ -40,7 +40,9 @@ async function openFuel(page: Page): Promise<void> {
 const importVia = (page: Page, files: string | string[]) => tripsPage(page).locator('input[type=file]').setInputFiles(files);
 /** Features in the map's trip-track source, and the largest speed in them. */
 const track = (page: Page) => page.evaluate(() => {
-  const m = window.__map!;
+  // the map starts when the Map page is first shown: not there yet means no track yet
+  const m = window.__map;
+  if (!m?.getSource('trip-track')) return { rendered: 0, count: 0, maxMph: 0, layer: false };
   const f = m.querySourceFeatures('trip-track');
   const src = m.getSource('trip-track') as unknown as { _data?: { geojson?: { features: Array<{ properties: { mph: number } }> } } & { features?: Array<{ properties: { mph: number } }> } } | undefined;
   const data = src?._data?.geojson ?? src?._data;
