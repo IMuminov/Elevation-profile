@@ -202,7 +202,7 @@ test.describe('phone', () => {
     await expect(fin(page)).toContainText('Last week');
     await expect(fin(page)).toContainText('net —'); // the old load has no fuel
     await fin(page).getByRole('tab', { name: 'Month' }).click();
-    const month = fin(page).getByRole('button', { name: /December 2026/ });
+    const month = fin(page).locator('.ns-months').getByRole('button', { name: /December 2026/ });
     // $3,400 this week + 6/7 of last week's $1,500 (the week of Nov 30 is split by days)
     await expect(month).toContainText('$4,686 gross');
     await month.click();
@@ -211,6 +211,50 @@ test.describe('phone', () => {
     await layer.getByRole('button', { name: /This week/ }).click();
     await expect(fin(page).getByRole('tab', { name: 'Week' })).toHaveAttribute('aria-selected', 'true');
     await expect(hero(page)).toHaveText('$1,597');
+  });
+
+  test('net by week (G1): tapping a column or an arrow key selects the week; the waterfall (G2) adds up to the hero', async ({ page }) => {
+    await boot(page);
+    const chart = fin(page).getByRole('group', { name: 'Net profit by week' });
+    const label = fin(page).locator('.ns-stepper-label');
+    await expect(chart.locator('.viz-col[aria-current="true"]')).toHaveAttribute('aria-label', 'This week · Dec 7 – 13: $1,597');
+    await expect(hero(page)).toHaveText('$1,597');
+
+    // every cost in dollars, and the printed rows add up to the printed net
+    const flow = fin(page).locator('.viz-wf');
+    await expect(flow).toContainText('Company');
+    await expect(flow.locator('.viz-wf-row[data-id="cut"] .viz-wf-amt')).toHaveText('− $408');
+    await expect(flow.locator('.viz-wf-row[data-id="fuel"] .viz-wf-amt')).toHaveText('− $515');
+    await expect(flow.locator('.viz-wf-row[data-id="pending"]')).toContainText('1 load waiting for fuel');
+    const dollars = (t: string): number => (t.trim().startsWith('−') ? -1 : 1) * Number(t.replace(/[^0-9.]/g, ''));
+    const amts = await flow.locator('.viz-wf-row:not([data-kind="total"]) .viz-wf-amt').allTextContents();
+    const net = dollars(await flow.locator('.viz-wf-row[data-kind="total"] .viz-wf-amt').textContent() ?? '');
+    expect(amts.reduce((t, a) => t + dollars(a), 0)).toBe(net);
+    expect(`$${net.toLocaleString('en-US')}`).toBe(await hero(page).textContent());
+    await expect(fin(page).locator('.ns-bar-stack, .ns-legend')).toHaveCount(0); // the stacked bar and its legend are gone
+
+    // tap last week's column
+    await chart.getByRole('button', { name: /^Last week/ }).click();
+    await expect(label).toContainText('Last week');
+    await expect(hero(page)).toHaveText('—');
+    await expect(chart.locator('.viz-col[aria-current="true"]')).toHaveAttribute('aria-label', /^Last week · Nov 30 – Dec 6/);
+    // the arrow key moves the selection, and focus stays on the chart
+    await page.keyboard.press('ArrowRight');
+    await expect(label).toContainText('This week');
+    await expect(hero(page)).toHaveText('$1,597');
+    await expect(chart.locator('.viz-col[aria-current="true"]')).toBeFocused();
+    await noOverflow(page);
+    await tapTargets(page);
+    for (const b of await chart.getByRole('button').all()) expect((await b.boundingBox())!.width).toBeGreaterThanOrEqual(43.5);
+
+    // Month: the weeks under their months; a column opens its week
+    await fin(page).getByRole('tab', { name: 'Month' }).click();
+    const byMonth = fin(page).getByRole('group', { name: 'Net profit by week, by month' });
+    await expect(byMonth.getByRole('button')).toHaveCount(3); // Nov 30 – Dec 6 in November (1 day) and December (6 days), Dec 7 – 13
+    await expect(fin(page).locator('.ns-months').getByRole('button', { name: /December 2026/ })).toBeVisible(); // month rows stay beneath
+    await byMonth.getByRole('button', { name: /^November 2026/ }).click();
+    await expect(fin(page).getByRole('tab', { name: 'Week' })).toHaveAttribute('aria-selected', 'true');
+    await expect(label).toContainText('Last week');
   });
 
   test('late in the week (Saturday) the current week is still "This week" (D1)', async ({ page }) => {
@@ -268,6 +312,11 @@ test.describe('iPad', () => {
     const [a, b] = [(await list.boundingBox())!, (await hero(page).boundingBox())!];
     expect(b.x).toBeGreaterThan(a.x + a.width - 1); // side by side
     await expect(list.getByRole('button', { name: /This week/ })).toContainText('$1,597');
+    // the net-by-week chart sits above the week, in the detail pane
+    const chart = fin(page).locator('.ns-split-detail').getByRole('group', { name: 'Net profit by week' });
+    const c = (await chart.boundingBox())!;
+    expect(c.y + c.height).toBeLessThan(b.y);
+    expect(c.x).toBeGreaterThan(a.x + a.width - 1);
     await list.getByRole('button', { name: /Last week/ }).click();
     await expect(fin(page).locator('.ns-hero-value').first()).toHaveText('—');
     await list.getByRole('button', { name: /This week/ }).click();

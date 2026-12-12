@@ -1,10 +1,12 @@
-// The load sheet: one load's net as a receipt (gross − company − fuel − DEF − tolls = net), then per mile and per hour.
+// The load sheet: one load's net as a waterfall (gross − company − fuel − DEF − tolls = net), then per mile and per hour.
 import { LOADS_UI } from '../config';
 import type { Load } from '../loads/api';
 import { routeTitle, timesLine } from '../loads/format';
 import type { CostStore } from '../money/costs';
 import { loadMoney, type LedgerInputs, type LoadMoney } from '../money/ledger';
 import { loadRates, usdCents } from '../money/summary';
+import { loadWaterfall, type WaterfallId } from '../money/waterfall';
+import { waterfallChart } from '../chart/waterfall';
 import { h } from '../ui/dom';
 import { infoRow } from '../ui/infoSheet';
 import { row, rowGroup } from '../ui/listRow';
@@ -26,15 +28,35 @@ export interface LoadSheetDeps {
   opener?: HTMLElement | null;
 }
 
-const minus = (n: number): string => `− ${usdCents(n)}`;
 const tile = (label: string, value: string): HTMLElement => h('div', { class: 'ns-tile' }, h('span', { class: 'ns-tile-l' }, label), h('span', { class: 'ns-tile-v' }, value));
 
+/** The sub line of each step: where its figure comes from (typed, measured, the statement). */
+function notes(l: Load, m: LoadMoney): Partial<Record<WaterfallId, string>> {
+  const gal = m.fuelGal !== null ? `${m.fuelGal.toFixed(1)} gal` : undefined;
+  if (m.settlementId) {
+    const typed = typeof l.typedRate === 'number' && l.typedRate !== m.grossUsd ? `typed ${usdCents(l.typedRate)}` : undefined;
+    return {
+      gross: typed ? `${typed} · settlement ${m.settlementId}` : `settlement ${m.settlementId}`, cut: 'as paid',
+      fuel: `billed${gal ? `, ${gal}` : ''}, shared by miles`, def: 'not on the statement', tolls: 'from the statement',
+    };
+  }
+  return {
+    gross: l.rate === null ? 'No rate in the message' : undefined,
+    fuel: m.fuelUsd === null ? 'fuel pending' : gal,
+    tolls: m.tollsUsd ? undefined : 'you enter these',
+    net: m.netUsd === null && m.grossUsd !== null ? 'fuel pending' : undefined,
+  };
+}
+
+/** Gross − company − fuel − DEF − tolls = net as a waterfall (G2), with the tolls editor under it (not on a settled load). */
 function receipt(l: Load, m: LoadMoney, deps: LoadSheetDeps): HTMLElement[] {
   const cut = deps.inputs().cutPercent ?? LOADS_UI.companyCutPercent;
-  const fuelSub = m.fuelGal !== null ? `${m.fuelGal.toFixed(1)} gal` : undefined;
+  const n = notes(l, m);
+  const chart = waterfallChart({ rows: loadWaterfall(m, m.settlementId ? 'Company' : `Company ${cut}%`), format: usdCents, note: (r) => n[r.id] });
+  if (m.settlementId) return [chart];
   let editor: HTMLElement | null = null;
   const tollsRow = row({
-    title: 'Tolls', subtitle: m.tollsUsd ? undefined : 'you enter these', value: m.tollsUsd ? minus(m.tollsUsd) : 'Add',
+    title: 'Tolls on this load', value: m.tollsUsd ? usdCents(m.tollsUsd) : 'Add',
     onClick: () => {
       if (editor) { editor.remove(); editor = null; return; }
       const c = deps.costs.get();
@@ -49,27 +71,7 @@ function receipt(l: Load, m: LoadMoney, deps: LoadSheetDeps): HTMLElement[] {
       editor.querySelector<HTMLInputElement>('input')?.focus();
     },
   });
-  const net = m.netUsd;
-  if (m.settlementId) {
-    // settled: the statement's figures, which supersede what was typed (src/money/settled.ts)
-    const typed = typeof l.typedRate === 'number' && l.typedRate !== m.grossUsd ? `typed ${usdCents(l.typedRate)}` : undefined;
-    return [
-      row({ title: 'Gross', subtitle: typed ? `${typed} · settlement ${m.settlementId}` : `settlement ${m.settlementId}`, value: m.grossUsd === null ? '—' : usdCents(m.grossUsd) }),
-      row({ title: 'Company', subtitle: 'as paid', value: m.cutUsd === null ? '—' : minus(m.cutUsd) }),
-      row({ title: 'Fuel', subtitle: `billed${fuelSub ? `, ${fuelSub}` : ''}, shared by miles`, value: m.fuelUsd === null ? '—' : minus(m.fuelUsd) }),
-      row({ title: 'DEF', subtitle: 'not on the statement', value: m.defUsd === null ? '—' : minus(m.defUsd) }),
-      row({ title: 'Tolls', subtitle: 'from the statement', value: minus(m.tollsUsd) }),
-      row({ title: 'Net', value: net === null ? '—' : usdCents(net), tone: net === null ? 'muted' : net < 0 ? 'bad' : 'ok' }),
-    ];
-  }
-  return [
-    row({ title: 'Gross', subtitle: l.rate === null ? 'No rate in the message' : undefined, value: m.grossUsd === null ? '—' : usdCents(m.grossUsd) }),
-    row({ title: `Company ${cut}%`, value: m.cutUsd === null ? '—' : minus(m.cutUsd) }),
-    row({ title: 'Fuel', subtitle: m.fuelUsd === null ? 'fuel pending' : fuelSub, value: m.fuelUsd === null ? 'pending' : minus(m.fuelUsd) }),
-    row({ title: 'DEF', value: m.defUsd === null ? '—' : minus(m.defUsd) }),
-    tollsRow,
-    row({ title: 'Net', value: net === null ? '—' : usdCents(net), tone: net === null ? 'muted' : net < 0 ? 'bad' : 'ok', subtitle: net === null ? 'fuel pending' : undefined }),
-  ];
+  return [chart, rowGroup([tollsRow])];
 }
 
 /** Opens the load sheet; it redraws when the typed costs change. */
@@ -79,7 +81,7 @@ export function openLoadSheet(l: Load, deps: LoadSheetDeps): void {
     const rates = loadRates(l, m);
     return h('div', { class: 'ns-load-sheet' },
       h('p', { class: 'ns-note' }, timesLine(l)),
-      rowGroup(receipt(l, m, deps)),
+      ...receipt(l, m, deps),
       h('div', { class: 'ns-tiles' },
         tile('Net per mile', rates.perMile === null ? '—' : usdCents(rates.perMile)),
         tile('Net per hour', rates.perHour === null ? '—' : usdCents(rates.perHour))),

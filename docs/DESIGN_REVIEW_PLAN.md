@@ -351,7 +351,7 @@ May be split over two sessions (8a tabs + redirects + Trips; 8b Money merge + El
 | 0 | Review, report, this plan | done 2026-12-12 | see log |
 | 1 | Fix D1 (week names) and D2 (covered screens) | done 2026-12-12 | `Design Part 1` |
 | 2 | Readability fixes (D3, D4 interim, mileage bar, waiting states) | done 2026-12-12 | `Design Part 2` |
-| 3 | Chart kit; G1 and G2 on Finance | not started | |
+| 3 | Chart kit; G1 and G2 on Finance | done 2026-12-12 | `Design Part 3` |
 | 4 | G3, G4, G5 | not started | |
 | 5 | G6, G7, G8 | not started | |
 | 6 | Wide-screen layouts | not started | |
@@ -388,3 +388,12 @@ Add one line per session: date, part, what was done, what is left, anything the 
   `loads.spec.ts` expectation was already gone. Known failures, both also on the base commit: `trips.spec.ts` iPad
   two panes in `mobile-chromium`, `fuelpage.spec.ts` "a load's saved estimate…" (Fuel page hidden after Show route
   on map). Next: Part 3 (its G2 removes the stacked bar and the `--c-part-*` tokens).
+- 2026-12-12 — Part 3. Chart kit in `src/chart/` (pure `scale.ts`, `chartLayout.ts`; `tooltip.ts`; `columns.ts` = G1;
+  `waterfall.ts` = G2; `svg()` in `ui/dom.ts`), sizes in `CHARTS`, `--viz-*` tokens (+ `--viz-neg`) in
+  `styles/charts.css`. G1 heads Finance · Week (phone: above the kept ‹ › stepper; iPad: top of the detail pane) and
+  Finance · Month (weeks grouped by month, a column opens its week). G2 replaces the stacked bar on the week and the
+  receipt in the load sheet; `money/waterfall.ts` adds a "Not in the net yet" row so the rows always add up to the net
+  (loads waiting for fuel). `--c-part-*` and `weekBarParts` are gone. e2e: column tap + arrow key change the week,
+  waterfall rows sum to the hero, Month column opens its week, iPad chart above the hero, columns ≥ 44 px wide.
+  Next: Part 4 (G3 dot strip, G4 MPG line, G5 dumbbells) can reuse `columnRect`/`linearScale`/`niceTicks`, the
+  tooltip and the `--viz-*` tokens; `bandLayout` and `svg()` are ready but unused so far.
