@@ -30,6 +30,16 @@ describe('chunkRoute', () => {
     expect(chunkRoute(line, 1e9, 30).every((p) => p.coords.length <= 30)).toBe(true);
   });
   it('nothing to send for fewer than two points', () => expect(chunkRoute([[0, 0]])).toEqual([]));
+  it('by default every piece stays under the public server\'s 200 km cap', () => {
+    // ~900 km in points every ~1.1 km
+    const long: LngLat[] = Array.from({ length: 810 }, (_, i) => [i * 0.01, 0]);
+    const pieces = chunkRoute(long);
+    expect(pieces.length).toBeGreaterThanOrEqual(5);
+    for (const p of pieces) {
+      const km = (p.coords.at(-1)![0] - p.coords[0]![0]) * 111.32;
+      expect(km).toBeLessThan(200);
+    }
+  });
 });
 
 describe('parseTrace / joinSpans', () => {
@@ -99,16 +109,21 @@ describe('signView', () => {
   const base = {
     liveMode: 'gps' as const, units: 'imperial' as const, speedMps: 60 * MPH, routes: [route] as unknown as Route[], activeRouteIndex: 0,
     progress: { distanceAlong: 500, offsetMeters: 0, segmentIndex: 0, offRoute: false, snapped: [0, 0] as LngLat },
-    speedLimits: { route, spans: [{ fromM: 0, toM: 1000, kmh: 105 }] },
+    speedLimits: { route, spans: [{ fromM: 0, toM: 1000, kmh: 105 }], status: 'ready' as const },
   };
   it('shows the posted number, black under the limit, red over it', () => {
-    expect(signView(base)).toEqual({ number: 65, unit: 'mph', over: false });
-    expect(signView({ ...base, speedMps: 72 * MPH })?.over).toBe(true);
+    expect(signView(base)).toEqual({ kind: 'limit', number: 65, unit: 'mph', over: false });
+    expect(signView({ ...base, speedMps: 72 * MPH })).toMatchObject({ over: true });
   });
-  it('hidden off live, off the route, for another route, or where the limit is unknown', () => {
-    expect(signView({ ...base, liveMode: 'off' })).toBeNull();
-    expect(signView({ ...base, progress: { ...base.progress, offRoute: true } })).toBeNull();
-    expect(signView({ ...base, speedLimits: { route: {}, spans: base.speedLimits.spans } })).toBeNull();
-    expect(signView({ ...base, progress: { ...base.progress, distanceAlong: 5000 } })).toBeNull();
+  it('hidden only when not driving', () => expect(signView({ ...base, liveMode: 'off' })).toBeNull());
+  it('a question mark, with the reason, whenever the limit is not known', () => {
+    const why = (s: Parameters<typeof signView>[0]): unknown => { const v = signView(s); return v?.kind === 'unknown' ? v.why : v; };
+    expect(why({ ...base, progress: null })).toBe('no GPS');
+    expect(why({ ...base, progress: { ...base.progress, offRoute: true } })).toBe('off route');
+    expect(why({ ...base, speedLimits: null })).toBe('loading');
+    expect(why({ ...base, speedLimits: { ...base.speedLimits, status: 'loading' } })).toBe('loading');
+    expect(why({ ...base, speedLimits: { ...base.speedLimits, route: {} } })).toBe('loading');
+    expect(why({ ...base, speedLimits: { ...base.speedLimits, spans: [], status: 'failed' } })).toBe('failed');
+    expect(why({ ...base, progress: { ...base.progress, distanceAlong: 5000 } })).toBe('no data');
   });
 });

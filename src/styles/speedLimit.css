@@ -2,6 +2,8 @@
 .sl-sign { --sl-w: 72px; --sl-num: 38px; box-sizing: border-box; width: var(--sl-w); aspect-ratio: 4 / 5; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6px 4px 4px; border-radius: 8px; background: #fff; color: #000; border: 3px solid #000; box-shadow: 0 0 0 2px #fff, 0 3px 10px rgba(0, 0, 0, .35); font-family: 'Roboto Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif; text-align: center; pointer-events: none; user-select: none; transition: background-color .15s, color .15s, border-color .15s; }
 .sl-sign[hidden] { display: none; }
 .sl-top { font-size: calc(var(--sl-num) * .3); line-height: 1.05; font-weight: 700; letter-spacing: .02em; }
+.sl-why { font-size: calc(var(--sl-num) * .24); line-height: 1.1; font-weight: 700; text-transform: uppercase; color: #444; margin-top: -2px; }
+.sl-why:empty { display: none; }
 .sl-num { font-size: var(--sl-num); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .sl-sign[data-over='true'] { background: #d50000; color: #fff; border-color: #fff; box-shadow: 0 0 0 2px #d50000, 0 3px 12px rgba(213, 0, 0, .55); }
 @media (min-width: 760px) { .sl-sign { --sl-w: 88px; --sl-num: 48px; border-width: 4px; } }

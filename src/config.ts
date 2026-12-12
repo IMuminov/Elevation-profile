@@ -13,8 +13,11 @@ export const VALHALLA_URL = 'https://valhalla1.openstreetmap.de/route';
 export const SPEED_LIMIT = {
   traceUrl: 'https://valhalla1.openstreetmap.de/trace_attributes',
   timeoutMs: 45_000,
-  /** One request covers at most this much route (meters) and this many points; longer routes go in pieces, one at a time. */
-  chunkMaxM: 400_000,
+  /**
+   * One request covers at most this much route (meters) and this many points; longer routes go in pieces, one at a
+   * time. The public server refuses a piece over 200 km ("Path distance exceeds the max distance limit").
+   */
+  chunkMaxM: 180_000,
   chunkMaxPoints: 4_000,
   /** A stretch with no posted limit keeps the previous one for this far (meters), so short unmapped bits do not blink. */
   carryM: 300,
@@ -22,6 +25,8 @@ export const SPEED_LIMIT = {
   maxKmh: 140,
   /** Red once the speed is above the posted number by more than this (mph, or km/h in metric): GPS speed wobbles ±1. */
   overBy: 1,
+  /** When nothing at all could be read for a route, try it again after this long (ms). */
+  retryMs: 60_000,
 } as const;
 export const DRY_VAN = {
   height: 13.5 * 0.3048,
