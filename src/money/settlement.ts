@@ -24,8 +24,10 @@ export interface Settlement {
   tariffPercent: number;
   earningsUsd: number;
   deductionsUsd: number;
-  /** Advances + reimbursements + other pay (all $0 so far). */
-  otherUsd: number;
+  /** Pay received ahead of the statement and taken back on it: cash timing, not profit or cost ($0 so far). */
+  advancesUsd: number;
+  /** Reimbursements + other pay: money paid on top of the earnings ($0 so far). */
+  otherPayUsd: number;
   netPayUsd: number;
   loads: SettlementLoad[];
   deductions: SettlementDeduction[];
@@ -50,7 +52,8 @@ function parseOne(o: Obj): Settlement | null {
     id, periodStart: start, periodEnd: end,
     statementDate: date(o.statementDate) ?? end, checkDate: date(o.checkDate) ?? end,
     tariffPercent: num(o.tariffPercent) ?? 0, earningsUsd: earnings, deductionsUsd: deductions, netPayUsd: net,
-    otherUsd: (num(o.advancesUsd) ?? 0) + (num(o.reimbursementsUsd) ?? 0) + (num(o.otherPayUsd) ?? 0),
+    advancesUsd: num(o.advancesUsd) ?? 0,
+    otherPayUsd: (num(o.reimbursementsUsd) ?? 0) + (num(o.otherPayUsd) ?? 0),
     loads: list(o.loads, (l) => {
       const loadNo = str(l.loadNo), gross = num(l.grossUsd), paid = num(l.paidUsd);
       return loadNo && gross !== null && paid !== null

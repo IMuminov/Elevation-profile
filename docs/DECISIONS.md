@@ -790,3 +790,30 @@ Where things moved (old → new):
 - **Week not settled yet**: the week's miles (the loads' bar miles, loaded + deadhead: what the app knows; the carrier
   counts every odometer mile, so this can be low) × the rate. A weekly custom row named "Truck mileage" (made by the
   earlier copy-to-Costs button) is not counted once a rate is known, so it is never charged twice.
+
+### 2026-12-12 — Money audit: fuel, loads, fixed vs variable costs
+Every money figure was traced from its inputs (bot data, statement, fill-ups, typed costs) through `src/money/ledger.ts`
+to Loads, Finance (week, month, load sheet, settlement check) and Trips, and checked against ST-006218 (deductions add
+up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $1,440.00). Fixes:
+- **Per-mile costs on every truck mile**: the truck mileage charge and the maintenance reserve of a week not settled
+  yet used the bar miles (the loaded miles), not loaded + deadhead as intended. Now `truckMilesOf(load)` (the message's
+  total, else loaded + deadhead). A settled week's maintenance uses the truck miles the statement charged (charge ÷
+  rate), else those miles. The week's `miles` (shown on Loads) stays the loaded miles.
+- **Settled fuel per load**: the billed fuel is shared over the statement's loads by loaded + the statement's empty
+  miles (a load carries its deadhead's fuel, as the estimate and the Trips measurement do). Week totals are unchanged.
+- **Advances**: they were added to profit (counted with reimbursements and other pay). An advance is pay received
+  early and taken back on the statement, so it changes neither profit nor cost; reimbursements and other pay still add.
+  A settled week's net is now earnings − billed fuel − tolls − DEF − other deductions − truck mileage − maintenance −
+  one-offs (+ the nets of loads not on it): the same as before whenever there are no advances.
+- **Break-even and earned per mile**: break-even took a pending load's tolls and per-mile costs without its miles, and
+  earned per mile divided by the miles of loads with no rate. Both now use only the loads they describe.
+- **"Now" fill-ups**: matched to a statement's fuel transaction (and the bot's receipts) by the UTC date of the instant,
+  so an evening fill-up did not match and the billed transaction was added a second time. Both the app (`fillupDay`) and
+  the bot (`fillupDate`, in `TIMEZONE`) now use the date on the person's clock.
+- Smaller: the Loads page labelled billed fuel "Fuel (estimate)" (now "Fuel (billed)", company "as paid"); the
+  settlement check compared a load's week with the statement's first day instead of its Monday; the settlement's Net
+  profit line names advances and loads not on the statement; Trips' weekly costs (`weekInsights`, not on screen yet) take
+  the truck mileage rate and skip a weekly "Truck mileage" row like the ledger.
+- Left as they are (owner to decide): the $250 security deposit counts as a cost of its week, and "Use as weekly costs"
+  copies it as a weekly cost; Trips' per-load net (`loadInsights`, only its fuel and DEF are used, by Loads/Finance)
+  uses the modelled fuel and typed tolls, not a statement's.

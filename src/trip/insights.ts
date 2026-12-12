@@ -15,7 +15,8 @@ import type { TripModelRun } from './tripModel';
 import type { Stop } from './types';
 
 /** Costs in dollars; null when no fill-up price exists (gallons are still known). */
-export interface Money { fuel: number | null; def: number; tolls: number; maint: number; fixed: number; variable: number | null; total: number | null }
+/** `truckMileage`: the carrier's charge per truck mile × the miles (as in the ledger); 0 until a statement gives the rate. */
+export interface Money { fuel: number | null; def: number; tolls: number; maint: number; truckMileage: number; fixed: number; variable: number | null; total: number | null }
 
 export interface WeekInsight {
   key: string; days: number; fromTs: number; toTs: number;
@@ -59,12 +60,13 @@ const mi = (m: number): number => m / M_PER_MI;
 const midIn = (s: { startTs: number; endTs: number }, from: number, to: number): boolean => (s.startTs + s.endTs) / 2 >= from && (s.startTs + s.endTs) / 2 <= to;
 const per = (a: number | null, b: number): number | null => (a !== null && b > 0 ? a / b : null);
 
-function money(gal: number, price: number | null, miles: number, tolls: number, fixed: number, c: CostSettings): Money {
+function money(gal: number, price: number | null, miles: number, tolls: number, fixed: number, c: CostSettings, mileagePerMi: number | null = null): Money {
   const fuel = price === null ? null : gal * price;
   const def = defFromGallons(gal, c);
   const maint = miles * c.maintPerMile;
-  const variable = fuel === null ? null : fuel + def + tolls + maint;
-  return { fuel, def, tolls, maint, fixed, variable, total: variable === null ? null : variable + fixed };
+  const truckMileage = miles * (mileagePerMi ?? 0);
+  const variable = fuel === null ? null : fuel + def + tolls + maint + truckMileage;
+  return { fuel, def, tolls, maint, truckMileage, fixed, variable, total: variable === null ? null : variable + fixed };
 }
 
 export { daysSoFar };
@@ -104,8 +106,12 @@ export function loadSpans(r: Pick<TripResult, 'range' | 'links'>): LoadSpan[] {
   });
 }
 
-/** One insight per Monday–Sunday week that holds a selected day (days are the recorded days of the trip). `today` is a local date. */
-export function weekInsights(run: TripModelRun, r: TripResult, fills: readonly Fillup[], loads: readonly Load[], c: CostSettings, today: string): WeekInsight[] {
+/**
+ * One insight per Monday–Sunday week that holds a selected day (days are the recorded days of the trip). `today` is a local
+ * date. `mileagePerMi`: the carrier's truck mileage rate (the ledger's `mileageRate()`), charged on the recorded miles; with
+ * it a typed weekly "Truck mileage" row is not counted, as in the ledger.
+ */
+export function weekInsights(run: TripModelRun, r: TripResult, fills: readonly Fillup[], loads: readonly Load[], c: CostSettings, today: string, mileagePerMi: number | null = null): WeekInsight[] {
   const byWeek = new Map<string, { dates: Set<string>; from: number; to: number }>();
   for (const d of r.days) {
     if (!d.steps.length) continue;
@@ -137,8 +143,8 @@ export function weekInsights(run: TripModelRun, r: TripResult, fills: readonly F
     const delivered = spans.filter((s) => s.delivery.endTs >= w.from && s.delivery.endTs <= w.to);
     const tolls = delivered.reduce((t, s) => t + (c.tolls[s.loadId] ?? 0), 0);
     const fixedDays = daysSoFar(key, today);
-    const fixed = weeklyFixedTotal(c) * (fixedDays / TRIP.costs.daysPerWeek);
-    const costs = gal > 0 ? money(gal, price, miles, tolls, fixed, c) : null;
+    const fixed = weeklyFixedTotal(c, mileagePerMi !== null) * (fixedDays / TRIP.costs.daysPerWeek);
+    const costs = gal > 0 ? money(gal, price, miles, tolls, fixed, c, mileagePerMi) : null;
     const paid = delivered.map((s) => ({ s, rate: rateOf.get(s.loadId) })).filter((x): x is { s: LoadSpan; rate: number } => typeof x.rate === 'number');
     const paidMiles = mi(paid.reduce((t, x) => t + buildMeasured('l', 'l', x.s.loadedFrom, x.s.loadedTo, run, r.links.stops, []).distanceM, 0));
     const ints = r.intervals.filter((i) => i.usable && i.mpg !== null && i.toTs >= w.from && i.toTs <= w.to);
