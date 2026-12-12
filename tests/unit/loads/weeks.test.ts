@@ -129,4 +129,23 @@ describe('weekLabel', () => {
     expect(weekLabel('2026-12-28', '2026-12-28').range).toBe('Dec 28 – Jan 3');
     expect(weekLabel(null, THIS).name).toBe('Undated');
   });
+  it('gives the same names whichever weekday today is (Monday to Sunday)', () => {
+    for (let d = 7; d <= 13; d += 1) {
+      const today = `2026-12-${String(d).padStart(2, '0')}`;
+      expect(weekLabel(THIS, today).name, today).toBe('This week');
+      expect(weekLabel(LAST, today).name, today).toBe('Last week');
+      expect(weekLabel('2026-11-23', today).name, today).toBe('2 weeks ago');
+      expect(weekLabel('2026-12-14', today).name, today).toBe('Next week');
+    }
+  });
+  it('counts weeks across a year end', () => {
+    // Week of Mon 2026-12-28 runs to Sun 2027-01-03.
+    for (const today of ['2026-12-28', '2026-12-31', '2027-01-01', '2027-01-03']) {
+      expect(weekLabel('2026-12-28', today).name, today).toBe('This week');
+      expect(weekLabel('2026-12-21', today).name, today).toBe('Last week');
+    }
+    expect(weekLabel('2026-12-28', '2027-01-04').name).toBe('Last week');
+    expect(weekLabel('2026-12-28', '2027-01-10').name).toBe('Last week');
+    expect(weekLabel('2027-01-04', '2027-01-03').name).toBe('Next week');
+  });
 });

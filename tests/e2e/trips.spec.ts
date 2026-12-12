@@ -97,6 +97,45 @@ async function openRow(page: Page, name: RegExp | string): Promise<void> {
 /** The screen on top of the stack (a pushed screen carries its own title as a region name, so inner regions are looked up inside it). */
 const top = (page: Page): Locator => page.locator('.ns-layer:not([inert]) .ns-layer-body, .ns-split-detail .ns-stack-base:not([inert])').last();
 const back = async (page: Page): Promise<void> => { await page.goBack(); };
+/**
+ * D2: is every element in `loc` painted on top at its centre? `inert` is lifted for the check (a covered screen is
+ * inert, and inert parts may be skipped by hit-testing), so whatever paints highest at that point is what is found.
+ */
+async function uncovered(page: Page, loc: Locator): Promise<void> {
+  await page.waitForTimeout(350); // the push slides in over 250 ms
+  const hidden = await loc.evaluateAll((els) => {
+    const inert = [...document.querySelectorAll('[inert]')];
+    inert.forEach((n) => n.removeAttribute('inert'));
+    const bad = els.filter((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return false;
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !hit || !(el === hit || el.contains(hit));
+    }).map((el) => el.textContent?.trim().slice(0, 40) ?? el.className);
+    inert.forEach((n) => n.setAttribute('inert', ''));
+    return bad;
+  });
+  expect(hidden, 'painted over by the screen beneath').toEqual([]);
+}
+/** D2: the stop markers of a covered screen's timeline must not show through the screen on top. */
+async function noMarkersShowThrough(page: Page): Promise<void> {
+  await page.waitForTimeout(350);
+  const through = await page.evaluate(() => {
+    const inert = [...document.querySelectorAll('[inert]')];
+    inert.forEach((n) => n.removeAttribute('inert'));
+    const n = [...document.querySelectorAll<HTMLElement>('.tr-p')].filter((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return false;
+      const x = Math.min(Math.max(r.x + r.width / 2, 0), innerWidth - 1);
+      const y = Math.min(Math.max(r.y + r.height / 2, 0), innerHeight - 1);
+      const hit = document.elementFromPoint(x, y);
+      return hit !== null && (hit === el || el.contains(hit));
+    }).length;
+    inert.forEach((e) => e.setAttribute('inert', ''));
+    return n;
+  });
+  expect(through, 'timeline markers painted over the Stops screen').toBe(0);
+}
 /** Opens the "How this is worked out" sheet on the screen and returns its text, then closes it. */
 async function infoText(page: Page): Promise<string> {
   await page.getByRole('button', { name: /^How this is worked out/ }).first().click();
@@ -154,6 +193,9 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   await expect(page.getByRole('button', { name: /^Driving/ })).toContainText(/3 harsh events/);
   await expect(page.getByRole('button', { name: /^Where the fuel went/ })).toContainText(/gal/);
   await bigEnough(page.locator('.fp-days-view button:visible'));
+  // D2: the tiles' values and the screen's own bar are not painted over by the page beneath
+  await uncovered(page, tiles.locator('.ns-tile-v'));
+  await uncovered(page, page.locator('.ns-layer:not([inert]) .ns-layer-bar > *'));
   await page.screenshot({ path: `tests/e2e/shots/${shot}-day.png` });
 
   // Stops: the numbered list and the detention blocks with Copy
@@ -172,6 +214,8 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   await expect(page.getByRole('article', { name: 'Pickup Amarillo, TX' })).toContainText('within free time');
   expect(await infoText(page)).toContain('free time is 2 hours');
   await bigEnough(page.locator('.fuel-page button:visible'));
+  await noMarkersShowThrough(page);
+  await uncovered(page, page.locator('.ns-layer:not([inert]) .ns-layer-bar > *'));
   await page.screenshot({ path: `tests/e2e/shots/${shot}-stops.png` });
   await back(page);
 

@@ -174,4 +174,6 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 
 ## Design review (2026-12-12, owner request; outside the numbered phases)
 - [x] Design Part 0: review of data access, layouts, charts, navigation and colour; findings, proposals and a multi-session plan in `docs/DESIGN_REVIEW_PLAN.md` (pictures and the illustrated report in `docs/review/design-review/`). No app code changed
-- [ ] Design Parts 1–9: see the status table in `docs/DESIGN_REVIEW_PLAN.md`
+- [x] Design Part 1: D1 `weekLabel` normalises `today` to its Monday (Finance no longer says "Last week" for the current week from Friday on; unit tests for every weekday and a year end; e2e on Saturday in `finance-page.spec.ts` phone + iPad and `fuelpage.spec.ts`); D2 pushed screens paint over the page beneath (`isolation: isolate` on `.ns-stack-base`, `z-index: 1` + isolation on `.ns-layer`; e2e hit-tests in `trips.spec.ts`); `trips-*` reference shots retaken
+- [ ] Pre-existing, not from Design Part 1: `trips.spec.ts` "iPad › two panes…" fails in the `mobile-chromium` project (Pixel 7 device with an iPad viewport; fails the same on `56a66b8`); passes in `desktop-chromium`
+- [ ] Design Parts 2–9: see the status table in `docs/DESIGN_REVIEW_PLAN.md`

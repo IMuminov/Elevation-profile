@@ -16,8 +16,8 @@
 .ns-page :focus-visible, .ns-sheet :focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
 .ns-stack { position: relative; width: 100%; height: 100%; overflow: hidden; }
 .ns-stack-base, .ns-layer-body { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.ns-stack-base { padding-bottom: 24px; }
-.ns-layer { position: absolute; inset: 0; background: var(--c-bg); display: flex; flex-direction: column; touch-action: pan-y;
+.ns-stack-base { padding-bottom: 24px; isolation: isolate; } /* its sticky bars and markers (z 1–3) stay inside the base… */
+.ns-layer { position: absolute; inset: 0; z-index: 1; isolation: isolate; /* …so a pushed screen always paints over it */ background: var(--c-bg); display: flex; flex-direction: column; touch-action: pan-y;
   transition: transform var(--ns-push, 250ms) ease-out; box-shadow: -8px 0 24px rgba(0, 0, 0, .12); }
 .ns-layer[data-entering], .ns-layer[data-leaving] { transform: translateX(100%); }
 .ns-layer-body { position: relative; flex: 1 1 auto; inset: auto; padding: 0 16px 24px; }

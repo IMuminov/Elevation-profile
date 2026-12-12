@@ -92,10 +92,13 @@ export function groupByWeek(
 
 const md = (date: string): string => { const [, m, d] = date.split('-').map(Number) as [number, number, number]; return `${MONTHS[m - 1]} ${d}`; };
 
-/** "This week" / "Last week" / "3 weeks ago" / "Next week" + "Dec 7 – 13" (or "Dec 28 – Jan 3" across a month). */
+/**
+ * "This week" / "Last week" / "3 weeks ago" / "Next week" + "Dec 7 – 13" (or "Dec 28 – Jan 3" across a month).
+ * `today` may be any date of the current week (a plain date or its Monday): it is normalised to its Monday here.
+ */
 export function weekLabel(key: string | null, today: string): { name: string; range: string } {
   if (key === null) return { name: 'Undated', range: '' };
-  const diff = Math.round((dayNumber(today) - dayNumber(key)) / 7);
+  const diff = Math.round((dayNumber(mondayOf(today)) - dayNumber(mondayOf(key))) / 7);
   const name = diff === 0 ? 'This week' : diff === 1 ? 'Last week' : diff === -1 ? 'Next week' : diff > 1 ? `${diff} weeks ago` : `In ${-diff} weeks`;
   const sunday = dateOf(dayNumber(key) + 6);
   return { name, range: `${md(key)} – ${key.slice(5, 7) === sunday.slice(5, 7) ? Number(sunday.slice(8)) : md(sunday)}` };
