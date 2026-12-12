@@ -56,7 +56,7 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
             units: 'kilometers',
             elevation_interval: 50,
             shape_format: 'polyline6',
-            // maneuvers carry the per-segment toll flags and exit numbers used for toll matching
+            // maneuvers carry the per-segment toll flags and exit numbers used for toll matching, and the turns
             directions_type: 'maneuvers',
           }),
         );
@@ -111,6 +111,7 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
       let offset = 0;
       combined.elevations = [];
       combined.tollRuns = [];
+      combined.turns = [];
       for (let i = 1; i < points.length; i++) {
         await new Promise((resolve) => setTimeout(resolve, 1100));
         signal?.throwIfAborted();
@@ -133,6 +134,11 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
         if (combined.elevations && leg.elevations) {
           for (const [d, e] of leg.elevations) if (!last || d > 0) combined.elevations.push([offset + d, e]);
         } else delete combined.elevations;
+        if (combined.turns && leg.turns) {
+          // a stop added here only to split the trip is not an arrival; the driver's own stops and the end are
+          const ownStop = i === points.length - 1 || waypoints.some((w) => w[0] === points[i]![0] && w[1] === points[i]![1]);
+          for (const t of leg.turns) if (ownStop || !t.kind.startsWith('arrive')) combined.turns.push({ ...t, atM: t.atM + offset });
+        } else delete combined.turns;
         offset += cumulativeDistances(leg.coordinates).at(-1)!;
         combined.distance += leg.distance;
         combined.duration += leg.duration;
