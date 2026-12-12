@@ -1162,6 +1162,34 @@ Each line says what deviates from the plan, or from the earlier parts' logged de
 | The grade-sign rewrite (`fbaf665`) dropped the `}` that closed `@media (min-width: 760px) { … }` in `src/styles/gradeSign.css`. That file is bundled first, so every later rule of the app's stylesheet ended up inside the media query: screens ≥ 760 px (the iPad) were styled, phones got no app CSS at all (the built `index-*.css` had 4 top-level rules instead of ~740). Brace restored; the wide-screen padding lost its `0` bottom (the speed foot is gone). | Owner bug report: both phones unstyled, iPad fine. The self-repair entry above guessed a stale cache; the files were loading fine. The self-repair script stays as a harmless guard. |
 | New unit test `tests/unit/cssBalance.test.ts`: every `.css` under `src/` must have balanced braces (comments and strings skipped). | One missing brace silently breaks the whole app on phones only; the test fails on the broken file. |
 
+## 2026-12-12 — Map tilt 45° instead of 60°
+| What | Why |
+|---|---|
+| Every automatic tilt into 3D uses `MAP_TILT = 45` (`src/config.ts`): the 3D button, live follow, a chart click's `flyTo`, and entering the immersive view. PLAN.md (the 3D toggle and chart-click lines) said 60°. The immersive Tilt button still steps 0° → 45° → 70°. | Owner request. |
+
+## 2026-12-12 — Satellite and Topo looks from USGS The National Map
+| What | Why |
+|---|---|
+| Raster looks `USGSImageryOnly` and `USGSTopo` from basemap.nationalmap.gov (`RASTER_BASEMAPS` in `src/config.ts`), added beside the OpenFreeMap vector basemap; the immersive view opens on Satellite. | Owner found the 3D terrain ugly and picked these from a rendered comparison. US public domain, no key (CLAUDE.md: no keys in the repo), the app is US-only; Esri World Imagery and Sentinel-2 cloudless were reachable too but come with use terms. |
+| Exaggeration default (3×) left as it is. The comparison used 1.5×, which the 1× step of the slider could not give; the slider now has 0.5× steps (owner request), so 1.5× can be chosen. | The exaggeration has a history of owner choices (`src/state/migrate.ts`); it stays the driver's to set. |
+
+## 2026-12-12 — Default exaggeration 1.5×
+| What | Why |
+|---|---|
+| `DEFAULT_EXAGGERATION` 3 → 1.5; `EXAGGERATION_SCHEMA` 4. Saved schema-3 settings with exactly 3× become 1.5×; every other saved value is kept. | Owner request, after the terrain comparison (1–1.5× is the usual range; 3× made slopes spiky). A deliberate 3× from the old build cannot be told apart from the untouched default, the same trade-off as the earlier 1× → 3× move; the driver can set 3× again on the slider. |
+
+## 2026-12-12 — Clean immersive Satellite; tiles fetched ahead
+| What | Why |
+|---|---|
+| In the immersive view the Satellite look hides all basemap lines and every basemap label except place, water and peak names. The normal Satellite look keeps roads and names. | Owner: the white street lines over the photos were distracting in the immersive view. Roads stay useful on the planning map. |
+| Immersive tiles are fetched ahead around the camera (~170 requests, ≈3–5 MB per new spot) and USGS tiles are cached by the service worker CacheFirst for 30 days. | Owner: details loaded slowly. USGS tiles take 0.2–0.5 s each and the server only allows a day of browser caching; fetching nearby levels ahead and keeping them makes circling and tilting sharp sooner. Limited to the immersive view with photos or topo, 4 requests at a time so on-screen tiles still come first, and off with Save-Data. |
+
+## 2026-12-12 — Relief looks; tilt slider at the top
+| What | Why |
+|---|---|
+| Shaded, Swiss and Atlas added as looks next to Map, Satellite and Topo, using the paint from the earlier comparison (variants 2, 6, 4). They keep the driver's exaggeration (the comparison used 1.5× / 1.2×) and the app's sky. | Owner asked for the other compared options too. Same DEM sources, no new network. |
+| Immersive tilt slider moved from the bottom bar to a slim bar at the top, with a show/hide button (shown by default, remembered). | Owner: it covered the map area. |
+
 ## 2026-12-12 — Faster first open: the map starts with the Map page (owner report: initial load very slow)
 | What | Why |
 |---|---|
