@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { BASEMAP_CACHE, DEM_CACHE } from './src/config';
+import { BASEMAP_CACHE, DEM_CACHE, IMAGERY_CACHE } from './src/config';
 
 export default defineConfig({
   base: './',
@@ -62,6 +62,16 @@ export default defineConfig({
             options: {
               cacheName: BASEMAP_CACHE.name,
               expiration: { maxEntries: BASEMAP_CACHE.maxEntries },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            // aerial photos and topo maps barely change: cache first, so the immersive view's preload pays off
+            urlPattern: IMAGERY_CACHE.urlPattern,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: IMAGERY_CACHE.name,
+              expiration: { maxEntries: IMAGERY_CACHE.maxEntries, maxAgeSeconds: IMAGERY_CACHE.maxAgeSeconds },
               cacheableResponse: { statuses: [0, 200] },
             },
           },

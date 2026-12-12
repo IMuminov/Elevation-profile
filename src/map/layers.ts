@@ -49,7 +49,7 @@ export function findInsertBeforeId(map: MlMap): string | undefined {
   return layers.find((l) => l.type === 'symbol')?.id;
 }
 
-export function addTerrainLayers(map: MlMap, t: TerrainSettings, mode: Basemap = t.basemap): void {
+export function addTerrainLayers(map: MlMap, t: TerrainSettings, mode: Basemap = t.basemap, clean = false): void {
   addDemSources(map);
   const before = findInsertBeforeId(map);
   if (!map.getLayer('elevation-tint')) {
@@ -83,7 +83,7 @@ export function addTerrainLayers(map: MlMap, t: TerrainSettings, mode: Basemap =
     );
   }
   addImageryLayers(map); // under the tint and shading
-  applyTerrainSettings(map, t, mode);
+  applyTerrainSettings(map, t, mode, clean);
 }
 
 /**
@@ -91,16 +91,17 @@ export function addTerrainLayers(map: MlMap, t: TerrainSettings, mode: Basemap =
  * the first visible route is not delayed by terrain mesh tiles. Exaggeration only changes rendering.
  */
 let terrain3dAllowed = false;
-export function allowTerrain3d(map: MlMap, t: TerrainSettings, mode: Basemap = t.basemap): void {
+export function allowTerrain3d(map: MlMap, t: TerrainSettings, mode: Basemap = t.basemap, clean = false): void {
   terrain3dAllowed = true;
-  applyTerrainSettings(map, t, mode);
+  applyTerrainSettings(map, t, mode, clean);
 }
 
-/** `mode` is the look on screen (src/map/basemapMode.ts `effectiveBasemap`); it decides which layers show. */
-export function applyTerrainSettings(map: MlMap, t: TerrainSettings, mode: Basemap = t.basemap): void {
+/** `mode` is the look on screen (src/map/basemapMode.ts `effectiveBasemap`) and `clean` the immersive view's
+ * uncluttered version of it; they decide which layers show. */
+export function applyTerrainSettings(map: MlMap, t: TerrainSettings, mode: Basemap = t.basemap, clean = false): void {
   if (map.getLayer('elevation-tint'))
     map.setPaintProperty('elevation-tint', 'color-relief-opacity', tintOpacity(t.tintOpacity));
-  applyBasemapMode(map, mode, t.hillshade);
+  applyBasemapMode(map, mode, t.hillshade, clean);
   if (t.enabled3d && terrain3dAllowed) {
     map.setTerrain({ source: 'dem-terrain', exaggeration: t.exaggeration });
     if (typeof map.setSky === 'function') {

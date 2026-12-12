@@ -161,6 +161,30 @@ export const GPX_MAX_BYTES = 20 * 1024 * 1024;
 /** PWA runtime caching (PLAN §10) */
 export const DEM_CACHE = { name: 'dem-tiles', maxEntries: 2000, maxAgeSeconds: 30 * 24 * 3600 };
 export const BASEMAP_CACHE = { name: 'basemap', maxEntries: 3000 };
+/** USGS aerial / topo tiles: kept on the device for a month, so a place seen once opens at once next time. */
+export const IMAGERY_CACHE = {
+  name: 'imagery-tiles',
+  urlPattern: /^https:\/\/basemap\.nationalmap\.gov\/arcgis\/rest\/services\//,
+  maxEntries: 4000,
+  maxAgeSeconds: 30 * 24 * 3600,
+};
+/**
+ * Immersive view: tiles fetched ahead around the camera (src/map/tilePreload.ts), so circling or tilting shows sharp
+ * photos and ground sooner. Imagery at the zoom MapLibre will ask for and the `imageryLevels - 1` coarser ones (for
+ * the far ground at a steep tilt), `radius` tiles each way; terrain one level coarser. Skipped when Save-Data is on.
+ */
+export const PRELOAD = {
+  imageryLevels: 3,
+  imageryRadius: 3,
+  demRadius: 2,
+  /** parallel requests, so the tiles on screen still come first */
+  concurrency: 4,
+  /** look again around the camera at most this often while it moves */
+  settleMs: 1200,
+  timeoutMs: 10000,
+  /** remembered fetched tiles (not fetched twice in a session) */
+  maxRemembered: 6000,
+};
 
 /** Warn when more than this share of a route has no elevation data. */
 export const MISSING_DATA_WARN_FRACTION = 0.05;

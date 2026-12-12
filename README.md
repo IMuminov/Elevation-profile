@@ -16,7 +16,7 @@ Desktop shows **Money → Week** at 1440 × 900 (night); the phone shows **Today
 ## Features
 
 - 3D terrain, hillshade and hypsometric tint (MapLibre GL, Terrarium DEM tiles)
-- Three map looks in the terrain options (layers button): **Map**, **Satellite** (USGS aerial photos over the terrain, with roads and names) and **Topo** (the USGS topo map); the immersive view keeps its own look, Satellite unless you pick another
+- Three map looks in the terrain options (layers button): **Map**, **Satellite** (USGS aerial photos over the terrain, with roads and names) and **Topo** (the USGS topo map); the immersive view keeps its own look, Satellite unless you pick another; there Satellite is clean (no street lines, road names or shop pins; town, water and peak names stay), and the photos and terrain around you are fetched ahead and kept on the device so they sharpen sooner
 - Search (Photon), tap-on-map waypoints, up to 3 stops, Valhalla truck routing with optional OpenRouteService HGV
 - Elevation profile (uPlot) colored by grade, synced with the map; climb/descent/max-grade stats, steep-section list
 - Live GPS position snapped to the route, "What's ahead" (net climb, next steep grade), optional steep alerts, simulator

@@ -34,6 +34,7 @@ import { mountTripTrackLayer } from './map/tripTrackLayer';
 import { TerrainControl } from './map/terrainControls';
 import { ImmersiveControl } from './map/immersiveControl';
 import { mountCameraLift } from './map/cameraLift';
+import { mountTilePreload } from './map/tilePreload';
 import { startProfileController } from './profile/controller';
 import { mountShell } from './nav/shell';
 import { lazyPage, takeTelegramLogin } from './nav/startup';
@@ -263,6 +264,7 @@ if (handle) {
   window.__map = map;
   void handle.loaded.then(() => {
     mountCameraLift(map); // tilts near 90° keep the camera in the air
+    mountTilePreload(map, store); // the immersive view's photos and terrain, fetched ahead
     map.addControl(new ImmersiveControl(store), 'top-right'); // above the terrain buttons: Exit stays at the top
     map.addControl(new TerrainControl(store), 'top-right');
     map.addControl(new GradeSignControl(store), 'top-right'); // under the map's buttons: clear of the side panel on iPad and the sheet on phones
@@ -281,10 +283,10 @@ if (handle) {
     const startExtras = () => {
       if (extras) return;
       extras = true;
-      allowTerrain3d(map, store.get().terrain, effectiveBasemap(store.get()));
+      allowTerrain3d(map, store.get().terrain, effectiveBasemap(store.get()), store.get().immersive);
       try {
         mountContours(map, store);
-        applyBasemapMode(map, effectiveBasemap(store.get()), store.get().terrain.hillshade); // contours only on the Map look
+        applyBasemapMode(map, effectiveBasemap(store.get()), store.get().terrain.hillshade, store.get().immersive); // contours only on the Map look
       } catch (err) {
         console.warn('Contours unavailable', err);
       }
