@@ -35,6 +35,8 @@ export const liveBadge = (): HTMLElement => h('span', { class: 'load-live' }, h(
 /** The load's money from the ledger: the same net Finance and Trips show. */
 export const moneyOf = (l: Load, ctx: Pick<RowCtx, 'fuel' | 'ledger'>): LoadMoney => loadMoney(l, ctx.ledger ?? ledgerInputs(ctx.fuel, defaultCosts()));
 
+const FUEL_LABEL: Record<NonNullable<LoadMoney['fuelSource']>, string> = { statement: 'Fuel (billed)', measured: 'Fuel (measured)', estimated: 'Fuel (estimate)' };
+
 /** `net $1,487`, `net −$212` (the sign is never left to the colour) or `net —` while the fuel is pending. */
 export function netText(net: number | null): string {
   return net === null ? 'net —' : `net ${money(net)}`;
@@ -53,9 +55,9 @@ function statBoxes(l: Load, ctx: RowCtx): HTMLElement {
   return h('div', { class: 'stat-boxes' },
     stat('Gross', l.rate != null ? money(l.rate) : '—', '', ratePerMile(l)),
     m.fuelUsd !== null && m.cutUsd !== null ? stat('Net', m.netUsd !== null ? money(m.netUsd) : '—', 'is-after') : stat('Net', '—', 'is-after', l.rate != null ? 'fuel pending' : ''),
-    m.fuelUsd !== null && m.cutUsd !== null ? stat(`Company ${cut}%`, `− ${money(m.cutUsd)}`, 'is-fuel') : null,
+    m.fuelUsd !== null && m.cutUsd !== null ? stat(m.settlementId ? 'Company (as paid)' : `Company ${cut}%`, `− ${money(m.cutUsd)}`, 'is-fuel') : null,
     m.fuelUsd !== null ? [
-      stat(m.fuelSource === 'measured' ? 'Fuel (measured)' : 'Fuel (estimate)', `− ${money(m.fuelUsd)}`, 'is-fuel'),
+      stat(FUEL_LABEL[m.fuelSource ?? 'estimated'], `− ${money(m.fuelUsd)}`, 'is-fuel'),
       m.defUsd ? stat('DEF', `− ${money(m.defUsd)}`, 'is-fuel') : null,
       m.tollsUsd ? stat('Tolls', `− ${money(m.tollsUsd)}`, 'is-fuel') : null,
     ] : null,
