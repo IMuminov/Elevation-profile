@@ -872,3 +872,26 @@ up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $
 - `hero()` keeps its `bar` option: the Settings demo still uses it.
 - The dark-theme axe check of `finance-page.spec.ts` failed once in `mobile-chromium` during a full parallel run and
   passed in 4 runs since (alone and in the full spec); probably a sheet mid-transition. Noted, not chased.
+
+## 2026-12-12 · Design Part 4 · Fuel and rate charts: G3, G4, G5 (docs/DESIGN_REVIEW_PLAN.md)
+- **G4 data**: the plan says "intervals from the trip controller's fill-up intervals". Those need the recorded track
+  (Days store, time zone) and live behind the Days page. The Fill-ups chart instead runs the same pure `fillupIntervals`
+  on the fill-ups alone (`fuel/fillupSeries.ts`, no steps, device zone): only **odometer** intervals have an MPG then,
+  and any interval Trips would flag as implausible (`mpg-low`, `mpg-high`, `odometer-backwards`, `no-miles`) is left
+  out. GPS-only intervals stay on the Day screen. The time zone only moves points along the time axis, not their MPG.
+- **G3 on Month**: the month screen (the pushed screen behind a month row), under its weeks. A month's loads are those
+  of the weeks counted in it, a week counting in its Thursday's month, as `groupMonths` counts loads (not split by days
+  like the money: a load is one dot). Its break-even is the weeks' break-evens weighted by their miles
+  (`combinedBreakEven`); the ledger has no month break-even.
+- **G3 value**: gross after the cut per loaded mile (the ledger's "You earned" per load), so it reads against the
+  break-even, which is in the same terms. A load with no rate or no miles has no dot; the note counts them.
+- **G3 on Week** sits after the "Per mile" tiles (it explains them), not at the top.
+- **Placement on Fill-ups**: the two charts sit above the week stepper (they span all weeks), as G1 does on Finance.
+- **Empty states**: every new chart shows a sentence instead of a plot under two points; that includes the dumbbells
+  (one fill-up is not a comparison).
+- **Axes**: G3 and G4 have faint value gridlines labelled on the left (the marks start 12 % in to clear them); G5 has one
+  price axis under the tracks. Label selection: G3 the weakest, the strongest and the last; G4 the lowest, the highest
+  and the last.
+- `finance-page.spec.ts` G1 test: the column widths are now read in one `evaluateAll` (a background redraw could replace
+  a column between `all()` and `boundingBox()`; the longer week page made that race show up 1 in 8).
+

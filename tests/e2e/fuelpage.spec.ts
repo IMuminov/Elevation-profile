@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { fuelView, mockGeocodeAndRoute, mockMapNetwork, openSettings } from './helpers';
 
@@ -179,6 +180,58 @@ test('phone, Saturday: Fill-ups still names the current week "This week" and the
   await page.locator('.fp-fillups').getByRole('button', { name: 'Older week' }).click();
   await expect(label).toContainText('Last week');
   await expect(label).toContainText('Nov 30 – Dec 6');
+});
+
+// three fill-ups with odometers (two intervals) and two receipts with a pump price
+const CHARTED = [
+  { id: 'C1', gallons: 100, pricePerGal: 3.8, totalUsd: 380, retailPerGal: 4.2, odometer: 100000, when: '2026-12-01T08:00', whenIsNow: false, location: { lat: null, lng: null, label: 'Joplin, MO' }, addedAt: '2026-12-01T14:00:00Z' },
+  { id: 'C2', gallons: 100, pricePerGal: 3.6, totalUsd: 360, retailPerGal: 4.0, odometer: 100650, when: '2026-12-04T08:00', whenIsNow: false, location: { lat: null, lng: null, label: 'Amarillo, TX' }, addedAt: '2026-12-04T14:00:00Z' },
+  { id: 'C3', gallons: 110, pricePerGal: 3.5, totalUsd: 385, odometer: 101300, when: '2026-12-08T08:00', whenIsNow: false, location: { lat: null, lng: null, label: 'Tulsa, OK' }, addedAt: '2026-12-08T14:00:00Z' },
+];
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`phone: Fill-ups charts MPG between fill-ups (G4) and price paid vs pump (G5) above the week (${theme})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: theme });
+    await boot(page, '', CHARTED);
+    await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+    await openFuel(page);
+    await fillupsTab(page);
+    const fill = page.locator('.fp-fillups');
+    const line = fill.locator('.viz-line');
+    await expect(line).toContainText('MPG between fill-ups');
+    await expect(line.locator('.viz-ref-key')).toContainText(/Typical \d+\.\d/);
+    // odometer miles (shown on the dash: × 33/34.5 to ground miles) over the later fill-up's gallons
+    const pts = line.getByRole('listitem');
+    await expect(pts).toHaveCount(2);
+    await expect(pts.nth(0)).toHaveAttribute('aria-label', 'Dec 1 → Dec 4, 622 mi on 100 gal: 6.2');
+    await expect(pts.nth(1)).toHaveAttribute('aria-label', 'Dec 4 → Dec 8, 622 mi on 110 gal: 5.7');
+    await expect(pts.nth(1).locator('.viz-pt-val')).toHaveText('5.7'); // the last value is labelled
+    const db = fill.locator('.viz-db');
+    const rows = db.getByRole('listitem');
+    await expect(rows).toHaveCount(2); // the Dec 8 fill-up has no pump price
+    await expect(rows.nth(0)).toHaveAttribute('aria-label', 'Dec 4, Amarillo, TX: paid $3.60, pump $4.00, $40 saved');
+    await expect(db.locator('.viz-note')).toHaveText('Saved $80 on these 2 fill-ups.');
+    // the charts sit above the week's stepper, the list stays per week
+    const chartBox = (await db.boundingBox())!, stepBox = (await fill.locator('.ns-stepper').boundingBox())!;
+    expect(chartBox.y).toBeLessThan(stepBox.y);
+    for (const h of await fill.locator('.viz-pt, .viz-db-row').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(43.5);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    const r = await new AxeBuilder({ page }).include('.fp-fillups').analyze();
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+    if (theme === 'light') await fill.locator('.fp-charts').screenshot({ path: 'tests/e2e/shots/fuel-fillups-charts-phone.png' });
+  });
+}
+
+test('phone: with one odometer reading and one pump price, both Fill-ups charts say what they need instead of plotting', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page, '', FILLUPS);
+  await openFuel(page);
+  await fillupsTab(page);
+  const fill = page.locator('.fp-fillups');
+  await expect(fill.locator('.viz-line .viz-empty')).toContainText('Two fill-ups in a row with odometer readings are needed');
+  await expect(fill.locator('.viz-db .viz-empty')).toContainText('two are needed to compare');
+  await expect(fill.locator('.viz-pt, .viz-db-row')).toHaveCount(0);
 });
 
 test('a bot without fill-ups shows how to add one', async ({ page }) => {

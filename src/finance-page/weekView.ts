@@ -1,4 +1,5 @@
-// Finance → Week: the hero (net profit), the loads of the week with gross over net, and the per-mile tiles.
+// Finance → Week: the hero (net profit), the loads of the week with gross over net, the per-mile tiles and the rate per
+// mile of each load against the break-even (G3).
 import type { Load } from '../loads/api';
 import { miles, routeTitle, stopDayTime } from '../loads/format';
 import { weekLabel } from '../loads/weeks';
@@ -13,6 +14,7 @@ import { hero } from '../ui/hero';
 import { row, rowGroup } from '../ui/listRow';
 import { waitChip } from '../ui/waitChip';
 import type { WeekEntry } from './model';
+import { weekRateChart } from './rateChart';
 
 export interface WeekViewDeps {
   today: string;
@@ -77,7 +79,7 @@ export function weekDetail(e: WeekEntry, deps: WeekViewDeps): HTMLElement {
     h('div', { class: 'ns-tiles' },
       tile('You earned', m.earnedPerMile === null ? '—' : usdCents(m.earnedPerMile)),
       tile('Break-even', m.breakEvenPerMile === null ? '—' : usdCents(m.breakEvenPerMile))));
-  return h('div', { class: 'ns-week' }, top, flow, loads, extra, tiles);
+  return h('div', { class: 'ns-week' }, top, flow, loads, extra, tiles, weekRateChart(e));
 }
 
 /** A weeks-list row (iPad master list): week and loads on the left, green net over gross on the right. */

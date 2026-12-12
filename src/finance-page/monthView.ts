@@ -24,8 +24,8 @@ export function monthsList(months: readonly MonthTotals[], deps: MonthViewDeps):
   })), { note: 'A week that spans two months is split by days. Net is after the fixed costs of those days.' }));
 }
 
-/** The pushed screen of one month: its hero and its weeks (each with its share of the month). */
-export function monthDetail(m: MonthTotals, today: string, openWeek: (monday: string) => void): HTMLElement {
+/** The pushed screen of one month: its hero, its weeks (each with its share of the month) and the loads' rates (G3). */
+export function monthDetail(m: MonthTotals, today: string, openWeek: (monday: string) => void, rates: HTMLElement | null = null): HTMLElement {
   return h('div', { class: 'ns-content' },
     hero({ caption: 'Net profit', value: m.netUsd === null ? '—' : usdWhole(m.netUsd), tone: tone(m.netUsd), sub: `from ${usdWhole(m.grossUsd)} gross · ${plural(m.loads, 'load')}` }),
     rowGroup(m.weeks.map((w) => {
@@ -35,5 +35,6 @@ export function monthDetail(m: MonthTotals, today: string, openWeek: (monday: st
         value: w.netUsd === null ? '—' : usdWhole(w.netUsd), valueSub: `${usdWhole(w.grossUsd)} gross`, tone: tone(w.netUsd), subTone: 'muted',
         onClick: () => openWeek(w.monday),
       });
-    }), { heading: 'Weeks' }));
+    }), { heading: 'Weeks' }),
+    rates);
 }

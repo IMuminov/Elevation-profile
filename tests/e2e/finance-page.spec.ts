@@ -245,7 +245,10 @@ test.describe('phone', () => {
     await expect(chart.locator('.viz-col[aria-current="true"]')).toBeFocused();
     await noOverflow(page);
     await tapTargets(page);
-    for (const b of await chart.getByRole('button').all()) expect((await b.boundingBox())!.width).toBeGreaterThanOrEqual(43.5);
+    // read every width in one step: a background redraw (estimates arriving) may replace the columns between two reads
+    const widths = await chart.getByRole('button').evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().width));
+    expect(widths.length).toBeGreaterThan(0);
+    for (const w of widths) expect(w).toBeGreaterThanOrEqual(43.5);
 
     // Month: the weeks under their months; a column opens its week
     await fin(page).getByRole('tab', { name: 'Month' }).click();
@@ -255,6 +258,39 @@ test.describe('phone', () => {
     await byMonth.getByRole('button', { name: /^November 2026/ }).click();
     await expect(fin(page).getByRole('tab', { name: 'Week' })).toHaveAttribute('aria-selected', 'true');
     await expect(label).toContainText('Last week');
+  });
+
+  test('rate per mile (G3): one dot per load against the break-even, on the week and on a month', async ({ page }) => {
+    await boot(page);
+    const strip = fin(page).locator('.viz-dots');
+    await expect(strip).toContainText('Rate per mile');
+    await expect(strip.locator('.viz-ref-key')).toContainText(/Break-even \$\d+\.\d\d/);
+    // after the 12 % cut, per loaded mile: $2,112 / 870 mi and $880 / 780 mi
+    const dots = strip.getByRole('listitem');
+    await expect(dots).toHaveCount(2);
+    await expect(dots.nth(0)).toHaveAttribute('aria-label', /: \$2\.43, /);
+    // no typed costs here, so the break-even is the story load's fuel and DEF per mile ($515 / 870 mi): both are over it
+    await expect(strip.locator('.viz-ref-key')).toHaveText('Break-even $0.59');
+    await expect(dots.nth(1)).toHaveAttribute('aria-label', /: \$1\.13, \$0\.54 over break-even$/);
+    await expect(strip.locator('[data-under="true"]')).toHaveCount(0);
+    for (const w of await dots.evaluateAll((ds) => ds.map((d) => d.getBoundingClientRect().width))) expect(w).toBeGreaterThanOrEqual(43.5);
+    await dots.nth(1).focus();
+    await expect(strip.locator('.viz-tip')).toBeVisible();
+    await dots.nth(1).blur();
+    await noOverflow(page);
+    await page.mouse.move(0, 0);
+    await strip.screenshot({ path: 'tests/e2e/shots/finance-rate-phone.png' });
+
+    // last week has one load: a sentence, not a plot
+    await fin(page).getByRole('button', { name: 'Older week' }).click();
+    await expect(fin(page).locator('.viz-dots .viz-empty')).toHaveText('Two loads this week are needed to compare their rates.');
+
+    // a month: the loads of the weeks counted in it (both weeks have their Thursday in December)
+    await fin(page).getByRole('tab', { name: 'Month' }).click();
+    await fin(page).locator('.ns-months').getByRole('button', { name: /December 2026/ }).click();
+    const layer = fin(page).locator('.ns-layer');
+    await expect(layer.locator('.viz-dots').getByRole('listitem')).toHaveCount(3);
+    await expect(layer.locator('.viz-dots').getByRole('listitem').first()).toHaveAttribute('aria-label', /: \$1\.69, /);
   });
 
   test('late in the week (Saturday) the current week is still "This week" (D1)', async ({ page }) => {

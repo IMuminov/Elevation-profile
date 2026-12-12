@@ -22,6 +22,7 @@ import { openLoadSheet } from './loadSheet';
 import { buildModel, type MoneyModel } from './model';
 import { monthDetail, monthsList } from './monthView';
 import { monthNetChart, weekNetChart } from './netChart';
+import { monthRateChart } from './rateChart';
 import { weekDetail, weekRow, weekStepper, type WeekViewDeps } from './weekView';
 import { settlementSection } from './settlementView';
 import { sharedSettlements, type SettlementStore } from '../money/settlement';
@@ -128,7 +129,7 @@ export function mountFinancePage(app: HTMLElement, deps: FinancePageDeps): { ope
       today: m.today,
       openMonth: (mo) => page.stack.push({
         title: monthLabel(mo.key), backLabel: 'Month',
-        content: monthDetail(mo, m.today, (monday) => { page.stack.pop(); openWeek(monday); }),
+        content: monthDetail(mo, m.today, (monday) => { page.stack.pop(); openWeek(monday); }, monthRateChart(mo.key, m.weeks)),
       }),
     }));
   }
