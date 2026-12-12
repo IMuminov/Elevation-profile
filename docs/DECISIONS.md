@@ -1069,3 +1069,9 @@ and no speed-limit request is made. Routes still ask Valhalla for maneuvers (tol
 | What | Why |
 |---|---|
 | UZS amounts show the whole so'm with comma separators (`11,329,412 UZS`), not rounded to thousands with a K (`11,329K UZS`). `uzsThousands` became `formatUzs` (`src/money/fx.ts`). Supersedes the "K" rule in the 2026-12-12 FX entry. | Owner: bring back real numbers. |
+
+## 2026-12-12 — Self-repair when the app's own CSS/JS is gone (owner bug report: phone showed the page unstyled)
+| What | Why |
+|---|---|
+| A small inline script in `index.html` (before the app's own scripts) listens, in the capture phase, for load errors of `<link>`/`<script>` files under `/assets/` and for `vite:preloadError`. On the first one it unregisters the service workers, deletes the Cache Storage and reloads once (`sessionStorage` key `ep:selfRepair`, cleared 15 s after a good load so a later deploy can repair again; no loop when the network is really down). Checked on the built app with the main stylesheet answering 404 once: the page reloaded and came back styled. | A phone can hold an old `index.html` (GitHub Pages `max-age=600`) or an old service-worker shell whose hashed files a newer deploy deleted: the script ran, the stylesheet did not. Inline, because the app's own modules may be the files that are missing. |
+| Update behaviour is unchanged (`registerType: 'prompt'`). | An automatic reload could interrupt live GPS driving. |
