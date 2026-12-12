@@ -21,7 +21,7 @@ export class TerrainControl implements IControl {
       'button',
       {
         type: 'button',
-        class: 'terrain-btn',
+        class: 'terrain-btn terrain-3d',
         'aria-pressed': String(t0.enabled3d),
         title: 'Toggle 3D terrain',
       },
@@ -88,7 +88,7 @@ export class TerrainControl implements IControl {
       'button',
       {
         type: 'button',
-        class: 'terrain-btn',
+        class: 'terrain-btn terrain-cfg',
         'aria-expanded': 'false',
         'aria-label': 'Terrain options',
         title: 'Terrain options',

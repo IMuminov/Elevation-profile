@@ -82,6 +82,18 @@ export const CITY_LABEL = { minMoveM: 1500, minGapMs: 15_000 } as const;
 export const LIVE_EXTRAPOLATE_MAX_MS = 4000;
 export const FOLLOW_PAUSE_MS = 10000;
 
+/** Immersive map view (src/map/immersiveControl.ts): only the map, zoom, compass, terrain options and these. */
+export const IMMERSIVE = {
+  /** The tilt button steps through these camera pitches (degrees), then back to the first. */
+  tiltStops: [0, 45, 70] as readonly number[],
+  /** Pitch on entering when the map is flat, so the terrain shows in 3D at once. */
+  enterPitch: 60,
+  /** "My location" without live navigation: zoom in at least this far on the fix. */
+  locateZoom: 14,
+  locateTimeoutMs: 15000,
+  cameraMs: 800,
+} as const;
+
 /** Expanded elevation chart: one-finger swipe pans the visible range (see src/chart/swipePan.ts). */
 export const CHART_SWIPE_SLOP_PX = 8;
 /** Press and hold this long without moving, then drag, to scrub the cursor instead of panning. */
