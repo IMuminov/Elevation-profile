@@ -24,7 +24,7 @@ test('phone: immersive view leaves only the map and its camera controls', async 
     await expect(page.locator(sel).first(), sel).toBeHidden();
   }
   // kept: zoom, compass, terrain options, and Exit / My location / Tilt
-  for (const name of ['Zoom in', 'Zoom out', 'Terrain options', 'Exit immersive view', 'Show my location']) {
+  for (const name of ['Zoom in', 'Zoom out', 'Terrain options', 'Exit immersive view', 'Show my location', 'Tilt slider']) {
     await expect(page.getByRole('button', { name }), name).toBeVisible();
   }
   await expect(page.locator('.maplibregl-ctrl-compass')).toBeVisible();
@@ -36,9 +36,14 @@ test('phone: immersive view leaves only the map and its camera controls', async 
   const box = (await page.locator('#map').boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(840);
   await expect.poll(() => pitch(page)).toBeCloseTo(45, 0);
-  // the tilt slider at the bottom: 0° to 90°, and the camera stays in the air at the top end
+  // the tilt slider along the top, clear of the map buttons: 0° to 90°, and the camera stays in the air at the top end
   const tilt = page.locator('#imm-tilt');
   await expect(tilt).toBeVisible();
+  const bar = (await page.locator('.imm-tiltbar').boundingBox())!;
+  expect(bar.y).toBeLessThan(80);
+  const zoomIn = (await page.getByRole('button', { name: 'Zoom in' }).boundingBox())!;
+  expect(bar.x + bar.width).toBeLessThanOrEqual(zoomIn.x);
+  await expect(page.locator('.imm-bar')).toBeHidden(); // the drone panel only when opened
   await expect(tilt).toHaveAttribute('min', '0');
   await expect(tilt).toHaveAttribute('max', '90');
   await expect(page.locator('output[for="imm-tilt"]')).toHaveText('45°');
@@ -48,6 +53,15 @@ test('phone: immersive view leaves only the map and its camera controls', async 
   await tilt.fill('0');
   await expect.poll(() => pitch(page)).toBeLessThan(1);
   await tilt.fill('45');
+  // the Tilt button hides the slider, and the choice is kept
+  const tiltBtn = page.getByRole('button', { name: 'Tilt slider' });
+  await expect(tiltBtn).toHaveAttribute('aria-pressed', 'true');
+  await tiltBtn.click();
+  await expect(tilt).toBeHidden();
+  await expect(tiltBtn).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => localStorage.getItem('ep:imm:tilt'))).toBe('0');
+  await tiltBtn.click();
+  await expect(tilt).toBeVisible();
 
   // the terrain options still open; the immersive view is on Satellite, and its look is its own
   const vis = (id: string) => page.evaluate((l) => window.__map!.getLayoutProperty(l, 'visibility') ?? 'visible', id);

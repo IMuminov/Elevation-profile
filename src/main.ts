@@ -286,7 +286,7 @@ if (handle) {
       allowTerrain3d(map, store.get().terrain, effectiveBasemap(store.get()), store.get().immersive);
       try {
         mountContours(map, store);
-        applyBasemapMode(map, effectiveBasemap(store.get()), store.get().terrain.hillshade, store.get().immersive); // contours only on the Map look
+        applyBasemapMode(map, effectiveBasemap(store.get()), store.get().terrain, store.get().immersive); // contours only on the Map look
       } catch (err) {
         console.warn('Contours unavailable', err);
       }

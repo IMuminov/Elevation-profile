@@ -6,6 +6,7 @@ import { PRELOAD, RASTER_BASEMAPS, TERRARIUM_URL } from '../config';
 import type { Store } from '../state/store';
 import { fetchResponse } from '../util/http';
 import { effectiveBasemap } from './basemapMode';
+import { isRasterLook } from './lookPaint';
 
 export type Tile = readonly [z: number, x: number, y: number];
 
@@ -91,7 +92,7 @@ export function mountTilePreload(map: MlMap, store: Store): () => void {
     const s = store.get();
     const mode = effectiveBasemap(s);
     const saveData = (navigator as Navigator & { connection?: NetworkInformation }).connection?.saveData === true;
-    if (!s.immersive || mode === 'map' || saveData) return stop();
+    if (!s.immersive || !isRasterLook(mode) || saveData) return stop();
     const c = map.getCenter();
     queue = preloadUrls(c.lng, c.lat, map.getZoom(), RASTER_BASEMAPS[mode].tiles).filter((u) => !done.has(u));
     pump();

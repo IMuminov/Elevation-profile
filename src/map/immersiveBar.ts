@@ -1,5 +1,6 @@
-// The immersive view's bottom bar: the tilt slider, and the drone panel (opened by the drone button): Orbit · Helix ·
-// Behind · Side · Front, and how long one circle takes. `store.drone` is the mode flying; tapping it again lands it.
+// The immersive view's camera bars: the tilt slider along the top (shown or hidden by the tilt button, remembered on
+// the device), and at the bottom the drone panel (opened by the drone button): Orbit · Helix · Behind · Side · Front,
+// and how long one circle takes. `store.drone` is the mode flying; tapping it again lands it.
 import type { Map as MlMap } from 'maplibre-gl';
 import { DRONE } from '../config';
 import type { Store } from '../state/store';
@@ -18,10 +19,20 @@ const DRONE_HELP: Record<DroneMode, string> = {
 };
 
 export interface ImmersiveBar {
+  /** the drone panel, at the bottom; only on screen while open */
   el: HTMLElement;
+  /** the tilt slider, at the top */
+  tiltEl: HTMLElement;
   setPanel(open: boolean): void;
   panelOpen(): boolean;
+  setTilt(show: boolean): void;
+  tiltShown(): boolean;
   off(): void;
+}
+
+const TILT_KEY = 'ep:imm:tilt';
+function savedTiltShown(): boolean {
+  try { return localStorage.getItem(TILT_KEY) !== '0'; } catch { return true; }
 }
 
 export function createImmersiveBar(map: MlMap, store: Store, drone: DroneController, set3d: (on: boolean) => void): ImmersiveBar {
@@ -49,7 +60,8 @@ export function createImmersiveBar(map: MlMap, store: Store, drone: DroneControl
     h('label', { for: 'imm-speed', class: 'tilt-slider' }, h('span', { class: 'tp-row' }, 'One circle takes', speedOut), speed),
     hint,
   );
-  const el = h('div', { class: 'imm-bar', role: 'region', 'aria-label': 'Camera' }, panel, tilt.el);
+  const el = h('div', { class: 'imm-bar', role: 'region', 'aria-label': 'Drone camera', hidden: true }, panel);
+  const tiltEl = h('div', { class: 'imm-tiltbar', id: 'imm-tiltbar', role: 'region', 'aria-label': 'Tilt', hidden: !savedTiltShown() }, tilt.el);
 
   const sync = () => {
     const s = store.get();
@@ -66,8 +78,14 @@ export function createImmersiveBar(map: MlMap, store: Store, drone: DroneControl
 
   return {
     el,
-    setPanel: (open) => { panel.hidden = !open; },
+    tiltEl,
+    setPanel: (open) => { panel.hidden = !open; el.hidden = !open; },
     panelOpen: () => !panel.hidden,
+    setTilt: (show) => {
+      tiltEl.hidden = !show;
+      try { localStorage.setItem(TILT_KEY, show ? '1' : '0'); } catch { /* private mode: not remembered */ }
+    },
+    tiltShown: () => !tiltEl.hidden,
     off: () => { unsub(); tilt.off(); },
   };
 }

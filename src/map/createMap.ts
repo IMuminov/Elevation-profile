@@ -6,6 +6,7 @@ import type { Store } from '../state/store';
 import { toast } from '../ui/toast';
 import { fetchJson } from '../util/http';
 import { applyBasemapMode, effectiveBasemap } from './basemapMode';
+import { lookPaintStale } from './lookPaint';
 import { addTerrainLayers } from './layers';
 import { applyPalette, currentTheme, mergeStyle, paletteStyle, startupStyle } from './style';
 
@@ -120,17 +121,23 @@ export function createMap(container: HTMLElement, store: Store, onBasemap: (s: B
     map.setStyle(paletteStyle(style, currentTheme()), { transformStyle: (prev, next) => mergeStyle(prev, next) });
     map.once('style.load', () => {
       // the new basemap's layers arrive visible: hide what the current look hides
-      applyBasemapMode(map, effectiveBasemap(store.get()), store.get().terrain.hillshade, store.get().immersive);
+      applyBasemapMode(map, effectiveBasemap(store.get()), store.get().terrain, store.get().immersive);
       setState('ready');
     });
   };
   void loadBasemap();
+  // the theme re-paints the shading in its colours; the look then paints its own again
+  const repaint = () => {
+    applyPalette(map, currentTheme());
+    lookPaintStale(map);
+    applyBasemapMode(map, effectiveBasemap(store.get()), store.get().terrain, store.get().immersive);
+  };
   window.addEventListener('ep:theme', () => {
     if (!map.isStyleLoaded()) {
-      map.once('idle', () => applyPalette(map, currentTheme()));
+      map.once('idle', repaint);
       return;
     }
-    applyPalette(map, currentTheme());
+    repaint();
   });
 
   return { map, loaded, basemap: () => state, retryBasemap: () => void loadBasemap() };

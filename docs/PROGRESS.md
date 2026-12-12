@@ -216,3 +216,8 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Immersive Satellite hides the basemap's lines (streets, rails, borders) and every label but place, water and peak names; the normal Satellite look keeps roads. `layerVisible(…, clean)` in `src/map/basemapMode.ts` (tests in `tests/unit/map/basemapMode.test.ts`)
 - [x] Preload: in the immersive view (Satellite or Topo) photos at the drawn zoom and two coarser levels (7×7 tiles each) and terrain (5×5) are fetched around the camera, nearest first, 4 at a time, on entering, when a drone starts and at most every 1.2 s while the camera moves; skipped with Save-Data. `src/map/tilePreload.ts` (pure tile maths in `tests/unit/map/tilePreload.test.ts`), `PRELOAD` in `src/config.ts`
 - [x] Service worker keeps USGS tiles CacheFirst for 30 days (`IMAGERY_CACHE`, 4000 tiles), so places seen before open at once
+
+## Relief looks and the top tilt bar (2026-12-12, owner request)
+- [x] Map style switch has six looks: Map · Shaded · Swiss · Atlas · Satellite · Topo (two rows of three). Shaded: multidirectional shading, no tint; Swiss: MapLibre's `igor` shading, no tint; Atlas: `ATLAS_RAMP` height colours instead of park/land-use fills, strong multidirectional shading. All three hide the app's contours and keep shading on (the Hillshade box is disabled there and on Satellite). Night mode keeps the theme's shading colours. `src/map/lookPaint.ts` (`tests/unit/map/lookPaint.test.ts`), `layerVisible` in `basemapMode.ts`
+- [x] Immersive view: the tilt slider is a slim bar along the top, left of the map buttons; the new Tilt button (between My location and Drone) hides and shows it, remembered on the device (`ep:imm:tilt`). The drone panel alone stays at the bottom, only while open
+

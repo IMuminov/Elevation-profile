@@ -1,5 +1,5 @@
 /* Immersive view of the Map page (src/map/immersiveControl.ts): the map alone, edge to edge, with zoom, compass, the
-   terrain options and the immersive buttons (Exit, Follow / My location, Tilt). `#app.immersive` is set by layout.ts,
+   terrain options and the immersive buttons (Exit, Follow / My location, Tilt, Drone). `#app.immersive` is set by layout.ts,
    `:root[data-immersive]` by the control. */
 
 /* ---- the page bar and everything over the map go ---- */
@@ -41,19 +41,24 @@
 .pp-immersive { display: none; }
 .workspace .pp-immersive { display: inline-flex; }
 
-/* ---- bottom bar: tilt slider and the drone panel (src/map/immersiveBar.ts) ---- */
-.imm-bar { display: none; }
-#app.immersive .imm-bar {
-  position: absolute; z-index: 5; left: calc(10px + var(--safe-l)); right: calc(48px + var(--safe-r)); bottom: calc(10px + var(--safe-b));
+/* ---- camera bars (src/map/immersiveBar.ts): the tilt slider along the top, the drone panel at the bottom ---- */
+.imm-bar, .imm-tiltbar { display: none; }
+#app.immersive :is(.imm-bar, .imm-tiltbar):not([hidden]) {
+  position: absolute; z-index: 5; left: calc(10px + var(--safe-l)); right: calc(64px + var(--safe-r));
   max-width: 520px; display: flex; flex-direction: column; gap: 10px; padding: 10px 14px 12px;
   border: 1px solid var(--c-border); border-radius: 16px; background: var(--c-glass); color: var(--c-fg); box-shadow: var(--shadow);
   -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px);
 }
+#app.immersive .imm-bar { bottom: calc(10px + var(--safe-b)); }
+/* one slim row at the top: "Tilt 45°" then the slider */
+#app.immersive .imm-tiltbar { top: calc(10px + var(--safe-t)); padding: 2px 14px; }
+.imm-tiltbar .tilt-slider { flex-direction: row; align-items: center; gap: 12px; }
+.imm-tiltbar .tp-row { flex: none; gap: 6px; min-width: 76px; }
 .tilt-slider { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 650; color: var(--c-muted); }
 .tilt-slider .tp-row { display: flex; justify-content: space-between; }
 .tilt-range { width: 100%; min-height: 32px; accent-color: var(--c-primary); }
 @media (pointer: coarse) { .tilt-range { min-height: 44px; } }
-.imm-drone { display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--c-border); }
+.imm-drone { display: flex; flex-direction: column; gap: 8px; }
 .imm-modes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .imm-mode {
   min-height: 44px; padding: 0 4px; border: 1px solid var(--c-border); border-radius: 12px; background: var(--c-panel); color: var(--c-fg);

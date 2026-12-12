@@ -1,7 +1,8 @@
 // Immersive view of the Map page: everything but the map goes away (planner, view chips, sheet or chart, stats strip,
 // page bar, 3D / night / full-screen buttons, grade sign, legend), so the terrain around the driver fills the screen.
-// What stays: zoom, compass, the terrain options (layers), and this control: Exit, Follow / My location, Drone;
-// and a bottom bar with the tilt slider and the drone panel (src/map/immersiveBar.ts, droneController.ts).
+// What stays: zoom, compass, the terrain options (layers), and this control: Exit, Follow / My location, Tilt, Drone;
+// the tilt slider along the top (hidden by the Tilt button) and the drone panel at the bottom (src/map/immersiveBar.ts,
+// droneController.ts).
 // The state is `store.immersive` (not saved); src/ui/layout.ts and src/styles/immersive.css do the hiding.
 import * as maplibregl from 'maplibre-gl';
 import type { IControl, Map as MlMap } from 'maplibre-gl';
@@ -31,7 +32,8 @@ export class ImmersiveControl implements IControl {
     const toggle = h('button', { type: 'button', class: 'imm-toggle' });
     const followBtn = h('button', { type: 'button', class: 'imm-follow', 'aria-pressed': 'false' });
     const droneBtn = h('button', { type: 'button', class: 'imm-drone-btn', 'aria-expanded': 'false', 'aria-controls': 'imm-drone' }, icon('drone', 20));
-    const tools = h('div', { class: 'maplibregl-ctrl-group imm-tools', hidden: true }, followBtn, droneBtn);
+    const tiltBtn = h('button', { type: 'button', class: 'imm-tilt-btn', 'aria-controls': 'imm-tiltbar', title: 'Tilt slider', 'aria-label': 'Tilt slider' }, icon('tilt', 20));
+    const tools = h('div', { class: 'maplibregl-ctrl-group imm-tools', hidden: true }, followBtn, tiltBtn, droneBtn);
     this.container = h(
       'div',
       { class: 'maplibregl-ctrl imm-ctrl' },
@@ -46,7 +48,10 @@ export class ImmersiveControl implements IControl {
 
     const drone = mountDrone(map, store);
     const bar = createImmersiveBar(map, store, drone, set3d);
-    (document.getElementById('app') ?? map.getContainer()).append(bar.el);
+    (document.getElementById('app') ?? map.getContainer()).append(bar.tiltEl, bar.el);
+    const syncTilt = () => tiltBtn.setAttribute('aria-pressed', String(bar.tiltShown()));
+    tiltBtn.addEventListener('click', () => { bar.setTilt(!bar.tiltShown()); syncTilt(); });
+    syncTilt();
 
     // layout.ts sets the map's padding on the next frame, and a padding change stops a running camera animation
     const afterLayout = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn));

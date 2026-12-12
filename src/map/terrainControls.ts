@@ -4,6 +4,7 @@ import { EXAGGERATION_MAX, EXAGGERATION_MIN, EXAGGERATION_STEP, MAP_TILT } from 
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { applyTheme, setTheme } from '../util/theme';
+import { isReliefLook } from './lookPaint';
 import { effectiveBasemap } from './basemapMode';
 import { createBasemapSwitch } from './basemapSwitch';
 import { applyTerrainSettings } from './layers';
@@ -141,9 +142,12 @@ export class TerrainControl implements IControl {
       showVals(s.terrain);
       const mode = effectiveBasemap(s);
       tint.disabled = mode !== 'map'; // the colour tint is only drawn on the Map look
+      shade.disabled = mode === 'satellite' || isReliefLook(mode); // photos have real shadows; relief looks are the shading
       applyTerrainSettings(map, s.terrain, mode, s.immersive);
     });
-    tint.disabled = effectiveBasemap(store.get()) !== 'map';
+    const mode0 = effectiveBasemap(store.get());
+    tint.disabled = mode0 !== 'map';
+    shade.disabled = mode0 === 'satellite' || isReliefLook(mode0);
     this.unsub = () => { unsubTerrain(); basemapSwitch.unsub(); tiltSlider.off(); };
     return this.container;
   }
