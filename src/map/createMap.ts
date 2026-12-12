@@ -1,10 +1,12 @@
 import * as maplibregl from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { BASEMAP_STYLE_URL, IDOT_RESTRICTIONS_TILES, STYLE_TIMEOUT_MS, US_BOUNDS } from '../config';
+import { BASEMAP_STYLE_URL, MAP_MAX_PITCH, IDOT_RESTRICTIONS_TILES, STYLE_TIMEOUT_MS, US_BOUNDS } from '../config';
 import type { Store } from '../state/store';
 import { toast } from '../ui/toast';
 import { fetchJson } from '../util/http';
+import { applyBasemapMode, effectiveBasemap } from './basemapMode';
+import { lookPaintStale } from './lookPaint';
 import { addTerrainLayers } from './layers';
 import { applyPalette, currentTheme, mergeStyle, paletteStyle, startupStyle } from './style';
 
@@ -38,7 +40,7 @@ export function createMap(
     style: startupStyle(currentTheme()),
     bounds: US_BOUNDS,
     fitBoundsOptions: { padding: 20 },
-    maxPitch: 85,
+    maxPitch: MAP_MAX_PITCH,
     attributionControl: false,
     pixelRatio: Math.min(window.devicePixelRatio, 2),
   });
@@ -88,7 +90,7 @@ export function createMap(
 
   const loaded = new Promise<void>((resolve) => {
     map.once('load', () => {
-      addTerrainLayers(map, store.get().terrain);
+      addTerrainLayers(map, store.get().terrain, effectiveBasemap(store.get()), store.get().immersive);
       map.addSource('idot-restrictions', {
         type: 'raster',
         tiles: [IDOT_RESTRICTIONS_TILES],
@@ -125,15 +127,25 @@ export function createMap(
     await loaded;
     if (mine !== attempt) return;
     map.setStyle(paletteStyle(style, currentTheme()), { transformStyle: (prev, next) => mergeStyle(prev, next) });
-    map.once('style.load', () => setState('ready'));
+    map.once('style.load', () => {
+      // the new basemap's layers arrive visible: hide what the current look hides
+      applyBasemapMode(map, effectiveBasemap(store.get()), store.get().terrain, store.get().immersive);
+      setState('ready');
+    });
   };
   void loadBasemap();
+  // the theme re-paints the shading in its colours; the look then paints its own again
+  const repaint = () => {
+    applyPalette(map, currentTheme());
+    lookPaintStale(map);
+    applyBasemapMode(map, effectiveBasemap(store.get()), store.get().terrain, store.get().immersive);
+  };
   window.addEventListener('ep:theme', () => {
     if (!map.isStyleLoaded()) {
-      map.once('idle', () => applyPalette(map, currentTheme()));
+      map.once('idle', repaint);
       return;
     }
-    applyPalette(map, currentTheme());
+    repaint();
   });
 
   return { map, loaded, basemap: () => state, retryBasemap: () => void loadBasemap() };

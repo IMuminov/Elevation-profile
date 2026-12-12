@@ -20,6 +20,10 @@ export async function mockMapNetwork(page: Page): Promise<void> {
       headers: { 'access-control-allow-origin': '*' },
     }),
   );
+  // Satellite / Topo looks (src/map/basemapMode.ts): any image will do
+  await page.route('**/basemap.nationalmap.gov/**', (r) =>
+    r.fulfill({ path: 'tests/fixtures/tiles/terrarium-flat-300m.png', contentType: 'image/png', headers: { 'access-control-allow-origin': '*' } }),
+  );
   // the dollar → so'm rate (src/money/fx.ts): the bank answers, the fallback is never needed
   await page.route('**/cbu.uz/**', (r) =>
     r.fulfill({ json: [{ Ccy: 'USD', Nominal: '1', Rate: '12172.12', Date: '09.12.2026' }], headers: { 'access-control-allow-origin': '*' } }),

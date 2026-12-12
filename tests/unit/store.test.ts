@@ -19,6 +19,17 @@ describe('store', () => {
     expect(s.get().units).toBe('metric');
   });
 
+  it('keeps the map looks (normal and immersive) between visits; old or bad saves get Map and Satellite', () => {
+    expect(defaultState().terrain.basemap).toBe('map');
+    expect(defaultState().terrain.immersiveBasemap).toBe('satellite');
+    const s = createStore(defaultState());
+    s.set({ terrain: { ...s.get().terrain, basemap: 'topo', immersiveBasemap: 'map' } });
+    saveSettings(s.get());
+    expect(loadSettings().terrain).toMatchObject({ basemap: 'topo', immersiveBasemap: 'map' });
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ terrain: { enabled3d: true, hillshade: true, basemap: 'nope' } }));
+    expect(loadSettings().terrain).toMatchObject({ basemap: 'map', immersiveBasemap: 'satellite' });
+  });
+
   it('keeps the map mode between visits, ignores a bad one, and starts on Route', () => {
     expect(defaultState().mapMode).toBe('route');
     const s = createStore(defaultState());
@@ -51,9 +62,13 @@ describe('store', () => {
   });
 
   it('resets exaggeration saved before the 50x default, keeps newer values', () => {
-    const terrain = { enabled3d: true, exaggeration: 1.5, tintOpacity: 0.5, hillshade: true };
+    const terrain = { enabled3d: true, exaggeration: 2, tintOpacity: 0.5, hillshade: true };
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ terrain }));
     expect(loadSettings().terrain?.exaggeration).toBe(DEFAULT_EXAGGERATION);
+    expect(DEFAULT_EXAGGERATION).toBe(1.5);
+    // the 3× default saved by the build before: 1.5×
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ terrain: { ...terrain, exaggeration: 3 }, exagSchema: 3, roadPalette: true }));
+    expect(loadSettings().terrain?.exaggeration).toBe(1.5);
     const s = defaultState();
     s.terrain.exaggeration = 7;
     saveSettings(s);

@@ -1,10 +1,14 @@
 import type { IControl, Map as MlMap } from 'maplibre-gl';
 import type { Store } from '../state/store';
-import { EXAGGERATION_MAX, EXAGGERATION_MIN, EXAGGERATION_STEP } from '../config';
+import { EXAGGERATION_MAX, EXAGGERATION_MIN, EXAGGERATION_STEP, MAP_TILT } from '../config';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { applyTheme, setTheme } from '../util/theme';
+import { isReliefLook } from './lookPaint';
+import { effectiveBasemap } from './basemapMode';
+import { createBasemapSwitch } from './basemapSwitch';
 import { applyTerrainSettings } from './layers';
+import { createTiltSlider } from './tiltSlider';
 
 export class TerrainControl implements IControl {
   private container: HTMLElement | null = null;
@@ -31,7 +35,7 @@ export class TerrainControl implements IControl {
       const t = store.get().terrain;
       if (!t.enabled3d) {
         store.set({ terrain: { ...t, enabled3d: true } });
-        map.easeTo({ pitch: 60, duration: 800 });
+        map.easeTo({ pitch: MAP_TILT, duration: 800 });
       } else {
         map.easeTo({ pitch: 0, duration: 600 });
         map.once('moveend', () => store.set({ terrain: { ...store.get().terrain, enabled3d: false } }));
@@ -66,11 +70,14 @@ export class TerrainControl implements IControl {
     const exagVal = h('output', { class: 'tp-val', for: 'terrain-exag' });
     const tintVal = h('output', { class: 'tp-val', for: 'terrain-tint' });
     const showVals = (t: ReturnType<Store['get']>['terrain']) => {
-      exagVal.textContent = `${Math.round(t.exaggeration)}×`;
+      exagVal.textContent = `${Math.round(t.exaggeration * 10) / 10}×`; // 1.5×, 3×
       tintVal.textContent = `${Math.round(t.tintOpacity * 100)}%`;
     };
     showVals(t0);
 
+    const basemapSwitch = createBasemapSwitch(store);
+    // tilting above 0° turns 3D terrain on, as the 3D button does
+    const tiltSlider = createTiltSlider(map, 'terrain-tilt', (p) => { if (p > 0 && !store.get().terrain.enabled3d) update({ enabled3d: true }); });
     const restrictions = h('input', { type: 'checkbox', id: 'idot-layer' });
     restrictions.checked = true;
     restrictions.addEventListener('change', () =>
@@ -78,7 +85,10 @@ export class TerrainControl implements IControl {
     const popover = h(
       'div',
       { class: 'terrain-popover', hidden: true },
+      h('div', { class: 'tp-title' }, 'Map style'),
+      basemapSwitch.el,
       h('div', { class: 'tp-title' }, 'Terrain'),
+      tiltSlider.el,
       h('label', { for: 'terrain-exag' }, h('span', { class: 'tp-row' }, 'Exaggeration', exagVal), exag),
       h('label', { for: 'terrain-tint' }, h('span', { class: 'tp-row' }, 'Color tint', tintVal), tint),
       h('label', { for: 'terrain-shade', class: 'row' }, shade, 'Hillshade'),
@@ -126,12 +136,19 @@ export class TerrainControl implements IControl {
       refreshTheme();
     });
     this.container = h('div', { class: 'maplibregl-ctrl maplibregl-ctrl-group terrain-ctrl' }, btn3d, btnCfg, themeBtn, popover);
-    this.unsub = store.subscribe(['terrain'], (s) => {
+    const unsubTerrain = store.subscribe(['terrain', 'immersive'], (s) => {
       btn3d.setAttribute('aria-pressed', String(s.terrain.enabled3d));
       exag.value = String(s.terrain.exaggeration);
       showVals(s.terrain);
-      applyTerrainSettings(map, s.terrain);
+      const mode = effectiveBasemap(s);
+      tint.disabled = mode !== 'map'; // the colour tint is only drawn on the Map look
+      shade.disabled = mode === 'satellite' || isReliefLook(mode); // photos have real shadows; relief looks are the shading
+      applyTerrainSettings(map, s.terrain, mode, s.immersive);
     });
+    const mode0 = effectiveBasemap(store.get());
+    tint.disabled = mode0 !== 'map';
+    shade.disabled = mode0 === 'satellite' || isReliefLook(mode0);
+    this.unsub = () => { unsubTerrain(); basemapSwitch.unsub(); tiltSlider.off(); };
     return this.container;
   }
 

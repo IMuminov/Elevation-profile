@@ -1,11 +1,12 @@
 import type {
-  ExpressionSpecification,
   Map as MlMap,
   SourceSpecification,
 } from 'maplibre-gl';
-import { HILLSHADE_ZOOM_STOPS, TERRARIUM_URL, TINT_ZOOM_FADE } from '../config';
-import type { AppState } from '../state/store';
+import { TERRARIUM_URL } from '../config';
+import type { AppState, Basemap } from '../state/store';
+import { addImageryLayers, applyBasemapMode } from './basemapMode';
 import { colorReliefExpression } from './colorRamp';
+import { hillshadeStrength, tintOpacity } from './lookPaint';
 import { currentTheme, PALETTES } from './style';
 
 type TerrainSettings = AppState['terrain'];
@@ -23,18 +24,6 @@ function demSource(): SourceSpecification {
   };
 }
 
-/** Tint opacity that fades toward high zoom so basemap detail (streets, buildings, trails) shows through. */
-function tintOpacity(base: number): ExpressionSpecification {
-  const stops = TINT_ZOOM_FADE.flatMap(([z, f]) => [z, base * f]);
-  return ['interpolate', ['linear'], ['zoom'], ...stops] as ExpressionSpecification;
-}
-
-/** Relief shading grows stronger as you zoom in, so small ridges and gullies stand out. */
-function hillshadeStrength(): ExpressionSpecification {
-  const stops = HILLSHADE_ZOOM_STOPS.flatMap(([z, e]) => [z, e]);
-  return ['interpolate', ['linear'], ['zoom'], ...stops] as ExpressionSpecification;
-}
-
 export const DEM_SOURCES = ['dem-terrain', 'dem-hillshade', 'dem-relief'] as const;
 
 export function addDemSources(map: MlMap): void {
@@ -48,7 +37,7 @@ export function findInsertBeforeId(map: MlMap): string | undefined {
   return layers.find((l) => l.type === 'symbol')?.id;
 }
 
-export function addTerrainLayers(map: MlMap, t: TerrainSettings): void {
+export function addTerrainLayers(map: MlMap, t: TerrainSettings, mode: Basemap = t.basemap, clean = false): void {
   addDemSources(map);
   const before = findInsertBeforeId(map);
   if (!map.getLayer('elevation-tint')) {
@@ -81,7 +70,8 @@ export function addTerrainLayers(map: MlMap, t: TerrainSettings): void {
       before,
     );
   }
-  applyTerrainSettings(map, t);
+  addImageryLayers(map); // under the tint and shading
+  applyTerrainSettings(map, t, mode, clean);
 }
 
 /**
@@ -89,16 +79,15 @@ export function addTerrainLayers(map: MlMap, t: TerrainSettings): void {
  * the first visible route is not delayed by terrain mesh tiles. Exaggeration only changes rendering.
  */
 let terrain3dAllowed = false;
-export function allowTerrain3d(map: MlMap, t: TerrainSettings): void {
+export function allowTerrain3d(map: MlMap, t: TerrainSettings, mode: Basemap = t.basemap, clean = false): void {
   terrain3dAllowed = true;
-  applyTerrainSettings(map, t);
+  applyTerrainSettings(map, t, mode, clean);
 }
 
-export function applyTerrainSettings(map: MlMap, t: TerrainSettings): void {
-  if (map.getLayer('elevation-tint'))
-    map.setPaintProperty('elevation-tint', 'color-relief-opacity', tintOpacity(t.tintOpacity));
-  if (map.getLayer('hillshade'))
-    map.setLayoutProperty('hillshade', 'visibility', t.hillshade ? 'visible' : 'none');
+/** `mode` is the look on screen (src/map/basemapMode.ts `effectiveBasemap`) and `clean` the immersive view's
+ * uncluttered version of it; they decide which layers show. */
+export function applyTerrainSettings(map: MlMap, t: TerrainSettings, mode: Basemap = t.basemap, clean = false): void {
+  applyBasemapMode(map, mode, t, clean); // which layers show, and the look's shading and tint
   if (t.enabled3d && terrain3dAllowed) {
     map.setTerrain({ source: 'dem-terrain', exaggeration: t.exaggeration });
     if (typeof map.setSky === 'function') {

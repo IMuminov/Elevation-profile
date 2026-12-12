@@ -1,5 +1,17 @@
 export const TERRARIUM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 export const BASEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+/** Raster looks for the map (src/map/basemapMode.ts): USGS The National Map, US public domain, no key. */
+export const RASTER_BASEMAPS = {
+  satellite: {
+    tiles: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank" rel="noopener">USGS The National Map</a>',
+  },
+  topo: {
+    tiles: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Topo: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank" rel="noopener">USGS The National Map</a>',
+  },
+  maxzoom: 16,
+} as const;
 export const PHOTON_URL = 'https://photon.komoot.io';
 /** Fallback geocoder when Photon fails or returns nothing (OSM Nominatim; CORS-enabled). */
 export const NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
@@ -20,15 +32,17 @@ export const US_BOUNDS: [[number, number], [number, number]] = [
 ];
 export const SEARCH_BBOX = [-179.2, 18.9, -66.9, 71.4] as const;
 /** Terrain exaggeration is visual only: it never feeds elevation, grade or cost calculations. */
-export const DEFAULT_EXAGGERATION = 3;
+export const DEFAULT_EXAGGERATION = 1.5;
 export const EXAGGERATION_MIN = 1;
 export const EXAGGERATION_MAX = 10;
-export const EXAGGERATION_STEP = 1;
+/** Half steps, so 1.5× (natural-looking 3D) is on the slider. */
+export const EXAGGERATION_STEP = 0.5;
 /**
  * Saved-settings schema for terrain exaggeration. 2 = 1–100× slider with a 1× default (Dec 2026);
- * 3 = 1–10× slider with a 3× default. See migrateExaggeration().
+ * 3 = 1–10× slider with a 3× default (1× steps, then 0.5×); 4 = the same slider with a 1.5× default (12 Dec 2026).
+ * See migrateExaggeration().
  */
-export const EXAGGERATION_SCHEMA = 3;
+export const EXAGGERATION_SCHEMA = 4;
 export const DEFAULT_TINT_OPACITY = 0.1;
 export const TILE_CACHE_MAX = 300;
 export const TILE_FETCH_CONCURRENCY = 8;
@@ -82,16 +96,47 @@ export const CITY_LABEL = { minMoveM: 1500, minGapMs: 15_000 } as const;
 export const LIVE_EXTRAPOLATE_MAX_MS = 4000;
 export const FOLLOW_PAUSE_MS = 10000;
 
+/** Camera tilt (degrees) whenever the app tilts the map into 3D: the 3D button, live follow, chart jumps, immersive view. */
+export const MAP_TILT = 45;
+
 /** Immersive map view (src/map/immersiveControl.ts): only the map, zoom, compass, terrain options and these. */
+/** The map's tilt limit: the tilt slider goes from straight down (0°) to the horizon (90°). */
+export const MAP_MAX_PITCH = 90;
+/**
+ * High tilts lift the camera: past about 72° the point it looks at is raised so the camera stays at least this share
+ * of its distance above the ground (src/map/cameraLift.ts). Without it MapLibre puts the camera at ground level at 90°.
+ */
+export const CAMERA_MIN_HEIGHT_SHARE = 0.3;
+
 export const IMMERSIVE = {
-  /** The tilt button steps through these camera pitches (degrees), then back to the first. */
-  tiltStops: [0, 45, 70] as readonly number[],
   /** Pitch on entering when the map is flat, so the terrain shows in 3D at once. */
-  enterPitch: 60,
+  enterPitch: MAP_TILT,
   /** "My location" without live navigation: zoom in at least this far on the fix. */
   locateZoom: 14,
   locateTimeoutMs: 15000,
   cameraMs: 800,
+} as const;
+
+/** The Atlas look's colours by height (metres): green lowlands, tan and brown mid-heights, white peaks. */
+export const ATLAS_RAMP: ReadonlyArray<readonly [number, string]> = [
+  [0, '#5f9a5a'], [1000, '#8fb36a'], [1800, '#c9c58a'], [2400, '#c8a273'], [2900, '#a9876a'], [3400, '#d9d2cc'], [3900, '#ffffff'],
+];
+
+/** Drone camera in the immersive view (src/map/droneController.ts, droneMath.ts). */
+export const DRONE = {
+  /** Seconds for one full circle (Orbit, Helix): the speed slider's range and starting value. */
+  turnSecondsMin: 20,
+  turnSecondsMax: 180,
+  turnSecondsDefault: 60,
+  /** Helix: the tilt swings between these (degrees; high = low over the ground, looking out) ... */
+  helixPitch: [50, 85] as const,
+  /** ... and the height rises and falls by this many zoom levels around where it started. */
+  helixZoomSwing: 0.6,
+  /** The camera eases toward a new GPS position and heading over about this long (s), so 1 Hz fixes look smooth. */
+  followTauS: 0.6,
+  /** Started over a nearly flat map, a drone first tilts up to this (degrees). */
+  liftPitch: 60,
+  headingTauS: 1.2,
 } as const;
 
 /** Expanded elevation chart: one-finger swipe pans the visible range (see src/chart/swipePan.ts). */
@@ -128,6 +173,30 @@ export const BASEMAP_META_CACHE = { name: 'basemap-meta', maxEntries: 10, networ
 export const BASEMAP_META_URL = /^https:\/\/tiles\.openfreemap\.org\/(styles\/[^/]+|planet)\/?$/;
 /** Every other OpenFreeMap request: versioned vector tiles, the natural-earth relief, fonts and sprites. */
 export const BASEMAP_TILE_URL = /^https:\/\/tiles\.openfreemap\.org\/(?!styles\/[^/]+\/?$|planet\/?$)/;
+/** USGS aerial / topo tiles: kept on the device for a month, so a place seen once opens at once next time. */
+export const IMAGERY_CACHE = {
+  name: 'imagery-tiles',
+  urlPattern: /^https:\/\/basemap\.nationalmap\.gov\/arcgis\/rest\/services\//,
+  maxEntries: 4000,
+  maxAgeSeconds: 30 * 24 * 3600,
+};
+/**
+ * Immersive view: tiles fetched ahead around the camera (src/map/tilePreload.ts), so circling or tilting shows sharp
+ * photos and ground sooner. Imagery at the zoom MapLibre will ask for and the `imageryLevels - 1` coarser ones (for
+ * the far ground at a steep tilt), `radius` tiles each way; terrain one level coarser. Skipped when Save-Data is on.
+ */
+export const PRELOAD = {
+  imageryLevels: 3,
+  imageryRadius: 3,
+  demRadius: 2,
+  /** parallel requests, so the tiles on screen still come first */
+  concurrency: 4,
+  /** look again around the camera at most this often while it moves */
+  settleMs: 1200,
+  timeoutMs: 10000,
+  /** remembered fetched tiles (not fetched twice in a session) */
+  maxRemembered: 6000,
+};
 
 /** Warn when more than this share of a route has no elevation data. */
 export const MISSING_DATA_WARN_FRACTION = 0.05;
