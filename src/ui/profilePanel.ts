@@ -15,6 +15,7 @@ import {
   type Units,
 } from '../util/units';
 import { h } from './dom';
+import { createSpeedLimitSign } from './speedLimitSign';
 import { createCityLabel } from './cityLabel';
 import { createFullscreenButton } from './fullscreen';
 import { icon } from './icons';
@@ -115,7 +116,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     icon('locate', 20),
     h('span', { class: 'pp-back-text', 'aria-hidden': 'true' }, 'Now'),
   );
-  const chartWrap = h('div', { class: 'pp-chart-wrap' }, chartEl, toMap, back);
+  const chartWrap = h('div', { class: 'pp-chart-wrap' }, chartEl, toMap, back, createSpeedLimitSign(store, 'chart'));
   const legend = h(
     'div',
     { class: 'pp-legend', 'aria-label': 'Grade colours' },
