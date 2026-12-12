@@ -77,17 +77,17 @@ describe('the story day with its load', () => {
     expect(withFit[0]!.calib).toBeNull();
   });
 
-  it('the profile stays at the priors below 15 intervals, and switches to the calibrated one at 15 when the owner has it on', () => {
+  it('the profile stays at the priors below 3 intervals, and switches to the calibrated one at 3 when the owner has it on', () => {
     const store = createCalibStore(mem());
     const row = Object.values((() => { const s = createCalibStore(mem()); saveIntervals(s, run, result, prior, 1); return s.get().rows; })())[0]!;
     const many = (n: number): CalibRow[] => Array.from({ length: n }, (_, i) => ({
       ...row, key: `a${i}>a${i + 1}`, fromTs: i * 1e6, toTs: (i + 1) * 1e6, measuredGal: row.x.reduce((t, v) => t + v, 0) * 1.12, massKnownShare: 1, noWeatherShare: 0,
     }));
-    store.upsert(many(14));
+    store.upsert(many(2));
     store.setEnabled(true);
     expect(effectiveProfile(store, prior)).toBe(prior);
     expect(calibSignature(store, prior)).toBe('priors');
-    store.upsert(many(15));
+    store.upsert(many(3));
     const cal = effectiveProfile(store, prior);
     expect(cal).not.toBe(prior);
     expect(calibSignature(store, prior)).toMatch(/^cal:/);

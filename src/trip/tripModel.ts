@@ -13,6 +13,7 @@ import type { TripResult } from './tripData';
 import type { TripWeather } from './tripWeather';
 import type { DriveMode } from './types';
 import { segmentWork, type WorkSums } from './calibFeatures';
+import { idleTempFactor } from '../truck/physics/idle';
 import type { MassAt, MassKind } from './loadMass';
 
 export interface SegmentModel {
@@ -33,6 +34,8 @@ export interface TripModelRun {
   gradeGapShare: number;
   /** Idle fuel rate used (gal/h) and the speed cap of the "speed" part (GPS mph). */
   idleGalPerH: number;
+  /** The idle rate's multiplier at a time from the outside temperature then (model audit M5); absent = 1. */
+  idleFactorAt?: (ts: number) => number;
   capMph: number;
   /** Fingerprint of the prior profile and model parameters the Part 9 features were made with. */
   basis: string;
@@ -65,7 +68,7 @@ const hashJson = (x: unknown): string => {
 export function modelBasis(prior: TruckProfile): string {
   const params = defaultTraceParams(mphToMps(TRIP.model.targetGpsMph));
   const C = TRIP.calib;
-  return `v${C.featureVersion}:${hashJson(physicsOnly(prior))}:${hashJson([params.yawDragK, params.wetCrrFactor, params.stillRho, params.maxAccelMps2, C.tareLb, C.typicalCargoLb])}`;
+  return `v${C.featureVersion}:${hashJson(physicsOnly(prior))}:${hashJson([params.yawDragK, params.wetCrrFactor, params.stillRho, params.maxAccelMps2, params.cutoffMinMps, TRIP.model.speedSmoothS, C.tareLb, C.typicalCargoLb])}`;
 }
 
 /** Null when superseded (a newer run was started) or cancelled. Throws when the DEM or the worker fails. */
@@ -110,6 +113,18 @@ export async function runTripModel(r: TripResult, wx: TripWeather | null, deps: 
   return {
     segments: all.map((x) => ({ ...x.model, parts: deps.cache.get(x.key)! })),
     gradeGapShare: totalM > 0 ? missingM / totalM : 0,
-    idleGalPerH: profile.idleFuelGalPerH, capMph: TRIP.model.targetGpsMph, basis,
+    idleGalPerH: profile.idleFuelGalPerH, idleFactorAt: idleFactors(wx), capMph: TRIP.model.targetGpsMph, basis,
+  };
+}
+
+/** The idle multiplier from the trip's weather at a time (the reading at the nearest fix), memoised per hour. */
+export function idleFactors(wx: Pick<TripWeather, 'tickAt'> | null): (ts: number) => number {
+  if (!wx) return () => 1;
+  const memo = new Map<number, number>();
+  return (ts) => {
+    const h = Math.floor(ts / 3_600_000);
+    let f = memo.get(h);
+    if (f === undefined) { f = idleTempFactor(wx.tickAt(h * 3_600_000 + 1_800_000)?.tempC ?? null); memo.set(h, f); }
+    return f;
   };
 }

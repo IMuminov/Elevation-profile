@@ -335,8 +335,8 @@ async function calibrationFlow(page: Page, shot: string): Promise<void> {
   await expect(page.getByRole('button', { name: /^Where the fuel went/ })).toBeVisible();
   await openCalibration(page);
   const cal = page.locator('.ns-page[data-page="settings"]').getByRole('region', { name: 'Calibration' });
-  await expect(cal).toContainText('1 of 15 good intervals so far');
-  await expect(cal).toContainText('14 more needed; until then the model keeps using its priors');
+  await expect(cal).toContainText('1 of 3 good intervals so far');
+  await expect(cal).toContainText('2 more needed; until then the model keeps using its priors');
   const sw = cal.getByRole('switch', { name: 'Use the calibrated truck profile' });
   await expect(sw).toBeDisabled();
   await expect(cal.getByRole('table')).toBeVisible(); // a preview of what one interval says
@@ -365,7 +365,7 @@ async function calibrationFlow(page: Page, shot: string): Promise<void> {
   }, more);
   await page.reload();
   await openCalibration(page);
-  await expect(cal).toContainText('15 of 15 good intervals so far');
+  await expect(cal).toContainText('15 good intervals so far');
   await expect(cal).toContainText('enough to calibrate');
   await expect(sw).toBeEnabled();
   await expect(sw).not.toBeChecked();
@@ -405,7 +405,7 @@ async function calibrationFlow(page: Page, shot: string): Promise<void> {
   await cal.getByRole('button', { name: 'Forget saved calibration' }).click();
   await cal.getByRole('button', { name: 'Tap again to forget everything saved' }).click();
   await expect(page.getByText('The saved calibration was forgotten.')).toBeVisible();
-  await expect(cal).toContainText(/[01] of 15 good intervals so far/);
+  await expect(cal).toContainText(/[01] of 3 good intervals so far/);
   await expect(sw).toBeDisabled();
 }
 
@@ -447,7 +447,7 @@ test.describe('phone', () => {
     await page.screenshot({ path: 'tests/e2e/shots/trips-phone-dark-fuelwent.png' });
   });
 
-  test('calibration: 1 of 15, then 15 of 15 with the switch, kept over reloads', async ({ page }) => { await calibrationFlow(page, 'trips-phone'); });
+  test('calibration: 1 of 3, then 15 with the switch, kept over reloads', async ({ page }) => { await calibrationFlow(page, 'trips-phone'); });
 
   test('Show track on map draws the day and switches to the map', async ({ page }) => {
     await boot(page);
@@ -609,7 +609,7 @@ test.describe('iPad', () => {
   test.skip(({ isMobile }) => isMobile, 'iPad checks run once, in the desktop project with an iPad viewport');
   test.use({ viewport: { width: 1194, height: 834 }, deviceScaleFactor: 2 });
 
-  test('calibration: 1 of 15, then 15 of 15 with the switch, kept over reloads', async ({ page }) => { await calibrationFlow(page, 'trips-ipad'); });
+  test('calibration: 1 of 3, then 15 with the switch, kept over reloads', async ({ page }) => { await calibrationFlow(page, 'trips-ipad'); });
 
   test('two panes: the days on the left, the day and the screens behind it on the right; axe clean in light and dark', async ({ page }) => {
     await boot(page);

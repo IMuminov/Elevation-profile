@@ -16,7 +16,7 @@ export const viewFor = (store: CalibStore, prior: TruckProfile): CalibView => ca
 /** True when the model really runs with the fitted profile: switched on, enough intervals, and a valid profile. */
 export const fitInUse = (v: CalibView, prior: TruckProfile): boolean => v.active && v.fit !== null && calibratedProfile(prior, v.fit.theta).applied;
 
-/** The profile the model runs with: the calibrated one only when the owner switched it on and 15 good intervals exist. */
+/** The profile the model runs with: the calibrated one only when the owner switched it on and enough good intervals exist (TRIP.calib.minScaleIntervals). */
 export function effectiveProfile(store: CalibStore, prior: TruckProfile): TruckProfile {
   const v = viewFor(store, prior);
   return fitInUse(v, prior) && v.fit ? calibratedProfile(prior, v.fit.theta).profile : prior;

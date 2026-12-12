@@ -489,7 +489,7 @@ export const STATE_ZONES: Readonly<Record<string, string>> = {
 /** A load's fuel estimate (src/finance/fuelEstimate.ts; payload documented in docs/FINANCE.md). */
 export const FINANCE = {
   /** Fuel model identity saved with every estimate; bump when the simulator changes. */
-  fuelModelVersion: 'truck-sim-1',
+  fuelModelVersion: 'truck-sim-2',
   /** Mixed-trip MPG for deadhead miles that the route simulation does not cover, used only until the fill-ups give a
    *  measured one (src/fuel/measuredMpg.ts): an old 8.1 dash-mpg trip in ground miles. */
   deadheadMpg: 7.75,
@@ -631,6 +631,8 @@ export const TRIP = {
    *  engine-on time is the fact; driving is the track's driving segments plus the trip miles the track missed at the
    *  Trip Logger's running average speed; the rest is idle (src/trip/engineHours.ts). */
   engineHours: {
+    /** The newest running average speed from a recorded interval is kept here for planning's idle estimate (model audit M10). */
+    runMphKey: 'ep:run-mph:v1',
     /** Running average speed (ground mph) for trip miles without track when the interval has no driving track of its own
      *  to average (the bot's own assumption, AVG_DRIVING_MPH). */
     fallbackRunMph: 55,
@@ -677,6 +679,12 @@ export const TRIP = {
     targetGpsMph: 72,
     /** The DEM is sampled about this often along the driven track (m); coarser than a tile pixel gains nothing. */
     demSpacingM: 50,
+    /** GPS speeds are averaged over ± this many seconds before the model reads acceleration from them (model audit M3):
+     *  at one fix a second, phone speed noise of 0.2–0.5 m/s otherwise adds 7–11 % phantom fuel. */
+    speedSmoothS: 5,
+    /** Rolling at least this fast (m/s, about 15 mph) the truck is taken to be in gear: a road that asks for no power burns
+     *  no fuel (the engine's fuel cut-off), not idle fuel (model audit M6). Slower, it may be in neutral or the clutch. */
+    cutoffMinMps: 6.7,
     /** DEM grades missing for more than this share of the miles are flagged in the waterfall. */
     maxGradeGapShare: 0.1,
     /** Segment results kept in memory (six run totals each). */
@@ -695,7 +703,11 @@ export const TRIP = {
     /** Cargo assumed when a load's weight text cannot be read, and the largest cargo a weight text may state. */
     typicalCargoLb: 20_000,
     maxCargoLb: 50_000,
-    /** The calibrated profile can only be switched on with at least this many good intervals. */
+    /** Model audit M9: the calibrated profile can be switched on from `minScaleIntervals` good intervals, fitting ONE
+     *  overall multiplier (prior 1 ± scalePriorSd); the six separate multipliers are fitted from `minGoodIntervals` and
+     *  used only when they predict the intervals better (leave-one-out) than the one multiplier. */
+    minScaleIntervals: 3,
+    scalePriorSd: 0.25,
     minGoodIntervals: 15,
     /** How far one interval's fuel can stray from the fitted model (gallons): pump shut-off at two fill-ups, plus a share
      *  of the gallons for what the model leaves out (traffic, route detail, weather error). Sets how much one interval weighs. */
@@ -721,7 +733,7 @@ export const TRIP = {
     multMax: 2,
     /** Saved on this device (a few KB: one row of six numbers per interval). */
     /** Bump when the features' maths changes: saved rows of an older version are left out of the fit. */
-    featureVersion: 2,
+    featureVersion: 3,
     /** Two fitted multipliers whose posterior correlation is at least this (in size) are shown as not separable. */
     tangledCorr: 0.7,
     storageKey: 'ep:trip-calibration',

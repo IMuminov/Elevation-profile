@@ -32,9 +32,9 @@ export function renderCalibration(v: CalibView, prior: TruckProfile, a: CalibAct
 
   if (!o.compact) kids.push(h('p', { class: 'tr-hint' }, CALIB_NOTE));
 
-  // progress: "3 of 15 good intervals so far"
+  // progress: "2 of 3 good intervals so far"
   const meter = h('progress', { class: 'tr-calib-meter', max: String(need), value: String(Math.min(have, need)), 'aria-label': `Good fill-up intervals: ${have} of ${need}` });
-  kids.push(h('p', { class: 'tr-calib-count', role: 'status' }, h('b', null, `${have} of ${need} good intervals so far`), ' ', tag('measured'),
+  kids.push(h('p', { class: 'tr-calib-count', role: 'status' }, h('b', null, have >= need ? `${have} good intervals so far` : `${have} of ${need} good intervals so far`), ' ', tag('measured'),
     h('span', { class: 'tr-meta' }, v.status.ready ? ' · enough to calibrate' : ` · ${need - have} more needed; until then the model keeps using its priors`)), meter);
 
   // the owner's switch
@@ -60,14 +60,15 @@ export function renderCalibration(v: CalibView, prior: TruckProfile, a: CalibAct
       h('td', { 'data-label': 'Fitted' }, h('b', null, shown(k, fit.theta[i]!, prior))),
       h('td', { 'data-label': 'Uncertainty' }, `± ${shown(k, fit.sd[i]!, prior).replace('× ', '')}`)));
     kids.push(h('table', { class: 'tr-wf-table tr-calib-table' },
-      h('caption', { class: 'tr-meta' }, `What ${fit.n} good interval${fit.n === 1 ? '' : 's'} say${fit.n === 1 ? 's' : ''} ${v.status.ready ? '' : '(a preview, not applied) '}· one standard deviation`),
+      h('caption', { class: 'tr-meta' }, `What ${fit.n} good interval${fit.n === 1 ? '' : 's'} say${fit.n === 1 ? 's' : ''} ${v.status.ready ? '' : '(a preview, not applied) '}· one standard deviation`
+        + (v.fitKind === 'scale' ? ` · one multiplier for the whole model: the causes are fitted apart from ${TRIP.calib.minGoodIntervals} intervals, when that predicts better` : '')),
       h('thead', null, h('tr', null, ['Cause', 'Prior', 'Fitted', 'Uncertainty'].map((c) => h('th', { scope: 'col' }, c)))),
       h('tbody', null, rows)));
     kids.push(h('p', { class: 'tr-calib-acc' }, tag('estimated'), ' ',
       h('b', null, `Model vs measured over ${fit.n} intervals: priors off by ${(fit.priorMae * 100).toFixed(1)} % on average (${pct(fit.priorBias)} bias), honest accuracy after calibration ${(fit.looMae * 100).toFixed(1)} % (${pct(fit.looBias)} bias)`),
       h('span', { class: 'tr-meta' }, ` · "honest" = each interval predicted by a fit made without it; the fit's own error is ${(fit.fitMae * 100).toFixed(1)} %, which flatters it`)));
     const tangled: string[] = [];
-    for (let i = 0; i < FEATURES.length; i++) for (let j = i + 1; j < FEATURES.length; j++) {
+    if (v.fitKind === 'six') for (let i = 0; i < FEATURES.length; i++) for (let j = i + 1; j < FEATURES.length; j++) {
       const c = fit.corr[i]![j]!;
       if (Math.abs(c) >= TRIP.calib.tangledCorr) tangled.push(`${FEATURE_TEXT[FEATURES[i]!].label} and ${FEATURE_TEXT[FEATURES[j]!].label} (correlation ${c.toFixed(2)})`);
     }

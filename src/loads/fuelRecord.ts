@@ -1,6 +1,7 @@
 // The fuel estimate saved with a load: pure helpers. The gallons maths is `previewEstimate` (src/finance/fuelEstimate.ts).
-import { FINANCE } from '../config';
+import { FINANCE, TRIP } from '../config';
 import { previewEstimate } from '../finance/fuelEstimate';
+import { parseCargoLb } from '../trip/loadMass';
 import type { PriceBasis } from '../fuel/dieselPrice';
 import type { Load } from './api';
 
@@ -59,6 +60,19 @@ function fnv(text: string): string {
   }
   return hash.toString(16).padStart(8, '0');
 }
+
+/**
+ * The truck's gross weight while hauling this load (model audit M1): the tare (tractor + empty trailer) plus the cargo
+ * read from the load's weight text, else plus the typical cargo (`assumed`). The same rule the trip model uses.
+ */
+export function loadGrossLb(load: Pick<Load, 'weight'>): { lb: number; assumed: boolean } {
+  const cargo = parseCargoLb(load.weight);
+  return { lb: TRIP.calib.tareLb + (cargo ?? TRIP.calib.typicalCargoLb), assumed: cargo === null };
+}
+
+/** A saved estimate that the current model would not reproduce: another weight for the load, or an older model. */
+export const isOutdated = (r: Pick<FuelRecord, 'weightLb' | 'modelVersion'>, load: Pick<Load, 'weight'>): boolean =>
+  r.weightLb !== loadGrossLb(load).lb || r.modelVersion !== FINANCE.fuelModelVersion;
 
 /** Identity of the two stops' addresses; a change means the saved estimate no longer describes the load. */
 export function addressesHash(load: Pick<Load, 'pickup' | 'delivery'>): string {

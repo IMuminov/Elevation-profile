@@ -29,6 +29,11 @@ describe('planning fuel economy learned from the fill-ups', () => {
     expect(p.idleGalPerMile).toBeCloseTo(((1058 / 60 - (492 * k) / 55) * 0.7) / (492 * k), 9);
     expect(planningText(p)).toBe('6.52 mpg measured over your last 3 fill-ups (1,986 mi)');
   });
+  it('works the idle out at the truck\'s own running speed when one is remembered (model audit M10)', () => {
+    const p = planningFuel(parseFillups(REAL), 0.7, 62);
+    expect(p.idleGalPerMile).toBeCloseTo(((1058 / 60 - (492 * k) / 62) * 0.7) / (492 * k), 9);
+    expect(p.idleGalPerMile).toBeGreaterThan(planningFuel(parseFillups(REAL), 0.7).idleGalPerMile);
+  });
   it('before any trip miles: the old guess, and says so', () => {
     const p = planningFuel(parseFillups(REAL.map((r) => ({ ...r, odometer: null }))));
     expect([p.source, p.mpg, p.idleGalPerMile]).toEqual(['assumed', FINANCE.deadheadMpg, 0]);

@@ -207,3 +207,29 @@ If the truck averaged 62 mph, the 55 mph version under-states idle by about 1 h 
 
 None of these changes your measured MPG figures (fill-ups and trip miles). They change the **modelled** fuel: load
 estimates, the route forecast, the fuel-by-cause cards and what calibration learns.
+
+## 6. Resolutions (2026-12-12, owner: "fix all issues")
+
+All ten are fixed; details and priors in `docs/DECISIONS.md` (same date). Checked with the planning simulation at 69 mph:
+
+| Case | Before | After |
+|---|---|---|
+| Load estimate, 42,000 lb cargo (77,000 gross) vs one at 5,000 lb (40,000) | both at 55,000 lb: 7.20 mpg | 6.51 / 7.77 mpg |
+| Level road at 2,100 m, December (sea-level 4 °C) | 7.20 (sea-level air) | 7.70 |
+| Level road at 300 m, December | 7.20 | 7.04 (cold air, cold tyres) |
+| ±4 % rolling hills, 55,000 lb | 5.87 | 6.08 (momentum kept; fuel cut-off downhill; full-load penalty on climbs) |
+| Recorded drive, 0.3 m/s GPS speed noise at 1 fix/s | +6.8 % phantom fuel | < 1 % |
+
+- **M1** each load at tare + its cargo; old estimates are redone once on their own.
+- **M2** density from elevation and the month's temperature.
+- **M3** GPS speed averaged over ±5 s before acceleration is read.
+- **M4** 4 mph overspeed band on descents (never over a known limit).
+- **M5** idle rate follows the outside temperature.
+- **M6** fuel cut-off in gear.
+- **M7** cold-tyre and snow factors on rolling resistance.
+- **M8** full-load efficiency penalty.
+- **M9** one overall multiplier from 3 good intervals; the six-way fit only when it predicts better.
+- **M10** idle estimate at the truck's own running speed.
+
+Calibration rows saved before this change were made with the old features and are left out until their days are modelled
+again (they are redone in the background).

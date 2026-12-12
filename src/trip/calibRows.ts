@@ -4,7 +4,7 @@ import type { TruckProfile } from '../truck/physics/profile';
 import { M_PER_MI as M_PER_MILE } from '../util/units';
 import { addWork, emptyWork, featureVec, idleRate } from './calibFeatures';
 import type { CalibRow } from './calibrate';
-import { stopSeconds } from './modelTotals';
+import { offTrackIdleGal, stopSeconds } from './modelTotals';
 import type { TripResult } from './tripData';
 import type { TripModelRun } from './tripModel';
 
@@ -25,9 +25,11 @@ export function intervalRows(run: TripModelRun, r: TripResult, prior: TruckProfi
       if (s.massKind === 'loaded-assumed') assumedS += sec;
       gradeM += s.gradeTotalM; gapM += s.gradeMissingM; distM += s.distanceM;
     }
-    const st = stopSeconds(r.links.stops, i.fromTs, i.toTs);
+    // idle seconds weighed by the temperature then (each counts as that many seconds at the base rate, model audit M5)
+    const st = stopSeconds(r.links.stops, i.fromTs, i.toTs, run.idleFactorAt);
     // engine hours: the idle that ran while the phone recorded nothing is idle too (src/trip/engineHours.ts)
-    const onS = st.onS + (i.engineTime?.idleOffTrackS ?? 0), unknownS = st.unknownS;
+    const offS = (offTrackIdleGal(i, run) / run.idleGalPerH) * 3600 || 0;
+    const onS = st.onS + offS, unknownS = st.unknownS;
     const miles = i.mpgSource === 'odometer' && i.milesOdometer !== null ? i.milesOdometer : (i.milesGps ?? distM / M_PER_MILE);
     out.push({
       key: `${i.fromFillupId}>${i.toFillupId}`, fromTs: i.fromTs, toTs: i.toTs, measuredGal: i.gallonsMeasured,

@@ -2,6 +2,7 @@
 // routeSimulator.ts invents a speed (a controller chasing a target), this takes the speed as given and only asks the fuel
 // model what that drive burned. Attribution = six counterfactual runs in a fixed order; each part is the difference between
 // consecutive runs, so the parts add up to the as-driven total exactly.
+import { TRIP } from '../../config';
 import { TRUCK, TRUCK_LIVE, WET_CRR_FACTOR, YAW_DRAG_K } from '../config';
 import { evaluateFuel } from '../physics/fuelModel';
 import type { TruckProfile } from '../physics/profile';
@@ -24,6 +25,8 @@ export interface TraceSegment {
   crossMps: number;
   rho: number;
   wet: boolean;
+  /** The weather's whole multiplier on Crr (temperature × wet / snow, model audit M7); absent: the wet factor when wet. */
+  crrFactor?: number;
   /** Truck mass for this segment (kg); the profile's when absent. */
   massKg?: number;
 }
@@ -50,10 +53,13 @@ export interface TraceParams {
   /** Air density of the standard atmosphere, used for "no weather". */
   stillRho: number;
   maxAccelMps2: number;
+  /** Rolling at least this fast (m/s) counts as in gear: no power asked = no fuel (cut-off). Infinity = always idle fuel. */
+  cutoffMinMps: number;
 }
 
 export const defaultTraceParams = (capMps: number): TraceParams => ({
   capMps, yawDragK: YAW_DRAG_K, wetCrrFactor: WET_CRR_FACTOR, stillRho: TRUCK.priors.airDensity, maxAccelMps2: TRUCK_LIVE.maxAccelMps2,
+  cutoffMinMps: TRIP.model.cutoffMinMps,
 });
 
 /** The six runs: every switch on, then each one turned off in turn (PLAN Part 8.3). The last one is the baseline. */
@@ -72,7 +78,7 @@ export function runSegment(seg: TraceSegment, profile: TruckProfile, v: TraceVar
   const cap = v.speed ? Infinity : p.capMps;
   const head = v.weather ? seg.headMps : 0, cross = v.weather ? seg.crossMps : 0;
   const rho = v.weather ? seg.rho : p.stillRho;
-  const crrFactor = v.weather && seg.wet ? p.wetCrrFactor : 1;
+  const crrFactor = v.weather ? seg.crrFactor ?? (seg.wet ? p.wetCrrFactor : 1) : 1;
   const mass = seg.massKg ?? profile.massKg;
   const smooth = !v.stopGo && seg.mode === 'city';
 
@@ -101,6 +107,7 @@ export function runSegment(seg: TraceSegment, profile: TruckProfile, v: TraceVar
       speedMps: standing ? 0 : speed, gradeFraction: v.terrain ? seg.grade[i]! : 0, accelMps2: standing ? 0 : accel, massKg: mass,
       airDensity: rho,
       headwindMps: head, crosswindMps: cross, yawDragK: p.yawDragK, crrFactor,
+      drivetrainEngaged: !standing && speed >= p.cutoffMinMps,
     });
     gal += ((r.fuelGalPerH ?? profile.idleFuelGalPerH) * d) / 3600;
   }

@@ -23,7 +23,14 @@ export interface PlanningFuel {
   idleIntervals: number;
 }
 
-export function planningFuel(fillups: readonly Fillup[], idleGalPerH: number = TRUCK.priors.idleFuelGalPerH): PlanningFuel {
+/**
+ * `idleGalPerH`: the idle rate to price the idle at (the season's, model audit M5). `runMph`: the truck's running average
+ * speed from the recorded track (src/fuel/runSpeed.ts, model audit M10), else the bot's assumed one.
+ */
+export function planningFuel(
+  fillups: readonly Fillup[], idleGalPerH: number = TRUCK.priors.idleFuelGalPerH, runMph: number | null = null,
+): PlanningFuel {
+  const mph = runMph !== null && runMph > 0 ? runMph : TRIP.engineHours.fallbackRunMph;
   const ints = fillupIntervals(fillups, [], null)
     .filter((i) => i.mpgSource === 'odometer' && i.milesOdometer !== null && i.gallonsMeasured > 0 && !i.flags.some((f) => OUT_OF_ORDINARY.has(f.kind)))
     .slice(-FILLUPS.planningIntervals);
@@ -31,7 +38,7 @@ export function planningFuel(fillups: readonly Fillup[], idleGalPerH: number = T
   const gallons = ints.reduce((t, i) => t + i.gallonsMeasured, 0);
   const withHours = ints.filter((i) => i.engineMinutes !== null);
   const hMiles = withHours.reduce((t, i) => t + i.milesOdometer!, 0);
-  const idleH = withHours.reduce((t, i) => t + Math.max(0, i.engineMinutes! / 60 - i.milesOdometer! / TRIP.engineHours.fallbackRunMph), 0);
+  const idleH = withHours.reduce((t, i) => t + Math.max(0, i.engineMinutes! / 60 - i.milesOdometer! / mph), 0);
   const idle = { idleGalPerMile: hMiles > 0 ? (idleH * idleGalPerH) / hMiles : 0, idleIntervals: withHours.length };
   if (!(miles > 0 && gallons > 0)) return { mpg: FINANCE.deadheadMpg, source: 'assumed', intervals: 0, miles: 0, gallons: 0, ...idle };
   return { mpg: miles / gallons, source: 'measured', intervals: ints.length, miles, gallons, ...idle };

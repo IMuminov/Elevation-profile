@@ -1,10 +1,12 @@
 import { DRIVETRAIN, TRUCK_SIM } from '../config';
+import { airDensityAt, SEA_LEVEL_DENSITY } from '../physics/atmosphere';
+import { crrTempFactor } from '../physics/rolling';
 import { availablePowerW } from '../physics/engineModel';
 import { evaluateFuel } from '../physics/fuelModel';
 import { validateProfile, type TruckProfile } from '../physics/profile';
 import { roadForces } from '../physics/roadResistance';
 import { chooseGear, type Drivetrain } from '../physics/transmissionModel';
-import { M_PER_MILE } from '../physics/units';
+import { M_PER_MILE, mphToMps } from '../physics/units';
 import { stepVehicle, type VehicleState } from '../physics/vehicleDynamics';
 import type { TerrainQuality, TruckTerrain } from '../terrain/types';
 import { lookaheadTarget, planSpeeds } from './speedProfile';
@@ -49,10 +51,35 @@ function emptyResult(status: SimStatus, reason: string, o: SimOptions): RouteSim
   };
 }
 
+/**
+ * Air density per terrain segment (model audit M2): the standard atmosphere at the segment's elevation and the given
+ * sea-level temperature, scaled by the profile's own density prior (so a profile at 1.225 at sea level is unchanged).
+ * A segment with no elevation takes the last known one (the profile's density before any).
+ */
+export function segmentDensities(t: TruckTerrain, p: TruckProfile, seaLevelTempC?: number): Float64Array {
+  return segmentAir(t, p, seaLevelTempC).rho;
+}
+
+/** Per segment: the air density (above) and the cold-tyre multiplier on Crr at the temperature there (model audit M7). */
+export function segmentAir(t: TruckTerrain, p: TruckProfile, seaLevelTempC: number = TRUCK_SIM.air.standardTempC): { rho: Float64Array; crr: Float64Array } {
+  const n = Math.max(0, t.distance.length - 1);
+  const rho = new Float64Array(n), crr = new Float64Array(n);
+  const k = p.airDensity / SEA_LEVEL_DENSITY;
+  let last = NaN;
+  for (let i = 0; i < n; i++) {
+    const a = t.elevation[i], b = t.elevation[i + 1];
+    const e = finite(a) && finite(b) ? (a + b) / 2 : finite(a) ? a : finite(b) ? b : last;
+    if (finite(e)) last = e;
+    rho[i] = finite(e) ? k * airDensityAt(e, seaLevelTempC) : p.airDensity;
+    crr[i] = crrTempFactor(seaLevelTempC - TRUCK_SIM.air.lapseCPerM * (finite(e) ? Math.max(0, e) : 0));
+  }
+  return { rho, crr };
+}
+
 /** Pick the gear the truck would already be in at the start (no shift transient at t = 0). */
-function settledGear(dt: Drivetrain, p: TruckProfile, v: number, grade: number, mass: number): VehicleState {
+function settledGear(dt: Drivetrain, p: TruckProfile, v: number, grade: number, mass: number, rho: number): VehicleState {
   const r = roadForces({
-    massKg: mass, speedMps: v, gradeFraction: grade, crr: p.crr, cdA: p.cdA, airDensity: p.airDensity,
+    massKg: mass, speedMps: v, gradeFraction: grade, crr: p.crr, cdA: p.cdA, airDensity: rho,
   });
   let gear = Math.max(...dt.gears.map((g) => g.gear));
   for (let k = 0; k < 6; k++) {
@@ -84,10 +111,13 @@ export function simulateRoute(
   for (let i = 0; i < nSeg; i++) segLen[i] = terrain.distance[i + 1]! - terrain.distance[i]!;
   const plan = planSpeeds(segLen, terrain.distance, opts.targetSpeedMps, opts.speedLimits, opts.endSpeedMps);
   const stepM = terrain.stepM;
+  const air = segmentAir(terrain, profile, opts.seaLevelTempC);
+  const rhoSeg = air.rho;
+  const overspeed = Math.max(0, opts.descentOverspeedMps ?? mphToMps(TRUCK_SIM.descentOverspeedMph));
 
   const v0 = Math.max(0, opts.initialSpeedMps ?? Math.min(opts.targetSpeedMps, plan.limit[0]!, plan.cap[0]!));
   const firstGrade = segmentGrade(terrain, 0);
-  let state = settledGear(dt, profile, v0, Number.isFinite(firstGrade) ? firstGrade : 0, mass);
+  let state = settledGear(dt, profile, v0, Number.isFinite(firstGrade) ? firstGrade : 0, mass, rhoSeg[0] ?? profile.airDensity);
 
   const distance = new Float64Array(n);
   const timeS = new Float64Array(n);
@@ -123,22 +153,29 @@ export function simulateRoute(
     else if (q === 'low') lowM += segLen[i]!;
     const segStart = terrain.distance[i]! - terrain.distance[0]!;
     let remaining = segLen[i]!;
+    const rho = rhoSeg[i]!, crrF = air.crr[i]!;
+    const lim = plan.limit[i]!;
     for (let k = 0; remaining > 1e-6; k++) {
       if (k >= TRUCK_SIM.maxStepsPerSegment || t > TRUCK_SIM.maxTotalTimeS) {
         status = 'guard'; reason = 'step or time guard hit'; break outer;
       }
       const target = lookaheadTarget(plan, i, state.speedMps, stepM);
+      // the overspeed band applies at the cruise target only: not while slowing for a lower cap, never past a known limit
+      const cruising = target >= Math.min(opts.targetSpeedMps, lim) - 0.05;
+      const band = cruising ? Math.max(0, Math.min(overspeed, (Number.isFinite(lim) ? lim : Infinity) - target)) : 0;
+      const input = (dtS: number) => ({ gradeFraction: grade, targetSpeedMps: target, dtS, massKg: mass, airDensity: rho, crrFactor: crrF, overspeedMps: band });
       let h = Math.min(maxDt, remaining / Math.max(state.speedMps, 1));
-      let res = stepVehicle(dt, profile, state, { gradeFraction: grade, targetSpeedMps: target, dtS: h, massKg: mass });
+      let res = stepVehicle(dt, profile, state, input(h));
       if (res && res.distanceM > remaining) {
         h *= remaining / res.distanceM;
-        res = stepVehicle(dt, profile, state, { gradeFraction: grade, targetSpeedMps: target, dtS: h, massKg: mass });
+        res = stepVehicle(dt, profile, state, input(h));
       }
       if (!res) { status = 'invalid'; reason = 'vehicle step rejected its input'; break outer; }
       const moved = Math.min(res.distanceM, remaining);
       const fr = evaluateFuel(profile, {
         speedMps: (state.speedMps + res.state.speedMps) / 2, gradeFraction: grade, accelMps2: res.accelMps2, massKg: mass,
-        rpm: res.rpm, maxEnginePowerW: availablePowerW(res.rpm, profile.ratedPowerW),
+        rpm: res.rpm, maxEnginePowerW: availablePowerW(res.rpm, profile.ratedPowerW), airDensity: rho, crrFactor: crrF,
+        drivetrainEngaged: true, // in gear: no fuel while the road needs no power (model audit M6)
       });
       if (fr.fuelGalPerH === null) reduced = true;
       fuel += ((fr.fuelGalPerH ?? profile.idleFuelGalPerH) * h) / 3600;
@@ -150,7 +187,6 @@ export function simulateRoute(
       if (res.reducedFidelity) reduced = true;
       remaining -= moved;
       state = res.state;
-      const lim = plan.limit[i]!;
       if (Number.isFinite(lim)) maxOver = Math.max(maxOver, state.speedMps - lim);
       if (state.speedMps < TRUCK_SIM.stallSpeedMps && res.accelMps2 <= 1e-6) {
         stalledS += h;

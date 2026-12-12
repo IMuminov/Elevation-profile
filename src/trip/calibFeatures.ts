@@ -2,7 +2,7 @@
 // fit scales. Every feature is the GALLONS the prior truck model assigns to that cause, so each multiplier θ has the
 // prior 1 and the six are comparable. Work is counted exactly as the model burns it: over the steps where the engine is
 // pulling (net road demand above zero); coasting steps burn idle only, so θ = 1 reproduces the Part 8 model's total.
-import { fuelPowerW, idleFuelWatts, willansSlope } from '../truck/physics/fuelModel';
+import { fuelPowerW, fullLoadFactor, idleFuelWatts, willansSlope } from '../truck/physics/fuelModel';
 import type { TruckProfile } from '../truck/physics/profile';
 import { roadForces } from '../truck/physics/roadResistance';
 import { effectiveMass } from '../truck/physics/roadResistance';
@@ -44,21 +44,26 @@ export const moveRate = (p: TruckProfile): number => p.idleFuelGalPerH + auxGalP
  * part of `movingS` with no load on the engine (coasting, braking, a zero speed): the model burns idle fuel only there,
  * not idle + accessories, so those seconds count at the idle rate.
  */
-export interface WorkSums { aeroJ: number; rollJ: number; climbJ: number; kineticJ: number; movingS: number; standingS: number; coastS: number }
-export const emptyWork = (): WorkSums => ({ aeroJ: 0, rollJ: 0, climbJ: 0, kineticJ: 0, movingS: 0, standingS: 0, coastS: 0 });
+export interface WorkSums {
+  aeroJ: number; rollJ: number; climbJ: number; kineticJ: number; movingS: number; standingS: number; coastS: number;
+  /** The part of `movingS` with no load on the engine while in gear (fast enough): the model burns nothing there. */
+  cutoffS: number;
+}
+export const emptyWork = (): WorkSums => ({ aeroJ: 0, rollJ: 0, climbJ: 0, kineticJ: 0, movingS: 0, standingS: 0, coastS: 0, cutoffS: 0 });
 
 export function addWork(a: WorkSums, b: WorkSums): WorkSums {
   return {
     aeroJ: a.aeroJ + b.aeroJ, rollJ: a.rollJ + b.rollJ, climbJ: a.climbJ + b.climbJ, kineticJ: a.kineticJ + b.kineticJ,
     movingS: a.movingS + b.movingS, standingS: a.standingS + b.standingS, coastS: a.coastS + b.coastS,
+    cutoffS: (a.cutoffS ?? 0) + (b.cutoffS ?? 0),
   };
 }
 
 /** One segment's work at the given mass (kg). Uses the same forces as the model: wind, density, wet road, yaw drag. */
-export function segmentWork(seg: TraceSegment, profile: TruckProfile, massKg: number, params: Pick<TraceParams, 'yawDragK' | 'wetCrrFactor' | 'maxAccelMps2'>): WorkSums {
+export function segmentWork(seg: TraceSegment, profile: TruckProfile, massKg: number, params: Pick<TraceParams, 'yawDragK' | 'wetCrrFactor' | 'maxAccelMps2' | 'cutoffMinMps'>): WorkSums {
   const w = emptyWork();
   const meff = effectiveMass(massKg, profile.rotatingMassFraction);
-  const crrFactor = seg.wet ? params.wetCrrFactor : 1;
+  const crrFactor = seg.crrFactor ?? (seg.wet ? params.wetCrrFactor : 1);
   for (let i = 0; i < seg.dt.length; i++) {
     const dt = seg.dt[i]!;
     if (!seg.moving[i]) { w.standingS += dt; continue; }
@@ -76,10 +81,17 @@ export function segmentWork(seg: TraceSegment, profile: TruckProfile, massKg: nu
     const accel = Math.max(-params.maxAccelMps2, Math.min(params.maxAccelMps2, (v1 - v0) / dt));
     const kineticJ = meff * accel * vm * dt;
     const demandN = f.roll + f.aero + f.grade + kineticJ / d;
-    if (demandN <= 0) { w.coastS += dt; continue; } // coasting: the model burns idle only
+    if (demandN <= 0) { // coasting: the model burns idle only, or nothing in gear (fuel cut-off)
+      if (vm >= params.cutoffMinMps) w.cutoffS += dt; else w.coastS += dt;
+      continue;
+    }
     // the model never burns more than the engine's rated power: scale the work to what that power can do
     const wheelW = demandN * vm, ceilingW = (profile.ratedPowerW - profile.auxPowerW) * profile.drivetrainEfficiency;
-    const k = wheelW > ceilingW ? Math.max(0, ceilingW) / wheelW : 1;
+    const cap = wheelW > ceilingW ? Math.max(0, ceilingW) / wheelW : 1;
+    // near full power the engine burns more per unit of work (model audit M8): the work counts that much more, and the
+    // accessories' share of that extra (the move feature has them at the base rate only) is carried by the work too
+    const lf = fullLoadFactor(profile, (cap * wheelW) / profile.drivetrainEfficiency + profile.auxPowerW);
+    const k = cap * lf + (profile.auxPowerW * (lf - 1) * profile.drivetrainEfficiency) / wheelW;
     w.aeroJ += k * f.aero * d; w.rollJ += k * f.roll * d; w.climbJ += k * f.grade * d; w.kineticJ += k * kineticJ;
   }
   return w;
@@ -91,6 +103,6 @@ export function featureVec(w: WorkSums, idleExtraS: number, profile: TruckProfil
   return [
     w.aeroJ * g, w.rollJ * g, w.climbJ * g, w.kineticJ * g,
     ((w.standingS + w.coastS + idleExtraS) / 3600) * idleRate(profile),
-    ((w.movingS - w.coastS) / 3600) * moveRate(profile),
+    ((w.movingS - w.coastS - (w.cutoffS ?? 0)) / 3600) * moveRate(profile),
   ];
 }

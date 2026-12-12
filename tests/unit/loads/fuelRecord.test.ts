@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { previewEstimate } from '../../../src/finance/fuelEstimate';
 import type { Load } from '../../../src/loads/api';
-import { addressesHash, buildFuelRecord, parseFuelRecord } from '../../../src/loads/fuelRecord';
+import { addressesHash, buildFuelRecord, isOutdated, loadGrossLb, parseFuelRecord } from '../../../src/loads/fuelRecord';
 
 const load = (over: Partial<Load> = {}): Load => ({
   id: 'L1', loadNo: null, broker: null, rate: 1000, weight: null, equipment: null, commodity: null,
@@ -59,5 +59,20 @@ describe('parseFuelRecord', () => {
     expect(parseFuelRecord({ ...r, gallons: 'x' })).toBeNull();
     expect(parseFuelRecord({ ...r, v: 2 })).toBeNull();
     expect(parseFuelRecord(null)).toBeNull();
+  });
+});
+
+describe('loadGrossLb / isOutdated (model audit M1)', () => {
+  it('adds the cargo read from the weight text to the 35,000 lb tare', () => {
+    expect(loadGrossLb({ weight: '42,000 lbs' })).toEqual({ lb: 77000, assumed: false });
+    expect(loadGrossLb({ weight: '19.5 tons' })).toEqual({ lb: 74000, assumed: false });
+    expect(loadGrossLb({ weight: null })).toEqual({ lb: 55000, assumed: true });
+    expect(loadGrossLb({ weight: '40000-44000 lbs' })).toEqual({ lb: 55000, assumed: true });
+  });
+  it('flags a record made at another weight or with an older model', () => {
+    const r = buildFuelRecord(input({ weightLb: 77000 }));
+    expect(isOutdated(r, { weight: '42000 lb' })).toBe(false);
+    expect(isOutdated(r, { weight: '10000 lb' })).toBe(true);
+    expect(isOutdated({ ...r, modelVersion: 'old' }, { weight: '42000 lb' })).toBe(true);
   });
 });

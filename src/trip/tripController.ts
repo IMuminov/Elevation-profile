@@ -40,6 +40,7 @@ import { fetchBotDay, fetchBotDays } from './botApi';
 import { loadAuth } from '../loads/auth';
 import type { ModelState } from './modelSection';
 import type { KeyValueStorage } from '../truck/state/truckStore';
+import { rememberRunMph } from '../fuel/runSpeed';
 
 export interface TripControllerDeps {
   store: Promise<TripStore>;
@@ -253,6 +254,7 @@ export function createTripController(deps: TripControllerDeps): TripController {
       let context = ctx.saved;
       if (my !== run) return;
       const first = computeTrip({ days, fillups: fills(), loads: [], context });
+      rememberRunMph(first.intervals, typeof localStorage === 'undefined' ? null : localStorage);
       void startWeather(first, my); // memory hit: ready before the first draw; else it redraws when it arrives
       draw(first, []);
       if (my !== run) return;

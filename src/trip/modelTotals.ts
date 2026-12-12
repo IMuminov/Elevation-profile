@@ -31,21 +31,31 @@ export interface Waterfall {
   engine?: EngineTime | null;
 }
 
-/** Idle gallons of the engine hours that ran while the phone recorded nothing (not in any stop or segment). */
-const offTrackIdleGal = (i: FillupInterval, run: TripModelRun): number => ((i.engineTime?.idleOffTrackS ?? 0) * run.idleGalPerH) / 3600;
+/** Idle gallons of the engine hours that ran while the phone recorded nothing (not in any stop or segment), at the
+ *  temperature in the middle of the interval. */
+export const offTrackIdleGal = (i: Pick<FillupInterval, 'engineTime' | 'fromTs' | 'toTs'>, run: Pick<TripModelRun, 'idleGalPerH' | 'idleFactorAt'>): number =>
+  ((i.engineTime?.idleOffTrackS ?? 0) * run.idleGalPerH * (run.idleFactorAt?.((i.fromTs + i.toTs) / 2) ?? 1)) / 3600;
 
 export const PART_KEYS = ['baseline', 'terrain', 'wind', 'idle', 'speed', 'stopGo'] as const;
 export type PartKey = (typeof PART_KEYS)[number];
 
 export const partsSum = (p: TraceParts): number => PART_KEYS.reduce((t, k) => t + p[k], 0);
 
-/** Seconds of the stop's engine-on and engine-unknown time inside [from, to]. */
-export function stopSeconds(stops: readonly Stop[], from: number, to: number): { onS: number; unknownS: number } {
+/**
+ * Seconds of the stops' engine-on and engine-unknown time inside [from, to]. With `factorAt` (the idle rate's
+ * temperature multiplier at a time, model audit M5) each second counts that many idle seconds at the base rate; long
+ * spans are weighed an hour at a time.
+ */
+export function stopSeconds(stops: readonly Stop[], from: number, to: number, factorAt?: (ts: number) => number): { onS: number; unknownS: number } {
   let onS = 0, unknownS = 0;
   for (const s of stops) {
     for (const e of s.engineSpans) {
-      const sec = Math.max(0, Math.min(e.endTs, to) - Math.max(e.startTs, from)) / 1000;
-      if (e.state === 'on') onS += sec; else if (e.state === 'unknown') unknownS += sec;
+      const a = Math.max(e.startTs, from), b = Math.min(e.endTs, to);
+      if (b <= a || e.state === 'off') continue;
+      let sec = 0;
+      if (!factorAt) sec = (b - a) / 1000;
+      else for (let t = a; t < b; t += 3_600_000) { const c = Math.min(b, t + 3_600_000); sec += ((c - t) / 1000) * factorAt((t + c) / 2); }
+      if (e.state === 'on') onS += sec; else unknownS += sec;
     }
   }
   return { onS, unknownS };
@@ -63,7 +73,7 @@ export function build(id: string, title: string, from: number, to: number, run: 
     allS += sec;
     if (s.noWeather) noWx += sec;
   }
-  const { onS, unknownS } = stopSeconds(stops, from, to);
+  const { onS, unknownS } = stopSeconds(stops, from, to, run.idleFactorAt);
   const idleGal = (onS * run.idleGalPerH) / 3600;
   parts = { ...parts, idle: parts.idle + idleGal, total: parts.total + idleGal };
   return { id, title, fromTs: from, toTs: to, parts, idleUnknownGal: (unknownS * run.idleGalPerH) / 3600, distanceM: dist, measured: null, price: null, vsMeasured: null, noWeatherShare: allS > 0 ? noWx / allS : 0, calib: null };

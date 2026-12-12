@@ -44,6 +44,10 @@ export const TRUCK_MODEL = {
   refPowerW: 140_000,
   rpmBest: 1300,
   rpmPenalty: 0.15,
+  /** Model audit M8 (prior): above this share of rated power the engine's variable fuel rises, by up to this share at
+   *  full power (quadratic), so efficiency peaks below full load instead of at it (0.44 → about 0.415 at rated). */
+  fullLoadFrom: 0.8,
+  fullLoadPenalty: 0.06,
   /** Below this fraction of rated power the state is reported as low load. */
   lowLoadFraction: 0.1,
   /** Retarder/engine-brake capacity (W) before service brakes are required (prior). */
