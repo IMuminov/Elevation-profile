@@ -72,5 +72,5 @@ export function renderDetentions(list: readonly Detention[], copy: (t: string) =
   return h('section', { class: 'fp-card tr-sec', 'aria-label': 'Detention' },
     title('Detention'),
     o.compact ? null : h('p', { class: 'tr-hint' }, DETENTION_NOTE),
-    list.length ? list.map((d) => block(d, copy)) : h('p', { class: 'tr-empty' }, 'No pickup or delivery of a saved load was found in these days. Log in on the Loads page so the loads can be matched.'));
+    list.length ? list.map((d) => block(d, copy)) : h('p', { class: 'tr-empty' }, 'No pickup or delivery of a saved load was found in these days. Log in on the Money page so the loads can be matched.'));
 }

@@ -1,4 +1,4 @@
-// Fuel → Fill-ups: the MPG and price charts (all weeks), a week stepper, the week's spend as the hero, and one row per fill-up (place, day and time, $ and
+// Trips → Fill-ups: the MPG and price charts (all weeks), a week stepper, the week's spend as the hero, and one row per fill-up (place, day and time, $ and
 // gal). A row opens a sheet with the price, odometer, receipt and the Maps link.
 import { weekLabel, todayKey } from '../loads/weeks';
 import { savedLabel } from '../loads/format';
@@ -18,7 +18,7 @@ export interface FillupsInput {
   syncedAt: string | null;
   /** Whether the bot answered the latest try: null while that is not known yet. */
   botReached: boolean | null;
-  /** The login screen lives on Loads: say so when there is nothing to show. */
+  /** The login screen lives on Money: say so when there is nothing to show. */
   loggedIn: boolean;
   openLoads(): void;
   /** The Monday of the week shown; null or unknown = this week. */
@@ -64,14 +64,14 @@ export function renderFillups(inp: FillupsInput): HTMLElement {
   if (!inp.fillups.length) {
     if (!inp.loggedIn) {
       return h('section', { class: 'ns-empty', 'aria-label': 'Fill-ups' },
-        h('p', null, 'Log in on the Loads page to see your fill-ups.'),
-        h('button', { type: 'button', class: 'ns-btn', onclick: inp.openLoads }, 'Open Loads'));
+        h('p', null, 'Log in on the Money page to see your fill-ups.'),
+        h('button', { type: 'button', class: 'ns-btn', onclick: inp.openLoads }, 'Open Money'));
     }
     return h('section', { class: 'ns-empty', 'aria-label': 'Fill-ups' },
       h('p', null, offline ? 'The bot could not be reached, and no fill-ups are saved on this device yet.' : 'No fill-ups yet. Tap ⛽ Fill up in your bot to add one.'));
   }
   const synced = savedLabel(inp.syncedAt ?? undefined);
-  const note = !inp.loggedIn ? 'Saved on this device. Log in on the Loads page to check for new ones.'
+  const note = !inp.loggedIn ? 'Saved on this device. Log in on the Money page to check for new ones.'
     : offline ? `The bot could not be reached: these are the fill-ups saved on this device${synced ? ` (last synced ${synced})` : ''}.`
       : synced ? `Saved on this device · last synced ${synced}` : '';
 

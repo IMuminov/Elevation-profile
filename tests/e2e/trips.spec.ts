@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { fuelView, mockMapNetwork, openSettings } from './helpers';
+import { tripsView, mockMapNetwork, openSettings } from './helpers';
 import { hillTile } from './hillTile';
 
 // Trip Part 6: the Trips view on the Fuel page. All network mocked; the recorded day is the synthetic "story" day
@@ -66,20 +66,21 @@ async function boot(page: Page, opts: { geocoder?: 'ok' | 'down'; weather?: 'ok'
   return asked;
 }
 
-/** The Fuel page on its Days segment. */
+/** The Trips page on its Days segment. */
 async function goFuel(page: Page): Promise<void> {
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'fuel' })));
-  await fuelView(page, 'Days');
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'trips' })));
+  await tripsView(page, 'Days');
 }
 async function darkTheme(page: Page): Promise<void> {
   await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; window.dispatchEvent(new Event('ep:theme')); });
 }
 
 async function openTrips(page: Page, _rail: boolean, files: string[] = [`${FX}trip-story-2026-12-09.zip`]): Promise<void> {
-  await page.goto('/?debug&tab=loads');
-  await openSettings(page);
-  await page.locator('.ns-page[data-page="settings"] input[type=file]').setInputFiles(files);
-  await expect(page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Recorded days/ })).toContainText('1 day');
+  await page.goto('/?debug&tab=money');
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'trips' })));
+  await tripsView(page, 'Recorded');
+  await page.locator('.fuel-page input[type=file]').setInputFiles(files);
+  await expect(page.locator('.tr-card').getByRole('article')).toHaveCount(1);
   await goFuel(page);
 }
 
@@ -314,7 +315,7 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
 }
 
 /** Trip Part 9: calibration. Synthetic only: the one real-looking interval is the story day's; 14 more are made from it (±8 % fuel). */
-/** Settings → Trip recorder → Model calibration. */
+/** Settings → Fuel model → Model calibration. */
 async function openCalibration(page: Page): Promise<void> {
   await openSettings(page);
   await openRow(page, 'Model calibration');
@@ -535,9 +536,9 @@ test.describe('phone', () => {
 
   test('with no recorded days it says so and offers Import files', async ({ page }) => {
     await boot(page);
-    await page.goto('/?debug&tab=loads');
-    await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
-    await fuelView(page, 'Days');
+    await page.goto('/?debug&tab=money');
+    await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Trips' }).click();
+    await tripsView(page, 'Days');
     const empty = page.locator('.fp-days-view');
     await expect(empty.getByRole('button', { name: 'Import files' })).toBeVisible();
     await expect(empty.getByRole('button', { name: 'Check the bot' })).toBeVisible(); // these specs are logged in

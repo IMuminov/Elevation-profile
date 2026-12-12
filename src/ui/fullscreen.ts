@@ -1,4 +1,4 @@
-// Full screen for the phone Elevation page. Two layers: (1) in-app: the page bar is hidden (`<html data-fs>`, nav.css) so
+// Full screen for the phone's Elevation view of the Map. Two layers: (1) in-app: the page bar is hidden (`<html data-fs>`, nav.css) so
 // the graph takes the whole screen, which works everywhere, iPhone Safari included; (2) where the browser allows it,
 // the native Fullscreen API hides its own bars too. Leaving the page (or a rotation into a tablet layout) ends it.
 import { h } from './dom';
@@ -49,8 +49,8 @@ export function createFullscreenButton(): HTMLButtonElement {
   // the browser's own exit (swipe, Esc) ends ours too
   document.addEventListener('fullscreenchange', () => { if (!nativeOn() && isFullscreen()) setFullscreen(false); });
   document.addEventListener('webkitfullscreenchange', () => { if (!nativeOn() && isFullscreen()) setFullscreen(false); });
-  // only the Elevation page has it
-  window.addEventListener('ep:tab', (e) => { if ((e as CustomEvent<unknown>).detail !== 'elevation') setFullscreen(false); });
+  // only the Map's Elevation view has it (src/ui/layout.ts ends it when the graph closes)
+  window.addEventListener('ep:tab', (e) => { if ((e as CustomEvent<unknown>).detail !== 'map') setFullscreen(false); });
   sync();
   return btn;
 }

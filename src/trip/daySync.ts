@@ -1,6 +1,6 @@
 // Keeps the recorded days saved on this device up to date with the bot. A day saved while it was still being recorded
-// (or before its last uploads arrived) is only part of the day; the bot keeps receiving the rest. Fuel → Days reads the
-// saved copies, so without this it showed the part (e.g. 169 mi) while Settings → Trip recorder showed the bot's whole
+// (or before its last uploads arrived) is only part of the day; the bot keeps receiving the rest. Trips → Days reads the
+// saved copies, so without this it showed the part (e.g. 169 mi) while Trips → Recorded showed the bot's whole
 // day (534 mi). Only days already saved here are refreshed: a day removed on this device is not brought back.
 import { TRIP } from '../config';
 import { dayRows } from './dayList';

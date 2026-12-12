@@ -44,7 +44,7 @@ for (const [w, h] of SIZES) {
     const [vw, vh] = land ? [h, w] : [w, h];
     test(`graph focus ${vw}x${vh}`, async ({ browser }, info) => {
       const page = await phone(browser, vw, vh);
-      await expect(page.locator('#app')).toHaveClass(/graph-focus/); // the phone's Elevation page
+      await expect(page.locator('#app')).toHaveClass(/graph-focus/); // the phone's Elevation view of the Map
       const m = await measure(page);
       expect(m.compact).toBe(true);
       expect([m.strip, m.overview, m.legend, m.tiles, m.grip, m.map]).toEqual([false, false, false, false, false, false]);
@@ -98,16 +98,26 @@ test('three y labels, rotation keeps the view, Route is one tap away and the map
   await page.evaluate(() => window.__store!.set({ units: 'metric' }));
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => (window.__chart as unknown as { u: { axes: Array<{ _splits?: number[] }> } }).u.axes[1]!._splits!.length)).toBe(3);
-  // the Map is one tap away (its own page, no strip on a phone); the map returns at its correct size
-  const nav = page.getByRole('navigation', { name: 'Pages' });
-  await nav.getByRole('link', { name: 'Map' }).click();
+  // the map is one tap away (the corner button; no strip on a phone) and returns at its correct size
+  await expect(page).toHaveURL(/tab=map/); // the old ?tab=elevation address was rewritten
+  await page.getByRole('button', { name: 'Back to the map' }).click();
   await expect(page.locator('#map')).toBeVisible();
+  await expect(page.locator('#app')).not.toHaveClass(/graph-focus/);
   await expect(page.locator('.stats-strip .strip-cells')).toBeHidden();
-  await expect(page.locator('.map-menu [data-mode="elevation"]')).toBeHidden(); // Elevation is a page, not a map mode
   const box = await page.locator('#map canvas').first().boundingBox();
   expect(box!.width).toBeGreaterThan(300);
-  await nav.getByRole('link', { name: 'Elevation' }).click();
+  // Elevation is one of the Map's four views: its chip brings the graph back, and so does it fit beside the map controls
+  const chips = page.locator('.map-menu .mm-btn');
+  await expect(chips).toHaveText(['Route', 'Elevation', 'Tolls', 'Live']);
+  const last = (await chips.last().boundingBox())!;
+  const menu = (await page.locator('.map-menu').boundingBox())!;
+  expect(last.x + last.width).toBeLessThanOrEqual(menu.x + menu.width + 0.5);
+  await page.locator('.map-menu [data-mode="elevation"]').click();
   await expect(page.locator('#map')).toBeHidden();
+  // the Map item of the bar also leaves the graph
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' }).click();
+  await expect(page.locator('#map')).toBeVisible();
+  expect(await page.evaluate(() => window.__store!.get().mapMode)).toBe('route');
   await page.context().close();
 });
 
@@ -123,7 +133,8 @@ test('no route: one Plan route action that opens the Map; hidden controls are no
   await plan.click();
   await expect(page).toHaveURL(/tab=map/);
   await expect(page.locator('.map-menu [data-mode="route"]')).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Elevation' }).click();
+  await page.locator('.map-menu [data-mode="elevation"]').click();
+  await expect(page.locator('#app')).toHaveClass(/graph-focus/);
   // nothing hidden can take focus: tab through and make sure we only land on visible controls
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Tab');
@@ -160,7 +171,7 @@ test('a landscape phone is still a phone when its browser reports a fine pointer
   await ctx.close();
 });
 
-test('full screen button on the phone Elevation page hides the page bar and gives the graph the room; it is not on the Map', async ({ browser }) => {
+test('full screen button on the phone Elevation view hides the page bar and gives the graph the room; it is not on the Map', async ({ browser }) => {
   const page = await phone(browser, 390, 844);
   const nav = page.getByRole('navigation', { name: 'Pages' });
   const full = page.getByRole('button', { name: 'Full screen' });
@@ -176,11 +187,12 @@ test('full screen button on the phone Elevation page hides the page bar and give
   await exit.click();
   await expect(nav).toBeVisible();
   await expect.poll(async () => (await page.locator('.pp-chart').boundingBox())!.height).toBeLessThan(before + 5);
-  // leaving the page ends it, and the Map has no such button
+  // going back to the map ends it, and the map has no such button
   await full.click();
   await expect(nav).toBeHidden();
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'map' })));
+  await page.getByRole('button', { name: 'Back to the map' }).click();
   await expect(nav).toBeVisible();
+  await expect(page.locator('#map')).toBeVisible();
   await expect(page.locator('.pp-full')).toBeHidden();
   await page.context().close();
 });

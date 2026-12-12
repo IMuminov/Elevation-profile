@@ -9,7 +9,6 @@
 :root[data-compact] .stats-strip :is(.strip-cells, .strip-handle, .strip-toggle) { display: none; }
 /* the Map page's sheet carries only the panel of the current mode */
 :root[data-compact] #app:not(.graph-focus) .profile-panel :is(.pp-header, .pp-chart-wrap, .overview, .pp-legend) { display: none; }
-:root[data-compact] .map-menu .mm-btn[data-mode='elevation'] { display: none; }
 
 :root #app.graph-focus { --gf-top: env(safe-area-inset-top, 0px); }
 /* the map keeps its size and state; hiding (not resizing) removes it and its controls from view, focus and the a11y tree */
@@ -55,11 +54,16 @@
 /* the live place name, between the first two distance labels of the dashboard chart (src/ui/cityLabel.ts) */
 .pp-city { position: absolute; z-index: 1; box-sizing: border-box; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; line-height: 1.2; color: var(--c-primary); pointer-events: none; }
 .pp-city[hidden] { display: none; }
-/* full screen: only on the phone Elevation page, a corner button beside the range menu */
-.pp-full { display: none; }
-:root #app.graph-focus .pp-full { display: inline-flex; background: var(--c-glass); box-shadow: var(--shadow-sm); border-radius: 22px; color: var(--c-muted); }
+/* back to the map and full screen: only in the phone's Elevation view, corner buttons beside the range menu */
+.pp-full, .pp-tomap { display: none; }
+/* back to the map: floats over the plot's top-left, right of the axis labels and under the corner controls */
+:root #app.graph-focus .pp-tomap { position: absolute; z-index: 2; top: 52px; left: 64px; }
+:root #app.graph-focus :is(.pp-full, .pp-tomap) { display: inline-flex; background: var(--c-glass); box-shadow: var(--shadow-sm); border-radius: 22px; color: var(--c-muted); }
 :root #app.graph-focus .pp-back { right: 104px; }
 /* in full screen the page bar is gone and the graph takes its room */
 :root[data-fs][data-compact][data-nav] { --nav-b: 0px; --nav-l: 0px; }
 :root[data-fs][data-compact] .nav-shell { display: none; }
 .pp-back-text { font-weight: 700; }
+/* four view chips fit beside the map controls on the narrowest phones */
+:root[data-compact] .map-menu { gap: 6px; }
+:root[data-compact] .mm-btn { padding: 0 12px; }

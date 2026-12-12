@@ -1,5 +1,6 @@
-// The Fuel page: Now · Fill-ups · Days (one segmented control under the large title). Money is on Finance; the truck
-// settings and the recorded days are on Settings. Wraps the existing truck pieces.
+// The Trips page: Days · Fill-ups · Recorded (one segmented control under the large title). Money is on Money; the truck
+// settings are on Settings. It also owns the "Fuel now" cards (the current route's fuel), which the Today page shows
+// as a pushed screen (`now`). Wraps the existing truck pieces.
 import { currentDieselPrice } from './currentPrice';
 import '../styles/finance.css';
 import '../styles/loads.css';
@@ -12,6 +13,7 @@ import type { FuelView } from '../loads/fuelService';
 import { isLive } from '../loads/live';
 import type { Store } from '../state/store';
 import { h } from '../ui/dom';
+import { row, rowGroup } from '../ui/listRow';
 import { icon } from '../ui/icons';
 import { createSegmented } from '../ui/segmented';
 import { createTitledPage } from '../ui/titledPage';
@@ -59,14 +61,25 @@ export interface FuelPageDeps {
   /** Looks up a load's address for the Trips view (default: the app's geocoder). */
   search?(q: string): Promise<Place[]>;
   showMap(): void;
+  /** Where the driver logs in (Money). */
   showLoads(): void;
   showSettings(): void;
+  /** Bring this page to the front (the Fuel now screen's "Last fill-up" row lives on another page). */
+  showTrips(): void;
   /** Show the developer rows (Diagnostics). */
   debug?: boolean;
 }
 
+/** The current route's fuel cards, shown by another page: it says where screens are pushed and when it is on screen. */
+export interface FuelNow {
+  el: HTMLElement;
+  attach(push: (title: string, content: Node) => void): void;
+  setActive(on: boolean): void;
+}
+
 export interface FuelPage {
   el: HTMLElement;
+  now: FuelNow;
   /** The live speed forecast for the active route. */
   forecast: Forecast;
   open(): void;
@@ -74,7 +87,7 @@ export interface FuelPage {
   destroy(): void;
 }
 
-type Seg = 'now' | 'fillups' | 'days';
+type Seg = 'days' | 'fillups' | 'recorded';
 
 export function createFuelPage(deps: FuelPageDeps): FuelPage {
   const { store, truck, settings, fuel } = deps;
@@ -92,18 +105,20 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
   const diag = createDiagnostics();
 
   const gear = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Settings', onclick: deps.showSettings }, icon('settings', 22));
-  const page = createTitledPage({ page: 'fuel', title: 'Fuel', actions: [gear] });
+  const page = createTitledPage({ page: 'trips', title: 'Trips', actions: [gear] });
   page.el.classList.add('fuel-page');
   const scroller = page.content.parentElement as HTMLElement;
 
   const cards = createTripCards({
     metrics, speed, compare, diag, debug, openMap: deps.showMap,
-    push: (title, content) => page.stack.push({ title, backLabel: 'Fuel', content: h('div', { class: 'ns-content fp-pushed' }, content) }),
+    push: (title, content) => nowPush(title, content),
     setTracking: (on) => truck.set({ tracking: on }),
     resetTrip: () => truck.resetTrip(Date.now()),
-    openFillups: () => seg.set('fillups', true),
+    openFillups: () => { seg.set('fillups', true); deps.showTrips(); },
   });
-  const nowBox = h('section', { class: 'fp-now', 'aria-label': 'Now' }, cards.el);
+  let nowPush: (title: string, content: Node) => void = () => undefined;
+  let nowActive = false;
+  const nowBox = h('section', { class: 'fp-now', 'aria-label': 'Fuel now' }, cards.el);
   const fillupsBox = h('div', { class: 'fp-fillups' }); // the list inside is the labelled region
   const tripStore = deps.tripStore ?? sharedTripStore();
   const fillupStore = deps.fillupStore ?? sharedFillups();
@@ -111,25 +126,36 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
     store: tripStore, fillups: fillupStore, loads: deps.loads, search: deps.search ?? ((q) => searchPlaces(q)), showMap: deps.showMap,
     stack: page.stack, width: () => page.el.clientWidth || window.innerWidth, importFiles: () => recorder.pickFiles(), checkBot: () => { void recorder.readBot(); },
   });
-  // the empty Days list starts an import or a bot check itself (Settings → Trip recorder has the same buttons); the
+  // the empty Days list starts an import or a bot check itself (Trips → Recorded has the same buttons); the
   // controller above refreshes when the saved days change
   const recorder = createRecordedView({ store: tripStore, showMap: deps.showMap, showLoads: deps.showLoads, notify: (t) => toast(t, { type: 'info' }) });
   const daysBox = h('div', { class: 'fp-trips', 'aria-label': 'Days' }, trips.el, recorder.input);
-  const boxes: Record<Seg, HTMLElement> = { now: nowBox, fillups: fillupsBox, days: daysBox };
+  // what Trips → Recorded used to hold: the recorded days, and the two ways of getting more
+  const botRow = row({ title: 'Check the bot', subtitle: 'Read the days the phone uploaded', icon: 'download', onClick: () => { void recorder.readBot(); } });
+  const recordedBox = h('div', { class: 'fp-recorded' },
+    rowGroup([
+      row({ title: 'Import files', subtitle: 'The exported CSVs or the Share zip', icon: 'upload', onClick: () => recorder.pickFiles() }),
+      botRow,
+    ], { heading: 'Add days', note: 'Days recorded by the Trip Logger phone: read from the bot, or imported from exported files. Saved on this device.' }),
+    h('h2', { class: 'ns-group-title' }, 'Recorded days'), recorder.el);
+  const boxes: Record<Seg, HTMLElement> = { days: daysBox, fillups: fillupsBox, recorded: recordedBox };
 
   const scrolls = new Map<Seg, number>(); // the scroll position of each segment, kept while the app is open
-  let current: Seg = 'now';
+  let current: Seg = 'days';
   const show = (id: Seg): void => {
     scrolls.set(current, scroller.scrollTop);
     current = id;
     for (const [k, box] of Object.entries(boxes)) box.hidden = k !== id;
     scroller.scrollTop = scrolls.get(id) ?? 0;
+    if (id === 'recorded') showRecorded();
   };
+  /** The Recorded view reads the bot's list of days when it is shown (not on every visit to Trips). */
+  const showRecorded = (): void => { botRow.hidden = !loadAuth(); recorder.refresh(); };
   const seg = createSegmented<Seg>({
-    items: [{ id: 'now', label: 'Now' }, { id: 'fillups', label: 'Fill-ups' }, { id: 'days', label: 'Days' }],
-    label: 'Fuel views', key: FUEL_UI.segmentKey, onChange: show,
+    items: [{ id: 'days', label: 'Days' }, { id: 'fillups', label: 'Fill-ups' }, { id: 'recorded', label: 'Recorded' }],
+    label: 'Trips views', key: FUEL_UI.segmentKey, onChange: show,
   });
-  page.content.append(seg.el, nowBox, fillupsBox, daysBox);
+  page.content.append(seg.el, daysBox, fillupsBox, recordedBox);
   current = seg.value();
   for (const [k, box] of Object.entries(boxes)) box.hidden = k !== current;
   const el = page.el;
@@ -208,12 +234,26 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
   ];
   render();
 
+  let pageOpen = false;
+  // the live estimator runs while this page or the Fuel now screen is showing (or a trip is tracked)
+  const syncActive = (): void => truck.set({ pageActive: pageOpen || nowActive });
   return {
     el,
     forecast,
+    now: {
+      el: nowBox,
+      attach(push) { nowPush = push; },
+      setActive(on) {
+        nowActive = on;
+        syncActive();
+        if (on) { if (!loadsAsked || !loads.length) refreshLoads(); render(); }
+      },
+    },
     open() {
       page.open();
-      truck.set({ pageActive: true });
+      pageOpen = true;
+      syncActive();
+      if (current === 'recorded') showRecorded();
       if (!loadsAsked || !loads.length) refreshLoads();
       botReached = null;
       refreshFillups(); // a fill-up may have been logged since the page was last open; the saved copy shows meanwhile
@@ -223,7 +263,8 @@ export function createFuelPage(deps: FuelPageDeps): FuelPage {
     },
     close() {
       page.close();
-      truck.set({ pageActive: false });
+      pageOpen = false;
+      syncActive();
     },
     destroy() {
       for (const u of unsubs) u();

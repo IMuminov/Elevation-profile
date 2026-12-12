@@ -28,7 +28,7 @@ import { mountTripTrackLayer } from './map/tripTrackLayer';
 import { TerrainControl } from './map/terrainControls';
 import { startProfileController } from './profile/controller';
 import { mountShell, type PageHandle } from './nav/shell';
-import { tabFromUrl } from './nav/tabs';
+import { opensElevation, resolveTab, tabFromUrl } from './nav/tabs';
 import { registerServiceWorker } from './pwa';
 import { startRoutingController } from './routing/controller';
 import { startPersistence } from './state/persist';
@@ -96,30 +96,35 @@ const openSettings = () => {
   void settings.then((d) => d.open());
 };
 
-// Loads and Fuel are separate lazy chunks, mounted on first visit and then only hidden, so the map, GPS and trip state
-// survive tab switches. The shell (src/nav/shell.ts) shows and hides the three pages.
-// One fuel service for the app: the Loads page's background estimates and the Fuel page read the same saved records.
+// Trips, Money and Today are separate lazy chunks, mounted on first visit and then only hidden, so the map, GPS and trip
+// state survive tab switches. The shell (src/nav/shell.ts) shows and hides the pages.
+// One fuel service for the app: the background estimates of the loads and the Trips page read the same saved records.
 let fuelP: Promise<import('./loads/fuelService').FuelView & { job: import('./loads/fuelJob').FuelJob }> | null = null;
 const ensureFuel = () => (fuelP ??= import('./loads/fuelService').then((f) => f.createFuelService(store)));
+// One loads service too: Money, Today, Trips and the live-load banner read the loads the bot saved through it.
+let loadsP: Promise<import('./loads/service').LoadsService> | null = null;
+const loadsSvc = () => (loadsP ??= Promise.all([import('./loads/service'), ensureFuel()]).then(([m, fuel]) => m.createLoadsService({ fuel })));
+const savedLoads = async (): Promise<import('./loads/api').Load[]> => (await loadsSvc()).ready();
 let truckApp: Promise<import('./truck/ui/mount').TruckApp> | null = null;
 const ensureTruck = () => (truckApp ??= Promise.all([import('./truck/ui/mount'), ensureFuel()]).then(([m, fuel]) => m.mountTruck(qs('#app'), store, {
   fuel,
-  loads: async () => (await loadsApp()).loads(),
-  syncFillups: async () => (await loadsApp()).sync(),
+  loads: savedLoads,
+  syncFillups: async () => (await loadsSvc()).sync(),
   showMap: () => shell.go('map'),
-  showLoads: () => shell.go('loads'),
+  showLoads: () => shell.go('money'),
   showSettings: () => shell.go('settings'),
+  showTrips: () => shell.go('trips'),
   debug,
 })));
-// "Show route on map" on the Loads page: geocode the stops, fill the waypoints, then switch to the Map page.
+// "Show route on map" on a load (Money): geocode the stops, fill the waypoints, then switch to the Map page.
 const showLoadRoute = (load: import('./loads/api').Load): void => {
   void Promise.all([import('./loads/openRoute'), import('./geocode/photon')])
     .then(([r, g]) => r.openLoadRoute(load, { store, search: (q) => g.searchPlaces(q), showMap: () => { skipAutoOnce = true; shell.go('map'); }, toast: (m) => toast(m, { type: 'error' }) }))
     .catch(() => toast('The route could not be set', { type: 'error' }));
 };
-let loadsP: Promise<import('./loads/mount').LoadsApp> | null = null;
-const loadsApp = () => (loadsP ??= Promise.all([import('./loads/mount'), ensureFuel()])
-  .then(([m, fuel]) => m.mountLoads(qs('#app'), { onShowRoute: showLoadRoute, fuel, showSettings: () => shell.go('settings') })));
+let moneyP: Promise<import('./finance-page/page').MoneyPage> | null = null;
+const moneyPage = () => (moneyP ??= Promise.all([import('./finance-page/page'), ensureFuel(), loadsSvc()])
+  .then(([m, fuel, service]) => m.mountMoneyPage(qs('#app'), { showSettings: () => shell.go('settings'), service, onShowRoute: showLoadRoute, fuel })));
 // Opening the Map during a live load puts that load's route on the map (never over a route the user made).
 let autoRouting = false;
 let skipAutoOnce = false; // the user just asked for a particular load's route: do not swap it for the live load's
@@ -131,15 +136,15 @@ const autoLiveRoute = (startup = false): void => {
     .then(async ([a, r, g, n]) => {
       const load = await a.autoLoadLiveRoute({
         store, now: () => Date.now(), startup,
-        loads: async () => (await loadsApp()).loads(),
+        loads: savedLoads,
         open: (l) => r.openLoadRoute(l, { store, search: (q) => g.searchPlaces(q), showMap: () => undefined, toast: (m) => toast(m, { type: 'error' }) }),
       });
       autoRouting = false;
       // app start (first open or reload) during a live load: begin live navigation on its route
       if (!startup || !load || !(await n.waitForLoadProfile({ store, loadId: load.id }))) return;
       if (store.get().liveMode !== 'off') return;
-      // only bring up the Elevation page when the app opened on the map (not on Loads or Fuel)
-      const onMap = shell.tab() === 'map' || shell.tab() === 'elevation';
+      // only bring up the elevation graph when the app opened on the map (not on Today, Trips or Money)
+      const onMap = shell.tab() === 'map';
       window.dispatchEvent(new CustomEvent('ep:start-nav', { detail: { showElevation: onMap } }));
     })
     .catch(() => undefined)
@@ -161,7 +166,7 @@ const lazyPage = (what: string, load: () => Promise<{ open(): void; close(): voi
   };
 };
 // Opened from the bot's 🌐 Open Finance button in Telegram (?finance=1, with Telegram's signed login after "#"):
-// keep the login on this device and clean the address bar; the shell opens Loads.
+// keep the login on this device and clean the address bar; the shell opens Money (where the loads are).
 const telegramLogin = /[?&]finance=1\b/.test(location.search) || location.hash.includes('tgWebAppData=');
 if (telegramLogin) {
   void import('./loads/auth').then((a) => {
@@ -199,42 +204,45 @@ const modeBox = createModeBox(store, {
   tolls: [createTollPanel(store, tolls)],
   live: [createLiveControls(store, live), ahead.cards],
 });
-const banner = createLiveLoadBanner({ store, loads: async () => (await loadsApp()).loads(), showLoads: () => shell.go('loads') });
+const banner = createLiveLoadBanner({ store, loads: savedLoads, showLoads: () => shell.go('money') });
 const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, strip, store, menu, modeBox, banner, getMap: () => mapRef });
 startPersistence(store);
 // First open or reload during a live load: route it (replacing the restored last route) and start live navigation.
 // Started before the shell so the Map page's own auto-route (onMapShown) does not run a second time.
 autoLiveRoute(true);
+// an address from before the regrouping (`?tab=elevation`) opens the Map on its Elevation view
+if (opensElevation(location.href)) store.set({ mapMode: 'elevation' });
 const shell = mountShell({
   app: qs('#app'),
   pages: {
-    today: lazyPage('Today', () => Promise.all([import('./today/page'), ensureFuel(), loadsApp()]).then(([m, fuel, loadsPage]) => m.mountTodayPage(qs('#app'), {
-      store, loads: () => loadsPage.loads(), fuel, showLoads: () => shell.go('loads'), showMap: () => shell.go('map'), showFinance: () => shell.go('finance'), showSettings: () => shell.go('settings'),
+    today: lazyPage('Today', () => Promise.all([import('./today/page'), ensureFuel(), loadsSvc()]).then(([m, fuel, svc]) => m.mountTodayPage(qs('#app'), {
+      store, loads: () => svc.ready(), fuel, showMoney: () => shell.go('money'), showMap: () => shell.go('map'), showSettings: () => shell.go('settings'),
+      openLoad: (id) => { shell.go('money'); void moneyPage().then((p) => p.showLoad(id)); },
+      fuelNow: async () => (await ensureTruck()).now,
     }))),
-    loads: lazyPage('Loads', loadsApp),
+    trips: lazyPage('Trips', ensureTruck),
+    money: lazyPage('Money', moneyPage),
     map: { show: () => mapRef?.resize(), hide: () => undefined },
-    elevation: { show: () => undefined, hide: () => undefined },
-    fuel: lazyPage('Fuel', ensureTruck),
-    finance: lazyPage('Finance', () => Promise.all([import('./finance-page/page'), ensureFuel(), loadsApp()]).then(([m, fuel, loadsPage]) => m.mountFinancePage(qs('#app'), {
-      showSettings: () => shell.go('settings'), showLoads: () => shell.go('loads'), loads: () => loadsPage.loads(), sync: () => loadsPage.sync(), fuel,
-    }))),
-    settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app'), { showMap: () => shell.go('map'), showLoads: () => shell.go('loads') }))),
+    settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app'), { showMoney: () => shell.go('money') }))),
   },
   onMapShown: () => { requestAnimationFrame(() => mapRef?.resize()); autoLiveRoute(); },
+  // a phone showing the graph over the map: the Map item brings the map back
+  onReselect: (t) => { if (t === 'map' && isCompact() && store.get().mapMode === 'elevation') store.set({ mapMode: store.get().liveMode !== 'off' ? 'live' : 'route' }); },
 });
 window.addEventListener('ep:go', (e) => {
   const t = (e as CustomEvent<unknown>).detail;
-  if (t === 'map' || t === 'elevation' || t === 'today' || t === 'loads' || t === 'fuel' || t === 'finance' || t === 'settings') shell.go(t);
+  const tab = typeof t === 'string' ? resolveTab(t) : null;
+  if (tab) shell.go(tab);
 });
-// The planner's Start button on a phone: driving shows the Elevation page (the chart, full screen).
+// The planner's Start button on a phone: driving shows the elevation graph, full screen over the map.
 window.addEventListener('ep:start-nav', (e) => {
   const d = (e as CustomEvent<unknown>).detail;
   const show = !(typeof d === 'object' && d !== null && 'showElevation' in d && d.showElevation === false);
-  if (show && isCompact() && store.get().profile) shell.go('elevation');
+  if (show && isCompact() && store.get().profile) { store.set({ mapMode: 'elevation' }); shell.go('map'); }
 });
 // Fuel estimates are calculated in the background whatever page is showing: fetch the loads once, after the page has
-// settled, when the app did not open on Loads (which fetches them itself).
-if (tabFromUrl(location.href) !== 'loads' && tabFromUrl(location.href) !== 'today') window.setTimeout(() => { void loadsApp().then((a) => a.loads()).catch(() => undefined); }, 3000);
+// settled, when the app did not open on Money or Today (which fetch them themselves).
+if (tabFromUrl(location.href) !== 'money' && tabFromUrl(location.href) !== 'today') window.setTimeout(() => { void savedLoads().catch(() => undefined); }, 3000);
 
 // ---- 2. the map: starts at once, attaches to the same store when ready ----------------------------------
 const mapStatus = h('div', { class: 'map-status', role: 'status', hidden: true });
@@ -267,7 +275,7 @@ if (handle) {
     mountMarkers(map, store);
     mountRouteLayer(map, store); // draws the latest routes once, then follows the store
     mountTollLayer(map, store, tolls);
-    mountTripTrackLayer(map); // a recorded day (Fuel → Recorded → Show on map)
+    mountTripTrackLayer(map); // a recorded day (Trips → Recorded → Show on map)
     syncRef = mountProfileSync(map, store);
     mountLiveLayer(map, store, uiRoot);
     layout.mapReady();

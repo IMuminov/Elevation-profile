@@ -18,8 +18,8 @@ test('phone: the sheet shows only the panel of the current mode', async ({ page 
   const menu = page.locator('.map-menu');
   for (const b of await menu.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
-  // a phone's Map page has Route · Tolls · Live; the chart is the Elevation page (see graphfocus.spec.ts)
-  await expect(menu.locator('[data-mode="elevation"]')).toBeHidden();
+  // a phone's Map page has the same four views; Elevation puts the chart over the whole page (see graphfocus.spec.ts)
+  await expect(menu.getByRole('button')).toHaveText(['Route', 'Elevation', 'Tolls', 'Live']);
   await expect(menu.locator('[data-mode="route"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.stats-strip .strip-cells')).toBeHidden();
   // Route: distance, time, tolls line, alternatives, Share / GPX; no chart
@@ -107,7 +107,7 @@ test('opening the Map during a live load puts that load\'s route on it, with the
   await expect(banner).toContainText("Live load's route, loaded for you");
   await expect(banner.locator('.load-live')).toHaveText('LIVE');
   await banner.getByRole('link', { name: 'Load' }).click();
-  await expect(page.locator('.loads-page')).toBeVisible();
+  await expect(page.locator('.ns-page[data-page="money"]')).toBeVisible();
 });
 
 test('reload during a live load: its route replaces the restored one and live navigation starts', async ({ page, context }) => {
@@ -136,7 +136,7 @@ test('a route the user makes after start is not replaced by the live load', asyn
     s.set({ routeSource: { kind: 'user' }, waypoints: [b!, a!] });
   });
   // leave the Map and come back: the route the user made stays
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'loads' })));
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'money' })));
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'map' })));
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => window.__store!.get().routeSource)).toEqual({ kind: 'user' });

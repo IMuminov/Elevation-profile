@@ -8,14 +8,14 @@ import { h } from './dom';
 export interface LiveLoadBannerDeps {
   store: Store;
   loads(): Promise<Load[]>;
-  /** Back to the load on the Loads page. */
+  /** Back to the load on the Money page. */
   showLoads(): void;
   now?(): number;
 }
 
 export function createLiveLoadBanner(deps: LiveLoadBannerDeps): HTMLElement {
   const { store } = deps;
-  const link = h('a', { class: 'llb-link', href: '?tab=loads', onclick: (e: Event) => { e.preventDefault(); deps.showLoads(); } }, 'Load');
+  const link = h('a', { class: 'llb-link', href: '?tab=money', onclick: (e: Event) => { e.preventDefault(); deps.showLoads(); } }, 'Load');
   const root = h('div', { class: 'live-load-banner', hidden: true },
     h('span', { class: 'load-live' }, h('span', { class: 'load-live-dot', 'aria-hidden': 'true' }), 'LIVE'),
     h('span', { class: 'llb-text' }, "Live load's route, loaded for you"), link);

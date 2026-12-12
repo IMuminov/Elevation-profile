@@ -1,4 +1,4 @@
-// Fuel → Now: the current route's hero (fuel $, gallons, mpg, a used/to-go bar while driving), the Drive list (track
+// Today → Fuel now: the current route's hero (fuel $, gallons, mpg, a used/to-go bar while driving), the Drive list (track
 // this drive, speed vs fuel, compare routes, diagnostics) and the last fill-up. They only lay out the existing truck
 // pieces (metric tiles, speed slider, comparison, diagnostics); the page feeds them.
 import { liveBadge } from '../loads/loadView';

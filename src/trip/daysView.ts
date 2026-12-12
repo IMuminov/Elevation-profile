@@ -1,4 +1,4 @@
-// Fuel → Days. On a phone the list pushes the Day screen over the page; on iPad the list stays on the left and the Day
+// Trips → Days. On a phone the list pushes the Day screen over the page; on iPad the list stays on the left and the Day
 // screen (and the screens it opens) fills the right pane, so the pushed screens never cover the list.
 import '../styles/trips.css';
 import { FUEL_UI } from '../config';

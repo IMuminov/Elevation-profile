@@ -14,7 +14,7 @@ export interface DaysListOptions {
   open(key: string): void;
   /** Days were picked in the compare sheet. */
   openMany(keys: readonly string[]): void;
-  /** The empty state's buttons: the same actions as Settings → Trip recorder. */
+  /** The empty state's buttons: the same actions as Trips → Recorded. */
   importFiles(): void;
   checkBot(): void;
   /** Marks the row of the day shown beside the list (iPad). */

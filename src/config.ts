@@ -162,15 +162,15 @@ export const DEFERRED_EXTRAS_MS = 600;
 
 /** iPad workspace layout (CSS px). */
 export const WORKSPACE_MIN_WIDTH = 600;
-/** Navigation between the Loads, Map and Fuel pages: a bottom bar below WORKSPACE_MIN_WIDTH, a side rail from it up. */
+/** Navigation between the pages (Today · Trips · Money · Map): a bottom bar below WORKSPACE_MIN_WIDTH, a side rail from it up. */
 export const NAV = { barHeightPx: 56, railWidthPx: 92, compactRailWidthPx: 64 } as const;
 /** The native-feeling UI kit (src/ui/stack.ts, sheet.ts, largeTitle.ts). */
-/** The Finance page. */
+/** The Money page. */
 export const MONEY_UI = {
   /** The weeks list and the week sit side by side from this page width (px), and never on a phone. */
   splitMinWidth: 640,
-  /** Remembered segment key of the Finance page. */
-  segmentKey: 'finance',
+  /** Remembered segment key of the Money page. */
+  segmentKey: 'money',
 } as const;
 /** The small DOM/SVG charts (src/chart/columns.ts, src/chart/waterfall.ts; design review §2.3). */
 export const CHARTS = {
@@ -198,8 +198,8 @@ export const CHARTS = {
   maxDumbbells: 8,
 } as const;
 export const FUEL_UI = {
-  /** Remembered segment key of the Fuel page. */
-  segmentKey: 'fuel',
+  /** Remembered segment key of the Trips page. */
+  segmentKey: 'trips',
   /** Days: the list and the Day screen sit side by side from this page width (px), and never on a phone. */
   splitMinWidth: 640,
 } as const;
@@ -323,13 +323,11 @@ export const DIESEL_PRICE = {
   fallbackCount: 3,
 } as const;
 
-/** Loads page (weeks, LIVE badge). */
+/** The loads (LIVE badge, fuel estimates, the mileage log's open state); shown on Money since design Part 8. */
 export const LOADS_UI = {
   /** Share of every load's rate kept by the company the truck is leased on (percent); taken off before fuel. */
   companyCutPercent: 12,
-  /** Master/detail needs this much page width (after the navigation) for both panes; narrower pages stay one list. */
-  splitMinWidth: 760,
-  /** How often the Loads page re-checks which load is live while it is visible. */
+  /** How often Money re-checks which load is live while it is visible. */
   liveTickMs: 30_000,
   /** App start with a live load: wait this long after setting its route before reading the route/profile state (the
    *  routing controller is debounced by 400 ms). */
@@ -338,7 +336,8 @@ export const LOADS_UI = {
   autoNavTimeoutMs: 90_000,
   /** A date with no time: pickup counts from 00:00, delivery until 23:59 that day (minutes after midnight). */
   dateOnlyEndMinutes: 23 * 60 + 59,
-  weekOpenKey: 'ep:loads-weeks-open',
+  /** Whether the mileage log (Money → Month) is open; kept for the browser session. */
+  mileageOpenKey: 'ep:mileage-open',
   /** Saved fuel estimates (one JSON object keyed by load id). */
   fuelKey: 'ep:fuel:v1',
   /** Which weeks are open on the Fuel page's By week view (per session). */

@@ -1,4 +1,4 @@
-// Finance → Costs: the fixed weekly costs, the owner's own weekly rows, and the per-mile and per-load costs.
+// Money → Costs: the fixed weekly costs, the owner's own weekly rows, and the per-mile and per-load costs.
 import { LOADS_UI, TRIP } from '../config';
 import { FIXED_KEYS, FIXED_LABEL, isMileageRow, weeklyFixedTotal, type CostStore, type FixedKey } from '../money/costs';
 import { usdCents, usdWhole } from '../money/summary';

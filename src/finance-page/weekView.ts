@@ -1,24 +1,25 @@
-// Finance → Week: the hero (net profit), the loads of the week with gross over net, the per-mile tiles and the rate per
+// Money → Week: the hero (net profit), the loads of the week (each opens in place), the per-mile tiles and the rate per
 // mile of each load against the break-even (G3).
 import type { Load } from '../loads/api';
-import { miles, routeTitle, stopDayTime } from '../loads/format';
 import { weekLabel } from '../loads/weeks';
-import { barMiles } from '../loads/summary';
-import type { LoadMoney } from '../money/ledger';
+import { loadRow, type RowCtx } from '../loads/loadView';
 import { usdCents, usdWhole, waitingText } from '../money/summary';
 import { weekWaterfall } from '../money/waterfall';
 import { waterfallChart } from '../chart/waterfall';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { hero } from '../ui/hero';
-import { row, rowGroup } from '../ui/listRow';
+import { row } from '../ui/listRow';
 import { waitChip } from '../ui/waitChip';
 import type { WeekEntry } from './model';
 import { weekRateChart } from './rateChart';
 
 export interface WeekViewDeps {
   today: string;
-  openLoad(load: Load, opener: HTMLElement): void;
+  /** How a load row is drawn and what its buttons do (src/loads/loadView.ts). */
+  rows: RowCtx;
+  /** Loads whose dates could not be read: they belong to no week and are listed under the week shown. */
+  undated?: readonly Load[];
   /** What goes under the week (the carrier's settlement, when it has one). */
   extra?(e: WeekEntry): HTMLElement | null;
 }
@@ -43,18 +44,9 @@ export function weekStepper(entries: readonly WeekEntry[], index: number, today:
     btn('Newer week', index - 1, 'chevronRight'));
 }
 
-export function loadRow(l: Load, m: LoadMoney, deps: WeekViewDeps): HTMLElement {
-  const mi = barMiles(l);
-  const sub = m.grossUsd !== null && m.netUsd === null ? 'fuel pending' : [stopDayTime(l.delivery, 'end'), mi != null ? miles(mi) : ''].filter(Boolean).join(' · ');
-  const r: HTMLElement = row({
-    title: routeTitle(l), subtitle: sub || undefined,
-    value: m.grossUsd === null ? 'No rate' : usdWhole(m.grossUsd),
-    valueSub: m.grossUsd === null ? undefined : m.netUsd === null ? 'net —' : `net ${usdWhole(m.netUsd)}`,
-    subTone: netTone(m.netUsd),
-    onClick: () => deps.openLoad(l, r),
-  });
-  return r;
-}
+/** A group of loads; each row opens in place (the one row design of Money). */
+export const loadsGroup = (heading: string, loads: readonly Load[], rows: RowCtx): HTMLElement =>
+  h('div', { class: 'ns-group' }, h('h2', { class: 'ns-group-title' }, heading), h('div', { class: 'mn-loads' }, loads.map((l) => loadRow(l, rows))));
 
 /** The hero, where the gross went (the waterfall), the loads and the per-mile tiles of one week. */
 export function weekDetail(e: WeekEntry, deps: WeekViewDeps): HTMLElement {
@@ -70,16 +62,17 @@ export function weekDetail(e: WeekEntry, deps: WeekViewDeps): HTMLElement {
   // where the gross went, in dollars (G2); a week with no gross has nothing to show
   const flow = m.grossUsd > 0 ? waterfallChart({ rows: weekWaterfall(m), format: usdWhole, whole: true, title: 'Where the gross went' }) : null;
   const extra = deps.extra?.(e) ?? null;
+  const undated = deps.undated?.length ? loadsGroup('No date', deps.undated, deps.rows) : null;
   if (!e.loads.length) {
-    return h('div', { class: 'ns-week' }, top, flow, h('p', { class: 'ns-note' }, 'No loads this week yet.'), extra);
+    return h('div', { class: 'ns-week' }, top, flow, h('p', { class: 'ns-note' }, 'No loads this week yet.'), extra, undated);
   }
-  const loads = rowGroup(e.loads.map((l, i) => loadRow(l, m.loads[i]!, deps)), { heading: 'Loads' });
+  const loads = loadsGroup('Loads', e.loads, deps.rows);
   const tiles = h('div', { class: 'ns-group' },
     h('h2', { class: 'ns-group-title' }, 'Per mile'),
     h('div', { class: 'ns-tiles' },
       tile('You earned', m.earnedPerMile === null ? '—' : usdCents(m.earnedPerMile)),
       tile('Break-even', m.breakEvenPerMile === null ? '—' : usdCents(m.breakEvenPerMile))));
-  return h('div', { class: 'ns-week' }, top, flow, loads, extra, tiles, weekRateChart(e));
+  return h('div', { class: 'ns-week' }, top, flow, loads, extra, tiles, weekRateChart(e), undated);
 }
 
 /** A weeks-list row (iPad master list): week and loads on the left, green net over gross on the right. */

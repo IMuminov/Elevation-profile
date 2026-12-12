@@ -7,7 +7,7 @@ import { fetchResponse, HttpError } from '../util/http';
 import { mergeDayRows, parseBotDayObjects, parseBotDays, parseColumnar, recordedDay, type BotDayInfo, type DayRows } from './parse';
 import type { RecordedDay } from './types';
 
-/** kind 'login': log in with Telegram again (on the Loads page); 'setup': the bot has no trip storage yet. */
+/** kind 'login': log in with Telegram again (on the Money page); 'setup': the bot has no trip storage yet. */
 export class TripBotError extends Error {
   constructor(public readonly kind: 'login' | 'setup' | 'other', message: string) { super(message); this.name = 'TripBotError'; }
 }
@@ -21,7 +21,7 @@ async function get(path: string, auth: LoadsAuth, signal?: AbortSignal): Promise
     if (e instanceof HttpError) {
       let msg = '';
       try { msg = ((await e.response?.json()) as { message?: string }).message ?? ''; } catch { /* not JSON */ }
-      if (e.status === 401) throw new TripBotError('login', 'Log in with Telegram again on the Loads page.');
+      if (e.status === 401) throw new TripBotError('login', 'Log in with Telegram again on the Money page.');
       if (e.status === 503) throw new TripBotError('setup', msg || 'The bot has no trip storage set up yet.');
       throw new TripBotError('other', msg || `The bot answered ${e.status}.`);
     }

@@ -24,15 +24,17 @@ elevation profile, and live GPS tracking with a "what's ahead" look-ahead.
 
 A bottom bar on a phone (a side rail on an iPad) opens the pages:
 
-- **Loads**: the loads your Telegram bot saved, by week. Each week shows **Gross** and **Net** side by side; a load shows its gross over `net $…`. The gear opens Settings.
-- **Map** and **Elevation**: the 3D terrain map, the route planner, the grade-coloured elevation profile and live GPS.
-- **Fuel** (`Now · Fill-ups · Days`): *Now* is the current route's fuel forecast (with Speed vs fuel and Compare routes as their own screens); *Fill-ups* lists the diesel fill-ups by week; *Days* lists the days the Trip Logger phone recorded, and a day opens its figures, timeline, stops, weather, fill-up intervals and where the fuel went.
-- **Finance** (`Week · Month · Costs`): your net profit for the week, each load's receipt (gross − company cut − fuel − DEF − tolls = net), months, and the costs you enter (weekly, per mile, one-offs). It is the same net the Loads page shows.
-- **Settings** (the gear; the bottom item on the rail): the truck (weight, MPG, cruising speed, advanced model), the trip recorder (recorded days, import files, check the bot, model calibration), Night mode and Log out. Everything is stored on this device.
+- **Today** (the opening page): the live or next load, the week so far (net, gross, fuel, miles), **Fuel now** (the current route's fuel forecast, with Speed vs fuel and Compare routes as their own screens) and what needs attention.
+- **Trips** (`Days · Fill-ups · Recorded`): *Days* lists the days the Trip Logger phone recorded, and a day opens its figures, timeline, stops, weather, fill-up intervals and where the fuel went; *Fill-ups* lists the diesel fill-ups by week with the MPG and price charts; *Recorded* holds the saved days, Import files and Check the bot.
+- **Money** (`Week · Month · Costs`): log in with Telegram here. *Week* shows the net profit, where the gross went and the week's loads; a load opens in place (figures, stops, Show route on map, Receipt: gross − company cut − fuel − DEF − tolls = net). *Month* has the months and the mileage log; *Costs* the costs you enter (weekly, per mile, one-offs).
+- **Map**: the 3D terrain map, the route planner and live GPS, with four views: `Route · Elevation · Tolls · Live`. On a phone *Elevation* shows the grade-coloured profile over the whole page (the corner Map button goes back); wider screens dock it under the map.
+- **Settings** (the gear; the bottom item on the rail): the truck (weight, MPG, cruising speed, advanced model), the fuel model's calibration, Night mode and Log out. Everything is stored on this device.
+
+Links from before the pages were regrouped still work: `?tab=loads` and `?tab=finance` open Money, `?tab=fuel` opens Trips, `?tab=elevation` opens the Map on its Elevation view.
 
 ## Truck Optimization
 
-The Fuel page estimates diesel use for the active route: current and trip MPG, trip and remaining fuel, trip cost (from the price of your latest fill-ups) and the fuel impact of terrain compared with a flat road. One slider compares cruising speeds (55–75 mph by default) and describes the fuel and time trade-off in a sentence.
+**Today → Fuel now** estimates diesel use for the active route: current and trip MPG, trip and remaining fuel, trip cost (from the price of your latest fill-ups) and the fuel impact of terrain compared with a flat road. One slider compares cruising speeds (55–75 mph by default) and describes the fuel and time trade-off in a sentence.
 
 - Truck settings (weight, typical MPG, normal cruising speed; more under Advanced truck model) are on **Settings** and are stored in your browser only.
 - It uses a physics model (road load, a Willans fuel model, an approximate engine and transmission), run in a Web Worker. No paid service or API key is needed.

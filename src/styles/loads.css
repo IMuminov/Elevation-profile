@@ -1,5 +1,16 @@
-/* Loads page: reuses the Finance page's overlay, header and buttons (finance.css). */
-.loads-list { display: flex; flex-direction: column; gap: 14px; }
+/* The loads of a week, the login and the mileage log on the Money page (the buttons and hints come from finance.css). */
+.ns-page[data-page='money'] { --fin-warn: #8a5200; --fin-ok: #1f6b40; --fin-bad: #b3261e; }
+:root[data-theme='dark'] .ns-page[data-page='money'] { --fin-warn: #f2b45a; --fin-ok: #6fcf97; --fin-bad: #ff8a80; }
+.ns-page[data-page='money'] .fin-primary { background: var(--c-primary); color: var(--c-bg); border-color: transparent; }
+.ns-page[data-page='money'] .fin-primary:hover { background: var(--c-primary-hover); }
+.ns-page[data-page='money'] :is(.fin-btn, .fin-search, .fin-date) { font: inherit; }
+.ns-page[data-page='money'] :is(.fin-search, .fin-date) { color: inherit; }
+.mn-loads { border: 1px solid var(--c-border); border-radius: 18px; background: var(--c-panel); overflow: hidden; }
+.mn-status { margin: 0; font-size: 13px; color: var(--c-muted); text-align: center; }
+.mn-status:empty { display: none; }
+.load-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.load-actions .load-route-btn { flex: 1 1 200px; }
+.load-receipt-btn { gap: 8px; flex: 1 1 120px; }
 
 /* a week: caption, weekly gross, totals, Show/Hide, then its loads */
 .week-card, .mileage-card { border: 1px solid var(--c-border); border-radius: 18px; background: var(--c-panel); overflow: hidden; }
@@ -27,8 +38,7 @@
   display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; min-height: 64px;
   padding: 12px 16px; border: 0; background: transparent; text-align: left; cursor: pointer; color: var(--c-fg);
 }
-.load-bar:hover, .load-item.is-selected .load-bar { background: var(--c-field-hover); }
-.load-item.is-selected .load-bar { box-shadow: inset 3px 0 0 var(--c-primary); }
+.load-bar:hover { background: var(--c-field-hover); }
 .load-main { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
 .load-route { font-size: 16px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
 .load-times { font-size: 13px; color: var(--c-muted); }
@@ -76,25 +86,11 @@
 @keyframes live-blink { to { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .load-live-dot { animation: none; } }
 
-/* split layout (only when the page has room for both panes): week list in a bounded column, the selected load beside it */
-.loads-split { display: grid; grid-template-columns: minmax(300px, 440px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.loads-page .fin-body:has(.loads-split) { max-width: 1600px; }
-.load-pane { position: sticky; top: 72px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 20px; border: 1px solid var(--c-border); border-radius: 18px; background: var(--c-panel); }
-.load-pane p { margin: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-.pane-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.pane-title { margin: 0; font-size: 24px; line-height: 1.2; }
-.pane-times { color: var(--c-muted); }
-.load-pane .stat-boxes { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
-.load-pane .stat-box strong { font-size: 22px; }
-.load-pane .load-route-btn { align-self: flex-start; padding: 0 20px; }
 .loads-login { display: flex; flex-direction: column; gap: 10px; max-width: 520px; }
 .loads-login h2 { margin: 0; font-size: 20px; }
 .loads-login p { margin: 0; }
 .loads-widget { min-height: 48px; }
 .loads-note { color: var(--fin-bad); font-weight: 600; }
-.fin-page.loads-page .fin-head h1 { flex: 0 1 auto; }
-.fin-page.loads-page .fin-head .fin-refresh { flex: 1; }
-@media (max-width: 480px) { .fin-page.loads-page .fin-head { gap: 8px; padding: 8px 12px; } }
 
 /* ---- fuel estimate status under a load's figures ---- */
 .fuel-status,
@@ -112,7 +108,7 @@
   vertical-align: middle;
 }
 
-/* Mileage log card (top of the Loads page) */
+/* Mileage log card (Money → Month) */
 .mileage-body { border-top: 1px solid var(--c-border); padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 8px; }
 .mileage-body .fin-day { margin: 8px 0 0; }
 .mileage-form { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; }

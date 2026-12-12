@@ -1,4 +1,4 @@
-// The Fuel page's "Recorded" view: days from the Trip Logger phone, imported from files or read from the bot, and
+// The Trips page's "Recorded" view: days from the Trip Logger phone, imported from files or read from the bot, and
 // "Show on map". (The trip timeline, stops and stats come in Parts 4–6.)
 import { TRIP } from '../config';
 import { loadAuth } from '../loads/auth';
@@ -43,7 +43,7 @@ export function createRecordedView(deps: RecordedViewDeps): RecordedView {
   const input = h('input', { type: 'file', multiple: true, accept: '.csv,.zip,text/csv,application/zip', hidden: true });
   input.addEventListener('change', () => { void importPicked(); });
 
-  // the buttons that start an import or a bot check live on Settings and on the empty Days list; this is only the list
+  // the buttons that start an import or a bot check live above this list (Trips → Recorded) and on the empty Days list
   const el = h('section', { class: 'fp-card tr-card', 'aria-label': 'Recorded days' }, status, list);
 
   const setStatus = (text: string): void => { status.textContent = text; };
@@ -127,7 +127,7 @@ export function createRecordedView(deps: RecordedViewDeps): RecordedView {
           day = await fetchBotDay(auth, r.date, { device: r.deviceId });
           await store.save([day]);
         }
-        if (!day) { toast('That day is not saved on this device. Log in on the Loads page to read it from the bot.', { type: 'error' }); return; }
+        if (!day) { toast('That day is not saved on this device. Log in on the Money page to read it from the bot.', { type: 'error' }); return; }
         if (!day.points.length) { toast('That day has no GPS fixes to draw.', { type: 'info' }); return; }
         showDay(day);
         deps.showMap();

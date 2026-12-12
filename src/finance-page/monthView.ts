@@ -1,4 +1,4 @@
-// Finance → Month: the months with their gross and net; a month opens its weeks.
+// Money → Month: the months with their gross and net; a month opens its weeks.
 import { weekLabel } from '../loads/weeks';
 import { monthLabel, type MonthTotals } from '../money/months';
 import { usdWhole } from '../money/summary';
