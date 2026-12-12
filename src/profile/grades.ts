@@ -41,10 +41,6 @@ export function gradeClass(pct: number): number {
   return GRADE_CLASSES.length - 1;
 }
 
-export function gradeColor(pct: number): string {
-  return GRADE_CLASSES[gradeClass(pct)]!.color;
-}
-
 interface Run {
   a: number;
   b: number;

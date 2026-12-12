@@ -895,3 +895,37 @@ up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $
 - `finance-page.spec.ts` G1 test: the column widths are now read in one `evaluateAll` (a background redraw could replace
   a column between `all()` and `boundingBox()`; the longer week page made that race show up 1 in 8).
 
+
+## 2026-12-12 · Design Part 5 · Day and Elevation charts: G6, G7, G8 (docs/DESIGN_REVIEW_PLAN.md)
+
+- **G6 leaves the baseline out of the bars.** The baseline is what the miles cost on a flat road, not a cause; the bars
+  are the five causes against it (saved left in series 1, extra right in the diverging red), and the chart's note
+  names the baseline in gallons. The cause table stays under the chart as its text view, without its old bars; the
+  bars' gallons are rounded together with the table's (`roundTogether`), so both print the same figures.
+- **G7 altitude is GPS altitude, labelled "approximate".** The DEM elevations live inside the model run and are not
+  kept per time, so the Day chart bins the track points' `altM` (2-minute bins, `TRIP.ui.chartBinS`); a flat day stays a
+  low band (span at least 30 m). Speed is the steps' GPS speed with standing steps at 0, in the same bins; a bin with
+  no fix breaks the line.
+- **G7 "held" is a stop of 2 h or more** (`TRIP.ui.heldMinS`, the dock free time), whatever its kind. Detention keeps
+  its own amber chip under the chart. The old ten-colour `renderTimeline` is removed; the Driving screen keeps the
+  driving-mode legend (now `--tl-*` tokens). The new key is a list named "Key"; the activity strip keeps the old
+  accessible name ("Wed, Dec 9: 4 stops between …") and adds the time per class. Pointer or arrow keys move a cursor
+  whose tooltip reads time · speed · altitude · activity.
+- **G8 strip** is drawn inside the bottom 10 px of the plot (2 px page-colour gap above), not as a separate axis. Each
+  4 px column shows the length-weighted mean grade under it (`gradeStripBins`), because per-sample grades speckled it
+  on a real route (Denver → Grand Junction). Thresholds 2 % / 6 % (`GRADE_STRIP`). Steep-section bands stop above the
+  strip so it keeps its colours.
+- **One signed encoding: climb red, descent blue.** `src/ui/gradeColor.ts` (green up / red down, continuous) is
+  deleted with `GRADE_COLOR_FULL_PCT`. The stats strip's grade number now takes the strong climb / descent token from
+  2 % (text-safe on the page, light and dark) and the text colour when flat — a visible change for drivers used to
+  green-up. The look-ahead pill reads the class tokens and picks its text with `inkOn()`; steep list items carry a
+  climb / descent edge.
+- **The map has no grade legend**: the route has been a solid blue line since an earlier change, and
+  `buildGradeGradient` is not used by the app. It now takes the colours as a parameter (`gradeClassColors()` reads
+  them) instead of reading `GRADE_CLASSES`, which keeps thresholds and labels only.
+- **Tokens live where their users are for now** (grades in `styles/charts.css`; activity, tag and mode colours in
+  `styles/trips.css`); Part 9 gathers them into one token file per scheme. `src/ui/gradeTokens.ts` falls back to
+  Paper's values when the stylesheet is not loaded (unit tests).
+- e2e: `profile.spec.ts` samples the strip's pixels and expects only the five signed tokens (rectangles are snapped
+  to device pixels so a sample never lands on a blended edge); `trips.spec.ts` checks the G7 classes, key and tooltip
+  and that G6's rows print the table's figures.

@@ -50,13 +50,20 @@ export const CLIMB_MAX_DIP_M = 10;
 export const OFF_ROUTE_M = 250;
 export const OFF_ROUTE_FIXES = 3;
 export const LOOKAHEAD_PRESETS_MI = [5, 10, 25, 50];
+/** Five steepness classes by |grade| (%). Their colours are the tokens `--grade-1` … `--grade-5` (src/styles/charts.css). */
 export const GRADE_CLASSES = [
-  { max: 2, color: '#2e7d32', label: 'flat' },
-  { max: 4, color: '#9ccc65', label: 'gentle' },
-  { max: 6, color: '#fbc02d', label: 'moderate' },
-  { max: 8, color: '#f57c00', label: 'steep' },
-  { max: Infinity, color: '#c62828', label: 'very steep' },
+  { max: 2, label: 'flat' },
+  { max: 4, label: 'gentle' },
+  { max: 6, label: 'moderate' },
+  { max: 8, label: 'steep' },
+  { max: Infinity, label: 'very steep' },
 ];
+/**
+ * Design G8, the signed grade strip under the profile: flat under `flatPct`, a soft climb / descent up to `steepPct`, a
+ * strong one from there (tokens `--grade-flat`, `--grade-climb(-soft)`, `--grade-descent(-soft)`). Each `binPx`-wide
+ * column of the strip shows the mean grade under it, so single noisy samples do not speckle it. Sizes in CSS px.
+ */
+export const GRADE_STRIP = { flatPct: 2, steepPct: 6, heightPx: 10, gapPx: 2, binPx: 4 } as const;
 
 // Live tracking (phase 6)
 export const TRACKER_WINDOW_BACK = 50;
@@ -281,7 +288,6 @@ export const TOLL_DEFAULTS = {
 } as const;
 
 /** Grade (%) at which the strip's grade colour is fully saturated green (uphill) / red (downhill). */
-export const GRADE_COLOR_FULL_PCT = 8;
 
 /** The elevation profile's Y axis never spans less than this (100 ft; 30 m for metric). */
 export const Y_MIN_SPAN_FT = 100;
@@ -518,6 +524,14 @@ export const TRIP = {
     maxTicks: 6,
     /** Load addresses are looked up one after the other, at most this many loads per view. */
     maxLoadsGeocoded: 8,
+    /** Design G7, the Day chart: a stop this long or longer is "held" (the 2 h free time at a dock). */
+    heldMinS: 2 * 3600,
+    /** Speed and altitude are averaged over bins this long (s); a bin with no fix breaks the line. */
+    chartBinS: 120,
+    /** Heights of the Day chart's activity strip, speed line and altitude area (px). */
+    chartActivityPx: 30,
+    chartSpeedPx: 56,
+    chartAltPx: 40,
   },
   /** Part 8: the truck model run on the recorded drive. */
   model: {

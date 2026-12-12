@@ -117,3 +117,31 @@
 .viz-db-end { font-size: 14px; font-weight: 650; text-align: right; white-space: nowrap; }
 .viz-db-end[data-tone='ok'] { color: var(--c-ok); }
 .viz-db-end[data-tone='bad'] { color: var(--c-bad); }
+
+/* G6 diverging bars: saved to the left of 0 (series 1), extra to the right (the diverging red) */
+.viz-dv-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.viz-dv-row { display: grid; grid-template-columns: minmax(92px, 36%) minmax(80px, 1fr) 72px; align-items: center; gap: 10px; min-height: 44px; border-radius: 8px; outline: none; }
+.viz-dv-row:focus-visible { box-shadow: inset 0 0 0 2px var(--c-primary); }
+.viz-dv-head { min-height: 0; padding-bottom: 2px; }
+.viz-dv-sides { display: flex; justify-content: space-between; gap: 4px; white-space: nowrap; font-size: 12px; font-weight: 650; color: var(--c-muted); }
+.viz-dv-label { display: flex; flex-direction: column; min-width: 0; padding: 4px 0; }
+.viz-dv-name { font-size: 14px; overflow-wrap: anywhere; }
+.viz-dv-sub { font-size: 12px; color: var(--c-muted); }
+.viz-dv-track { position: relative; height: 14px; }
+.viz-dv-zero { position: absolute; left: 50%; top: -6px; bottom: -6px; width: 1px; background: var(--c-muted); }
+.viz-dv-bar { position: absolute; top: 0; bottom: 0; background: var(--viz-neg); border-radius: 0 4px 4px 0; }
+.viz-dv-bar[data-sign='pos'] { margin-left: 2px; }
+.viz-dv-bar[data-sign='neg'] { background: var(--viz-1); border-radius: 4px 0 0 4px; margin-left: -2px; }
+.viz-dv-end { font-size: 14px; font-weight: 650; text-align: right; white-space: nowrap; color: var(--c-fg); }
+
+/* Grade colours (design Part 5 step 3; per scheme in Part 9). Five steepness classes mild → severe, and the G8 strip's
+   signed set: climb (power) and descent (brakes) in opposed hues, stronger when steeper, flat neutral. */
+:root {
+  --grade-1: #2e7d32; --grade-2: #9ccc65; --grade-3: #fbc02d; --grade-4: #f57c00; --grade-5: #c62828;
+  --grade-climb: #c62828; --grade-climb-soft: #ef9a9a; --grade-descent: #1f5fbf; --grade-descent-soft: #9dbbe9; --grade-flat: #d6d0c2;
+  --grade-steep-band: rgba(198, 40, 40, .18); --grade-steep-ink: #873514;
+}
+:root[data-theme='dark'] {
+  --grade-climb: #ff7b72; --grade-climb-soft: #8c3b38; --grade-descent: #6ea8ff; --grade-descent-soft: #2f4f80; --grade-flat: #3a3f47;
+  --grade-steep-ink: #ffb36b;
+}

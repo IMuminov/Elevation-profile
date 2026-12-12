@@ -353,7 +353,7 @@ May be split over two sessions (8a tabs + redirects + Trips; 8b Money merge + El
 | 2 | Readability fixes (D3, D4 interim, mileage bar, waiting states) | done 2026-12-12 | `Design Part 2` |
 | 3 | Chart kit; G1 and G2 on Finance | done 2026-12-12 | `Design Part 3` |
 | 4 | G3, G4, G5 | done 2026-12-12 | `Design Part 4` |
-| 5 | G6, G7, G8 | not started | |
+| 5 | G6, G7, G8 | done 2026-12-12 | `Design Part 5` |
 | 6 | Wide-screen layouts | not started | |
 | 7 | Today page | not started | |
 | 8 | Regroup the navigation | not started | |
@@ -407,4 +407,13 @@ Add one line per session: date, part, what was done, what is left, anything the 
   Known failure unchanged: `fuelpage.spec.ts` "a load's saved estimate…". e2e here needs
   `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` (the project's Playwright wants a newer headless shell). Next: Part 5
   (G6, G7, G8) can reuse `lineChart`'s SVG-path-plus-marks pattern and `dumbbells`' shared-scale rows.
-
+- 2026-12-12 — Part 5. G6: `chart/divergingBars.ts` (+ pure `divergingSpan`) above the cause table, fed by
+  `trip/causeBars.ts` (baseline left out; same rounding as the table); the table lost its bars. G7: pure
+  `trip/dayChart.ts` (activity classes, 2-min speed/altitude bins, `nearestAt`, `activityAt`) and `trip/dayChartView.ts`
+  on the Day screen; `renderTimeline` removed. G8: `profile/gradeStrip.ts` (`signedGradeClass`, `gradeStripBins`) and
+  `drawGradeStrip` in `chart/gradePaint.ts`; grade colours are tokens read by `ui/gradeTokens.ts`; `ui/gradeColor.ts`
+  gone, the stats strip uses the climb/descent tokens. Checked on a real Denver → Grand Junction route (light, dark,
+  desktop): red on the climbs to the passes, blue on the descents. Trip shots retaken. Known failure unchanged:
+  `trips.spec.ts` iPad two panes in `mobile-chromium` (the `fuelpage.spec.ts` one was not re-run, untouched). Next:
+  Part 6 (wide-screen layouts); Part 9 should move the `--grade-*`, `--act-*`, `--tl-*`, `--tag-*` tokens into the
+  scheme token file.

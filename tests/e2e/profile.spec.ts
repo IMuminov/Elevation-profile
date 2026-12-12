@@ -37,7 +37,19 @@ test('profile panel, chart, hover sync and window controls (mocked network)', as
   await showMode(page, 'elevation');
   await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('mi');
   await expect(page.locator('.pp-chart canvas')).toBeVisible();
-  await expect(page.locator('.pp-chip')).toHaveCount(5);
+  await expect(page.locator('.pp-chip')).toHaveCount(7); // five steepness classes + the G8 strip's climb and descent
+  // G8: the strip along the bottom of the plot is painted in the signed grade tokens
+  const strip = await page.evaluate(() => {
+    const u = window.__chart!.u!;
+    const ctx = u.ctx;
+    const { left, top, width, height } = u.bbox;
+    const y = top + height - 2 * devicePixelRatio;
+    const hex = (x: number): string => { const d = ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data; return `#${[d[0], d[1], d[2]].map((v) => v!.toString(16).padStart(2, '0')).join('')}`; };
+    const tokens = ['--grade-climb', '--grade-climb-soft', '--grade-flat', '--grade-descent-soft', '--grade-descent'].map((t) => getComputedStyle(document.documentElement).getPropertyValue(t).trim().toLowerCase());
+    const seen = [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => hex(left + width * f));
+    return { tokens, seen };
+  });
+  for (const c of strip.seen) expect(strip.tokens).toContain(c);
 
   // the selected route is a solid blue line with a contrasting casing (grade colours live in the chart)
   const paint = await page.evaluate(() => ({
