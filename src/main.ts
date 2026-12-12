@@ -12,7 +12,7 @@ import './styles/native.css';
 import './styles/charts.css';
 import './styles/mapmodes.css';
 import './styles/graphfocus.css';
-import { DEFERRED_EXTRAS_MS } from './config';
+import { DEFERRED_EXTRAS_MS, FX } from './config';
 import { sampleElevation } from './elevation/sampler';
 import { startLiveController } from './live/controller';
 import { mountContours } from './map/contours';
@@ -31,6 +31,7 @@ import { startProfileController } from './profile/controller';
 import { mountShell, type PageHandle } from './nav/shell';
 import { opensElevation, resolveTab, tabFromUrl } from './nav/tabs';
 import { registerServiceWorker } from './pwa';
+import { sharedFx } from './money/fx';
 import { startRoutingController } from './routing/controller';
 import { startPersistence } from './state/persist';
 import { createStore, defaultState, loadSettings, saveSettings } from './state/store';
@@ -75,6 +76,9 @@ if (debug) {
 }
 
 registerServiceWorker();
+// the dollar → so'm rate for the Today counters: fetched as the app opens, then again once a day (kept on this device)
+void sharedFx().refresh();
+window.setInterval(() => void sharedFx().refresh(), FX.recheckMs);
 
 // ---- 1. planning and driving logic: independent of the map ----------------------------------------------
 const uiRoot = qs('#ui-root');
