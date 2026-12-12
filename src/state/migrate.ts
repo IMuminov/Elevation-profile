@@ -1,4 +1,4 @@
-import { DEFAULT_EXAGGERATION, EXAGGERATION_MAX, EXAGGERATION_MIN, EXAGGERATION_SCHEMA } from '../config';
+import { DEFAULT_EXAGGERATION, EXAGGERATION_MAX, EXAGGERATION_MIN, EXAGGERATION_SCHEMA, EXAGGERATION_STEP } from '../config';
 
 /**
  * Terrain exaggeration saved by earlier builds, mapped onto the 1–10× slider (default 3×).
@@ -9,11 +9,12 @@ import { DEFAULT_EXAGGERATION, EXAGGERATION_MAX, EXAGGERATION_MIN, EXAGGERATION_
  * - schema 2 and exactly 1: the 1× default of the 1–100× build. A deliberate 1× cannot be told apart from it,
  *   and settings were saved on every change, so it is treated as the untouched default → reset to 3×;
  * - schema 2, any other number: a value the driver chose → kept, clamped into 1–10×;
- * - schema 3 (current): kept, clamped and rounded to the 1× step.
+ * - schema 3 (current): kept, clamped and rounded to the slider's step (0.5×).
  */
 export function migrateExaggeration(stored: unknown, schema: unknown, roadPalette: unknown): number {
   if (typeof stored !== 'number' || !Number.isFinite(stored)) return DEFAULT_EXAGGERATION;
-  const clamp = (v: number) => Math.min(EXAGGERATION_MAX, Math.max(EXAGGERATION_MIN, Math.round(v)));
+  const clamp = (v: number) =>
+    Math.min(EXAGGERATION_MAX, Math.max(EXAGGERATION_MIN, Math.round(v / EXAGGERATION_STEP) * EXAGGERATION_STEP));
   if (schema === EXAGGERATION_SCHEMA) return clamp(stored);
   if (schema !== 2) return DEFAULT_EXAGGERATION;
   if (stored === 1) return DEFAULT_EXAGGERATION;

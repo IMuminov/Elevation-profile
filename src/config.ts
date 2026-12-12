@@ -35,10 +35,11 @@ export const SEARCH_BBOX = [-179.2, 18.9, -66.9, 71.4] as const;
 export const DEFAULT_EXAGGERATION = 3;
 export const EXAGGERATION_MIN = 1;
 export const EXAGGERATION_MAX = 10;
-export const EXAGGERATION_STEP = 1;
+/** Half steps, so 1.5× (natural-looking 3D) is on the slider. */
+export const EXAGGERATION_STEP = 0.5;
 /**
  * Saved-settings schema for terrain exaggeration. 2 = 1–100× slider with a 1× default (Dec 2026);
- * 3 = 1–10× slider with a 3× default. See migrateExaggeration().
+ * 3 = 1–10× slider with a 3× default (1× steps, 0.5× since 12 Dec 2026; whole numbers stay valid). See migrateExaggeration().
  */
 export const EXAGGERATION_SCHEMA = 3;
 export const DEFAULT_TINT_OPACITY = 0.1;

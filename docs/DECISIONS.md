@@ -1171,5 +1171,5 @@ Each line says what deviates from the plan, or from the earlier parts' logged de
 | What | Why |
 |---|---|
 | Raster looks `USGSImageryOnly` and `USGSTopo` from basemap.nationalmap.gov (`RASTER_BASEMAPS` in `src/config.ts`), added beside the OpenFreeMap vector basemap; the immersive view opens on Satellite. | Owner found the 3D terrain ugly and picked these from a rendered comparison. US public domain, no key (CLAUDE.md: no keys in the repo), the app is US-only; Esri World Imagery and Sentinel-2 cloudless were reachable too but come with use terms. |
-| Exaggeration default (3×) left as it is. The comparison used 1.5×, which the 1× step of the slider cannot give. | The exaggeration has a history of owner choices (`src/state/migrate.ts`); it stays the driver's to set. |
+| Exaggeration default (3×) left as it is. The comparison used 1.5×, which the 1× step of the slider could not give; the slider now has 0.5× steps (owner request), so 1.5× can be chosen. | The exaggeration has a history of owner choices (`src/state/migrate.ts`); it stays the driver's to set. |
 
