@@ -1,7 +1,7 @@
-// Pure text and numbers for the Finance page: whole dollars, the week's stacked bar, per-mile and per-hour figures.
+// Pure text and numbers for the Finance page: whole dollars, what a week is waiting for, per-mile and per-hour figures.
 import type { Load } from '../loads/api';
 import { stopInstant } from '../loads/time';
-import type { LoadMoney, WeekMoney } from './ledger';
+import type { LoadMoney } from './ledger';
 
 /** `$1,487`; whole dollars for lists and heroes. A negative amount keeps its sign in front of the `$` (`-$120`). */
 export function usdWhole(n: number): string {
@@ -12,23 +12,6 @@ export function usdWhole(n: number): string {
 export function usdCents(n: number): string {
   const r = Math.round(n * 100) / 100;
   return `${r < 0 ? '-' : ''}$${Math.abs(r).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-/** One colour per part: the three status tones, the accent, grey and three extra hues so no two parts share a colour. */
-export interface BarPart { label: string; value: number; tone: 'ok' | 'primary' | 'warn' | 'muted' | 'violet' | 'teal' | 'rose' }
-
-/** The week's money as a stacked bar: Net / Company / Fuel + DEF / Tolls / Fixed / Truck mileage / Maintenance (one-offs join the last). */
-export function weekBarParts(m: WeekMoney): BarPart[] {
-  const parts: BarPart[] = [
-    { label: 'Net', value: Math.max(0, m.netUsd ?? 0), tone: 'ok' },
-    { label: 'Company', value: m.cutUsd, tone: 'primary' },
-    { label: 'Fuel + DEF', value: (m.fuelUsd ?? 0) + m.defUsd, tone: 'warn' },
-    { label: 'Tolls', value: m.tollsUsd, tone: 'muted' },
-    { label: 'Fixed', value: m.fixedUsd, tone: 'violet' },
-    { label: 'Truck mileage', value: m.truckMileageUsd, tone: 'teal' },
-    { label: 'Maintenance', value: m.maintUsd + m.oneOffUsd, tone: 'rose' },
-  ];
-  return parts.filter((p) => p.value > 0);
 }
 
 /**

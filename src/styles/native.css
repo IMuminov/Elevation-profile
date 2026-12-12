@@ -2,13 +2,11 @@
    Tokens come from base.css / theme.css; --c-card, --c-ok, --c-bad, --c-warn are added here for both themes. */
 :root {
   --c-card: #ffffff; --c-ok: #1f6b40; --c-bad: #b3261e; --c-warn: #8a5200;
-  /* The cost bar's extra parts (Finance → Week), distinct from ok / primary / warn / muted. */
-  --c-part-violet: #6b4fa8; --c-part-teal: #11807a; --c-part-rose: #a3456b;
   --ns-bar-h: 44px; --ns-ease: cubic-bezier(.2, .8, .2, 1);
 }
-:root[data-theme='dark'] { --c-card: #1b222b; --c-ok: #6fcf97; --c-bad: #ff8a80; --c-warn: #f2b45a; --c-part-violet: #b9a6f0; --c-part-teal: #4fd1c5; --c-part-rose: #f08cb4; }
+:root[data-theme='dark'] { --c-card: #1b222b; --c-ok: #6fcf97; --c-bad: #ff8a80; --c-warn: #f2b45a; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) { --c-card: #1b222b; --c-ok: #6fcf97; --c-bad: #ff8a80; --c-warn: #f2b45a; --c-part-violet: #b9a6f0; --c-part-teal: #4fd1c5; --c-part-rose: #f08cb4; }
+  :root:not([data-theme]) { --c-card: #1b222b; --c-ok: #6fcf97; --c-bad: #ff8a80; --c-warn: #f2b45a; }
 }
 
 /* ---- page + stack ---- */
@@ -125,7 +123,7 @@
 .ns-stepper .ns-icon-btn:disabled { opacity: .3; }
 .ns-stepper-label { display: flex; flex-direction: column; align-items: center; font-variant-numeric: tabular-nums; }
 .ns-stepper-label span { font-size: 13px; color: var(--c-muted); }
-.ns-week, .ns-week-wrap, .ns-costs, .ns-months, .ns-fin-body { display: flex; flex-direction: column; gap: 16px; }
+.ns-week, .ns-week-wrap, .ns-month-wrap, .ns-costs, .ns-months, .ns-fin-body { display: flex; flex-direction: column; gap: 16px; }
 .ns-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .ns-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--c-card); border: 1px solid var(--c-border); font-variant-numeric: tabular-nums; }
 .ns-tile-l { font-size: 13px; color: var(--c-muted); }
@@ -155,3 +153,17 @@
 .ns-split-master .ns-list { max-height: calc(100vh - 220px); overflow-y: auto; }
 .ns-weeks-list .ns-row.is-selected { background: var(--c-field-hover); }
 .ns-seg-wrap .ns-seg { max-width: 420px; }
+.ns-fin-body .ns-split-detail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* ---- wide screens (design Part 6): panes use the room; text stays under ~70 characters inside a pane ---- */
+.ns-content:has(.fp-days-view.is-split) { max-width: none; }
+.ns-split-detail { container-type: inline-size; container-name: pane; }
+.ns-split { grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); }
+@container pane (min-width: 640px) {
+  .ns-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Finance · Week: the hero and the net-by-week chart across the top, the money flow and the loads side by side */
+@container pane (min-width: 760px) {
+  .ns-fin-body .ns-week { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+  .ns-fin-body .ns-week > .ns-hero, .ns-fin-body .ns-week > .ns-note { grid-column: 1 / -1; }
+}

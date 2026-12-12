@@ -6,7 +6,8 @@ import { throttle } from '../util/debounce';
 import { formatElevation, formatSignedGrade, gradeDirection, toDisplayDistance } from '../util/units';
 import type { AheadPanel } from './aheadPanel';
 import { h } from './dom';
-import { gradeColor } from './gradeColor';
+import { signedGradeClass } from '../profile/gradeStrip';
+import { signedGradeVar } from './gradeTokens';
 import { icon } from './icons';
 import { mountStripResize } from './stripResize';
 
@@ -126,8 +127,9 @@ export function createStatsStrip(store: Store, ahead: AheadPanel): HTMLElement {
         c.dir.textContent = dir === 'up' ? '▲' : dir === 'down' ? '▼' : dir === 'level' ? '▬' : '';
         c.sr.textContent = dir ? ` ${DIR_WORD[dir]}` : '';
       }
-      const dark = document.documentElement.dataset.theme === 'dark';
-      const color = c.primary && v.value != null ? gradeColor(v.value, dark) : '';
+      // the strong climb / descent token (text-safe on the page); flat stays in the text colour
+      const cls = v.value != null ? signedGradeClass(v.value) : 0;
+      const color = c.primary && cls !== 0 ? signedGradeVar(cls > 0 ? 2 : -2) : '';
       if (c.num.style.color !== color) c.num.style.color = color;
       const level = v.level == null ? '' : String(v.level);
       if (c.el.dataset.level !== level) c.el.dataset.level = level;

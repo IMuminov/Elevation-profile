@@ -1,4 +1,5 @@
 import { FOLLOW_PAUSE_MS, GRADE_CLASSES } from '../config';
+import { signedGradeVar } from './gradeTokens';
 import { clampWindow } from '../chart/chartMath';
 import { createOverview } from '../chart/overview';
 import { createProfileChart, type ProfileChart } from '../chart/profileChart';
@@ -112,9 +113,13 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   const legend = h(
     'div',
     { class: 'pp-legend', 'aria-label': 'Grade colours' },
-    ...GRADE_CLASSES.map((c, i) =>
-      h('span', { class: 'pp-chip' }, h('i', { style: { background: c.color } }), GRADE_LABELS[i]),
+    ...GRADE_CLASSES.map((_, i) =>
+      h('span', { class: 'pp-chip' }, h('i', { style: { background: `var(--grade-${i + 1})` } }), GRADE_LABELS[i]),
     ),
+    // G8: the strip under the profile
+    h('span', { class: 'pp-chip' }, h('i', { style: { background: signedGradeVar(2) } }), '▲ Climb'),
+    h('span', { class: 'pp-chip' }, h('i', { style: { background: signedGradeVar(-2) } }), '▼ Descent'),
+    h('span', { class: 'sr-only' }, 'The strip under the profile: climbs and descents, darker when steeper.'),
   );
   const steepList = h('div', { class: 'pp-steep-list' });
   const steepDetails = h(
@@ -316,7 +321,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
         const up = s.avgGrade >= 0;
         return h(
           'button',
-          { type: 'button', class: 'pp-steep-item', onclick: () => showSection(s) },
+          { type: 'button', class: 'pp-steep-item', 'data-dir': up ? 'up' : 'down', onclick: () => showSection(s) },
           `${up ? '▲' : '▼'} ${Math.abs(s.avgGrade).toFixed(1)} % for ${formatDistance(s.endD - s.startD, units)} near ${mileText(s.startD, units)} (${formatElevation(s.startE, units)} → ${formatElevation(s.endE, units)})`,
         );
       }),

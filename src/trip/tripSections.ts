@@ -2,13 +2,11 @@
 // is measured (and from what) or estimated (and how).
 import type { Fillup } from '../fuel/fillups';
 import { h } from '../ui/dom';
-import { dateLabel } from './dayList';
-import { fmtClock, fmtDur, fmtHour, fmtMiles, fmtMph, fmtRange } from './tripFormat';
+import { fmtClock, fmtDur, fmtMiles, fmtMph, fmtRange } from './tripFormat';
 import type { TripResult } from './tripData';
 import type { TripStats } from './tripStats';
 import type { TripWeather } from './tripWeather';
 import type { DriveMode, Stop, StopKind } from './types';
-import { renderWindRow } from './weatherSection';
 import { tile } from './tripTile';
 
 const title = (text: string) => h('h2', { class: 'fp-card-title' }, text);
@@ -46,41 +44,6 @@ export function stopTitle(s: Stop, fills: ReadonlyMap<string, Fillup>): string {
 function engineText(s: Stop): string {
   const parts = [s.onS > 0 ? `on ${fmtDur(s.onS)}` : '', s.offS > 0 ? `off ${fmtDur(s.offS)}` : '', s.unknownS > 0 ? `unknown ${fmtDur(s.unknownS)}` : ''].filter(Boolean);
   return `Engine ${parts.join(', ') || 'unknown'} (${SOURCE_TEXT[s.engineSource]})`;
-}
-
-export interface TimelineOptions {
-  /** The colour legend under the bars (the Day screen leaves it out). */
-  legend?: boolean;
-  /** The numbered stop list under the bars (it has its own screen). */
-  list?: boolean;
-}
-
-export function renderTimeline(r: TripResult, fills: readonly Fillup[], loadNos: ReadonlyMap<string, string | null>, wx: TripWeather | null = null, o: TimelineOptions = {}): HTMLElement {
-  const stops = r.links.stops;
-  const tz = r.tz;
-  const flagged = new Set(r.links.flags.filter((f) => f.stopStartTs !== undefined).map((f) => f.stopStartTs));
-  const rows = r.rows.map((row) => {
-    const bar = h('div', { class: 'tr-bar', role: 'img', 'aria-label': `${dateLabel(row.date)}: ${row.pieces.filter((p) => p.kind === 'stop').length} stops between ${fmtClock(row.startTs, r.days[0]?.day.tz ?? null)} and ${fmtClock(row.endTs, r.days[0]?.day.tz ?? null)}` },
-      row.pieces.map((p) => {
-        const stop = p.ref !== undefined ? stops[p.ref] : undefined;
-        const el = h('span', {
-          class: `tr-p tr-${p.kind}-${p.tag}${stop && flagged.has(stop.startTs) ? ' tr-flagged' : ''}`,
-          style: { left: `${(p.left * 100).toFixed(3)}%`, width: `${(p.width * 100).toFixed(3)}%` },
-        }, p.ref !== undefined && p.width >= 0.025 ? String(p.ref + 1) : '');
-        el.setAttribute('aria-hidden', 'true');
-        return el;
-      }));
-    const ticks = h('div', { class: 'tr-ticks', 'aria-hidden': 'true' }, row.ticks.map((t) => h('span', { style: { left: `${(t.at * 100).toFixed(2)}%` } }, fmtHour(t.ts, r.days.find((d) => d.day.date === row.date)?.day.tz ?? tz))));
-    const rowTz = r.days.find((d) => d.day.date === row.date)?.day.tz ?? tz;
-    const wind = wx ? renderWindRow(wx, row.ticks, (ts) => fmtHour(ts, rowTz)) : null;
-    return h('div', { class: 'tr-trow' }, h('h3', { class: 'tr-date' }, dateLabel(row.date)), bar, ticks, wind);
-  });
-
-  return h('section', { class: 'fp-card tr-sec', 'aria-label': 'Timeline' },
-    title('Timeline'),
-    rows.length ? rows : h('p', { class: 'tr-empty' }, 'These days have no drivable track.'),
-    o.legend === false ? null : renderLegend(r, wx),
-    o.list === false ? null : renderStopList(r, fills, loadNos));
 }
 
 /** What the colours of the timeline bars mean, with the time and miles in each driving mode. */

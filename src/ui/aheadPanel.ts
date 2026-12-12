@@ -1,5 +1,6 @@
 import { ALERT_DISTANCE_M, MIN_ETA_SPEED_MPS, MIN_MOVING_MPS } from '../config';
-import { gradeClass, gradeColor } from '../profile/grades';
+import { gradeClass } from '../profile/grades';
+import { gradeClassColors, inkOn } from './gradeTokens';
 import type { Store } from '../state/store';
 import { makeWaypoint, setSlot } from '../state/waypoints';
 import { throttle } from '../util/debounce';
@@ -66,10 +67,10 @@ export function createAheadPanel(store: Store): AheadPanel {
         'span',
         {
           class: 'grade-pill',
-          style: {
-            background: gradeColor(la.currentGrade),
-            color: [0, 4].includes(gradeClass(la.currentGrade)) ? '#fff' : '#1b1f24',
-          },
+          style: (() => {
+            const bg = gradeClassColors()[gradeClass(la.currentGrade)]!;
+            return { background: bg, color: inkOn(bg) };
+          })(),
         },
         `${la.currentGrade >= 0 ? '▲' : '▼'} ${formatGrade(Math.abs(la.currentGrade)).replace('+', '')}`,
       ),
