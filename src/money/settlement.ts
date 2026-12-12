@@ -6,7 +6,11 @@ export type DeductionKind = 'deposit' | 'insurance' | 'ifta' | 'eld' | 'fee' | '
 const KINDS: readonly DeductionKind[] = ['deposit', 'insurance', 'ifta', 'eld', 'fee', 'rental', 'mileage', 'fuel', 'toll', 'other'];
 
 export interface SettlementLoad { loadNo: string; from: string; to: string; pickupDate: string; grossUsd: number; emptyMiles: number; paidUsd: number }
-export interface SettlementDeduction { type: string; description: string; kind: DeductionKind; usd: number; from?: string; to?: string }
+export interface SettlementDeduction {
+  type: string; description: string; kind: DeductionKind; usd: number; from?: string; to?: string;
+  /** Truck mileage only: what the carrier charges per truck mile ($0.09 → miles = usd / rate). */
+  ratePerMi?: number;
+}
 export interface SettlementFuel { date: string; city: string; state: string; gallons: number; retailUsd: number; invoiceUsd: number }
 export interface SettlementToll { date: string; plaza: string; usd: number; loadNo: string | null }
 
@@ -57,8 +61,8 @@ function parseOne(o: Obj): Settlement | null {
       const usd = num(d.usd);
       if (usd === null) return null;
       const kind = KINDS.includes(d.kind as DeductionKind) ? (d.kind as DeductionKind) : 'other';
-      const from = date(d.from), to = date(d.to);
-      return { type: str(d.type), description: str(d.description), kind, usd, ...(from ? { from } : {}), ...(to ? { to } : {}) };
+      const from = date(d.from), to = date(d.to), rate = num(d.ratePerMi);
+      return { type: str(d.type), description: str(d.description), kind, usd, ...(from ? { from } : {}), ...(to ? { to } : {}), ...(rate !== null && rate > 0 ? { ratePerMi: rate } : {}) };
     }),
     fuel: list(o.fuel, (f) => {
       const d = date(f.date), gal = num(f.gallons), inv = num(f.invoiceUsd);

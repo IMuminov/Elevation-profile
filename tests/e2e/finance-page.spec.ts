@@ -41,7 +41,7 @@ async function boot(page: Page, opts: { loggedIn?: boolean; path?: string; settl
 // a made-up settlement for last week (Nov 30 – Dec 6): T3 at a different rate, and a load the app does not have
 const SETTLEMENT = {
   id: 'ST-1', statementDate: '2026-12-08', periodStart: '2026-11-30', periodEnd: '2026-12-06', checkDate: '2026-12-10', tariffPercent: 88,
-  earningsUsd: 2200, deductionsUsd: 530, netPayUsd: 1670,
+  earningsUsd: 2200, deductionsUsd: 560, netPayUsd: 1640,
   loads: [
     { loadNo: 'T3', from: 'Dallas, TX', to: 'Atlanta, GA', pickupDate: '2026-12-02', grossUsd: 1500, emptyMiles: 0, paidUsd: 1320 },
     { loadNo: 'T9', from: 'Atlanta, GA', to: 'Dallas, TX', pickupDate: '2026-12-05', grossUsd: 1000, emptyMiles: 40, paidUsd: 880 },
@@ -49,6 +49,7 @@ const SETTLEMENT = {
   deductions: [
     { type: 'Insurance', description: 'Insurance', kind: 'insurance', usd: 100 },
     { type: 'Other', description: 'Prepass', kind: 'fee', usd: 5 },
+    { type: 'Truck Mileage', description: 'Truck mileage', kind: 'mileage', usd: 30, ratePerMi: 0.1 },
     { type: 'Fuel', description: 'Fuel', kind: 'fuel', usd: 400 },
     { type: 'Toll', description: 'Toll', kind: 'toll', usd: 25 },
   ],
@@ -77,14 +78,16 @@ test.describe('phone', () => {
 
   test('a settled week uses the statement over what was typed, lists the differences, and offers its costs for unsettled weeks', async ({ page }) => {
     await boot(page, { settlements: [SETTLEMENT] });
-    await expect(hero(page)).toHaveText('$1,597');
+    // this week is not settled: the statement's $0.10 a truck mile on its 1,650 load miles ($165) comes off
+    await expect(hero(page)).toHaveText('$1,432');
     await expect(fin(page)).not.toContainText('Settlement ST-1');
     await fin(page).getByRole('button', { name: 'Older week' }).click();
-    // net pay $1,670 − DEF on the billed 100 gal (3 % at the assumed $3.50): the statement, not the estimates
-    await expect(hero(page)).toHaveText('$1,660');
+    // net pay $1,640 − DEF on the billed 100 gal (3 % at the assumed $3.50): the statement, not the estimates
+    await expect(hero(page)).toHaveText('$1,630');
     const st = fin(page).locator('.ns-settlement');
     await expect(st).toContainText('Settlement ST-1');
-    await expect(st).toContainText('$1,670.00');
+    await expect(st).toContainText('$1,640.00');
+    await expect(st.locator('.ns-row', { hasText: 'Truck mileage' })).toContainText('300 mi at $0.10/mi · the loads here: 780 mi');
     await expect(st).toContainText('88% of $2,500 gross');
     await expect(st.locator('.ns-row', { hasText: 'T3 · Dallas, TX → Atlanta, GA' })).toContainText('same as typed');
     await expect(st.locator('.ns-row', { hasText: 'T9 · Atlanta, GA → Dallas, TX' })).toContainText('not in the app');
@@ -107,13 +110,15 @@ test.describe('phone', () => {
     const dlg = page.getByRole('dialog', { name: 'Settlement ST-1' });
     await expect(dlg).toContainText('Somewhere - 1');
     await expect(dlg).toContainText('100.00 gal');
+    await expect(dlg).toContainText('300 mi × $0.10/mi');
     await page.keyboard.press('Escape');
 
     await st.getByRole('button', { name: /Use as weekly costs for unsettled weeks/ }).click();
-    await expect(hero(page)).toHaveText('$1,660'); // the settled week does not use the weekly costs
+    await expect(hero(page)).toHaveText('$1,630'); // the settled week does not use the weekly costs
     await fin(page).getByRole('tab', { name: 'Costs' }).click();
     await expect(fin(page)).toContainText('Prepass');
     await expect(fin(page).locator('.ns-hero-value').first()).toHaveText('$105');
+    await expect(fin(page).locator('.ns-row', { hasText: 'Truck mileage' })).toContainText('$0.10/mi');
   });
 
   test('the week shows the net of the story load, and the load sheet adds up to the same number', async ({ page }) => {

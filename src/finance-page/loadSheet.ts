@@ -15,7 +15,7 @@ export const NET_EXPLANATION: readonly string[] = [
   'Net is what the load paid (the gross), minus the company\'s cut, minus the diesel and DEF this trip burned, minus the tolls you entered.',
   'Fuel is measured when a recorded day covers the load (the gallons between fill-ups, at the fill-up price); until then it is the estimate saved with the load on the Loads page. A load with no fuel yet shows "fuel pending" and no net: missing fuel is never counted as $0.',
   'DEF is the measured DEF when there is one, else a share of the diesel gallons at the DEF price from Finance → Costs.',
-  'A week\'s net adds up its loads\' nets, then subtracts your fixed weekly costs for the days so far, the maintenance reserve for its miles and the one-off costs dated in that week.',
+  'A week\'s net adds up its loads\' nets, then subtracts your fixed weekly costs for the days so far, the carrier\'s truck mileage charge (the newest statement\'s rate × the week\'s miles), the maintenance reserve for its miles and the one-off costs dated in that week.',
   'Once the carrier\'s pay settlement for a week arrives, it supersedes what was typed: each load\'s rate and the company\'s share as paid, the fuel as billed (shared over the week\'s loads by miles), the tolls and the deductions (instead of your weekly costs). DEF, maintenance and one-off costs are not on the statement and still count.',
 ];
 

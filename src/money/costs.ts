@@ -60,9 +60,11 @@ export function parseCosts(raw: unknown): CostSettings {
   return out;
 }
 
-/** Everything typed per week, in dollars: the five fixed rows plus the custom rows. */
-export const weeklyFixedTotal = (c: CostSettings): number =>
-  FIXED_KEYS.reduce((t, k) => t + c.fixedWeekly[k], 0) + c.customWeekly.reduce((t, x) => t + x.usdPerWeek, 0);
+/** A weekly row for the truck mileage (an earlier Finance button made one); not counted once the per-mile rate is known. */
+export const isMileageRow = (x: CustomCost): boolean => x.name.trim().toLowerCase() === 'truck mileage';
+/** Everything typed per week, in dollars: the five fixed rows plus the custom rows (`perMileKnown`: minus a truck mileage row). */
+export const weeklyFixedTotal = (c: CostSettings, perMileKnown = false): number =>
+  FIXED_KEYS.reduce((t, k) => t + c.fixedWeekly[k], 0) + c.customWeekly.reduce((t, x) => t + (perMileKnown && isMileageRow(x) ? 0 : x.usdPerWeek), 0);
 
 /** A box's text → dollars: "" = none (null), "1,200" and "$1200" read, anything else (negative, text) is an error. */
 export function parseUsd(text: string): { ok: true; value: number | null } | { ok: false; error: string } {

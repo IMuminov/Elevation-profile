@@ -70,17 +70,37 @@ export interface SettledWeek {
   fuelUsd: number;
   fuelGal: number;
   tollsUsd: number;
-  /** Every other deduction (rental, mileage, insurance, fees, deposit) minus advances/reimbursements/other pay. */
+  /** Every other deduction (rental, insurance, fees, deposit) minus advances/reimbursements/other pay. */
   otherUsd: number;
+  /** The truck mileage charge, and the truck miles it stands for (charge ÷ rate; null without a rate). */
+  truckMileageUsd: number;
+  truckMiles: number | null;
   netPayUsd: number;
 }
-export interface SettledLookup { load(id: string): SettledLoad | null; week(monday: string): SettledWeek | null }
+/** The carrier's charge per truck mile, from the newest statement that prints one. */
+export interface MileageRate { perMi: number; settlementId: string }
+export interface SettledLookup {
+  load(id: string): SettledLoad | null;
+  week(monday: string): SettledWeek | null;
+  /** Charged on every truck mile of a week not settled yet; null until a statement gives the rate. */
+  mileageRate(): MileageRate | null;
+}
 
-export const NO_SETTLED: SettledLookup = { load: () => null, week: () => null };
+export const NO_SETTLED: SettledLookup = { load: () => null, week: () => null, mileageRate: () => null };
+
+/** The newest statement's truck mileage rate. */
+export function mileageRateOf(settlements: readonly Settlement[]): MileageRate | null {
+  for (const s of settlements) {
+    const d = s.deductions.find((x) => x.kind === 'mileage' && x.ratePerMi);
+    if (d?.ratePerMi) return { perMi: d.ratePerMi, settlementId: s.id };
+  }
+  return null;
+}
 
 /** The lookup the ledger reads. `loads` are the app's loads (already through applySettledLoads or not). */
 export function settledLookup(settlements: readonly Settlement[], loads: readonly Load[]): SettledLookup {
   if (!settlements.length) return NO_SETTLED;
+  const rate = mileageRateOf(settlements);
   const byLoad = new Map<string, SettledLoad>();
   const byWeek = new Map<string, SettledWeek>();
   for (const s of settlements) {
@@ -95,9 +115,12 @@ export function settledLookup(settlements: readonly Settlement[], loads: readonl
     // the deductions are what was taken: when the transaction lists and the deduction lines differ, the lines win
     const fuelW = s.deductions.some((d) => d.kind === 'fuel') ? cents(fuelDeducted) : fuelUsd;
     const tollW = s.deductions.some((d) => d.kind === 'toll') ? cents(tollDeducted) : tollsUsd;
+    const mileage = s.deductions.filter((d) => d.kind === 'mileage');
+    const truckMileageUsd = cents(mileage.reduce((a, d) => a + d.usd, 0));
+    const truckMiles = mileage.length && mileage.every((d) => d.ratePerMi) ? mileage.reduce((a, d) => a + d.usd / d.ratePerMi!, 0) : null;
     byWeek.set(monday, {
       settlement: s, grossUsd, cutUsd: cents(grossUsd - s.earningsUsd), fuelUsd: fuelW, fuelGal, tollsUsd: tollW,
-      otherUsd: cents(s.deductionsUsd - fuelW - tollW - s.otherUsd), netPayUsd: s.netPayUsd,
+      otherUsd: cents(s.deductionsUsd - fuelW - tollW - truckMileageUsd - s.otherUsd), truckMileageUsd, truckMiles, netPayUsd: s.netPayUsd,
     });
     // the week's fuel over the statement's loads that the app has, by their miles (equal shares without miles)
     const present = s.loads.map((sl) => ({ sl, load: loads.find((l) => norm(l.loadNo) === norm(sl.loadNo)) ?? null })).filter((x) => x.load);
@@ -113,5 +136,5 @@ export function settledLookup(settlements: readonly Settlement[], loads: readonl
       });
     });
   }
-  return { load: (id) => byLoad.get(id) ?? null, week: (monday) => byWeek.get(monday) ?? null };
+  return { load: (id) => byLoad.get(id) ?? null, week: (monday) => byWeek.get(monday) ?? null, mileageRate: () => rate };
 }

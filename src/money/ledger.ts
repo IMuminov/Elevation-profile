@@ -112,6 +112,10 @@ export interface WeekMoney {
   noRate: number;
   miles: number;
   fixedUsd: number;
+  /** The carrier's truck mileage charge: the statement's for a settled week, else the week's miles × the newest rate. */
+  truckMileageUsd: number;
+  /** The truck miles it is for (a settled week: charge ÷ rate; else the loads' miles); null without a rate. */
+  truckMiles: number | null;
   maintUsd: number;
   oneOffUsd: number;
   daysCounted: number;
@@ -140,19 +144,23 @@ export function weekMoney(monday: string | null, loads: readonly Load[], inp: Le
   const loadedMiles = per.reduce((t, m) => t + (m.loadedMiles ?? 0), 0);
   const fuelMiles = withFuel.reduce((t, m) => t + (m.loadedMiles ?? 0), 0);
   const days = monday === null ? 0 : daysCounted(monday, today);
-  const fixedUsd = monday === null ? 0 : weeklyFixedTotal(inp.costs) * (days / TRIP.costs.daysPerWeek);
+  const rate = inp.settled?.mileageRate() ?? null;
+  const fixedUsd = monday === null ? 0 : weeklyFixedTotal(inp.costs, rate !== null) * (days / TRIP.costs.daysPerWeek);
+  // the carrier charges every truck mile; the loads' miles (loaded + deadhead) are what the app knows of them
+  const truckMileageUsd = rate && monday !== null ? miles * rate.perMi : 0;
   const maintUsd = miles * inp.costs.maintPerMile;
   const oneOffUsd = monday === null ? 0 : inp.costs.oneOffs.filter((e) => e.date >= monday && e.date <= addDays(monday, 6)).reduce((t, e) => t + e.usd, 0);
   const loadsNetUsd = known.length ? known.reduce((t, m) => t + (m.netUsd ?? 0), 0) : null;
   const grossUsd = sum((m) => m.grossUsd), cutUsd = sum((m) => m.cutUsd);
   const fuelUsd = withFuel.length ? withFuel.reduce((t, m) => t + (m.fuelUsd ?? 0), 0) : null;
   const defUsd = withFuel.reduce((t, m) => t + (m.defUsd ?? 0), 0), tollsUsd = sum((m) => m.tollsUsd);
-  const costs = fuelUsd === null ? null : fuelUsd + defUsd + tollsUsd + fixedUsd + maintUsd + oneOffUsd;
+  const costs = fuelUsd === null ? null : fuelUsd + defUsd + tollsUsd + fixedUsd + truckMileageUsd + maintUsd + oneOffUsd;
   return {
     loads: per, grossUsd, cutUsd, fuelUsd, defUsd, tollsUsd, loadsNetUsd,
     pendingFuel: per.filter((m) => m.grossUsd !== null && m.fuelUsd === null).length,
-    noRate: per.filter((m) => m.grossUsd === null).length, miles, fixedUsd, maintUsd, oneOffUsd, daysCounted: days,
-    netUsd: loadsNetUsd === null ? null : loadsNetUsd - fixedUsd - maintUsd - oneOffUsd,
+    noRate: per.filter((m) => m.grossUsd === null).length, miles, fixedUsd, truckMileageUsd, truckMiles: rate && monday !== null ? miles : null,
+    maintUsd, oneOffUsd, daysCounted: days,
+    netUsd: loadsNetUsd === null ? null : loadsNetUsd - fixedUsd - truckMileageUsd - maintUsd - oneOffUsd,
     // only the loads whose fuel is known: a load waiting for fuel adds miles but no costs, which would understate it
     breakEvenPerMile: costs !== null && fuelMiles > 0 ? costs / fuelMiles : null,
     earnedPerMile: loadedMiles > 0 ? (grossUsd - cutUsd) / loadedMiles : null,
@@ -183,15 +191,16 @@ function settledWeekMoney(monday: string, loads: readonly Load[], inp: LedgerInp
   const cutUsd = sw.cutUsd + sum(extra, (m) => m.cutUsd);
   const fuelUsd = sw.fuelUsd + sum(extraFuel, (m) => m.fuelUsd);
   const tollsUsd = sw.tollsUsd + sum(extra, (m) => m.tollsUsd);
-  const loadsNetUsd = sw.netPayUsd + sw.otherUsd - defSettled + sum(extraKnown, (m) => m.netUsd);
-  const netUsd = loadsNetUsd - sw.otherUsd - maintUsd - oneOffUsd;
+  const loadsNetUsd = sw.netPayUsd + sw.otherUsd + sw.truckMileageUsd - defSettled + sum(extraKnown, (m) => m.netUsd);
+  const netUsd = loadsNetUsd - sw.otherUsd - sw.truckMileageUsd - maintUsd - oneOffUsd;
   const loadedMiles = sum(per, (m) => m.loadedMiles);
   const fuelMiles = sum([...onIt, ...extraFuel], (m) => m.loadedMiles);
-  const costs = fuelUsd + defUsd + tollsUsd + sw.otherUsd + maintUsd + oneOffUsd;
+  const costs = fuelUsd + defUsd + tollsUsd + sw.otherUsd + sw.truckMileageUsd + maintUsd + oneOffUsd;
   return {
     loads: per, grossUsd, cutUsd, fuelUsd, defUsd, tollsUsd, loadsNetUsd,
     pendingFuel: extra.filter((m) => m.grossUsd !== null && m.fuelUsd === null).length,
-    noRate: extra.filter((m) => m.grossUsd === null).length, miles, fixedUsd: sw.otherUsd, maintUsd, oneOffUsd,
+    noRate: extra.filter((m) => m.grossUsd === null).length, miles, fixedUsd: sw.otherUsd,
+    truckMileageUsd: sw.truckMileageUsd, truckMiles: sw.truckMiles, maintUsd, oneOffUsd,
     daysCounted: TRIP.costs.daysPerWeek, netUsd,
     breakEvenPerMile: fuelMiles > 0 ? costs / fuelMiles : null,
     earnedPerMile: loadedMiles > 0 ? (grossUsd - cutUsd) / loadedMiles : null,
