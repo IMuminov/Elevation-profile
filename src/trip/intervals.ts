@@ -9,7 +9,7 @@ import type { Step } from './steps';
 import { M_PER_MI as M_PER_MILE } from '../util/units';
 
 
-export type IntervalFlagKind = 'mpg-low' | 'mpg-high' | 'odo-gps-mismatch' | 'trip-miles-bad' | 'time-approximate' | 'low-coverage' | 'no-miles';
+export type IntervalFlagKind = 'mpg-low' | 'mpg-high' | 'odo-gps-mismatch' | 'trip-miles-bad' | 'time-approximate' | 'low-coverage' | 'no-miles' | 'outside-days';
 export interface IntervalFlag { kind: IntervalFlagKind; message: string }
 
 export interface FillupInterval {
@@ -102,4 +102,19 @@ export function fillupIntervals(fillups: readonly Fillup[], steps: readonly Step
     });
   }
   return out;
+}
+
+/**
+ * The intervals of the picked days, counted on the track of every saved day they span (`full`), but usable only when the
+ * picked days alone hold the track (`own`, the same fill-ups on the picked days' steps): the fuel model runs on the picked
+ * days, so an interval reaching past them cannot be compared with it or calibrated from it here. Before, the coverage
+ * counted only the picked days, so an interval that began the day before read as a few percent (owner, 2026-12-12).
+ */
+export function limitToPicked(full: readonly FillupInterval[], own: readonly FillupInterval[]): FillupInterval[] {
+  const byKey = new Map(own.map((i) => [`${i.fromFillupId}>${i.toFillupId}`, i]));
+  return full.map((i) => {
+    const o = byKey.get(`${i.fromFillupId}>${i.toFillupId}`);
+    if (!i.usable || o?.usable) return i;
+    return { ...i, usable: false, flags: [...i.flags, { kind: 'outside-days', message: 'Part of it is outside the days picked, so it is not modelled here: pick every day it spans to compare it with the model.' }] };
+  });
 }
