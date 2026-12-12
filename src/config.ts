@@ -1,5 +1,17 @@
 export const TERRARIUM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 export const BASEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+/** Raster looks for the map (src/map/basemapMode.ts): USGS The National Map, US public domain, no key. */
+export const RASTER_BASEMAPS = {
+  satellite: {
+    tiles: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank" rel="noopener">USGS The National Map</a>',
+  },
+  topo: {
+    tiles: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Topo: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank" rel="noopener">USGS The National Map</a>',
+  },
+  maxzoom: 16,
+} as const;
 export const PHOTON_URL = 'https://photon.komoot.io';
 /** Fallback geocoder when Photon fails or returns nothing (OSM Nominatim; CORS-enabled). */
 export const NOMINATIM_URL = 'https://nominatim.openstreetmap.org';

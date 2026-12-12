@@ -16,6 +16,7 @@ Desktop shows **Money → Week** at 1440 × 900 (night); the phone shows **Today
 ## Features
 
 - 3D terrain, hillshade and hypsometric tint (MapLibre GL, Terrarium DEM tiles)
+- Three map looks in the terrain options (layers button): **Map**, **Satellite** (USGS aerial photos over the terrain, with roads and names) and **Topo** (the USGS topo map); the immersive view keeps its own look, Satellite unless you pick another
 - Search (Photon), tap-on-map waypoints, up to 3 stops, Valhalla truck routing with optional OpenRouteService HGV
 - Elevation profile (uPlot) colored by grade, synced with the map; climb/descent/max-grade stats, steep-section list
 - Live GPS position snapped to the route, "What's ahead" (net climb, next steep grade), optional steep alerts, simulator
@@ -30,7 +31,7 @@ Four pages, grouped by the question you ask: `Today · Trips · Money · Map`, p
 - **Today** (the opening page): the live or next load, the week so far (net, gross, fuel, miles), **Fuel now** (the current route's fuel forecast, with Speed vs fuel and Compare routes as their own screens) and what needs attention.
 - **Trips** (`Days · Fill-ups · Recorded`): *Days* lists the days the Trip Logger phone recorded, and a day opens its figures, timeline, stops, weather, fill-up intervals and where the fuel went; *Fill-ups* lists the diesel fill-ups by week with the MPG and price charts; *Recorded* holds the saved days, Import files and Check the bot.
 - **Money** (`Week · Month · Costs`): log in with Telegram here. *Week* shows the net profit, where the gross went and the week's loads; a load opens in place (figures, stops, Show route on map, Receipt: gross − company cut − fuel − DEF − tolls = net). *Month* has the months and the mileage log; *Costs* the costs you enter (weekly, per mile, one-offs).
-- **Map**: the 3D terrain map, the route planner and live GPS, with four views: `Route · Elevation · Tolls · Live`. On a phone *Elevation* shows the grade-coloured profile over the whole page (the corner Map button goes back); wider screens dock it under the map. **Immersive view** (the framed-mountain button under the map's zoom buttons; on an iPad also in the elevation chart's header) hides everything but the map — planner, view chips, sheet or chart, stats bar, page bar, 3D / night / full-screen buttons — and tilts it into 3D. What stays: zoom, compass, terrain options (layers), Exit, **My location** (**Follow** while driving: dragging the map stops following, zoom and tilt keep it) and **Tilt** (flat → 45° → 70°). Esc or leaving the Map ends it.
+- **Map**: the 3D terrain map, the route planner and live GPS, with four views: `Route · Elevation · Tolls · Live`. On a phone *Elevation* shows the grade-coloured profile over the whole page (the corner Map button goes back); wider screens dock it under the map. **Immersive view** (the framed-mountain button under the map's zoom buttons; on an iPad also in the elevation chart's header) hides everything but the map — planner, view chips, sheet or chart, stats bar, page bar, 3D / night / full-screen buttons — and tilts it into 3D, on aerial photos by default. What stays: zoom, compass, terrain options (layers), Exit, **My location** (**Follow** while driving: dragging the map stops following, zoom and tilt keep it) and **Tilt** (flat → 45° → 70°). Esc or leaving the Map ends it.
 - **Settings** (the gear; the bottom item on the rail): the truck (weight, MPG, cruising speed, advanced model), the fuel model's calibration, Appearance (Night mode, the colour scheme, classic grade colours) and Log out. Everything is stored on this device.
 
 Links from before the pages were regrouped still work (in any letter case): `?tab=loads` and `?tab=finance` open Money, `?tab=fuel` opens Trips, `?tab=elevation` opens the Map on its Elevation view.
@@ -74,6 +75,8 @@ GitHub Actions builds and deploys `dist/` to GitHub Pages on every push to `main
 Cloudflare Pages also works: build command `npm run build`, output `dist`, Node 22 (Vite `base` is `./`).
 
 ## Data sources & attribution
+
+- Satellite and Topo looks: [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) (US public domain)
 
 - Basemap: © OpenStreetMap contributors, OpenFreeMap
 - Terrain: Mapzen/AWS Terrain Tiles (USGS 3DEP, SRTM, GMTED, ETOPO1)

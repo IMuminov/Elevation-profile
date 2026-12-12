@@ -4,6 +4,8 @@ import { EXAGGERATION_MAX, EXAGGERATION_MIN, EXAGGERATION_STEP, MAP_TILT } from 
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { applyTheme, setTheme } from '../util/theme';
+import { effectiveBasemap } from './basemapMode';
+import { createBasemapSwitch } from './basemapSwitch';
 import { applyTerrainSettings } from './layers';
 
 export class TerrainControl implements IControl {
@@ -71,6 +73,7 @@ export class TerrainControl implements IControl {
     };
     showVals(t0);
 
+    const basemapSwitch = createBasemapSwitch(store);
     const restrictions = h('input', { type: 'checkbox', id: 'idot-layer' });
     restrictions.checked = true;
     restrictions.addEventListener('change', () =>
@@ -78,6 +81,8 @@ export class TerrainControl implements IControl {
     const popover = h(
       'div',
       { class: 'terrain-popover', hidden: true },
+      h('div', { class: 'tp-title' }, 'Map style'),
+      basemapSwitch.el,
       h('div', { class: 'tp-title' }, 'Terrain'),
       h('label', { for: 'terrain-exag' }, h('span', { class: 'tp-row' }, 'Exaggeration', exagVal), exag),
       h('label', { for: 'terrain-tint' }, h('span', { class: 'tp-row' }, 'Color tint', tintVal), tint),
@@ -126,12 +131,16 @@ export class TerrainControl implements IControl {
       refreshTheme();
     });
     this.container = h('div', { class: 'maplibregl-ctrl maplibregl-ctrl-group terrain-ctrl' }, btn3d, btnCfg, themeBtn, popover);
-    this.unsub = store.subscribe(['terrain'], (s) => {
+    const unsubTerrain = store.subscribe(['terrain', 'immersive'], (s) => {
       btn3d.setAttribute('aria-pressed', String(s.terrain.enabled3d));
       exag.value = String(s.terrain.exaggeration);
       showVals(s.terrain);
-      applyTerrainSettings(map, s.terrain);
+      const mode = effectiveBasemap(s);
+      tint.disabled = mode !== 'map'; // the colour tint is only drawn on the Map look
+      applyTerrainSettings(map, s.terrain, mode);
     });
+    tint.disabled = effectiveBasemap(store.get()) !== 'map';
+    this.unsub = () => { unsubTerrain(); basemapSwitch.unsub(); };
     return this.container;
   }
 

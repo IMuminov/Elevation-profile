@@ -33,7 +33,16 @@ export interface AppState {
   units: 'imperial' | 'metric';
   routingProvider: 'valhalla' | 'ors-hgv';
   orsApiKey: string | null;
-  terrain: { enabled3d: boolean; exaggeration: number; tintOpacity: number; hillshade: boolean };
+  terrain: {
+    enabled3d: boolean;
+    exaggeration: number;
+    tintOpacity: number;
+    hillshade: boolean;
+    /** The map's look (src/map/basemapMode.ts): the vector map, USGS aerial photos, or the USGS topo map. */
+    basemap: Basemap;
+    /** The immersive view keeps its own look (satellite unless the driver picks another). */
+    immersiveBasemap: Basemap;
+  };
   slots: WaypointSlots;
   pickTarget: PickTarget | null;
   waypoints: Waypoint[];
@@ -80,6 +89,10 @@ export interface Store {
   subscribe<K extends keyof AppState>(keys: K[], fn: (s: AppState) => void): () => void;
 }
 
+export const BASEMAPS = ['map', 'satellite', 'topo'] as const;
+export type Basemap = (typeof BASEMAPS)[number];
+export const isBasemap = (v: unknown): v is Basemap => (BASEMAPS as readonly unknown[]).includes(v);
+
 export const SETTINGS_KEY = 'ep:settings:v1';
 const PERSISTED_KEYS = [
   'units',
@@ -104,6 +117,8 @@ export function defaultState(): AppState {
       exaggeration: DEFAULT_EXAGGERATION,
       tintOpacity: DEFAULT_TINT_OPACITY,
       hillshade: true,
+      basemap: 'map',
+      immersiveBasemap: 'satellite',
     },
     slots: { start: null, via: [], end: null },
     pickTarget: null,
@@ -207,6 +222,8 @@ export function loadSettings(): Partial<PersistedSettings> {
         exaggeration: migrateExaggeration(tt.exaggeration, src.exagSchema, src.roadPalette),
         tintOpacity: typeof tt.tintOpacity === 'number' && (src.roadPalette === true || tt.tintOpacity !== 0.55) ? tt.tintOpacity : d.tintOpacity,
         hillshade: typeof tt.hillshade === 'boolean' ? tt.hillshade : d.hillshade,
+        basemap: isBasemap(tt.basemap) ? tt.basemap : d.basemap,
+        immersiveBasemap: isBasemap(tt.immersiveBasemap) ? tt.immersiveBasemap : d.immersiveBasemap,
       };
     }
     return out;

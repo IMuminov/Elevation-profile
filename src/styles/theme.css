@@ -595,6 +595,19 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.bm-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--c-border); border-radius: 10px; overflow: hidden; }
+.terrain-popover .bm-btn {
+  width: auto; height: 36px; padding: 0 4px; border: 0; border-radius: 0; background: transparent; color: var(--c-fg);
+  font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
+}
+.terrain-popover .bm-btn + .bm-btn { border-left: 1px solid var(--c-border); }
+.terrain-popover .bm-btn[aria-pressed='true'],
+.terrain-popover .bm-btn[aria-pressed='true']:not(:disabled):hover { background: var(--c-primary); color: var(--c-on-primary); }
+/* a phone: the view chips run beside the map buttons; open the options below them (the immersive view has no chips) */
+#app:not(.workspace):not(.immersive) .terrain-popover { top: 24px; }
+.terrain-popover .bm-btn:focus-visible { outline: 3px solid var(--c-primary); outline-offset: -3px; }
+@media (pointer: coarse) { .terrain-popover .bm-btn { height: 44px; } }
+.terrain-popover input:disabled { opacity: .45; }
 .terrain-popover label.row {
   flex-direction: row;
   align-items: center;

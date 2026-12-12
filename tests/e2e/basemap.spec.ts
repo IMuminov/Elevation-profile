@@ -1,0 +1,54 @@
+import { expect, test, type Page } from '@playwright/test';
+import { mockMapNetwork } from './helpers';
+
+async function open(page: Page): Promise<void> {
+  await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
+  await mockMapNetwork(page);
+  await page.goto('/?map&debug');
+  await expect(page.locator('html')).toHaveAttribute('data-map-ready', '1', { timeout: 15_000 });
+}
+
+const vis = (page: Page, id: string) =>
+  page.evaluate((l) => (window.__map!.getLayer(l) ? window.__map!.getLayoutProperty(l, 'visibility') ?? 'visible' : 'missing'), id);
+
+for (const size of [{ width: 390, height: 844 }, { width: 1180, height: 820 }]) {
+  test(`Map · Satellite · Topo in the terrain options, kept between visits (${size.width}×${size.height})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page);
+    if (size.width > 600) await page.evaluate(() => window.__store!.set({ elevationExpanded: false }));
+    const options = page.getByRole('button', { name: 'Terrain options' });
+    await options.click();
+    const group = page.getByRole('group', { name: 'Map style' });
+    await expect(group.getByRole('button')).toHaveText(['Map', 'Satellite', 'Topo']);
+    await expect(group.getByRole('button', { name: 'Map' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await vis(page, 'imagery-satellite')).toBe('none');
+    expect(await vis(page, 'elevation-tint')).toBe('visible');
+
+    await group.getByRole('button', { name: 'Satellite' }).click();
+    await expect.poll(() => vis(page, 'imagery-satellite')).toBe('visible');
+    expect(await vis(page, 'elevation-tint')).toBe('none');
+    expect(await vis(page, 'hillshade')).toBe('none');
+    await expect(page.getByLabel(/Color tint/)).toBeDisabled();
+    // the basemap's land fills go under the photos; roads stay
+    const kinds = await page.evaluate(() => {
+      const m = window.__map!;
+      const ls = m.getStyle().layers.filter((l) => /^(landcover|road_motorway$)/.test(l.id));
+      return Object.fromEntries(ls.map((l) => [l.id, m.getLayoutProperty(l.id, 'visibility') ?? 'visible']));
+    });
+    for (const [id, v] of Object.entries(kinds)) expect(v, id).toBe(id.startsWith('road') ? 'visible' : 'none');
+
+    await group.getByRole('button', { name: 'Topo' }).click();
+    await expect.poll(() => vis(page, 'imagery-topo')).toBe('visible');
+    expect(await vis(page, 'imagery-satellite')).toBe('none');
+    expect(await vis(page, 'hillshade')).toBe('visible');
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-map-ready', '1', { timeout: 15_000 });
+    await expect.poll(() => vis(page, 'imagery-topo')).toBe('visible');
+    if (size.width > 600) await page.evaluate(() => window.__store!.set({ elevationExpanded: false }));
+    await page.getByRole('button', { name: 'Terrain options' }).click();
+    await page.getByRole('group', { name: 'Map style' }).getByRole('button', { name: 'Map' }).click();
+    await expect.poll(() => vis(page, 'elevation-tint')).toBe('visible');
+    expect(await vis(page, 'imagery-topo')).toBe('none');
+  });
+}
