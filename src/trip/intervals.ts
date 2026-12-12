@@ -5,6 +5,7 @@
 import { TRIP } from '../config';
 import type { Fillup } from '../fuel/fillups';
 import { fillupInstant, type ZoneOf } from './fillupLink';
+import { intervalTrack } from './intervalTrack';
 import type { Step } from './steps';
 import { M_PER_MI as M_PER_MILE } from '../util/units';
 
@@ -19,7 +20,7 @@ export interface FillupInterval {
   milesOdometer: number | null;
   /** GPS track distance while moving, not scaled for gaps. */
   milesGps: number | null;
-  /** Share of the interval's time with track data (0–1). */
+  /** Share of the interval's time the track accounts for (0–1): fixes, and holes where the truck stayed parked. */
   coverage: number;
   /** Measured MPG on ground miles: the odometer's when there is one, else GPS miles when coverage is good. */
   mpg: number | null;
@@ -69,10 +70,15 @@ export function fillupIntervals(fillups: readonly Fillup[], steps: readonly Step
   for (let i = 1; i < list.length; i++) {
     const a = list[i - 1]!, b = list[i]!;
     const fromTs = a.inst.ts, toTs = b.inst.ts;
-    let driveM = 0, coveredS = 0;
-    for (const s of steps) if (s.t1 > fromTs && s.t1 <= toTs) { driveM += s.driveM; coveredS += s.dt; }
+    const place = (f: Fillup): [number, number] | null => (f.location.lng !== null && f.location.lat !== null ? [f.location.lng, f.location.lat] : null);
+    const tr = intervalTrack(steps, fromTs, toTs, place(a.f), place(b.f));
+    const driveM = tr.driveM;
     const spanS = (toTs - fromTs) / 1000;
-    const coverage = spanS > 0 ? Math.min(1, coveredS / spanS) : 0;
+    // parked holes are accounted for; holes where the truck moved are not (their miles are only estimated)
+    const coverage = spanS > 0 ? Math.min(1, (tr.coveredS + tr.parkedS) / spanS) : 0;
+    // the track's miles with the moved holes added; what is still unknown (the ends) scaled by time
+    const knownShare = spanS > 0 ? Math.min(1, (tr.coveredS + tr.parkedS + tr.movedS) / spanS) : 0;
+    const trackMiles = knownShare > 0 ? (driveM + tr.movedM * L.holeRoadFactor) / M_PER_MILE / knownShare : 0;
     const gallons = b.f.gallons;
     const tripDash = b.f.odometer; // trip counter: dash miles since fill-up `a` (reset there)
     const milesOdometer = tripDash !== null ? tripDash * L.groundMilesPerDashMile : null;
@@ -90,8 +96,8 @@ export function fillupIntervals(fillups: readonly Fillup[], steps: readonly Step
     if (mpgSource === null) flags.push({ kind: 'no-miles', message: 'No trip miles entered and too little track to count miles.' });
     if (mpg !== null && mpg < L.mpgLow) flags.push({ kind: 'mpg-low', message: `${r1(mpg)} mpg is below ${L.mpgLow}: probably an unlogged fill-up between them.` });
     if (mpg !== null && mpg > L.mpgHigh) flags.push({ kind: 'mpg-high', message: `${r1(mpg)} mpg is above ${L.mpgHigh}: probably a typo or a missed stretch.` });
-    if (odoOk && gpsOk && Math.abs(milesOdometer! - milesGps / coverage) / milesOdometer! > L.odoGpsTolerance) {
-      flags.push({ kind: 'odo-gps-mismatch', message: `Trip miles say ${Math.round(milesOdometer!)} mi (ground) but the track says about ${Math.round(milesGps / coverage)} mi: a typo, a counter that was not reset, or an unlogged fill-up.` });
+    if (odoOk && gpsOk && Math.abs(milesOdometer! - trackMiles) / milesOdometer! > L.odoGpsTolerance) {
+      flags.push({ kind: 'odo-gps-mismatch', message: `Trip miles say ${Math.round(milesOdometer!)} mi (ground) but the track says about ${Math.round(trackMiles)} mi: a typo, a counter that was not reset, or an unlogged fill-up.` });
     }
     if (!a.inst.exact || !b.inst.exact) flags.push({ kind: 'time-approximate', message: 'A fill-up has only a date, so the track miles for this interval are approximate.' });
     if (coverage < L.minCoverage) flags.push({ kind: 'low-coverage', message: `The track covers ${Math.round(coverage * 100)} % of this interval.` });
