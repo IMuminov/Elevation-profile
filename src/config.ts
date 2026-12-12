@@ -165,6 +165,22 @@ export const MONEY_UI = {
   /** Remembered segment key of the Finance page. */
   segmentKey: 'finance',
 } as const;
+/** The small DOM/SVG charts (src/chart/columns.ts, src/chart/waterfall.ts; design review §2.3). */
+export const CHARTS = {
+  /** Height of a column chart's plot area (px), not counting the labels under it. */
+  columnPlotPx: 112,
+  /** A column is a tap target: at least this wide (px), so the chart shows as many weeks as fit, within these bounds. */
+  columnMinPx: 44,
+  minColumns: 4,
+  maxColumns: 12,
+  /** Bars are at most this thick (px) with this gap between touching marks. */
+  barMaxPx: 24,
+  gapPx: 2,
+  /** A non-zero bar is at least this many px long, so a small value never vanishes. */
+  minBarPx: 2,
+  /** A waterfall bar's thickness (px). */
+  waterfallBarPx: 14,
+} as const;
 export const FUEL_UI = {
   /** Remembered segment key of the Fuel page. */
   segmentKey: 'fuel',

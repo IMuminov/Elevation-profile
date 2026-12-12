@@ -1,6 +1,7 @@
 // The Finance page (money: Week · Month · Costs). Not `src/finance/`: that folder is the legacy Finance API mode.
 // Every figure comes from `src/money/ledger.ts` through `model.ts`, so a load shows the same net here, on Loads and in Trips.
-import { MONEY_UI } from '../config';
+import { CHARTS, MONEY_UI } from '../config';
+import { columnsThatFit } from '../chart/chartLayout';
 import type { Load } from '../loads/api';
 import { loadAuth } from '../loads/auth';
 import type { FuelView } from '../loads/fuelService';
@@ -20,6 +21,7 @@ import { openFormSheet } from './formSheet';
 import { openLoadSheet } from './loadSheet';
 import { buildModel, type MoneyModel } from './model';
 import { monthDetail, monthsList } from './monthView';
+import { monthNetChart, weekNetChart } from './netChart';
 import { weekDetail, weekRow, weekStepper, type WeekViewDeps } from './weekView';
 import { settlementSection } from './settlementView';
 import { sharedSettlements, type SettlementStore } from '../money/settlement';
@@ -100,21 +102,35 @@ export function mountFinancePage(app: HTMLElement, deps: FinancePageDeps): { ope
         return s ? settlementSection(s, w, { today: m.today, loads, fillups: sharedFillups().all(), costs }) : null;
       },
     };
-    const pick = (i: number): void => { selected = m.weeks[i]!.key; render(); };
-    if (!wide) return h('div', { class: 'ns-week-wrap' }, weekStepper(m.weeks, index, m.today, pick), weekDetail(entry, wd));
+    // after a redraw, focus goes back to what chose the week (a chart column or a list row)
+    const pick = (i: number, refocus?: string): void => {
+      selected = m.weeks[i]!.key;
+      render();
+      if (refocus) body.querySelector<HTMLElement>(`${refocus}[aria-current="true"]`)?.focus();
+    };
+    const chart = weekNetChart(m.weeks, index, m.today, chartColumns(wide), (i) => pick(i, '.viz-col'));
+    if (!wide) return h('div', { class: 'ns-week-wrap' }, chart, weekStepper(m.weeks, index, m.today, pick), weekDetail(entry, wd));
     const list = h('div', { class: 'ns-list ns-weeks-list', role: 'group', 'aria-label': 'Weeks' },
-      ...m.weeks.map((w, i) => weekRow(w, m.today, i === index, () => { pick(i); body.querySelector<HTMLElement>('[aria-current="true"]')?.focus(); })));
-    return h('div', { class: 'ns-split' }, h('div', { class: 'ns-split-master' }, list), h('div', { class: 'ns-split-detail' }, weekDetail(entry, wd)));
+      ...m.weeks.map((w, i) => weekRow(w, m.today, i === index, () => pick(i, '.ns-weeks-list .ns-row'))));
+    return h('div', { class: 'ns-split' }, h('div', { class: 'ns-split-master' }, list), h('div', { class: 'ns-split-detail' }, chart, weekDetail(entry, wd)));
+  }
+
+  /** How many week columns fit: the detail pane on a wide screen, else the page (less its padding). */
+  function chartColumns(wide: boolean): number {
+    const w = (page.el.clientWidth || window.innerWidth) * (wide ? 0.6 : 1) - 56;
+    return columnsThatFit(w, CHARTS.columnMinPx, CHARTS.minColumns, CHARTS.maxColumns);
   }
 
   function monthSection(m: MoneyModel): HTMLElement {
-    return monthsList(m.months, {
+    const openWeek = (monday: string): void => { selected = monday; seg.set('week', true); };
+    const chart = m.months.length ? monthNetChart(m.months, m.today, chartColumns(false), openWeek) : null;
+    return h('div', { class: 'ns-month-wrap' }, chart, monthsList(m.months, {
       today: m.today,
       openMonth: (mo) => page.stack.push({
         title: monthLabel(mo.key), backLabel: 'Month',
-        content: monthDetail(mo, m.today, (monday) => { selected = monday; page.stack.pop(); seg.set('week', true); }),
+        content: monthDetail(mo, m.today, (monday) => { page.stack.pop(); openWeek(monday); }),
       }),
-    });
+    }));
   }
 
   function render(): void {

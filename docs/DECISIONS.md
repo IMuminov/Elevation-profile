@@ -840,3 +840,35 @@ up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $
 - **Stale `loads.spec.ts` expectation** (`$3,400 gross`) was already gone from the spec; nothing to change. The
   `fuelpage.spec.ts` test "a load's saved estimate is the trip cost…" fails on the base commit too (the Fuel page
   stays hidden after "Show route on map"); left for a later session.
+
+## 2026-12-12 · Design Part 3 · Chart kit, G1 and G2 on Finance (docs/DESIGN_REVIEW_PLAN.md)
+- **Chart kit** in `src/chart/`: pure `scale.ts` (`linearScale`, `niceStep`/`niceTicks`, `bandLayout`) and
+  `chartLayout.ts` (`waterfallSpans`, `spanExtent`, `columnRect`, `columnsThatFit`, `columnWindow`, `roundToTotal`), a
+  shared `tooltip.ts` (hover + focus, aria-hidden: the numbers are in the marks' names or printed), `svg()` beside `h()`
+  in `src/ui/dom.ts`. Sizes in `CHARTS` (`src/config.ts`). Styles and the `--viz-*` tokens in `src/styles/charts.css`.
+  `niceTicks`, `bandLayout` and `svg()` are not used by G1/G2 yet (both are DOM, which gives buttons and text for free);
+  they are there for G3–G8.
+- **Tokens**: `--viz-1`, `--viz-2`, `--viz-dim`, `--viz-grid`, `--viz-pos` as planned, plus **`--viz-neg`** (the red
+  diverging pole from §2.3), used for loss weeks. `--viz-pos` is `--viz-1`. The waterfall's net bar uses `--c-ok` /
+  `--c-bad` (money kept is a status, §2.4). The `--c-part-*` tokens of Part 2 are removed.
+- **G1 (Week)**: as many columns as fit at ≥ 44 px (8 on a 390 px phone, at most 12), always the same slot width; with
+  fewer weeks they sit at the right. Columns are the model's weeks (weeks with loads, the current week, settled weeks);
+  empty weeks in between are not invented. Columns are buttons with roving tabindex; arrow keys / Home / End select
+  (focus is restored after the redraw). The **‹ › stepper stays under the chart** on phones (the plan allowed keeping
+  it): it names the selected week and serves keyboard and screen-reader users. On iPad the chart heads the detail pane.
+- **Average line**: dashed across the plot, but its "Avg $X" label sits in the chart's title row as a key with a dashed
+  swatch: on the plot it covered the newest column.
+- **G2 (waterfall)**: `src/money/waterfall.ts` builds the rows from `WeekMoney` / `LoadMoney`. A week's net leaves out
+  loads waiting for fuel (and counts the fuel of a load with no rate in the costs but not in the net), so when the
+  rows would not add up to the net, one **"Not in the net yet"** row (hatched, with the waiting text) carries exactly
+  the difference. Week amounts are whole dollars rounded by largest remainder (`roundToTotal`) so the printed rows add
+  up to the printed net (e2e checks it). A settled week's `fixedUsd` is labelled "Other deductions · from the statement".
+- **Load sheet**: the receipt rows are replaced by the waterfall in cents, each step's source as its sub line (typed,
+  measured gallons, settlement id, "as paid", "billed, shared by miles"). The tolls editor became its own row,
+  "Tolls on this load" (not on a settled load, as before).
+- **Month (G1)**: the newest week parts that fit, grouped under their months with a hairline between months; a week
+  across two months shows once in each, by days (the same split as the month rows). A column opens that week on the
+  Week segment. The month rows stay beneath.
+- `hero()` keeps its `bar` option: the Settings demo still uses it.
+- The dark-theme axe check of `finance-page.spec.ts` failed once in `mobile-chromium` during a full parallel run and
+  passed in 4 runs since (alone and in the full spec); probably a sheet mid-transition. Noted, not chased.
