@@ -23,9 +23,9 @@ export interface ShellDeps {
   onMapShown?(): void;
 }
 
-const LABELS: Record<Tab, string> = { loads: 'Loads', map: 'Map', elevation: 'Elevation', fuel: 'Fuel', finance: 'Finance', settings: 'Settings' };
-const ICONS: Record<Tab, IconName> = { loads: 'list', map: 'foldedMap', elevation: 'mountain', fuel: 'fuelPump', finance: 'dollar', settings: 'settings' };
-const HEADINGS: Record<Tab, string> = { loads: '.loads-page h1', map: '.rp-title', elevation: '.pp-chart', fuel: '.ns-page[data-page="fuel"] h1', finance: '.ns-page[data-page="finance"] h1', settings: '.ns-page[data-page="settings"] h1' };
+const LABELS: Record<Tab, string> = { today: 'Today', loads: 'Loads', map: 'Map', elevation: 'Elevation', fuel: 'Fuel', finance: 'Finance', settings: 'Settings' };
+const ICONS: Record<Tab, IconName> = { today: 'sun', loads: 'list', map: 'foldedMap', elevation: 'mountain', fuel: 'fuelPump', finance: 'dollar', settings: 'settings' };
+const HEADINGS: Record<Tab, string> = { today: '.ns-page[data-page="today"] h1', loads: '.loads-page h1', map: '.rp-title', elevation: '.pp-chart', fuel: '.ns-page[data-page="fuel"] h1', finance: '.ns-page[data-page="finance"] h1', settings: '.ns-page[data-page="settings"] h1' };
 /** The Map and Elevation tabs show the same page (the map's UI), arranged differently. */
 const isMapPage = (t: Tab): boolean => t === 'map' || t === 'elevation';
 

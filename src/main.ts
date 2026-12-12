@@ -208,6 +208,9 @@ autoLiveRoute(true);
 const shell = mountShell({
   app: qs('#app'),
   pages: {
+    today: lazyPage('Today', () => Promise.all([import('./today/page'), ensureFuel(), loadsApp()]).then(([m, fuel, loadsPage]) => m.mountTodayPage(qs('#app'), {
+      store, loads: () => loadsPage.loads(), fuel, showLoads: () => shell.go('loads'), showMap: () => shell.go('map'), showFinance: () => shell.go('finance'), showSettings: () => shell.go('settings'),
+    }))),
     loads: lazyPage('Loads', loadsApp),
     map: { show: () => mapRef?.resize(), hide: () => undefined },
     elevation: { show: () => undefined, hide: () => undefined },
@@ -221,7 +224,7 @@ const shell = mountShell({
 });
 window.addEventListener('ep:go', (e) => {
   const t = (e as CustomEvent<unknown>).detail;
-  if (t === 'map' || t === 'elevation' || t === 'loads' || t === 'fuel' || t === 'finance' || t === 'settings') shell.go(t);
+  if (t === 'map' || t === 'elevation' || t === 'today' || t === 'loads' || t === 'fuel' || t === 'finance' || t === 'settings') shell.go(t);
 });
 // The planner's Start button on a phone: driving shows the Elevation page (the chart, full screen).
 window.addEventListener('ep:start-nav', (e) => {
@@ -231,7 +234,7 @@ window.addEventListener('ep:start-nav', (e) => {
 });
 // Fuel estimates are calculated in the background whatever page is showing: fetch the loads once, after the page has
 // settled, when the app did not open on Loads (which fetches them itself).
-if (tabFromUrl(location.href) !== 'loads') window.setTimeout(() => { void loadsApp().then((a) => a.loads()).catch(() => undefined); }, 3000);
+if (tabFromUrl(location.href) !== 'loads' && tabFromUrl(location.href) !== 'today') window.setTimeout(() => { void loadsApp().then((a) => a.loads()).catch(() => undefined); }, 3000);
 
 // ---- 2. the map: starts at once, attaches to the same store when ready ----------------------------------
 const mapStatus = h('div', { class: 'map-status', role: 'status', hidden: true });

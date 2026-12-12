@@ -1,0 +1,12 @@
+/* The Today page (src/today/page.ts) */
+.td-body { display: flex; flex-direction: column; gap: 16px; padding-bottom: 32px; }
+.td-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-border); }
+.td-load-title { margin: 0; font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
+.td-next { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--c-muted); }
+.td-line { margin: 0; font-size: 14px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.td-meter { width: 100%; height: 10px; border-radius: 5px; background: var(--c-field); overflow: hidden; }
+.td-meter > span { display: block; height: 100%; border-radius: 5px; background: var(--c-primary); }
+.td-open { align-self: flex-start; min-height: 44px; }
+.td-wait { margin-top: 8px; }
+.ns-page[data-page='today'] .ns-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 760px) { .ns-page[data-page='today'] .ns-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

@@ -1,0 +1,129 @@
+// The Today page (design Part 7): the live load, the week so far, and what needs attention. The opening page.
+import '../styles/today.css';
+import { TODAY_UI } from '../config';
+import { buildModel, type MoneyModel } from '../finance-page/model';
+import { tile } from '../finance-page/weekView';
+import type { Load } from '../loads/api';
+import type { FuelView } from '../loads/fuelService';
+import { localDate, mondayOf, type FuelLookup } from '../loads/weeks';
+import { sharedFillups } from '../fuel/fillupStore';
+import { sharedCostStore } from '../money/costs';
+import { sharedMeasuredStore } from '../money/measured';
+import { reconcile } from '../money/reconcile';
+import { sharedSettlements } from '../money/settlement';
+import { usdWhole } from '../money/summary';
+import type { Store } from '../state/store';
+import { h } from '../ui/dom';
+import { icon } from '../ui/icons';
+import { row, rowGroup } from '../ui/listRow';
+import { createTitledPage } from '../ui/titledPage';
+import { waitChip } from '../ui/waitChip';
+import { needsAttention, statementDiffCount } from './attention';
+import { liveCardModel, type LiveCardModel } from './liveCard';
+
+export interface TodayPageDeps {
+  store: Store;
+  /** The saved loads (fetching them first when this device has none yet). */
+  loads(): Promise<Load[]>;
+  fuel?: FuelView;
+  showLoads(): void;
+  showMap(): void;
+  showFinance(): void;
+  showSettings(): void;
+  now?(): number;
+}
+
+const NO_FUEL: FuelLookup = new Map();
+
+export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open(): void; close(): void } {
+  const now = (): number => (deps.now ?? Date.now)();
+  const gear = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Settings', onclick: deps.showSettings }, icon('settings', 22));
+  const page = createTitledPage({ page: 'today', title: 'Today', actions: [gear] });
+  const body = h('div', { class: 'td-body' });
+  page.content.append(body);
+  app.append(page.el);
+
+  let loads: Load[] = [];
+  let loaded = false;
+  let failed = false;
+  let isOpen = false;
+  let timer = 0;
+
+  const track = (card: LiveCardModel | null): { alongM: number; totalM: number } | null => {
+    const s = deps.store.get();
+    if (!card || s.liveMode === 'off' || s.routeSource.kind !== 'load' || s.routeSource.loadId !== card.load.id) return null;
+    if (!s.progress || !s.profile) return null;
+    return { alongM: s.progress.distanceAlong, totalM: s.profile.stats.totalDistance };
+  };
+
+  function liveCard(card: LiveCardModel): HTMLElement {
+    const pct = card.fraction === null ? null : Math.round(card.fraction * 100);
+    return h('section', { class: 'td-card td-live', 'aria-label': card.state === 'live' ? 'Live load' : 'Next load' },
+      h('span', { class: card.state === 'live' ? 'load-live' : 'td-next' }, card.state === 'live' ? [h('span', { class: 'load-live-dot', 'aria-hidden': 'true' }), 'LIVE'] : 'NEXT'),
+      h('h2', { class: 'td-load-title' }, card.title),
+      pct === null ? null : h('div', { class: 'td-meter', role: 'progressbar', 'aria-label': 'Progress along the route', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, h('span', { style: `width:${pct}%` })),
+      h('p', { class: 'td-line' }, card.line),
+      h('button', { type: 'button', class: 'ns-btn ns-btn-primary td-open', onclick: deps.showLoads }, card.state === 'live' ? 'Open load' : 'See load'));
+  }
+
+  function statementDiffs(m: MoneyModel): Map<string, number> {
+    const out = new Map<string, number>();
+    const fillups = sharedFillups().all();
+    const costs = sharedCostStore().get();
+    for (const s of sharedSettlements().all()) {
+      const key = mondayOf(s.periodStart);
+      const n = statementDiffCount(reconcile(s, loads, fillups, costs, m.weeks.find((w) => w.key === key)?.loads ?? []));
+      if (n > 0) out.set(key, n);
+    }
+    return out;
+  }
+
+  function render(): void {
+    if (!isOpen) return;
+    if (!loaded) {
+      body.replaceChildren(failed
+        ? h('section', { class: 'ns-empty' }, h('p', {}, 'Log in on the Loads page to see today.'), h('button', { type: 'button', class: 'ns-btn ns-btn-primary', onclick: deps.showLoads }, 'Open Loads'))
+        : h('div', { class: 'ns-skeleton', role: 'status', 'aria-label': 'Loading your loads' }, h('span'), h('span'), h('span')));
+      return;
+    }
+    const t = now();
+    const m = buildModel(loads, deps.fuel?.lookup() ?? NO_FUEL, sharedCostStore().get(), (id) => sharedMeasuredStore().get(id), t, sharedSettlements().all());
+    const week = m.weeks.find((w) => w.key === mondayOf(localDate(t)));
+    const base = liveCardModel(loads, t, null);
+    const withTrack = base ? liveCardModel(loads, t, track(base)) : null;
+    const wm = week?.money;
+    const waiting = wm ? [wm.pendingFuel > 0 ? `${wm.pendingFuel} waiting for fuel` : '', wm.noRate > 0 ? `${wm.noRate} with no rate` : ''].filter(Boolean).join(' · ') : '';
+    const items = needsAttention(m.weeks, statementDiffs(m));
+    body.replaceChildren(
+      withTrack ? liveCard(withTrack) : h('p', { class: 'ns-note td-none' }, 'No live or upcoming load.'),
+      h('div', { class: 'ns-group' },
+        h('h2', { class: 'ns-group-title' }, 'This week so far'),
+        h('div', { class: 'ns-tiles', role: 'group', 'aria-label': 'This week in figures' },
+          tile('Net so far', wm?.netUsd == null ? '—' : usdWhole(wm.netUsd)),
+          tile('Gross', usdWhole(wm?.grossUsd ?? 0)),
+          tile('Fuel', wm?.fuelUsd == null ? '—' : usdWhole(wm.fuelUsd)),
+          tile('Miles', Math.round(wm?.miles ?? 0).toLocaleString('en-US'))),
+        waiting ? h('div', { class: 'td-wait' }, waitChip(waiting)) : null),
+      items.length
+        ? rowGroup(items.map((it) => row({
+          title: it.title, subtitle: it.detail, icon: it.kind === 'statement' ? 'receipt' : 'clock',
+          onClick: it.kind === 'statement' ? deps.showFinance : deps.showLoads,
+        })), { heading: 'Needs attention' })
+        : h('p', { class: 'ns-note td-clear' }, 'Nothing needs attention.'),
+    );
+  }
+
+  async function load(): Promise<void> {
+    try { loads = await deps.loads(); loaded = true; failed = false; } catch { failed = true; }
+    render();
+  }
+  deps.store.subscribe(['progress', 'routeSource', 'liveMode'], render);
+
+  return {
+    open() {
+      isOpen = true; page.open(); render(); void load();
+      timer = window.setInterval(render, TODAY_UI.tickMs);
+    },
+    close() { isOpen = false; page.close(); window.clearInterval(timer); },
+  };
+}
