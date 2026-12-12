@@ -70,12 +70,15 @@
 }
 .wp-start {
   background: var(--c-start);
+  color: var(--c-on-start);
 }
 .wp-end {
   background: var(--c-end);
+  color: var(--c-on-end);
 }
 .wp-via {
   background: var(--c-via);
+  color: var(--c-on-primary);
 }
 .settings-dialog {
   border: 0;

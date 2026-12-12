@@ -1,18 +1,20 @@
 // The gross-to-net waterfall (design G2) of a week or of one load, as rows: the gross, each cost, and the net. Pure.
-// The rows always add up to the net the ledger computed: a week whose net leaves out some loads (waiting for fuel, no
-// rate) gets one "Not in the net yet" row for exactly that difference, so nothing is hidden and nothing double counted.
+// The rows always add up to the net the ledger computed. A week whose net leaves out some loads gets up to two honest
+// rows for exactly that difference, so nothing is hidden and nothing double counted: the pay (after the cut and their
+// tolls) of the loads waiting for fuel, set aside until their fuel is known, and the costs (fuel, DEF, tolls) of the
+// loads with no rate, added back because the net does not count those loads yet.
 import type { LoadMoney, WeekMoney } from './ledger';
 import { waitingText } from './summary';
 
-export type WaterfallId = 'gross' | 'cut' | 'fuel' | 'def' | 'tolls' | 'fixed' | 'truck' | 'maint' | 'oneoff' | 'pending' | 'net';
+export type WaterfallId = 'gross' | 'cut' | 'fuel' | 'def' | 'tolls' | 'fixed' | 'truck' | 'maint' | 'oneoff' | 'waiting' | 'norate' | 'pending' | 'net';
 
 export interface WaterfallRow {
   id: WaterfallId;
   label: string;
   kind: 'start' | 'cost' | 'pending' | 'total';
   /**
-   * Dollars. A start or total row: the amount itself. A cost row: the amount taken off (positive). The pending row: what it
-   * takes off (negative when it adds back). Null when not known yet; `missing` then says why ("pending", "—").
+   * Dollars. A start or total row: the amount itself. A cost row: the amount taken off (positive). A pending row (not in
+   * the net yet): what it takes off (negative when it adds back). Null when not known yet; `missing` then says why.
    */
   usd: number | null;
   missing?: string;
@@ -43,9 +45,38 @@ export function weekWaterfall(m: WeekMoney): WaterfallRow[] {
   }
   const left = rows.reduce((t, r) => t + (r.kind === 'start' ? r.usd ?? 0 : -(r.usd ?? 0)), 0);
   const diff = left - m.netUsd;
-  if (Math.abs(diff) >= CENT) rows.push({ id: 'pending', label: 'Not in the net yet', kind: 'pending', usd: diff, note: waiting });
+  const out = notInNet(m.loads);
+  // the no-rate row takes what is left of the difference, so the rows add up to the net exactly
+  const noRateUsd = diff - out.waitingUsd;
+  if (Math.abs(out.waitingUsd) >= CENT) {
+    rows.splice(1, 0, {
+      id: 'waiting', label: 'Waiting for fuel', kind: 'pending', usd: out.waitingUsd,
+      note: `${waitingText(m.pendingFuel, 0) ?? 'loads waiting for fuel'}: pay after the cut${out.waitingTolls ? ' and tolls' : ''}, counted once the fuel is known`,
+    });
+  }
+  if (Math.abs(noRateUsd) >= CENT) {
+    rows.push(m.noRate > 0
+      ? { id: 'norate', label: 'Costs of loads with no rate', kind: 'pending', usd: noRateUsd,
+        note: `${waitingText(0, m.noRate)}: not in the net until it has a rate` }
+      // not expected (every load left out of the net is one of the two above); kept so the rows still add up
+      : { id: 'pending', label: 'Not in the net yet', kind: 'pending', usd: noRateUsd, note: waiting });
+  }
   rows.push({ id: 'net', label: waiting ? 'Net so far' : 'Net', kind: 'total', usd: m.netUsd });
   return rows;
+}
+
+/**
+ * The loads the week's net leaves out, by kind: the pay after the cut and tolls of those with a rate (waiting for fuel),
+ * which the gross row holds but the net does not. Pure.
+ */
+function notInNet(loads: readonly LoadMoney[]): { waitingUsd: number; waitingTolls: number } {
+  let waitingUsd = 0, waitingTolls = 0;
+  for (const l of loads) {
+    if (l.netUsd !== null || l.grossUsd === null) continue;
+    waitingUsd += l.grossUsd - (l.cutUsd ?? 0) - l.tollsUsd - (l.fuelUsd ?? 0) - (l.defUsd ?? 0);
+    waitingTolls += l.tollsUsd;
+  }
+  return { waitingUsd, waitingTolls };
 }
 
 /** One load's waterfall: gross − company − fuel − DEF − tolls = net. Tolls stay even at $0 (the load sheet edits them). */

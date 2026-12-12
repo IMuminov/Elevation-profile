@@ -31,7 +31,7 @@ export function monthDetail(m: MonthTotals, today: string, openWeek: (monday: st
     rowGroup(m.weeks.map((w) => {
       const lab = weekLabel(w.monday, today);
       return row({
-        title: lab.name, subtitle: `${lab.range}${w.days < 7 ? ` · ${w.days} days in ${monthLabel(m.key).split(' ')[0]}` : ''}`,
+        title: lab.name, subtitle: `${lab.range}${w.days < 7 ? ` · ${plural(w.days, 'day')} in ${monthLabel(m.key).split(' ')[0]}` : ''}`,
         value: w.netUsd === null ? '—' : usdWhole(w.netUsd), valueSub: `${usdWhole(w.grossUsd)} gross`, tone: tone(w.netUsd), subTone: 'muted',
         onClick: () => openWeek(w.monday),
       });

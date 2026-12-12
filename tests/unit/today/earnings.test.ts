@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { extrapolateAlong, liveEarnings, type EarningsInput } from '../../../src/today/earnings';
+import { extrapolateAlong, liveEarnings, perHourSoFar, type EarningsInput } from '../../../src/today/earnings';
 
 const MI = 1609.344;
 const H = 3_600_000;
 const PICKUP = Date.parse('2026-12-09T14:00:00Z');
-// $10,000 for 2,000 route miles, 12% cut, $1,600 of fuel, 40 hours from pickup to delivery
+// $10,000 for a 2,000-mile load (2,000 route miles too), 12% cut, $1,600 of fuel, 40 hours from pickup to delivery
 const base: EarningsInput = {
   rate: 10_000, cutPercent: 12, fuelUsd: 1_600, pickupAt: PICKUP, deliveryAt: PICKUP + 40 * H, now: PICKUP + 3 * H,
-  routeM: 2_000 * MI, alongM: 200 * MI, boardMiles: 1_950,
+  routeM: 2_000 * MI, alongM: 200 * MI, loadMiles: 2_000,
 };
 
 describe('liveEarnings', () => {
-  it('counts by the route: net over the route miles, times the miles done', () => {
+  it('counts by the route: net over the load miles, times the miles done', () => {
     const e = liveEarnings(base);
     expect(e?.source).toBe('gps');
     expect(e?.netUsd).toBeCloseTo(8_800);
@@ -34,13 +34,29 @@ describe('liveEarnings', () => {
   it('no per hour in the first minutes after pickup', () => {
     expect(liveEarnings({ ...base, now: PICKUP + 5 * 60_000 })?.perHour).toBeNull();
   });
-  it('without the tracker: counts by the clock, with the map route (else the board miles) for $/mi', () => {
+  it('without the tracker: counts by the clock', () => {
     const e = liveEarnings({ ...base, alongM: null, now: PICKUP + 10 * H });
     expect(e?.source).toBe('clock');
     expect(e?.fraction).toBeCloseTo(0.25);
     expect(e?.earnedUsd).toBeCloseTo(2_200);
     expect(e?.perMile).toBeCloseTo(4.4);
-    expect(liveEarnings({ ...base, alongM: null, routeM: null })?.perMile).toBeCloseTo(8_800 / 1_950);
+  });
+  it('miles are the load\'s (as on Money), the route standing in only when the load has none', () => {
+    // the route on the map is 1,860 mi, the load says 2,000: $/mi and miles done follow the load
+    const e = liveEarnings({ ...base, routeM: 1_860 * MI, alongM: 930 * MI, now: PICKUP + 20 * H });
+    expect(e?.fraction).toBeCloseTo(0.5);
+    expect(e?.perMile).toBeCloseTo(4.4);
+    expect(e?.milesDone).toBeCloseTo(1_000);
+    expect(liveEarnings({ ...base, loadMiles: null })?.perMile).toBeCloseTo(4.4);
+    expect(liveEarnings({ ...base, loadMiles: null, routeM: 1_000 * MI, alongM: 100 * MI })?.perMile).toBeCloseTo(8.8);
+    expect(liveEarnings({ ...base, loadMiles: null, routeM: null, alongM: null })?.perMile).toBeNull();
+  });
+  it('no per hour when the tracker is far ahead of the clock (not a believable rate)', () => {
+    // 72% of the route done 20 minutes after pickup
+    const e = liveEarnings({ ...base, alongM: 1_440 * MI, now: PICKUP + 20 * 60_000 });
+    expect(e?.earnedUsd).toBeCloseTo(6_336);
+    expect(e?.perHour).toBeNull();
+    expect(e?.plannedPerHour).toBeCloseTo(220);
   });
   it('clamps to the whole load and to nothing', () => {
     expect(liveEarnings({ ...base, alongM: 3_000 * MI })?.earnedUsd).toBeCloseTo(8_800);
@@ -65,5 +81,20 @@ describe('extrapolateAlong', () => {
     expect(extrapolateAlong(1_000, 25, 5_000, 1_000, 10_000)).toBeCloseTo(1_025);
     expect(extrapolateAlong(9_990, 25, 1_000, 1_000, 10_000)).toBe(10_000);
     expect(extrapolateAlong(1_000, null, 500, 1_000, 10_000)).toBe(1_000);
+  });
+});
+
+describe('perHourSoFar', () => {
+  it('needs the minimum time since pickup', () => {
+    expect(perHourSoFar(100, 0.1, 200)).toBeNull();
+    expect(perHourSoFar(100, -1, 200)).toBeNull();
+    expect(perHourSoFar(100, 1, 200)).toBe(100);
+  });
+  it('is dropped above the ratio to the planned rate, or above the absolute ceiling', () => {
+    expect(perHourSoFar(600, 1, 400)).toBeNull(); // over $500/h
+    expect(perHourSoFar(450, 1, 100)).toBeNull(); // 4.5 × planned
+    expect(perHourSoFar(250, 1, 100)).toBe(250);
+    expect(perHourSoFar(450, 1, null)).toBe(450); // no plan: only the ceiling
+    expect(perHourSoFar(2_285, 1, null)).toBeNull();
   });
 });

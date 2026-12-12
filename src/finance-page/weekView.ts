@@ -59,8 +59,12 @@ export function weekDetail(e: WeekEntry, deps: WeekViewDeps): HTMLElement {
   const top = hero({
     caption: waiting ? 'Net profit so far' : 'Net profit', badge: waiting ? waitChip(waiting) : null, value: m.netUsd === null ? '—' : usdWhole(m.netUsd), tone: netTone(m.netUsd), sub: subBits.join(' · '),
   });
-  // where the gross went, in dollars (G2); a week with no gross has nothing to show
-  const flow = m.grossUsd > 0 ? waterfallChart({ rows: weekWaterfall(m), format: usdWhole, whole: true, title: 'Where the gross went' }) : null;
+  // where the gross went, in dollars (G2); a week with loads but no gross yet (no rates) still shows its costs
+  const rows = weekWaterfall(m);
+  const hasCosts = rows.some((r) => r.kind !== 'start' && r.kind !== 'total');
+  const flow = m.grossUsd > 0 || (e.loads.length > 0 && hasCosts)
+    ? waterfallChart({ rows, format: usdWhole, step: 1, title: m.grossUsd > 0 ? 'Where the gross went' : 'Costs so far' })
+    : null;
   const extra = deps.extra?.(e) ?? null;
   const undated = deps.undated?.length ? loadsGroup('No date', deps.undated, deps.rows) : null;
   if (!e.loads.length) {

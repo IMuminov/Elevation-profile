@@ -1,4 +1,4 @@
-// The diesel fill-ups kept on this device, so the Fuel page shows them even when the bot cannot be reached.
+// The diesel fill-ups kept on this device, so Trips → Fill-ups (and Money's costs) show them even when the bot cannot be reached.
 // Every successful read of the bot is merged in: by id, the bot's copy wins, and nothing is ever dropped because the
 // bot lacks it (a fill-up is a record of something that happened). Not confidential, so plain localStorage.
 import { FILLUPS } from '../config';
@@ -48,7 +48,7 @@ export class FillupStore {
 }
 
 let instance: FillupStore | null = null;
-/** The one store of the app: the Loads page writes it when it reads the bot, the Fuel page reads it. */
+/** The one store of the app: the loads service (src/loads/service.ts) writes it when it reads the bot; Trips, Today and Money read it. */
 export function sharedFillups(): FillupStore {
   instance ??= new FillupStore(typeof localStorage === 'undefined' ? null : localStorage);
   return instance;

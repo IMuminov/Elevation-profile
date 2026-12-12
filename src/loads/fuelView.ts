@@ -1,4 +1,4 @@
-// How a load's fuel estimate reads on the Loads page: the Fuel / After fuel rows, the saved note and the status lines.
+// How a load's fuel estimate reads in a load row (Money's loads list): the Fuel / After fuel rows, the saved note and the status lines.
 import { h } from '../ui/dom';
 import type { Load } from './api';
 import type { FuelRecord } from './fuelRecord';

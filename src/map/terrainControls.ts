@@ -3,7 +3,7 @@ import type { Store } from '../state/store';
 import { EXAGGERATION_MAX, EXAGGERATION_MIN, EXAGGERATION_STEP, MAP_TILT } from '../config';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
-import { applyTheme, saveTheme } from '../util/theme';
+import { applyTheme, setTheme } from '../util/theme';
 import { applyTerrainSettings } from './layers';
 
 export class TerrainControl implements IControl {
@@ -122,10 +122,8 @@ export class TerrainControl implements IControl {
     };
     refreshTheme();
     themeBtn.addEventListener('click', () => {
-      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      saveTheme(root.dataset.theme === 'dark' ? 'dark' : 'light');
+      setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'); // also the browser bar colour, and tells the map to repaint
       refreshTheme();
-      window.dispatchEvent(new Event('ep:theme'));
     });
     this.container = h('div', { class: 'maplibregl-ctrl maplibregl-ctrl-group terrain-ctrl' }, btn3d, btnCfg, themeBtn, popover);
     this.unsub = store.subscribe(['terrain'], (s) => {

@@ -1,4 +1,4 @@
-// The Mileage log card at the top of the Loads page: miles driven since the rental pickup, the loads' loaded miles,
+// The Mileage log card on Money → Month: miles driven since the rental pickup, the loads' loaded miles,
 // and what is left (deadhead + personal). Opens to add a reading, see each reading and the loads counted.
 // Built once per page: the page's redraws call update(), which leaves the form (and anything being typed) alone.
 import { h } from '../ui/dom';

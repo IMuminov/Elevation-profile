@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { activityAt, activityPieces, binSeries, dayChartData, nearestAt } from '../../../src/trip/dayChart';
+import { activityAt, activityPieces, altDomain, binSeries, dayChartData, nearestAt } from '../../../src/trip/dayChart';
 import type { Step } from '../../../src/trip/steps';
-import type { TimelineRow } from '../../../src/trip/timeline';
-import type { TrackPoint } from '../../../src/trip/types';
+import { timelineRow, type TimelineRow } from '../../../src/trip/timeline';
+import type { Stop, TrackPoint } from '../../../src/trip/types';
 
 const H = 3_600_000;
 const T0 = Date.UTC(2026, 11, 9, 14);
@@ -22,6 +22,20 @@ describe('activityPieces', () => {
     expect(a.map((p) => p.cls)).toEqual(['drive', 'stop', 'drive', 'held']);
     expect(a.map((p) => p.ref)).toEqual([undefined, 0, undefined, 1]);
     expect(activityPieces(row, 3 * 3600).map((p) => p.cls)).toEqual(['drive', 'stop', 'drive', 'stop']);
+  });
+  it('an overnight stop (22:30–01:00, 2.5 h) is held on both days, though each day holds only part of it (B7)', () => {
+    const at = (d: number, hh: number, mm = 0): number => Date.UTC(2026, 11, d, hh, mm);
+    const rest: Stop = {
+      startTs: at(9, 22, 30), endTs: at(10, 1), lng: 0, lat: 0, kind: 'rest', engine: 'off', engineSource: 'heuristic',
+      engineSpans: [], onS: 0, offS: 2.5 * 3600, unknownS: 0,
+    };
+    const day1 = timelineRow('2026-12-09', 'UTC', [], [rest])!;
+    const day2 = timelineRow('2026-12-10', 'UTC', [], [rest])!;
+    expect(day1.pieces[0]!.endTs - day1.pieces[0]!.startTs).toBe(1.5 * H);
+    expect(day2.pieces[0]!.endTs - day2.pieces[0]!.startTs).toBe(H);
+    expect(activityPieces(day1, 2 * 3600).map((p) => [p.cls, p.ref])).toEqual([['held', 0]]);
+    expect(activityPieces(day2, 2 * 3600).map((p) => [p.cls, p.ref])).toEqual([['held', 0]]);
+    expect(activityPieces(day2, 3 * 3600)[0]!.cls).toBe('stop');
   });
 });
 
@@ -78,5 +92,17 @@ describe('nearestAt / activityAt', () => {
     expect(activityAt(a, 0.3)?.ref).toBe(0);
     expect(activityAt(a, 0.1)?.cls).toBe('drive');
     expect(activityAt(a.slice(0, 1), 0.9)).toBeNull();
+  });
+});
+
+describe('altDomain', () => {
+  it('a range wider than the floor is kept; a narrower one is widened about its middle', () => {
+    expect(altDomain([900, 1100], 30)).toEqual([900, 1100]);
+    expect(altDomain([1000, 1010], 30)).toEqual([990, 1020]);
+  });
+  it('a flat day (one altitude) sits in the middle of the floor span, not on the baseline', () => {
+    const [d0, d1] = altDomain([1100.5, 1100.5], 30);
+    expect(d1 - d0).toBe(30);
+    expect((1100.5 - d0) / (d1 - d0)).toBe(0.5);
   });
 });

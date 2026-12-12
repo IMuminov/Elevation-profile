@@ -1,25 +1,11 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SCHEMES } from '../../../src/config';
 import { parseGradeColors, parseScheme } from '../../../src/util/theme';
+import { buildTokensCss } from '../../../scripts/make-tokens.mjs';
+import { block as blockOf, contrast, lum, over, tokensCss } from './colour';
 
-const css = readFileSync('src/styles/tokens.css', 'utf8');
-
-/** The tokens of one generated block: `[data-scheme='id']` (day) or `[data-scheme='id'][data-theme='dark']` (night). */
-function block(id: string, night: boolean): Map<string, string> {
-  const sel = night ? `[data-scheme='${id}'][data-theme='dark'] {` : `[data-scheme='${id}'] {`;
-  const at = css.indexOf(sel);
-  if (at < 0) throw new Error(`no block ${sel}`);
-  const body = css.slice(at + sel.length, css.indexOf('}', at));
-  return new Map([...body.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]));
-}
-
-const lum = (hex: string): number => {
-  const n = parseInt(hex.slice(1), 16);
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-};
-const contrast = (a: string, b: string): number => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const css = tokensCss();
+const block = (id: string, night: boolean): Map<string, string> => blockOf(css, id, night);
 
 const sets = SCHEMES.flatMap((s) => [false, true].map((night) => ({ name: `${s.id} ${night ? 'night' : 'day'}`, id: s.id, night, t: block(s.id, night) })));
 
@@ -34,14 +20,33 @@ describe('colour scheme tokens (src/styles/tokens.css)', () => {
     expect(css).toContain(`:root, [data-scheme='${SCHEMES[0].id}'] {`);
   });
 
-  it('text colours reach 4.5:1 on the page, card, panel and field', () => {
+  it('tokens.css is exactly what scripts/make-tokens.mjs writes (no hand edits)', () => {
+    expect(buildTokensCss() === css, 'run: node scripts/make-tokens.mjs').toBe(true);
+  });
+
+  it('text colours reach 4.5:1 on every surface text sits on: page, card, panel, field, hover, selection and banners', () => {
     for (const s of sets) {
+      const t = (k: string): string => s.t.get(k)!;
+      const surfaces: Record<string, string> = {
+        'c-bg': t('c-bg'), 'c-card': t('c-card'), 'c-panel': t('c-panel'), 'c-field': t('c-field'), 'c-field-hover': t('c-field-hover'),
+        // the selected route card, pressed chips, the net total: a translucent accent over what is under it
+        'c-primary-soft over card': over(t('c-primary-soft'), t('c-card')),
+        'c-primary-soft over bg': over(t('c-primary-soft'), t('c-bg')),
+        'c-primary-soft over panel': over(t('c-primary-soft'), t('c-panel')),
+        'c-nav-on-bg over nav': over(t('c-nav-on-bg'), t('c-nav-bg')),
+        'c-warn-bg': t('c-warn-bg'), 'c-bad-bg': t('c-bad-bg'),
+      };
       for (const fg of ['c-fg', 'c-muted', 'c-primary', 'c-ok', 'c-warn', 'c-bad']) {
-        for (const bg of ['c-bg', 'c-card', 'c-panel', 'c-field']) {
-          expect(contrast(s.t.get(fg)!, s.t.get(bg)!), `${s.name}: ${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+        for (const [bg, colour] of Object.entries(surfaces)) {
+          if (bg.startsWith('c-nav-on-bg')) continue;
+          expect(contrast(t(fg), colour), `${s.name}: ${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
         }
       }
-      expect(contrast(s.t.get('c-on-primary')!, s.t.get('c-primary')!), `${s.name}: on-primary`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(t('c-nav-on'), surfaces['c-nav-on-bg over nav']!), `${s.name}: nav selected label on its pill`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(t('c-on-primary'), t('c-primary')), `${s.name}: on-primary`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(t('c-on-primary'), t('c-primary-hover')), `${s.name}: on-primary, hovered`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(t('c-on-start'), t('c-start')), `${s.name}: route start label`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(t('c-on-end'), t('c-end')), `${s.name}: route end label`).toBeGreaterThanOrEqual(4.5);
       expect(contrast(s.t.get('c-nav-fg')!, s.t.get('c-nav-bg')!), `${s.name}: nav label`).toBeGreaterThanOrEqual(4.5);
       expect(contrast(s.t.get('c-nav-on')!, s.t.get('c-nav-bg')!), `${s.name}: nav selected`).toBeGreaterThanOrEqual(4.5);
       for (const k of ['measured', 'estimated', 'entered']) {
@@ -72,9 +77,20 @@ describe('colour scheme tokens (src/styles/tokens.css)', () => {
     }
   });
 
-  it('only Ink hatches the steepest class; classic grade colours are offered in any scheme', () => {
-    for (const s of sets) expect(s.t.get('grade-hatch'), s.name).toBe(s.id === 'ink' ? '1' : '0');
-    expect(css).toContain("[data-grades='classic'] {");
+  it('only Ink hatches the steepest class and marks climb and descent with ▲/▼', () => {
+    for (const s of sets) {
+      expect(s.t.get('grade-hatch'), s.name).toBe(s.id === 'ink' ? '1' : '0');
+      expect(s.t.get('grade-marks'), s.name).toBe(s.id === 'ink' ? '1' : '0');
+    }
+  });
+
+  it('Ink stays without hue at the route ends too; Carnival draws its route in violet, day and night', () => {
+    const grey = (hex: string): boolean => /^#(..)\1\1$/i.test(hex);
+    for (const s of sets.filter((x) => x.id === 'ink')) for (const k of ['c-start', 'c-end', 'map-route']) expect(grey(s.t.get(k)!), `${s.name} ${k}`).toBe(true);
+    for (const s of sets.filter((x) => x.id === 'carnival')) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(s.t.get('map-route')!.slice(i, i + 2), 16)) as [number, number, number];
+      expect(b > r && r > g, `${s.name}: ${s.t.get('map-route')}`).toBe(true);
+    }
   });
 });
 

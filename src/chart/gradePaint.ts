@@ -2,7 +2,7 @@ import type uPlot from 'uplot';
 import { GRADE_CLASSES, GRADE_HATCH, GRADE_STRIP } from '../config';
 import { gradeClass } from '../profile/grades';
 import { gradeStripBins, type SignedGradeClass } from '../profile/gradeStrip';
-import { gradeClassColors, signedGradeColor } from '../ui/gradeTokens';
+import { gradeClassColors, inkOn, signedGradeColor } from '../ui/gradeTokens';
 import type { Segment } from '../types';
 import { cssVar } from '../util/theme';
 import { smoothSlice, visibleRange } from './chartMath';
@@ -141,7 +141,41 @@ export function drawGradeStrip(u: uPlot, xs: ArrayLike<number>, grades: ArrayLik
     }
     k = e;
   }
+  if (cssVar('--grade-marks') === '1') {
+    // no hue for climb and descent (Ink): a ▲ / ▼ on each run wide enough to hold one
+    ctx.font = `700 ${Math.round(hPx * 0.9)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const r of stripMarkRuns(bins, Math.ceil((GRADE_STRIP.markMinPx * dpr) / bw))) {
+      const mid = Math.floor((r.from + r.to) / 2);
+      ctx.fillStyle = inkOn(color(bins[mid] ?? (r.up ? 2 : -2)));
+      ctx.fillText(r.up ? '▲' : '▼', bbox.left + ((r.from + r.to) / 2) * bw, Math.round(bottom - hPx / 2));
+    }
+  }
   ctx.restore();
+}
+
+export interface StripMarkRun {
+  /** First bin of the run. */
+  from: number;
+  /** One past its last bin. */
+  to: number;
+  /** Climb (▲) or descent (▼). */
+  up: boolean;
+}
+
+/** Runs of neighbouring strip bins that all climb or all descend (soft or strong), at least `minBins` long. */
+export function stripMarkRuns(bins: ReadonlyArray<SignedGradeClass | null>, minBins: number): StripMarkRun[] {
+  const runs: StripMarkRun[] = [];
+  const sign = (c: SignedGradeClass | null | undefined): number => (c ? Math.sign(c) : 0);
+  for (let k = 0; k < bins.length;) {
+    const s = sign(bins[k]);
+    let e = k + 1;
+    while (e < bins.length && sign(bins[e]) === s) e++;
+    if (s !== 0 && e - k >= Math.max(1, minBins)) runs.push({ from: k, to: e, up: s > 0 });
+    k = e;
+  }
+  return runs;
 }
 
 /** Diagonal lines in the page colour over `path` (clipped to it). */

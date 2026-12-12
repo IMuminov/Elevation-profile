@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { averageOf, columnChart } from '../../../src/chart/columns';
-import { waterfallChart } from '../../../src/chart/waterfall';
+import { printedAmounts, waterfallChart } from '../../../src/chart/waterfall';
+import { CHARTS } from '../../../src/config';
 import type { WaterfallRow } from '../../../src/money/waterfall';
 import { svg } from '../../../src/ui/dom';
 
@@ -39,10 +40,25 @@ describe('columnChart', () => {
     expect(on).toHaveBeenLastCalledWith('a');
     el.remove();
   });
-  it('spare slots keep the columns narrow and at the right', () => {
-    const el = columnChart({ columns: cols.slice(0, 2), title: 'Net', format: fmt, onActivate: () => {}, slots: 8 });
+  it('the columns share the width; the slot width is capped by CSS (few weeks sit together, centred), the gap is config', () => {
+    const el = columnChart({ columns: cols.slice(0, 2), title: 'Net', format: fmt, onActivate: () => {} });
     const b = [...el.querySelectorAll<HTMLElement>('button')];
-    expect(b.map((x) => [x.style.left, x.style.width])).toEqual([['75%', '12.5%'], ['87.5%', '12.5%']]);
+    expect(b.map((x) => [x.style.left, x.style.width])).toEqual([['0%', '50%'], ['50%', '50%']]);
+    expect(el.style.getPropertyValue('--viz-slots')).toBe('2');
+    expect(el.style.getPropertyValue('--viz-slot-max')).toBe(`${CHARTS.columnSlotMaxPx}px`);
+    expect(el.style.getPropertyValue('--viz-gap')).toBe(`${CHARTS.gapPx}px`);
+    expect(el.querySelector('.viz-cols-body')).not.toBeNull();
+  });
+  it('fewer than two columns: a sentence, not a single column', () => {
+    const el = columnChart({ columns: cols.slice(0, 1), title: 'Net', format: fmt, onActivate: () => {}, empty: 'Two weeks are needed.' });
+    expect(el.querySelector('button')).toBeNull();
+    expect(el.querySelector('.viz-empty')!.textContent).toBe('Two weeks are needed.');
+    expect(el.querySelector('.viz-title')!.textContent).toBe('Net');
+  });
+  it('a given average (a week split across two months counts once) replaces the columns\' own', () => {
+    const el = columnChart({ columns: cols, title: 'Net', format: fmt, onActivate: () => {}, average: { value: 40, count: 2 } });
+    expect(el.querySelector('.viz-ref-key')!.textContent).toBe('Avg $40');
+    expect(el.querySelector('.sr-only')!.textContent).toBe(' Average $40 over 2 weeks.');
   });
   it('averageOf skips the unknown', () => {
     expect(averageOf([10, null, 20])).toBe(15);
@@ -59,7 +75,7 @@ describe('waterfallChart', () => {
     { id: 'net', label: 'Net', kind: 'total', usd: 333.6 },
   ];
   it('prints every row; whole dollars add up to the printed net; a $0 row has no bar', () => {
-    const el = waterfallChart({ rows, format: fmt, whole: true });
+    const el = waterfallChart({ rows, format: fmt, step: 1 });
     const amts = [...el.querySelectorAll('.viz-wf-amt')].map((a) => a.textContent);
     expect(amts.at(-1)).toBe('$334');
     const val = (t: string): number => (t.startsWith('−') ? -1 : 1) * Number(t.replace(/[^0-9]/g, ''));
@@ -72,6 +88,45 @@ describe('waterfallChart', () => {
     const el = waterfallChart({ rows: [rows[0]!, { id: 'fuel', label: 'Fuel', kind: 'cost', usd: null, missing: 'pending' }, { id: 'net', label: 'Net', kind: 'total', usd: null, missing: 'pending' }], format: fmt });
     expect([...el.querySelectorAll('.viz-wf-amt')].map((a) => a.textContent)).toEqual(['$1000', 'pending', 'pending']);
     expect(el.querySelectorAll('.viz-wf-bar')).toHaveLength(1);
+  });
+});
+
+describe('waterfallChart, more', () => {
+  const cents = (n: number): string => `${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)}`;
+  const val = (t: string): number => (t.startsWith('−') ? -1 : 1) * Number(t.replace(/[^0-9.]/g, ''));
+  it('cents: the printed rows add up to the printed net exactly', () => {
+    const r: WaterfallRow[] = [
+      { id: 'gross', label: 'Gross', kind: 'start', usd: 10.006 },
+      { id: 'cut', label: 'Company', kind: 'cost', usd: 3.334 },
+      { id: 'fuel', label: 'Fuel', kind: 'cost', usd: 3.334 },
+      { id: 'net', label: 'Net', kind: 'total', usd: 3.338 },
+    ];
+    // each rounded alone: $10.01 − $3.33 − $3.33 = $3.35, a cent off the printed $3.34
+    expect(printedAmounts(r).map((v) => Math.round(v! * 100))).toEqual([1001, -333, -333, 334]);
+    const c = printedAmounts(r, 0.01).map((v) => Math.round(v! * 100));
+    expect(c[0]! + c[1]! + c[2]!).toBe(c[3]);
+    expect(c[3]).toBe(334);
+    // each moves by at most a cent from its own rounding
+    c.forEach((v, i) => expect(Math.abs(v - [1001, -333, -333, 334][i]!)).toBeLessThanOrEqual(1));
+    const el = waterfallChart({ rows: r, format: cents, step: 0.01 });
+    const amts = [...el.querySelectorAll('.viz-wf-amt')].map((a) => a.textContent!);
+    expect(Math.round(amts.slice(0, -1).reduce((t, a) => t + val(a), 0) * 100)).toBe(Math.round(val(amts.at(-1)!) * 100));
+  });
+  it('every row is focusable and named with its amount and what it leaves', () => {
+    const el = waterfallChart({ rows: [
+      { id: 'gross', label: 'Gross', kind: 'start', usd: 1000 },
+      { id: 'cut', label: 'Company', kind: 'cost', usd: 120 },
+      { id: 'net', label: 'Net', kind: 'total', usd: 880 },
+    ], format: fmt, step: 1 });
+    document.body.append(el);
+    const li = [...el.querySelectorAll<HTMLElement>('.viz-wf-row')];
+    expect(li.map((x) => x.tabIndex)).toEqual([0, 0, 0]);
+    expect(li.map((x) => x.getAttribute('aria-label'))).toEqual(['Gross: $1000', 'Company: − $120 · leaves $880', 'Net: $880']);
+    li[1]!.focus();
+    expect(el.querySelector<HTMLElement>('.viz-tip')!.hidden).toBe(false);
+    expect(el.querySelector('.viz-tip')!.textContent).toBe('Company − $120 · leaves $880');
+    expect(el.style.getPropertyValue('--viz-wf-bar')).toBe(`${CHARTS.waterfallBarPx}px`);
+    el.remove();
   });
 });
 

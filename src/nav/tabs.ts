@@ -13,10 +13,14 @@ export const LEGACY_TABS: Readonly<Record<string, Tab>> = { loads: 'money', fina
 const isTab = (v: string | null): v is Tab => v !== null && (TABS as readonly string[]).includes(v);
 const toUrl = (url: string | URL): URL => (typeof url === 'string' ? new URL(url, 'http://app.invalid/') : url);
 
-/** The page a `?tab=` value names, old names included; null when it names none. */
+/** A `?tab=` value as written by hand or by an old link: `Loads`, ` MONEY ` and `money` name the same page. */
+const normalise = (value: string | null): string | null => (value === null ? null : value.trim().toLowerCase());
+
+/** The page a `?tab=` value names (any letter case), old names included; null when it names none. */
 export function resolveTab(value: string | null): Tab | null {
-  if (isTab(value)) return value;
-  return value !== null && Object.hasOwn(LEGACY_TABS, value) ? LEGACY_TABS[value]! : null;
+  const v = normalise(value);
+  if (isTab(v)) return v;
+  return v !== null && Object.hasOwn(LEGACY_TABS, v) ? LEGACY_TABS[v]! : null;
 }
 
 /**
@@ -34,8 +38,8 @@ export function tabFromUrl(url: string | URL): Tab {
   return 'today';
 }
 
-/** An old `?tab=elevation` address: the Map should open on its Elevation view. */
-export const opensElevation = (url: string | URL): boolean => toUrl(url).searchParams.get('tab') === 'elevation';
+/** An old `?tab=elevation` address (any letter case): the Map should open on its Elevation view. */
+export const opensElevation = (url: string | URL): boolean => normalise(toUrl(url).searchParams.get('tab')) === 'elevation';
 
 /**
  * The address for showing `tab`, keeping every other parameter. Today is the default, so it carries `tab=today`
