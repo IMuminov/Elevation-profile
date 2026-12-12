@@ -9,7 +9,7 @@
 import type { Load } from '../loads/api';
 import { barMiles } from '../loads/summary';
 import { mondayOf } from '../loads/weeks';
-import type { Fillup } from '../fuel/fillups';
+import { wallClock, type Fillup } from '../fuel/fillups';
 import type { Settlement, SettlementFuel } from './settlement';
 
 const norm = (s: string | null | undefined): string => (s ?? '').trim().toUpperCase();
@@ -39,7 +39,9 @@ export function applySettledLoads(loads: readonly Load[], settlements: readonly 
 
 /** The id of a billed transaction that had no fill-up (the bot uses the same one, so the two never both appear). */
 export const settlementFuelId = (s: Settlement, t: SettlementFuel): string => `S${s.id.replace(/\D/g, '')}-${t.date.replace(/-/g, '')}`;
-const sameFill = (f: Fillup, t: SettlementFuel): boolean => f.when.slice(0, 10) === t.date && Math.abs(f.gallons - t.gallons) <= 1;
+/** The fill-up's date on the clock the person saw (a "Now" fill-up is a UTC instant: its UTC date can be the next day). */
+export const fillupDay = (f: Pick<Fillup, 'when' | 'whenIsNow'>): string => (wallClock(f) ?? f.when).slice(0, 10);
+const sameFill = (f: Fillup, t: SettlementFuel): boolean => fillupDay(f) === t.date && Math.abs(f.gallons - t.gallons) <= 1;
 
 /** Fill-ups with the statements' fuel applied (billed figures win; missing transactions added). Newest first. */
 export function applySettledFuel(fillups: readonly Fillup[], settlements: readonly Settlement[]): Fillup[] {
@@ -56,10 +58,10 @@ export function applySettledFuel(fillups: readonly Fillup[], settlements: readon
       }
     }
   }
-  return out.sort((a, b) => b.when.slice(0, 10).localeCompare(a.when.slice(0, 10)));
+  return out.sort((a, b) => fillupDay(b).localeCompare(fillupDay(a)));
 }
 
-/** A settled load's money, from its statement (fuel is the week's billed fuel shared over its loads by miles). */
+/** A settled load's money, from its statement (fuel is the week's billed fuel shared over its loads by loaded + empty miles). */
 export interface SettledLoad { settlementId: string; grossUsd: number; cutUsd: number; tollsUsd: number; fuelUsd: number; fuelGal: number }
 /** A settled week, straight from the statement. */
 export interface SettledWeek {
@@ -70,7 +72,8 @@ export interface SettledWeek {
   fuelUsd: number;
   fuelGal: number;
   tollsUsd: number;
-  /** Every other deduction (rental, insurance, fees, deposit) minus advances/reimbursements/other pay. */
+  /** Every other deduction (rental, insurance, fees, deposit) minus reimbursements and other pay. Advances are left out:
+   *  they are pay received earlier and taken back here, so they change when the money came, not how much was made. */
   otherUsd: number;
   /** The truck mileage charge, and the truck miles it stands for (charge ÷ rate; null without a rate). */
   truckMileageUsd: number;
@@ -120,11 +123,13 @@ export function settledLookup(settlements: readonly Settlement[], loads: readonl
     const truckMiles = mileage.length && mileage.every((d) => d.ratePerMi) ? mileage.reduce((a, d) => a + d.usd / d.ratePerMi!, 0) : null;
     byWeek.set(monday, {
       settlement: s, grossUsd, cutUsd: cents(grossUsd - s.earningsUsd), fuelUsd: fuelW, fuelGal, tollsUsd: tollW,
-      otherUsd: cents(s.deductionsUsd - fuelW - tollW - truckMileageUsd - s.otherUsd), truckMileageUsd, truckMiles, netPayUsd: s.netPayUsd,
+      otherUsd: cents(s.deductionsUsd - fuelW - tollW - truckMileageUsd - s.otherPayUsd), truckMileageUsd, truckMiles, netPayUsd: s.netPayUsd,
     });
-    // the week's fuel over the statement's loads that the app has, by their miles (equal shares without miles)
+    // the week's fuel over the statement's loads that the app has, by the miles the truck drove for each: its loaded miles
+    // and the empty miles the statement lists before it (like an estimate or a measurement, a load carries its deadhead's
+    // fuel); equal shares without miles
     const present = s.loads.map((sl) => ({ sl, load: loads.find((l) => norm(l.loadNo) === norm(sl.loadNo)) ?? null })).filter((x) => x.load);
-    const miles = present.map((x) => barMiles(x.load!) ?? 0);
+    const miles = present.map((x) => (barMiles(x.load!) ?? 0) + x.sl.emptyMiles);
     const total = miles.reduce((a, m) => a + m, 0);
     present.forEach(({ sl, load }, i) => {
       if (byLoad.has(load!.id)) return;

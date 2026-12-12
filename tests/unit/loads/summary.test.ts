@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Load } from '../../../src/loads/api';
-import { barMiles, placeOf } from '../../../src/loads/summary';
+import { barMiles, placeOf, truckMilesOf } from '../../../src/loads/summary';
 import { ratePerMile } from '../../../src/loads/format';
 
 const stop = (address: string | null) => ({ when: null, address, zip: null });
@@ -44,5 +44,15 @@ describe('ratePerMile', () => {
     expect(ratePerMile(withRate(null, 870))).toBe('');
     expect(ratePerMile(withRate(2400, null))).toBe('');
     expect(ratePerMile(withRate(2400, 0))).toBe('');
+  });
+});
+
+describe('truckMilesOf', () => {
+  const l = (miles: { deadhead: number | null; loaded: number | null; total: number | null }) => ({ miles }) as Parameters<typeof truckMilesOf>[0];
+  it('the total, else loaded + deadhead, else null', () => {
+    expect(truckMilesOf(l({ deadhead: 40, loaded: 700, total: 740 }))).toBe(740);
+    expect(truckMilesOf(l({ deadhead: 40, loaded: 700, total: null }))).toBe(740);
+    expect(truckMilesOf(l({ deadhead: null, loaded: 700, total: null }))).toBe(700);
+    expect(truckMilesOf(l({ deadhead: null, loaded: null, total: null }))).toBeNull();
   });
 });
