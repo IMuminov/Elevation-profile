@@ -5,6 +5,8 @@ export interface RouteOptions {
   signal?: AbortSignal;
   /** ask for routes that avoid toll roads (providers that cannot do this ignore it) */
   avoidTolls?: boolean;
+  /** travel heading at the first stop, degrees clockwise from north (a reroute while driving; providers may ignore it) */
+  startHeading?: number;
 }
 
 export interface RoutingProvider {

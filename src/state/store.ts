@@ -60,6 +60,13 @@ export interface AppState {
   elevationExpanded: boolean;
   /** Who set the waypoints: the user, or the app from a load (so it never replaces a route the user made). */
   routeSource: { kind: 'user' } | { kind: 'load'; loadId: string };
+  /** Automatic reroute while driving (src/live/autoReroute.ts): a new route is being asked for, or the last try failed. */
+  rerouteStatus: 'idle' | 'loading' | 'failed';
+  /**
+   * Metres already driven on earlier routes of this trip before automatic reroutes replaced them (each new route starts
+   * where the truck left the old one). 0 for a route the user or a load set.
+   */
+  drivenBeforeM: number;
   /** Which panel the Map page shows: the route, its elevation, tolls, or live driving. */
   mapMode: MapMode;
 }
@@ -99,6 +106,8 @@ export function defaultState(): AppState {
     pickTarget: null,
     routeSource: { kind: 'user' },
     mapMode: 'route',
+    rerouteStatus: 'idle',
+    drivenBeforeM: 0,
     waypoints: [],
     routeStatus: 'idle',
     routes: [],

@@ -116,7 +116,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const s = deps.store.get();
     if (!card || s.liveMode === 'off' || s.routeSource.kind !== 'load' || s.routeSource.loadId !== card.load.id) return null;
     if (!s.progress || !s.profile) return null;
-    return { alongM: s.progress.distanceAlong, totalM: s.profile.stats.totalDistance };
+    // after automatic reroutes the route starts where the truck left the old one: count what was driven before too
+    return { alongM: s.drivenBeforeM + s.progress.distanceAlong, totalM: s.drivenBeforeM + s.profile.stats.totalDistance };
   };
 
   function liveCard(card: LiveCardModel, counters: Counters | null): HTMLElement {
@@ -191,12 +192,12 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const s = deps.store.get();
     const t = now();
     if (s.progress !== lastProgress) { lastProgress = s.progress; lastProgressAt = t; }
-    const own = s.routeSource.kind === 'load' && s.routeSource.loadId === live.load.id && s.profile ? s.profile.stats.totalDistance : null;
+    const own = s.routeSource.kind === 'load' && s.routeSource.loadId === live.load.id && s.profile ? s.drivenBeforeM + s.profile.stats.totalDistance : null;
     const tracking = own !== null && s.liveMode !== 'off' && s.progress !== null;
     let alongM: number | null = null;
     if (tracking && s.progress && own !== null) {
       // a GPS correction must not wind the counters back
-      const ahead = extrapolateAlong(s.progress.distanceAlong, s.liveMode === 'gps' ? s.speedMps : null, t - lastProgressAt, TODAY_UI.counterExtrapolateMaxMs, own);
+      const ahead = extrapolateAlong(s.drivenBeforeM + s.progress.distanceAlong, s.liveMode === 'gps' ? s.speedMps : null, t - lastProgressAt, TODAY_UI.counterExtrapolateMaxMs, own);
       alongM = Math.max(ahead, shownAlong.get(live.load.id) ?? 0);
       shownAlong.set(live.load.id, alongM);
     }

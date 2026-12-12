@@ -68,7 +68,7 @@ test('simulator drives the route and the ahead panel updates', async ({ page }) 
   expect(errors).toEqual([]);
 });
 
-test('GPS: snaps to the route, then reports off-route after 3 far fixes', async ({ page, context }) => {
+test('GPS: snaps to the route; off it, a new route is found from here while the profile stays on screen', async ({ page, context }) => {
   await context.grantPermissions(['geolocation']);
   const at = (t: number, dLat = 0, dLng = 0) => ({
     latitude: A[1] + (B[1] - A[1]) * t + dLat,
@@ -76,6 +76,10 @@ test('GPS: snaps to the route, then reports off-route after 3 far fixes', async 
   });
   await context.setGeolocation(at(0.3));
   await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1'));
+  const asked: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('valhalla1.openstreetmap.de')) asked.push(r.url());
+  });
   await setup(page);
   await showMode(page, 'live');
   await page.getByRole('button', { name: 'Start live (GPS)' }).click();
@@ -86,15 +90,30 @@ test('GPS: snaps to the route, then reports off-route after 3 far fixes', async 
   expect(prog.offRoute).toBe(false);
   expect(prog.distanceAlong).toBeGreaterThan(200_000);
   expect(prog.distanceAlong).toBeLessThan(600_000);
+  const routed = asked.length;
+  // from here on the elevation profile must never go blank and live GPS must never stop
+  await page.evaluate(() => {
+    const w = window as unknown as { __blank: number };
+    w.__blank = 0;
+    window.__store!.subscribe(['profile', 'liveMode'], (s) => {
+      if (!s.profile || s.liveMode !== 'gps') w.__blank++;
+    });
+  });
 
-  // keep moving ~5.5 km off the route; the banner needs 3 consecutive far fixes
+  // ~5.5 km off the route: after 3 far fixes the app asks for a new route from here by itself
   await expect(async () => {
     const n = Math.floor(Math.random() * 1000);
     await context.setGeolocation(at(0.3, 0.05, n * 1e-5));
     await page.waitForTimeout(500);
-    await expect(page.locator('.ahead-banner')).toBeVisible({ timeout: 1000 });
+    expect(await page.evaluate(() => window.__store!.get().waypoints[0]?.label)).toBe('My location');
   }).toPass({ timeout: 30_000 });
-  await expect(page.locator('.ahead-banner')).toBeVisible({ timeout: 15_000 });
-  await page.getByRole('button', { name: 'Re-route from here' }).click();
+  const s = await page.evaluate(() => {
+    const st = window.__store!.get();
+    return { live: st.liveMode, profile: st.profile !== null, n: st.waypoints.length, end: st.waypoints.at(-1)!.lngLat, blank: (window as unknown as { __blank: number }).__blank };
+  });
+  expect(s).toMatchObject({ live: 'gps', profile: true, n: 2, end: B, blank: 0 });
+  expect(asked.length).toBe(routed + 1); // one request: the route panel does not route the same stops again
+  const locs = (JSON.parse(new URL(asked.at(-1)!).searchParams.get('json')!) as { locations: Array<{ lat: number }> }).locations;
+  expect(locs[0]!.lat).toBeCloseTo(at(0.3).latitude + 0.05, 2);
   await expect(page.getByPlaceholder('Start (address, place, or lat, lng)')).toHaveValue('My location');
 });
