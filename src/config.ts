@@ -671,4 +671,10 @@ export const TODAY_UI = {
   attentionMax: 8,
   /** The live card re-reads the clock this often (ms). */
   tickMs: 30_000,
+  /** The live money counters (earned, fuel, kept, per hour) redraw this often (ms): 10×/s. */
+  counterTickMs: 100,
+  /** Between tracker updates the counters move on at the current speed for at most this long (ms). */
+  counterExtrapolateMaxMs: 1000,
+  /** Per hour shows only from this many hours after pickup (a few minutes in, it is noise). */
+  perHourMinHours: 0.25,
 } as const;

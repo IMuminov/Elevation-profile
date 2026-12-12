@@ -185,3 +185,6 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Design Part 7: Today page (`src/today/`), opening page, `today` tab; unit + e2e (`today.spec.ts`)
 - [x] Design Part 8: navigation regrouped to Today · Trips · Money · Map (`nav/tabs.ts` with redirects for the old `?tab=` names; Trips = Days · Fill-ups · Recorded; Money = Finance + the Loads list, login, refresh and mileage log; Fuel · Now is "Fuel now" on Today; Elevation is a Map view on phones; `loads/service.ts` replaces the Loads page as the reader of the bot)
 - [ ] Design Part 9: see the status table in `docs/DESIGN_REVIEW_PLAN.md`
+
+## Live money counters on Today (2026-12-12, owner request)
+- [x] Four counters inside the live card, redrawn 10×/s (`src/today/earnings.ts` pure + unit tests, `src/today/counters.ts`, `page.ts`): Earned (net = rate − company cut, × the share of the map route driven), Fuel burned (the load's fuel cost × the same share, red), Kept so far (earned − fuel), Per hour (earned so far ÷ hours since pickup; planned = net ÷ the pickup-to-delivery window). Without the tracker on this load's route it counts by the clock and says so. e2e in `today.spec.ts` (clock mode and tracker mode)

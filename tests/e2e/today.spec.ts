@@ -44,6 +44,35 @@ test('opens on Today: the live load, the week so far, and what needs attention',
   await expect(page.locator('.ns-page[data-page="money"]')).toBeVisible();
 });
 
+test('the live card counts the money: earned, fuel, kept, per hour; by the clock while tracking is off', async ({ page }) => {
+  await boot(page, [LIVE]);
+  const counters = today(page).getByRole('group', { name: 'This load so far' });
+  await expect(counters).toContainText('Earned');
+  await expect(counters).toContainText('Per hour');
+  await expect(today(page).locator('.td-ct-note')).toContainText('Live tracking is off');
+  const earned = today(page).locator('.td-ct-v').first();
+  const before = await earned.textContent();
+  await page.screenshot({ path: 'tests/e2e/shots/today-counters-clock.png' });
+  await page.clock.runFor(60_000);
+  await expect(earned).not.toHaveText(before ?? '');
+});
+
+test('while the tracker follows the load the counters go by the miles driven', async ({ page }) => {
+  await boot(page, [LIVE]);
+  await expect.poll(() => page.evaluate(() => { const s = window.__store!.get(); return s.routeSource.kind === 'load' && s.profile !== null; }), { timeout: 20_000 }).toBe(true);
+  const safety = page.getByRole('button', { name: 'I understand' });
+  if (await safety.isVisible()) await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.evaluate(() => {
+    const s = window.__store!.get();
+    const total = s.profile!.stats.totalDistance;
+    window.__store!.set({ liveMode: 'sim', progress: { distanceAlong: total * 0.4, offsetMeters: 0, segmentIndex: 0, offRoute: false, snapped: [0, 0] }, speedMps: 27 });
+  });
+  await expect(today(page).locator('.td-ct-note')).toBeHidden();
+  await expect(today(page).locator('.td-line')).toContainText('mi to go');
+  await expect(today(page).locator('.td-meter')).toBeVisible();
+  await page.screenshot({ path: 'tests/e2e/shots/today-counters.png' });
+});
+
 test('with no loads: nothing live, nothing to do', async ({ page }) => {
   await boot(page, []);
   await expect(today(page)).toContainText('No live or upcoming load.');

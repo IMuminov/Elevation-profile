@@ -955,3 +955,12 @@ up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $
 | An interval that gives no usable row is remembered with a signature (truck basis, both fill-ups' time/gallons/odometer, the days' save times) in `ep:trip-calibration-tried`, so it is not re-run on every visit; it is tried again when any of those change (e.g. the bot had more of a day). | Weather and geocoding are network calls; no retry loop. |
 | The usability rules (90 % track coverage, matched load, weather, MPG range…) are unchanged: the job only removes the "open the days" step. | Same data quality as before. |
 | `tripController.ts` grows to ~420 lines (the quiet pipeline needs its day cache, load lookups and weather cache). | Splitting the controller is a separate refactor. |
+
+## 2026-12-12 — Live money counters on Today
+
+| What | Why |
+|---|---|
+| The counters' share of the load is the tracker's distance along the load's route on the map over that route's length (not the board's miles); $/mi divides the net by the map route's miles, falling back to the board's loaded miles when the route is not on the map. Fuel burned is the load's fuel cost (measured, else the saved estimate) times the same share. | Owner's spec: the route between pickup and delivery decides both the total and the miles done. |
+| "Net" here is the rate minus the company cut only (no DEF/tolls), as the owner asked. | Owner's spec. |
+| Between tracker updates the distance moves on at the current speed for at most `TODAY_UI.counterExtrapolateMaxMs`; the distance shown never goes back (a GPS correction does not wind the money back). The 10×/s tick rewrites text in place; a progress update no longer rebuilds the whole Today page (only a change of whether the tracker follows the load does). | Smooth counting without re-rendering the page 10×/s. |
+| Tracker off: the share is the time since pickup over the pickup-to-delivery window, with the note "Live tracking is off · still counting by the clock". Per hour is hidden for the first `perHourMinHours` after pickup. | Owner's spec; early per-hour figures are noise. |
