@@ -34,19 +34,21 @@ async function withAutoStops(waypoints: LngLat[], signal?: AbortSignal): Promise
 export function truckProvider(vehicle?: Vehicle): RoutingProvider {
   return {
     id: 'valhalla',
-    async route(waypoints, { signal, alternatives, avoidTolls }) {
+    async route(waypoints, { signal, alternatives, avoidTolls, startHeading }) {
       const truck = {
         height: vehicle?.height ?? DRY_VAN.height,
         width: vehicle?.width ?? DRY_VAN.width,
         length: vehicle?.length ?? DRY_VAN.length,
         weight: vehicle?.weight ?? DRY_VAN.weight,
       };
-      async function request(points: LngLat[]): Promise<Route[]> {
+      async function request(points: LngLat[], fromStart = true): Promise<Route[]> {
         const url = new URL(VALHALLA_URL);
         url.searchParams.set(
           'json',
           JSON.stringify({
-            locations: points.map(([lon, lat]) => ({ lon, lat })),
+            locations: points.map(([lon, lat], i) =>
+              i === 0 && fromStart && startHeading !== undefined ? { lon, lat, heading: Math.round(startHeading), heading_tolerance: 45 } : { lon, lat },
+            ),
             // alternates are only offered for two-stop trips; long trips get up to two
             alternates:
               alternatives && points.length === 2 ? (haversine(points[0]!, points[1]!) < 50000 ? 1 : 2) : 0,
@@ -114,7 +116,7 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
       for (let i = 1; i < points.length; i++) {
         await new Promise((resolve) => setTimeout(resolve, 1100));
         signal?.throwIfAborted();
-        const [leg] = await request(points.slice(i - 1, i + 1));
+        const [leg] = await request(points.slice(i - 1, i + 1), i === 1);
         if (!leg) return [];
         const last = combined.coordinates.at(-1);
         const first = leg.coordinates[0]!;

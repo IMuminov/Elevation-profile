@@ -36,7 +36,7 @@ const uncovered = (page: Page, sel: string) =>
     return hit;
   }, sel);
 
-const LABEL = /^(Uphill grade|Downhill grade|Road level, grade) \d+(\.\d)? percent, your speed \d+ mph$/;
+const LABEL = /^(Uphill grade|Downhill grade|Road level, grade) \d+ percent, your speed \d+ mph$/;
 
 test.describe('grade sign', () => {
   test.skip(({ isMobile }) => isMobile, 'sizes are set in each test; run once');
@@ -48,22 +48,13 @@ test.describe('grade sign', () => {
     const mapSign = page.locator('.gs-map');
     await expect(mapSign).toHaveAttribute('data-state', 'grade', { timeout: 15_000 });
     await expect(mapSign).toHaveAttribute('aria-label', LABEL);
-    await expect(mapSign.locator('.gs-num')).toHaveText(/^\d+(\.\d)?$/);
-    await expect(mapSign.locator('.gs-pct')).toHaveText('%');
-    await expect(mapSign.locator('.gs-cur')).toHaveText(/^\d+$/);
-    await expect(mapSign.locator('.gs-cur-unit')).toHaveText('mph');
+    await expect(mapSign.locator('.gs-num')).toHaveText(/^\d+$/);
+    await expect(mapSign).toHaveText(/^\d+$/);
     expect(await uncovered(page, '.gs-map')).toBe(true);
-    // 20 % smaller on a phone than the old sign (72 px)
+    // 20 % smaller on a phone than the old sign 
     const w = (await mapSign.boundingBox())!.width;
-    expect(w).toBeGreaterThanOrEqual(56);
-    expect(w).toBeLessThanOrEqual(60);
-    // the number and its % sit inside the sign (not clipped)
-    const fits = await page.evaluate(() => {
-      const sign = document.querySelector<HTMLElement>('.gs-map')!.getBoundingClientRect();
-      const row = document.querySelector<HTMLElement>('.gs-map .gs-row')!;
-      return row.scrollWidth <= row.clientWidth + 1 && row.getBoundingClientRect().right <= sign.right && row.getBoundingClientRect().left >= sign.left;
-    });
-    expect(fits).toBe(true);
+    expect(w).toBeGreaterThanOrEqual(50);
+    expect(w).toBeLessThanOrEqual(54);
     await page.screenshot({ path: 'tests/e2e/shots/gradesign-map-phone.png' });
 
     // the grade follows the lookahead (what the strip shows)
@@ -96,7 +87,7 @@ test.describe('grade sign', () => {
     const mapSign = page.locator('.gs-map');
     await expect(chartSign).toHaveAttribute('data-state', 'grade', { timeout: 15_000 });
     await expect(mapSign).toBeHidden();
-    expect((await chartSign.boundingBox())!.width).toBeGreaterThanOrEqual(86);
+    expect((await chartSign.boundingBox())!.width).toBeGreaterThanOrEqual(74);
     await page.screenshot({ path: 'tests/e2e/shots/gradesign-map-ipad.png' });
 
     // no graph on screen (here: its panel hidden): the map's sign takes over

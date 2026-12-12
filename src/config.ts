@@ -751,3 +751,32 @@ export const THEME_KEYS = { theme: 'ep:theme', scheme: 'ep:scheme', grades: 'ep:
 /** The hatch over the steepest grade class in a scheme without hues (Ink): line spacing and width, px. */
 export const GRADE_HATCH = { spacingPx: 6, widthPx: 1.5 } as const;
 
+
+/**
+ * Automatic reroute while driving with GPS (src/live/reroute.ts, autoReroute.ts). Once the tracker reports off route
+ * (OFF_ROUTE_M for OFF_ROUTE_FIXES fixes), a new route is asked from the current position to the stops not yet passed.
+ * `minGapMs`: never two requests closer than this; each failure doubles the wait up to `maxBackoffMs`.
+ * `maxAccuracyM`: a fix this vague never starts one. `nearEndM`: no reroute this close (straight line) to the last stop.
+ * `passedMarginM`: a stop counts as passed once the last on-route position is this far beyond it.
+ * `headingMinMps`: send the travel heading (so the router does not start with a U-turn) only at this speed or more.
+ */
+export const REROUTE = {
+  minGapMs: 20_000,
+  maxBackoffMs: 120_000,
+  maxAccuracyM: 100,
+  nearEndM: 500,
+  passedMarginM: 200,
+  headingMinMps: 3,
+} as const;
+
+/**
+ * The grade sign (src/ui/gradeSign.ts): a bare whole number on a background that blends with the grade.
+ * `fullPct`: at this uphill grade or steeper the background is `up`; at this downhill grade or steeper it is `down`
+ * (the opposite of red); in between the two colours are mixed in proportion. `unknown`: no grade known.
+ */
+export const GRADE_SIGN = {
+  fullPct: 6,
+  up: '#e5251b',
+  down: '#1bcde5',
+  unknown: '#6b7280',
+} as const;

@@ -17,6 +17,7 @@ import './styles/graphfocus.css';
 import { DEFERRED_EXTRAS_MS, FX } from './config';
 import { sampleElevation } from './elevation/sampler';
 import { startLiveController } from './live/controller';
+import { startAutoReroute } from './live/autoReroute';
 import { mountContours } from './map/contours';
 import { createMap, type BasemapState } from './map/createMap';
 import { mountInspectPopup } from './map/inspectPopup';
@@ -90,6 +91,8 @@ const routing = startRoutingController(store, { onAvoid: (avoid) => tolls.set({ 
 startTollController(store, tolls); // tariffs load lazily, only for the area of a route
 const profileCtl = startProfileController(store);
 const live = startLiveController(store);
+// off the route while driving with GPS: a new route from here to the stops ahead (the profile stays on screen meanwhile)
+const autoReroute = startAutoReroute({ store, routing, profiles: profileCtl });
 window.__live = live;
 
 let mapRef: import('maplibre-gl').Map | null = null;
@@ -178,7 +181,7 @@ const profilePanel = mountProfilePanel(uiRoot, {
   retry: () => store.set({ routes: [...store.get().routes] }),
   cancel: () => profileCtl.cancel(),
 });
-const ahead = createAheadPanel(store);
+const ahead = createAheadPanel(store, { rerouteNow: () => autoReroute.now() });
 const strip = createStatsStrip(store, ahead);
 // the Map page's four panels (Route · Elevation · Tolls · Live): built once, shown by `store.mapMode`
 const menu = createMapMenu(store);
