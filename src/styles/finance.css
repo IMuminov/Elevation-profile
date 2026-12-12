@@ -5,8 +5,6 @@
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   -webkit-overflow-scrolling: touch;
 }
-.fin-page, .fin-dialog { --fin-warn: #8a5200; --fin-ok: #1f6b40; --fin-bad: #b3261e; }
-:root[data-theme='dark'] .fin-page, :root[data-theme='dark'] .fin-dialog { --fin-warn: #f2b45a; --fin-ok: #6fcf97; --fin-bad: #ff8a80; }
 .fin-page[hidden], .fin-page [hidden] { display: none !important; }
 .fin-page button, .fin-page input, .fin-page select, .fin-dialog button, .fin-dialog input, .fin-dialog select { font: inherit; color: inherit; }
 .fin-page :focus-visible, .fin-dialog :focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }

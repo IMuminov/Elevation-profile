@@ -5,9 +5,10 @@ const ROOT = new URL('../../../', import.meta.url).pathname;
 const require = createRequire(ROOT);
 const { chromium } = require('playwright');
 
-const OUT = process.argv[2]; // usage: PW_EXE=/opt/pw-browsers/chromium node walkthrough.mjs <out-dir> phone|ipad|desktop light|dark (serve dist on :4173 first)
+const OUT = process.argv[2]; // usage: PW_EXE=/opt/pw-browsers/chromium node walkthrough.mjs <out-dir> phone|ipad|desktop light|dark [scheme] (serve dist on :4173 first)
 const MODE = process.argv[3] ?? 'phone'; // phone | desktop
 const THEME = process.argv[4] ?? 'light';
+const SCHEME = process.argv[5] ?? 'instrument'; // instrument | paper | roadsign | carnival | ink
 mkdirSync(OUT, { recursive: true });
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const story = JSON.parse(readFileSync(`${ROOT}tests/fixtures/trip/story.json`, 'utf8'));
@@ -103,7 +104,7 @@ await page.route(`${API}/**`, (r) => {
   const body = new URL(r.request().url()).pathname.includes('/trip/') ? { tz: 'America/Chicago', days: [] } : { loads, fuelups, settlements: [settlement] };
   return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
 });
-await page.addInitScript(({ measured, costs, theme }) => {
+await page.addInitScript(({ measured, costs, theme, scheme }) => {
   if (sessionStorage.getItem('ep:seeded')) return;
   sessionStorage.setItem('ep:seeded', '1');
   localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
@@ -111,7 +112,8 @@ await page.addInitScript(({ measured, costs, theme }) => {
   localStorage.setItem('ep:money-measured', JSON.stringify(measured));
   localStorage.setItem('ep:trip-costs', JSON.stringify(costs));
   localStorage.setItem('ep:theme', theme);
-}, { measured, costs, theme: THEME });
+  localStorage.setItem('ep:scheme', scheme);
+}, { measured, costs, theme: THEME, scheme: SCHEME });
 
 let n = 0;
 const shot = async (name, opts = {}) => {

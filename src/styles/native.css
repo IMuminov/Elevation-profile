@@ -1,12 +1,7 @@
 /* The native-feeling UI kit (src/ui/*): segmented control, push stack, bottom sheet, rows, hero, large title.
-   Tokens come from base.css / theme.css; --c-card, --c-ok, --c-bad, --c-warn are added here for both themes. */
+   Colour tokens come from tokens.css. */
 :root {
-  --c-card: #ffffff; --c-ok: #1f6b40; --c-bad: #b3261e; --c-warn: #8a5200;
   --ns-bar-h: 44px; --ns-ease: cubic-bezier(.2, .8, .2, 1);
-}
-:root[data-theme='dark'] { --c-card: #1b222b; --c-ok: #6fcf97; --c-bad: #ff8a80; --c-warn: #f2b45a; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) { --c-card: #1b222b; --c-ok: #6fcf97; --c-bad: #ff8a80; --c-warn: #f2b45a; }
 }
 
 /* ---- page + stack ---- */
@@ -167,3 +162,14 @@
   .ns-fin-body .ns-week { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
   .ns-fin-body .ns-week > .ns-hero, .ns-fin-body .ns-week > .ns-note { grid-column: 1 / -1; }
 }
+
+/* ---- Settings → Colour scheme sheet: one row per scheme, its day and night colours as swatch strips ---- */
+.ns-schemes { display: flex; flex-direction: column; gap: 8px; padding: 4px 16px 16px; }
+.ns-scheme { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 64px; padding: 10px 14px; border: 1px solid var(--c-border); border-radius: 14px; background: var(--c-card); color: var(--c-fg); font: inherit; text-align: left; cursor: pointer; }
+.ns-scheme[aria-pressed='true'] { border-color: var(--c-primary); box-shadow: inset 0 0 0 2px var(--c-primary); }
+.ns-scheme-text { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ns-scheme-text > strong { font-size: 16px; font-weight: 650; }
+.ns-scheme-text > span { font-size: 13px; color: var(--c-muted); }
+.ns-scheme-strips { display: flex; flex-direction: column; gap: 4px; }
+.ns-swatches { display: flex; border-radius: 6px; overflow: hidden; border: 1px solid var(--c-border); }
+.ns-swatch { width: 16px; height: 16px; }

@@ -6,7 +6,7 @@
   flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid var(--c-border); border-radius: 22px;
   background: var(--c-glass); color: var(--c-fg); font: inherit; font-weight: 650; cursor: pointer; box-shadow: var(--shadow-sm);
 }
-.mm-btn[aria-pressed='true'] { background: var(--c-primary); border-color: transparent; color: #fff; }
+.mm-btn[aria-pressed='true'] { background: var(--c-primary); border-color: transparent; color: var(--c-on-primary); }
 .mm-btn:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
 .workspace .map-menu {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; overflow: hidden; border-radius: 14px;
