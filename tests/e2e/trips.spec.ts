@@ -76,7 +76,7 @@ async function darkTheme(page: Page): Promise<void> {
 }
 
 async function openTrips(page: Page, _rail: boolean, files: string[] = [`${FX}trip-story-2026-12-09.zip`]): Promise<void> {
-  await page.goto('/?debug');
+  await page.goto('/?debug&tab=loads');
   await openSettings(page);
   await page.locator('.ns-page[data-page="settings"] input[type=file]').setInputFiles(files);
   await expect(page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Recorded days/ })).toContainText('1 day');
@@ -535,7 +535,7 @@ test.describe('phone', () => {
 
   test('with no recorded days it says so and offers Import files', async ({ page }) => {
     await boot(page);
-    await page.goto('/?debug');
+    await page.goto('/?debug&tab=loads');
     await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
     await fuelView(page, 'Days');
     const empty = page.locator('.fp-days-view');

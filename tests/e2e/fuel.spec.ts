@@ -51,7 +51,7 @@ async function boot(page: Page, opts: { loads?: unknown[]; fuelups?: unknown[]; 
     if (!sessionStorage.getItem('ep:seeded')) { sessionStorage.clear(); sessionStorage.setItem('ep:seeded', '1'); }
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
   });
-  await page.goto('/?debug');
+  await page.goto('/?debug&tab=loads');
   return n;
 }
 
