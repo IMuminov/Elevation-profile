@@ -1,6 +1,6 @@
 // The Today page (design Part 7): the live load, the week so far, and what needs attention. The opening page.
 import '../styles/today.css';
-import { LOADS_UI, TODAY_UI } from '../config';
+import { FX, LOADS_UI, TODAY_UI } from '../config';
 import { buildModel, type MoneyModel } from '../finance-page/model';
 import { tile } from '../finance-page/weekView';
 import type { Load } from '../loads/api';
@@ -11,6 +11,7 @@ import { sharedFillups } from '../fuel/fillupStore';
 import { sharedCostStore } from '../money/costs';
 import { sharedMeasuredStore } from '../money/measured';
 import { reconcile } from '../money/reconcile';
+import { sharedFx } from '../money/fx';
 import { loadMoney } from '../money/ledger';
 import { sharedSettlements } from '../money/settlement';
 import { stopInstant } from '../loads/time';
@@ -23,7 +24,7 @@ import { createTitledPage } from '../ui/titledPage';
 import { toast } from '../ui/toast';
 import { waitChip } from '../ui/waitChip';
 import { needsAttention, statementDiffCount } from './attention';
-import { createCounters, type Counters } from './counters';
+import { createCounters, type Counters, type Currency } from './counters';
 import { extrapolateAlong, liveEarnings } from './earnings';
 import { liveCardModel, type LiveCardModel } from './liveCard';
 
@@ -81,6 +82,35 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   let lastProgress: unknown = null;
   let lastProgressAt = 0;
   const shownAlong = new Map<string, number>();
+  // the counters' currency: US dollars or Uzbek so'm (the choice is kept on this device)
+  const fx = sharedFx();
+  let inUzs = (() => { try { return localStorage.getItem(FX.currencyKey) === 'uzs'; } catch { return false; } })();
+  const currency = (): Currency => {
+    const rate = fx.get();
+    return inUzs && rate ? { kind: 'uzs', rate } : { kind: 'usd' };
+  };
+  fx.subscribe(() => tickCounters());
+
+  function currencyToggle(): HTMLButtonElement {
+    const btn = h('button', { type: 'button', class: 'td-cur', 'aria-label': "Show the money in Uzbek so'm", 'aria-pressed': String(inUzs) },
+      h('span', { class: 'td-cur-usd', 'aria-hidden': 'true' }, '$'), h('span', { class: 'td-cur-uzs', 'aria-hidden': 'true' }, "so'm"));
+    btn.addEventListener('click', () => {
+      inUzs = !inUzs;
+      btn.setAttribute('aria-pressed', String(inUzs));
+      try { localStorage.setItem(FX.currencyKey, inUzs ? 'uzs' : 'usd'); } catch { /* private mode: the choice lasts until reload */ }
+      tickCounters();
+      if (inUzs && !fx.get()) {
+        void fx.refresh(true).then((r) => {
+          if (r) return;
+          toast("The dollar to so'm rate could not load. Showing dollars.", { type: 'error' });
+          inUzs = false;
+          btn.setAttribute('aria-pressed', 'false');
+          tickCounters();
+        });
+      }
+    });
+    return btn;
+  }
 
   const track = (card: LiveCardModel | null): { alongM: number; totalM: number } | null => {
     const s = deps.store.get();
@@ -91,8 +121,9 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
 
   function liveCard(card: LiveCardModel, counters: Counters | null): HTMLElement {
     const pct = card.fraction === null ? null : Math.round(card.fraction * 100);
+    const badge = h('span', { class: card.state === 'live' ? 'load-live' : 'td-next' }, card.state === 'live' ? [h('span', { class: 'load-live-dot', 'aria-hidden': 'true' }), 'LIVE'] : 'NEXT');
     return h('section', { class: 'td-card td-live', 'aria-label': card.state === 'live' ? 'Live load' : 'Next load' },
-      h('span', { class: card.state === 'live' ? 'load-live' : 'td-next' }, card.state === 'live' ? [h('span', { class: 'load-live-dot', 'aria-hidden': 'true' }), 'LIVE'] : 'NEXT'),
+      counters ? h('div', { class: 'td-card-head' }, badge, currencyToggle()) : badge,
       h('h2', { class: 'td-load-title' }, card.title),
       pct === null ? null : h('div', { class: 'td-meter', role: 'progressbar', 'aria-label': 'Progress along the route', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, h('span', { style: `width:${pct}%` })),
       h('p', { class: 'td-line' }, card.line),
@@ -176,7 +207,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     });
     if (!out) { live.counters.el.hidden = true; return; }
     live.counters.el.hidden = false;
-    live.counters.set(out);
+    live.counters.set(out, currency());
     if (alongM !== null && own !== null && live.tracked) {
       if (live.meter) live.meter.style.width = `${Math.round((alongM / own) * 100)}%`;
       const c = liveCardModel([live.load], t, { alongM, totalM: own });
@@ -200,6 +231,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     open() {
       isOpen = true; page.open(); render(); void load();
       timer = window.setInterval(render, TODAY_UI.tickMs);
+      void fx.refresh();
       counterTimer = window.setInterval(tickCounters, TODAY_UI.counterTickMs);
     },
     close() { isOpen = false; page.close(); window.clearInterval(timer); window.clearInterval(counterTimer); },

@@ -663,6 +663,23 @@ export const WEATHER = {
    */
   live: { reachMs: 20 * 60_000, maxGapMs: 40 * 60_000, maxKm: 40 },
 } as const;
+/** US dollar → Uzbek so'm for the Today money counters (src/money/fx.ts). Both sources are free, keyless and CORS-open. */
+export const FX = {
+  /** The Central Bank of Uzbekistan's official rate of the day: `[{ Ccy: 'USD', Rate: '12172.12', Date: 'dd.mm.yyyy' }]`. */
+  cbuUrl: 'https://cbu.uz/uz/arkhiv-kursov-valyut/json/USD/',
+  /** Fallback when the bank does not answer: `{ result: 'success', rates: { UZS: … }, time_last_update_unix }`. */
+  fallbackUrl: 'https://open.er-api.com/v6/latest/USD',
+  timeoutMs: 10_000,
+  /** The last rate fetched, kept on this device (used offline and until the next day's fetch). */
+  storageKey: 'ep:fx-usd-uzs:v1',
+  /** Which currency the Today counters show ('usd' | 'uzs'). */
+  currencyKey: 'ep:today-currency',
+  /** A rate outside this range is a bad answer, not a rate. */
+  sane: { min: 1_000, max: 100_000 },
+  /** While the page stays open, check this often whether the saved rate is from an earlier day (ms). */
+  recheckMs: 60 * 60_000,
+} as const;
+
 /** The Today page (design Part 7). */
 export const TODAY_UI = {
   /** "Needs attention" looks at this many weeks, newest first (the current week counts). */
