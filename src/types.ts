@@ -15,20 +15,6 @@ export interface Route {
   tollRuns?: TollRun[];
   /** how the candidate was requested */
   candidate?: 'standard' | 'avoid-tolls';
-  /** turns along the route, in order (Valhalla's maneuvers); undefined = the provider gives none */
-  turns?: RouteTurn[];
-}
-export type TurnKind =
-  | 'slight-right' | 'right' | 'sharp-right' | 'uturn-right' | 'uturn-left' | 'sharp-left' | 'left' | 'slight-left'
-  | 'ramp-straight' | 'ramp-right' | 'ramp-left' | 'exit-right' | 'exit-left' | 'keep-right' | 'keep-left'
-  | 'merge' | 'merge-right' | 'merge-left' | 'roundabout' | 'ferry' | 'arrive' | 'arrive-right' | 'arrive-left';
-/** One turn of a route. */
-export interface RouteTurn {
-  atM: number; // distance along the route, meters
-  kind: TurnKind;
-  road?: string; // the road it goes onto ("I 80 West", "Washington Street")
-  exit?: string; // exit number ("34A")
-  roundaboutExit?: number;
 }
 /** A continuous toll-flagged stretch of a route. */
 export interface TollRun {

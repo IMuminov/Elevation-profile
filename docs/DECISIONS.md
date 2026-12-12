@@ -1024,6 +1024,11 @@ up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $
 | A turn stays on the sign until the truck is 15 m past it (`NEXT_TURN.passedM`). | The tracker's position and the route line differ by a few meters. |
 | Phone 116 px wide, tablet 164 px. Not a tap target (pointer-events: none). | Room for a street name on two lines. |
 
+## 2026-12-12 — Next-turn sign removed (owner request)
+The next-turn sign (entry above) is removed with everything it added: `Route.turns` and the maneuver parsing, the sign on
+the map and the graph, its styles and tests. The speed limit sign is not brought back, so no sign shows while driving
+and no speed-limit request is made. Routes still ask Valhalla for maneuvers (toll matching uses them).
+
 ## 2026-12-12 — Fill-up intervals count the track of every saved day they span (owner bug report)
 | What | Why |
 |---|---|

@@ -1,6 +1,5 @@
-import type { LngLat, Route, RouteTurn, TollRun } from '../types';
+import type { LngLat, Route, TollRun } from '../types';
 import { cumulativeDistances } from '../util/geo';
-import { turnsOf } from './turns';
 import { RoutingError } from './types';
 
 export interface TruckTrip {
@@ -18,14 +17,8 @@ export interface TripManeuver {
   end_shape_index: number;
   toll?: boolean;
   street_names?: string[];
-  begin_street_names?: string[];
   type?: number;
-  roundabout_exit_count?: number;
-  sign?: {
-    exit_number_elements?: Array<{ text: string }>;
-    exit_branch_elements?: Array<{ text: string }>;
-    exit_toward_elements?: Array<{ text: string }>;
-  };
+  sign?: { exit_number_elements?: Array<{ text: string }> };
 }
 
 const exitNumber = (m?: TripManeuver) => m?.sign?.exit_number_elements?.[0]?.text;
@@ -90,18 +83,13 @@ export function parseTrip(trip?: TruckTrip): Route {
   let complete = true;
   let tollData = true;
   const runs: TollRun[] = [];
-  const turns: RouteTurn[] = [];
-  let turnData = true;
   for (const leg of trip.legs) {
     const base = route.coordinates.length ? route.coordinates.length - 1 : 0;
     if (leg.maneuvers) runs.push(...tollRunsOf(leg.maneuvers, base));
     else tollData = false;
     const coords = decodeShape(leg.shape);
     if (coords.length < 2) throw new Error('Incomplete truck route');
-    const legD = cumulativeDistances(coords);
-    const length = legD.at(-1)!;
-    if (leg.maneuvers) turns.push(...turnsOf(leg.maneuvers, legD, offset));
-    else turnData = false;
+    const length = cumulativeDistances(coords).at(-1)!;
     const elevations = leg.elevation;
     const interval = leg.elevation_interval;
     const reportedLength = leg.summary.length * 1000;
@@ -126,6 +114,5 @@ export function parseTrip(trip?: TruckTrip): Route {
   }
   if (complete) route.elevations = samples;
   if (tollData) route.tollRuns = runs;
-  if (turnData) route.turns = turns;
   return route;
 }
