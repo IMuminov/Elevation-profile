@@ -1,5 +1,12 @@
-import uPlot from 'uplot';
-import 'uplot/dist/uPlot.min.css';
+import type uPlot from 'uplot';
+
+// uPlot (and its CSS) is its own chunk: fetched when the first elevation chart is built, not with the app's start-up code.
+let UPlot: typeof uPlot | null = null;
+let uPlotLoad: Promise<typeof uPlot> | null = null;
+export function loadUPlot(): Promise<typeof uPlot> {
+  uPlotLoad ??= Promise.all([import('uplot'), import('uplot/dist/uPlot.min.css')]).then(([m]) => (UPlot = m.default));
+  return uPlotLoad;
+}
 import type { Profile } from '../types';
 import { rafThrottle } from '../util/debounce';
 import { M_PER_MI, formatElevation, toDisplayDistance, toDisplayElevation, type Units } from '../util/units';
@@ -62,6 +69,8 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
   let grades: Float32Array = new Float32Array(0);
   let positionM: number | null = null;
   let u: uPlot | null = null;
+  /** A range asked for while uPlot was still loading: applied when the chart is built. */
+  let pendingWindow: [number, number] | null = null;
   let pointerInside = false;
   let external = false;
   let lastTouchedHover: number | null = null;
@@ -159,6 +168,12 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     u = null;
     el.replaceChildren();
     if (!profile) return;
+    const Ctor = UPlot;
+    if (!Ctor) {
+      // first chart: build once uPlot has arrived (a newer profile by then is built instead)
+      loadUPlot().then(() => { if (!u) build(); }, (err: unknown) => console.warn('Elevation chart unavailable', err));
+      return;
+    }
     const width = Math.max(el.clientWidth, 200);
     const height = Math.max(el.clientHeight, 120);
     compact = isCramped();
@@ -280,8 +295,12 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
       ys as unknown as number[],
       raw as unknown as number[],
     ];
-    u = new uPlot(uOpts, data, el);
+    u = new Ctor(uOpts, data, el);
     u.over.append(tip);
+    if (pendingWindow) {
+      u.setScale('x', { min: toDispD(pendingWindow[0]), max: toDispD(pendingWindow[1]) });
+      pendingWindow = null;
+    }
     wireInteractions(u);
     el.dataset.compact = compact ? '1' : '0';
     el.setAttribute(
@@ -371,11 +390,15 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
   window.addEventListener('ep:theme', refreshTheme);
 
   function setWindow(startM: number, endM: number): void {
-    if (!u) return;
+    if (!u) {
+      if (profile) pendingWindow = [startM, endM];
+      return;
+    }
     u.setScale('x', { min: toDispD(startM), max: toDispD(endM) });
   }
 
   function getWindow(): [number, number] {
+    if (!u && pendingWindow) return [pendingWindow[0], pendingWindow[1]];
     const min = u?.scales.x?.min;
     const max = u?.scales.x?.max;
     if (min == null || max == null) return [0, profile?.stats.totalDistance ?? 0];
@@ -383,6 +406,7 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
   }
 
   function resetWindow(): void {
+    pendingWindow = null;
     if (!u || xs.length === 0) return;
     u.setScale('x', { min: xs[0]!, max: xs[xs.length - 1]! });
   }
@@ -393,6 +417,7 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     },
     setProfile(p, newUnits) {
       profile = p;
+      pendingWindow = null;
       units = newUnits;
       const pts = p.points;
       xs = Float64Array.from(pts, (q) => toDisplayDistance(q.d, units));

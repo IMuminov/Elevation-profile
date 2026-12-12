@@ -173,6 +173,8 @@ export const IDOT_RESTRICTIONS_TILES =
 export const STYLE_TIMEOUT_MS = 20000;
 /** Optional map extras (3D terrain, contours) start this long after the route is drawn or the map is idle. */
 export const DEFERRED_EXTRAS_MS = 600;
+/** The app opened on another page: fetch the Map's code (no tiles) this long after start-up, so the first switch is quick. */
+export const MAP_PREFETCH_MS = 4000;
 
 /** iPad workspace layout (CSS px). */
 export const WORKSPACE_MIN_WIDTH = 600;

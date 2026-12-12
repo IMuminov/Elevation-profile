@@ -1,5 +1,3 @@
-import 'maplibre-gl/dist/maplibre-gl.css';
-import { GradeSignControl } from './map/gradeSignControl';
 import './styles/gradeSign.css';
 import './styles/base.css';
 import './styles/tokens.css';
@@ -15,26 +13,17 @@ import './styles/charts.css';
 import './styles/mapmodes.css';
 import './styles/graphfocus.css';
 import './styles/immersive.css';
-import { DEFERRED_EXTRAS_MS, FX } from './config';
+import { FX, MAP_PREFETCH_MS } from './config';
 import { sampleElevation } from './elevation/sampler';
 import { startLiveController } from './live/controller';
 import { startAutoReroute } from './live/autoReroute';
-import { mountContours } from './map/contours';
-import { createMap, type BasemapState } from './map/createMap';
-import { mountInspectPopup } from './map/inspectPopup';
-import { allowTerrain3d } from './map/layers';
-import { mountLegend } from './map/legend';
-import { mountLiveLayer } from './map/liveLayer';
-import { mountMarkers } from './map/markers';
-import { mountProfileSync, type ProfileSync } from './map/profileSync';
-import { mountRouteLayer } from './map/routeLayer';
-import { mountTollLayer } from './map/tollLayer';
-import { mountTripTrackLayer } from './map/tripTrackLayer';
-import { TerrainControl } from './map/terrainControls';
-import { ImmersiveControl } from './map/immersiveControl';
 import { startProfileController } from './profile/controller';
 import { mountShell } from './nav/shell';
 import { lazyPage, takeTelegramLogin } from './nav/startup';
+import type { BasemapState, MapBootDeps } from './map/boot';
+import type { ProfileSync } from './map/profileSync';
+import { warmMapNetwork } from './map/warmup';
+import { loadUPlot } from './chart/profileChart';
 import { opensElevation, resolveTab, tabFromUrl } from './nav/tabs';
 import { registerServiceWorker } from './pwa';
 import { sharedFx } from './money/fx';
@@ -118,6 +107,7 @@ const ensureFuel = () => (fuelP ??= import('./loads/fuelService').then((f) => f.
 let loadsP: Promise<import('./loads/service').LoadsService> | null = null;
 const loadsSvc = () => (loadsP ??= Promise.all([import('./loads/service'), ensureFuel()]).then(([m, fuel]) => m.createLoadsService({ fuel })));
 const savedLoads = async (): Promise<import('./loads/api').Load[]> => (await loadsSvc()).ready();
+const loggedIn = (): Promise<boolean> => import('./loads/auth').then((a) => a.loadAuth() !== null);
 let truckApp: Promise<import('./truck/ui/mount').TruckApp> | null = null;
 const ensureTruck = () => (truckApp ??= Promise.all([import('./truck/ui/mount'), ensureFuel()]).then(([m, fuel]) => m.mountTruck(qs('#app'), store, {
   fuel,
@@ -145,8 +135,12 @@ const autoLiveRoute = (startup = false): void => {
   if (skipAutoOnce && !startup) { skipAutoOnce = false; return; }
   if (autoRouting || !startup && store.get().routeSource.kind === 'user' && store.get().waypoints.length >= 2) return;
   autoRouting = true;
-  void Promise.all([import('./loads/autoRoute'), import('./loads/openRoute'), import('./geocode/photon'), import('./loads/autoNav')])
-    .then(async ([a, r, g, n]) => {
+  // logged out there are no loads: skip the loads, fuel and geocoding code (about 15 chunks) entirely
+  void loggedIn()
+    .then((yes) => yes ? Promise.all([import('./loads/autoRoute'), import('./loads/openRoute'), import('./geocode/photon'), import('./loads/autoNav')]) : null)
+    .then(async (mods) => {
+      if (!mods) return;
+      const [a, r, g, n] = mods;
       const load = await a.autoLoadLiveRoute({
         store, now: () => Date.now(), startup,
         loads: savedLoads,
@@ -196,6 +190,10 @@ const modeBox = createModeBox(store, {
 const banner = createLiveLoadBanner({ store, loads: savedLoads, showLoads: () => shell.go('money') });
 const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, strip, store, menu, modeBox, banner, getMap: () => mapRef });
 startPersistence(store);
+// the elevation chart's library is its own chunk: fetch it as soon as there is a route whose profile it will draw
+const wantChart = (s: { routes: unknown[] }) => { if (s.routes.length) void loadUPlot().catch(() => undefined); };
+store.subscribe(['routes'], wantChart);
+wantChart(store.get());
 // First open or reload during a live load: route it (replacing the restored last route) and start live navigation.
 // Started before the shell so the Map page's own auto-route (onMapShown) does not run a second time.
 autoLiveRoute(true);
@@ -213,7 +211,8 @@ const shell = mountShell({
     }))),
     trips: lazyPage('Trips', ensureTruck),
     money: lazyPage('Money', moneyPage),
-    map: { show: () => mapRef?.resize(), hide: () => undefined },
+    // deferred: on the first show the shell calls this while main.ts is still running
+    map: { show: () => { queueMicrotask(startMap); mapRef?.resize(); }, hide: () => undefined },
     settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app'), { showMoney: () => shell.go('money') }))),
   },
   onMapShown: () => { requestAnimationFrame(() => mapRef?.resize()); autoLiveRoute(); },
@@ -233,7 +232,7 @@ window.addEventListener('ep:start-nav', (e) => {
 });
 // Fuel estimates are calculated in the background whatever page is showing: fetch the loads once, after the page has
 // settled, when the app did not open on Money or Today (which fetch them themselves).
-if (tabFromUrl(location.href) !== 'money' && tabFromUrl(location.href) !== 'today') window.setTimeout(() => { void savedLoads().catch(() => undefined); }, 3000);
+if (tabFromUrl(location.href) !== 'money' && tabFromUrl(location.href) !== 'today') window.setTimeout(() => { void loggedIn().then((yes) => (yes ? savedLoads() : [])).catch(() => undefined); }, 3000);
 
 // ---- 2. the map: starts at once, attaches to the same store when ready ----------------------------------
 const mapStatus = h('div', { class: 'map-status', role: 'status', hidden: true });
@@ -247,51 +246,41 @@ const showBasemap = (s: BasemapState) => {
     );
   }
 };
-let handle: ReturnType<typeof createMap> | null = null;
-try {
-  handle = createMap(qs('#map'), store, showBasemap);
-} catch (err) {
-  console.error(err);
-  toast('The map could not start on this device — planning and elevation still work', { type: 'error' });
-}
-
-if (handle) {
-  const { map } = handle;
-  mapRef = map;
-  window.__map = map;
-  void handle.loaded.then(() => {
-    map.addControl(new ImmersiveControl(store), 'top-right'); // above the terrain buttons: Exit stays at the top
-    map.addControl(new TerrainControl(store), 'top-right');
-    map.addControl(new GradeSignControl(store), 'top-right'); // under the map's buttons: clear of the side panel on iPad and the sheet on phones
-    mountLegend(map, store, uiRoot);
-    mountInspectPopup(map);
-    mountMarkers(map, store);
-    mountRouteLayer(map, store); // draws the latest routes once, then follows the store
-    mountTollLayer(map, store, tolls);
-    mountTripTrackLayer(map); // a recorded day (Trips → Recorded → Show on map)
-    syncRef = mountProfileSync(map, store);
-    mountLiveLayer(map, store, uiRoot);
-    layout.mapReady();
-    document.documentElement.dataset.mapReady = '1'; // map interactions are wired (tests wait on this)
-    // optional extras (3D terrain, contours) wait until the route is drawn / the map has settled
-    let extras = false;
-    const startExtras = () => {
-      if (extras) return;
-      extras = true;
-      allowTerrain3d(map, store.get().terrain);
-      try {
-        mountContours(map, store);
-      } catch (err) {
-        console.warn('Contours unavailable', err);
-      }
-    };
-    const maybeExtras = () => {
-      if (extras || store.get().routeStatus === 'loading') return;
-      window.setTimeout(startExtras, DEFERRED_EXTRAS_MS);
-    };
-    map.once('idle', () => {
-      maybeExtras();
-      store.subscribe(['routeStatus'], maybeExtras);
+// The map (MapLibre, ~300 KB, and several MB of tiles) starts the first time the Map page is shown, not behind Today.
+// Its code is fetched once the app has settled, so the first switch to the Map does not wait for the download.
+let handle: { retryBasemap(): void } | null = null;
+let mapBoot: Promise<typeof import('./map/boot')> | null = null;
+const loadMapCode = () => (mapBoot ??= Promise.all([import('./map/boot'), import('maplibre-gl/dist/maplibre-gl.css')]).then(([m]) => m));
+let mapStarted = false;
+function startMap(): void {
+  if (mapStarted) return;
+  mapStarted = true;
+  const style = warmMapNetwork(); // in parallel with MapLibre's download
+  const deps: Omit<MapBootDeps, 'container'> = {
+    uiRoot,
+    store,
+    tolls,
+    onBasemap: showBasemap,
+    onReady: (s) => {
+      syncRef = s;
+      layout.mapReady();
+      document.documentElement.dataset.mapReady = '1'; // map interactions are wired (tests wait on this)
+    },
+  };
+  loadMapCode()
+    .then((m) => {
+      const h = m.bootMap({ container: qs('#map'), style, ...deps });
+      handle = h;
+      mapRef = h.map;
+      window.__map = h.map;
+      requestAnimationFrame(() => h.map.resize());
+    })
+    .catch((err: unknown) => {
+      console.error(err);
+      mapStarted = false; // the next visit to the Map tries again
+      mapBoot = null;
+      toast('The map could not start on this device — planning and elevation still work', { type: 'error' });
     });
-  });
 }
+if (shell.tab() === 'map') startMap();
+else window.setTimeout(() => void loadMapCode().catch(() => undefined), MAP_PREFETCH_MS);
