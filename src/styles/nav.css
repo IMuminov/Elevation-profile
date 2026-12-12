@@ -60,3 +60,17 @@ h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
   :root[data-nav='rail'] .nav-item, :root[data-compact][data-nav='rail'] .nav-item { min-height: 44px; }
   :root[data-nav='rail'] .nav-shell { gap: 2px; }
 }
+
+/* toasts centre on the page, not the window (the rail is on the left) */
+.toasts { left: calc(50% + var(--nav-l) / 2); }
+
+/* a toast with buttons (Update available): a light Reload on the dark pill, and a close */
+.toast.toast-update { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 18px; font-size: 14px; }
+.toast-update .toast-text { white-space: nowrap; margin-right: 6px; }
+.toast-update button { min-height: 44px; border: 0; border-radius: 999px; font: inherit; cursor: pointer; }
+.toast-update .toast-action { padding: 0 18px; background: #fff; color: #0f172a; font-weight: 600; }
+.toast-update .toast-action:hover { background: #e2e8f0; }
+.toast-update .toast-close { min-width: 44px; padding: 0; background: transparent; color: rgba(255, 255, 255, 0.75); font-size: 20px; line-height: 1; }
+.toast-update .toast-close:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+.toast-update button:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+@media (pointer: fine) { .toast-update button { min-height: 34px; } .toast-update .toast-close { min-width: 34px; } }
