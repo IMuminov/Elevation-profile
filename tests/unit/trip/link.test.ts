@@ -152,14 +152,14 @@ describe('fill-up intervals', () => {
     expect(i.flags).toHaveLength(0);
     expect(fillupIntervals([fill('a', iso(T0)), mk(211, 26)], steps, 'UTC')[0]!.mpgSource).toBe('odometer'); // the earlier one needs no reading
   });
-  it('catches a zero trip reading and a total odometer entered by mistake, and falls back to GPS', () => {
+  it('a zero trip reading falls back to GPS; a large one is taken as entered (never doubted)', () => {
     const zero = fillupIntervals([a, mk(0, 26)], steps, 'UTC')[0]!;
     expect(zero.flags.map((f) => f.kind)).toContain('trip-miles-bad');
     expect(zero.mpgSource).toBe('gps');
-    const total = fillupIntervals([a, mk(812_345, 26)], steps, 'UTC')[0]!;
-    expect(total.flags.map((f) => f.kind)).toContain('trip-miles-bad');
-    expect(total.milesOdometer).not.toBeNull();
-    expect(total.mpgSource).toBe('gps');
-    expect(total.usable).toBe(false);
+    const big = fillupIntervals([a, mk(812_345, 26)], steps, 'UTC')[0]!;
+    expect(big.flags.map((f) => f.kind)).not.toContain('trip-miles-bad');
+    expect(big.mpgSource).toBe('odometer');
+    expect(big.flags.map((f) => f.kind)).toContain('mpg-high'); // out of the ordinary: points at a fill-up not logged
+    expect(big.usable).toBe(false);
   });
 });

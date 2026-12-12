@@ -84,7 +84,8 @@ export const dayKey = (deviceId: string, date: string): string => `trip:day:${de
 // ---- Part 4: analysis results ----
 export type StopKind = 'pickup' | 'delivery' | 'fuel' | 'rest' | 'traffic' | 'weigh' | 'unknown';
 export type EngineState = 'on' | 'off' | 'unknown';
-export type EngineSource = 'label' | 'sensor' | 'heuristic';
+/** `hours`: the dash's trip engine hours settled the stop's engine state (src/trip/engineHours.ts). */
+export type EngineSource = 'label' | 'sensor' | 'heuristic' | 'hours';
 
 export interface EngineSpan { startTs: number; endTs: number; state: EngineState }
 

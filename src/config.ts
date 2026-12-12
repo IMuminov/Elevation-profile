@@ -419,6 +419,9 @@ export const FILLUPS = {
   storageKey: 'ep:fillups:v1',
   /** The most fill-ups kept (the oldest go first). */
   maxKept: 2000,
+  /** Planning fuel economy (deadhead fuel, the toll comparison, the MPG chart's line, idle in load estimates) is learned
+   *  from the newest this many fill-up intervals with trip miles (src/fuel/measuredMpg.ts; owner, 2026-12-12). */
+  planningIntervals: 10,
 } as const;
 
 /** The diesel price every fuel cost uses, taken from the fill-ups (no price is typed anywhere). */
@@ -487,7 +490,8 @@ export const STATE_ZONES: Readonly<Record<string, string>> = {
 export const FINANCE = {
   /** Fuel model identity saved with every estimate; bump when the simulator changes. */
   fuelModelVersion: 'truck-sim-1',
-  /** Mixed-trip fallback used for deadhead miles that the route simulation does not cover. */
+  /** Mixed-trip MPG for deadhead miles that the route simulation does not cover, used only until the fill-ups give a
+   *  measured one (src/fuel/measuredMpg.ts): an old 8.1 dash-mpg trip in ground miles. */
   deadheadMpg: 7.75,
   metersPerMile: 1609.344,
 } as const;
@@ -610,11 +614,26 @@ export const TRIP = {
     /** …and whose dash trip readings differ by at most this many miles (moving to the next pump), or the second reads
      *  at most this (the counter was reset after the first pump). */
     splitFillOdoMi: 2,
-    /** The fill-up's odometer is the dash TRIP counter, reset at every fill-up (miles since the last one). A reading above
-     *  this is more than a tank goes (about 300 gal × 9 mpg): taken as the truck's total odometer by mistake, not used. */
-    tripMilesMax: 3000,
-    /** Dash odometer miles → ground miles (owner's check, same as src/truck/config.ts). */
+    /** Dash odometer miles → ground miles (owner's check, measured more than once: the dash reads 4.35 % high; same as
+     *  src/truck/config.ts). The fill-up's odometer is the dash TRIP counter, reset at every fill-up: never in doubt. */
     groundMilesPerDashMile: 33 / 34.5,
+    /** Fill-ups whose trip miles were worked out on a map, so they are ground miles already (no dash → ground factor).
+     *  Owner, 2026-12-12: the 1,024 mi Hubbard, OH → Grand Island, NE (Dec 10) came from Google Maps, not the dash. */
+    groundTripMilesIds: ['F1796903241521'] as readonly string[],
+    /** Fill-ups that did not fill the tank (their gallons go to the next full fill-up). Owner, 2026-12-12: 19.95 gal at
+     *  Bloomsburg, PA (Dec 6), enough to reach cheaper diesel in Ohio. New ones are marked in the bot ("19.95 partial"). */
+    partialFillIds: ['F1797052041215'] as readonly string[],
+    /** Out-of-the-ordinary rule: a fill-up under this many gallons, not marked partial, whose interval has no MPG to
+     *  confirm it (with miles, a partial fill shows as MPG above mpgHigh instead). */
+    smallFillGal: 40,
+  },
+  /** The dash's trip engine hours (entered at each fill-up, reset there) split into driving and idle (owner, 2026-12-12):
+   *  engine-on time is the fact; driving is the track's driving segments plus the trip miles the track missed at the
+   *  Trip Logger's running average speed; the rest is idle (src/trip/engineHours.ts). */
+  engineHours: {
+    /** Running average speed (ground mph) for trip miles without track when the interval has no driving track of its own
+     *  to average (the bot's own assumption, AVG_DRIVING_MPH). */
+    fallbackRunMph: 55,
   },
   /** Part 6: the Trips view. */
   /** Saved days that the bot has more of (saved mid-day) are re-read from it (src/trip/daySync.ts). */
@@ -733,6 +752,9 @@ export const TRIP = {
     /** The measured fuel and DEF of each load that the Trips analysis worked out (read by Loads and Finance). */
     measuredStorageKey: 'ep:money-measured',
     maxMeasuredLoads: 300,
+    /** A load's fuel is shown as "measured" only when at least this share of its gallons comes from fill-ups (the model
+     *  scaled to a usable fill-up interval); below it, as "modelled" (owner, 2026-12-12). */
+    measuredMinShare: 0.8,
   },
   /** Harsh events on the 1 s mean accelerations (m/s²), only while the truck moves and the phone is not handled. */
   harsh: { brakeMps2: -2.5, accelMps2: 2, lateralMps2: 2.5, mergeS: 3, minTruckMps: 1, fixReachS: 5 },

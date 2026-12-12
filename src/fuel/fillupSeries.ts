@@ -1,8 +1,9 @@
 // Data for the two Fill-ups charts (design G4 and G5), worked out from the saved fill-ups. Pure.
 //  - MPG between fill-ups: the later fill-up's trip miles (dash trip counter, reset at every fill-up) over its gallons (the same intervals Trips uses, minus the
-//    GPS track, so it needs nothing but the fill-ups). An interval Trips would flag as implausible is left out.
+//    GPS track, so it needs nothing but the fill-ups). Every interval with trip miles is shown (owner, 2026-12-12: the
+//    numbers entered are never in doubt); one an out-of-the-ordinary rule points at carries that rule's note.
 //  - Price paid vs pump price: only fill-ups whose receipt gave the pump (retail) price.
-import { fillupIntervals } from '../trip/intervals';
+import { fillupIntervals, OUT_OF_ORDINARY } from '../trip/intervals';
 import { wallClock, type Fillup } from './fillups';
 
 export interface MpgPoint {
@@ -15,10 +16,10 @@ export interface MpgPoint {
   gallons: number;
   /** "Dec 3 → Dec 8", for the tooltip. */
   span: string;
+  /** The out-of-the-ordinary rule's note (a partial or unlogged fill-up?), or null. */
+  unusual: string | null;
 }
 
-/** The kinds of flag that make an interval's MPG untrustworthy (a typo, an unlogged fill-up between them). */
-const IMPLAUSIBLE = new Set(['mpg-low', 'mpg-high', 'trip-miles-bad', 'no-miles']);
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dayOf = (ts: number): string => { const d = new Date(ts); return `${MONTHS[d.getMonth()]} ${d.getDate()}`; };
@@ -26,8 +27,11 @@ const dayOf = (ts: number): string => { const d = new Date(ts); return `${MONTHS
 /** Measured MPG of each interval between consecutive fill-ups, oldest first. Only intervals measured on the trip miles. */
 export function mpgSeries(fillups: readonly Fillup[]): MpgPoint[] {
   return fillupIntervals(fillups, [], null)
-    .filter((i) => i.mpgSource === 'odometer' && i.mpg !== null && i.milesOdometer !== null && !i.flags.some((f) => IMPLAUSIBLE.has(f.kind)))
-    .map((i) => ({ id: i.toFillupId, ts: i.toTs, mpg: i.mpg!, miles: i.milesOdometer!, gallons: i.gallonsMeasured, span: `${dayOf(i.fromTs)} → ${dayOf(i.toTs)}` }));
+    .filter((i) => i.mpgSource === 'odometer' && i.mpg !== null && i.milesOdometer !== null)
+    .map((i) => ({
+      id: i.toFillupId, ts: i.toTs, mpg: i.mpg!, miles: i.milesOdometer!, gallons: i.gallonsMeasured, span: `${dayOf(i.fromTs)} → ${dayOf(i.toTs)}`,
+      unusual: i.flags.find((f) => OUT_OF_ORDINARY.has(f.kind))?.message ?? null,
+    }));
 }
 
 export interface PricePair {

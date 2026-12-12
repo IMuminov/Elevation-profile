@@ -239,3 +239,26 @@ overall level (one multiplier) long before the 6-way fit is possible.
 5. **Honest labels** (B6, B13): "measured" only when it is.
 6. **Model comparisons** (B7): correct for track coverage.
 7. **Day matching** (B10, B11): station-local day for matching statements, one zone rule for typed times.
+
+## 6. Resolutions (2026-12-12, after the owner's answers)
+- **B1, B8 — fixed.** The website reads trip engine hours. Idle = engine hours − track driving − untracked trip miles at the running average speed. It settles unknown stops and counts off-track idle (`src/trip/engineHours.ts`).
+- **B2 — suggested, not changed** (owner to decide). See the end of this section.
+- **B3 — kept, by the owner's rule.** The dash reads 4.35 % high. The exception is the map-measured 1,024 mi (`TRIP.link.groundTripMilesIds`).
+- **B4, B12 — fixed.** Planning MPG comes from the newest 10 ordinary fill-up intervals: 6.52 ground mpg today (`src/fuel/measuredMpg.ts`). The toll MPG is a read-out.
+- **B5 — suggested, not changed.** See below.
+- **B6 — fixed.** "Measured" only with ≥ 80 % fill-up-backed gallons, otherwise "modelled".
+- **B9 — fixed.** Partial fill-ups: the bot's "19.95 partial", plus Bloomsburg listed in config.
+- **B10, B11 — fixed.** Each fill-up has its own time zone (bot and website). Typed times are read in the fill-up's zone.
+- **Trip miles, gallons and engine hours are never doubted.** Out-of-the-ordinary rules flag the fill-up record instead: MPG < 4.5 or > 11, track miles > trip miles + 5 %, or a small fill-up (< 40 gal) not marked partial with no MPG.
+- **Bot question** now asks for "trip miles" and "trip engine hours".
+
+**Suggestion for B2 (bot `engineEstimate`).** Use the fill-up's own readings, since both counters are reset at every fill-up:
+- driving h = trip miles × 33/34.5 ÷ running average mph;
+- idle = trip engine hours − driving.
+
+Drop `previousWithHours` and the subtraction.
+
+**Suggestion for B5 (coverage gate).** Split the verdict:
+- Trip-mile MPG is always shown and used (day, week, per-load fuel scale), whatever the GPS coverage.
+- Only the per-segment breakdown and the calibration need ≥ 90 % track.
+- With a gap, scale the model's gallons by trip miles ÷ track miles before comparing, so the missing stretch is not read as model error.

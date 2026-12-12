@@ -44,6 +44,8 @@ export interface FuelInputs {
   /** A stop was placed by its ZIP centre rather than its street address. */
   zipOnly: boolean;
   nowIso: string;
+  /** Learned from the fill-ups (src/fuel/measuredMpg.ts): deadhead MPG and idle gallons per loaded mile. */
+  planning?: { deadheadMpg: number; idleGalPerMile: number };
 }
 
 const norm = (s: string | null | undefined): string => (s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -74,6 +76,7 @@ export function buildFuelRecord(i: FuelInputs): FuelRecord {
   const p = previewEstimate({
     loadRevision: 0, routeRef: '', sim: i.sim, truck: { weightLb: i.weightLb, cruiseMph: i.cruiseMph },
     deadheadMiles, dieselPriceUsd: null, priceSource: '', priceDate: '', zipOnly: i.zipOnly,
+    deadheadMpg: i.planning?.deadheadMpg, idleGalPerMile: i.planning?.idleGalPerMile,
   });
   const miles = p.loadedMiles + deadheadMiles;
   return {

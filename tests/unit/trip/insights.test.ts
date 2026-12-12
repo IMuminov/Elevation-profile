@@ -104,9 +104,9 @@ describe('the cost of a load', () => {
   it('the net equals the ledger\'s net for the same load (Trips → measured store → Loads/Finance)', () => {
     const c = costs({ maintPerMile: 0.05, tolls: { L1: 30 } });
     const [l] = loadInsights(run, result, story.fillups, [story.load], c);
-    const m = loadMoney(story.load, ledgerInputs(new Map(), c, () => ({ fuelGal: l!.gal, fuelUsd: l!.fuel!, defUsd: l!.def!, loadedMiles: l!.loadedMiles })));
+    const m = loadMoney(story.load, ledgerInputs(new Map(), c, () => ({ fuelGal: l!.gal, fuelUsd: l!.fuel!, defUsd: l!.def!, loadedMiles: l!.loadedMiles, measuredShare: l!.measuredShare })));
     expect(m.netUsd).toBeCloseTo(l!.net!, 9);
-    const wk = weekMoney('2026-12-07', [story.load], ledgerInputs(new Map(), c, () => ({ fuelGal: l!.gal, fuelUsd: l!.fuel!, defUsd: l!.def!, loadedMiles: l!.loadedMiles })), DONE);
+    const wk = weekMoney('2026-12-07', [story.load], ledgerInputs(new Map(), c, () => ({ fuelGal: l!.gal, fuelUsd: l!.fuel!, defUsd: l!.def!, loadedMiles: l!.loadedMiles, measuredShare: l!.measuredShare })), DONE);
     expect(wk.loadsNetUsd).toBeCloseTo(l!.net!, 9);
   });
   it('no rate on the load: costs still shown, no net; no price: no dollars', () => {

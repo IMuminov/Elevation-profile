@@ -1,6 +1,8 @@
 import { TOLL_DEFAULTS } from '../config';
 import { basisText } from '../fuel/dieselPrice';
 import { currentDieselPrice, onDieselPriceChange } from '../fuel/currentPrice';
+import { sharedFillups } from '../fuel/fillupStore';
+import { planningFuel, planningText } from '../fuel/measuredMpg';
 import type { TollSettings, TollStore } from '../tolls/state';
 import { h } from './dom';
 
@@ -34,15 +36,6 @@ export function createTollInputs(tolls: TollStore): HTMLElement {
     el.value = value;
     return el;
   };
-  const number = (value: number, step: string, min: string, max: string, on: (v: number) => void) => {
-    const el = h('input', { type: 'number', inputmode: 'decimal', step, min, max, value: String(value) });
-    el.addEventListener('change', () => {
-      const v = Number(el.value);
-      if (Number.isFinite(v) && v >= Number(min) && v <= Number(max)) on(v);
-      else el.value = String(tolls.get().settings.mpg);
-    });
-    return el;
-  };
   // the diesel price is the fill-up average of the last 7 days (shown, not typed)
   const diesel = h('output', { class: 'toll-diesel' });
   const dieselNote = h('small');
@@ -55,8 +48,19 @@ export function createTollInputs(tolls: TollStore): HTMLElement {
   };
   syncDiesel();
   onDieselPriceChange(syncDiesel);
-  const mpg = number(s0.mpg, '0.1', '1', '30', (v) => patch({ mpg: v }));
+  // the fuel economy is measured from the fill-ups' trip miles and gallons (shown, not typed), like the diesel price
+  const mpg = h('output', { class: 'toll-diesel' });
   mpg.dataset.key = 'mpg';
+  const mpgNote = h('small');
+  const syncMpg = (): void => {
+    const p = planningFuel(sharedFillups().all());
+    const v = Math.round(p.mpg * 100) / 100;
+    mpg.textContent = v.toFixed(2);
+    mpgNote.textContent = p.source === 'measured' ? `From your fill-ups: ${planningText(p)}` : `No trip miles logged yet: ${v.toFixed(2)} mpg assumed`;
+    if (tolls.get().settings.mpg !== v) patch({ mpg: v });
+  };
+  syncMpg();
+  onDieselPriceChange(syncMpg);
   const departure = h('input', { type: 'datetime-local', value: s0.departure ? toLocalInput(s0.departure) : '' });
   departure.addEventListener('change', () => {
     const t = departure.value ? new Date(departure.value).getTime() : NaN;
@@ -89,6 +93,6 @@ export function createTollInputs(tolls: TollStore): HTMLElement {
     field('E-ZPass issued by', select(AGENCIES, s0.agency, (v) => patch({ agency: v })), 'Some discounts apply only to local transponders'),
     field('Departure', departure, 'Empty = now. Rates follow the date and time of entry.'),
     h('div', { class: 'toll-field' }, h('span', null, 'Diesel ($/gal)'), diesel, dieselNote),
-    field('Fuel economy (MPG)', mpg),
+    h('div', { class: 'toll-field' }, h('span', null, 'Fuel economy (MPG)'), mpg, mpgNote),
   );
 }

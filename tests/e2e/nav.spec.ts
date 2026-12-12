@@ -95,8 +95,9 @@ test('wide screens get the side rail, phones get the bottom bar', async ({ page 
   expect(box!.y).toBeLessThan(400);
   expect((await money(page).boundingBox())!.x).toBe(92);
   await page.setViewportSize({ width: 390, height: 844 });
+  // the layout follows the resize a frame later
+  await expect.poll(async () => (await link.boundingBox())?.y ?? 0).toBeGreaterThan(844 - 70);
   box = await link.boundingBox();
-  expect(box!.y).toBeGreaterThan(844 - 70);
   expect(box!.height).toBeGreaterThanOrEqual(44);
   expect((await money(page).boundingBox())!.x).toBe(0);
   // phones: Today · Trips · Money · Map (Settings opens from the gear), labels on one line

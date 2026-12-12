@@ -18,13 +18,31 @@ describe('mpgSeries', () => {
     expect(s[1]!.mpg).toBeCloseTo((600 * k) / 80, 6);
     expect(s[1]!.span).toBe('Dec 3 → Dec 6');
   });
-  it('leaves out intervals without trip miles, with a 0 or a total-odometer reading, or implausible', () => {
+  it('shows every interval with trip miles (the numbers entered are never doubted) and marks the out-of-the-ordinary ones', () => {
     const f = parseFillups([
       rec('a', '2026-12-01T08:00', 1000), rec('b', '2026-12-02T08:00', null), rec('c', '2026-12-03T08:00', 0),
-      rec('d', '2026-12-04T08:00', 812_345), rec('e', '2026-12-05T08:00', 50, 100), rec('f', '2026-12-06T08:00', 650, 100),
+      rec('d', '2026-12-04T08:00', 1300), rec('e', '2026-12-05T08:00', 50, 100), rec('f', '2026-12-06T08:00', 650, 100),
     ]);
-    // a→b no reading; b→c 0; c→d a total odometer; d→e 50 mi on 100 gal (too low); e→f fine
-    expect(mpgSeries(f).map((p) => p.id)).toEqual(['f']);
+    // a→b no reading; b→c 0 miles: no points. c→d 1,300 mi on 100 gal and d→e 50 mi on 100 gal stand, marked; e→f fine
+    const s = mpgSeries(f);
+    expect(s.map((p) => p.id)).toEqual(['d', 'e', 'f']);
+    expect(s[0]!.unusual).toMatch(/not logged/);
+    expect(s[1]!.unusual).toMatch(/partial/);
+    expect(s[2]!.unusual).toBeNull();
+  });
+  it('folds a partial fill-up into the next full one, and takes map-measured trip miles as ground miles', () => {
+    const map = TRIP.link.groundTripMilesIds[0]!, part = TRIP.link.partialFillIds[0]!;
+    const f = parseFillups([
+      rec('a', '2026-12-01T08:00', null), rec(part, '2026-12-02T08:00', null, 19.95), rec('c', '2026-12-03T08:00', 600, 80),
+      rec(map, '2026-12-04T08:00', 1024, 149), rec('e', '2026-12-05T08:00', 300, 40, { partial: true }), rec('g', '2026-12-06T08:00', 200, 60),
+    ]);
+    const s = mpgSeries(f);
+    expect(s.map((p) => p.id)).toEqual(['c', map, 'g']);
+    expect(s[0]!.gallons).toBeCloseTo(99.95, 6); // the partial's gallons go to the next full fill-up
+    expect(s[0]!.mpg).toBeCloseTo((600 * k) / 99.95, 6);
+    expect(s[1]!.mpg).toBeCloseTo(1024 / 149, 6); // map miles: no dash → ground factor
+    expect(s[2]!.miles).toBeCloseTo(500 * k, 6); // the partial's reading (counter reset there) + the next
+    expect(s[2]!.gallons).toBeCloseTo(100, 6);
   });
   it('is empty for fewer than two fill-ups', () => {
     expect(mpgSeries(parseFillups([rec('a', '2026-12-01', 1000)]))).toEqual([]);

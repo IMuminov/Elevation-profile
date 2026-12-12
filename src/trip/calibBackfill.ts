@@ -8,7 +8,7 @@ import { wallClock, type Fillup } from '../fuel/fillups';
 import type { KeyValueStorage } from '../truck/state/truckStore';
 import type { CalibRow } from './calibrate';
 import { fillupInstant } from './fillupLink';
-import { mergeSplitFills } from './intervals';
+import { foldFills } from './intervals';
 import type { DaySummary } from './types';
 
 export interface PendingInterval {
@@ -42,7 +42,7 @@ export function planBackfill(
   const timed = fillups.map((f) => ({ f, inst: fillupInstant(f, null) }))
     .filter((x): x is { f: Fillup; inst: NonNullable<typeof x.inst> } => x.inst !== null)
     .sort((a, b) => a.inst.ts - b.inst.ts);
-  const list = mergeSplitFills(timed);
+  const list = foldFills(timed);
   const out: PendingInterval[] = [];
   for (let i = list.length - 1; i >= 1; i--) {
     const a = list[i - 1]!, b = list[i]!;

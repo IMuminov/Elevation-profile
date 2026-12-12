@@ -22,6 +22,8 @@ export interface FuelJobDeps {
   /** The reference scenario (normal cruising speed). Null when the run was superseded. */
   simulate(route: Route, profile: Profile, cruiseMph: number): Promise<SimSummary | null>;
   now(): number;
+  /** Deadhead MPG and idle gallons per loaded mile learned from the fill-ups (src/fuel/measuredMpg.ts); absent: the old guesses. */
+  planning?(): { deadheadMpg: number; idleGalPerMile: number };
   setTimer(fn: () => void, ms: number): number;
   clearTimer(id: number): void;
   isVisible(): boolean;
@@ -102,7 +104,7 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     if (!sim) throw new Error('simulation superseded');
     return buildFuelRecord({
       load: l, sim, weightLb: set.weightLb, cruiseMph: set.cruiseMph,
-      zipOnly: from.zip || to.zip, nowIso: new Date(deps.now()).toISOString(),
+      zipOnly: from.zip || to.zip, nowIso: new Date(deps.now()).toISOString(), planning: deps.planning?.(),
     });
   }
 

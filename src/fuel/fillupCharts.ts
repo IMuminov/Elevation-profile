@@ -5,17 +5,22 @@ import { lineChart } from '../chart/lineChart';
 import { h } from '../ui/dom';
 import { pricePerGal, whenLabel, type Fillup } from './fillups';
 import { mpgSeries, pricePairs } from './fillupSeries';
+import { planningFuel } from './measuredMpg';
 
 const mpg = (n: number): string => n.toFixed(1);
 const whole = (n: number): string => `${n < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
 
-/** G4: measured MPG between fill-ups (trip miles), the newest few, against the typical MPG from Settings. */
+/** G4: measured MPG between fill-ups (trip miles), the newest few, against your measured average (the planning MPG,
+ *  src/fuel/measuredMpg.ts), or the typical MPG from Settings before there is one. */
 export function mpgChart(fillups: readonly Fillup[], typicalMpg: number | null): HTMLElement {
   const pts = mpgSeries(fillups).slice(-CHARTS.maxLinePoints);
+  const plan = planningFuel(fillups);
+  const reference = plan.source === 'measured' ? { name: 'Your average', value: plan.mpg }
+    : typicalMpg !== null && typicalMpg > 0 ? { name: 'Typical', value: typicalMpg } : null;
   return lineChart({
     title: 'MPG between fill-ups',
-    points: pts.map((p) => ({ id: p.id, x: p.ts, y: p.mpg, name: `${p.span}, ${Math.round(p.miles)} mi on ${Math.round(p.gallons)} gal` })),
-    reference: typicalMpg !== null && typicalMpg > 0 ? { name: 'Typical', value: typicalMpg } : null,
+    points: pts.map((p) => ({ id: p.id, x: p.ts, y: p.mpg, name: `${p.span}, ${Math.round(p.miles)} mi on ${Math.round(p.gallons)} gal${p.unusual ? ' · ⚑ out of the ordinary' : ''}` })),
+    reference,
     format: mpg,
     empty: 'Two fill-ups in a row, the later one with its trip miles, are needed to show MPG. Add the trip miles since the last fill-up when you tap ⛽ Fill up.',
   });

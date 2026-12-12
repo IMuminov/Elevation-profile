@@ -208,7 +208,8 @@ for (const theme of ['light', 'dark'] as const) {
     const fill = page.locator('.fp-fillups');
     const line = fill.locator('.viz-line');
     await expect(line).toContainText('MPG between fill-ups');
-    await expect(line.locator('.viz-ref-key')).toContainText(/Typical \d+\.\d/);
+    // measured fill-ups replace the assumed Typical line: (622 + 622) ground mi / (100 + 110) gal = 5.9
+    await expect(line.locator('.viz-ref-key')).toContainText('Your average 5.9');
     // the later fill-up's trip miles (dash trip counter, reset at every fill-up: × 33/34.5 to ground miles) over the later fill-up's gallons
     const pts = line.getByRole('listitem');
     await expect(pts).toHaveCount(2);

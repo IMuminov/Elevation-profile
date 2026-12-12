@@ -1,7 +1,7 @@
 // Fill-up ↔ stop (PLAN Part 5.1, pure). The bot's fill-up time has no zone: it is read in `tz` (the device's own zone
 // when null) and a date-only fill-up is placed at midday and marked approximate.
 import { TRIP } from '../config';
-import { wallClock, type Fillup } from '../fuel/fillups';
+import { validZone, wallClock, type Fillup } from '../fuel/fillups';
 import { wallToEpoch } from '../loads/time';
 import type { LngLat } from '../types';
 import { haversine } from '../util/geo';
@@ -15,14 +15,17 @@ export const zoneOn = (tz: ZoneOf, date: string): string | undefined => (typeof 
 
 export interface FillupInstant { ts: number; /** false: only the date was given. */ exact: boolean }
 
+/** The zone a fill-up's wall-clock time is on: its own (saved by the bot from its place), else `tz`'s for that date. */
+const fillupZoneOn = (f: Pick<Fillup, 'tz'>, tz: ZoneOf, date: string): string | undefined => (validZone(f.tz) ? f.tz : zoneOn(tz, date));
+
 /** When a fill-up happened, as epoch ms. Null when the bot's time is unreadable. */
-export function fillupInstant(f: Pick<Fillup, 'when' | 'whenIsNow'>, tz: ZoneOf): FillupInstant | null {
+export function fillupInstant(f: Pick<Fillup, 'when' | 'whenIsNow' | 'tz'>, tz: ZoneOf): FillupInstant | null {
   const w = wallClock(f);
   if (!w) return null;
   const exact = f.whenIsNow || /T\d{2}:\d{2}/.test(f.when);
   if (f.whenIsNow) return { ts: Date.parse(f.when), exact: true };
   const minutes = exact ? Number(w.slice(11, 13)) * 60 + Number(w.slice(14, 16)) : TRIP.link.dateOnlyHour * 60;
-  return { ts: wallToEpoch(w.slice(0, 10), minutes, zoneOn(tz, w.slice(0, 10))), exact };
+  return { ts: wallToEpoch(w.slice(0, 10), minutes, fillupZoneOn(f, tz, w.slice(0, 10))), exact };
 }
 
 export type LinkFlagKind = 'unlogged-fillup' | 'fillup-no-stop';
@@ -34,7 +37,7 @@ const fillupAt = (f: Fillup): LngLat | null => (f.location.lat !== null && f.loc
 function windowOf(f: Fillup, inst: FillupInstant, tz: ZoneOf): [number, number] {
   if (inst.exact) { const w = TRIP.link.fillupWindowMin * 60_000; return [inst.ts - w, inst.ts + w]; }
   const day = wallClock(f)!.slice(0, 10);
-  const start = wallToEpoch(day, 0, zoneOn(tz, day));
+  const start = wallToEpoch(day, 0, fillupZoneOn(f, tz, day));
   return [start, start + 86_400_000];
 }
 

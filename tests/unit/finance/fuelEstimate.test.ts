@@ -21,6 +21,11 @@ describe('fuel estimate payload', () => {
     expect(b.scenario).toMatchObject({ loadedGallons: 100, deadheadGallons: 20, odometerCorrection: false, idleGallons: 0, weightLb: 55000, speedMph: 69 });
     expect(b.deadhead_miles).toBe(155);
   });
+  it('uses the MPG measured from the fill-ups for deadhead, and adds the engine hours\' idle to the loaded miles', () => {
+    const b = buildEstimateBody({ ...base, deadheadMiles: 130, deadheadMpg: 6.5, idleGalPerMile: 0.0135 });
+    expect(b.scenario).toMatchObject({ deadheadGallons: 20, deadheadMethod: 'miles / 6.5 mpg', idleGallons: Math.round(870 * 0.0135 * 1000) / 1000 });
+    expect(b.gallons).toBeCloseTo(100 + 20 + 870 * 0.0135, 3);
+  });
   it('without a price: gallons only, cost pending (no price fields)', () => {
     const b = buildEstimateBody({ ...base, dieselPriceUsd: null });
     expect(b.price_milli).toBeUndefined();
