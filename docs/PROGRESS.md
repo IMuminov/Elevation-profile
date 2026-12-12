@@ -198,4 +198,4 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 
 ## Immersive map view (2026-12-12, owner request)
 - [x] Map page → Immersive view (`src/map/immersiveControl.ts`, `src/map/tilt.ts` pure + `tests/unit/map/tilt.test.ts`, `src/styles/immersive.css`, `store.immersive`, not saved): hides the planner, view chips, sheet / docked chart, stats strip, page bar, 3D / night / full-screen buttons, grade sign, legend and scale; keeps zoom, compass, terrain options (layers), Exit, My location / Follow and Tilt (0° → 45° → 70°); turns 3D on and tilts to 60° on entry (restored on exit if 3D was off); asks the browser for full screen where it allows. Follow in immersive keeps the driver's tilt and zoom, and only a drag stops it. Entry also in the elevation chart's header on iPad (the expanded chart covers the map). Esc, the browser's full-screen exit, the graph view and leaving the Map end it. e2e `immersive.spec.ts` (phone + iPad)
-
+- [ ] Pre-existing, not from the immersive view: `ipad.spec.ts` toll comparison tests expect `$29.49 + 1 unpriced` but the page shows `$29 + 1 unpriced` (fails the same on `4185c1a`)
