@@ -4,7 +4,8 @@ import type {
   SourceSpecification,
 } from 'maplibre-gl';
 import { HILLSHADE_ZOOM_STOPS, TERRARIUM_URL, TINT_ZOOM_FADE } from '../config';
-import type { AppState } from '../state/store';
+import type { AppState, Basemap } from '../state/store';
+import { addImageryLayers, applyBasemapMode } from './basemapMode';
 import { colorReliefExpression } from './colorRamp';
 import { currentTheme, PALETTES } from './style';
 
@@ -48,7 +49,7 @@ export function findInsertBeforeId(map: MlMap): string | undefined {
   return layers.find((l) => l.type === 'symbol')?.id;
 }
 
-export function addTerrainLayers(map: MlMap, t: TerrainSettings): void {
+export function addTerrainLayers(map: MlMap, t: TerrainSettings, mode: Basemap = t.basemap): void {
   addDemSources(map);
   const before = findInsertBeforeId(map);
   if (!map.getLayer('elevation-tint')) {
@@ -81,7 +82,8 @@ export function addTerrainLayers(map: MlMap, t: TerrainSettings): void {
       before,
     );
   }
-  applyTerrainSettings(map, t);
+  addImageryLayers(map); // under the tint and shading
+  applyTerrainSettings(map, t, mode);
 }
 
 /**
@@ -89,16 +91,16 @@ export function addTerrainLayers(map: MlMap, t: TerrainSettings): void {
  * the first visible route is not delayed by terrain mesh tiles. Exaggeration only changes rendering.
  */
 let terrain3dAllowed = false;
-export function allowTerrain3d(map: MlMap, t: TerrainSettings): void {
+export function allowTerrain3d(map: MlMap, t: TerrainSettings, mode: Basemap = t.basemap): void {
   terrain3dAllowed = true;
-  applyTerrainSettings(map, t);
+  applyTerrainSettings(map, t, mode);
 }
 
-export function applyTerrainSettings(map: MlMap, t: TerrainSettings): void {
+/** `mode` is the look on screen (src/map/basemapMode.ts `effectiveBasemap`); it decides which layers show. */
+export function applyTerrainSettings(map: MlMap, t: TerrainSettings, mode: Basemap = t.basemap): void {
   if (map.getLayer('elevation-tint'))
     map.setPaintProperty('elevation-tint', 'color-relief-opacity', tintOpacity(t.tintOpacity));
-  if (map.getLayer('hillshade'))
-    map.setLayoutProperty('hillshade', 'visibility', t.hillshade ? 'visible' : 'none');
+  applyBasemapMode(map, mode, t.hillshade);
   if (t.enabled3d && terrain3dAllowed) {
     map.setTerrain({ source: 'dem-terrain', exaggeration: t.exaggeration });
     if (typeof map.setSky === 'function') {

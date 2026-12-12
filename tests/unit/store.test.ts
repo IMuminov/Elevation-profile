@@ -19,6 +19,17 @@ describe('store', () => {
     expect(s.get().units).toBe('metric');
   });
 
+  it('keeps the map looks (normal and immersive) between visits; old or bad saves get Map and Satellite', () => {
+    expect(defaultState().terrain.basemap).toBe('map');
+    expect(defaultState().terrain.immersiveBasemap).toBe('satellite');
+    const s = createStore(defaultState());
+    s.set({ terrain: { ...s.get().terrain, basemap: 'topo', immersiveBasemap: 'map' } });
+    saveSettings(s.get());
+    expect(loadSettings().terrain).toMatchObject({ basemap: 'topo', immersiveBasemap: 'map' });
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ terrain: { enabled3d: true, hillshade: true, basemap: 'nope' } }));
+    expect(loadSettings().terrain).toMatchObject({ basemap: 'map', immersiveBasemap: 'satellite' });
+  });
+
   it('keeps the map mode between visits, ignores a bad one, and starts on Route', () => {
     expect(defaultState().mapMode).toBe('route');
     const s = createStore(defaultState());

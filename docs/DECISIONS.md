@@ -1166,3 +1166,10 @@ Each line says what deviates from the plan, or from the earlier parts' logged de
 | What | Why |
 |---|---|
 | Every automatic tilt into 3D uses `MAP_TILT = 45` (`src/config.ts`): the 3D button, live follow, a chart click's `flyTo`, and entering the immersive view. PLAN.md (the 3D toggle and chart-click lines) said 60°. The immersive Tilt button still steps 0° → 45° → 70°. | Owner request. |
+
+## 2026-12-12 — Satellite and Topo looks from USGS The National Map
+| What | Why |
+|---|---|
+| Raster looks `USGSImageryOnly` and `USGSTopo` from basemap.nationalmap.gov (`RASTER_BASEMAPS` in `src/config.ts`), added beside the OpenFreeMap vector basemap; the immersive view opens on Satellite. | Owner found the 3D terrain ugly and picked these from a rendered comparison. US public domain, no key (CLAUDE.md: no keys in the repo), the app is US-only; Esri World Imagery and Sentinel-2 cloudless were reachable too but come with use terms. |
+| Exaggeration default (3×) left as it is. The comparison used 1.5×, which the 1× step of the slider cannot give. | The exaggeration has a history of owner choices (`src/state/migrate.ts`); it stays the driver's to set. |
+

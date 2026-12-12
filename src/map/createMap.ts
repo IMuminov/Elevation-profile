@@ -5,6 +5,7 @@ import { BASEMAP_STYLE_URL, IDOT_RESTRICTIONS_TILES, STYLE_TIMEOUT_MS, US_BOUNDS
 import type { Store } from '../state/store';
 import { toast } from '../ui/toast';
 import { fetchJson } from '../util/http';
+import { applyBasemapMode, effectiveBasemap } from './basemapMode';
 import { addTerrainLayers } from './layers';
 import { applyPalette, currentTheme, mergeStyle, paletteStyle, startupStyle } from './style';
 
@@ -82,7 +83,7 @@ export function createMap(container: HTMLElement, store: Store, onBasemap: (s: B
 
   const loaded = new Promise<void>((resolve) => {
     map.once('load', () => {
-      addTerrainLayers(map, store.get().terrain);
+      addTerrainLayers(map, store.get().terrain, effectiveBasemap(store.get()));
       map.addSource('idot-restrictions', {
         type: 'raster',
         tiles: [IDOT_RESTRICTIONS_TILES],
@@ -117,7 +118,11 @@ export function createMap(container: HTMLElement, store: Store, onBasemap: (s: B
     await loaded;
     if (mine !== attempt) return;
     map.setStyle(paletteStyle(style, currentTheme()), { transformStyle: (prev, next) => mergeStyle(prev, next) });
-    map.once('style.load', () => setState('ready'));
+    map.once('style.load', () => {
+      // the new basemap's layers arrive visible: hide what the current look hides
+      applyBasemapMode(map, effectiveBasemap(store.get()), store.get().terrain.hillshade);
+      setState('ready');
+    });
   };
   void loadBasemap();
   window.addEventListener('ep:theme', () => {

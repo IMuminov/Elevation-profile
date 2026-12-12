@@ -23,6 +23,7 @@ import { mountContours } from './map/contours';
 import { createMap, type BasemapState } from './map/createMap';
 import { mountInspectPopup } from './map/inspectPopup';
 import { allowTerrain3d } from './map/layers';
+import { applyBasemapMode, effectiveBasemap } from './map/basemapMode';
 import { mountLegend } from './map/legend';
 import { mountLiveLayer } from './map/liveLayer';
 import { mountMarkers } from './map/markers';
@@ -278,9 +279,10 @@ if (handle) {
     const startExtras = () => {
       if (extras) return;
       extras = true;
-      allowTerrain3d(map, store.get().terrain);
+      allowTerrain3d(map, store.get().terrain, effectiveBasemap(store.get()));
       try {
         mountContours(map, store);
+        applyBasemapMode(map, effectiveBasemap(store.get()), store.get().terrain.hillshade); // contours only on the Map look
       } catch (err) {
         console.warn('Contours unavailable', err);
       }

@@ -44,14 +44,25 @@ test('phone: immersive view leaves only the map and its camera controls', async 
   await expect.poll(() => pitch(page)).toBeLessThan(1);
   await expect(tilt).toHaveAttribute('aria-label', 'Tilt the view (now flat)');
 
-  // the terrain options still open
+  // the terrain options still open; the immersive view is on Satellite, and its look is its own
+  const vis = (id: string) => page.evaluate((l) => window.__map!.getLayoutProperty(l, 'visibility') ?? 'visible', id);
+  await expect.poll(() => vis('imagery-satellite')).toBe('visible');
   await page.getByRole('button', { name: 'Terrain options' }).click();
   await expect(page.getByLabel('Exaggeration')).toBeVisible();
+  const style = page.getByRole('group', { name: 'Map style' });
+  await expect(style.getByRole('button', { name: 'Satellite' })).toHaveAttribute('aria-pressed', 'true');
+  await style.getByRole('button', { name: 'Topo' }).click();
+  await expect.poll(() => vis('imagery-topo')).toBe('visible');
+  await expect.poll(() => vis('imagery-satellite')).toBe('none');
+  await style.getByRole('button', { name: 'Satellite' }).click();
   await page.getByRole('button', { name: 'Terrain options' }).click();
 
   await page.getByRole('button', { name: 'Exit immersive view' }).click();
   await expect(page.locator('.map-menu')).toBeVisible();
   await expect(page.locator('.nav-shell')).toBeVisible();
+  // the normal map is back on its own look
+  await expect.poll(() => vis('imagery-satellite')).toBe('none');
+  await expect.poll(() => vis('elevation-tint')).toBe('visible');
   await expect(page.locator('.terrain-3d')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Show my location' })).toBeHidden();
 });
