@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { BASEMAP_CACHE, DEM_CACHE } from './src/config';
+import { BASEMAP_CACHE, BASEMAP_META_CACHE, BASEMAP_META_URL, BASEMAP_TILE_URL, DEM_CACHE } from './src/config';
 
 export default defineConfig({
   base: './',
@@ -43,6 +43,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,mjs}'],
         globIgnores: ['**/*.map'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        // control the page the worker was installed from, so the first visit's tiles are cached too (there is no older
+        // worker on a first install; updates still wait for the user's Reload, registerType 'prompt')
+        clientsClaim: true,
         navigateFallback: 'index.html',
         // the Finance API (including CSV downloads) must never get the app shell or a cached copy
         navigateFallbackDenylist: [/^\/api\//],
@@ -57,11 +60,21 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https:\/\/tiles\.openfreemap\.org\//,
-            handler: 'StaleWhileRevalidate',
+            urlPattern: BASEMAP_META_URL,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: BASEMAP_META_CACHE.name,
+              networkTimeoutSeconds: BASEMAP_META_CACHE.networkTimeoutSeconds,
+              expiration: { maxEntries: BASEMAP_META_CACHE.maxEntries },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: BASEMAP_TILE_URL,
+            handler: 'CacheFirst',
             options: {
               cacheName: BASEMAP_CACHE.name,
-              expiration: { maxEntries: BASEMAP_CACHE.maxEntries },
+              expiration: { maxEntries: BASEMAP_CACHE.maxEntries, maxAgeSeconds: BASEMAP_CACHE.maxAgeSeconds },
               cacheableResponse: { statuses: [0, 200] },
             },
           },
