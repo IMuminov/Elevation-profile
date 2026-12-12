@@ -1,11 +1,11 @@
 // The four live money tiles inside the Today live card (earned, fuel burned, kept so far, per hour). Built once; `set()`
 // rewrites only their text, so redrawing 10×/s keeps focus and costs little.
-import { uzsWhole, type FxRate } from '../money/fx';
+import { uzsThousands, type FxRate } from '../money/fx';
 import { usdCents } from '../money/summary';
 import { h } from '../ui/dom';
 import type { Earnings } from './earnings';
 
-/** US dollars, or Uzbek so'm at the given rate. */
+/** US dollars, or Uzbek so'm (UZS) at the given rate. */
 export type Currency = { kind: 'usd' } | { kind: 'uzs'; rate: FxRate };
 
 export interface Counters {
@@ -13,14 +13,14 @@ export interface Counters {
   set(e: Earnings, cur: Currency): void;
 }
 
-/** One amount in the chosen currency: dollars with cents, so'm whole. */
-export const moneyIn = (usd: number, cur: Currency): string => (cur.kind === 'usd' ? usdCents(usd) : uzsWhole(usd * cur.rate.uzsPerUsd));
+/** One amount in the chosen currency: dollars with cents, UZS in thousands (`11,329K UZS`). */
+export const moneyIn = (usd: number, cur: Currency): string => (cur.kind === 'usd' ? usdCents(usd) : uzsThousands(usd * cur.rate.uzsPerUsd));
 
-/** `1 $ = 12 172.12 so'm · Central Bank of Uzbekistan, 12.12.2026`. */
+/** `1 $ = 12,172.12 UZS · Central Bank of Uzbekistan, 12.12.2026`. */
 export function rateLine(r: FxRate): string {
   const [y, m, d] = r.date.split('-');
-  const n = r.uzsPerUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/,/g, '\u202f');
-  return `1 $ = ${n} so'm · ${r.source === 'CBU' ? 'Central Bank of Uzbekistan' : 'open.er-api.com'}, ${d}.${m}.${y}`;
+  const n = r.uzsPerUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `1 $ = ${n} UZS · ${r.source === 'CBU' ? 'Central Bank of Uzbekistan' : 'open.er-api.com'}, ${d}.${m}.${y}`;
 }
 
 function counterTile(label: string, cls: string): { el: HTMLElement; value: HTMLElement; sub: HTMLElement } {
