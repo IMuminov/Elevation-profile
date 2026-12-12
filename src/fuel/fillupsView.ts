@@ -1,5 +1,5 @@
 // Trips → Fill-ups: the MPG and price charts (all weeks), a week stepper, the week's spend as the hero, and one row per fill-up (place, day and time, $ and
-// gal). A row opens a sheet with the price, odometer, receipt and the Maps link.
+// gal). A row opens a sheet with the price, trip miles, receipt and the Maps link.
 import { weekLabel, todayKey } from '../loads/weeks';
 import { savedLabel } from '../loads/format';
 import { h } from '../ui/dom';

@@ -123,7 +123,7 @@ test("a load's saved estimate is the trip cost when its route is on the map", as
 // Diesel fill-ups logged in the bot ("Fill up" button) are listed on the Fuel page.
 const FILLUPS = [
   { id: 'F1', gallons: 100, pricePerGal: 4, totalUsd: 400, retailPerGal: 4.5, receiptNo: '777', odometer: null, when: '2026-12-02', whenIsNow: false, location: { lat: null, lng: null, label: '68801', source: 'place' }, addedAt: '2026-12-03T10:00:00Z' },
-  { id: 'F2', gallons: 112.4, pricePerGal: 3.459, totalUsd: 388.79, odometer: 812345, when: '2026-12-08T15:45', whenIsNow: false, location: { lat: 40.92, lng: -98.34, label: 'Grand Island, NE', source: 'place' }, addedAt: '2026-12-08T21:00:00Z' },
+  { id: 'F2', gallons: 112.4, pricePerGal: 3.459, totalUsd: 388.79, odometer: 1045, when: '2026-12-08T15:45', whenIsNow: false, location: { lat: 40.92, lng: -98.34, label: 'Grand Island, NE', source: 'place' }, addedAt: '2026-12-08T21:00:00Z' },
 ];
 
 const fillupsTab = async (page: Page) => {
@@ -153,7 +153,7 @@ test("phone: Fill-ups shows this week's fill-ups, steps to older weeks, and a ro
   await page.screenshot({ path: 'tests/e2e/shots/fuel-fillups-phone.png' });
   await rows.first().click(); // the sheet: price, odometer and the Maps link
   const sheet = page.locator('.ns-sheet');
-  await expect(sheet).toContainText('112.4 gal × $3.46 · 812,345 mi');
+  await expect(sheet).toContainText('112.4 gal × $3.46 · 1,045 mi since last fill-up');
   await expect(sheet).toContainText('$388.79');
   const link = sheet.getByRole('link', { name: /Grand Island, NE/ });
   await expect(link).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=40.92,-98.34');
@@ -192,9 +192,9 @@ test('phone, Saturday: Fill-ups still names the current week "This week" and the
 
 // three fill-ups with odometers (two intervals) and two receipts with a pump price
 const CHARTED = [
-  { id: 'C1', gallons: 100, pricePerGal: 3.8, totalUsd: 380, retailPerGal: 4.2, odometer: 100000, when: '2026-12-01T08:00', whenIsNow: false, location: { lat: null, lng: null, label: 'Joplin, MO' }, addedAt: '2026-12-01T14:00:00Z' },
-  { id: 'C2', gallons: 100, pricePerGal: 3.6, totalUsd: 360, retailPerGal: 4.0, odometer: 100650, when: '2026-12-04T08:00', whenIsNow: false, location: { lat: null, lng: null, label: 'Amarillo, TX' }, addedAt: '2026-12-04T14:00:00Z' },
-  { id: 'C3', gallons: 110, pricePerGal: 3.5, totalUsd: 385, odometer: 101300, when: '2026-12-08T08:00', whenIsNow: false, location: { lat: null, lng: null, label: 'Tulsa, OK' }, addedAt: '2026-12-08T14:00:00Z' },
+  { id: 'C1', gallons: 100, pricePerGal: 3.8, totalUsd: 380, retailPerGal: 4.2, odometer: 480, when: '2026-12-01T08:00', whenIsNow: false, location: { lat: null, lng: null, label: 'Joplin, MO' }, addedAt: '2026-12-01T14:00:00Z' },
+  { id: 'C2', gallons: 100, pricePerGal: 3.6, totalUsd: 360, retailPerGal: 4.0, odometer: 650, when: '2026-12-04T08:00', whenIsNow: false, location: { lat: null, lng: null, label: 'Amarillo, TX' }, addedAt: '2026-12-04T14:00:00Z' },
+  { id: 'C3', gallons: 110, pricePerGal: 3.5, totalUsd: 385, odometer: 650, when: '2026-12-08T08:00', whenIsNow: false, location: { lat: null, lng: null, label: 'Tulsa, OK' }, addedAt: '2026-12-08T14:00:00Z' },
 ];
 
 for (const theme of ['light', 'dark'] as const) {
@@ -209,7 +209,7 @@ for (const theme of ['light', 'dark'] as const) {
     const line = fill.locator('.viz-line');
     await expect(line).toContainText('MPG between fill-ups');
     await expect(line.locator('.viz-ref-key')).toContainText(/Typical \d+\.\d/);
-    // odometer miles (shown on the dash: × 33/34.5 to ground miles) over the later fill-up's gallons
+    // the later fill-up's trip miles (dash trip counter, reset at every fill-up: × 33/34.5 to ground miles) over the later fill-up's gallons
     const pts = line.getByRole('listitem');
     await expect(pts).toHaveCount(2);
     await expect(pts.nth(0)).toHaveAttribute('aria-label', 'Dec 1 → Dec 4, 622 mi on 100 gal: 6.2');
@@ -231,13 +231,14 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-test('phone: with one odometer reading and one pump price, both Fill-ups charts say what they need instead of plotting', async ({ page }) => {
+test('phone: with trip miles only on the earlier fill-up and one pump price, both Fill-ups charts say what they need instead of plotting', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await boot(page, '', FILLUPS);
+  // the trip miles belong to the stretch BEFORE the fill-up they are on: on the earlier one they measure nothing here
+  await boot(page, '', FILLUPS.map((f) => ({ ...f, odometer: f.id === 'F1' ? 1045 : null })));
   await openFuel(page);
   await fillupsTab(page);
   const fill = page.locator('.fp-fillups');
-  await expect(fill.locator('.viz-line .viz-empty')).toContainText('Two fill-ups in a row with odometer readings are needed');
+  await expect(fill.locator('.viz-line .viz-empty')).toContainText('Two fill-ups in a row, the later one with its trip miles, are needed');
   await expect(fill.locator('.viz-db .viz-empty')).toContainText('two are needed to compare');
   await expect(fill.locator('.viz-pt, .viz-db-row')).toHaveCount(0);
 });

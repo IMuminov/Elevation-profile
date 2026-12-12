@@ -9,7 +9,7 @@ import { mpgSeries, pricePairs } from './fillupSeries';
 const mpg = (n: number): string => n.toFixed(1);
 const whole = (n: number): string => `${n < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
 
-/** G4: measured MPG between fill-ups (odometer), the newest few, against the typical MPG from Settings. */
+/** G4: measured MPG between fill-ups (trip miles), the newest few, against the typical MPG from Settings. */
 export function mpgChart(fillups: readonly Fillup[], typicalMpg: number | null): HTMLElement {
   const pts = mpgSeries(fillups).slice(-CHARTS.maxLinePoints);
   return lineChart({
@@ -17,7 +17,7 @@ export function mpgChart(fillups: readonly Fillup[], typicalMpg: number | null):
     points: pts.map((p) => ({ id: p.id, x: p.ts, y: p.mpg, name: `${p.span}, ${Math.round(p.miles)} mi on ${Math.round(p.gallons)} gal` })),
     reference: typicalMpg !== null && typicalMpg > 0 ? { name: 'Typical', value: typicalMpg } : null,
     format: mpg,
-    empty: 'Two fill-ups in a row with odometer readings are needed to show MPG. Add the odometer when you tap ⛽ Fill up.',
+    empty: 'Two fill-ups in a row, the later one with its trip miles, are needed to show MPG. Add the trip miles since the last fill-up when you tap ⛽ Fill up.',
   });
 }
 

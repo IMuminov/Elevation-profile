@@ -9,20 +9,21 @@ const rec = (id: string, when: string, odometer: number | null, gallons = 100, o
 const k = TRIP.link.groundMilesPerDashMile;
 
 describe('mpgSeries', () => {
-  it('one point per odometer interval, oldest first, on ground miles over the later fill-up', () => {
-    const f = parseFillups([rec('a', '2026-12-01T08:00', 1000), rec('b', '2026-12-03T08:00', 1700, 100), rec('c', '2026-12-06T08:00', 2300, 80)]);
+  it('one point per interval with trip miles, oldest first, on ground miles over the later fill-up', () => {
+    // trip counter: each reading is the dash miles since the fill-up before it
+    const f = parseFillups([rec('a', '2026-12-01T08:00', 1000), rec('b', '2026-12-03T08:00', 700, 100), rec('c', '2026-12-06T08:00', 600, 80)]);
     const s = mpgSeries(f);
     expect(s.map((p) => p.id)).toEqual(['b', 'c']);
     expect(s[0]!.mpg).toBeCloseTo((700 * k) / 100, 6);
     expect(s[1]!.mpg).toBeCloseTo((600 * k) / 80, 6);
     expect(s[1]!.span).toBe('Dec 3 → Dec 6');
   });
-  it('leaves out intervals without an odometer pair, going backwards, or implausible', () => {
+  it('leaves out intervals without trip miles, with a 0 or a total-odometer reading, or implausible', () => {
     const f = parseFillups([
-      rec('a', '2026-12-01T08:00', 1000), rec('b', '2026-12-02T08:00', null), rec('c', '2026-12-03T08:00', 1500),
-      rec('d', '2026-12-04T08:00', 1400), rec('e', '2026-12-05T08:00', 1450, 100), rec('f', '2026-12-06T08:00', 2100, 100),
+      rec('a', '2026-12-01T08:00', 1000), rec('b', '2026-12-02T08:00', null), rec('c', '2026-12-03T08:00', 0),
+      rec('d', '2026-12-04T08:00', 812_345), rec('e', '2026-12-05T08:00', 50, 100), rec('f', '2026-12-06T08:00', 650, 100),
     ]);
-    // a→b, b→c no pair; c→d backwards; d→e 50 mi on 100 gal (too low); e→f fine
+    // a→b no reading; b→c 0; c→d a total odometer; d→e 50 mi on 100 gal (too low); e→f fine
     expect(mpgSeries(f).map((p) => p.id)).toEqual(['f']);
   });
   it('is empty for fewer than two fill-ups', () => {

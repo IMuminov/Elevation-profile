@@ -524,8 +524,12 @@ export const TRIP = {
     /** Fill-ups this close in time (and not at different odometer readings) are one fill split over two receipts or
      *  tanks: their gallons are added up. Untuned prior. */
     splitFillMin: 30,
-    /** …and whose dash odometers differ by at most this many miles (moving to the next pump). */
+    /** …and whose dash trip readings differ by at most this many miles (moving to the next pump), or the second reads
+     *  at most this (the counter was reset after the first pump). */
     splitFillOdoMi: 2,
+    /** The fill-up's odometer is the dash TRIP counter, reset at every fill-up (miles since the last one). A reading above
+     *  this is more than a tank goes (about 300 gal × 9 mpg): taken as the truck's total odometer by mistake, not used. */
+    tripMilesMax: 3000,
     /** Dash odometer miles → ground miles (owner's check, same as src/truck/config.ts). */
     groundMilesPerDashMile: 33 / 34.5,
   },

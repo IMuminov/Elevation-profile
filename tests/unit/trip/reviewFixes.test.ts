@@ -90,11 +90,18 @@ describe('fuel scaled to the measured fill-ups', () => {
 describe('fill-ups', () => {
   it('a fill split over two receipts is one fill', () => {
     const steps: Step[] = [];
-    const fills = [fill('a', '2026-12-07T08:00', 100, 1000), fill('b1', '2026-12-08T08:00', 60, 1600), fill('b2', '2026-12-08T08:10', 40, 1600.5)];
-    const iv = fillupIntervals(fills, steps, 'America/Chicago');
-    expect(iv).toHaveLength(1);
-    expect(iv[0]).toMatchObject({ fromFillupId: 'a', toFillupId: 'b2', gallonsMeasured: 100 });
-    expect(iv[0]!.flags.map((f) => f.kind)).not.toContain('odometer-backwards');
+    // trip counter: b1 reads 600 since a; b2 reads the same 600 (not reset yet) or 0 (reset after the first pump)
+    for (const second of [600.5, 0, null]) {
+      const fills = [fill('a', '2026-12-07T08:00', 100, 900), fill('b1', '2026-12-08T08:00', 60, 600), fill('b2', '2026-12-08T08:10', 40, second)];
+      const iv = fillupIntervals(fills, steps, 'America/Chicago');
+      expect(iv).toHaveLength(1);
+      expect(iv[0]).toMatchObject({ fromFillupId: 'a', toFillupId: 'b2', gallonsMeasured: 100 });
+      expect(iv[0]!.milesOdometer).toBeCloseTo(600 * (33 / 34.5), 6);
+      expect(iv[0]!.flags.map((f) => f.kind)).not.toContain('trip-miles-bad');
+    }
+    // only the second receipt has the reading: it is used unless it is the reset ~0
+    const only = fillupIntervals([fill('a', '2026-12-07T08:00', 100), fill('b1', '2026-12-08T08:00', 60), fill('b2', '2026-12-08T08:10', 40, 600)], steps, 'UTC');
+    expect(only[0]!.milesOdometer).toBeCloseTo(600 * (33 / 34.5), 6);
   });
 
   it('each fill-up is read in the zone of its own day', () => {
