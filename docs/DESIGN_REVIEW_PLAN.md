@@ -357,7 +357,7 @@ May be split over two sessions (8a tabs + redirects + Trips; 8b Money merge + El
 | 6 | Wide-screen layouts | done 2026-12-12 | `Design Part 6` |
 | 7 | Today page | done 2026-12-12 | `Design Part 7` |
 | 8 | Regroup the navigation | done 2026-12-12 | `Design Part 8` |
-| 9 | Colour tokens and six schemes | not started | |
+| 9 | Colour tokens and six schemes | done 2026-12-12 | `Design Part 9` |
 
 ## 7. Session log
 
