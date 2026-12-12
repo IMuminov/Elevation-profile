@@ -1,4 +1,4 @@
-// Net profit by week (design G1) for Finance → Week and Finance → Month, built on src/chart/columns.ts.
+// Net profit by week (design G1) for Money → Week and Money → Month, built on src/chart/columns.ts.
 import { columnWindow } from '../chart/chartLayout';
 import { columnChart } from '../chart/columns';
 import { weekLabel } from '../loads/weeks';

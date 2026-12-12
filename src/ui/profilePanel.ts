@@ -82,6 +82,12 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   document.addEventListener('pointerdown', (e) => {
     if (menu.open && !menu.contains(e.target as Node)) menu.open = false;
   });
+  // Phone, Elevation view: the chart covers the map and its view chips, so this button (it floats over the top left of
+  // the plot, clear of the axis labels and the corner controls) is the way back.
+  const toMap = h('button', {
+    type: 'button', class: 'pp-btn pp-icon pp-tomap', 'aria-label': 'Back to the map', title: 'Back to the map',
+    onclick: () => store.set({ mapMode: store.get().liveMode !== 'off' ? 'live' : 'route' }),
+  }, icon('foldedMap', 20));
   const spanBar = h('div', { class: 'pp-spans', role: 'group', 'aria-label': 'Chart span' });
   const header = h(
     'div',
@@ -109,7 +115,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     icon('locate', 20),
     h('span', { class: 'pp-back-text', 'aria-hidden': 'true' }, 'Now'),
   );
-  const chartWrap = h('div', { class: 'pp-chart-wrap' }, chartEl, back);
+  const chartWrap = h('div', { class: 'pp-chart-wrap' }, chartEl, toMap, back);
   const legend = h(
     'div',
     { class: 'pp-legend', 'aria-label': 'Grade colours' },

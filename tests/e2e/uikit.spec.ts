@@ -16,11 +16,11 @@ async function boot(page: Page, path: string) {
 const settings = (page: Page) => page.locator('.ns-page[data-page="settings"]');
 
 test('Finance and Settings are real pages with a large title', async ({ page }) => {
-  await boot(page, '/?tab=finance');
-  const fin = page.locator('.ns-page[data-page="finance"]');
+  await boot(page, '/?tab=money');
+  const fin = page.locator('.ns-page[data-page="money"]');
   await expect(fin).toBeVisible();
-  await expect(fin.getByRole('heading', { name: 'Finance', level: 1 })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Finance' })).toHaveAttribute('aria-current', 'page');
+  await expect(fin.getByRole('heading', { name: 'Money', level: 1 })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Money' })).toHaveAttribute('aria-current', 'page');
   await fin.getByRole('button', { name: 'Settings' }).click();
   await expect(settings(page)).toBeVisible();
   await expect(page).toHaveURL(/tab=settings/);

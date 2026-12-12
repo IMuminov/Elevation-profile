@@ -94,7 +94,7 @@ describe('renderFillups', () => {
   it('says what to do when there is nothing to show', () => {
     expect(renderFillups({ ...base, loggedIn: true, fillups: [] }).textContent).toContain('Tap ⛽ Fill up in your bot');
     const out = renderFillups({ ...base, loggedIn: false, fillups: [] });
-    expect(out.textContent).toContain('Log in on the Loads page');
+    expect(out.textContent).toContain('Log in on the Money page');
     expect(out.querySelector('button')).not.toBeNull();
   });
 });
@@ -115,7 +115,7 @@ describe('renderFillups: what is said about the saved copy', () => {
   it('logged out: still shows the saved ones, without claiming the bot is down', () => {
     const el = renderFillups({ ...base, loggedIn: false, botReached: false });
     expect(el.querySelectorAll('.ns-row-btn')).toHaveLength(1);
-    expect(el.textContent).toContain('Log in on the Loads page to check for new ones');
+    expect(el.textContent).toContain('Log in on the Money page to check for new ones');
     expect(el.querySelector('.fp-offline')).toBeNull();
   });
   it('nothing saved and the bot down', () => {

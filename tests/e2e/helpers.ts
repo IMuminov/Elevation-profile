@@ -128,24 +128,42 @@ export async function waitForProfile(page: Page, timeout = 30_000): Promise<void
   await page.locator('.pp-chart canvas').first().waitFor({ state: 'attached', timeout });
 }
 
-/** Switch the Map page's panel: Route · Elevation · Tolls · Live (the chips under the stops card, or the rail's segmented control). */
+/** Shows a page (Today · Trips · Money · Map · Settings), on a phone or the rail. */
+export async function goTab(page: Page, tab: 'today' | 'trips' | 'money' | 'map' | 'settings'): Promise<void> {
+  await page.evaluate((t) => window.dispatchEvent(new CustomEvent('ep:go', { detail: t })), tab);
+}
+
+/**
+ * Switch the Map page's view: Route · Elevation · Tolls · Live (the chips under the stops card, or the rail's segmented
+ * control). On a phone Elevation is the graph over the whole page, which hides the chips: its corner "Back to the map"
+ * button leaves it first.
+ */
 export async function showMode(page: Page, mode: 'route' | 'elevation' | 'tolls' | 'live'): Promise<void> {
-  // a phone has no Elevation mode on the Map: the chart is its own page; the other modes live on the Map page
-  const phone = await page.evaluate(() => 'compact' in document.documentElement.dataset);
-  if (phone) {
-    const want = mode === 'elevation' ? 'Elevation' : 'Map';
-    const link = page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: want, exact: true });
-    if ((await link.getAttribute('aria-current')) !== 'page') await link.click();
+  const link = page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map', exact: true });
+  if ((await link.getAttribute('aria-current')) !== 'page') await goTab(page, 'map');
+  const graph = await page.evaluate(() => document.getElementById('app')?.classList.contains('graph-focus') ?? false);
+  if (graph) {
     if (mode === 'elevation') return;
+    await page.getByRole('button', { name: 'Back to the map' }).click();
   }
   const b = page.locator(`.map-menu [data-mode="${mode}"]`);
   if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click();
 }
 
-/** On the Fuel page: pick a view of its segmented control (Now · Fill-ups · Days). */
-export async function fuelView(page: Page, name: 'Now' | 'Fill-ups' | 'Days'): Promise<void> {
+/** On the Trips page: pick a view of its segmented control (Days · Fill-ups · Recorded). */
+export async function tripsView(page: Page, name: 'Days' | 'Fill-ups' | 'Recorded'): Promise<void> {
   await page.locator('.fuel-page').waitFor({ state: 'visible' });
   await page.locator('.fuel-page .ns-seg').getByRole('tab', { name, exact: true }).click();
+}
+
+/** Today → Fuel now: the current route's fuel cards (they were Fuel · Now). Returns the pushed screen. */
+export async function openFuelNow(page: Page): Promise<import('@playwright/test').Locator> {
+  await goTab(page, 'today');
+  const today = page.locator('.ns-page[data-page="today"]');
+  if (!(await today.locator('.fp-nowscreen').first().isVisible().catch(() => false))) await today.getByRole('button', { name: /^Fuel now/ }).click();
+  const screen = today.locator('.fp-nowscreen').first();
+  await screen.waitFor({ state: 'visible' });
+  return screen;
 }
 
 /** Opens the Settings page, on a phone or the rail. */

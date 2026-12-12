@@ -4,6 +4,7 @@ import { TODAY_UI } from '../config';
 import { buildModel, type MoneyModel } from '../finance-page/model';
 import { tile } from '../finance-page/weekView';
 import type { Load } from '../loads/api';
+import type { FuelNow } from '../fuel/page';
 import type { FuelView } from '../loads/fuelService';
 import { localDate, mondayOf, type FuelLookup } from '../loads/weeks';
 import { sharedFillups } from '../fuel/fillupStore';
@@ -17,6 +18,7 @@ import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { row, rowGroup } from '../ui/listRow';
 import { createTitledPage } from '../ui/titledPage';
+import { toast } from '../ui/toast';
 import { waitChip } from '../ui/waitChip';
 import { needsAttention, statementDiffCount } from './attention';
 import { liveCardModel, type LiveCardModel } from './liveCard';
@@ -26,10 +28,14 @@ export interface TodayPageDeps {
   /** The saved loads (fetching them first when this device has none yet). */
   loads(): Promise<Load[]>;
   fuel?: FuelView;
-  showLoads(): void;
+  /** Money, where the loads and the login are. */
+  showMoney(): void;
+  /** Money with this load's week showing and the load opened. */
+  openLoad(id: string): void;
   showMap(): void;
-  showFinance(): void;
   showSettings(): void;
+  /** The current route's fuel cards (they were Fuel · Now); loaded when the row is tapped. */
+  fuelNow?(): Promise<FuelNow>;
   now?(): number;
 }
 
@@ -42,6 +48,22 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   const body = h('div', { class: 'td-body' });
   page.content.append(body);
   app.append(page.el);
+
+  // the current route's fuel: built by the Trips chunk, shown here as a pushed screen
+  let nowOpening = false;
+  const openFuelNow = (): void => {
+    if (!deps.fuelNow || nowOpening) return;
+    nowOpening = true;
+    deps.fuelNow().then((now) => {
+      const sub = (title: string, content: Node): void => page.stack.push({ title, backLabel: 'Fuel now', content: h('div', { class: 'ns-content fp-pushed fp-nowscreen' }, content) });
+      now.attach(sub);
+      now.setActive(true);
+      page.stack.push({ title: 'Fuel now', backLabel: 'Today', content: h('div', { class: 'ns-content fp-pushed fp-nowscreen' }, now.el), onClose: () => now.setActive(false) });
+    }, () => toast('Fuel now could not load', { type: 'error' })).finally(() => { nowOpening = false; });
+  };
+  const routeGroup = deps.fuelNow
+    ? rowGroup([row({ title: 'Fuel now', subtitle: 'Fuel, cost and MPG of the route on the map', icon: 'fuelPump', onClick: openFuelNow })], { heading: 'Current route' })
+    : null;
 
   let loads: Load[] = [];
   let loaded = false;
@@ -63,7 +85,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       h('h2', { class: 'td-load-title' }, card.title),
       pct === null ? null : h('div', { class: 'td-meter', role: 'progressbar', 'aria-label': 'Progress along the route', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, h('span', { style: `width:${pct}%` })),
       h('p', { class: 'td-line' }, card.line),
-      h('button', { type: 'button', class: 'ns-btn ns-btn-primary td-open', onclick: deps.showLoads }, card.state === 'live' ? 'Open load' : 'See load'));
+      h('button', { type: 'button', class: 'ns-btn ns-btn-primary td-open', onclick: () => deps.openLoad(card.load.id) }, card.state === 'live' ? 'Open load' : 'See load'));
   }
 
   function statementDiffs(m: MoneyModel): Map<string, number> {
@@ -82,7 +104,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     if (!isOpen) return;
     if (!loaded) {
       body.replaceChildren(failed
-        ? h('section', { class: 'ns-empty' }, h('p', {}, 'Log in on the Loads page to see today.'), h('button', { type: 'button', class: 'ns-btn ns-btn-primary', onclick: deps.showLoads }, 'Open Loads'))
+        ? h('section', { class: 'ns-empty' }, h('p', {}, 'Log in on the Money page to see today.'), h('button', { type: 'button', class: 'ns-btn ns-btn-primary', onclick: deps.showMoney }, 'Open Money'))
         : h('div', { class: 'ns-skeleton', role: 'status', 'aria-label': 'Loading your loads' }, h('span'), h('span'), h('span')));
       return;
     }
@@ -104,10 +126,11 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
           tile('Fuel', wm?.fuelUsd == null ? '—' : usdWhole(wm.fuelUsd)),
           tile('Miles', Math.round(wm?.miles ?? 0).toLocaleString('en-US'))),
         waiting ? h('div', { class: 'td-wait' }, waitChip(waiting)) : null),
+      routeGroup ?? '',
       items.length
         ? rowGroup(items.map((it) => row({
           title: it.title, subtitle: it.detail, icon: it.kind === 'statement' ? 'receipt' : 'clock',
-          onClick: it.kind === 'statement' ? deps.showFinance : deps.showLoads,
+          onClick: deps.showMoney,
         })), { heading: 'Needs attention' })
         : h('p', { class: 'ns-note td-clear' }, 'Nothing needs attention.'),
     );

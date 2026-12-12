@@ -41,7 +41,7 @@ test('opens on Today: the live load, the week so far, and what needs attention',
   await expect(attention).toContainText('No rate yet');
   await page.screenshot({ path: 'tests/e2e/shots/today.png' });
   await attention.getByRole('button').first().click();
-  await expect(page.locator('.loads-page')).toBeVisible();
+  await expect(page.locator('.ns-page[data-page="money"]')).toBeVisible();
 });
 
 test('with no loads: nothing live, nothing to do', async ({ page }) => {
@@ -52,7 +52,7 @@ test('with no loads: nothing live, nothing to do', async ({ page }) => {
 
 test('Telegram login links still open Loads', async ({ page }) => {
   await boot(page, [LIVE], '/?debug&finance=1');
-  await expect(page.locator('.loads-page')).toBeVisible();
+  await expect(page.locator('.ns-page[data-page="money"]')).toBeVisible();
   await expect(today(page)).toBeHidden();
 });
 

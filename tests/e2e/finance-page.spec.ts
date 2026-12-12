@@ -35,7 +35,7 @@ async function boot(page: Page, opts: { loggedIn?: boolean; path?: string; settl
       localStorage.setItem('ep:money-measured', JSON.stringify(m));
     }, MEASURED);
   }
-  await page.goto(opts.path ?? '/?tab=finance');
+  await page.goto(opts.path ?? '/?tab=money');
 }
 
 // a made-up settlement for last week (Nov 30 – Dec 6): T3 at a different rate, and a load the app does not have
@@ -57,7 +57,7 @@ const SETTLEMENT = {
   tolls: [{ date: '2026-12-02', plaza: 'Somewhere - 1', usd: 25, loadNo: 'T3' }],
 };
 
-const fin = (page: Page) => page.locator('.ns-page[data-page="finance"]');
+const fin = (page: Page) => page.locator('.ns-page[data-page="money"]');
 const hero = (page: Page) => fin(page).locator('.ns-hero-value').first();
 
 async function noOverflow(page: Page) {
@@ -99,6 +99,7 @@ test.describe('phone', () => {
 
     // the load sheet shows the statement's figures
     await fin(page).getByRole('button', { name: /Dallas, TX → Atlanta, GA/ }).first().click();
+    await fin(page).getByRole('button', { name: 'Receipt' }).click();
     const sheet = page.getByRole('dialog', { name: /Dallas/ });
     await expect(sheet).toContainText('settlement ST-1');
     await expect(sheet).toContainText('− $180.00'); // company as paid: $1,500 − $1,320
@@ -123,7 +124,7 @@ test.describe('phone', () => {
 
   test('the week shows the net of the story load, and the load sheet adds up to the same number', async ({ page }) => {
     await boot(page);
-    await expect(fin(page).getByRole('heading', { name: 'Finance', level: 1 })).toBeVisible();
+    await expect(fin(page).getByRole('heading', { name: 'Money', level: 1 })).toBeVisible();
     await expect(hero(page)).toHaveText('$1,597');
     await expect(fin(page)).toContainText('from $3,400 gross · 2 loads');
     await expect(fin(page).locator('.ns-hero .ns-wait-chip').first()).toHaveText('1 load waiting for fuel'); // not final yet: a chip, and "so far"
@@ -136,7 +137,9 @@ test.describe('phone', () => {
     await tapTargets(page);
     await page.screenshot({ path: 'tests/e2e/shots/finance-week-phone.png' });
 
+    // the load opens in place; its Receipt button opens the sheet
     await row.click();
+    await fin(page).getByRole('button', { name: 'Receipt' }).click();
     const dlg = page.getByRole('dialog', { name: /Jersey City/ });
     await expect(dlg).toBeVisible();
     await expect(dlg).toContainText('$2,400.00');
@@ -155,10 +158,10 @@ test.describe('phone', () => {
     await expect(dlg).toHaveCount(0);
     await expect(hero(page)).toHaveText('$1,577');
 
-    // the Loads page says the same for the same load
-    await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Loads' }).click();
-    await page.locator('.loads-page').getByRole('article', { name: /Jersey City, NJ to Oak Creek, WI/ }).getByRole('button').first().click();
-    await expect(page.locator('.loads-page')).toContainText('$1,577');
+    // the open load says the same (it stayed open under the sheet)
+    const card = fin(page).getByRole('article', { name: /Jersey City, NJ to Oak Creek, WI/ });
+    await expect(card.locator('.load-net')).toHaveText('net $1,577');
+    await expect(card.locator('.stat-box.is-after')).toContainText('$1,577');
   });
 
   test('typed insurance changes the net; a custom weekly row and a one-off cost persist', async ({ page }) => {
@@ -303,12 +306,12 @@ test.describe('phone', () => {
     await expect(label).toContainText('Nov 30 – Dec 6');
   });
 
-  test('logged out: an invitation to log in on Loads', async ({ page }) => {
+  test('logged out: the Telegram login is here, and Costs still open', async ({ page }) => {
     await boot(page, { loggedIn: false });
-    await expect(fin(page)).toContainText('Log in on the Loads page to see your money.');
-    await fin(page).getByRole('button', { name: 'Open Loads' }).click();
-    await expect(page.locator('.loads-page')).toBeVisible();
-    await page.goto('/?tab=finance');
+    await expect(fin(page).getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible();
+    await expect(fin(page).getByRole('button', { name: 'Refresh' })).toBeHidden();
+    await fin(page).getByRole('tab', { name: 'Month' }).click();
+    await expect(fin(page).getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible();
     await fin(page).getByRole('tab', { name: 'Costs' }).click(); // costs do not need a login
     await expect(fin(page).getByRole('button', { name: /Insurance/ })).toBeVisible();
   });
@@ -319,7 +322,7 @@ test.describe('phone', () => {
       await boot(page);
       await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
       const check = async () => {
-        const r = await new AxeBuilder({ page }).include('.ns-page[data-page="finance"], .ns-sheet-root').analyze();
+        const r = await new AxeBuilder({ page }).include('.ns-page[data-page="money"], .ns-sheet-root').analyze();
         expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
       };
       await expect(hero(page)).toHaveText('$1,597');
@@ -357,6 +360,7 @@ test.describe('iPad', () => {
     await expect(fin(page).locator('.ns-hero-value').first()).toHaveText('—');
     await list.getByRole('button', { name: /This week/ }).click();
     await fin(page).getByRole('button', { name: /Jersey City/ }).click();
+    await fin(page).getByRole('button', { name: 'Receipt' }).click();
     const dlg = page.getByRole('dialog', { name: /Jersey City/ });
     await expect(dlg).toContainText('$1,597.00');
     const box = (await dlg.boundingBox())!;

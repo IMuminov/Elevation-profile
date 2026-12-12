@@ -1,4 +1,4 @@
-// Rate per mile, one dot per load, against the break-even (design G3), for Finance → Week and a month's screen.
+// Rate per mile, one dot per load, against the break-even (design G3), for Money → Week and a month's screen.
 import { dotStrip } from '../chart/dotStrip';
 import { routeTitle } from '../loads/format';
 import { combinedBreakEven, rateDots, weeksCountedIn } from '../money/rateDots';

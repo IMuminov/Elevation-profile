@@ -5,6 +5,7 @@ import { formatDistance, formatDuration } from '../util/units';
 import { createBottomSheet } from './bottomSheet';
 import { isCompact, onCompactChange } from './compact';
 import { h } from './dom';
+import { setFullscreen } from './fullscreen';
 import { icon } from './icons';
 import { pickPillText, pillCandidates } from './pillLabel';
 import type { ProfilePanelHandle } from './profilePanel';
@@ -261,12 +262,11 @@ export function mountLayout(deps: LayoutDeps): Layout {
     schedule();
   };
   // ---- graph focus ----------------------------------------------------------------------------------------
-  // Phone + Elevation page: the chart owns the app rectangle. The Map page's modes never include Elevation on a phone.
+  // Phone + the Map's Elevation view: the chart owns the app rectangle (the corner Map button leaves it).
   const hasRoute = () => store.get().routes.length > 0 || store.get().routeStatus === 'loading';
   function updateFocus(): void {
     const phone = mode === 'phone' && isCompact();
-    if (phone && store.get().mapMode === 'elevation') store.set({ mapMode: 'route' });
-    const want = phone && app.dataset.tab === 'elevation';
+    const want = phone && store.get().mapMode === 'elevation';
     const changed = want !== graphFocus;
     graphFocus = want;
     app.classList.toggle('graph-focus', graphFocus);
@@ -278,6 +278,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
       // the planner must not be open behind the chart, and it never takes focus
       setRoutePanelCollapsed(true);
     } else {
+      setFullscreen(false);
       // the map is back: one valid resize, then padding for the sheet
       requestAnimationFrame(() => {
         deps.getMap()?.resize();
@@ -333,8 +334,8 @@ export function mountLayout(deps: LayoutDeps): Layout {
     const live = s.liveMode !== 'off';
     if (live && !wasLive) {
       // driving: show the Live panel (its Stop button must stay reachable) and shrink the planner to its summary
-      // (a phone on its Elevation page keeps the graph: the Live panel waits on the Map page)
-      store.set({ mapMode: 'live' });
+      // (a phone showing the graph keeps it: the Live panel shows when the driver goes back to the map)
+      if (!graphFocus) store.set({ mapMode: 'live' });
       if (mode === 'phone') {
         sheet.setSnap('half');
         setSidebar(false);
@@ -342,7 +343,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
     }
     wasLive = live;
   });
-  // Expanded elevation is a tablet layout state (phones have their own Elevation page).
+  // Expanded elevation is a tablet layout state (phones show the graph full screen instead).
   app.classList.toggle('elev-expanded', store.get().elevationExpanded);
   store.subscribe(['elevationExpanded'], (s) => {
     app.classList.toggle('elev-expanded', s.elevationExpanded);

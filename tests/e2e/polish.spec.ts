@@ -38,7 +38,7 @@ async function boot(page: Page): Promise<void> {
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
     localStorage.setItem('ep:money-measured', JSON.stringify(m));
   }, MEASURED);
-  await page.goto('/?tab=loads');
+  await page.goto('/?tab=money');
 }
 
 const go = (page: Page, tab: string) => page.evaluate((t) => window.dispatchEvent(new CustomEvent('ep:go', { detail: t })), tab);
@@ -46,14 +46,14 @@ const setTheme = (page: Page, theme: 'light' | 'dark') => page.evaluate((t) => {
 
 interface Screen { id: string; scope: string; open(page: Page): Promise<void> }
 const SCREENS: Screen[] = [
-  { id: 'loads', scope: '.loads-page', open: async (p) => { await go(p, 'loads'); await expect(p.locator('.week-card').first()).toBeVisible(); } },
-  ...(['Now', 'Fill-ups', 'Days'] as const).map((seg): Screen => ({
-    id: `fuel-${seg.toLowerCase().replace('-', '')}`, scope: '.fuel-page',
-    open: async (p) => { await go(p, 'fuel'); await p.locator('.fuel-page').waitFor({ state: 'visible' }); await p.locator('.fuel-page .ns-seg').getByRole('tab', { name: seg, exact: true }).click(); },
+  ...(['Days', 'Fill-ups', 'Recorded'] as const).map((seg): Screen => ({
+    id: `trips-${seg.toLowerCase().replace('-', '')}`, scope: '.fuel-page',
+    open: async (p) => { await go(p, 'trips'); await p.locator('.fuel-page').waitFor({ state: 'visible' }); await p.locator('.fuel-page .ns-seg').getByRole('tab', { name: seg, exact: true }).click(); },
   })),
+  { id: 'today', scope: '.ns-page[data-page="today"]', open: async (p) => { await go(p, 'today'); await expect(p.locator('.ns-page[data-page="today"] .ns-tile').first()).toBeVisible(); } },
   ...(['Week', 'Month', 'Costs'] as const).map((seg): Screen => ({
-    id: `finance-${seg.toLowerCase()}`, scope: '.ns-page[data-page="finance"]',
-    open: async (p) => { await go(p, 'finance'); await p.locator('.ns-page[data-page="finance"]').waitFor({ state: 'visible' }); await p.locator('.ns-page[data-page="finance"]').getByRole('tab', { name: seg }).click(); },
+    id: `money-${seg.toLowerCase()}`, scope: '.ns-page[data-page="money"]',
+    open: async (p) => { await go(p, 'money'); await p.locator('.ns-page[data-page="money"]').waitFor({ state: 'visible' }); await p.locator('.ns-page[data-page="money"]').getByRole('tab', { name: seg }).click(); },
   })),
   { id: 'settings', scope: '.ns-page[data-page="settings"]', open: async (p) => { await go(p, 'settings'); await p.locator('.ns-page[data-page="settings"]').waitFor({ state: 'visible' }); } },
 ];

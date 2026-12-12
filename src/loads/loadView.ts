@@ -1,5 +1,4 @@
-// One load as a row (phone: tap to expand; rail: tap to select) and as the rail's detail pane. Both read the same way:
-// the money first (rate, fuel, after fuel, miles), then the two stops, the route button, and everything else under
+// One load as a row of Money → Week: tap to expand in place. It reads the money first (rate, fuel, after fuel, miles), then the two stops, the route button, and everything else under
 // "Details" (load #, broker, full addresses, the message's extras, the fuel arithmetic, the original text).
 import { defaultCosts } from '../money/costs';
 import { ledgerInputs, loadMoney, type LedgerInputs, type LoadMoney } from '../money/ledger';
@@ -23,11 +22,11 @@ export interface RowCtx {
   fuelState(id: string): FuelState;
   onFuelAction(load: Load, action: 'retry' | 'recalculate'): void;
   live: ReadonlySet<string>;
-  rail: boolean;
   expandedId: string | null;
-  selectedId: string | null;
   onTap(load: Load): void;
   onShowRoute(load: Load): void;
+  /** Opens the load's receipt (gross to net, step by step); the button is left out without it. */
+  onReceipt?(load: Load, opener: HTMLElement): void;
 }
 
 export const liveBadge = (): HTMLElement => h('span', { class: 'load-live' }, h('span', { class: 'load-live-dot', 'aria-hidden': 'true' }), 'LIVE');
@@ -89,14 +88,19 @@ function details(l: Load, ctx: RowCtx): HTMLElement {
       l.text ? h('details', { class: 'load-msg' }, h('summary', null, 'Original message'), h('pre', null, l.text)) : null));
 }
 
-/** The figures, stops, route button and details of one load (phone: under its row; rail: in the pane). */
-function loadBody(l: Load, ctx: RowCtx, routeLabel: string): (HTMLElement | null)[] {
+/** The figures, stops, route and receipt buttons and details of one load (under its row). */
+function loadBody(l: Load, ctx: RowCtx): (HTMLElement | null)[] {
   const status = fuelStatus(l, ctx);
+  const receipt: HTMLElement | null = ctx.onReceipt
+    ? h('button', { type: 'button', class: 'fin-btn load-receipt-btn', onclick: () => ctx.onReceipt?.(l, receipt!) }, icon('receipt', 18), 'Receipt')
+    : null;
   return [
     statBoxes(l, ctx),
     status && !status.classList.contains('fuel-note') ? status : null,
     stopsList(l),
-    h('button', { type: 'button', class: 'fin-btn fin-primary load-route-btn', onclick: () => ctx.onShowRoute(l) }, icon('foldedMap', 18), routeLabel),
+    h('div', { class: 'load-actions' },
+      h('button', { type: 'button', class: 'fin-btn fin-primary load-route-btn', onclick: () => ctx.onShowRoute(l) }, icon('foldedMap', 18), 'Show route on map'),
+      receipt),
     details(l, ctx),
   ];
 }
@@ -104,13 +108,11 @@ function loadBody(l: Load, ctx: RowCtx, routeLabel: string): (HTMLElement | null
 export function loadRow(l: Load, ctx: RowCtx): HTMLElement {
   const live = ctx.live.has(l.id);
   const title = `${live ? 'Live. ' : ''}${routeTitle(l).replace('→', 'to')}`;
-  const open = !ctx.rail && ctx.expandedId === l.id;
-  const detail = h('div', { class: 'load-detail', id: `load-${l.id}`, hidden: !open }, ctx.rail ? null : loadBody(l, ctx, 'Show route on map'));
+  const open = ctx.expandedId === l.id;
+  const detail = h('div', { class: 'load-detail', id: `load-${l.id}`, hidden: !open }, loadBody(l, ctx));
   const net = l.rate != null ? moneyOf(l, ctx).netUsd : null;
   const bar = h('button', {
-    type: 'button', class: 'load-bar',
-    ...(ctx.rail ? { 'aria-pressed': String(ctx.selectedId === l.id) } : { 'aria-expanded': String(open), 'aria-controls': detail.id }),
-    'data-load': l.id, onclick: () => ctx.onTap(l),
+    type: 'button', class: 'load-bar', 'aria-expanded': String(open), 'aria-controls': detail.id, 'data-load': l.id, onclick: () => ctx.onTap(l),
   },
     h('span', { class: 'load-main' },
       live ? liveBadge() : null,
@@ -119,16 +121,5 @@ export function loadRow(l: Load, ctx: RowCtx): HTMLElement {
     h('span', { class: 'load-side' },
       l.rate != null ? h('strong', { class: 'load-rate' }, money(l.rate)) : h('span', { class: 'load-rate load-norate' }, 'No rate'),
       l.rate != null ? h('span', { class: 'load-net', 'data-tone': net === null ? undefined : net < 0 ? 'bad' : 'ok' }, netText(net)) : null));
-  return h('article', { class: `load-item${ctx.rail && ctx.selectedId === l.id ? ' is-selected' : ''}`, 'aria-label': title }, bar, ctx.rail ? null : detail);
-}
-
-/** The rail's right-hand pane for the selected load. */
-export function loadPane(l: Load | null, ctx: RowCtx): HTMLElement {
-  if (!l) return h('section', { class: 'load-pane', 'aria-label': 'Load detail' }, h('p', { class: 'fin-hint' }, 'Select a load to see it here.'));
-  return h('section', { class: 'load-pane', 'aria-label': 'Load detail' },
-    h('div', { class: 'pane-head' },
-      ctx.live.has(l.id) ? liveBadge() : null,
-      h('h2', { class: 'pane-title' }, routeTitle(l)),
-      h('p', { class: 'pane-times' }, timesLine(l))),
-    loadBody(l, ctx, 'Open route on the map'));
+  return h('article', { class: 'load-item', 'aria-label': title }, bar, detail);
 }

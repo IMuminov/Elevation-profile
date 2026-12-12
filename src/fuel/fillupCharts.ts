@@ -1,4 +1,4 @@
-// The two charts on Fuel → Fill-ups (design G4 and G5). They span all weeks; the list under them stays per week.
+// The two charts on Trips → Fill-ups (design G4 and G5). They span all weeks; the list under them stays per week.
 import { CHARTS } from '../config';
 import { dumbbellChart } from '../chart/dumbbells';
 import { lineChart } from '../chart/lineChart';

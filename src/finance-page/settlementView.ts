@@ -1,4 +1,4 @@
-// Finance → Week, a week the carrier has settled. Its figures already supersede what was typed (src/money/settled.ts):
+// Money → Week, a week the carrier has settled. Its figures already supersede what was typed (src/money/settled.ts):
 // this shows what the statement paid, then where the typed figures differed (loads, fuel, tolls, the company cut), and
 // one row that turns its deductions into weekly cost estimates for the weeks not settled yet.
 import type { Load } from '../loads/api';

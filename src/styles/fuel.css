@@ -1,12 +1,12 @@
-/* Fuel page: Now · Fill-ups · Days under the large title (src/styles/native.css has the kit). The truck settings and the
-   recorded days are on the Settings page for now. */
-.fuel-page, .ns-page[data-page='settings'] { --fin-warn: #8a5200; --fin-ok: #1f6b40; --fin-bad: #b3261e; }
-:root[data-theme='dark'] :is(.fuel-page, .ns-page[data-page='settings']) { --fin-warn: #f2b45a; --fin-ok: #6fcf97; --fin-bad: #ff8a80; }
-:is(.fuel-page, .ns-page[data-page='settings']) .fin-primary { background: var(--c-primary); color: var(--c-bg); border-color: transparent; }
-:is(.fuel-page, .ns-page[data-page='settings']) .fin-primary:hover { background: var(--c-primary-hover); }
+/* Trips page: Days · Fill-ups · Recorded under the large title (src/styles/native.css has the kit), and the Fuel now
+   screen Today pushes (.fp-nowscreen). */
+:is(.fuel-page, .fp-nowscreen), .ns-page[data-page='settings'] { --fin-warn: #8a5200; --fin-ok: #1f6b40; --fin-bad: #b3261e; }
+:root[data-theme='dark'] :is(:is(.fuel-page, .fp-nowscreen), .ns-page[data-page='settings']) { --fin-warn: #f2b45a; --fin-ok: #6fcf97; --fin-bad: #ff8a80; }
+:is(:is(.fuel-page, .fp-nowscreen), .ns-page[data-page='settings']) .fin-primary { background: var(--c-primary); color: var(--c-bg); border-color: transparent; }
+:is(:is(.fuel-page, .fp-nowscreen), .ns-page[data-page='settings']) .fin-primary:hover { background: var(--c-primary-hover); }
 
-.fp-cards, .fp-trip, .fp-fillups, .fp-now, .fp-today { display: flex; flex-direction: column; gap: 16px; }
-.fp-now[hidden], .fp-fillups[hidden], .fp-trips[hidden], .fp-today[hidden] { display: none; }
+.fp-cards, .fp-trip, .fp-fillups, .fp-now, .fp-today, .fp-recorded { display: flex; flex-direction: column; gap: 16px; }
+.fp-now[hidden], .fp-recorded[hidden], .fp-fillups[hidden], .fp-trips[hidden], .fp-today[hidden] { display: none; }
 .fp-pushed { padding-top: 12px; }
 .ns-hero[hidden], .ns-empty[hidden], .ns-row[hidden] { display: none; }
 .fp-fillups > section.ns-fillups, .ns-fillups { display: flex; flex-direction: column; gap: 16px; }
@@ -66,10 +66,10 @@ div.fuel-row { cursor: default; }
 .fp-card.tk-settings .tk-field-hint { display: none; }
 .fp-card.tk-settings .tk-field:focus-within .tk-field-hint { display: block; }
 /* cruising speed: the speed, the slider and three figures side by side */
-.fuel-page .tk-speed-value { font-size: 34px; }
-.fuel-page .tk-results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.fuel-page .tk-results .tk-fig { font-size: 15px; }
-.fuel-page .tk-speed .tk-hint { font-size: 12px; }
+:is(.fuel-page, .fp-nowscreen) .tk-speed-value { font-size: 34px; }
+:is(.fuel-page, .fp-nowscreen) .tk-results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:is(.fuel-page, .fp-nowscreen) .tk-results .tk-fig { font-size: 15px; }
+:is(.fuel-page, .fp-nowscreen) .tk-speed .tk-hint { font-size: 12px; }
 .fp-badge:empty { display: none; }
 /* Right now: the tiles, or one line while there is no GPS fix */
 .fp-now-tiles { display: flex; flex-direction: column; gap: 12px; }

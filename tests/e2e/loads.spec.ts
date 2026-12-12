@@ -51,9 +51,10 @@ async function boot(page: Page, path = '/?debug&tab=loads') {
 test('log in with Telegram, then the bot\'s loads', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const auths = await mockBot(page);
+  await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1')); // the live load starts navigation after the reload; its safety notice would cover the page
   await boot(page);
-  const p = page.locator('.loads-page');
-  await expect(p.getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible(); // the site opens on the loads
+  const p = page.locator('.ns-page[data-page="money"]');
+  await expect(p.getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible(); // the old Loads address opens Money, which holds the login
   await p.getByRole('button', { name: 'Log in as @my_loads_bot' }).click();
   const card = p.getByRole('article', { name: 'Live. Jersey City, NJ to Oak Creek, WI' });
   await expect(card).toBeVisible();
@@ -79,40 +80,29 @@ test('log in with Telegram, then the bot\'s loads', async ({ page }) => {
 
 const loggedIn = (page: Page) => page.addInitScript(() => { if (!sessionStorage.getItem('ep:seeded')) { sessionStorage.clear(); sessionStorage.setItem('ep:seeded', '1'); } localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })); });
 
-test('weeks: gross on top, the Sat→Mon load in last week, LIVE pinned first, no-rate warning', async ({ page }) => {
+test('Money · Week: the week\'s loads with LIVE first, the Sat→Mon load in last week, the no-rate load says so', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockBot(page);
   await loggedIn(page);
   await boot(page);
-  const p = page.locator('.loads-page');
-  const weeks = p.locator('.week-card');
-  await expect(weeks).toHaveCount(2);
-  const thisWeek = weeks.nth(0);
-  const lastWeek = weeks.nth(1);
-  await expect(thisWeek.locator('.week-caption')).toHaveText('This week · Dec 7 – 13');
-  await expect(thisWeek.locator('.week-gross')).toHaveText('$3,400Gross');
-  await expect(thisWeek.locator('.week-net')).toContainText('Net'); // next to the gross; "—" until the fuel is known
-  await expect(thisWeek.locator('.week-line')).toHaveText('2 loads · 1,650 mi');
-  await expect(lastWeek.locator('.week-caption')).toHaveText('Last week · Nov 30 – Dec 6');
-  await expect(lastWeek.locator('.week-gross')).toHaveText('$1,500Gross');
-  await expect(lastWeek.locator('.week-wait')).toHaveText('1 load waiting for fuel · 1 load with no rate');
-  // this week is open and its live load comes first; last week starts closed
-  await expect(thisWeek.getByRole('article')).toHaveCount(2);
-  await expect(thisWeek.getByRole('article').first()).toHaveAccessibleName(/^Live\. Jersey City/);
-  await expect(thisWeek.locator('.load-live')).toHaveCount(1);
-  await expect(thisWeek.locator('.load-live')).toHaveText('LIVE');
-  await expect(lastWeek.locator('.load-live')).toHaveCount(0);
-  await expect(lastWeek.getByRole('article')).toHaveCount(0);
-  // open it: the Sat→Mon load is there (a Monday delivery of a Saturday pickup), the no-rate one says so
-  await lastWeek.getByRole('button', { name: /Show/ }).click();
-  await expect(lastWeek.getByRole('article')).toHaveCount(2);
-  await expect(lastWeek.getByRole('article').first()).toContainText('Sat 8 AM → Mon 9 AM');
-  await expect(lastWeek.getByRole('article').nth(1)).toContainText('No rate');
-  // the open/closed choice survives a reload (same session)
-  await page.reload();
-  await expect(lastWeek.getByRole('article')).toHaveCount(2);
-  await lastWeek.getByRole('button', { name: /Hide/ }).click();
-  await expect(lastWeek.getByRole('article')).toHaveCount(0);
+  const p = page.locator('.ns-page[data-page="money"]');
+  const label = p.locator('.ns-stepper-label');
+  await expect(label).toHaveText('This weekDec 7 – 13');
+  await expect(p.locator('.ns-hero')).toContainText('from $3,400 gross · 2 loads');
+  // the live load comes first
+  await expect(p.getByRole('article')).toHaveCount(2);
+  await expect(p.getByRole('article').first()).toHaveAccessibleName(/^Live\. Jersey City/);
+  await expect(p.locator('.load-live')).toHaveText('LIVE');
+  // last week: the Sat→Mon load is there (a Monday delivery of a Saturday pickup), the no-rate one says so
+  await p.getByRole('button', { name: 'Older week' }).click();
+  await expect(label).toHaveText('Last weekNov 30 – Dec 6');
+  await expect(p.locator('.ns-hero')).toContainText('1 load waiting for fuel · 1 load with no rate');
+  await expect(p.locator('.load-live')).toHaveCount(0);
+  await expect(p.getByRole('article')).toHaveCount(2);
+  await expect(p.getByRole('article').first()).toContainText('Sat 8 AM → Mon 9 AM');
+  await expect(p.getByRole('article').nth(1)).toContainText('No rate');
+  await p.getByRole('button', { name: 'Newer week' }).click();
+  await expect(p.locator('.load-live')).toHaveCount(1);
   // the live badge goes when the delivery time passes
   // +35 h = Fri 02:00Z: the live load's delivery (Thu 18:00 Wisconsin) is over and the next pickup (Fri 00:00 Dallas) has not started
   await page.clock.fastForward('35:00:00');
@@ -125,7 +115,7 @@ test('phone: tapping a load expands it, one at a time, with Show route on map', 
   await mockBot(page);
   await loggedIn(page);
   await boot(page);
-  const p = page.locator('.loads-page');
+  const p = page.locator('.ns-page[data-page="money"]');
   const [live, next] = [p.getByRole('article').nth(0), p.getByRole('article').nth(1)];
   await live.getByRole('button').first().click();
   await expect(live.locator('.stat-box').first()).toContainText('Gross');
@@ -142,58 +132,62 @@ test('phone: tapping a load expands it, one at a time, with Show route on map', 
   expect(await page.evaluate(() => window.__store!.get().routeSource)).toEqual({ kind: 'load', loadId: 'T2' });
 });
 
-test('iPad: week list beside the selected load; the live load is selected first', async ({ page }) => {
+test('iPad: the weeks beside the week; a load opens in place and its Receipt opens the gross-to-net sheet', async ({ page }) => {
   await page.setViewportSize({ width: 1194, height: 834 });
   await mockBot(page);
   await loggedIn(page);
   await boot(page);
-  const p = page.locator('.loads-page');
-  const pane = p.getByRole('region', { name: 'Load detail' });
-  await expect(pane).toContainText('Jersey City, NJ → Oak Creek, WI');
-  await expect(pane.locator('.load-live')).toBeVisible();
-  await expect(pane.locator('.stat-box')).toHaveCount(3); // Gross, Net (—), Miles (no fuel estimate yet)
-  await expect(pane.locator('.load-stop')).toHaveCount(2); // pickup → delivery
-  await expect(pane.locator('.load-more')).not.toHaveAttribute('open', ''); // the rest is folded under Details
-  await expect(p.locator('.load-bar[aria-pressed="true"]')).toHaveCount(1);
-  // selecting another load fills the pane and does not expand the row
-  await p.getByRole('article').nth(1).getByRole('button').click();
-  await expect(pane).toContainText('Dallas, TX → Atlanta, GA');
-  await expect(pane.locator('.load-live')).toHaveCount(0);
-  await expect(p.locator('.load-detail')).toHaveCount(0);
-  await expect(pane.getByRole('button', { name: 'Open route on the map' })).toBeVisible();
-  const col = await p.locator('.loads-list').boundingBox();
-  expect(Math.round(col!.width)).toBe(440);
+  const p = page.locator('.ns-page[data-page="money"]');
+  await expect(p.getByRole('group', { name: 'Weeks' }).locator('.ns-row[aria-current="true"]')).toContainText('This week');
+  const live = p.getByRole('article').first();
+  await expect(live.locator('.load-live')).toBeVisible();
+  await live.getByRole('button').first().click();
+  await expect(live.locator('.stat-box')).toHaveCount(3); // Gross, Net (—), Miles (no fuel estimate yet)
+  await expect(live.locator('.load-stop')).toHaveCount(2); // pickup → delivery
+  await expect(live.locator('.load-more')).not.toHaveAttribute('open', ''); // the rest is folded under Details
+  await live.getByRole('button', { name: 'Receipt' }).click();
+  const sheet = page.getByRole('dialog', { name: /Jersey City, NJ → Oak Creek, WI/ });
+  await expect(sheet).toContainText('Gross');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(live.getByRole('button', { name: 'Show route on map' })).toBeVisible(); // still open under the sheet
+  // tapping it again closes it
+  await live.getByRole('button').first().click();
+  await expect(live.getByRole('button', { name: 'Show route on map' })).toBeHidden();
 });
 
 test('opened from the bot\'s button in Telegram: logged in with no extra step', async ({ page }) => {
   const auths = await mockBot(page);
   const init = 'user=%7B%22id%22%3A7%7D&auth_date=1765000000&hash=abc';
   await boot(page, `/?finance=1#tgWebAppData=${encodeURIComponent(init)}&tgWebAppVersion=8.0`);
-  await expect(page.locator('.loads-page').getByRole('article', { name: /Jersey City, NJ to Oak Creek/ }).first()).toBeVisible();
+  await expect(page.locator('.ns-page[data-page="money"]').getByRole('article', { name: /Jersey City, NJ to Oak Creek/ }).first()).toBeVisible();
   expect(auths.at(-1)).toBe(`tma ${init}`);
   expect(page.url()).not.toContain('tgWebAppData');
   expect(page.url()).not.toContain('finance=1');
 });
 
-test('loads page layout and accessibility on phone and iPad', async ({ page }) => {
+test('Money layout and accessibility with a load open, on phone and iPad', async ({ page }) => {
   await mockBot(page);
-  await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
+  await page.addInitScript(() => {
+    localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
+    localStorage.setItem('ep:safety-ack', '1');
+  });
   await boot(page);
-  const p = page.locator('.loads-page');
-  await p.getByRole('button', { name: /Show Last week/ }).click();
-  await p.getByRole('button', { name: 'Show the mileage log' }).click();
-  await expect(p.getByRole('article')).toHaveCount(4);
+  const p = page.locator('.ns-page[data-page="money"]');
+  await p.getByRole('article').first().getByRole('button').first().click();
+  await p.getByRole('article').first().locator('.load-more > summary').click();
   for (const [w, h, name] of [[390, 844, 'phone'], [1180, 820, 'ipad-landscape']] as const) {
     await page.setViewportSize({ width: w, height: h });
-    await expect(p.locator('.loads-split')).toHaveCount(w >= 600 ? 1 : 0);
+    await expect(p.getByRole('group', { name: 'Weeks' })).toHaveCount(w >= 600 ? 1 : 0);
+    await expect(p.getByRole('article').first().getByRole('button', { name: 'Show route on map' })).toBeVisible(); // the open load survives the redraw
     const small = await p.locator('button:visible, summary:visible').evaluateAll((els) =>
       els.filter((e) => { const b = e.getBoundingClientRect(); return b.height < 43.5 || b.width < 43.5; }).map((e) => `${(e.textContent || e.tagName).slice(0, 30)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
     expect(small, `${name} small targets`).toEqual([]);
-    await page.screenshot({ path: `test-results/loads-${name}.png` });
+    await page.screenshot({ path: `test-results/money-loads-${name}.png` });
   }
   for (const theme of ['light', 'dark']) {
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
-    const res = await new AxeBuilder({ page }).include('.loads-page').withTags(['wcag2a', 'wcag2aa']).analyze();
+    const res = await new AxeBuilder({ page }).include('.ns-page[data-page="money"]').withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(res.violations.map((v) => `${theme} ${v.id}: ${v.nodes[0]?.html.slice(0, 80)}`)).toEqual([]);
   }
 });
@@ -206,7 +200,8 @@ test('mileage log: miles since pickup, loaded miles of the loads since then, the
     localStorage.setItem('ep:safety-ack', '1'); // the live load starts navigation; its safety notice would cover the page
   });
   await boot(page);
-  const card = page.locator('.loads-page').getByRole('region', { name: /Mileage log/ });
+  await page.locator('.ns-page[data-page="money"]').getByRole('tab', { name: 'Month' }).click(); // the mileage log is under the months
+  const card = page.locator('.ns-page[data-page="money"]').getByRole('region', { name: /Mileage log/ });
   // the seed reading (12/11, 6,246.9 mi since the 12/03 Allentown pickup); SATMON (780) is the only load delivered by then
   // whose pickup is on/after Dec 3 apart from LIVE (870, delivered 12/10); NEXT is delivered 12/12: not counted yet
   await expect(card).toContainText('6,246.9 mi');
@@ -233,8 +228,8 @@ test('the Map tab leaves the loads for the map, and ?map starts there', async ({
   await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
   await boot(page, '/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
-  await expect(page.locator('.loads-page')).toBeHidden();
-  await page.goto('/?debug&tab=loads');
+  await expect(page.locator('.ns-page[data-page="money"]')).toBeHidden();
+  await page.goto('/?debug&tab=money');
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' }).click();
-  await expect(page.locator('.loads-page')).toBeHidden();
+  await expect(page.locator('.ns-page[data-page="money"]')).toBeHidden();
 });

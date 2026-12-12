@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { fuelView, mockGeocodeAndRoute, mockMapNetwork, openSettings } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openFuelNow, openSettings, tripsView } from './helpers';
 
-// The Fuel page: Now · Fill-ups · Days under a large title (Fuel+Finance Part 4). Estimates are produced by the background job, as in fuel.spec.
+// The Trips page: Days · Fill-ups · Recorded under a large title, and Today → Fuel now (design Part 8). Estimates are produced by the background job, as in fuel.spec.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const base = { broker: 'B', weight: null, equipment: null, commodity: null, addedAt: '2026-12-08T15:00:00Z' };
 const stop = (when: string, address: string, zip: string) => ({ when, address, zip });
@@ -42,53 +42,60 @@ async function estimated(page: Page): Promise<void> {
   expect(Object.keys(await saved(page))).toHaveLength(2);
 }
 const openFuel = async (page: Page) => {
-  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Trips' }).click();
   await expect(page.locator('.fuel-page')).toBeVisible();
 };
 
-test('phone: Now · Fill-ups · Days under the large title; the truck settings are on Settings', async ({ page }) => {
+test('phone: Days · Fill-ups · Recorded under the large title; the truck settings are on Settings', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page);
   await openFuel(page);
-  await expect(page.getByRole('heading', { name: 'Fuel', level: 1 })).toBeVisible();
-  const seg = page.locator('.fuel-page').getByRole('tablist', { name: 'Fuel views' });
+  await expect(page.getByRole('heading', { name: 'Trips', level: 1 })).toBeVisible();
+  const seg = page.locator('.fuel-page').getByRole('tablist', { name: 'Trips views' });
   await expect(seg).toBeVisible();
-  await expect(seg.getByRole('tab')).toHaveText(['Now', 'Fill-ups', 'Days']);
+  await expect(seg.getByRole('tab')).toHaveText(['Days', 'Fill-ups', 'Recorded']);
   expect((await seg.boundingBox())!.height).toBeLessThan(60); // one row
   await expect(page.getByText('Estimated', { exact: true })).toHaveCount(0);
   await expect(page.locator('.tk-theme')).toHaveCount(0);
 
-  // Now (default): no route, so the "open the Map" card
-  await expect(seg.getByRole('tab', { name: 'Now' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('.tk-empty')).toContainText("Open a load's route on the Map");
+  // Days is the first view; the current route's fuel (it was "Now") is on Today
+  await expect(seg.getByRole('tab', { name: 'Days' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.fuel-page .tk-empty')).toHaveCount(0);
 
-  // By week moved to Finance, and Truck to Settings
-  await expect(seg.getByRole('tab', { name: /week|Truck|Recorded/i })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Settings' }).click();
+  // Recorded: what Settings → Trip recorder held
+  await tripsView(page, 'Recorded');
+  const rec = page.locator('.fp-recorded');
+  await expect(rec.getByRole('button', { name: /^Import files/ })).toBeVisible();
+  await expect(rec.getByRole('button', { name: /^Check the bot/ })).toBeVisible();
+  await expect(rec.getByRole('region', { name: 'Recorded days' })).toBeVisible();
+
+  await page.locator('.fuel-page').getByRole('button', { name: 'Settings' }).click();
   await expect(page.locator('.ns-page[data-page="settings"]')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Gross vehicle weight/ })).toBeVisible();
   await expect(page.locator('#tk-f-price')).toHaveCount(0); // no diesel price setting: it comes from the fill-ups
   await expect(page.locator('.ns-page[data-page="settings"]')).toContainText('A load keeps the fuel estimate it was saved with');
+  await expect(page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^(Import files|Check the bot|Recorded days)/ })).toHaveCount(0);
 });
 
-test('Now with no route shows only the empty card (the Drive rows are exercised in truck.spec)', async ({ page }) => {
+test('Today → Fuel now with no route shows only the empty card (the Drive rows are exercised in truck.spec)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await boot(page, '&tab=fuel');
-  const drive = page.locator('.fuel-page');
+  await boot(page);
+  const now = await openFuelNow(page);
   // with no route the cards are replaced by the empty card; the Drive list shows once there is a route (see truck.spec)
-  await expect(page.locator('.tk-empty')).toBeVisible();
-  await expect(drive.getByRole('switch', { name: /Track fuel on this drive/ })).toBeHidden();
+  await expect(now.locator('.tk-empty')).toBeVisible();
+  await expect(now.getByRole('switch', { name: /Track fuel on this drive/ })).toBeHidden();
+  // Back returns to Today
+  await page.locator('.ns-page[data-page="today"] .ns-layer .ns-back').click();
+  await expect(page.locator('.ns-page[data-page="today"] .ns-layer')).toHaveCount(0);
 });
 
 test('iPad: the same three segments, and the Settings rail item opens Settings', async ({ page }) => {
   await page.setViewportSize({ width: 1194, height: 834 });
-  await boot(page, '&tab=fuel');
+  await boot(page, '&tab=trips');
   await expect(page.locator('.fuel-page')).toBeVisible();
-  await expect(page.locator('.fuel-page').getByRole('tab')).toHaveText(['Now', 'Fill-ups', 'Days']);
-  await expect(page.locator('.tk-empty')).toBeVisible();
-  await fuelView(page, 'Fill-ups');
+  await expect(page.locator('.fuel-page').getByRole('tab')).toHaveText(['Days', 'Fill-ups', 'Recorded']);
+  await tripsView(page, 'Fill-ups');
   await expect(page.locator('.fp-fillups')).toBeVisible();
-  await expect(page.locator('.tk-empty')).toBeHidden();
   await openSettings(page);
   await expect(page.getByRole('button', { name: /^Gross vehicle weight/ })).toBeVisible();
 });
@@ -96,19 +103,21 @@ test('iPad: the same three segments, and the Settings rail item opens Settings',
 test("a load's saved estimate is the trip cost when its route is on the map", async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width: 390, height: 844 });
-  await boot(page);
-  await expect(page.locator('.loads-page').getByRole('article').first()).toBeVisible();
+  await boot(page, '&tab=money');
+  await expect(page.locator('.ns-page[data-page="money"]').getByRole('article').first()).toBeVisible();
   await estimated(page);
   const rec = (await saved(page))['A']!;
-  const card = page.locator('.loads-page').getByRole('article', { name: /Jersey City/ });
+  const card = page.locator('.ns-page[data-page="money"]').getByRole('article', { name: /Jersey City/ });
   await card.getByRole('button').first().click();
   await card.getByRole('button', { name: 'Show route on map' }).click();
-  await expect.poll(() => page.evaluate(() => window.__store!.get().routeSource.kind)).toBe('load');
+  // the Map shows once the stops are geocoded: wait for it, or the page change lands after the next step
+  await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
+  await expect.poll(() => page.evaluate(() => window.__store!.get().routeSource)).toEqual({ kind: 'load', loadId: 'A' });
   await expect.poll(() => page.evaluate(() => window.__store!.get().routes.length), { timeout: 30_000 }).toBeGreaterThan(0);
-  await openFuel(page);
-  await expect(page.locator('.fp-trip-card .fp-card-title')).toContainText('Jersey City');
-  await expect(page.locator('[data-metric="totalFuel"]')).toHaveText(String(rec.gallons >= 100 ? Math.round(rec.gallons).toLocaleString('en-US') : rec.gallons.toFixed(1)), { timeout: 30_000 });
-  await expect(page.locator('.fp-trip-card')).toContainText('Saved with the load');
+  const now = await openFuelNow(page);
+  await expect(now.locator('.fp-trip-card .fp-card-title')).toContainText('Jersey City');
+  await expect(now.locator('[data-metric="totalFuel"]')).toHaveText(String(rec.gallons >= 100 ? Math.round(rec.gallons).toLocaleString('en-US') : rec.gallons.toFixed(1)), { timeout: 30_000 });
+  await expect(now.locator('.fp-trip-card')).toContainText('Saved with the load');
 });
 
 // Diesel fill-ups logged in the bot ("Fill up" button) are listed on the Fuel page.
@@ -128,7 +137,6 @@ test("phone: Fill-ups shows this week's fill-ups, steps to older weeks, and a ro
   await openFuel(page);
   await fillupsTab(page);
   await expect(page.locator('.fuel-page').getByRole('tab', { name: 'Fill-ups' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('.tk-empty')).toBeHidden();
   const fill = page.locator('.fp-fillups');
   // this week (Dec 7 – 13): the Dec 8 fill-up only
   await expect(fill.locator('.ns-stepper-label')).toContainText('This week');
@@ -263,7 +271,7 @@ test('the fill-ups are kept on this device: with the bot unreachable, a reload s
 
   // the bot goes away (a later route wins), then the page is reloaded on the Fuel tab
   await page.route(`${API}/**`, (r) => r.abort());
-  await page.goto('/?debug&tab=fuel');
+  await page.goto('/?debug&tab=trips');
   await fillupsTab(page);
   await expect(page.locator('.fp-fillups .ns-row-btn')).toHaveCount(1);
   await expect(page.locator('.fp-fillups .ns-row-btn').first()).toContainText('Dec 8 · 3:45 PM');
@@ -276,9 +284,9 @@ test('logged out: the saved fill-ups are still listed, and the page asks to log 
   await openFuel(page);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ep:fillups:v1') !== null)).toBe(true);
   await page.addInitScript(() => localStorage.removeItem('ep:loads-auth')); // runs after boot()'s script, which sets the login on every load
-  await page.goto('/?debug&tab=fuel');
+  await page.goto('/?debug&tab=trips');
   await fillupsTab(page);
   await expect(page.locator('.fp-fillups .ns-row-btn')).toHaveCount(1);
-  await expect(page.locator('.fp-fillups')).toContainText('Log in on the Loads page to check for new ones');
+  await expect(page.locator('.fp-fillups')).toContainText('Log in on the Money page to check for new ones');
   await expect(page.locator('.fp-offline')).toHaveCount(0);
 });

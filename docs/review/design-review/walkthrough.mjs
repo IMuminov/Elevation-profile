@@ -128,48 +128,48 @@ await page.goto('http://localhost:4173/?debug');
 await page.waitForTimeout(2500);
 if (THEME === 'dark') await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; window.dispatchEvent(new Event('ep:theme')); });
 
-await step('loads', async () => {
-  await shot('loads-top', { wait: 1500 });
-  console.log('scroller', await scrollPage('.loads-page', 700)); await shot('loads-scrolled');
-  await scrollPage('.loads-page', 0);
-  const row = page.locator('.loads-page button, .loads-page [role=button]').filter({ hasText: /Amarillo|Dallas|Denver/ }).first();
-  if (await row.count()) { await row.click(); await shot('loads-load-open'); await page.keyboard.press('Escape'); }
+const MONEY = '.ns-page[data-page="money"]';
+await step('today', async () => {
+  await shot('today', { wait: 1500 });
+  await scrollPage('.ns-page[data-page="today"] h1', 600); await shot('today-scrolled');
 });
-await step('finance', async () => {
-  await go('finance'); await shot('finance-week');
-  await scrollPage('.ns-page[data-page="finance"] .ns-hero', 600); await shot('finance-week-scrolled');
-  await scrollPage('.ns-page[data-page="finance"] .ns-hero', 0);
-  const fin = page.locator('.ns-page[data-page="finance"]');
-  if (MODE === 'phone') { await fin.getByRole('button', { name: 'Older week' }).click(); } else { await fin.locator('.ns-row-btn', { hasText: 'Last week' }).first().click(); }
-  await shot('finance-lastweek-settled');
-  await scrollPage('.ns-page[data-page="finance"] .ns-hero', 700); await shot('finance-lastweek-settlement');
-  await scrollPage('.ns-page[data-page="finance"] .ns-hero', 1500); await shot('finance-lastweek-settlement2');
-  await scrollPage('.ns-page[data-page="finance"] .ns-hero', 0);
-  await fin.locator('.ns-row-btn', { hasText: /→/ }).first().click(); await shot('finance-load-sheet');
+await step('money', async () => {
+  await go('money'); await shot('money-week', { wait: 1500 });
+  await scrollPage(`${MONEY} .ns-hero`, 600); await shot('money-week-scrolled');
+  const fin = page.locator(MONEY);
+  // a load opens in place; its Receipt button opens the gross-to-net sheet
+  await fin.locator('.load-bar').first().click(); await shot('money-load-open');
+  await fin.getByRole('button', { name: 'Receipt' }).first().click(); await shot('money-load-receipt');
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-  await fin.getByRole('tab', { name: 'Month' }).click(); await shot('finance-month');
-  await scrollPage('.ns-page[data-page="finance"] .ns-seg', 600); await shot('finance-month-scrolled');
-  await fin.getByRole('tab', { name: 'Costs' }).click(); await shot('finance-costs');
-  await scrollPage('.ns-page[data-page="finance"] .ns-seg', 700); await shot('finance-costs-scrolled');
+  await fin.locator('.load-bar').first().click();
+  await scrollPage(`${MONEY} .ns-hero`, 0);
+  if (MODE === 'phone') { await fin.getByRole('button', { name: 'Older week' }).click(); } else { await fin.locator('.ns-row-btn', { hasText: 'Last week' }).first().click(); }
+  await shot('money-lastweek-settled');
+  await scrollPage(`${MONEY} .ns-hero`, 700); await shot('money-lastweek-settlement');
+  await scrollPage(`${MONEY} .ns-hero`, 1500); await shot('money-lastweek-settlement2');
+  await scrollPage(`${MONEY} .ns-hero`, 0);
+  await fin.getByRole('tab', { name: 'Month' }).click(); await shot('money-month');
+  await scrollPage(`${MONEY} .ns-seg`, 600); await shot('money-month-scrolled');
+  await fin.getByRole('tab', { name: 'Costs' }).click(); await shot('money-costs');
+  await scrollPage(`${MONEY} .ns-seg`, 700); await shot('money-costs-scrolled');
 });
-await step('settings+import', async () => {
+await step('settings', async () => {
   await go('settings'); await page.locator('.ns-page[data-page="settings"]').waitFor({ state: 'visible' }); await shot('settings');
   await scrollPage('.ns-page[data-page="settings"] h1', 700); await shot('settings-scrolled');
-  await page.locator('.ns-page[data-page="settings"] input[type=file]').setInputFiles([`${ROOT}tests/fixtures/trip/trip-story-2026-12-09.zip`]);
-  await page.waitForTimeout(4000);
 });
-await step('fuel', async () => {
-  await go('fuel'); await page.locator('.fuel-page').waitFor({ state: 'visible' });
+await step('trips', async () => {
+  await go('trips'); await page.locator('.fuel-page').waitFor({ state: 'visible' });
   const seg = page.locator('.fuel-page .ns-seg');
-  await seg.getByRole('tab', { name: 'Now', exact: true }).click(); await shot('fuel-now', { wait: 2500 });
-  await scrollPage('.fuel-page .ns-seg', 600); await shot('fuel-now-scrolled');
-  await seg.getByRole('tab', { name: 'Fill-ups', exact: true }).click(); await shot('fuel-fillups');
-  await page.locator('.fuel-page').getByRole('button', { name: 'Older week' }).click().catch(() => {}); await shot('fuel-fillups-lastweek');
-  await seg.getByRole('tab', { name: 'Days', exact: true }).click(); await shot('fuel-days', { wait: 2500 });
+  await seg.getByRole('tab', { name: 'Recorded', exact: true }).click(); await shot('trips-recorded-empty');
+  await page.locator('.fuel-page input[type=file]').setInputFiles([`${ROOT}tests/fixtures/trip/trip-story-2026-12-09.zip`]);
+  await shot('trips-recorded', { wait: 4000 });
+  await seg.getByRole('tab', { name: 'Fill-ups', exact: true }).click(); await shot('trips-fillups');
+  await page.locator('.fuel-page').getByRole('button', { name: 'Older week' }).click().catch(() => {}); await shot('trips-fillups-lastweek');
+  await seg.getByRole('tab', { name: 'Days', exact: true }).click(); await shot('trips-days', { wait: 2500 });
   if (await page.locator('.fp-days-view.is-split').count() === 0) await page.locator('.fp-days-master .ns-row-btn').first().click();
-  await shot('fuel-day', { wait: 5000 });
+  await shot('trips-day', { wait: 5000 });
   for (const [name, re] of [['stops', /^Stops/], ['fuelwent', /^Where the fuel went/], ['weather', /^Weather/], ['intervals', /^Fill-up intervals/]]) {
-    await step(name, async () => { await page.getByRole('button', { name: re }).first().click(); await shot(`fuel-day-${name}`, { wait: 3000 }); await page.goBack(); await page.waitForTimeout(600); });
+    await step(name, async () => { await page.getByRole('button', { name: re }).first().click(); await shot(`trips-day-${name}`, { wait: 3000 }); await page.goBack(); await page.waitForTimeout(600); });
   }
 });
 await step('map', async () => {
@@ -181,12 +181,18 @@ await step('map', async () => {
   });
   await page.waitForFunction(() => window.__store?.get().profileStatus === 'ready', null, { timeout: 30000 });
   await shot('map-route', { wait: 2500 });
-  if (MODE === 'phone') { await go('elevation'); await shot('elevation', { wait: 2000 }); await go('map'); }
-  for (const m of ['elevation', 'tolls', 'live']) await step(`mode-${m}`, async () => { const b = page.locator(`.map-menu [data-mode="${m}"]`); if (await b.count() && await b.isVisible()) { await b.click(); await shot(`map-mode-${m}`, { wait: 1500 }); } });
-  await go('fuel'); await page.locator('.fuel-page .ns-seg').getByRole('tab', { name: 'Now', exact: true }).click(); await shot('fuel-now-with-route', { wait: 6000 });
-  await scrollPage('.fuel-page .ns-seg', 650); await shot('fuel-now-with-route-scrolled');
+  // on a phone Elevation is the full-screen graph; its corner Map button comes back
+  for (const m of ['elevation', 'tolls', 'live']) await step(`mode-${m}`, async () => {
+    const b = page.locator(`.map-menu [data-mode="${m}"]`);
+    await b.click(); await shot(`map-mode-${m}`, { wait: 2000 });
+    if (m === 'elevation' && MODE === 'phone') await page.getByRole('button', { name: 'Back to the map' }).click();
+  });
+  await page.evaluate(() => window.__store.set({ mapMode: 'route' }));
+  // Fuel now (was Fuel · Now): a screen pushed from Today
+  await go('today'); await page.getByRole('button', { name: /^Fuel now/ }).click(); await shot('today-fuel-now', { wait: 6000 });
+  await scrollPage('.fp-nowscreen .fp-trip', 650); await shot('today-fuel-now-scrolled');
   // live on with no GPS fix: "Right now" is one line (Design Part 2)
-  await step('fuel-now-no-fix', async () => { await page.evaluate(() => window.__store.set({ liveMode: 'gps', position: null })); await scrollPage('.fuel-page .ns-seg', 0); await shot('fuel-now-live-no-fix', { wait: 1500 }); await page.evaluate(() => window.__store.set({ liveMode: 'off' })); });
+  await step('fuel-now-no-fix', async () => { await page.evaluate(() => window.__store.set({ liveMode: 'gps', position: null })); await scrollPage('.fp-nowscreen .fp-trip', 0); await shot('today-fuel-now-live-no-fix', { wait: 1500 }); await page.evaluate(() => window.__store.set({ liveMode: 'off' })); });
 });
 console.log('errors', errors.slice(0, 5));
 await browser.close();

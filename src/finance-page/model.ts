@@ -1,4 +1,4 @@
-// What the Finance page shows, worked out from the loads and the typed costs. Pure: the ledger does all the arithmetic.
+// What the Money page shows, worked out from the loads and the typed costs. Pure: the ledger does all the arithmetic.
 import type { Load } from '../loads/api';
 import { groupByWeek, localDate, mondayOf, type FuelLookup } from '../loads/weeks';
 import type { CostSettings } from '../money/costs';
@@ -20,6 +20,8 @@ export interface MoneyModel {
   months: MonthTotals[];
   inputs: LedgerInputs;
   today: string;
+  /** Loads with no readable date (they are in no week). */
+  undated: Load[];
 }
 
 export function buildModel(
@@ -28,7 +30,9 @@ export function buildModel(
   const inputs = ledgerInputs(fuel, costs, measured, settledLookup(settlements, loads));
   const settledWeeks = settlements.map((s) => s.periodStart);
   const today = localDate(now);
-  const dated = groupByWeek(loads, fuel, now, inputs).filter((w): w is typeof w & { key: string } => w.key !== null);
+  const grouped = groupByWeek(loads, fuel, now, inputs);
+  const dated = grouped.filter((w): w is typeof w & { key: string } => w.key !== null);
+  const undated = grouped.filter((w) => w.key === null).flatMap((w) => w.loads);
   const weeks: WeekEntry[] = dated.map((w) => ({ key: w.key, loads: w.loads, money: weekMoney(w.key, w.loads, inputs, today) }));
   // the current week and every week the carrier settled are always there, even with no loads in them
   for (const key of new Set([mondayOf(today), ...settledWeeks.map(mondayOf)])) {
@@ -38,5 +42,5 @@ export function buildModel(
     weeks.splice(at < 0 ? weeks.length : at, 0, { key, loads: [], money: weekMoney(key, [], inputs, today) });
   }
   const months = groupMonths(weeks.map((w) => ({ monday: w.key, grossUsd: w.money.grossUsd, netUsd: w.money.netUsd, loads: w.loads.length })));
-  return { weeks, months, inputs, today };
+  return { weeks, months, inputs, today, undated };
 }

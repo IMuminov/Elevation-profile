@@ -153,7 +153,7 @@
 .tr-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--c-muted); }
 .tr-input { min-height: 44px; border: 1px solid var(--c-border); border-radius: 10px; background: var(--c-field); padding: 0 10px; font-size: 16px; color: var(--c-fg); width: 100%; box-sizing: border-box; }
 
-/* Fuel → Days: the list, the Day screen and the screens behind it (src/trip/daysView.ts) */
+/* Trips → Days: the list, the Day screen and the screens behind it (src/trip/daysView.ts) */
 .fp-day-live, .fp-days-view, .fp-days, .fp-days-master, .fp-live, .fp-fw, .fp-timeline { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .fp-days-view.is-split .ns-split-detail { min-width: 0; }
 .fp-days-view .ns-split-master .ns-list { max-height: none; }

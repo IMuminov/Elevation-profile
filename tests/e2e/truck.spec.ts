@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, openSettings, openTruckSheet, showMode, waitForProfile } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openFuelNow, openSettings, openTruckSheet, showMode, waitForProfile } from './helpers';
 
 const A: [number, number] = [-74.1724, 40.7357];
 const B: [number, number] = [-87.9065, 43.035];
@@ -34,18 +34,18 @@ async function setup(page: Page, withRoute = true, tile: 'flat' | 'ramp' = 'flat
   await waitForProfile(page);
 }
 
-const openTruck = async (page: Page) => {
-  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Fuel' }).click();
-  await expect(page.locator('.fuel-page')).toBeVisible();
-};
-/** The Fuel page's Drive rows push their screen over the page (speed vs fuel, compare routes, diagnostics). */
+/** The current route's fuel cards: Today → Fuel now (they were the Fuel page's Now view). */
+const NOW = '.ns-page[data-page="today"]';
+const openTruck = async (page: Page) => { await openFuelNow(page); };
+/** The Drive rows push their screen over Fuel now (speed vs fuel, compare routes, diagnostics). */
 const push = async (page: Page, name: string) => {
-  await page.locator('.fuel-page').getByRole('button', { name: new RegExp(`^${name}`) }).click();
-  await expect(page.locator('.ns-layer')).toBeVisible();
+  await page.locator(NOW).getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  await expect(page.locator(`${NOW} .ns-layer`)).toHaveCount(2);
+  await expect(page.locator(`${NOW} .ns-layer`).last().locator('.ns-back')).toHaveText('Fuel now');
 };
 const back = async (page: Page) => {
-  await page.locator('.ns-layer .ns-back').click();
-  await expect(page.locator('.ns-layer')).toHaveCount(0);
+  await page.locator(`${NOW} .ns-layer`).last().locator('.ns-back').click();
+  await expect(page.locator(`${NOW} .ns-layer`)).toHaveCount(1);
 };
 
 test('truck page: six metrics from the real engine, no NaN, route preserved', async ({ page }) => {
@@ -60,14 +60,14 @@ test('truck page: six metrics from the real engine, no NaN, route preserved', as
   await expect(page.locator('[data-metric="tripMpg"]')).toHaveText(/^\d+\.\d$/, { timeout: 30_000 });
   await expect(page.locator('[data-metric="totalFuel"]')).toHaveText(/^\d/);
   await expect(page.locator('[data-metric="terrainImpact"]')).toHaveText(/gal$/);
-  const text = (await page.locator('.fuel-page').innerText()) ?? '';
+  const text = (await page.locator(NOW).innerText()) ?? '';
   expect(text).not.toMatch(/NaN|Infinity|undefined/);
 
   // switching keeps the route and does not reload the page
   const stillThere = await page.evaluate(() => JSON.stringify(window.__store!.get().routes[0]?.distance));
   expect(stillThere).toBe(routeBefore);
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' }).click();
-  await expect(page.locator('.fuel-page')).toBeHidden();
+  await expect(page.locator(NOW)).toBeHidden();
   expect(await page.evaluate(() => window.__store!.get().profileStatus)).toBe('ready');
   // existing elevation chart and stats strip still render (on a phone the chart shows in Elevation mode)
   await showMode(page, 'elevation');
@@ -158,7 +158,7 @@ test('truck page: a forecast that cannot finish the route shows no misleading nu
   await expect(page.locator('[data-metric="totalFuel"]')).toHaveText('—');
   await push(page, 'Speed vs fuel');
   await expect(page.locator('[data-sentence]')).toContainText('could not finish');
-  expect(await page.locator('.fuel-page').innerText()).not.toMatch(/NaN|Infinity|undefined/);
+  expect(await page.locator(NOW).innerText()).not.toMatch(/NaN|Infinity|undefined/);
 });
 
 test('truck page: no serious axe violations (all sections open) and targets are at least 44px', async ({ page }) => {
@@ -171,9 +171,9 @@ test('truck page: no serious axe violations (all sections open) and targets are 
     const bad = res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(bad.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 120)}`), scope).toEqual([]);
   };
-  await audit('.fuel-page');
+  await audit(NOW);
   const small = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('.fuel-page button, .fuel-page summary, .fuel-page input:not([type=checkbox])')]
+    [...document.querySelectorAll<HTMLElement>('.ns-page[data-page="today"] :is(button, summary, input:not([type=checkbox]))')]
       .filter((e) => e.offsetParent !== null)
       .map((e) => ({ n: e.outerHTML.slice(0, 60), h: e.getBoundingClientRect().height }))
       .filter((x) => x.h < 43.5),
@@ -182,7 +182,7 @@ test('truck page: no serious axe violations (all sections open) and targets are 
   for (const name of ['Speed vs fuel', 'Compare routes', 'Diagnostics']) {
     await push(page, name);
     if (name === 'Compare routes') await page.getByText('Compare all speeds').click();
-    await audit('.fuel-page');
+    await audit(NOW);
     await back(page);
   }
   await openSettings(page);

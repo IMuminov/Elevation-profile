@@ -101,7 +101,7 @@ const FIXED_OF: Partial<Record<string, FixedKey>> = { insurance: 'insurance', if
 const CUSTOM_KINDS = new Set(['eld', 'fee', 'deposit']); // truck mileage is per mile (the ledger's mileage rate), not weekly
 
 /**
- * The settlement's deductions as weekly cost estimates (Finance → Costs) for the weeks that are not settled yet; a settled
+ * The settlement's deductions as weekly cost estimates (Money → Costs) for the weeks that are not settled yet; a settled
  * week uses its own statement instead. Insurance, IFTA and the truck rental (scaled to 7 days when the statement charged
  * part of a week) become the fixed weekly costs; ELD, the fees and the deposit become named weekly rows (a row of the same
  * name is updated, not repeated). Fuel and tolls differ by load and truck mileage is charged per mile: not copied.

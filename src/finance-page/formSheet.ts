@@ -1,4 +1,4 @@
-// One small form in a sheet: the number sheets of Finance → Costs, "Add a cost", and the inline editors.
+// One small form in a sheet: the number sheets of Money → Costs, "Add a cost", and the inline editors.
 import { parseUsd } from '../money/costs';
 import { h } from '../ui/dom';
 import { openSheet, type SheetHandle } from '../ui/sheet';

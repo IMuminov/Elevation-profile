@@ -13,13 +13,13 @@ export function createAppearanceGroup(): HTMLElement {
   return rowGroup([r], { heading: 'Appearance' });
 }
 
-export function createAccountGroup(showLoads: () => void): { el: HTMLElement; refresh(): void } {
+export function createAccountGroup(showMoney: () => void): { el: HTMLElement; refresh(): void } {
   const box = h('div', { class: 'ns-account' });
   const refresh = (): void => {
     const auth = loadAuth();
     box.replaceChildren(rowGroup([auth
       ? row({ title: 'Log out', subtitle: 'Of the load-board bot on this device', icon: 'x', onClick: () => { saveAuth(null); toast('Logged out.', { type: 'info' }); refresh(); } })
-      : row({ title: 'Log in with Telegram', subtitle: 'On the Loads page', icon: 'share', onClick: showLoads })], { heading: 'Account' }));
+      : row({ title: 'Log in with Telegram', subtitle: 'On the Money page', icon: 'share', onClick: showMoney })], { heading: 'Account' }));
   };
   refresh();
   return { el: box, refresh };
