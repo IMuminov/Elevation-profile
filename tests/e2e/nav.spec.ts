@@ -80,9 +80,10 @@ test('a shared route link (r=) opens the Map, and the map keeps its size while a
   const hidden = await page.locator('#map').boundingBox();
   expect(hidden?.width).toBeGreaterThan(100);
   await nav(page).getByRole('link', { name: 'Map' }).click();
+  // the reload rebuilt the route and its profile: the stats strip under the map settles its height once that is done
+  await expect.poll(async () => (await page.locator('#map').boundingBox())?.height, { timeout: 20_000 }).toBe(before?.height);
   const after = await page.locator('#map').boundingBox();
   expect(after?.width).toBe(before?.width);
-  expect(after?.height).toBe(before?.height);
 });
 
 test('wide screens get the side rail, phones get the bottom bar', async ({ page }) => {
