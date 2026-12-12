@@ -70,6 +70,8 @@ export interface AppState {
   tripPlannedM: number | null;
   /** Which panel the Map page shows: the route, its elevation, tolls, or live driving. */
   mapMode: MapMode;
+  /** Immersive view of the Map page: only the map and its camera controls (src/map/immersiveControl.ts). Not saved. */
+  immersive: boolean;
 }
 
 export interface Store {
@@ -107,6 +109,7 @@ export function defaultState(): AppState {
     pickTarget: null,
     routeSource: { kind: 'user' },
     mapMode: 'route',
+    immersive: false,
     rerouteStatus: 'idle',
     tripPlannedM: null,
     waypoints: [],

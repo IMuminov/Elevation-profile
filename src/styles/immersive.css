@@ -1,0 +1,42 @@
+/* Immersive view of the Map page (src/map/immersiveControl.ts): the map alone, edge to edge, with zoom, compass, the
+   terrain options and the immersive buttons (Exit, Follow / My location, Tilt). `#app.immersive` is set by layout.ts,
+   `:root[data-immersive]` by the control. */
+
+/* ---- the page bar and everything over the map go ---- */
+:root[data-immersive][data-nav] { --nav-b: 0px; --nav-l: 0px; }
+:root[data-immersive] .nav-shell { display: none; }
+#app.immersive > #ui-root > :not(.offline-banner) { display: none !important; }
+#app.immersive > .map-status { display: none; }
+:root #app.immersive #map { inset: 0; }
+
+/* ---- map controls: only zoom, compass, layers and the immersive group ---- */
+#app.immersive :is(.maplibregl-ctrl-fullscreen, .terrain-3d, .theme-toggle) { display: none; }
+#app.immersive .maplibregl-ctrl-group:has(> .maplibregl-ctrl-fullscreen:only-child) { display: none; }
+#app.immersive :is(.gs-ctrl, .maplibregl-ctrl-scale) { display: none; }
+#app.immersive .terrain-ctrl .terrain-cfg { border-top: 0; border-radius: var(--radius); }
+#app.immersive .maplibregl-ctrl-top-right { padding-top: var(--safe-t); padding-right: var(--safe-r); }
+#app.immersive :is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right) { margin: 0 0 var(--safe-b); }
+/* the terrain options open over the map, never off its left edge on a phone */
+#app.immersive .terrain-popover { max-width: calc(100vw - 90px); }
+
+/* ---- the immersive control ---- */
+.imm-ctrl { display: flex; flex-direction: column; gap: 10px; background: none; box-shadow: none; }
+.imm-ctrl .maplibregl-ctrl-group { margin: 0; }
+.imm-ctrl button { display: grid; place-items: center; color: var(--c-fg); }
+.imm-ctrl button[aria-pressed='true'] { background: var(--c-primary); color: var(--c-on-primary); }
+.imm-ctrl button[aria-pressed='true']:not(:disabled):hover { background: var(--c-primary); }
+.imm-ctrl button[aria-busy='true'] { animation: imm-pulse 1s ease-in-out infinite alternate; }
+.imm-ctrl button:focus-visible { outline: 3px solid var(--c-primary); outline-offset: -3px; }
+.imm-tools[hidden] { display: none; }
+@keyframes imm-pulse { from { opacity: 1; } to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .imm-ctrl button[aria-busy='true'] { animation: none; opacity: .6; } }
+
+/* "My location" without live navigation */
+.imm-me {
+  width: 18px; height: 18px; border-radius: 50%; background: #1565c0; border: 3px solid #fff;
+  box-shadow: 0 0 0 6px rgb(21 101 192 / 25%), 0 1px 4px rgb(0 0 0 / 35%);
+}
+
+/* the chart's entry button: iPad / desktop only (a phone's graph has its own full screen, the map has the control) */
+.pp-immersive { display: none; }
+.workspace .pp-immersive { display: inline-flex; }

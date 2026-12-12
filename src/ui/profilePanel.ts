@@ -73,6 +73,9 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   // Expand/Restore stays visible; range presets and zoom live in one small menu, separate from it.
   const expand = h('button', { type: 'button', class: 'pp-btn pp-icon pp-expand', 'aria-pressed': 'false', 'aria-label': 'Expand elevation', title: 'Expand elevation' }, icon('expand', 20));
   expand.addEventListener('click', () => store.set({ elevationExpanded: !store.get().elevationExpanded }));
+  // iPad: the chart can cover the map, so the immersive map view (src/map/immersiveControl.ts) starts here too
+  const immersive = h('button', { type: 'button', class: 'pp-btn pp-icon pp-immersive', 'aria-label': 'Immersive view', title: 'Immersive view: the map alone' }, icon('immersive', 20));
+  immersive.addEventListener('click', () => window.dispatchEvent(new Event('ep:immersive')));
   const controls = h('div', { class: 'pp-controls pp-menu-list', role: 'group', 'aria-label': 'Chart range' });
   const menu = h(
     'details',
@@ -94,7 +97,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     'div',
     { class: 'pp-header' },
     h('div', { class: 'pp-head-text' }, title, sub),
-    h('div', { class: 'pp-head-actions' }, spanBar, menu, createFullscreenButton(), expand),
+    h('div', { class: 'pp-head-actions' }, spanBar, menu, createFullscreenButton(), immersive, expand),
     collapse,
   );
 

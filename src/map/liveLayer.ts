@@ -110,14 +110,16 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
     const starting = initialFollow;
     initialFollow = false;
     const center = s.progress && !s.progress.offRoute ? s.progress.snapped : s.position.lngLat;
+    // the immersive view keeps the tilt the driver chose; the normal view drives at 60° in 3D
+    const pitch = s.immersive ? map.getPitch() : s.terrain.enabled3d ? 60 : 0;
     if (starting) {
       // Complete initial zoom immediately so subsequent GPS updates cannot interrupt it.
-      map.jumpTo({ center, zoom: 16, bearing: heading() ?? map.getBearing(), pitch: s.terrain.enabled3d ? 60 : 0 });
+      map.jumpTo({ center, zoom: 16, bearing: heading() ?? map.getBearing(), pitch });
     }
     map.easeTo({
       center,
       bearing: heading() ?? map.getBearing(),
-      pitch: s.terrain.enabled3d ? 60 : 0,
+      pitch,
       // Keep the vehicle below center to show more of the road ahead.
       offset: [0, map.getContainer().clientHeight * 0.25],
       // Preserve the user's selected zoom on every GPS update.
@@ -198,6 +200,8 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
   store.subscribe(['position', 'progress'], () => follow());
 
   map.on('movestart', (e) => {
+    // immersive: zoom, tilt and turn while following; only dragging the map stops it (below), until "Follow" again
+    if (store.get().immersive) return;
     if ((e as { originalEvent?: unknown }).originalEvent && store.get().liveMode !== 'off') {
       pausedUntil = Date.now() + FOLLOW_PAUSE_MS;
       refreshBtn();
@@ -209,6 +213,20 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
     store.set({ followMode: true });
     refreshBtn();
     follow(true);
+  });
+  map.on('dragstart', () => {
+    if (store.get().immersive && store.get().followMode) store.set({ followMode: false });
+  });
+  // "Follow" in the immersive view: back to the position at once, not at the next fix
+  store.subscribe(['followMode'], (s) => {
+    if (!s.followMode) return;
+    pausedUntil = 0;
+    refreshBtn();
+    follow(true);
+  });
+  // the normal view's 10 s pause starts over when the immersive view ends
+  store.subscribe(['immersive'], (s) => {
+    if (!s.immersive && s.liveMode !== 'off' && !s.followMode) store.set({ followMode: true });
   });
   store.subscribe(['liveMode'], () => {
     initialFollow = true;
