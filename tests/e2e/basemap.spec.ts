@@ -52,3 +52,18 @@ for (const size of [{ width: 390, height: 844 }, { width: 1180, height: 820 }]) 
     expect(await vis(page, 'imagery-topo')).toBe('none');
   });
 }
+
+test('the exaggeration slider has half steps: 1.5× reaches the 3D terrain and is shown as 1.5×', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await page.getByRole('button', { name: 'Terrain options' }).click();
+  const slider = page.getByLabel(/Exaggeration/);
+  await expect(slider).toHaveAttribute('step', '0.5');
+  await slider.fill('1.5');
+  await expect(page.locator('output[for="terrain-exag"]')).toHaveText('1.5×');
+  expect(await page.evaluate(() => window.__store!.get().terrain.exaggeration)).toBe(1.5);
+  await expect.poll(() => page.evaluate(() => window.__map!.getTerrain()?.exaggeration)).toBe(1.5);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-map-ready', '1', { timeout: 15_000 });
+  expect(await page.evaluate(() => window.__store!.get().terrain.exaggeration)).toBe(1.5);
+});

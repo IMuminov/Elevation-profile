@@ -68,7 +68,7 @@ export class TerrainControl implements IControl {
     const exagVal = h('output', { class: 'tp-val', for: 'terrain-exag' });
     const tintVal = h('output', { class: 'tp-val', for: 'terrain-tint' });
     const showVals = (t: ReturnType<Store['get']>['terrain']) => {
-      exagVal.textContent = `${Math.round(t.exaggeration)}×`;
+      exagVal.textContent = `${Math.round(t.exaggeration * 10) / 10}×`; // 1.5×, 3×
       tintVal.textContent = `${Math.round(t.tintOpacity * 100)}%`;
     };
     showVals(t0);
