@@ -171,3 +171,9 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 ## Mileage log (2026-12-11, owner request; outside the numbered phases)
 - [x] Loads page → **Mileage log** card (top of the list): miles driven since the rental pickup (12/03, Allentown, PA; first reading 6,246.9 mi on 12/11), the loaded miles of the loads picked up since then and delivered by the reading's date, and the rest = deadhead + personal miles; add/delete readings, change since the previous reading, loads counted, loads still in progress, the deadhead the load board listed. `src/loads/mileage.ts` (pure, `tests/unit/loads/mileage.test.ts`), `mileageCard.ts`; e2e in `tests/e2e/loads.spec.ts` (phone + desktop)
 - [ ] Pre-existing, not from this change: `loads.spec.ts` "weeks: gross on top…" expects `$3,400 gross` but the page shows `$3.4K gross` since `moneyCompact`
+
+## Design review (2026-12-12, owner request; outside the numbered phases)
+- [x] Design Part 0: review of data access, layouts, charts, navigation and colour; findings, proposals and a multi-session plan in `docs/DESIGN_REVIEW_PLAN.md` (pictures and the illustrated report in `docs/review/design-review/`). No app code changed
+- [x] Design Part 1: D1 `weekLabel` normalises `today` to its Monday (Finance no longer says "Last week" for the current week from Friday on; unit tests for every weekday and a year end; e2e on Saturday in `finance-page.spec.ts` phone + iPad and `fuelpage.spec.ts`); D2 pushed screens paint over the page beneath (`isolation: isolate` on `.ns-stack-base`, `z-index: 1` + isolation on `.ns-layer`; e2e hit-tests in `trips.spec.ts`); `trips-*` reference shots retaken
+- [ ] Pre-existing, not from Design Part 1: `trips.spec.ts` "iPad › two panes…" fails in the `mobile-chromium` project (Pixel 7 device with an iPad viewport; fails the same on `56a66b8`); passes in `desktop-chromium`
+- [ ] Design Parts 2–9: see the status table in `docs/DESIGN_REVIEW_PLAN.md`

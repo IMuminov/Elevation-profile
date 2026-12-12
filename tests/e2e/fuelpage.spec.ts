@@ -15,8 +15,8 @@ const B = { ...base, id: 'B', addedAt: '2026-12-08T16:00:00Z', loadNo: 'B', rate
 // the diesel price comes from the fill-ups: one at $3.85 the day before "now"
 const FILL = { id: 'F0', gallons: 120, pricePerGal: 3.85, totalUsd: 462, when: '2026-12-08T12:00:00.000Z', whenIsNow: true, location: { lat: null, lng: null, label: null }, addedAt: '2026-12-08T12:00:00.000Z' };
 
-async function boot(page: Page, tab = '', fuelups: unknown[] | null = [FILL]): Promise<void> {
-  await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
+async function boot(page: Page, tab = '', fuelups: unknown[] | null = [FILL], time = '2026-12-09T15:00:00Z'): Promise<void> {
+  await page.clock.install({ time: new Date(time) });
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
@@ -166,6 +166,19 @@ test("phone: Fill-ups shows this week's fill-ups, steps to older weeks, and a ro
   await expect(fill.locator('.ns-stepper-label')).toContainText('This week');
   await expect(fill).toContainText('Saved on this device · last synced');
   await expect(page.getByText('Fill-ups', { exact: true }).first()).toBeVisible();
+});
+
+test('phone, Saturday: Fill-ups still names the current week "This week" and the one before "Last week" (D1)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page, '', FILLUPS, '2026-12-12T15:00:00Z');
+  await openFuel(page);
+  await fillupsTab(page);
+  const label = page.locator('.fp-fillups .ns-stepper-label');
+  await expect(label).toContainText('This week');
+  await expect(label).toContainText('Dec 7 – 13');
+  await page.locator('.fp-fillups').getByRole('button', { name: 'Older week' }).click();
+  await expect(label).toContainText('Last week');
+  await expect(label).toContainText('Nov 30 – Dec 6');
 });
 
 test('a bot without fill-ups shows how to add one', async ({ page }) => {
