@@ -32,9 +32,10 @@ import { computeTripWeather, type TripWeather } from './tripWeather';
 import type { Step } from './steps';
 import { demSampler, type ElevationSampler } from './trackGrade';
 import { showDay } from './shown';
-import type { DaySummary } from './types';
+import type { DaySummary, RecordedDay } from './types';
 import type { DayBrief } from './daySummary';
 import { createDaySync } from './daySync';
+import { createBotContext, type BotContextDeps } from './botContext';
 import { fetchBotDay, fetchBotDays } from './botApi';
 import { loadAuth } from '../loads/auth';
 import type { ModelState } from './modelSection';
@@ -58,6 +59,8 @@ export interface TripControllerDeps {
   costs?: CostStore;
   /** Where the measured fuel and DEF of each load are written for Loads and Finance. */
   measured?: MeasuredStore;
+  /** The bot's days, read when a fill-up interval reaches into a day not saved here; by default the bot, with the Loads login. */
+  botContext?: BotContextDeps;
   /** New fill-up intervals are modelled in the background (calibBackfill.ts); false turns it off (tests). */
   backfill?: false | { delayMs?: number; tried?: KeyValueStorage | null; client?: Pick<TripModelClient, 'run'> };
 }
@@ -110,6 +113,11 @@ export function createTripController(deps: TripControllerDeps): TripController {
     botDays: () => { const a = loadAuth(); return a ? fetchBotDays(a) : null; },
     botDay: (date, device) => { const a = loadAuth(); if (!a) throw new Error('Not logged in'); return fetchBotDay(a, date, { device }); },
   });
+  const botCtx = createBotContext(deps.botContext ?? {
+    botDays: () => { const a = loadAuth(); return a ? fetchBotDays(a) : null; },
+    botDay: (date, device) => { const a = loadAuth(); if (!a) return Promise.reject(new Error('Not logged in')); return fetchBotDay(a, date, { device }); },
+  });
+  const botAnalysed = new Map<RecordedDay, DayData>();
   let summaries: DaySummary[] = [];
   const selected = new Set<string>();
   const analysed = new Map<string, DayData>(); // key + savedAt → analysed day
@@ -200,15 +208,23 @@ export function createTripController(deps: TripControllerDeps): TripController {
    * The other saved days the picked days' fill-up intervals span (one copy of a date, the fuller one): their track counts
    * for the intervals' coverage and GPS miles. A day that cannot be read is left out (the interval then shows less track).
    */
-  async function contextFor(days: readonly DayData[]): Promise<DayData[]> {
+  async function contextFor(days: readonly DayData[]): Promise<{ saved: DayData[]; missing: string[] }> {
     const dates = contextDates(computeTrip({ days, fillups: fills(), loads: [] }));
-    const out: DayData[] = [];
+    const saved: DayData[] = [], missing: string[] = [];
     for (const date of dates) {
       const s = summaries.filter((x) => x.date === date).sort((a, b) => b.points - a.points)[0];
-      if (!s) continue;
-      try { const d = await dayData(s); if (d) out.push(d); } catch { /* left out */ }
+      let d: DayData | null = null;
+      if (s) { try { d = await dayData(s); } catch { /* read from the bot instead */ } }
+      if (d) saved.push(d); else missing.push(date);
     }
-    return out;
+    return { saved, missing };
+  }
+
+  /** The `missing` dates from the bot (only when a fill-up interval of `r` still lacks track), analysed once per copy. */
+  async function botContextFor(r: TripResult, missing: readonly string[]): Promise<DayData[]> {
+    if (!missing.length || !r.intervals.some((i) => i.coverage < TRIP.link.minCoverage)) return [];
+    const got = await botCtx.days(missing, r.days[0]?.day.deviceId ?? null);
+    return got.map((day) => { let d = botAnalysed.get(day); if (!d) { d = prepareDay(day); botAnalysed.set(day, d); } return d; });
   }
 
   const places = async (r: TripResult, quiet = false): Promise<LoadPlaces[]> => {
@@ -233,7 +249,8 @@ export function createTripController(deps: TripControllerDeps): TripController {
       for (const s of chosen) { const d = await dayData(s); if (d) days.push(d); }
       if (my !== run) return;
       if (!days.length) { toast('Those days are not saved on this device any more.', { type: 'error' }); result = null; status = ''; notify(); return; }
-      const context = await contextFor(days);
+      const ctx = await contextFor(days);
+      let context = ctx.saved;
       if (my !== run) return;
       const first = computeTrip({ days, fillups: fills(), loads: [], context });
       void startWeather(first, my); // memory hit: ready before the first draw; else it redraws when it arrives
@@ -242,7 +259,13 @@ export function createTripController(deps: TripControllerDeps): TripController {
       setStatus('Matching loads…');
       const found = await places(first);
       if (my !== run) return;
-      if (found.length) {
+      if (ctx.missing.length) {
+        setStatus('Reading the days around it from the bot…');
+        const fromBot = await botContextFor(first, ctx.missing);
+        if (my !== run) return;
+        if (fromBot.length) context = [...context, ...fromBot];
+      }
+      if (found.length || context !== ctx.saved) {
         const second = computeTrip({ days, fillups: fills(), loads: found, context });
         if (wxField) wx = computeTripWeather(second, wxField, wxBackfill);
         draw(second, found);
@@ -420,7 +443,7 @@ export function createTripController(deps: TripControllerDeps): TripController {
       state = null;
       void recompute();
     },
-    refresh() { loadsCache = null; void refreshList(); void syncDays(); },
+    refresh() { loadsCache = null; botCtx.reset(); botAnalysed.clear(); void refreshList(); void syncDays(); },
     sync() { void syncDays(); },
     retryWeather() { if (result) { void startWeather(result, run); draw(result, lastPlaces); } },
     retryModel() { modelKey = ''; if (result) { ensureModel(result); draw(result, lastPlaces); } },
