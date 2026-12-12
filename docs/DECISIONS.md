@@ -1029,6 +1029,14 @@ The next-turn sign (entry above) is removed with everything it added: `Route.tur
 the map and the graph, its styles and tests. The speed limit sign is not brought back, so no sign shows while driving
 and no speed-limit request is made. Routes still ask Valhalla for maneuvers (toll matching uses them).
 
+## 2026-12-12 — Grade sign (owner request)
+| What | Why |
+|---|---|
+| The sign box is back, with the road's **current grade in percent** where the speed limit was: "GRADE ▲ UP 6.3 %", "▼ DOWN", or "LEVEL" under 0.5 % (the strip's rule, `gradeDirection`); one decimal under 10 %, whole percent from 10, never signed (the arrow says which way). The current speed stays in the black band at its foot. Same places as before: map top-right under the buttons, on the graph, and only the graph's when both are on screen (`src/ui/gradeSign.ts`, `src/map/gradeSignControl.ts`, `gradeSign.css`). | Owner request. |
+| The number is `lookahead.currentGrade`, the same interpolated value the stats strip shows, updated on every GPS fix and every 300 ms between them. A dash with a reason shows when there is no GPS, the truck is off the route, or there is no elevation. | One grade reading in the app, no second calculation. |
+| Phone 58 px wide (as the 20 %-smaller sign was), tablet 88 px; the number is set at 78 % of the old limit's size so "0.0 %" and "12 %" fit. Not a tap target. | Seen clipped at full size in screenshots. |
+| No network request (the speed limit and turn signs' requests and `Route.turns` stay removed). | The grade comes from the elevation profile already on the device. |
+
 ## 2026-12-12 — Fill-up intervals count the track of every saved day they span (owner bug report)
 | What | Why |
 |---|---|

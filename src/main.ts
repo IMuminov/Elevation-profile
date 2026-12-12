@@ -1,4 +1,6 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { GradeSignControl } from './map/gradeSignControl';
+import './styles/gradeSign.css';
 import './styles/base.css';
 import './styles/tokens.css';
 import './styles/layout.css';
@@ -275,6 +277,7 @@ if (handle) {
   window.__map = map;
   void handle.loaded.then(() => {
     map.addControl(new TerrainControl(store), 'top-right');
+    map.addControl(new GradeSignControl(store), 'top-right'); // under the map's buttons: clear of the side panel on iPad and the sheet on phones
     mountLegend(map, store, uiRoot);
     mountInspectPopup(map);
     mountMarkers(map, store);

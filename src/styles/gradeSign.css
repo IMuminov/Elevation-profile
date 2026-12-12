@@ -1,0 +1,21 @@
+/* The grade sign (src/ui/gradeSign.ts): a US-style sign, readable at arm's length on a dash mount, with
+   the current speed in a dark band at its foot. On phones it is 20 % smaller than it was (72 → 58 px; owner). */
+.gs-sign { --gs-w: 58px; --gs-num: 30px; box-sizing: border-box; width: var(--gs-w); display: flex; flex-direction: column; align-items: center; padding: 5px 3px 0; overflow: hidden; border-radius: 8px; background: #fff; color: #000; border: 3px solid #000; box-shadow: 0 0 0 2px #fff, 0 3px 10px rgba(0, 0, 0, .35); font-family: 'Roboto Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif; text-align: center; pointer-events: none; user-select: none; transition: background-color .15s, color .15s, border-color .15s; }
+.gs-sign[hidden] { display: none; }
+.gs-top { font-size: calc(var(--gs-num) * .3); line-height: 1.05; font-weight: 700; letter-spacing: .02em; }
+.gs-why { font-size: calc(var(--gs-num) * .24); line-height: 1.1; font-weight: 700; text-transform: uppercase; color: #444; margin-top: -2px; }
+.gs-why:empty { display: none; }
+.gs-row { display: flex; align-items: baseline; justify-content: center; gap: 1px; }
+.gs-pct { font-size: calc(var(--gs-num) * .4); font-weight: 800; }
+.gs-pct[hidden] { display: none; }
+.gs-num { font-size: calc(var(--gs-num) * .78); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.gs-speed { box-sizing: border-box; align-self: stretch; margin: 3px -3px 0; padding: 2px 2px 3px; display: flex; align-items: baseline; justify-content: center; gap: 2px; background: #000; color: #fff; line-height: 1; }
+.gs-cur { font-size: calc(var(--gs-num) * .56); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.gs-cur-unit { font-size: calc(var(--gs-num) * .24); font-weight: 700; }
+@media (min-width: 760px) { .gs-sign { --gs-w: 88px; --gs-num: 48px; border-width: 4px; padding: 6px 4px 0; } .gs-speed { margin: 4px -4px 0; } }
+/* the map: top-right, under the map's buttons (a MapLibre control, src/map/gradeSignControl.ts) */
+.maplibregl-ctrl.gs-ctrl { margin: 12px 10px 0 0; float: right; clear: both; pointer-events: none; } /* map gestures pass through */
+/* the graph: the plot's top-right corner; below the "Now" button when that shows */
+.pp-chart-wrap > .gs-chart { position: absolute; right: 12px; top: 12px; z-index: 2; }
+.pp-chart-wrap > .pp-back:not([hidden]) ~ .gs-chart { top: 68px; }
+:root #app.graph-focus .pp-chart-wrap > .gs-chart { top: 64px; }

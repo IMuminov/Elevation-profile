@@ -26,6 +26,12 @@ export function formatDistance(m: number, units: Units): string {
   return `${text} ${units === 'imperial' ? 'mi' : 'km'}`;
 }
 
+/** A speed (m/s) in mph or km/h, rounded; null when unknown. */
+export function displaySpeed(mps: number | null, units: Units): number | null {
+  if (mps === null || !Number.isFinite(mps)) return null;
+  return Math.max(0, Math.round(units === 'metric' ? mps * 3.6 : (mps * 3600) / M_PER_MI));
+}
+
 export function formatGrade(pct: number): string {
   const r = Math.round(pct * 10) / 10;
   return `${r >= 0 ? '+' : '-'}${Math.abs(r).toFixed(1)} %`;
