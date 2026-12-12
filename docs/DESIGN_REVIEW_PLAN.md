@@ -184,18 +184,31 @@ All four keep fixed colours for money kept (ok), warnings and problems, separate
 | Instrument (suggested for day) | Cool grey page, white cards, near-black text, navy accent; strongest page/card/text separation in sunlight | `#eef1f4` `#ffffff` `#111a24` `#0b4f9e` `#0b6a3a` `#8a4b00` `#b3211c` |
 | Road sign | Highway-sign meanings: green guidance (nav bar), blue actions, yellow warnings | `#f3f5f1` `#ffffff` `#14201a` `#17509e` `#006b4d` `#8a5a00` `#b3211c` |
 | Night cab (suggested for night) | Near-black, warm amber text and accent, no blue-white areas | `#0b0a08` `#17140f` `#f1e6d2` `#ffb347` `#8fd18a` `#ff8f3d` `#ff7b6b` |
+| Carnival (added by the owner's request: colourful, fun) | Sky-tinted page, deep indigo text, magenta accent, a violet nav bar (`#5b3fd6`, white labels); charts may use the full series palette | `#f2f7ff` `#ffffff` `#1b1640` `#c81e66` `#0a7a4b` `#9a5200` `#c2251c` |
+| Ink (added by the owner's request: serious, minimalist) | White and near-black only; the accent is the text colour, so selection is shown by weight, underline and fill, never hue; colour appears only for ok / warn / bad | `#fafafa` `#ffffff` `#111111` `#111111` `#14532d` `#7a4a00` `#9b1c1c` |
+
+Night partners (page / card / text / accent / ok / warn / bad). Carnival night: `#15102e` `#211a45` `#f3eeff` `#ff7ab8`
+`#5fe0a0` `#ffc04d` `#ff8a80`; muted `#b3abd9`. Ink night: `#0d0d0d` `#161616` `#ededed` `#ededed` `#8fd1a8` `#e0b35a`
+`#f08a80`; muted `#a3a3a3`. Muted text by day: Carnival `#55507a`, Ink `#555555`. Every text colour above was checked at
+4.5:1 or better on its page and card (lowest: Carnival day accent, 5.0:1). Carnival and Ink are not drawn in
+`report.html`; build them from these values and look at them before shipping.
+
+**Decided 2026-12-12 (Q2):** the default is Instrument by day and Night cab by night (Night mode switches between
+them). Settings → Appearance gets a "Colour scheme" choice offering the others: Paper, Road sign, Carnival, Ink, each
+with its own day and night set (Night cab is also selectable as the night partner of any scheme only if that is simple;
+otherwise each scheme uses its own night set).
 
 ---
 
 ## 3. Decisions for the owner
 
-Parts 1–6 do not depend on these. Until the owner answers, do not start Parts 7–9; if told to proceed without an
+**The owner starts each part by saying so; do not begin Part 1 or any later part unprompted.** Parts 1–6 do not depend on these. Until the owner answers, do not start Parts 7–9; if told to proceed without an
 answer, use the default and log it in `docs/DECISIONS.md`.
 
 | # | Decision | Options | Default | Answer |
 |---|---|---|---|---|
-| Q1 | Navigation | A keep five tabs · B Today/Trips/Money/Map · C one timeline | B | _open_ |
-| Q2 | Colour scheme | Keep Paper · Instrument + Night cab · Road sign | Keep Paper (do only the token clean-up of Part 9) | _open_ |
+| Q1 | Navigation | A keep five tabs · B Today/Trips/Money/Map · C one timeline | B | **B** (owner, 2026-12-12) |
+| Q2 | Colour scheme | Keep Paper · Instrument + Night cab · Road sign | Keep Paper (do only the token clean-up of Part 9) | **Instrument by day, Night cab by night as the default; Paper, Road sign, Carnival (new, colourful) and Ink (new, minimalist) selectable in Settings** (owner, 2026-12-12; see §2.4) |
 | Q3 | Elevation grade colours | Keep five steepness classes · switch to climb/descent strip (G8) · offer both with a setting | G8 strip added under the existing chart | _open_ |
 
 ---
@@ -280,13 +293,13 @@ Done when: the Day screen needs no colour knowledge to read (key present); retak
 Done when: at 1440 × 900 no page leaves more than about a quarter of the content area blank, and
 `polish.spec.ts` passes at all six viewports.
 
-### Part 7 — Today page (medium; needs Q1 = B, or do it under A as a new top card on Loads)
+### Part 7 — Today page (medium; Q1 = B)
 1. `src/today/` page: live-load card (progress along the route from the live tracker when it runs, else pickup /
    delivery times), week-to-date tiles, "Needs attention" list built by a pure function over loads + ledger
    (no rate, waiting for fuel, statement differences) with unit tests.
 2. It becomes the opening page (`tabFromUrl` default); Telegram login links keep opening where they do today.
 
-### Part 8 — Regroup the navigation (large; needs Q1 = B)
+### Part 8 — Regroup the navigation (large; Q1 = B)
 1. `src/nav/tabs.ts`: tabs `today | trips | money | map | settings`; old `?tab=loads|fuel|finance|elevation`
    addresses map to the new ones (pure, unit-tested).
 2. Trips = Days + Fill-ups (+ Recorded days, Import files, Check the bot from Settings). Fuel · Now moves to the
@@ -297,10 +310,15 @@ Done when: at 1440 × 900 no page leaves more than about a quarter of the conten
 
 May be split over two sessions (8a tabs + redirects + Trips; 8b Money merge + Elevation switch).
 
-### Part 9 — Colour tokens and scheme (small to medium; needs Q2)
+### Part 9 — Colour tokens and schemes (medium; Q2 answered)
 1. One token file for light and dark; remove literals from `trips.css` and the duplicated blocks.
-2. If Q2 picks a new scheme: add it as a token set; Night mode switches to its dark partner. Run axe on every page
-   in both themes.
+2. Six schemes as token sets (§2.4), each with a day and a night set: Instrument / Night cab (default), Paper, Road
+   sign, Carnival, Ink. `src/util/theme.ts` stores the scheme beside the existing light/dark choice (new key, old
+   `ep:theme` values keep working); `document.documentElement.dataset.scheme` selects the set.
+3. Settings → Appearance: a "Colour scheme" row opening a sheet with one swatch row per scheme; Night mode stays a
+   switch. The map's route and chart colours read the tokens (they listen for `ep:theme` today).
+4. Chart tokens per scheme: Ink uses greys plus one dark series colour; Carnival may use the full palette of §2.3.
+5. Run axe on every page for every scheme, day and night; add a unit test that every scheme defines every token.
 
 ---
 
@@ -323,9 +341,9 @@ May be split over two sessions (8a tabs + redirects + Trips; 8b Money merge + El
 | 4 | G3, G4, G5 | not started | |
 | 5 | G6, G7, G8 | not started | |
 | 6 | Wide-screen layouts | not started | |
-| 7 | Today page | blocked on Q1 | |
-| 8 | Regroup the navigation | blocked on Q1 | |
-| 9 | Colour tokens and scheme | blocked on Q2 | |
+| 7 | Today page | not started | |
+| 8 | Regroup the navigation | not started | |
+| 9 | Colour tokens and six schemes | not started | |
 
 ## 7. Session log
 
@@ -333,3 +351,6 @@ Add one line per session: date, part, what was done, what is left, anything the 
 
 - 2026-12-12 — Part 0. Reviewed the build, wrote `docs/review/design-review/report.html` and this plan. No app code
   changed. Next: Part 1.
+- 2026-12-12 — Owner decisions recorded: Q1 = B; Q2 = Instrument/Night cab default with Paper, Road sign, Carnival and
+  Ink in Settings (two schemes added to §2.4). Q3 still open (default applies). Waiting for the owner's word to start
+  Part 1.
