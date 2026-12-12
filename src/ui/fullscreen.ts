@@ -8,7 +8,27 @@ const root = document.documentElement;
 type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> | void };
 type FsEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
 
-const nativeOn = (): boolean => !!((document as FsDoc).fullscreenElement ?? (document as FsDoc).webkitFullscreenElement);
+export const nativeOn = (): boolean => !!((document as FsDoc).fullscreenElement ?? (document as FsDoc).webkitFullscreenElement);
+
+/** Ask the browser to hide its own bars too, where it allows (never throws; iPhone Safari ignores it). */
+export function enterNativeFullscreen(): void {
+  try {
+    const el = root as FsEl;
+    void Promise.resolve(el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen?.()).catch(() => undefined);
+  } catch {
+    /* the in-app view still applies */
+  }
+}
+
+export function exitNativeFullscreen(): void {
+  if (!nativeOn()) return;
+  try {
+    const d = document as FsDoc;
+    void Promise.resolve(d.exitFullscreen ? d.exitFullscreen() : d.webkitExitFullscreen?.()).catch(() => undefined);
+  } catch {
+    /* nothing to undo */
+  }
+}
 
 export function isFullscreen(): boolean {
   return 'fs' in root.dataset;
@@ -18,17 +38,8 @@ export function setFullscreen(on: boolean): void {
   if (on === isFullscreen()) return;
   if (on) root.dataset.fs = '';
   else delete root.dataset.fs;
-  try {
-    if (on) {
-      const el = root as FsEl;
-      void Promise.resolve(el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen?.()).catch(() => undefined);
-    } else if (nativeOn()) {
-      const d = document as FsDoc;
-      void Promise.resolve(d.exitFullscreen ? d.exitFullscreen() : d.webkitExitFullscreen?.()).catch(() => undefined);
-    }
-  } catch {
-    /* in-app full screen still applies */
-  }
+  if (on) enterNativeFullscreen();
+  else exitNativeFullscreen();
   window.dispatchEvent(new Event('ep:fullscreen'));
   window.dispatchEvent(new Event('resize'));
 }

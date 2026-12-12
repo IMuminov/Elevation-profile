@@ -14,6 +14,7 @@ import './styles/native.css';
 import './styles/charts.css';
 import './styles/mapmodes.css';
 import './styles/graphfocus.css';
+import './styles/immersive.css';
 import { DEFERRED_EXTRAS_MS, FX } from './config';
 import { sampleElevation } from './elevation/sampler';
 import { startLiveController } from './live/controller';
@@ -30,6 +31,7 @@ import { mountRouteLayer } from './map/routeLayer';
 import { mountTollLayer } from './map/tollLayer';
 import { mountTripTrackLayer } from './map/tripTrackLayer';
 import { TerrainControl } from './map/terrainControls';
+import { ImmersiveControl } from './map/immersiveControl';
 import { startProfileController } from './profile/controller';
 import { mountShell } from './nav/shell';
 import { lazyPage, takeTelegramLogin } from './nav/startup';
@@ -258,6 +260,7 @@ if (handle) {
   mapRef = map;
   window.__map = map;
   void handle.loaded.then(() => {
+    map.addControl(new ImmersiveControl(store), 'top-right'); // above the terrain buttons: Exit stays at the top
     map.addControl(new TerrainControl(store), 'top-right');
     map.addControl(new GradeSignControl(store), 'top-right'); // under the map's buttons: clear of the side panel on iPad and the sheet on phones
     mountLegend(map, store, uiRoot);

@@ -133,7 +133,9 @@ export function mountLayout(deps: LayoutDeps): Layout {
     if (!map) return;
     let pad = { top: 0, bottom: 0, left: 0, right: 0 };
     if (graphFocus) return; // the map is hidden and keeps its last padding; the exit recomputes it
-    if (mode === 'phone') {
+    if (store.get().immersive) {
+      // nothing covers the map: no padding
+    } else if (mode === 'phone') {
       const bottom = root.hidden ? 0 : Math.ceil(sheet.visibleHeight());
       pad = { top: Math.ceil(sidePanel.getBoundingClientRect().bottom), bottom, left: 0, right: 0 };
       css.setProperty('--profile-h', `${bottom}px`);
@@ -269,6 +271,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
     const want = phone && store.get().mapMode === 'elevation';
     const changed = want !== graphFocus;
     graphFocus = want;
+    if (graphFocus && store.get().immersive) store.set({ immersive: false }); // the graph replaces the map
     app.classList.toggle('graph-focus', graphFocus);
     gfEmpty.hidden = !(graphFocus && !hasRoute());
     profile.setGraphFocus(graphFocus);
@@ -309,6 +312,14 @@ export function mountLayout(deps: LayoutDeps): Layout {
   new MutationObserver(() => schedule()).observe(root, { attributes: true, attributeFilter: ['hidden'] });
   arrange();
   store.subscribe(['mapMode', 'routes', 'routeStatus'], updateFocus);
+
+  // Immersive view (src/map/immersiveControl.ts): only the map; immersive.css hides the rest, the map loses its padding.
+  const setImmersive = () => {
+    app.classList.toggle('immersive', store.get().immersive);
+    schedule();
+  };
+  store.subscribe(['immersive'], setImmersive);
+  setImmersive();
 
   // ---- state-driven behaviour ---------------------------------------------------------------------------
   store.subscribe(['slots', 'routes', 'activeRouteIndex', 'units'], renderPill);

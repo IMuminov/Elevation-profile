@@ -221,11 +221,12 @@ test('expand elevation while driving: stats keep updating, camera and chart wind
   const chart = (await page.locator('.pp-chart').boundingBox())!;
   expect(chart.height).toBeGreaterThan(LANDSCAPE.height * 0.45);
   await expect(page.locator('.stats-strip')).toBeVisible();
-  // the drive keeps going while expanded; "Miles left" shows 0.1 mi steps, which take a while at 1× speed
+  // the drive keeps going while expanded and the strip keeps updating. "Miles left" alone is too coarse to wait on
+  // (whole miles at this distance: over a minute per step at 1× speed), so any change of the strip's figures counts.
   const d0 = await along(page);
-  const left0 = await stat(page, 'left').textContent();
+  const strip0 = await page.locator('.stats-strip').textContent();
   await expect.poll(() => along(page), { timeout: 20_000 }).toBeGreaterThan(d0);
-  await expect.poll(() => stat(page, 'left').textContent(), { timeout: 45_000 }).not.toBe(left0);
+  await expect.poll(() => page.locator('.stats-strip').textContent(), { timeout: 45_000 }).not.toBe(strip0);
   expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('sim');
   // after the "Show 10 mi" pick, live follow resumes with its own window (look-ahead + 10 % behind);
   // wait for that before sampling, then Restore must not reset or rescale it
