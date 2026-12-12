@@ -125,7 +125,9 @@ test.describe('phone', () => {
     await boot(page);
     await expect(fin(page).getByRole('heading', { name: 'Finance', level: 1 })).toBeVisible();
     await expect(hero(page)).toHaveText('$1,597');
-    await expect(fin(page)).toContainText('from $3,400 gross · 2 loads · 1 waiting for fuel');
+    await expect(fin(page)).toContainText('from $3,400 gross · 2 loads');
+    await expect(fin(page).locator('.ns-hero .ns-wait-chip').first()).toHaveText('1 load waiting for fuel'); // not final yet: a chip, and "so far"
+    await expect(fin(page).locator('.ns-hero-cap').first()).toHaveText('Net profit so far');
     const row = fin(page).getByRole('button', { name: /Jersey City, NJ → Oak Creek, WI/ });
     await expect(row).toContainText('$2,400');
     await expect(row).toContainText('net $1,597');

@@ -8,7 +8,7 @@ import {
 import {
   fmtGal, fmtHm, fmtMoneyDelta, fmtMpg, fmtSignedGal, fmtTimeDelta, fmtUsd,
 } from '../../../src/truck/ui/format';
-import { buildMetrics, fuelOnlySentence, qualityIndicator, type MetricInputs } from '../../../src/truck/ui/viewModel';
+import { buildMetrics, fuelOnlySentence, hasGpsFix, qualityIndicator, type MetricInputs } from '../../../src/truck/ui/viewModel';
 import type { Scenario } from '../../../src/truck/simulation';
 import type { RouteSimulation } from '../../../src/truck/simulation/types';
 import type { LiveResult } from '../../../src/truck/live/livePrediction';
@@ -200,5 +200,15 @@ describe('route and elevation identity', () => {
     });
     expect(elevationVersion(p(10))).toBe(elevationVersion(p(10)));
     expect(elevationVersion(p(10))).not.toBe(elevationVersion(p(20)));
+  });
+});
+
+describe('hasGpsFix', () => {
+  it('only an accepted, available reading is a fix', () => {
+    const live = { accepted: true, state: 'propulsion' } as unknown as LiveResult;
+    expect(hasGpsFix(null)).toBe(false);
+    expect(hasGpsFix(live)).toBe(true);
+    expect(hasGpsFix({ ...live, accepted: false })).toBe(false);
+    expect(hasGpsFix({ ...live, state: 'unavailable' })).toBe(false);
   });
 });
