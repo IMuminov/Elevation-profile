@@ -1,4 +1,4 @@
-// Trips → Recorded → Model calibration: the existing calibration card on its own screen. It reads the saved rows
+// Settings → Fuel model → Model calibration: the existing calibration card on its own screen. It reads the saved rows
 // from the calibration store, so it needs no recorded day to be picked.
 import type { TruckProfile } from '../truck/physics/profile';
 import { h } from '../ui/dom';

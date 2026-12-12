@@ -48,13 +48,13 @@ export interface FuelPageDeps {
   truck: TruckStore;
   settings: SettingsStore;
   client: SimulationClient;
-  /** The saved estimates (shared with the Loads page's background job). */
+  /** The saved estimates (shared with the loads service's background job). */
   fuel: FuelView;
   /** The saved loads (fetched on demand; empty when logged out). */
   loads(): Promise<Load[]>;
   /** Reads the bot again so new fill-ups reach the local store; true when it answered. */
   syncFillups(): Promise<boolean>;
-  /** Where the fill-ups are kept on this device (default: the app's shared store, which the Loads page fills). */
+  /** Where the fill-ups are kept on this device (default: the app's shared store, which the loads service fills). */
   fillupStore?: FillupStore;
   /** The recorded days kept on this device (default: the app's IndexedDB store). */
   tripStore?: Promise<TripStore>;
@@ -64,13 +64,13 @@ export interface FuelPageDeps {
   /** Where the driver logs in (Money). */
   showLoads(): void;
   showSettings(): void;
-  /** Bring this page to the front (the Fuel now screen's "Last fill-up" row lives on another page). */
+  /** Bring this page to the front (Today's Fuel now screen has a "Last fill-up" row that opens Trips). */
   showTrips(): void;
   /** Show the developer rows (Diagnostics). */
   debug?: boolean;
 }
 
-/** The current route's fuel cards, shown by another page: it says where screens are pushed and when it is on screen. */
+/** The current route's fuel cards, shown by Today's Fuel now screen: it says where screens are pushed and when it is on screen. */
 export interface FuelNow {
   el: HTMLElement;
   attach(push: (title: string, content: Node) => void): void;

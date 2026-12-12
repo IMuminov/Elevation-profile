@@ -26,8 +26,8 @@ export default defineConfig({
         name: 'US Elevation Profile',
         short_name: 'Elevation',
         description: 'Driving routes with an interactive elevation profile and live look-ahead.',
-        theme_color: '#1565c0',
-        background_color: '#ffffff',
+        theme_color: '#eef1f4', // Instrument day page (the default scheme); the app updates <meta name="theme-color"> per scheme
+        background_color: '#eef1f4',
         display: 'standalone',
         // both orientations: a dash-mounted phone is often landscape (the system rotation setting still applies)
         orientation: 'any',

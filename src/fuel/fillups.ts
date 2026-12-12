@@ -1,5 +1,5 @@
 // Diesel fill-ups the owner logged in the bot (its "Fill up" button): parsing what the bot returns, ordering, and the
-// plain text shown on the Fuel page. Pure. Money is dollars; `odometer` is the dash TRIP
+// plain text shown on Trips → Fill-ups. Pure. Money is dollars; `odometer` is the dash TRIP
 // counter read at the fill-up and then reset: miles driven since the previous fill-up (not the truck's total), as entered.
 import { FILLUPS } from '../config';
 

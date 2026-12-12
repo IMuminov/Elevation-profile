@@ -8,7 +8,7 @@ import { h, svg } from '../ui/dom';
 import { MPS_PER_MPH } from '../truck/config';
 import { M_PER_FT } from '../util/units';
 import { dateLabel } from './dayList';
-import { activityAt, dayChartData, nearestAt, type Activity, type DayChartData, type SeriesPoint } from './dayChart';
+import { activityAt, altDomain, dayChartData, nearestAt, type Activity, type DayChartData, type SeriesPoint } from './dayChart';
 import { fmtClock, fmtDur, fmtHour } from './tripFormat';
 import type { TripResult } from './tripData';
 import type { TripWeather } from './tripWeather';
@@ -39,7 +39,8 @@ function strip(cls: string, hPx: number, label: string, d: string, pathCls: stri
 function speedStrip(c: DayChartData): HTMLElement | null {
   if (c.topSpeedMps === null || c.topSpeedMps <= 0) return null;
   const hPx = TRIP.ui.chartSpeedPx;
-  const top = Math.max(10, Math.ceil(mph(c.topSpeedMps) / 10) * 10);
+  const stepMph = TRIP.ui.chartSpeedStepMph;
+  const top = Math.max(stepMph, Math.ceil(mph(c.topSpeedMps) / stepMph) * stepMph);
   const y = (mps: number): number => hPx - (mph(mps) / top) * (hPx - 2) - 1;
   return strip('tr-dc-speed', hPx, `Speed from GPS: top ${Math.round(mph(c.topSpeedMps))} mph`, pathOf(c.speed, y, hPx, false), 'tr-dc-line', [`${top} mph`, '0']);
 }
@@ -48,8 +49,9 @@ function altStrip(c: DayChartData): HTMLElement | null {
   if (!c.altRange) return null;
   const hPx = TRIP.ui.chartAltPx;
   const [lo, hi] = c.altRange;
-  const span = Math.max(hi - lo, 30); // a flat day stays a low band, not a magnified wobble
-  const y = (m: number): number => hPx - ((m - lo) / span) * (hPx - 4) - 2;
+  // a flat day stays a band (centred in the minimum span), not a magnified wobble or a hairline on the baseline
+  const [d0, d1] = altDomain(c.altRange, TRIP.ui.chartAltMinSpanM);
+  const y = (m: number): number => hPx - ((m - d0) / (d1 - d0)) * (hPx - 4) - 2;
   return strip('tr-dc-alt', hPx, ft(hi) === ft(lo) ? `Altitude from GPS, approximate: ${ft(lo)}` : `Altitude from GPS, approximate: ${ft(lo)} to ${ft(hi)}`, pathOf(c.alt, y, hPx, true), 'tr-dc-area', ft(hi) === ft(lo) ? [ft(hi)] : [ft(hi), ft(lo)]);
 }
 
@@ -61,7 +63,7 @@ function activityStrip(r: TripResult, c: DayChartData, label: string): HTMLEleme
       const el = h('span', {
         class: `tr-p tr-act-${p.cls}${stop && flagged.has(stop.startTs) ? ' tr-flagged' : ''}`,
         style: { left: `${(p.left * 100).toFixed(3)}%`, width: `${(p.width * 100).toFixed(3)}%` },
-      }, p.ref !== undefined && p.width >= 0.025 ? String(p.ref + 1) : '');
+      }, p.ref !== undefined && p.width >= TRIP.ui.chartStopNumMinWidth ? String(p.ref + 1) : '');
       el.setAttribute('aria-hidden', 'true');
       return el;
     }));
@@ -72,25 +74,31 @@ function scrub(plots: HTMLElement, c: DayChartData, startTs: number, endTs: numb
   const cursor = h('span', { class: 'tr-dc-cursor', 'aria-hidden': 'true', hidden: true });
   plots.append(cursor);
   const tip = chartTooltip(plots);
-  const maxGap = (TRIP.ui.chartBinS * 1000 * 1.5) / (endTs - startTs);
+  // the tooltip is visual only; keyboard moves are also read out here (pointer moves are not, they would flood it)
+  const said = h('span', { class: 'sr-only', 'aria-live': 'polite' });
+  plots.append(said);
+  const maxGap = (TRIP.ui.chartBinS * 1000 * TRIP.ui.chartReadGapBins) / (endTs - startTs);
   let at = 0;
-  const show = (x: number): void => {
+  const show = (x: number): string => {
     at = Math.min(1, Math.max(0, x));
     cursor.hidden = false;
     cursor.style.left = `${(at * 100).toFixed(2)}%`;
     const sp = nearestAt(c.speed, at, maxGap), al = nearestAt(c.alt, at, maxGap), act = activityAt(c.activity, at);
     const parts = [fmtClock(startTs + at * (endTs - startTs), tz), sp ? `${Math.round(mph(sp.v))} mph` : null, al ? ft(al.v) : null, act ? (act.ref !== undefined ? `${ACTIVITY_TEXT[act.cls]} · stop ${act.ref + 1}` : ACTIVITY_TEXT[act.cls]) : null];
-    tip.show(parts.filter(Boolean).join(' · '), cursor);
+    const text = parts.filter(Boolean).join(' · ');
+    tip.show(text, cursor);
+    return text;
   };
-  const hide = (): void => { cursor.hidden = true; tip.hide(); };
+  const say = (x: number): void => { said.textContent = show(x); };
+  const hide = (): void => { cursor.hidden = true; tip.hide(); said.textContent = ''; };
   plots.addEventListener('pointermove', (e) => { const b = plots.getBoundingClientRect(); if (b.width > 0) show((e.clientX - b.left) / b.width); });
   plots.addEventListener('pointerleave', hide);
   plots.addEventListener('blur', hide);
-  plots.addEventListener('focus', () => show(at));
+  plots.addEventListener('focus', () => say(at));
   plots.addEventListener('keydown', (e) => {
-    const step = e.shiftKey ? 1 / 8 : 1 / 48;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); show(at + (e.key === 'ArrowRight' ? step : -step)); }
-    else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); show(e.key === 'Home' ? 0 : 1); }
+    const step = e.shiftKey ? TRIP.ui.chartKeyStepShift : TRIP.ui.chartKeyStep;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); say(at + (e.key === 'ArrowRight' ? step : -step)); }
+    else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); say(e.key === 'Home' ? 0 : 1); }
   });
 }
 
@@ -116,7 +124,10 @@ export function renderDayChart(r: TripResult, wx: TripWeather | null = null): HT
       + `Driving ${fmtDur(c.totals.drive)}, stopped ${fmtDur(c.totals.stop)}${held ? `, held ${fmtDur(c.totals.held)} at ${held} ${held === 1 ? 'stop' : 'stops'}` : ''}.`;
     const sp = speedStrip(c), al = altStrip(c);
     anySpeed ||= sp !== null; anyAlt ||= al !== null;
-    const plots = h('div', { class: 'tr-dc-plots', tabindex: '0', 'aria-label': `${dateLabel(row.date)}: move along the day with the arrow keys` }, activityStrip(r, c, label), sp, al);
+    const plots = h('div', {
+      class: 'tr-dc-plots', role: 'group', tabindex: '0', 'aria-keyshortcuts': 'ArrowLeft ArrowRight Home End',
+      'aria-label': `${dateLabel(row.date)}: move along the day with the arrow keys`,
+    }, activityStrip(r, c, label), sp, al);
     scrub(plots, c, row.startTs, row.endTs, tz);
     const ticks = h('div', { class: 'tr-ticks', 'aria-hidden': 'true' }, row.ticks.map((t) => h('span', { style: { left: `${(t.at * 100).toFixed(2)}%` } }, fmtHour(t.ts, tz))));
     const wind = wx ? renderWindRow(wx, row.ticks, (ts) => fmtHour(ts, tz)) : null;

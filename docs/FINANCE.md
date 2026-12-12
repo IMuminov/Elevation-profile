@@ -1,29 +1,19 @@
-# Finance page
+# Money (formerly the Finance page)
 
 Owner-only revenue / expenses / net view, synced with the Telegram load-profit bot (`IMuminov/load-profit-bot`). The ledger
 and API live in the bot's Cloudflare Worker + D1 database; this repo holds only the UI. **No financial data, credentials or
 exports are ever stored here or in the bundle.**
 
 ## How it is reached
-- One build serves both sites. On the **owner hostname** (Cloudflare Worker + Access, serves this `dist/`), the Finance button
-  opens the in-app page and calls the same-origin `/api/finance/*`.
-- On **GitHub Pages** there is no API. The button probes `/api/finance/meta`; if that is not JSON:
-  - an owner address is known (`VITE_FINANCE_URL` at build time, or saved in `localStorage` as `ep:finance-url`): it opens there;
-  - otherwise the page opens on **sample data** (`src/finance/demo.ts`, in memory, nothing saved or sent) under a
-    "Preview with sample data" banner, with an optional inline field to save the owner address. No browser prompt.
-- `vite.config.ts` denies `/api/*` to the service worker's navigation fallback, so CSV downloads and API calls are never
-  answered with the app shell or a cached copy.
-
-## Bot mode (data from the Telegram bot, before D1)
-Finance → *Connect your Telegram bot* → enter the bot Worker address and its `FINANCE_READ_TOKEN`.
-The page then reads `GET <worker>/finance-read/state` every 20 s and shows the open week's loads and the
-closed weeks, computed with the bot's own rules. Read-only. Disconnect from the banner. Without a connection
-the page shows clearly labelled sample data.
+The money views are the **Money** and **Today** pages (`src/finance-page/`, `src/today/`), fed by the loads the Telegram
+load-board bot saves (`src/loads/service.ts`, `GET /api/loads` with the Telegram login). The earlier owner-hostname Finance
+overlay (`src/finance/ui`, `/api/finance/*`, bot mode, sample data) was removed on 2026-12-12: nothing in the app opened it any
+more. `vite.config.ts` still keeps `/api/*` away from the service worker's navigation fallback.
 
 ## Pay settlements
 The carrier's weekly pay statements are typed in on the bot (`load-board-bot/src/settlements.js`) and come with
 `GET /api/loads` as `settlements`. **What a statement says supersedes what was typed** (rates, the company share, billed fuel, tolls, deductions; see
-`src/money/settled.ts`). Finance → Week shows a settled week's statement under its loads, lists where the typed figures
+`src/money/settled.ts`). Money → Week shows a settled week's statement under its loads, lists where the typed figures
 differed, and offers *Use as weekly costs for unsettled weeks*. Code: `src/money/settlement.ts` (parser), `src/money/settled.ts` (the rule), `src/money/reconcile.ts` (differences + costs),
 `src/finance-page/settlementView.ts`. To add a statement: add it to the top of `SETTLEMENTS` in the bot, deploy the bot,
 then send `/import` so the billed fuel reaches the fill-ups.

@@ -30,7 +30,8 @@ import { mountTollLayer } from './map/tollLayer';
 import { mountTripTrackLayer } from './map/tripTrackLayer';
 import { TerrainControl } from './map/terrainControls';
 import { startProfileController } from './profile/controller';
-import { mountShell, type PageHandle } from './nav/shell';
+import { mountShell } from './nav/shell';
+import { lazyPage, takeTelegramLogin } from './nav/startup';
 import { opensElevation, resolveTab, tabFromUrl } from './nav/tabs';
 import { registerServiceWorker } from './pwa';
 import { sharedFx } from './money/fx';
@@ -157,31 +158,7 @@ const autoLiveRoute = (startup = false): void => {
     .catch(() => undefined)
     .finally(() => { autoRouting = false; });
 };
-const lazyPage = (what: string, load: () => Promise<{ open(): void; close(): void }>): PageHandle => {
-  let app: Promise<{ open(): void; close(): void }> | null = null;
-  let wanted = false;
-  return {
-    show() {
-      wanted = true;
-      app ??= load();
-      app.then((a) => { if (wanted) a.open(); }, () => { app = null; toast(`${what} could not load`, { type: 'error' }); });
-    },
-    hide() {
-      wanted = false;
-      void app?.then((a) => a.close(), () => undefined);
-    },
-  };
-};
-// Opened from the bot's 🌐 Open Finance button in Telegram (?finance=1, with Telegram's signed login after "#"):
-// keep the login on this device and clean the address bar; the shell opens Money (where the loads are).
-const telegramLogin = /[?&]finance=1\b/.test(location.search) || location.hash.includes('tgWebAppData=');
-if (telegramLogin) {
-  void import('./loads/auth').then((a) => {
-    const auth = a.fromLocation(location.hash);
-    if (auth) a.saveAuth(auth);
-    history.replaceState(null, '', location.pathname);
-  });
-}
+takeTelegramLogin();
 try {
   // a trip that was being tracked when the app closed keeps tracking: start the estimator in the background
   if (localStorage.getItem('ep:truck:v1')?.includes('"tracking":true')) void ensureTruck();
@@ -223,8 +200,10 @@ const shell = mountShell({
   app: qs('#app'),
   pages: {
     today: lazyPage('Today', () => Promise.all([import('./today/page'), ensureFuel(), loadsSvc()]).then(([m, fuel, svc]) => m.mountTodayPage(qs('#app'), {
-      store, loads: () => svc.ready(), fuel, showMoney: () => shell.go('money'), showMap: () => shell.go('map'), showSettings: () => shell.go('settings'),
+      store, service: svc, fuel, showMoney: () => shell.go('money'), showSettings: () => shell.go('settings'),
       openLoad: (id) => { shell.go('money'); void moneyPage().then((p) => p.showLoad(id)); },
+      openWeek: (monday) => { shell.go('money'); void moneyPage().then((p) => p.showWeek(monday)); },
+      openRoute: showLoadRoute,
       fuelNow: async () => (await ensureTruck()).now,
     }))),
     trips: lazyPage('Trips', ensureTruck),

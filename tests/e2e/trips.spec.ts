@@ -194,12 +194,14 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   const key = timeline.getByRole('list', { name: 'Key' });
   await expect(key.getByRole('listitem')).toHaveText([/^Driving · \d+ h/, /^Stopped · /, /^Held 2 h or more · 3 h 10 min$/, 'Speed (GPS)', /^Altitude/]);
   const plots = timeline.locator('.tr-dc-plots').first();
+  await expect(timeline.getByRole('group', { name: /^Wed, Dec 9: move along the day with the arrow keys$/ })).toHaveAttribute('tabindex', '0');
   await timeline.locator('.tr-dc-act .tr-act-held').hover();
   await expect(plots.locator('.viz-tip')).toBeVisible();
   await expect(plots.locator('.viz-tip')).toContainText(/(AM|PM) · .*Held 2 h or more · stop 4$/);
   await plots.focus();
   await page.keyboard.press('Home');
   await expect(plots.locator('.viz-tip')).toContainText(/(AM|PM)/);
+  await expect(plots.locator('[aria-live="polite"]')).toContainText(/(AM|PM)/); // keyboard moves are read out
   await page.mouse.move(0, 0);
   await page.keyboard.press('Escape');
   expect(await page.evaluate(() => (window as unknown as { __weatherCalls(): Promise<number> }).__weatherCalls())).toBeGreaterThan(0);
@@ -265,7 +267,7 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   await page.screenshot({ path: `tests/e2e/shots/${shot}-intervals.png` });
   await back(page);
 
-  // Driving: the figures with where each comes from, and the legend of the bars
+  // Driving: the figures with where each comes from, and the time in each driving mode (text only: no colour key since G7)
   await openRow(page, 'Driving');
   const figures = top(page).getByRole('region', { name: 'Trip figures' });
   await expect(figures).toContainText('Miles driven');
@@ -274,7 +276,10 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   await expect(figures.locator('.tr-tile').filter({ hasText: 'Harsh events' }).locator('.tr-tile-value')).toContainText(/^3 /);
   expect(await figures.locator('.tr-tile').count()).toBe(6);
   for (const t of await figures.locator('.tr-tile').all()) await expect(t.locator('.tr-tag')).toHaveText(/Measured|Estimated/);
-  await expect(page.getByRole('list', { name: 'Legend' })).toContainText('Cruise');
+  const modes = top(page).getByRole('list', { name: 'Time in each driving mode' });
+  await expect(modes).toContainText('Cruise');
+  await expect(modes.locator('.tr-sw')).toHaveCount(0);
+  await expect(top(page)).not.toContainText('Stop (numbered)');
   await page.screenshot({ path: `tests/e2e/shots/${shot}-driving.png` });
   await back(page);
 
@@ -547,7 +552,55 @@ test.describe('phone', () => {
   });
 });
 
+/** The number of columns a grid element lays out (its computed track list). */
+const gridColumns = (loc: Locator): Promise<number> =>
+  loc.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').filter((t) => t.endsWith('px')).length);
+
+/** Part 6: the split fills the height under the title (no calc guesses): the list and the pane reach the bottom. */
+async function fillsViewport(page: Page, view: Locator): Promise<void> {
+  const vh = page.viewportSize()!.height;
+  for (const part of ['.ns-split-master', '.ns-split-detail']) {
+    const b = (await view.locator(part).boundingBox())!;
+    expect(b.y + b.height, `${part} reaches the bottom`).toBeGreaterThan(vh - 60);
+    expect(b.y + b.height, `${part} stays on screen`).toBeLessThanOrEqual(vh + 1);
+  }
+  // the page itself does not scroll: the list and the pane scroll on their own
+  expect(await page.locator('.fuel-page > .ns-stack > .ns-scroll').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+}
+
+test.describe('desktop 1440', () => {
+  test.skip(({ isMobile }) => isMobile, 'wide checks run once, in the desktop project');
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('Part 6: the day pane is three columns (tiles · chart · lists) and the split fills the screen', async ({ page }) => {
+    await boot(page);
+    await openTrips(page, true);
+    const view = page.locator('.fp-days-view.is-split');
+    await expect(view.getByRole('group', { name: 'The day in figures' })).toBeVisible();
+    const live = view.locator('.fp-day-live');
+    expect(await gridColumns(live)).toBeGreaterThanOrEqual(3);
+    // the tiles, the chart and the "More about this day" list side by side, all starting near the top of the pane
+    const tiles = (await live.locator('.ns-tiles').boundingBox())!;
+    const chart = (await live.locator('.fp-timeline').boundingBox())!;
+    const more = (await live.getByRole('button', { name: /^Stops/ }).boundingBox())!;
+    expect(tiles.x + tiles.width).toBeLessThanOrEqual(chart.x + 1);
+    expect(chart.x + chart.width).toBeLessThanOrEqual(more.x + 1);
+    expect(Math.abs(tiles.y - chart.y)).toBeLessThan(4);
+    expect(more.y).toBeLessThan(900 * 0.75); // above the fold, not under the chart
+    await fillsViewport(page, view);
+    // ~70 characters: no paragraph in the pane runs wider than the measure
+    const tooWide = await view.locator('.ns-split-detail p').evaluateAll((ps) => ps.filter((p) => {
+      const ch = parseFloat(getComputedStyle(p).fontSize) * 0.62; // a wide estimate of one character
+      return p.getBoundingClientRect().width > ch * 72;
+    }).length);
+    expect(tooWide).toBe(0);
+    await page.screenshot({ path: 'tests/e2e/shots/trips-1440-day.png' });
+    await axe(page);
+  });
+});
+
 test.describe('iPad', () => {
+  test.skip(({ isMobile }) => isMobile, 'iPad checks run once, in the desktop project with an iPad viewport');
   test.use({ viewport: { width: 1194, height: 834 }, deviceScaleFactor: 2 });
 
   test('calibration: 1 of 15, then 15 of 15 with the switch, kept over reloads', async ({ page }) => { await calibrationFlow(page, 'trips-ipad'); });
@@ -559,6 +612,12 @@ test.describe('iPad', () => {
     await expect(view).toBeVisible();
     await expect(view.locator('.ns-split-master')).toContainText('Wed, Dec 9');
     await expect(view.locator('.ns-split-detail').getByRole('group', { name: 'The day in figures' })).toBeVisible(); // no empty half
+    // Part 6: the pane is wide enough for its two-column layout; the four tiles sit in one row across it
+    const tileTops = await view.locator('.ns-split-detail .ns-tiles .ns-tile').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(tileTops).toHaveLength(4);
+    expect(new Set(tileTops).size).toBe(1);
+    expect(await gridColumns(view.locator('.fp-day-live'))).toBe(2);
+    await fillsViewport(page, view);
     await page.screenshot({ path: 'tests/e2e/shots/trips-ipad-days.png' });
     await checkTrip(page, 'trips-ipad');
     // a pushed screen opens inside the pane and never covers the list

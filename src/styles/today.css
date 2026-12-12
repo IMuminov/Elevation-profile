@@ -1,12 +1,19 @@
 /* The Today page (src/today/page.ts) */
-.td-body { display: flex; flex-direction: column; gap: 16px; padding-bottom: 32px; }
+.td-body, .td-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.td-body { padding-bottom: 32px; }
+.td-col[hidden] { display: none; }
+/* a slot (src/today/slot.ts) only wraps what it rebuilds: it takes no place in the layout */
+.td-slot { display: contents; }
+.td-slot:empty { display: none; }
 .td-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-border); }
 .td-load-title { margin: 0; font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
 .td-next { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--c-muted); }
 .td-line { margin: 0; font-size: 14px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
 .td-meter { width: 100%; height: 10px; border-radius: 5px; background: var(--c-field); overflow: hidden; }
 .td-meter > span { display: block; height: 100%; border-radius: 5px; background: var(--c-primary); }
-.td-open { align-self: flex-start; min-height: 44px; }
+.td-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.td-open, .td-route { min-height: 44px; }
+.td-stale { color: var(--c-warn); }
 .td-wait { margin-top: 8px; }
 .ns-page[data-page='today'] .ns-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 760px) { .ns-page[data-page='today'] .ns-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -25,6 +32,16 @@
 .td-card-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .td-cur { display: inline-flex; align-items: stretch; min-height: 44px; padding: 3px; border-radius: 22px; border: 1px solid var(--c-border); background: var(--c-field); color: var(--c-fg); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .td-cur > span { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; padding: 0 12px; border-radius: 19px; color: var(--c-muted); }
-.td-cur[aria-pressed='false'] .td-cur-usd, .td-cur[aria-pressed='true'] .td-cur-uzs { background: var(--c-primary); color: #fff; }
+.td-cur[aria-pressed='false'] .td-cur-usd, .td-cur[aria-pressed='true'] .td-cur-uzs { background: var(--c-primary); color: var(--c-on-primary); }
 .td-cur:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
 .td-ct-fx { margin: 0; font-size: 12px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+/* Wide screens: the title sits over the content column; from TODAY_UI.wideMinPx (1000 px, src/config.ts) of page width
+   the live card and the week fill a first column, what needs attention and the route's fuel a second one */
+.ns-page[data-page='today'] { container: today / inline-size; }
+.ns-page[data-page='today'] .ns-large-title { max-width: 760px; margin-inline: auto; }
+@container today (min-width: 1000px) {
+  .ns-page[data-page='today'] .ns-large-title, .ns-page[data-page='today'] .td-content { max-width: 1240px; padding-inline: 24px; }
+  .td-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; column-gap: 24px; }
+  .td-body > .td-slot > * { grid-column: 1 / -1; }
+  .ns-page[data-page='today'] .td-col-main .ns-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

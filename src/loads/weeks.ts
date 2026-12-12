@@ -54,7 +54,7 @@ export interface Week {
   companyUsd: number;
   /** Σ of the loads' net (src/money/ledger.ts: after the cut, fuel, DEF and tolls); null while none is known. */
   afterFuelUsd: number | null;
-  /** The week's net profit (src/money/ledger.ts `weekMoney`: after the fixed costs too): the figure Finance shows. Null while no load's net is known. */
+  /** The week's net profit (src/money/ledger.ts `weekMoney`: after the fixed costs too): the figure Money shows. Null while no load's net is known. */
   netUsd: number | null;
   /** Loads with a rate whose fuel is not known yet (their net is pending). */
   pendingFuel: number;

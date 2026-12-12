@@ -31,7 +31,7 @@ export interface RowCtx {
 
 export const liveBadge = (): HTMLElement => h('span', { class: 'load-live' }, h('span', { class: 'load-live-dot', 'aria-hidden': 'true' }), 'LIVE');
 
-/** The load's money from the ledger: the same net Finance and Trips show. */
+/** The load's money from the ledger: the same net Money and Trips show. */
 export const moneyOf = (l: Load, ctx: Pick<RowCtx, 'fuel' | 'ledger'>): LoadMoney => loadMoney(l, ctx.ledger ?? ledgerInputs(ctx.fuel, defaultCosts()));
 
 const FUEL_LABEL: Record<NonNullable<LoadMoney['fuelSource']>, string> = { statement: 'Fuel (billed)', measured: 'Fuel (measured)', estimated: 'Fuel (estimate)' };

@@ -1,4 +1,4 @@
-// Display text for the Trips view (pure). Distances arrive in metres and leave in miles (imperial, like the Fuel page).
+// Display text for the Trips view (pure). Distances arrive in metres and leave in miles (imperial, like the rest of Trips).
 import { MPS_PER_MPH } from '../truck/config';
 import { M_PER_MI } from '../util/units';
 

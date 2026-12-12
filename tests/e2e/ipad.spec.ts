@@ -334,10 +334,10 @@ test('toll comparison: Youngstown OH → Jersey City NJ, official tariffs, per-c
   await expect(page.locator('.toll-body')).toContainText('returned a route already listed');
   const cands = page.locator('.toll-cand');
   await expect(cands).toHaveCount(3);
-  await expect(cands.nth(1)).toContainText('$29.49 + 1 unpriced');
+  await expect(cands.nth(1)).toContainText('$29 + 1 unpriced');
   await expect(cands.nth(1)).toContainText('Pennsylvania Turnpike, New Jersey Turnpike');
-  // the selected route is fully priced (no tolls); route 2 is longer and pays at least $29.49
-  await expect(cands.nth(1)).toContainText(/costs at least \$\d+\.\d\d more/);
+  // the selected route is fully priced (no tolls); route 2 is longer and pays at least $29
+  await expect(cands.nth(1)).toContainText(/costs at least \$\d+ more/);
   // an unpriced stretch is never $0, so nothing is ranked
   await expect(page.locator('.toll-best')).toHaveCount(0);
   await expect(page.locator('.toll-body')).toContainText('Fewer than two routes are fully priced');
@@ -345,17 +345,17 @@ test('toll comparison: Youngstown OH → Jersey City NJ, official tariffs, per-c
   await cands.nth(1).locator('.toll-cand-head').click();
   await expect(page.locator('.toll-charge')).toHaveCount(3);
   const pa = page.locator('.toll-charge.toll-ticket', { hasText: 'Pennsylvania Turnpike' });
-  await expect(pa).toContainText('$15.20');
+  await expect(pa).toContainText(/\$15(?!\d)/);
   await expect(pa).toContainText('(95) →');
   await expect(pa).toContainText('southbound');
   await expect(pa).toContainText('E-ZPass');
-  await expect(page.locator('.toll-charge.toll-ticket', { hasText: 'New Jersey Turnpike' })).toContainText('$14.29');
+  await expect(page.locator('.toll-charge.toll-ticket', { hasText: 'New Jersey Turnpike' })).toContainText(/\$14(?!\d)/);
   await expect(page.locator('.toll-charge.toll-unidentified')).toContainText('Rate unavailable');
   // the map highlights the charged stretches of the selected route
   await expect.poll(() => page.evaluate(() => window.__map!.querySourceFeatures('toll-runs').length)).toBeGreaterThan(0);
   // inputs re-price: 6 axles
   await page.getByLabel('Axles').selectOption('6');
-  await expect(pa).not.toContainText('$15.20');
+  await expect(pa).not.toContainText(/\$15(?!\d)/);
   for (const el of await page.locator('.toll-body :is(button, select, input)').all()) {
     expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
@@ -381,19 +381,19 @@ test('toll comparison: a toll-avoiding candidate is added after the first route 
   const routes = page.locator('.rp-route');
   await expect(routes).toHaveCount(2, { timeout: 15_000 });
   await showMode(page, 'tolls');
-  await expect(page.locator('.toll-row')).toContainText('$29.49 + 1 unpriced', { timeout: 15_000 });
+  await expect(page.locator('.toll-row')).toContainText('$29 + 1 unpriced', { timeout: 15_000 });
   await openTolls(page);
   const cands = page.locator('.toll-cand');
   await expect(cands.nth(1)).toContainText('Avoids tolls');
   await expect(cands.nth(1)).toContainText('No tolls');
   await expect(cands.nth(0)).toHaveAttribute('aria-current', 'true');
   // the selected turnpike route has an unpriced stretch, yet the free route is cheaper by at least the known tolls
-  await expect(cands.nth(1)).toContainText(/saves at least \$\d+\.\d\d/);
+  await expect(cands.nth(1)).toContainText(/saves at least \$\d+/);
   // selecting the candidate keeps the comparison and swaps the selected route
   await cands.nth(1).locator('.toll-cand-head').click();
   await expect(cands.nth(1)).toHaveAttribute('aria-current', 'true');
   await expect(page.locator('.toll-row')).toContainText('Estimated tolls: No tolls');
-  await expect(cands.nth(0)).toContainText(/costs at least \$\d+\.\d\d more/);
+  await expect(cands.nth(0)).toContainText(/costs at least \$\d+ more/);
 });
 
 test('toll comparison: a toll-free trip is verified against the tariffs and sends no extra request', async ({ page }) => {

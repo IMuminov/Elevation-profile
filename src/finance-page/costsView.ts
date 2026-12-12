@@ -65,3 +65,19 @@ export function costsView(store: CostStore, mileage: MileageRate | null = null):
     rowGroup([maint, ...(truckMileage ? [truckMileage] : []), cut, def], { heading: 'Per mile and per load', note: 'Tolls are entered on each load. Everything here is saved on this device.' }),
     rowGroup([infoRow([`Weekly costs count in full for a past week and for the days so far this week. DEF is assumed at ${Math.round(TRIP.costs.defShareOfDiesel * 100)} % of the diesel gallons until you enter its price. Fixed costs entered here are shared over the days of the week, so the cost per mile is not complete until you enter them.`], 'How costs are counted')]));
 }
+
+/** The "Add a cost" sheet (Money's + button): a one-off cost on a date (today by default). */
+export function openAddCost(costs: CostStore, opener: HTMLElement, today: string): void {
+  openFormSheet({
+    title: 'Add a cost', opener, submitLabel: 'Add',
+    fields: [
+      { id: 'name', label: 'What was it', kind: 'text', required: true, hint: 'For example: Tire repair, Lumper fee' },
+      { id: 'amount', label: 'Amount ($)', kind: 'usd', required: true },
+      { id: 'date', label: 'Date', kind: 'date', value: today },
+    ],
+    onSubmit: (v) => {
+      const c = costs.get();
+      costs.set({ ...c, oneOffs: [...c.oneOffs, { id: `o${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: String(v.name), usd: Number(v.amount ?? 0), date: String(v.date) }] });
+    },
+  });
+}

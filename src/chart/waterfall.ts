@@ -1,5 +1,8 @@
 // Gross-to-net waterfall (design G2): one row per step with its name, a floating bar on one shared scale and its amount.
 // Replaces the stacked cost bar: every cost is printed in dollars, and the printed amounts add up to the printed net.
+// Each row is focusable (and hoverable / tappable) with a tooltip that also says what is left after it, and that same
+// sentence is its accessible name, so every number is reachable by keyboard and screen reader.
+import { CHARTS } from '../config';
 import type { WaterfallRow } from '../money/waterfall';
 import { h } from '../ui/dom';
 import { roundToTotal, spanExtent, waterfallSpans, type WaterfallSpan } from './chartLayout';
@@ -10,8 +13,11 @@ export interface WaterfallOptions {
   rows: readonly WaterfallRow[];
   /** Formats an amount (`$1,597`, `-$120` or `$1,597.00`); costs are printed as `− ` + the formatted size. */
   format(n: number): string;
-  /** Round to whole dollars so the printed rows add up to the printed net (use with a whole-dollar `format`). */
-  whole?: boolean;
+  /**
+   * Rounds the printed amounts to this step (1 = whole dollars, 0.01 = cents) so they add up exactly to the printed net
+   * (largest remainder). Use the step `format` prints in. Without it the amounts are printed as they are.
+   */
+  step?: number;
   title?: string;
   /** Extra content per row (e.g. a sub line), by row id. */
   note?(r: WaterfallRow): string | undefined;
@@ -26,14 +32,21 @@ function amountText(r: WaterfallRow, v: number | null, format: (n: number) => st
   return v === 0 ? format(0) : v < 0 ? `− ${format(-v)}` : `+ ${format(v)}`;
 }
 
+/** The printed amounts (signed), rounded to `step` so the steps add up to the printed total. Pure. */
+export function printedAmounts(rows: readonly WaterfallRow[], step?: number): (number | null)[] {
+  const shown = rows.map(signed);
+  const total = rows.find((r) => r.kind === 'total');
+  // a step not known yet (null) counts as nothing, as it does in the net; the start must be known
+  if (!step || total?.usd == null || shown[0] === null || rows[rows.length - 1] !== total) return shown;
+  const scale = 1 / step;
+  const steps = roundToTotal(shown.slice(0, -1).map((v) => v! * scale), total.usd * scale).map((v) => (v === null ? null : v / scale));
+  return [...steps, Math.round(total.usd * scale) / scale];
+}
+
 export function waterfallChart(o: WaterfallOptions): HTMLElement {
   const rows = o.rows;
   const total = rows.find((r) => r.kind === 'total');
-  let shown = rows.map(signed);
-  if (o.whole && total?.usd != null && shown.every((v) => v !== null)) {
-    const steps = roundToTotal(shown.slice(0, -1), total.usd);
-    shown = [...steps, Math.round(total.usd)];
-  }
+  const shown = printedAmounts(rows, o.step);
   // bars: only when the gross is known; a step not known yet moves nothing
   const start = rows[0]?.kind === 'start' ? rows[0].usd : null;
   const between = rows.slice(1).filter((r) => r.kind !== 'total');
@@ -57,15 +70,20 @@ export function waterfallChart(o: WaterfallOptions): HTMLElement {
       bar = h('span', {
         class: 'viz-wf-bar', 'data-kind': r.kind, 'data-neg': r.kind === 'total' && sp.to < 0 ? 'true' : undefined,
         'data-end': sp.to < sp.from ? 'left' : 'right',
-        style: { left: `${x(a)}%`, width: `${Math.max(0.6, x(b) - x(a))}%` },
+        style: { left: `${x(a)}%`, width: `${Math.max(CHARTS.waterfallMinPct, x(b) - x(a))}%` },
       });
-      if (r.kind === 'cost' || r.kind === 'pending') tip.bind(bar, `${r.label} ${amt} · leaves ${amountText({ ...r, kind: 'total' }, sp.to, o.format)}`);
-      else tip.bind(bar, `${r.label} ${amt}`);
     }
-    list.append(h('li', { class: 'viz-wf-row', 'data-kind': r.kind, 'data-id': r.id },
+    // what is left after a step (not for the gross or the net, which are the running total themselves)
+    const leaves = sp && (r.kind === 'cost' || r.kind === 'pending') ? ` · leaves ${amountText({ ...r, kind: 'total' }, sp.to, o.format)}` : '';
+    const text = `${r.label}${note ? ` (${note})` : ''}: ${amt}${leaves}`;
+    const li = h('li', { class: 'viz-wf-row', 'data-kind': r.kind, 'data-id': r.id, tabindex: '0', 'aria-label': text },
       h('span', { class: 'viz-wf-label' }, h('span', { class: 'viz-wf-name' }, r.label), note ? h('span', { class: 'viz-wf-note' }, note) : null),
       h('span', { class: 'viz-wf-track', 'aria-hidden': 'true' }, bar),
-      h('span', { class: 'viz-wf-amt', 'data-tone': r.kind === 'total' && r.usd !== null ? (r.usd < 0 ? 'bad' : 'ok') : undefined }, amt)));
+      h('span', { class: 'viz-wf-amt', 'data-tone': r.kind === 'total' && r.usd !== null ? (r.usd < 0 ? 'bad' : 'ok') : undefined }, amt));
+    tip.bind(li, `${r.label} ${amt}${leaves}`);
+    list.append(li);
   });
-  return h('figure', { class: 'viz-wf' }, o.title ? h('figcaption', { class: 'viz-title' }, o.title) : null, list);
+  const fig = h('figure', { class: 'viz-wf' }, o.title ? h('figcaption', { class: 'viz-title' }, o.title) : null, list);
+  fig.style.setProperty('--viz-wf-bar', `${CHARTS.waterfallBarPx}px`);
+  return fig;
 }

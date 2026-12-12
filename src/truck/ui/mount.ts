@@ -14,7 +14,7 @@ export interface TruckApp {
   open(): void;
   close(): void;
   isOpen(): boolean;
-  /** Read-only access for the Finance fuel estimate: the same forecast and settings the Truck page uses. */
+  /** Read-only access for the loads' fuel estimates: the same forecast and settings the Truck page uses. */
   forecast: Forecast;
   settings: SettingsStore;
   /** The current route's fuel cards (Today pushes them as a screen). */

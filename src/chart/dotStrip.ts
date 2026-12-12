@@ -1,14 +1,12 @@
 // Dot strip (design G3: rate per mile, one dot per load) against a dashed reference line (break-even). DOM only: each dot
-// is a focusable list item with a ≥ 44 px hit area, a tooltip, and its number in its accessible name. Dots under
+// is a focusable list item with its number in its accessible name; the pointer goes through one hit layer (the plot),
+// which picks the dot nearest across, so dots closer than a 44 px target never fight over a tap. Dots under
 // the reference are in the diverging red, the rest in series 1; the weakest, the strongest and the last are labelled.
 import { CHARTS } from '../config';
 import { h } from '../ui/dom';
 import { labelledIndexes, paddedDomain } from './chartLayout';
 import { linearScale, niceTicks } from './scale';
 import { chartTooltip } from './tooltip';
-
-/** The dots share the width right of this (% of it): the axis labels live to its left. */
-const LEFT_PCT = 12;
 
 export interface Dot { id: string; name: string; value: number }
 
@@ -44,17 +42,24 @@ export function dotStrip(o: DotStripOptions): HTMLElement {
     plot.append(h('div', { class: 'viz-grid', style: { top: `${y(t)}px` }, 'aria-hidden': 'true' }, h('span', { class: 'viz-grid-l' }, o.format(t))));
   }
   if (ref !== null) plot.append(h('div', { class: 'viz-ref', style: { top: `${y(ref)}px` }, 'aria-hidden': 'true' }));
+  const left = CHARTS.pointLeftPct;
+  const marks: { el: HTMLElement; x: number }[] = [];
+  const texts: string[] = [];
   o.dots.forEach((d, i) => {
     const under = ref !== null && d.value < ref;
     const text = `${d.name}: ${o.format(d.value)}${ref === null ? '' : under ? `, ${o.format(ref - d.value)} under ${o.reference!.name.toLowerCase()}` : `, ${o.format(d.value - ref)} over ${o.reference!.name.toLowerCase()}`}`;
+    const xPct = left + ((i + 0.5) / n) * (100 - left);
     const mark = h('span', {
       class: 'viz-dot', role: 'listitem', tabindex: '0', 'aria-label': text, 'data-id': d.id, 'data-under': under ? 'true' : undefined,
-      style: { left: `${LEFT_PCT + ((i + 0.5) / n) * (100 - LEFT_PCT)}%`, top: `${y(d.value)}px` },
+      style: { left: `${xPct}%`, top: `${y(d.value)}px` },
     }, h('span', { class: 'viz-dot-mark', style: { width: `${CHARTS.dotPx}px`, height: `${CHARTS.dotPx}px` } }),
     labelled.has(i) ? h('span', { class: 'viz-dot-val', 'aria-hidden': 'true' }, o.format(d.value)) : null);
-    tip.bind(mark, text);
+    tip.bindFocus(mark, text);
+    marks.push({ el: mark, x: xPct });
+    texts.push(text);
     plot.append(mark);
   });
+  tip.nearest(plot, marks, (i) => texts[i]!);
   const under = ref === null ? 0 : values.filter((v) => v < ref).length;
   const summary = ref === null ? '' : ` ${under} of ${n} under ${o.reference!.name.toLowerCase()}.`;
   title.firstElementChild!.append(h('span', { class: 'sr-only' }, summary));

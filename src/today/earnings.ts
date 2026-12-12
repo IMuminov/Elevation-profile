@@ -18,8 +18,11 @@ export interface EarningsInput {
   /** The route on the map for this load: its length and, while the tracker follows it, the distance along it (meters). */
   routeM: number | null;
   alongM: number | null;
-  /** The load board's loaded miles: the divisor for $/mi when the route is not on the map. */
-  boardMiles: number | null;
+  /**
+   * The load's miles as the Money page counts them (measured, else the load board's): the divisor for $/mi and the
+   * miles done, so Today and Money agree on one load. The route on the map stands in when the load has none.
+   */
+  loadMiles: number | null;
 }
 
 export interface Earnings {
@@ -30,22 +33,34 @@ export interface Earnings {
   /** Gross minus the company's cut. */
   netUsd: number;
   earnedUsd: number;
-  /** Net per mile of the route (the map's, else the board's); null when neither is known. */
+  /** Net per mile of the load (its miles, else the route's); null when neither is known. */
   perMile: number | null;
   /** Fuel burned so far, and per mile; null while the load's fuel cost is unknown. */
   fuelUsd: number | null;
   fuelPerMile: number | null;
   /** Earned minus fuel burned; null while the fuel is unknown. */
   keptUsd: number | null;
-  /** Earned so far over the hours since pickup; null for the first minutes (too noisy) or before pickup. */
+  /**
+   * Earned so far over the hours since pickup; null for the first minutes (too noisy), before pickup, and when it is not
+   * believable (over `perHourMaxRatio` × planned or `perHourMaxUsd`: the tracker is far ahead of the clock).
+   */
   perHour: number | null;
   /** Net over the hours from pickup to delivery. */
   plannedPerHour: number | null;
-  /** Miles of the route done (null when the route length is unknown). */
+  /** Miles of the load done, on the same miles as `perMile` (null when neither the load's nor the route's are known). */
   milesDone: number | null;
 }
 
 const clamp01 = (x: number): number => Math.min(Math.max(x, 0), 1);
+
+/** Earned over the hours since pickup, or null while too early or not believable (see `Earnings.perHour`). */
+export function perHourSoFar(earnedUsd: number, hours: number, plannedPerHour: number | null): number | null {
+  if (!(hours >= TODAY_UI.perHourMinHours)) return null;
+  const v = earnedUsd / hours;
+  if (v > TODAY_UI.perHourMaxUsd) return null;
+  if (plannedPerHour !== null && plannedPerHour > 0 && v > plannedPerHour * TODAY_UI.perHourMaxRatio) return null;
+  return v;
+}
 
 /** Null when the load has no rate or no pickup time (nothing to count). */
 export function liveEarnings(i: EarningsInput): Earnings | null {
@@ -58,22 +73,22 @@ export function liveEarnings(i: EarningsInput): Earnings | null {
   else if (window !== null) fraction = clamp01((i.now - i.pickupAt) / window);
   else return null;
 
-  const routeMiles = i.routeM !== null && i.routeM > 0 ? i.routeM / MI : i.boardMiles !== null && i.boardMiles > 0 ? i.boardMiles : null;
+  const miles = i.loadMiles !== null && i.loadMiles > 0 ? i.loadMiles : i.routeM !== null && i.routeM > 0 ? i.routeM / MI : null;
   const earnedUsd = netUsd * fraction;
   const fuelUsd = i.fuelUsd === null ? null : i.fuelUsd * fraction;
-  const hours = (i.now - i.pickupAt) / 3_600_000;
+  const plannedPerHour = window === null ? null : netUsd / (window / 3_600_000);
   return {
     source: gps ? 'gps' : 'clock',
     fraction,
     netUsd,
     earnedUsd,
-    perMile: routeMiles === null ? null : netUsd / routeMiles,
+    perMile: miles === null ? null : netUsd / miles,
     fuelUsd,
-    fuelPerMile: i.fuelUsd === null || routeMiles === null ? null : i.fuelUsd / routeMiles,
+    fuelPerMile: i.fuelUsd === null || miles === null ? null : i.fuelUsd / miles,
     keptUsd: fuelUsd === null ? null : earnedUsd - fuelUsd,
-    perHour: hours >= TODAY_UI.perHourMinHours ? earnedUsd / hours : null,
-    plannedPerHour: window === null ? null : netUsd / (window / 3_600_000),
-    milesDone: routeMiles === null ? null : routeMiles * fraction,
+    perHour: perHourSoFar(earnedUsd, (i.now - i.pickupAt) / 3_600_000, plannedPerHour),
+    plannedPerHour,
+    milesDone: miles === null ? null : miles * fraction,
   };
 }
 

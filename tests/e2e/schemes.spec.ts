@@ -89,6 +89,8 @@ test('Settings → Colour scheme: a sheet with one swatch row per scheme; the ch
   await settings.getByRole('switch', { name: /Night mode/ }).click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--c-bg').trim())).toBe('#15102e');
+  // the browser bar follows the scheme's page colour
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#15102e');
 
   await page.reload();
   await expect(html).toHaveAttribute('data-scheme', 'carnival');
@@ -111,6 +113,32 @@ test('Grade colours: the scheme has its own; the classic green-to-red is a switc
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-grades', 'classic');
   await expect(page.locator('.ns-page[data-page="settings"]').getByRole('switch', { name: /Classic grade colours/ })).toHaveAttribute('aria-checked', 'true');
+
+  // by night too, in every scheme (audit B3: the night sets used to out-weigh classic for the five steepness colours)
+  const token = (name: string) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
+  for (const scheme of SCHEMES) {
+    for (const theme of ['light', 'dark'] as const) {
+      await page.evaluate(([sc, th]) => { document.documentElement.dataset.scheme = sc; document.documentElement.dataset.theme = th; }, [scheme, theme] as const);
+      expect([await grade(1), await grade(3), await grade(5), await hatch()], `${scheme} ${theme}`).toEqual(['#2e7d32', '#fbc02d', '#c62828', '0']);
+      expect(await token('--grade-climb'), `${scheme} ${theme}`).toBe(theme === 'dark' ? '#ff7b72' : '#c62828');
+    }
+  }
+});
+
+test('a stored night scheme is in place before the app script runs (no flash of the default day colours)', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('ep:theme', 'dark');
+    localStorage.setItem('ep:scheme', 'carnival');
+    localStorage.setItem('ep:grades', 'classic');
+  });
+  // the app's scripts come back empty: only index.html's inline script can have set the attributes
+  await page.route('**/assets/*.js', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await page.goto('/?debug', { waitUntil: 'domcontentloaded' });
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(html).toHaveAttribute('data-scheme', 'carnival');
+  await expect(html).toHaveAttribute('data-grades', 'classic');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#15102e');
 });
 
 test('an old stored theme still works, and the route line on the map follows the scheme', async ({ page }) => {
