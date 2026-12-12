@@ -16,7 +16,7 @@ export function usdCents(n: number): string {
 
 export interface BarPart { label: string; value: number; tone: 'ok' | 'primary' | 'warn' | 'muted' }
 
-/** The week's money as a stacked bar: Net / Company / Fuel + DEF / Tolls / Fixed / Maintenance (one-offs join the last). */
+/** The week's money as a stacked bar: Net / Company / Fuel + DEF / Tolls / Fixed / Truck mileage / Maintenance (one-offs join the last). */
 export function weekBarParts(m: WeekMoney): BarPart[] {
   const parts: BarPart[] = [
     { label: 'Net', value: Math.max(0, m.netUsd ?? 0), tone: 'ok' },
@@ -24,6 +24,7 @@ export function weekBarParts(m: WeekMoney): BarPart[] {
     { label: 'Fuel + DEF', value: (m.fuelUsd ?? 0) + m.defUsd, tone: 'warn' },
     { label: 'Tolls', value: m.tollsUsd, tone: 'muted' },
     { label: 'Fixed', value: m.fixedUsd, tone: 'muted' },
+    { label: 'Truck mileage', value: m.truckMileageUsd, tone: 'muted' },
     { label: 'Maintenance', value: m.maintUsd + m.oneOffUsd, tone: 'muted' },
   ];
   return parts.filter((p) => p.value > 0);

@@ -22,7 +22,7 @@ const RAW = {
     { type: 'Other', description: 'Prepass', kind: 'fee', usd: 5 },
     { type: 'Security Deposit', description: '', kind: 'deposit', usd: 50 },
     { type: 'Truck Rental', description: 'Leasing', kind: 'rental', usd: 400, from: '2026-01-08', to: '2026-01-11' },
-    { type: 'Truck Mileage', description: 'Truck mileage', kind: 'mileage', usd: 60 },
+    { type: 'Truck Mileage', description: 'Truck mileage', kind: 'mileage', usd: 60, ratePerMi: 0.1 },
     { type: 'Fuel', description: 'Fuel', kind: 'fuel', usd: 200 },
     { type: 'Toll', description: 'Toll', kind: 'toll', usd: 16 },
     { type: 'Weird', usd: 'x' },
@@ -91,7 +91,7 @@ describe('costsFromSettlement', () => {
     const start = { ...defaultCosts(), customWeekly: [{ id: 'k', name: 'PREPASS', usdPerWeek: 1 }], tolls: { a: 99 } };
     const c = costsFromSettlement(s, start, id);
     expect(c.fixedWeekly).toMatchObject({ insurance: 100, iftaFee: 10, truckPayment: 700 });
-    expect(c.customWeekly).toEqual([{ id: 'k', name: 'PREPASS', usdPerWeek: 5 }, { id: 'id1', name: 'Security Deposit', usdPerWeek: 50 }, { id: 'id2', name: 'Truck mileage', usdPerWeek: 60 }]);
+    expect(c.customWeekly).toEqual([{ id: 'k', name: 'PREPASS', usdPerWeek: 5 }, { id: 'id1', name: 'Security Deposit', usdPerWeek: 50 }]); // truck mileage is per mile, not weekly
     expect(c.oneOffs).toEqual([]);
     expect(c.tolls).toEqual({ a: 99 }); // tolls differ by load: not copied
     expect(costsFromSettlement(s, c, id)).toEqual(c);
@@ -127,11 +127,23 @@ describe('the statement supersedes what was typed', () => {
     const miles = 700 * 3; // bar miles: the loaded miles
     // net pay $919 − maintenance − the lumper; C3 (not on the statement) adds its own net: 500 − 12% − 100 − 0 DEF
     expect(w.netUsd).toBeCloseTo(919 - miles * 0.1 - 30 + (500 - 60 - 100), 6);
-    expect(w).toMatchObject({ grossUsd: 2500, fixedUsd: 625, oneOffUsd: 30, settlementId: 'ST-1' });
+    expect(w).toMatchObject({ grossUsd: 2500, fixedUsd: 565, truckMileageUsd: 60, oneOffUsd: 30, settlementId: 'ST-1' });
+    expect(w.truckMiles).toBeCloseTo(600, 9); // $60 at $0.10 a mile
     expect(w.fuelUsd).toBe(300);
     expect(w.tollsUsd).toBe(16);
     // a week with no statement still uses the typed costs
     expect(weekMoney('2026-01-12', [], inp, '2026-01-20').fixedUsd).toBe(999);
+  });
+  it('a week not settled yet is charged the newest statement\'s truck mileage rate on its miles; a weekly "Truck mileage" row no longer counts', () => {
+    const next = load('n', 'N1', 2000, '2026-01-14', '2026-01-13'); // 700 bar miles
+    const costs = { ...defaultCosts(), defPerGal: 0, customWeekly: [{ id: 'm', name: 'Truck mileage', usdPerWeek: 60 }, { id: 'e', name: 'ELD', usdPerWeek: 30 }] };
+    const inp = ledgerInputs(new Map([['n', { costUsd: 500, gallons: 100 }]]), costs, () => null, settledLookup([s], [next]));
+    const w = weekMoney('2026-01-12', [next], inp, '2026-01-25');
+    expect(w).toMatchObject({ truckMileageUsd: 70, truckMiles: 700, fixedUsd: 30 });
+    expect(w.netUsd).toBeCloseTo(2000 - 240 - 500 - 70 - 30, 9);
+    // no statement with a rate yet: no charge, and the typed row counts as before
+    const none = weekMoney('2026-01-12', [next], ledgerInputs(new Map([['n', { costUsd: 500, gallons: 100 }]]), costs), '2026-01-25');
+    expect(none).toMatchObject({ truckMileageUsd: 0, truckMiles: null, fixedUsd: 90 });
   });
 });
 
@@ -141,5 +153,6 @@ describe('buildModel with settled weeks', () => {
     const m = buildModel([], new Map(), defaultCosts(), () => null, Date.parse('2026-01-21T12:00:00'), [s]);
     expect(m.weeks.map((w) => w.key)).toEqual(['2026-01-19', '2026-01-05']);
     expect(m.weeks[1]!.money.netUsd).toBeCloseTo(919 - 50 * 0.03 * 3.5, 6); // net pay − DEF (assumed) on the billed gallons
+    expect(m.weeks[0]!.money.truckMileageUsd).toBe(0); // this week has no loads, so no miles yet
   });
 });

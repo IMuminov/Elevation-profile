@@ -781,3 +781,12 @@ Where things moved (old → new):
 - **Fix**: `src/trip/daySync.ts` re-reads from the bot the saved days it has more rows of (newest first, 3 per check, at
   most every 5 minutes: `TRIP.botSync`), when the trip controller starts and when the Fuel page opens. Days only on the
   bot are not downloaded (a day removed on this device stays removed); Check the bot / Import files add those as before.
+
+### 2026-12-12 — Truck mileage charged per mile
+- The carrier charges **$0.09 per truck mile** (owner): ST-006218's $305.33 = 3,392.6 mi. The rate is kept on the
+  statement's mileage line in the bot (`ratePerMi`), not in this repo; the app uses the newest statement's rate.
+- **Settled week**: the statement's charge, shown with its miles (charge ÷ rate) against the loads' miles; it is its own
+  ledger line (`truckMileageUsd`), no longer inside "Fixed".
+- **Week not settled yet**: the week's miles (the loads' bar miles, loaded + deadhead: what the app knows; the carrier
+  counts every odometer mile, so this can be low) × the rate. A weekly custom row named "Truck mileage" (made by the
+  earlier copy-to-Costs button) is not counted once a rate is known, so it is never charged twice.

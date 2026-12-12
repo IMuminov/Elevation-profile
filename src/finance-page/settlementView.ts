@@ -3,6 +3,7 @@
 // one row that turns its deductions into weekly cost estimates for the weeks not settled yet.
 import type { Load } from '../loads/api';
 import { weekLabel } from '../loads/weeks';
+import { barMiles } from '../loads/summary';
 import type { Fillup } from '../fuel/fillups';
 import type { CostStore } from '../money/costs';
 import { costsFromSettlement, reconcile, type LoadCheck } from '../money/reconcile';
@@ -26,7 +27,9 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 /** '2026-12-10' → 'Dec 10'. */
 export const shortDate = (d: string): string => `${MONTHS[Number(d.slice(5, 7)) - 1] ?? ''} ${Number(d.slice(8, 10))}`;
 const minus = (n: number): string => `− ${usdCents(n)}`;
+const milesText = (mi: number): string => `${mi.toLocaleString('en-US', { maximumFractionDigits: 1 })} mi`;
 const diff = (n: number): string => `${n > 0 ? '+' : n < 0 ? '−' : ''}${usdCents(Math.abs(n))}`;
+const diffMiles = (n: number): string => `${n >= 0 ? '+' : '−'}${Math.round(Math.abs(n)).toLocaleString('en-US')} mi`;
 const newId = (): string => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 function loadCheckRow(c: LoadCheck, today: string): HTMLElement {
@@ -54,7 +57,11 @@ function statementSheet(s: Settlement, opener: HTMLElement): void {
     rowGroup(s.loads.map((l) => row({
       title: `${l.loadNo} · ${l.from} → ${l.to}`, subtitle: `picked up ${shortDate(l.pickupDate)} · ${usdWhole(l.grossUsd)} gross · ${l.emptyMiles} empty mi`, value: usdCents(l.paidUsd),
     })), { heading: 'Earnings' }),
-    rowGroup(s.deductions.map((d) => row({ title: deductionName(d), subtitle: d.description && d.type !== d.description ? d.type : undefined, value: minus(d.usd) })), { heading: 'Deductions' }),
+    rowGroup(s.deductions.map((d) => row({
+      title: deductionName(d),
+      subtitle: d.ratePerMi ? `${milesText(d.usd / d.ratePerMi)} × ${usdCents(d.ratePerMi)}/mi` : d.description && d.type !== d.description ? d.type : undefined,
+      value: minus(d.usd),
+    })), { heading: 'Deductions' }),
     rowGroup(s.fuel.map((f) => row({
       title: `${f.city}, ${f.state} · ${shortDate(f.date)}`, subtitle: `${f.gallons.toFixed(2)} gal · pump ${usdCents(f.retailUsd)} (${usdCents(f.retailUsd / f.gallons)}/gal)`,
       value: usdCents(f.invoiceUsd), valueSub: `${usdCents(f.invoiceUsd / f.gallons)}/gal`, subTone: 'muted',
@@ -84,11 +91,21 @@ export function settlementSection(s: Settlement, e: WeekEntry, deps: SettlementD
   const cutOk = r.cutPercent.app === r.cutPercent.statement;
   const m = e.money;
   const notOnIt = m.defUsd + m.maintUsd + m.oneOffUsd;
+  const mileage = s.deductions.find((d) => d.kind === 'mileage');
+  const loadMiles = e.loads.reduce((t, l) => t + (barMiles(l) ?? 0), 0);
+  const mileageRow = mileage ? row({
+    title: 'Truck mileage',
+    subtitle: m.truckMiles !== null && mileage.ratePerMi
+      ? `${milesText(m.truckMiles)} at ${usdCents(mileage.ratePerMi)}/mi · the loads here: ${milesText(Math.round(loadMiles))}`
+      : 'no rate on the statement',
+    value: usdCents(mileage.usd), valueSub: m.truckMiles !== null && loadMiles > 0 ? `${diffMiles(m.truckMiles - loadMiles)} vs loads` : undefined, subTone: 'muted',
+  }) : null;
   const checks = [
     ...r.loads.map((x) => loadCheckRow(x, deps.today)),
     ...r.extra.map((l) => row({ title: `${l.loadNo ?? 'A load'} is not on the statement`, subtitle: 'the app counts it in this week', value: l.rate === null ? '—' : usdWhole(l.rate), valueSub: 'check', subTone: 'bad' })),
     row({ title: 'Fuel', subtitle: fuelOk ? `same as typed: ${r.fuel.billedGal.toFixed(1)} gal` : fuelBits.join(' · '), value: usdCents(r.fuel.billedUsd), valueSub: fuelOk ? 'same' : 'billed used', subTone: fuelOk ? 'ok' : 'muted' }),
     row({ title: 'Tolls', subtitle: tollOk ? 'same as typed' : `typed ${usdCents(r.appTollsUsd)} on these loads`, value: usdCents(r.tollsUsd), valueSub: tollOk ? 'same' : 'statement used', subTone: tollOk ? 'ok' : 'muted' }),
+    ...(mileageRow ? [mileageRow] : []),
     row({ title: 'Company cut', subtitle: `the app assumes ${r.cutPercent.app}% until settled`, value: `${r.cutPercent.statement}%`, valueSub: cutOk ? 'same' : 'statement used', subTone: cutOk ? 'ok' : 'muted' }),
     row({
       title: 'Net profit', subtitle: notOnIt > 0 ? `net pay − ${usdCents(notOnIt)} not on the statement (DEF, maintenance, one-offs)` : 'the net pay',
@@ -97,7 +114,7 @@ export function settlementSection(s: Settlement, e: WeekEntry, deps: SettlementD
   ];
   const apply: HTMLElement = row({
     title: 'Use as weekly costs for unsettled weeks', icon: 'plus',
-    subtitle: 'insurance, IFTA, rental per week, fees, deposit and truck mileage, as estimates',
+    subtitle: 'insurance, IFTA, rental per week, fees and deposit, as estimates',
     onClick: () => {
       deps.costs.set(costsFromSettlement(s, deps.costs.get(), newId));
       toast(`Weekly costs set from settlement ${s.id}`, { type: 'success' });

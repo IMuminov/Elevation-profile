@@ -49,7 +49,7 @@ export interface Reconciliation {
   appTollsUsd: number;
   /** The company cut the statement used (100 − tariff) and the app's. */
   cutPercent: { statement: number; app: number };
-  /** Everything deducted except fuel and tolls (insurance, rental, mileage, fees, deposit). */
+  /** Everything deducted except fuel and tolls (insurance, rental, truck mileage, fees, deposit). */
   otherDeductionsUsd: number;
 }
 
@@ -98,13 +98,13 @@ export function reconcile(s: Settlement, loads: readonly Load[], fillups: readon
 const daysInclusive = (from: string, to: string): number => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS) + 1;
 const FIXED_OF: Partial<Record<string, FixedKey>> = { insurance: 'insurance', ifta: 'iftaFee', rental: 'truckPayment' };
 /** Deductions that are per week, kept as named rows of their own. */
-const CUSTOM_KINDS = new Set(['eld', 'fee', 'deposit', 'mileage']);
+const CUSTOM_KINDS = new Set(['eld', 'fee', 'deposit']); // truck mileage is per mile (the ledger's mileage rate), not weekly
 
 /**
  * The settlement's deductions as weekly cost estimates (Finance → Costs) for the weeks that are not settled yet; a settled
  * week uses its own statement instead. Insurance, IFTA and the truck rental (scaled to 7 days when the statement charged
- * part of a week) become the fixed weekly costs; ELD, the fees, the deposit and the truck mileage become named weekly rows
- * (a row of the same name is updated, not repeated). Fuel and tolls are not copied: they differ by load.
+ * part of a week) become the fixed weekly costs; ELD, the fees and the deposit become named weekly rows (a row of the same
+ * name is updated, not repeated). Fuel and tolls differ by load and truck mileage is charged per mile: not copied.
  */
 export function costsFromSettlement(s: Settlement, c: CostSettings, newId: () => string): CostSettings {
   const fixedWeekly = { ...c.fixedWeekly };

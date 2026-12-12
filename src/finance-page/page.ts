@@ -23,7 +23,7 @@ import { monthDetail, monthsList } from './monthView';
 import { weekDetail, weekRow, weekStepper, type WeekViewDeps } from './weekView';
 import { settlementSection } from './settlementView';
 import { sharedSettlements, type SettlementStore } from '../money/settlement';
-import { settledLookup } from '../money/settled';
+import { mileageRateOf, settledLookup } from '../money/settled';
 import { sharedFillups } from '../fuel/fillupStore';
 
 export interface FinancePageDeps {
@@ -120,7 +120,7 @@ export function mountFinancePage(app: HTMLElement, deps: FinancePageDeps): { ope
   function render(): void {
     page.content.classList.toggle('is-wide', rail() && seg.value() === 'week');
     const v = seg.value();
-    if (v === 'costs') return body.replaceChildren(costsView(costs));
+    if (v === 'costs') return body.replaceChildren(costsView(costs, mileageRateOf(settlements.all())));
     if (!loadAuth()) return body.replaceChildren(loggedOut());
     if (!loaded) return body.replaceChildren(skeleton());
     if (!loads.length) return body.replaceChildren(h('p', { class: 'ns-note' }, 'No loads yet. Forward a load from the load board to your bot in Telegram.'));
