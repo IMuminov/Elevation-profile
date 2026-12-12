@@ -51,6 +51,11 @@ export async function mockGeocodeAndRoute(page: Page): Promise<void> {
       headers: { 'access-control-allow-origin': '*' },
     }),
   );
+  // posted speed limits (src/live/speedLimitController.ts): 105 km/h (65 mph) along the whole route; registered
+  // after the router's mock because the last matching route wins
+  await page.route('**/trace_attributes', (r) =>
+    r.fulfill({ json: { units: 'kilometers', edges: [{ speed_limit: 105, begin_shape_index: 0, end_shape_index: 1_000_000 }] }, headers: { 'access-control-allow-origin': '*' } }),
+  );
 }
 
 /** Press and hold on the map (long press opens the inspect popup; a plain tap does nothing). */

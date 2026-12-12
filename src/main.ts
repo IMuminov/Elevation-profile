@@ -32,6 +32,9 @@ import { mountShell, type PageHandle } from './nav/shell';
 import { opensElevation, resolveTab, tabFromUrl } from './nav/tabs';
 import { registerServiceWorker } from './pwa';
 import { sharedFx } from './money/fx';
+import { startSpeedLimits } from './live/speedLimitController';
+import { SpeedLimitControl } from './map/speedLimitControl';
+import './styles/speedLimit.css';
 import { startRoutingController } from './routing/controller';
 import { startPersistence } from './state/persist';
 import { createStore, defaultState, loadSettings, saveSettings } from './state/store';
@@ -87,6 +90,7 @@ const routing = startRoutingController(store, { onAvoid: (avoid) => tolls.set({ 
 startTollController(store, tolls); // tariffs load lazily, only for the area of a route
 const profileCtl = startProfileController(store);
 const live = startLiveController(store);
+startSpeedLimits(store);
 window.__live = live;
 
 let mapRef: import('maplibre-gl').Map | null = null;
@@ -275,6 +279,7 @@ if (handle) {
   window.__map = map;
   void handle.loaded.then(() => {
     map.addControl(new TerrainControl(store), 'top-right');
+    map.addControl(new SpeedLimitControl(store), 'top-right'); // under the map's buttons: clear of the side panel on iPad and the sheet on phones
     mountLegend(map, store, uiRoot);
     mountInspectPopup(map);
     mountMarkers(map, store);
