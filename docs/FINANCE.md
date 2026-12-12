@@ -22,9 +22,9 @@ the page shows clearly labelled sample data.
 
 ## Pay settlements
 The carrier's weekly pay statements are typed in on the bot (`load-board-bot/src/settlements.js`) and come with
-`GET /api/loads` as `settlements`. Finance → Week shows a settled week's statement under its loads, checks it against
-the app (loads, rates, week, billed fuel vs fill-ups, tolls, company cut, net) and offers *Use these deductions in
-Costs*. Code: `src/money/settlement.ts` (parser), `src/money/reconcile.ts` (pure check + costs),
+`GET /api/loads` as `settlements`. **What a statement says supersedes what was typed** (rates, the company share, billed fuel, tolls, deductions; see
+`src/money/settled.ts`). Finance → Week shows a settled week's statement under its loads, lists where the typed figures
+differed, and offers *Use as weekly costs for unsettled weeks*. Code: `src/money/settlement.ts` (parser), `src/money/settled.ts` (the rule), `src/money/reconcile.ts` (differences + costs),
 `src/finance-page/settlementView.ts`. To add a statement: add it to the top of `SETTLEMENTS` in the bot, deploy the bot,
 then send `/import` so the billed fuel reaches the fill-ups.
 

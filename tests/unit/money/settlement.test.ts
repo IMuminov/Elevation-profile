@@ -6,6 +6,8 @@ import { defaultCosts } from '../../../src/money/costs';
 import { costsFromSettlement, reconcile } from '../../../src/money/reconcile';
 import { parseSettlements, type Settlement } from '../../../src/money/settlement';
 import { buildModel } from '../../../src/finance-page/model';
+import { applySettledFuel, applySettledLoads, settledLookup } from '../../../src/money/settled';
+import { ledgerInputs, loadMoney, weekMoney } from '../../../src/money/ledger';
 
 const RAW = {
   id: 'ST-1', statementDate: '2026-01-13', periodStart: '2026-01-05', periodEnd: '2026-01-11', checkDate: '2026-01-15', tariffPercent: 88,
@@ -57,23 +59,25 @@ describe('parseSettlements', () => {
 
 describe('reconcile', () => {
   const s = parseSettlements([RAW])[0] as Settlement;
-  it('finds rate differences, a load counted in another week, a missing load, missing fuel and untyped tolls', () => {
-    const loads = [
+  it('lists where the typed figures differ from the statement', () => {
+    const typed = [
       load('a', 'a1', 1000, '2026-01-07', '2026-01-06'), // load numbers match case-insensitively
-      load('b', 'B2', 950, '2026-01-13', '2026-01-11'), // delivered the next Tuesday → next week here; rate differs
+      load('b', 'B2', 950, '2026-01-13', '2026-01-11'), // delivered the next Tuesday; typed rate differs
       load('c', 'C3', 500, '2026-01-09', '2026-01-08'), // not on the statement
     ];
-    const r = reconcile(s, loads, [fill('f1', '2026-01-07T10:00', 50.4, 190)], { ...defaultCosts(), tolls: { a: 6 } }, [loads[0]!, loads[2]!]);
+    const loads = applySettledLoads(typed, [s]);
+    const fills = applySettledFuel([fill('f1', '2026-01-07T10:00', 50.4, 190)], [s]);
+    const r = reconcile(s, loads, fills, { ...defaultCosts(), tolls: { a: 6 } }, [loads[0]!, loads[1]!, loads[2]!]);
     expect(r.loads.map((c) => [c.load?.id, c.grossDiffUsd, c.sameWeek, c.tollsUsd])).toEqual([['a', 0, true, 6], ['b', -50, false, 10]]);
     expect(r.loads[1]!.appWeek).toBe('2026-01-12');
     expect(r.extra.map((l) => l.id)).toEqual(['c']);
-    expect(r.fuel).toMatchObject({ billedUsd: 200, appUsd: 190, missing: [], priceDiffs: [{ date: '2026-01-07', billedUsd: 200, appUsd: 190 }] });
+    expect(r.fuel).toMatchObject({ billedUsd: 200, missing: [], priceDiffs: [{ date: '2026-01-07', billedUsd: 200, appUsd: 190 }] });
     expect([r.tollsUsd, r.appTollsUsd]).toEqual([16, 6]);
     expect(r.cutPercent.statement).toBe(12);
     expect(r.otherDeductionsUsd).toBe(625);
   });
-  it('a fuel transaction with no fill-up that day is missing', () => {
-    const r = reconcile(s, [], [fill('f1', '2026-01-08', 50, 200)], defaultCosts());
+  it('a billed transaction nobody typed is reported as added', () => {
+    const r = reconcile(s, [], applySettledFuel([fill('f1', '2026-01-08', 50, 200)], [s]), defaultCosts());
     expect(r.fuel.missing.map((t) => t.date)).toEqual(['2026-01-07']);
     expect(r.loads.every((c) => c.load === null)).toBe(true);
   });
@@ -83,22 +87,59 @@ describe('costsFromSettlement', () => {
   const s = parseSettlements([RAW])[0] as Settlement;
   let n = 0;
   const id = (): string => `id${++n}`;
-  it('fills the weekly costs, scales a part-week rental, adds named rows, the mileage one-off and the tolls; a second run repeats nothing', () => {
+  it('weekly estimates for unsettled weeks: fixed rows, a part-week rental scaled to 7 days, named rows; a second run repeats nothing', () => {
     const start = { ...defaultCosts(), customWeekly: [{ id: 'k', name: 'PREPASS', usdPerWeek: 1 }], tolls: { a: 99 } };
-    const loads = [load('a', 'A1', 1000, '2026-01-07', '2026-01-06'), load('b', 'B2', 1000, '2026-01-12', '2026-01-11')];
-    const c = costsFromSettlement(s, start, loads, id);
+    const c = costsFromSettlement(s, start, id);
     expect(c.fixedWeekly).toMatchObject({ insurance: 100, iftaFee: 10, truckPayment: 700 });
-    expect(c.customWeekly).toEqual([{ id: 'k', name: 'PREPASS', usdPerWeek: 5 }, { id: 'id1', name: 'Security Deposit', usdPerWeek: 50 }]);
-    expect(c.oneOffs).toEqual([{ id: 'id2', date: '2026-01-11', name: 'Truck mileage (ST-1)', usd: 60 }]);
-    expect(c.tolls).toEqual({ a: 6, b: 10 });
-    const again = costsFromSettlement(s, c, loads, id);
-    expect(again).toEqual(c);
+    expect(c.customWeekly).toEqual([{ id: 'k', name: 'PREPASS', usdPerWeek: 5 }, { id: 'id1', name: 'Security Deposit', usdPerWeek: 50 }, { id: 'id2', name: 'Truck mileage', usdPerWeek: 60 }]);
+    expect(c.oneOffs).toEqual([]);
+    expect(c.tolls).toEqual({ a: 99 }); // tolls differ by load: not copied
+    expect(costsFromSettlement(s, c, id)).toEqual(c);
+  });
+});
+
+describe('the statement supersedes what was typed', () => {
+  const s = parseSettlements([RAW])[0] as Settlement;
+  const typed = [load('a', 'A1', 900, '2026-01-07', '2026-01-06'), load('b', 'B2', 1000, '2026-01-13', '2026-01-11'), load('c', 'C3', 500, '2026-01-08', '2026-01-07')];
+  it('loads take the settled rate and the pay week; the typed rate is kept beside it', () => {
+    const l = applySettledLoads(typed, [s]);
+    expect(l.map((x) => [x.rate, x.typedRate, x.settledWeek ?? null])).toEqual([[1000, 900, '2026-01-05'], [1000, 1000, '2026-01-05'], [500, undefined, null]]);
+    expect(applySettledLoads(l, [s])).toEqual(l); // twice = once
+    expect(typed[0]!.rate).toBe(900); // input untouched
+  });
+  it('fill-ups take the billed figures; a billed one nobody typed is added with the bot\'s id', () => {
+    const f = applySettledFuel([fill('f1', '2026-01-07T10:00', 50.4, 190)], [s]);
+    expect(f[0]).toMatchObject({ id: 'f1', gallons: 50, totalUsd: 200, pricePerGal: 4, retailPerGal: 5, settlement: 'ST-1', typedTotalUsd: 190 });
+    expect(applySettledFuel(f, [s])).toEqual(f);
+    const added = applySettledFuel([], [s]);
+    expect(added.map((x) => [x.id, x.totalUsd])).toEqual([['S1-20260107', 200]]);
+    expect(applySettledFuel(added, [s])).toHaveLength(1); // the bot's copy (same id) replaces it, never both
+  });
+  it('the ledger uses the statement for a settled week: typed weekly costs and tolls do not count; DEF, maintenance and one-offs do', () => {
+    const loads = applySettledLoads(typed, [s]);
+    const costs = { ...defaultCosts(), fixedWeekly: { ...defaultCosts().fixedWeekly, insurance: 999 }, tolls: { a: 50 }, defPerGal: 0, maintPerMile: 0.1,
+      oneOffs: [{ id: 'o1', date: '2026-01-09', name: 'Lumper', usd: 30 }, { id: 'o2', date: '2026-01-11', name: 'Truck mileage (ST-1)', usd: 60 }] };
+    const inp = ledgerInputs(new Map([['c', { costUsd: 100, gallons: 25 }]]), costs, () => null, settledLookup([s], loads));
+    const a = loadMoney(loads[0]!, inp);
+    expect(a).toMatchObject({ grossUsd: 1000, cutUsd: 120, tollsUsd: 6, fuelSource: 'statement', settlementId: 'ST-1' });
+    expect(a.fuelUsd).toBe(100); // the billed $200 shared by miles between A1 and B2 (same miles)
+    const w = weekMoney('2026-01-05', loads, inp, '2026-01-20');
+    const miles = 700 * 3; // bar miles: the loaded miles
+    // net pay $919 − maintenance − the lumper; C3 (not on the statement) adds its own net: 500 − 12% − 100 − 0 DEF
+    expect(w.netUsd).toBeCloseTo(919 - miles * 0.1 - 30 + (500 - 60 - 100), 6);
+    expect(w).toMatchObject({ grossUsd: 2500, fixedUsd: 625, oneOffUsd: 30, settlementId: 'ST-1' });
+    expect(w.fuelUsd).toBe(300);
+    expect(w.tollsUsd).toBe(16);
+    // a week with no statement still uses the typed costs
+    expect(weekMoney('2026-01-12', [], inp, '2026-01-20').fixedUsd).toBe(999);
   });
 });
 
 describe('buildModel with settled weeks', () => {
-  it('a settled week with no loads in the app is still listed, newest first', () => {
-    const m = buildModel([], new Map(), defaultCosts(), () => null, Date.parse('2026-01-21T12:00:00'), ['2026-01-05']);
+  it('a settled week with no loads in the app is still listed, newest first, with the statement\'s net', () => {
+    const s = parseSettlements([RAW])[0] as Settlement;
+    const m = buildModel([], new Map(), defaultCosts(), () => null, Date.parse('2026-01-21T12:00:00'), [s]);
     expect(m.weeks.map((w) => w.key)).toEqual(['2026-01-19', '2026-01-05']);
+    expect(m.weeks[1]!.money.netUsd).toBeCloseTo(919 - 50 * 0.03 * 3.5, 6); // net pay − DEF (assumed) on the billed gallons
   });
 });

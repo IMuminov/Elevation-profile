@@ -1,0 +1,117 @@
+// THE RULE: what a pay settlement says was charged or paid supersedes what was typed in (the fuel card app's discounted
+// price can differ from what is billed that day). Applied here once, so every page sees it:
+//  - a load on a statement takes the statement's gross as its rate, and counts in the statement's pay week;
+//  - a fill-up of the same day and about the same gallons takes the billed gallons, price and total; a billed
+//    transaction with no fill-up is added (same id the bot gives it);
+//  - in a settled week the ledger uses the statement's earnings, fuel, tolls and deductions instead of the estimates and
+//    the typed weekly costs (DEF, maintenance and one-off costs, which are not on the statement, still count).
+// What was typed is kept beside the statement's figure (typedRate, typedTotalUsd …) for the cross-check. Pure.
+import type { Load } from '../loads/api';
+import { barMiles } from '../loads/summary';
+import { mondayOf } from '../loads/weeks';
+import type { Fillup } from '../fuel/fillups';
+import type { Settlement, SettlementFuel } from './settlement';
+
+const norm = (s: string | null | undefined): string => (s ?? '').trim().toUpperCase();
+const cents = (n: number): number => Math.round(n * 100) / 100;
+const round4 = (n: number): number => Math.round(n * 10_000) / 10_000;
+
+/** The statement and line of a load number, newest statement first. */
+function lineOf(settlements: readonly Settlement[], loadNo: string | null): { s: Settlement; gross: number; paid: number } | null {
+  if (!loadNo) return null;
+  for (const s of settlements) {
+    const l = s.loads.find((x) => norm(x.loadNo) === norm(loadNo));
+    if (l) return { s, gross: l.grossUsd, paid: l.paidUsd };
+  }
+  return null;
+}
+
+/** Loads with the statements applied: the settled gross as the rate, the pay week as the week. */
+export function applySettledLoads(loads: readonly Load[], settlements: readonly Settlement[]): Load[] {
+  if (!settlements.length) return [...loads];
+  return loads.map((l) => {
+    const hit = lineOf(settlements, l.loadNo);
+    if (!hit) return l;
+    const typedRate = l.typedRate !== undefined ? l.typedRate : l.rate;
+    return { ...l, rate: hit.gross, typedRate, settlementId: hit.s.id, settledWeek: mondayOf(hit.s.periodStart) };
+  });
+}
+
+/** The id of a billed transaction that had no fill-up (the bot uses the same one, so the two never both appear). */
+export const settlementFuelId = (s: Settlement, t: SettlementFuel): string => `S${s.id.replace(/\D/g, '')}-${t.date.replace(/-/g, '')}`;
+const sameFill = (f: Fillup, t: SettlementFuel): boolean => f.when.slice(0, 10) === t.date && Math.abs(f.gallons - t.gallons) <= 1;
+
+/** Fill-ups with the statements' fuel applied (billed figures win; missing transactions added). Newest first. */
+export function applySettledFuel(fillups: readonly Fillup[], settlements: readonly Settlement[]): Fillup[] {
+  const out = fillups.map((f) => ({ ...f }));
+  for (const s of settlements) {
+    for (const t of s.fuel) {
+      const billed = { gallons: t.gallons, pricePerGal: round4(t.invoiceUsd / t.gallons), totalUsd: t.invoiceUsd, retailPerGal: round4(t.retailUsd / t.gallons), settlement: s.id };
+      const i = out.findIndex((f) => f.id === settlementFuelId(s, t) || sameFill(f, t));
+      if (i >= 0) {
+        const f = out[i]!;
+        out[i] = { ...f, ...billed, typedTotalUsd: f.typedTotalUsd ?? (f.settlement ? undefined : f.totalUsd) };
+      } else {
+        out.push({ id: settlementFuelId(s, t), ...billed, receiptNo: null, odometer: null, when: t.date, whenIsNow: false, location: { lat: null, lng: null, label: `${t.city}, ${t.state}` }, addedAt: s.statementDate });
+      }
+    }
+  }
+  return out.sort((a, b) => b.when.slice(0, 10).localeCompare(a.when.slice(0, 10)));
+}
+
+/** A settled load's money, from its statement (fuel is the week's billed fuel shared over its loads by miles). */
+export interface SettledLoad { settlementId: string; grossUsd: number; cutUsd: number; tollsUsd: number; fuelUsd: number; fuelGal: number }
+/** A settled week, straight from the statement. */
+export interface SettledWeek {
+  settlement: Settlement;
+  grossUsd: number;
+  /** Gross − earnings: the company's share. */
+  cutUsd: number;
+  fuelUsd: number;
+  fuelGal: number;
+  tollsUsd: number;
+  /** Every other deduction (rental, mileage, insurance, fees, deposit) minus advances/reimbursements/other pay. */
+  otherUsd: number;
+  netPayUsd: number;
+}
+export interface SettledLookup { load(id: string): SettledLoad | null; week(monday: string): SettledWeek | null }
+
+export const NO_SETTLED: SettledLookup = { load: () => null, week: () => null };
+
+/** The lookup the ledger reads. `loads` are the app's loads (already through applySettledLoads or not). */
+export function settledLookup(settlements: readonly Settlement[], loads: readonly Load[]): SettledLookup {
+  if (!settlements.length) return NO_SETTLED;
+  const byLoad = new Map<string, SettledLoad>();
+  const byWeek = new Map<string, SettledWeek>();
+  for (const s of settlements) {
+    const monday = mondayOf(s.periodStart);
+    if (byWeek.has(monday)) continue; // newest first: one statement per week
+    const fuelUsd = cents(s.fuel.reduce((a, t) => a + t.invoiceUsd, 0));
+    const fuelGal = s.fuel.reduce((a, t) => a + t.gallons, 0);
+    const tollsUsd = cents(s.tolls.reduce((a, t) => a + t.usd, 0));
+    const grossUsd = cents(s.loads.reduce((a, l) => a + l.grossUsd, 0));
+    const fuelDeducted = s.deductions.filter((d) => d.kind === 'fuel').reduce((a, d) => a + d.usd, 0);
+    const tollDeducted = s.deductions.filter((d) => d.kind === 'toll').reduce((a, d) => a + d.usd, 0);
+    // the deductions are what was taken: when the transaction lists and the deduction lines differ, the lines win
+    const fuelW = s.deductions.some((d) => d.kind === 'fuel') ? cents(fuelDeducted) : fuelUsd;
+    const tollW = s.deductions.some((d) => d.kind === 'toll') ? cents(tollDeducted) : tollsUsd;
+    byWeek.set(monday, {
+      settlement: s, grossUsd, cutUsd: cents(grossUsd - s.earningsUsd), fuelUsd: fuelW, fuelGal, tollsUsd: tollW,
+      otherUsd: cents(s.deductionsUsd - fuelW - tollW - s.otherUsd), netPayUsd: s.netPayUsd,
+    });
+    // the week's fuel over the statement's loads that the app has, by their miles (equal shares without miles)
+    const present = s.loads.map((sl) => ({ sl, load: loads.find((l) => norm(l.loadNo) === norm(sl.loadNo)) ?? null })).filter((x) => x.load);
+    const miles = present.map((x) => barMiles(x.load!) ?? 0);
+    const total = miles.reduce((a, m) => a + m, 0);
+    present.forEach(({ sl, load }, i) => {
+      if (byLoad.has(load!.id)) return;
+      const share = total > 0 ? miles[i]! / total : 1 / present.length;
+      byLoad.set(load!.id, {
+        settlementId: s.id, grossUsd: sl.grossUsd, cutUsd: cents(sl.grossUsd - sl.paidUsd),
+        tollsUsd: cents(s.tolls.filter((t) => norm(t.loadNo) === norm(sl.loadNo)).reduce((a, t) => a + t.usd, 0)),
+        fuelUsd: cents(fuelW * share), fuelGal: fuelGal * share,
+      });
+    });
+  }
+  return { load: (id) => byLoad.get(id) ?? null, week: (monday) => byWeek.get(monday) ?? null };
+}

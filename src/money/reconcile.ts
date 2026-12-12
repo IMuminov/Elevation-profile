@@ -1,6 +1,7 @@
-// A pay settlement checked against what the app has for the same week: the loads (found? same gross? counted in that
-// week?), the fill-ups against the fuel the card was billed, the tolls, the company cut and the net. Also turns a
-// settlement's deductions into the Finance → Costs settings. Pure.
+// A pay settlement compared with what was typed into the app for the same week. The statement wins (src/money/settled.ts
+// applies it); this lists where the typed figures differed, so the owner sees what changed: a load's rate, a load the
+// app does not have or counted in another week, the fuel the card was billed against the fill-ups as typed, the tolls,
+// the company cut. Also turns a settlement's deductions into weekly cost estimates for weeks not settled yet. Pure.
 import { LOADS_UI } from '../config';
 import type { Load } from '../loads/api';
 import { weekKeyOf } from '../loads/weeks';
@@ -17,9 +18,9 @@ export interface LoadCheck {
   statement: SettlementLoad;
   /** The app's load with the same load number, or null when the app does not have it. */
   load: Load | null;
-  /** App gross − statement gross; null without the load or its rate. */
+  /** Typed rate − statement gross; null without the load or a typed rate. */
   grossDiffUsd: number | null;
-  /** The Monday of the week the app counts the load in (it goes by delivery; the statement by pickup). */
+  /** The Monday of the week the load would count in by its delivery date (the statement goes by its pay week). */
   appWeek: string | null;
   sameWeek: boolean;
   /** The statement's tolls for this load. */
@@ -32,9 +33,9 @@ export interface FuelCheck {
   /** The fill-ups the app has in the pay week. */
   appUsd: number;
   appGal: number;
-  /** Fuel transactions the app has no fill-up for (same day, within 1 gal). */
+  /** Fuel transactions no fill-up was typed for (same day, within 1 gal); they are added from the statement. */
   missing: SettlementFuel[];
-  /** Fill-ups whose saved total differs from the billed amount by a cent or more. */
+  /** Fill-ups whose typed total differed from the billed amount by a cent or more (the billed one is used). */
   priceDiffs: { date: string; billedUsd: number; appUsd: number }[];
 }
 
@@ -44,7 +45,7 @@ export interface Reconciliation {
   extra: Load[];
   fuel: FuelCheck;
   tollsUsd: number;
-  /** The tolls typed in the app for the statement's loads. */
+  /** The tolls typed in the app for the statement's loads (no longer counted: the statement's are). */
   appTollsUsd: number;
   /** The company cut the statement used (100 − tariff) and the app's. */
   cutPercent: { statement: number; app: number };
@@ -59,10 +60,11 @@ export function reconcile(s: Settlement, loads: readonly Load[], fillups: readon
   const tollsFor = (no: string): number => cents(s.tolls.filter((t) => norm(t.loadNo) === norm(no)).reduce((a, t) => a + t.usd, 0));
   const checks: LoadCheck[] = s.loads.map((st) => {
     const load = byNo.get(norm(st.loadNo)) ?? null;
-    const appWeek = load ? weekKeyOf(load) : null;
+    const appWeek = load ? weekKeyOf({ ...load, settledWeek: undefined }) : null;
+    const typed = load ? (load.typedRate !== undefined ? load.typedRate : load.rate) : null;
     return {
       statement: st, load, appWeek, sameWeek: appWeek === s.periodStart, tollsUsd: tollsFor(st.loadNo),
-      grossDiffUsd: load && typeof load.rate === 'number' ? cents(load.rate - st.grossUsd) : null,
+      grossDiffUsd: typeof typed === 'number' ? cents(typed - st.grossUsd) : null,
     };
   });
   const onStatement = new Set(s.loads.map((l) => norm(l.loadNo)));
@@ -72,10 +74,12 @@ export function reconcile(s: Settlement, loads: readonly Load[], fillups: readon
     billedGal: cents(s.fuel.reduce((a, t) => a + t.gallons, 0)),
     appUsd: cents(inWeek.reduce((a, f) => a + f.totalUsd, 0)),
     appGal: cents(inWeek.reduce((a, f) => a + f.gallons, 0)),
-    missing: s.fuel.filter((t) => !inWeek.some((f) => sameFill(f, t))),
+    // a fill-up the statement added (id S…) or none at all: nothing was typed for it
+    missing: s.fuel.filter((t) => !inWeek.some((f) => sameFill(f, t) && !(f.settlement && f.typedTotalUsd === undefined))),
     priceDiffs: s.fuel.flatMap((t) => {
       const f = inWeek.find((x) => sameFill(x, t));
-      return f && Math.abs(f.totalUsd - t.invoiceUsd) >= 0.01 ? [{ date: t.date, billedUsd: t.invoiceUsd, appUsd: f.totalUsd }] : [];
+      const typed = f ? f.typedTotalUsd ?? (f.settlement ? undefined : f.totalUsd) : undefined;
+      return typed !== undefined && Math.abs(typed - t.invoiceUsd) >= 0.01 ? [{ date: t.date, billedUsd: t.invoiceUsd, appUsd: typed }] : [];
     }),
   };
   const sum = (kinds: readonly string[], include: boolean): number =>
@@ -94,19 +98,17 @@ export function reconcile(s: Settlement, loads: readonly Load[], fillups: readon
 const daysInclusive = (from: string, to: string): number => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS) + 1;
 const FIXED_OF: Partial<Record<string, FixedKey>> = { insurance: 'insurance', ifta: 'iftaFee', rental: 'truckPayment' };
 /** Deductions that are per week, kept as named rows of their own. */
-const CUSTOM_KINDS = new Set(['eld', 'fee', 'deposit']);
+const CUSTOM_KINDS = new Set(['eld', 'fee', 'deposit', 'mileage']);
 
 /**
- * The settlement's deductions as Finance → Costs settings: insurance, IFTA and the truck rental (scaled to 7 days when
- * the statement charged part of a week) become the fixed weekly costs; ELD, the fees and the security deposit become
- * named weekly rows (a row of the same name is updated, not repeated); the truck mileage charge becomes a one-off on the
- * last day of the pay week; and each load's tolls go on that load. Fuel is not a cost here (it comes from the fill-ups).
+ * The settlement's deductions as weekly cost estimates (Finance → Costs) for the weeks that are not settled yet; a settled
+ * week uses its own statement instead. Insurance, IFTA and the truck rental (scaled to 7 days when the statement charged
+ * part of a week) become the fixed weekly costs; ELD, the fees, the deposit and the truck mileage become named weekly rows
+ * (a row of the same name is updated, not repeated). Fuel and tolls are not copied: they differ by load.
  */
-export function costsFromSettlement(s: Settlement, c: CostSettings, loads: readonly Load[], newId: () => string): CostSettings {
+export function costsFromSettlement(s: Settlement, c: CostSettings, newId: () => string): CostSettings {
   const fixedWeekly = { ...c.fixedWeekly };
   const customWeekly = [...c.customWeekly];
-  const oneOffs = [...c.oneOffs];
-  const tolls = { ...c.tolls };
   const fixedSum: Partial<Record<FixedKey, number>> = {};
   for (const d of s.deductions) {
     const key = FIXED_OF[d.kind];
@@ -118,20 +120,8 @@ export function costsFromSettlement(s: Settlement, c: CostSettings, loads: reado
       const at = customWeekly.findIndex((x) => norm(x.name) === norm(name));
       if (at >= 0) customWeekly[at] = { ...customWeekly[at]!, usdPerWeek: d.usd };
       else customWeekly.push({ id: newId(), name, usdPerWeek: d.usd });
-    } else if (d.kind === 'mileage') {
-      const name = `${deductionName(d)} (${s.id})`;
-      if (!oneOffs.some((o) => o.name === name)) oneOffs.push({ id: newId(), date: s.periodEnd, name, usd: d.usd });
     }
   }
   for (const [k, v] of Object.entries(fixedSum) as [FixedKey, number][]) fixedWeekly[k] = cents(v);
-  const byNo = new Map(loads.filter((l) => l.loadNo).map((l) => [norm(l.loadNo), l.id]));
-  for (const t of s.tolls) {
-    const id = byNo.get(norm(t.loadNo));
-    if (id) tolls[id] = 0;
-  }
-  for (const t of s.tolls) {
-    const id = byNo.get(norm(t.loadNo));
-    if (id) tolls[id] = cents((tolls[id] ?? 0) + t.usd);
-  }
-  return { ...c, fixedWeekly, customWeekly, oneOffs, tolls };
+  return { ...c, fixedWeekly, customWeekly };
 }

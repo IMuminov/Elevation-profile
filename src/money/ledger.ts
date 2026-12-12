@@ -1,12 +1,14 @@
 // The ONE place that subtracts the company cut, fuel, DEF, tolls, fixed costs, maintenance and one-off expenses. Pure.
+// A load or week on a pay settlement uses the statement's figures: they supersede estimates and typed costs (settled.ts).
 // Loads, Finance and Trips all call this, so the same load shows the same net everywhere. Missing fuel is never $0.
 import { LOADS_UI, TRIP } from '../config';
 import type { Load } from '../loads/api';
 import { barMiles } from '../loads/summary';
 import { weeklyFixedTotal, type CostSettings } from './costs';
 import type { MeasuredLoad } from './measured';
+import type { SettledLookup } from './settled';
 
-export type FuelSource = 'measured' | 'estimated';
+export type FuelSource = 'statement' | 'measured' | 'estimated';
 
 export interface FuelEstimate { costUsd: number | null; gallons?: number }
 
@@ -17,6 +19,8 @@ export interface LedgerInputs {
   measured(loadId: string): MeasuredLoad | null | undefined;
   /** Default LOADS_UI.companyCutPercent. */
   cutPercent?: number;
+  /** The pay settlements: what they charged and paid wins (src/money/settled.ts). */
+  settled?: SettledLookup;
 }
 
 export interface LoadMoney {
@@ -33,6 +37,8 @@ export interface LoadMoney {
   /** gross − cut − fuel − DEF − tolls; null without a rate or without fuel ("fuel pending"). */
   netUsd: number | null;
   loadedMiles: number | null;
+  /** The settlement this load's money comes from, or null (estimates and typed costs). */
+  settlementId: string | null;
 }
 
 const cutOf = (i: Pick<LedgerInputs, 'cutPercent'>): number => i.cutPercent ?? LOADS_UI.companyCutPercent;
@@ -52,6 +58,16 @@ export function netOf(p: { rate: number | null; fuelUsd: number | null; defUsd: 
 }
 
 export function loadMoney(load: Load, inp: LedgerInputs): LoadMoney {
+  const st = inp.settled?.load(load.id) ?? null;
+  if (st) {
+    const m = inp.measured(load.id) ?? null;
+    const defUsd = m ? m.defUsd : defFromGallons(st.fuelGal, inp.costs); // DEF is not on the statement
+    return {
+      loadId: load.id, grossUsd: st.grossUsd, cutUsd: st.cutUsd, fuelUsd: st.fuelUsd, fuelSource: 'statement', fuelGal: st.fuelGal,
+      defUsd, tollsUsd: st.tollsUsd, netUsd: st.grossUsd - st.cutUsd - st.fuelUsd - defUsd - st.tollsUsd,
+      loadedMiles: m?.loadedMiles ?? barMiles(load), settlementId: st.settlementId,
+    };
+  }
   const m = inp.measured(load.id) ?? null;
   const est = inp.estimate(load.id) ?? null;
   const rate = typeof load.rate === 'number' ? load.rate : null;
@@ -65,7 +81,7 @@ export function loadMoney(load: Load, inp: LedgerInputs): LoadMoney {
     loadId: load.id, grossUsd: rate, cutUsd: rate === null ? null : companyCut(rate, cutOf(inp)),
     fuelUsd, fuelSource, fuelGal, defUsd, tollsUsd,
     netUsd: netOf({ rate, fuelUsd, defUsd, tollsUsd, cutPercent }),
-    loadedMiles: m?.loadedMiles ?? barMiles(load),
+    loadedMiles: m?.loadedMiles ?? barMiles(load), settlementId: null,
   };
 }
 
@@ -105,6 +121,8 @@ export interface WeekMoney {
   breakEvenPerMile: number | null;
   /** Gross after the cut, per loaded mile; null without loaded miles. */
   earnedPerMile: number | null;
+  /** The pay settlement this week's money comes from, or null. */
+  settlementId: string | null;
 }
 
 /**
@@ -112,6 +130,8 @@ export interface WeekMoney {
  * `loads` are the week's members (groupByWeek decides that, not this function).
  */
 export function weekMoney(monday: string | null, loads: readonly Load[], inp: LedgerInputs, today: string): WeekMoney {
+  const sw = monday === null ? null : inp.settled?.week(monday) ?? null;
+  if (sw && monday !== null) return settledWeekMoney(monday, loads, inp, sw);
   const per = loads.map((l) => loadMoney(l, inp));
   const sum = (f: (m: LoadMoney) => number | null): number => per.reduce((t, m) => t + (f(m) ?? 0), 0);
   const known = per.filter((m) => m.netUsd !== null);
@@ -136,12 +156,53 @@ export function weekMoney(monday: string | null, loads: readonly Load[], inp: Le
     // only the loads whose fuel is known: a load waiting for fuel adds miles but no costs, which would understate it
     breakEvenPerMile: costs !== null && fuelMiles > 0 ? costs / fuelMiles : null,
     earnedPerMile: loadedMiles > 0 ? (grossUsd - cutUsd) / loadedMiles : null,
+    settlementId: null,
+  };
+}
+
+/**
+ * A settled week: the statement's gross, cut, fuel, tolls and other deductions (they replace the typed weekly costs),
+ * plus any load the app counts in the week that is not on the statement (its estimate, as before), minus DEF,
+ * maintenance and one-off costs, which are not on the statement. So net = net pay − DEF − maintenance − one-offs (+ the
+ * nets of loads not on it). A statement load the app does not have still counts: the week's figures come from the statement.
+ */
+function settledWeekMoney(monday: string, loads: readonly Load[], inp: LedgerInputs, sw: NonNullable<ReturnType<SettledLookup['week']>>): WeekMoney {
+  const per = loads.map((l) => loadMoney(l, inp));
+  const onIt = per.filter((m) => m.settlementId === sw.settlement.id);
+  const extra = per.filter((m) => m.settlementId !== sw.settlement.id);
+  const sum = (xs: LoadMoney[], f: (m: LoadMoney) => number | null): number => xs.reduce((t, m) => t + (f(m) ?? 0), 0);
+  const extraKnown = extra.filter((m) => m.netUsd !== null);
+  const extraFuel = extra.filter((m) => m.fuelUsd !== null);
+  const miles = loads.reduce((t, l) => t + (barMiles(l) ?? 0), 0);
+  const defSettled = sum(onIt, (m) => m.defUsd) + (onIt.length ? 0 : defFromGallons(sw.fuelGal, inp.costs));
+  const defUsd = defSettled + sum(extraFuel, (m) => m.defUsd);
+  const maintUsd = miles * inp.costs.maintPerMile;
+  // a one-off named after this statement (an earlier copy of its truck mileage) is already in its deductions
+  const oneOffUsd = inp.costs.oneOffs.filter((e) => e.date >= monday && e.date <= addDays(monday, 6) && !e.name.endsWith(`(${sw.settlement.id})`)).reduce((t, e) => t + e.usd, 0);
+  const grossUsd = sw.grossUsd + sum(extra, (m) => m.grossUsd);
+  const cutUsd = sw.cutUsd + sum(extra, (m) => m.cutUsd);
+  const fuelUsd = sw.fuelUsd + sum(extraFuel, (m) => m.fuelUsd);
+  const tollsUsd = sw.tollsUsd + sum(extra, (m) => m.tollsUsd);
+  const loadsNetUsd = sw.netPayUsd + sw.otherUsd - defSettled + sum(extraKnown, (m) => m.netUsd);
+  const netUsd = loadsNetUsd - sw.otherUsd - maintUsd - oneOffUsd;
+  const loadedMiles = sum(per, (m) => m.loadedMiles);
+  const fuelMiles = sum([...onIt, ...extraFuel], (m) => m.loadedMiles);
+  const costs = fuelUsd + defUsd + tollsUsd + sw.otherUsd + maintUsd + oneOffUsd;
+  return {
+    loads: per, grossUsd, cutUsd, fuelUsd, defUsd, tollsUsd, loadsNetUsd,
+    pendingFuel: extra.filter((m) => m.grossUsd !== null && m.fuelUsd === null).length,
+    noRate: extra.filter((m) => m.grossUsd === null).length, miles, fixedUsd: sw.otherUsd, maintUsd, oneOffUsd,
+    daysCounted: TRIP.costs.daysPerWeek, netUsd,
+    breakEvenPerMile: fuelMiles > 0 ? costs / fuelMiles : null,
+    earnedPerMile: loadedMiles > 0 ? (grossUsd - cutUsd) / loadedMiles : null,
+    settlementId: sw.settlement.id,
   };
 }
 
 /** Inputs from a fuel lookup (the Loads page's saved estimates), the typed costs and the measured store. */
 export function ledgerInputs(
   fuel: ReadonlyMap<string, FuelEstimate>, costs: CostSettings, measured: (id: string) => MeasuredLoad | null | undefined = () => null,
+  settled?: SettledLookup,
 ): LedgerInputs {
-  return { costs, estimate: (id) => fuel.get(id), measured };
+  return { costs, estimate: (id) => fuel.get(id), measured, ...(settled ? { settled } : {}) };
 }
