@@ -478,6 +478,13 @@ export const TRIP = {
     groundMilesPerDashMile: 33 / 34.5,
   },
   /** Part 6: the Trips view. */
+  /** Saved days that the bot has more of (saved mid-day) are re-read from it (src/trip/daySync.ts). */
+  botSync: {
+    /** At most one check of the bot's day list this often (a forced refresh, e.g. Check the bot, ignores it). */
+    minIntervalMs: 5 * 60_000,
+    /** Days re-read per check (each is a few MB), newest first. */
+    maxDaysPerSync: 3,
+  },
   ui: {
     /** Days listed in the picker (newest first). */
     maxDaysListed: 31,
