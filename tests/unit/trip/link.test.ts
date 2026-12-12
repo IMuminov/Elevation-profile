@@ -97,11 +97,11 @@ describe('load ↔ stops and detention', () => {
 describe('fill-up intervals', () => {
   // 3 h of driving at 30 m/s = 324 km = 201.3 mi
   const steps = buildSteps(drive(T0, 3 * 3600));
-  const a = fill('a', iso(T0), { odometer: 100_000 });
+  const a = fill('a', iso(T0), { odometer: 950 }); // its own trip reading belongs to the interval before it
   const mk = (odo: number, gal: number, whenOffset = 3 * HOUR) => fill('b', iso(T0 + whenOffset), { odometer: odo, gallons: gal });
-  it('measures MPG on ground miles from the odometer, with GPS agreeing', () => {
-    // dash miles 211 → ground 201.8
-    const [i] = fillupIntervals([a, mk(100_211, 26)], steps, 'UTC');
+  it('measures MPG on ground miles from the trip counter, with GPS agreeing', () => {
+    // trip dash miles 211 → ground 201.8
+    const [i] = fillupIntervals([a, mk(211, 26)], steps, 'UTC');
     expect(i!.milesOdometer).toBeCloseTo(211 * (33 / 34.5), 3);
     expect(i!.milesGps!).toBeGreaterThan(200);
     expect(i!.coverage).toBeGreaterThan(0.99);
@@ -110,35 +110,47 @@ describe('fill-up intervals', () => {
     expect(i!.flags).toHaveLength(0);
     expect(i!.usable).toBe(true);
   });
-  it('flags an odometer that disagrees with GPS by more than 5 %', () => {
-    const [i] = fillupIntervals([a, mk(100_260, 30)], steps, 'UTC');
+  it('flags trip miles that disagree with GPS by more than 5 %', () => {
+    const [i] = fillupIntervals([a, mk(260, 30)], steps, 'UTC');
     expect(i!.flags.map((f) => f.kind)).toContain('odo-gps-mismatch');
     expect(i!.usable).toBe(false);
   });
   it('flags MPG outside 4.5–11 (an unlogged fill-up hides in it)', () => {
-    const low = fillupIntervals([a, mk(100_211, 60)], steps, 'UTC')[0]!;
+    const low = fillupIntervals([a, mk(211, 60)], steps, 'UTC')[0]!;
     expect(low.flags.map((f) => f.kind)).toContain('mpg-low');
-    const high = fillupIntervals([a, mk(100_211, 12)], steps, 'UTC')[0]!;
+    const high = fillupIntervals([a, mk(211, 12)], steps, 'UTC')[0]!;
     expect(high.flags.map((f) => f.kind)).toContain('mpg-high');
     expect(low.usable || high.usable).toBe(false);
   });
   it('shows low coverage but keeps it out of calibration', () => {
     const half = buildSteps(drive(T0, 3600));
-    const i = fillupIntervals([a, mk(100_211, 26)], half, 'UTC')[0]!;
+    const i = fillupIntervals([a, mk(211, 26)], half, 'UTC')[0]!;
     expect(i.coverage).toBeCloseTo(1 / 3, 1);
     expect(i.flags.map((f) => f.kind)).toContain('low-coverage');
     expect(i.usable).toBe(false);
-    expect(i.mpg).not.toBeNull(); // the odometer still gives a measurement
+    expect(i.mpg).not.toBeNull(); // the trip miles still give a measurement
   });
-  it('uses GPS miles when there is no odometer and coverage is good; marks date-only as approximate', () => {
+  it('uses GPS miles when there is no trip miles and coverage is good; marks date-only as approximate', () => {
     const i = fillupIntervals([fill('a', iso(T0)), fill('b', iso(T0 + 3 * HOUR))], steps, 'UTC')[0]!;
     expect(i.mpgSource).toBe('gps');
     const d = fillupIntervals([fill('a', '2026-12-10', { whenIsNow: false }), fill('b', '2026-12-11', { whenIsNow: false })], steps, 'UTC')[0]!;
     expect(d.flags.map((f) => f.kind)).toContain('time-approximate');
     expect(d.usable).toBe(false);
   });
-  it('catches an odometer that goes backwards', () => {
-    const i = fillupIntervals([a, mk(99_000, 26)], steps, 'UTC')[0]!;
-    expect(i.flags.map((f) => f.kind)).toContain('odometer-backwards');
+  it('reads the later fill-up alone: a smaller reading than the earlier one is fine (the counter was reset)', () => {
+    const i = fillupIntervals([fill('a', iso(T0), { odometer: 1200 }), mk(211, 26)], steps, 'UTC')[0]!;
+    expect(i.milesOdometer).toBeCloseTo(211 * (33 / 34.5), 3);
+    expect(i.flags).toHaveLength(0);
+    expect(fillupIntervals([fill('a', iso(T0)), mk(211, 26)], steps, 'UTC')[0]!.mpgSource).toBe('odometer'); // the earlier one needs no reading
+  });
+  it('catches a zero trip reading and a total odometer entered by mistake, and falls back to GPS', () => {
+    const zero = fillupIntervals([a, mk(0, 26)], steps, 'UTC')[0]!;
+    expect(zero.flags.map((f) => f.kind)).toContain('trip-miles-bad');
+    expect(zero.mpgSource).toBe('gps');
+    const total = fillupIntervals([a, mk(812_345, 26)], steps, 'UTC')[0]!;
+    expect(total.flags.map((f) => f.kind)).toContain('trip-miles-bad');
+    expect(total.milesOdometer).not.toBeNull();
+    expect(total.mpgSource).toBe('gps');
+    expect(total.usable).toBe(false);
   });
 });

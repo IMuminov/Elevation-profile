@@ -196,7 +196,7 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   await expect(intervals).toContainText('date only');
   await expect(intervals.locator('tbody tr')).toHaveCount(2);
   await expect(intervals.locator('tr.tr-ok')).toContainText(/6\.9\d|7\.0\d/);
-  expect(await infoText(page)).toContain('odometer miles are dash miles');
+  expect(await infoText(page)).toContain('trip miles are the dash trip counter');
   await page.screenshot({ path: `tests/e2e/shots/${shot}-intervals.png` });
   await back(page);
 
