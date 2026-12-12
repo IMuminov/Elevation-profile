@@ -8,7 +8,9 @@ import { weeklyFixedTotal, type CostSettings } from './costs';
 import type { MeasuredLoad } from './measured';
 import type { SettledLookup } from './settled';
 
-export type FuelSource = 'statement' | 'measured' | 'estimated';
+/** `measured`: the fill-ups give most of the gallons (TRIP.costs.measuredMinShare); `modelled`: the fuel model on the
+ *  recorded track gives most of them; `estimated`: the load's saved estimate (no track). */
+export type FuelSource = 'statement' | 'measured' | 'modelled' | 'estimated';
 
 export interface FuelEstimate { costUsd: number | null; gallons?: number }
 
@@ -72,7 +74,7 @@ export function loadMoney(load: Load, inp: LedgerInputs): LoadMoney {
   const est = inp.estimate(load.id) ?? null;
   const rate = typeof load.rate === 'number' ? load.rate : null;
   let fuelUsd: number | null = null, fuelSource: FuelSource | null = null, fuelGal: number | null = null;
-  if (m) { fuelUsd = m.fuelUsd; fuelSource = 'measured'; fuelGal = m.fuelGal; }
+  if (m) { fuelUsd = m.fuelUsd; fuelSource = m.measuredShare >= TRIP.costs.measuredMinShare ? 'measured' : 'modelled'; fuelGal = m.fuelGal; }
   else if (est && typeof est.costUsd === 'number') { fuelUsd = est.costUsd; fuelSource = 'estimated'; fuelGal = est.gallons ?? null; }
   const defUsd = m ? m.defUsd : fuelGal !== null ? defFromGallons(fuelGal, inp.costs) : null;
   const tollsUsd = inp.costs.tolls[load.id] ?? 0;

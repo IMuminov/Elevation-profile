@@ -39,8 +39,9 @@ export function applySettledLoads(loads: readonly Load[], settlements: readonly 
 
 /** The id of a billed transaction that had no fill-up (the bot uses the same one, so the two never both appear). */
 export const settlementFuelId = (s: Settlement, t: SettlementFuel): string => `S${s.id.replace(/\D/g, '')}-${t.date.replace(/-/g, '')}`;
-/** The fill-up's date on the clock the person saw (a "Now" fill-up is a UTC instant: its UTC date can be the next day). */
-export const fillupDay = (f: Pick<Fillup, 'when' | 'whenIsNow'>): string => (wallClock(f) ?? f.when).slice(0, 10);
+/** The fill-up's date on the clock where it was filled (a "Now" fill-up is a UTC instant, read in its own zone: the fuel
+ *  card dates a transaction on the station's clock, so 11 PM in Mountain time is that day, not New York's next one). */
+export const fillupDay = (f: Pick<Fillup, 'when' | 'whenIsNow' | 'tz'>): string => (wallClock(f) ?? f.when).slice(0, 10);
 const sameFill = (f: Fillup, t: SettlementFuel): boolean => fillupDay(f) === t.date && Math.abs(f.gallons - t.gallons) <= 1;
 
 /** Fill-ups with the statements' fuel applied (billed figures win; missing transactions added). Newest first. */

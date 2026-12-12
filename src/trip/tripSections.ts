@@ -32,7 +32,7 @@ export function renderStats(s: TripStats): HTMLElement {
 }
 
 const STOP_TEXT: Record<StopKind, string> = { pickup: 'Pickup', delivery: 'Delivery', fuel: 'Fuel stop', rest: 'Rest stop', traffic: 'Short stop', weigh: 'Weigh station', unknown: 'Stop' };
-const SOURCE_TEXT = { label: 'from your Engine on/off taps', sensor: 'estimated from the phone\'s vibration', heuristic: 'guessed from the time of day' } as const;
+const SOURCE_TEXT = { label: 'from your Engine on/off taps', sensor: 'estimated from the phone\'s vibration', heuristic: 'guessed from the time of day', hours: 'from the trip engine hours entered at the fill-up' } as const;
 
 export function stopTitle(s: Stop, fills: ReadonlyMap<string, Fillup>): string {
   const kind = STOP_TEXT[s.kind];

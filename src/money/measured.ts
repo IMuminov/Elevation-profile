@@ -11,6 +11,8 @@ export interface MeasuredLoad {
   /** DEF dollars for those gallons. */
   defUsd: number;
   loadedMiles: number;
+  /** Share (0–1) of the gallons that come from fill-ups; the rest is the fuel model alone. 0 for entries saved before it existed. */
+  measuredShare: number;
 }
 
 export interface MeasuredStore {
@@ -28,7 +30,8 @@ export function parseMeasured(raw: unknown): Record<string, MeasuredLoad> {
   for (const [id, v] of Object.entries(raw)) {
     const o = typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
     const fuelGal = num(o.fuelGal), fuelUsd = num(o.fuelUsd), defUsd = num(o.defUsd), loadedMiles = num(o.loadedMiles);
-    if (fuelGal !== null && fuelUsd !== null && defUsd !== null && loadedMiles !== null) out[id] = { fuelGal, fuelUsd, defUsd, loadedMiles };
+    const share = num(o.measuredShare);
+    if (fuelGal !== null && fuelUsd !== null && defUsd !== null && loadedMiles !== null) out[id] = { fuelGal, fuelUsd, defUsd, loadedMiles, measuredShare: share === null ? 0 : Math.min(1, share) };
   }
   return out;
 }

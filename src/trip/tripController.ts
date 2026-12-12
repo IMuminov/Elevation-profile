@@ -370,7 +370,7 @@ export function createTripController(deps: TripControllerDeps): TripController {
     if (!model || !cards.length) return;
     const perLoad = loadInsights(model, r, fills(), loadsCache ?? [], costs.get());
     const entries: Record<string, MeasuredLoad | null> = {};
-    for (const l of perLoad) entries[l.loadId] = l.fuel !== null && l.def !== null ? { fuelGal: l.gal, fuelUsd: l.fuel, defUsd: l.def, loadedMiles: l.loadedMiles } : null;
+    for (const l of perLoad) entries[l.loadId] = l.fuel !== null && l.def !== null ? { fuelGal: l.gal, fuelUsd: l.fuel, defUsd: l.def, loadedMiles: l.loadedMiles, measuredShare: l.measuredShare } : null;
     (deps.measured ?? sharedMeasuredStore()).update(entries);
   }
 

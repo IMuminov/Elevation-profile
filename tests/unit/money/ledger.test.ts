@@ -24,10 +24,15 @@ describe('loadMoney', () => {
     expect(m.netUsd).toBeCloseTo(1800 - 1800 * CUT - 400 - m.defUsd! - 20, 9);
   });
   it('measured fuel and DEF win over the estimate', () => {
-    const meas = { a: { fuelGal: 90, fuelUsd: 350, defUsd: 12, loadedMiles: 180 } };
+    const meas = { a: { fuelGal: 90, fuelUsd: 350, defUsd: 12, loadedMiles: 180, measuredShare: 1 } };
     const m = loadMoney(load('a', 1800), inputs(costs(), { a: { costUsd: 400, gallons: 100 } }, meas));
     expect(m).toMatchObject({ fuelUsd: 350, fuelSource: 'measured', defUsd: 12, loadedMiles: 180 });
     expect(m.netUsd).toBeCloseTo(1800 - 1800 * CUT - 350 - 12, 9);
+  });
+  it('fuel the fill-ups do not back (mostly the model on the track) is shown as modelled, not measured', () => {
+    const meas = { a: { fuelGal: 90, fuelUsd: 350, defUsd: 12, loadedMiles: 180, measuredShare: 0.3 } };
+    const m = loadMoney(load('a', 1800), inputs(costs(), { a: { costUsd: 400, gallons: 100 } }, meas));
+    expect(m).toMatchObject({ fuelUsd: 350, fuelSource: 'modelled' });
   });
   it('no rate: no net; no fuel yet: no net (never $0 fuel)', () => {
     expect(loadMoney(load('a', null), inputs(costs(), { a: { costUsd: 400, gallons: 100 } })).netUsd).toBeNull();
@@ -105,7 +110,7 @@ describe('the same load, the same net, in every path', () => {
   it('Loads week, load row figures and the ledger agree (with and without measured fuel)', () => {
     const l = load('a', 1800);
     const c = costs({ defPerGal: 4, tolls: { a: 30 } });
-    for (const meas of [{} as Record<string, MeasuredLoad>, { a: { fuelGal: 95, fuelUsd: 361, defUsd: 11.4, loadedMiles: 190 } }]) {
+    for (const meas of [{} as Record<string, MeasuredLoad>, { a: { fuelGal: 95, fuelUsd: 361, defUsd: 11.4, loadedMiles: 190, measuredShare: 1 } }]) {
       const inp = inputs(c, { a: { costUsd: 400, gallons: 100 } }, meas);
       const direct = loadMoney(l, inp).netUsd!;
       const [wk] = groupByWeek([l], new Map([['a', { costUsd: 400, gallons: 100 }]]), Date.parse('2026-12-20T12:00:00Z'), inp);
@@ -132,7 +137,7 @@ describe('measured store', () => {
   it('saves, reloads, ignores unchanged writes, removes on null, rejects junk', () => {
     const st = mem();
     const a = createMeasuredStore(st);
-    const v = { fuelGal: 10, fuelUsd: 35, defUsd: 1, loadedMiles: 60 };
+    const v = { fuelGal: 10, fuelUsd: 35, defUsd: 1, loadedMiles: 60, measuredShare: 1 };
     let n = 0; a.subscribe(() => { n++; });
     expect(a.update({ L1: v })).toBe(true);
     expect(a.update({ L1: { ...v } })).toBe(false);

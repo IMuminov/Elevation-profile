@@ -25,7 +25,9 @@ export function intervalRows(run: TripModelRun, r: TripResult, prior: TruckProfi
       if (s.massKind === 'loaded-assumed') assumedS += sec;
       gradeM += s.gradeTotalM; gapM += s.gradeMissingM; distM += s.distanceM;
     }
-    const { onS, unknownS } = stopSeconds(r.links.stops, i.fromTs, i.toTs);
+    const st = stopSeconds(r.links.stops, i.fromTs, i.toTs);
+    // engine hours: the idle that ran while the phone recorded nothing is idle too (src/trip/engineHours.ts)
+    const onS = st.onS + (i.engineTime?.idleOffTrackS ?? 0), unknownS = st.unknownS;
     const miles = i.mpgSource === 'odometer' && i.milesOdometer !== null ? i.milesOdometer : (i.milesGps ?? distM / M_PER_MILE);
     out.push({
       key: `${i.fromFillupId}>${i.toFillupId}`, fromTs: i.fromTs, toTs: i.toTs, measuredGal: i.gallonsMeasured,

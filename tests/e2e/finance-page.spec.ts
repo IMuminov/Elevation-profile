@@ -94,7 +94,8 @@ test.describe('phone', () => {
     await expect(st).toContainText('added Dec 3 (100 gal)');
     await noOverflow(page);
     await tapTargets(page);
-    await st.getByRole('heading', { name: 'Statement vs what was typed' }).scrollIntoViewIfNeeded();
+    // the page redraws on its clock tick: a heading replaced mid-scroll is found again
+    await expect(async () => { await st.getByRole('heading', { name: 'Statement vs what was typed' }).scrollIntoViewIfNeeded({ timeout: 1000 }); }).toPass();
     await page.screenshot({ path: 'tests/e2e/shots/finance-settlement-phone.png' });
 
     // the load sheet shows the statement's figures

@@ -4,6 +4,7 @@ import type { Detention, FillupInterval } from './link';
 import { fmtDur, fmtMiles, fmtTempF, fmtWind } from './tripFormat';
 import { PART_KEYS, isFarApart, type Waterfall } from './modelTotals';
 import { PART_TEXT, fmtGal, fmtUsd } from './modelText';
+import { engineText } from './engineHours';
 import type { TripStats } from './tripStats';
 import type { TripWeather } from './tripWeather';
 
@@ -103,6 +104,7 @@ export function waterfallNotes(w: Waterfall, calibrated: boolean): string[] {
     const p = (e: number): string => `${e > 0 ? '+' : e < 0 ? '−' : ''}${Math.abs(Math.round(e * 100))} %`;
     out.push(`Honest accuracy ${p(w.calib.looErr)}: predicted without this interval in the fit. Priors ${p(w.calib.priorErr)}, fitted ${p(w.calib.fitErr)} (fitted is flattering: this interval is in it).`);
   }
+  if (w.engine) out.push(engineText(w.engine));
   if (w.idleUnknownGal > 0.05) out.push(`Idle is a range: if the stops whose engine state is unknown were idling too, add up to ${fmtGal(w.idleUnknownGal)} gal${w.price ? ` (${fmtUsd(w.idleUnknownGal * w.price.perGal)})` : ''}.`);
   if (w.noWeatherShare > 0.01) out.push(`For ${Math.round(w.noWeatherShare * 100)} % of the driving no weather was found: still air, ρ 1.225 there.`);
   return out;

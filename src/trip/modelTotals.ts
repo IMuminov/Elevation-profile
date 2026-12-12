@@ -4,6 +4,7 @@ import { TRIP } from '../config';
 import type { Fillup } from '../fuel/fillups';
 import { addParts, emptyParts, type TraceParts } from '../truck/simulation/drivenTrace';
 import type { IntervalFit } from './calibrate';
+import type { EngineTime } from './engineHours';
 import type { FillupInterval } from './link';
 import type { SegmentModel, TripModelRun } from './tripModel';
 import type { TripResult } from './tripData';
@@ -26,7 +27,12 @@ export interface Waterfall {
   noWeatherShare: number;
   /** Part 9: what the calibration says about this interval (null before it is in the fit). */
   calib: IntervalFit | null;
+  /** A fill-up interval's engine hours split into driving and idle (src/trip/engineHours.ts). */
+  engine?: EngineTime | null;
 }
+
+/** Idle gallons of the engine hours that ran while the phone recorded nothing (not in any stop or segment). */
+const offTrackIdleGal = (i: FillupInterval, run: TripModelRun): number => ((i.engineTime?.idleOffTrackS ?? 0) * run.idleGalPerH) / 3600;
 
 export const PART_KEYS = ['baseline', 'terrain', 'wind', 'idle', 'speed', 'stopGo'] as const;
 export type PartKey = (typeof PART_KEYS)[number];
@@ -74,7 +80,7 @@ export function fuelScales(run: TripModelRun, r: Pick<TripResult, 'intervals' | 
   const out: FuelScale[] = [];
   for (const i of r.intervals) {
     if (!i.usable || !(i.gallonsMeasured > 0)) continue;
-    const model = build('k', 'k', i.fromTs, i.toTs, run, r.links.stops).parts.total;
+    const model = build('k', 'k', i.fromTs, i.toTs, run, r.links.stops).parts.total + offTrackIdleGal(i, run);
     const k = model > 0 ? i.gallonsMeasured / model : NaN;
     if (Number.isFinite(k) && k >= TRIP.model.scaleMin && k <= TRIP.model.scaleMax) out.push({ fromTs: i.fromTs, toTs: i.toTs, k });
   }
@@ -136,6 +142,9 @@ export function waterfalls(run: TripModelRun, r: TripResult, fills: readonly Fil
 function intervalCard(i: FillupInterval, run: TripModelRun, stops: readonly Stop[], byId: ReadonlyMap<string, Fillup>): Waterfall {
   const to = byId.get(i.toFillupId);
   const w = build(`interval:${i.toFillupId}`, 'Between two fill-ups', i.fromTs, i.toTs, run, stops);
+  const off = offTrackIdleGal(i, run);
+  if (off > 0) w.parts = { ...w.parts, idle: w.parts.idle + off, total: w.parts.total + off };
+  w.engine = i.engineTime ?? null;
   const miles = i.mpgSource === 'odometer' ? i.milesOdometer : i.milesGps;
   w.measured = { gallons: i.gallonsMeasured, mpg: i.mpg, miles, source: i.mpgSource, toFillupId: i.toFillupId };
   w.price = priceOf(to);

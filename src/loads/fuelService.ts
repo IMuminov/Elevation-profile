@@ -6,6 +6,7 @@ import { sharedSettings } from '../truck/state/sharedSettings';
 import type { Load } from './api';
 import { createFuelJob, type FuelJob, type FuelState } from './fuelJob';
 import { sharedFillups } from '../fuel/fillupStore';
+import { planningFuel } from '../fuel/measuredMpg';
 import type { FuelRecord } from './fuelRecord';
 import { priceRecord } from './fuelPrice';
 import { loadAuth } from './auth';
@@ -73,6 +74,7 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
       };
     },
     now: Date.now,
+    planning: () => { const p = planningFuel(fillups.all()); return { deadheadMpg: p.mpg, idleGalPerMile: p.idleGalPerMile }; },
     setTimer: (fn, ms) => window.setTimeout(fn, ms),
     clearTimer: (id) => window.clearTimeout(id),
     isVisible: () => document.visibilityState === 'visible',

@@ -16,6 +16,12 @@ export interface Fillup {
   receiptNo: string | null;
   /** Dash trip miles since the previous fill-up (the counter is reset at every fill-up); not the truck's total. */
   odometer: number | null;
+  /** Dash TRIP engine hours since the previous fill-up, in minutes (reset at every fill-up, like the trip miles). */
+  engineMinutes?: number | null;
+  /** The zone where it was filled (IANA, saved by the bot from its place): its time and day are on that clock. */
+  tz?: string | null;
+  /** The tank was not filled up (typed "partial" in the bot, or listed in TRIP.link.partialFillIds). */
+  partial?: boolean;
   /** The bot's moment: an ISO instant when the person tapped Now, else what they typed ("2026-12-08" or "2026-12-08T15:45", no zone). */
   when: string;
   whenIsNow: boolean;
@@ -28,6 +34,11 @@ export interface Fillup {
 }
 
 const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+/** True for a zone name this browser knows. */
+export function validZone(tz: unknown): tz is string {
+  if (typeof tz !== 'string' || !tz) return false;
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; }
+}
 const text = (x: unknown): string | null => (typeof x === 'string' && x.trim() ? x.trim() : null);
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
@@ -48,6 +59,9 @@ export function parseFillups(raw: unknown): Fillup[] {
       retailPerGal: num(r.retailPerGal) && r.retailPerGal > 0 ? r.retailPerGal : null,
       receiptNo: text(r.receiptNo),
       odometer: num(r.odometer) ? r.odometer : null,
+      engineMinutes: num(r.engineMinutes) && r.engineMinutes >= 0 ? r.engineMinutes : null,
+      tz: validZone(r.tz) ? r.tz : null,
+      ...(r.partial === true ? { partial: true } : {}),
       when, whenIsNow: r.whenIsNow === true,
       location: { lat: geo ? (loc.lat as number) : null, lng: geo ? (loc.lng as number) : null, label: text(loc.label) },
       addedAt: text(r.addedAt) ?? '',
@@ -60,11 +74,22 @@ export function parseFillups(raw: unknown): Fillup[] {
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 
-/** "YYYY-MM-DDTHH:MM" as the person's clock showed it ("00:00" for a date alone); null when unreadable. */
-export function wallClock(f: Pick<Fillup, 'when' | 'whenIsNow'>): string | null {
+/** "YYYY-MM-DDTHH:MM" of an instant on the clock of `tz` (this device's when null or unknown). */
+export function clockIn(d: Date, tz: string | null | undefined): string {
+  if (validZone(tz)) {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      .formatToParts(d).map((x) => [x.type, x.value]));
+    return `${p.year}-${p.month}-${p.day}T${p.hour === '24' ? '00' : p.hour}:${p.minute}`;
+  }
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** "YYYY-MM-DDTHH:MM" on the clock where it was filled ("00:00" for a date alone); null when unreadable. A Now
+ *  fill-up is read in its own zone (`tz`), else on this device's clock. */
+export function wallClock(f: Pick<Fillup, 'when' | 'whenIsNow' | 'tz'>): string | null {
   if (f.whenIsNow) {
     const d = new Date(f.when);
-    return Number.isNaN(d.getTime()) ? null : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return Number.isNaN(d.getTime()) ? null : clockIn(d, f.tz);
   }
   const m = f.when.match(/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/);
   return m ? `${m[1]}T${m[2] ?? '00:00'}` : null;
@@ -75,7 +100,7 @@ const byNewest = (a: Fillup, b: Fillup): number => (wallClock(b) ?? '').localeCo
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** "Dec 8 · 3:45 PM"; "Dec 8" when only a date was given; the year is added for another year than `now`'s. */
-export function whenLabel(f: Pick<Fillup, 'when' | 'whenIsNow'>, now: Date = new Date()): string {
+export function whenLabel(f: Pick<Fillup, 'when' | 'whenIsNow' | 'tz'>, now: Date = new Date()): string {
   const w = wallClock(f);
   if (!w) return 'Date unknown';
   const [y, mo, d] = w.slice(0, 10).split('-').map(Number) as [number, number, number];
@@ -108,9 +133,14 @@ export function receiptLine(f: Fillup): string {
   return [f.retailPerGal !== null ? `Pump ${pricePerGal(f.retailPerGal)}/gal` : '', saved !== null ? `saved ${usd(saved)}` : '', f.receiptNo ? `receipt #${f.receiptNo}` : ''].filter(Boolean).join(' · ');
 }
 
-/** "112.4 gal × $3.459/gal · 1,045 mi since last fill-up". */
+/** Whole minutes -> "16:20". */
+export const engineClock = (min: number): string => `${Math.floor(min / 60)}:${String(Math.round(min) % 60).padStart(2, '0')}`;
+
+/** "112.4 gal × $3.459/gal · partial · 1,045 mi since last fill-up · 16:20 engine hours" (as entered). */
 export const detailLine = (f: Fillup): string =>
-  [`${trim(f.gallons)} gal × ${pricePerGal(f.pricePerGal)}`, f.odometer !== null ? `${Math.round(f.odometer).toLocaleString('en-US')} mi since last fill-up` : ''].filter(Boolean).join(' · ');
+  [`${trim(f.gallons)} gal × ${pricePerGal(f.pricePerGal)}`, f.partial ? 'partial fill' : '',
+    f.odometer !== null ? `${Math.round(f.odometer).toLocaleString('en-US')} mi since last fill-up` : '',
+    f.engineMinutes != null ? `${engineClock(f.engineMinutes)} engine hours` : ''].filter(Boolean).join(' · ');
 
 export interface FillupTotals { count: number; gallons: number; spendUsd: number; avgPrice: number | null; savedUsd: number }
 export function fillupTotals(list: readonly Fillup[]): FillupTotals {
