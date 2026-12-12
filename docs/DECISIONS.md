@@ -1000,7 +1000,7 @@ up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $
 | These are the general posted limits; truck-only limits (`maxspeed:hgv`, lower truck limits in some states) are not shown. | Valhalla's trace_attributes returns one limit per edge. |
 | On the map the sign is a MapLibre control at the top-right under the buttons, not the bottom-left: on iPad the map's bottom-left corner is under the side panel. | Seen in screenshots at phone and iPad sizes. |
 
-### 2026-12-12 — Fill-up intervals count the track of every saved day they span (owner bug report)
+## 2026-12-12 — Fill-up intervals count the track of every saved day they span (owner bug report)
 | What | Why |
 |---|---|
 | The Day screen's fill-up intervals were counted on the picked day's track only, so an interval that began the day before (Thu 3:00 AM → Fri 1:27 AM, seen from Friday) showed "The track covers 6 %" although the logger ran the whole time. The intervals overlapping the picked days are now counted on the picked days plus the other saved days they span (± one day, at most `TRIP.link.contextMaxDays` dates): coverage, GPS miles, MPG and flags. | Coverage is a property of the interval, not of the day it is viewed from. |
