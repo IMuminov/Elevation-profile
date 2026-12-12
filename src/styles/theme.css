@@ -600,7 +600,9 @@
   width: auto; height: 36px; padding: 0 4px; border: 0; border-radius: 0; background: transparent; color: var(--c-fg);
   font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
 }
-.terrain-popover .bm-btn + .bm-btn { border-left: 1px solid var(--c-border); }
+/* two rows of three: lines between the buttons */
+.terrain-popover .bm-btn:not(:nth-child(3n + 1)) { border-left: 1px solid var(--c-border); }
+.terrain-popover .bm-btn:nth-child(n + 4) { border-top: 1px solid var(--c-border); }
 .terrain-popover .bm-btn[aria-pressed='true'],
 .terrain-popover .bm-btn[aria-pressed='true']:not(:disabled):hover { background: var(--c-primary); color: var(--c-on-primary); }
 /* a phone: the view chips run beside the map buttons; open the options below them (the immersive view has no chips) */

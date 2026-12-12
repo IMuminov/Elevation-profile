@@ -92,7 +92,7 @@ export interface Store {
   subscribe<K extends keyof AppState>(keys: K[], fn: (s: AppState) => void): () => void;
 }
 
-export const BASEMAPS = ['map', 'satellite', 'topo'] as const;
+export const BASEMAPS = ['map', 'shaded', 'swiss', 'atlas', 'satellite', 'topo'] as const;
 export type Basemap = (typeof BASEMAPS)[number];
 export const isBasemap = (v: unknown): v is Basemap => (BASEMAPS as readonly unknown[]).includes(v);
 

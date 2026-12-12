@@ -54,8 +54,23 @@ describe('layerVisible', () => {
     for (const id of ['elevation-tint', 'contour-lines', 'contour-labels', IMAGERY_LAYERS.satellite]) expect(layerVisible(L(id), 'topo', true)).toBe(false);
     for (const l of [L('road_motorway'), L('label_city', 'symbol'), L('water', 'fill')]) expect(layerVisible(l, 'topo', true)).toBe(false);
   });
+  it('relief looks: the road map with shading always on, no contours; Atlas swaps land-use fills for its height colours', () => {
+    for (const mode of ['shaded', 'swiss', 'atlas'] as const) {
+      expect(layerVisible(L('hillshade'), mode, false)).toBe(true); // the shading is the look
+      for (const id of ['contour-lines', 'contour-labels', IMAGERY_LAYERS.satellite, IMAGERY_LAYERS.topo]) expect(layerVisible(L(id), mode, true)).toBe(false);
+      expect(layerVisible(L('road_motorway'), mode, true)).toBe(true);
+      expect(layerVisible(L('label_city', 'symbol'), mode, true)).toBe(true);
+      expect(layerVisible({ id: 'water', type: 'fill', 'source-layer': 'water' }, mode, true)).toBe(true);
+    }
+    expect(layerVisible(L('elevation-tint'), 'atlas', true)).toBe(true);
+    expect(layerVisible(L('elevation-tint'), 'shaded', true)).toBe(false);
+    expect(layerVisible(L('elevation-tint'), 'swiss', true)).toBe(false);
+    expect(layerVisible({ id: 'landcover_wood', type: 'fill', 'source-layer': 'landcover' }, 'atlas', true)).toBe(false);
+    expect(layerVisible({ id: 'park', type: 'fill', 'source-layer': 'park' }, 'atlas', true)).toBe(false);
+    expect(layerVisible({ id: 'landcover_wood', type: 'fill', 'source-layer': 'landcover' }, 'shaded', true)).toBe(true);
+  });
   it('the route, tolls, recorded track and live position show on every look; the Illinois layer keeps its own switch', () => {
-    for (const mode of ['map', 'satellite', 'topo'] as const) {
+    for (const mode of ['map', 'shaded', 'swiss', 'atlas', 'satellite', 'topo'] as const) {
       for (const id of ['route-line', 'route-casing', 'toll-runs', 'trip-track', 'me', 'me-heading', 'hover-point']) expect(layerVisible(L(id), mode, true)).toBe(true);
       expect(layerVisible(L('idot-restrictions', 'raster'), mode, true)).toBeNull();
     }

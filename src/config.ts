@@ -117,6 +117,11 @@ export const IMMERSIVE = {
   cameraMs: 800,
 } as const;
 
+/** The Atlas look's colours by height (metres): green lowlands, tan and brown mid-heights, white peaks. */
+export const ATLAS_RAMP: ReadonlyArray<readonly [number, string]> = [
+  [0, '#5f9a5a'], [1000, '#8fb36a'], [1800, '#c9c58a'], [2400, '#c8a273'], [2900, '#a9876a'], [3400, '#d9d2cc'], [3900, '#ffffff'],
+];
+
 /** Drone camera in the immersive view (src/map/droneController.ts, droneMath.ts). */
 export const DRONE = {
   /** Seconds for one full circle (Orbit, Helix): the speed slider's range and starting value. */

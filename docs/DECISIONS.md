@@ -1184,3 +1184,9 @@ Each line says what deviates from the plan, or from the earlier parts' logged de
 | In the immersive view the Satellite look hides all basemap lines and every basemap label except place, water and peak names. The normal Satellite look keeps roads and names. | Owner: the white street lines over the photos were distracting in the immersive view. Roads stay useful on the planning map. |
 | Immersive tiles are fetched ahead around the camera (~170 requests, ≈3–5 MB per new spot) and USGS tiles are cached by the service worker CacheFirst for 30 days. | Owner: details loaded slowly. USGS tiles take 0.2–0.5 s each and the server only allows a day of browser caching; fetching nearby levels ahead and keeping them makes circling and tilting sharp sooner. Limited to the immersive view with photos or topo, 4 requests at a time so on-screen tiles still come first, and off with Save-Data. |
 
+## 2026-12-12 — Relief looks; tilt slider at the top
+| What | Why |
+|---|---|
+| Shaded, Swiss and Atlas added as looks next to Map, Satellite and Topo, using the paint from the earlier comparison (variants 2, 6, 4). They keep the driver's exaggeration (the comparison used 1.5× / 1.2×) and the app's sky. | Owner asked for the other compared options too. Same DEM sources, no new network. |
+| Immersive tilt slider moved from the bottom bar to a slim bar at the top, with a show/hide button (shown by default, remembered). | Owner: it covered the map area. |
+
