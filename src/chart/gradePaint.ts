@@ -1,5 +1,5 @@
 import type uPlot from 'uplot';
-import { GRADE_CLASSES, GRADE_STRIP } from '../config';
+import { GRADE_CLASSES, GRADE_HATCH, GRADE_STRIP } from '../config';
 import { gradeClass } from '../profile/grades';
 import { gradeStripBins, type SignedGradeClass } from '../profile/gradeStrip';
 import { gradeClassColors, signedGradeColor } from '../ui/gradeTokens';
@@ -76,6 +76,8 @@ export function drawGradeFill(
     ctx.fillStyle = colors[k]!;
     ctx.fill(paths[k]!);
   });
+  // a scheme without hues (Ink) marks the steepest class with a hatch as well as its darkness
+  if (cssVar('--grade-hatch') === '1') hatch(ctx, paths[GRADE_CLASSES.length - 1]!, bbox, dpr);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   const outline = opts.outlinePx ?? 1.5;
@@ -89,7 +91,8 @@ export function drawGradeFill(
   ctx.stroke(line);
   if (opts.dimBeforeX != null) {
     const x = u.valToPos(opts.dimBeforeX, 'x', true);
-    ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? 'rgba(16,20,25,.55)' : 'rgba(247,242,231,.55)';
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = cssVar('--c-bg') || '#ffffff';
     ctx.fillRect(
       bbox.left,
       bbox.top,
@@ -141,6 +144,22 @@ export function drawGradeStrip(u: uPlot, xs: ArrayLike<number>, grades: ArrayLik
   ctx.restore();
 }
 
+/** Diagonal lines in the page colour over `path` (clipped to it). */
+function hatch(ctx: CanvasRenderingContext2D, path: Path2D, bbox: { left: number; top: number; width: number; height: number }, dpr: number): void {
+  ctx.save();
+  ctx.clip(path);
+  ctx.strokeStyle = cssVar('--c-bg') || '#ffffff';
+  ctx.lineWidth = GRADE_HATCH.widthPx * dpr;
+  ctx.beginPath();
+  const step = GRADE_HATCH.spacingPx * dpr;
+  for (let x = bbox.left - bbox.height; x < bbox.left + bbox.width; x += step) {
+    ctx.moveTo(x, bbox.top + bbox.height);
+    ctx.lineTo(x + bbox.height, bbox.top);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function drawSteepBands(
   u: uPlot,
   sections: Segment[],
@@ -176,14 +195,14 @@ export function drawPositionMarker(u: uPlot, x: number, y: number): void {
   const py = u.valToPos(y, 'y', true);
   if (px < bbox.left || px > bbox.left + bbox.width) return;
   ctx.save();
-  ctx.strokeStyle = (document.documentElement.dataset.theme === 'dark' ? '#65b4ff' : '#205d83');
+  ctx.strokeStyle = cssVar('--map-position') || '#205d83';
   ctx.lineWidth = 2 * dpr;
   ctx.beginPath();
   ctx.moveTo(px, bbox.top);
   ctx.lineTo(px, bbox.top + bbox.height);
   ctx.stroke();
-  ctx.fillStyle = (document.documentElement.dataset.theme === 'dark' ? '#65b4ff' : '#205d83');
-  ctx.strokeStyle = '#fff';
+  ctx.fillStyle = cssVar('--map-position') || '#205d83';
+  ctx.strokeStyle = cssVar('--c-bg') || '#fff';
   ctx.lineWidth = 2.5 * dpr;
   ctx.beginPath();
   ctx.arc(px, py, 6 * dpr, 0, Math.PI * 2);
@@ -204,13 +223,13 @@ export function drawElevationTick(u: uPlot, y: number, text: string, fontPx = 14
   const h = Math.round(fontPx * 1.45) * dpr;
   const w = ctx.measureText(text).width + padX * 2;
   const right = bbox.left - 2 * dpr;
-  ctx.strokeStyle = '#d32f2f';
+  ctx.strokeStyle = cssVar('--c-end') || '#d32f2f';
   ctx.lineWidth = 1.5 * dpr;
   ctx.beginPath();
   ctx.moveTo(bbox.left - 4 * dpr, py);
   ctx.lineTo(bbox.left + 8 * dpr, py);
   ctx.stroke();
-  ctx.fillStyle = '#d32f2f';
+  ctx.fillStyle = cssVar('--c-end') || '#d32f2f';
   ctx.fillRect(right - w, py - h / 2, w, h);
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'right';

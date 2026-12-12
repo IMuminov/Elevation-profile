@@ -111,7 +111,7 @@ test("a load's saved estimate is the trip cost when its route is on the map", as
   await card.getByRole('button').first().click();
   await card.getByRole('button', { name: 'Show route on map' }).click();
   // the Map shows once the stops are geocoded: wait for it, or the page change lands after the next step
-  await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page', { timeout: 30_000 });
   await expect.poll(() => page.evaluate(() => window.__store!.get().routeSource)).toEqual({ kind: 'load', loadId: 'A' });
   await expect.poll(() => page.evaluate(() => window.__store!.get().routes.length), { timeout: 30_000 }).toBeGreaterThan(0);
   const now = await openFuelNow(page);

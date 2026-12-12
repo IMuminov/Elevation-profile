@@ -1,0 +1,128 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { goTab, mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+
+// Colour schemes (design Part 9): six token sets, each day and night. "Now" is Wed 2026-12-09 10:00 in New York.
+const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const SCHEMES = ['instrument', 'paper', 'roadsign', 'carnival', 'ink'] as const;
+const PAGES = ['today', 'trips', 'money', 'settings', 'map'] as const;
+const base = { broker: 'TRAFFIX', weight: null, equipment: null, commodity: null, addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
+const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
+const JC = '80 COUNTY RD JERSEY CITY, NJ 07097';
+const OC = '2201 E COLLEGE AVE OAK CREEK, WI 53154';
+const LIVE = { ...base, id: 'T1', loadNo: 'T1', rate: 2400, pickup: stopOf('12-08-2026 08:00', JC, '07097'), delivery: stopOf('12-10-2026 18:00', OC, '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
+const NORATE = { ...base, id: 'T2', loadNo: 'T2', rate: null, pickup: stopOf('12-11-2026', OC, '53154'), delivery: stopOf('12-12-2026', JC, '07097'), miles: { deadhead: 0, loaded: 870, total: 870 } };
+
+async function boot(page: Page, path = '/?debug', scheme?: string): Promise<void> {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
+  await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
+  await page.addInitScript((s) => {
+    localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
+    localStorage.setItem('ep:safety-ack', '1');
+    if (s && !localStorage.getItem('ep:scheme')) localStorage.setItem('ep:scheme', s);
+  }, scheme ?? '');
+  await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
+  await page.route(`${API}/**`, (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: [LIVE, NORATE] }) });
+  });
+  await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await mockMapNetwork(page);
+  await mockGeocodeAndRoute(page);
+  await page.goto(path);
+}
+
+const setTheme = (page: Page, theme: 'light' | 'dark') => page.evaluate((t) => {
+  document.documentElement.dataset.theme = t;
+  window.dispatchEvent(new Event('ep:theme'));
+}, theme);
+
+for (const scheme of SCHEMES) {
+  test(`${scheme}: every page is axe clean, day and night`, async ({ page }) => {
+    test.slow();
+    await boot(page, '/?debug', scheme);
+    await expect(page.locator('html')).toHaveAttribute('data-scheme', scheme);
+    await expect(page.locator('.ns-page[data-page="today"]')).toContainText('This week so far');
+    for (const theme of ['light', 'dark'] as const) {
+      await setTheme(page, theme);
+      for (const tab of PAGES) {
+        await goTab(page, tab);
+        if (tab === 'money') await expect(page.locator('.ns-page[data-page="money"]').getByRole('article').first()).toBeVisible();
+        if (tab !== 'map') await expect(page.locator(`.ns-page[data-page="${tab}"] h1`).first()).toBeVisible(); // the page has loaded
+        // the Map page is checked for colour only (its landmarks are layout.spec's subject); the map canvas is not ours to colour
+        // (the small title in a page's top bar is invisible until the page is scrolled)
+        const axe = new AxeBuilder({ page }).exclude('.maplibregl-canvas-container').exclude('.maplibregl-ctrl-attrib').exclude('[data-collapsed="false"] > .ns-topbar-title');
+        const r = await (tab === 'map' ? axe.withRules(['color-contrast']) : axe).analyze();
+        expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`), `${scheme} ${theme} ${tab}`).toEqual([]);
+      }
+      await page.screenshot({ path: `test-results/scheme-${scheme}-${theme}.png` });
+    }
+  });
+}
+
+test('Settings → Colour scheme: a sheet with one swatch row per scheme; the choice applies at once and is kept', async ({ page }) => {
+  await boot(page, '/?tab=settings&debug');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-scheme', 'instrument'); // the default
+  const settings = page.locator('.ns-page[data-page="settings"]');
+  await expect(settings.getByRole('switch', { name: /Night mode/ })).toBeVisible();
+  const rowBtn = settings.getByRole('button', { name: /^Colour scheme/ });
+  await expect(rowBtn).toContainText('Instrument');
+  await rowBtn.click();
+  const sheet = page.getByRole('dialog', { name: 'Colour scheme' });
+  await expect(sheet.getByRole('button')).toHaveCount(SCHEMES.length + 1); // five schemes and Close
+  await expect(sheet.getByRole('button', { name: /^Instrument/ })).toHaveAttribute('aria-pressed', 'true');
+  // each row shows its own colours, day and night, whatever scheme the app is in
+  const strips = sheet.getByRole('button', { name: /^Paper/ }).locator('.ns-swatches');
+  await expect(strips).toHaveCount(2);
+  const pageColour = (i: number) => strips.nth(i).locator('.ns-swatch').first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  expect(await pageColour(0)).toBe('rgb(247, 242, 231)');
+  expect(await pageColour(1)).toBe('rgb(16, 20, 25)');
+  for (const b of await sheet.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+  await sheet.getByRole('button', { name: /^Carnival/ }).click();
+  await expect(sheet).toBeHidden();
+  await expect(html).toHaveAttribute('data-scheme', 'carnival');
+  await expect(settings.getByRole('button', { name: /^Colour scheme/ })).toContainText('Carnival');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--c-primary').trim())).toBe('#c81e66');
+  // night mode stays a switch, and picks the scheme's night set
+  await settings.getByRole('switch', { name: /Night mode/ }).click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--c-bg').trim())).toBe('#15102e');
+
+  await page.reload();
+  await expect(html).toHaveAttribute('data-scheme', 'carnival');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+});
+
+test('Grade colours: the scheme has its own; the classic green-to-red is a switch in any scheme', async ({ page }) => {
+  await boot(page, '/?tab=settings&debug', 'ink');
+  const grade = (k: number) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(`--grade-${n}`).trim(), k);
+  const hatch = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--grade-hatch').trim());
+  expect(await grade(5)).toMatch(/^#111(111)?$/);
+  expect(await hatch()).toBe('1'); // Ink has no hue: the steepest class is hatched too
+  const sw = page.locator('.ns-page[data-page="settings"]').getByRole('switch', { name: /Classic grade colours/ });
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await sw.click();
+  await expect(page.locator('html')).toHaveAttribute('data-grades', 'classic');
+  expect(await grade(1)).toBe('#2e7d32');
+  expect(await grade(5)).toBe('#c62828');
+  expect(await hatch()).toBe('0');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-grades', 'classic');
+  await expect(page.locator('.ns-page[data-page="settings"]').getByRole('switch', { name: /Classic grade colours/ })).toHaveAttribute('aria-checked', 'true');
+});
+
+test('an old stored theme still works, and the route line on the map follows the scheme', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('ep:theme')) localStorage.setItem('ep:theme', 'dark'); });
+  await boot(page, '/?tab=map&debug');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-scheme', 'instrument');
+  await expect.poll(() => page.evaluate(() => window.__store!.get().routes.length), { timeout: 30_000 }).toBeGreaterThan(0);
+  const line = () => page.evaluate(() => String(window.__map!.getPaintProperty('route-line', 'line-color')));
+  const token = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--map-route').trim());
+  await expect.poll(line).toBe(await token());
+  await page.evaluate(() => { localStorage.setItem('ep:scheme', 'ink'); document.documentElement.dataset.scheme = 'ink'; document.documentElement.dataset.theme = 'light'; window.dispatchEvent(new Event('ep:theme')); });
+  expect(await token()).toMatch(/^#111(111)?$/);
+  await expect.poll(line).toBe(await token());
+});

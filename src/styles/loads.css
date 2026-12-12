@@ -1,6 +1,4 @@
 /* The loads of a week, the login and the mileage log on the Money page (the buttons and hints come from finance.css). */
-.ns-page[data-page='money'] { --fin-warn: #8a5200; --fin-ok: #1f6b40; --fin-bad: #b3261e; }
-:root[data-theme='dark'] .ns-page[data-page='money'] { --fin-warn: #f2b45a; --fin-ok: #6fcf97; --fin-bad: #ff8a80; }
 .ns-page[data-page='money'] .fin-primary { background: var(--c-primary); color: var(--c-bg); border-color: transparent; }
 .ns-page[data-page='money'] .fin-primary:hover { background: var(--c-primary-hover); }
 .ns-page[data-page='money'] :is(.fin-btn, .fin-search, .fin-date) { font: inherit; }
@@ -59,6 +57,8 @@
 .stat-box small { font-size: 12px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
 .stat-box.is-fuel strong { color: var(--fin-bad); }
 .stat-box.is-after { background: var(--c-primary-soft); }
+/* muted text does not reach 4.5:1 on the tinted tile in every scheme */
+.stat-box.is-after :is(.pane-stat-label, small) { color: var(--c-fg); }
 
 /* pickup → delivery as a two-point timeline */
 .load-stops { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; width: 100%; }

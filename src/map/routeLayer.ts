@@ -3,6 +3,7 @@ import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import type { Store } from '../state/store';
 import type { LngLat, Route } from '../types';
 import { bbox } from '../util/geo';
+import { cssVar } from '../util/theme';
 import { currentTheme, PALETTES, type PaintKey, type PaintValue } from './style';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -12,6 +13,8 @@ function firstSymbolId(map: MlMap): string | undefined {
 }
 
 /** Paint for the route layers in the current theme (selected route: blue with a dark outline and a halo). */
+const routeColor = (): string => { try { return cssVar('--map-route'); } catch { return ''; } };
+
 export function routePaint(): Record<string, Record<string, unknown>> {
   const p = PALETTES[currentTheme()].route;
   return {
@@ -19,7 +22,8 @@ export function routePaint(): Record<string, Record<string, unknown>> {
     'route-alts': { 'line-color': p.alt, 'line-width': 4.5, 'line-opacity': 0.85 },
     'route-halo': { 'line-color': p.halo, 'line-width': 12, 'line-opacity': 0.85 },
     'route-casing': { 'line-color': p.casing, 'line-width': 8.5 },
-    'route-line': { 'line-color': p.line, 'line-width': 5.5 },
+    // the scheme's route colour (tokens.css); the palette's when the stylesheet is not there (unit tests)
+    'route-line': { 'line-color': routeColor() || p.line, 'line-width': 5.5 },
   };
 }
 
