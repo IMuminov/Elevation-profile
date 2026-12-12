@@ -1,7 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { BASEMAP_STYLE_URL, IDOT_RESTRICTIONS_TILES, STYLE_TIMEOUT_MS, US_BOUNDS } from '../config';
+import { BASEMAP_STYLE_URL, MAP_MAX_PITCH, IDOT_RESTRICTIONS_TILES, STYLE_TIMEOUT_MS, US_BOUNDS } from '../config';
 import type { Store } from '../state/store';
 import { toast } from '../ui/toast';
 import { fetchJson } from '../util/http';
@@ -33,7 +33,7 @@ export function createMap(container: HTMLElement, store: Store, onBasemap: (s: B
     style: startupStyle(currentTheme()),
     bounds: US_BOUNDS,
     fitBoundsOptions: { padding: 20 },
-    maxPitch: 85,
+    maxPitch: MAP_MAX_PITCH,
     attributionControl: false,
     pixelRatio: Math.min(window.devicePixelRatio, 2),
   });

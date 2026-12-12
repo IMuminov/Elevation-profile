@@ -1,6 +1,7 @@
 // Immersive view of the Map page: everything but the map goes away (planner, view chips, sheet or chart, stats strip,
 // page bar, 3D / night / full-screen buttons, grade sign, legend), so the terrain around the driver fills the screen.
-// What stays: zoom, compass, the terrain options (layers), and this control: Exit, Follow / My location, Tilt.
+// What stays: zoom, compass, the terrain options (layers), and this control: Exit, Follow / My location, Drone;
+// and a bottom bar with the tilt slider and the drone panel (src/map/immersiveBar.ts, droneController.ts).
 // The state is `store.immersive` (not saved); src/ui/layout.ts and src/styles/immersive.css do the hiding.
 import * as maplibregl from 'maplibre-gl';
 import type { IControl, Map as MlMap } from 'maplibre-gl';
@@ -11,7 +12,8 @@ import { h } from '../ui/dom';
 import { enterNativeFullscreen, exitNativeFullscreen, nativeOn } from '../ui/fullscreen';
 import { icon } from '../ui/icons';
 import { toast } from '../ui/toast';
-import { nextTilt, tiltLabel } from './tilt';
+import { mountDrone } from './droneController';
+import { createImmersiveBar } from './immersiveBar';
 
 export class ImmersiveControl implements IControl {
   private container: HTMLElement | null = null;
@@ -28,8 +30,8 @@ export class ImmersiveControl implements IControl {
 
     const toggle = h('button', { type: 'button', class: 'imm-toggle' });
     const followBtn = h('button', { type: 'button', class: 'imm-follow', 'aria-pressed': 'false' });
-    const tiltBtn = h('button', { type: 'button', class: 'imm-tilt' }, icon('tilt', 20));
-    const tools = h('div', { class: 'maplibregl-ctrl-group imm-tools', hidden: true }, followBtn, tiltBtn);
+    const droneBtn = h('button', { type: 'button', class: 'imm-drone-btn', 'aria-expanded': 'false', 'aria-controls': 'imm-drone' }, icon('drone', 20));
+    const tools = h('div', { class: 'maplibregl-ctrl-group imm-tools', hidden: true }, followBtn, droneBtn);
     this.container = h(
       'div',
       { class: 'maplibregl-ctrl imm-ctrl' },
@@ -41,6 +43,10 @@ export class ImmersiveControl implements IControl {
       const t = store.get().terrain;
       if (t.enabled3d !== on) store.set({ terrain: { ...t, enabled3d: on } });
     };
+
+    const drone = mountDrone(map, store);
+    const bar = createImmersiveBar(map, store, drone, set3d);
+    (document.getElementById('app') ?? map.getContainer()).append(bar.el);
 
     // layout.ts sets the map's padding on the next frame, and a padding change stops a running camera animation
     const afterLayout = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn));
@@ -56,7 +62,8 @@ export class ImmersiveControl implements IControl {
     };
     const exit = () => {
       if (!store.get().immersive) return;
-      store.set({ immersive: false });
+      store.set({ immersive: false }); // lands a flying drone (droneController.ts)
+      bar.setPanel(false);
       meMarker?.remove();
       meMarker = null;
       if (askedNative) exitNativeFullscreen();
@@ -105,18 +112,21 @@ export class ImmersiveControl implements IControl {
       else store.set({ followMode: !s.followMode });
     });
 
-    // ---- Tilt --------------------------------------------------------------------------------------------
-    tiltBtn.addEventListener('click', () => {
-      const pitch = nextTilt(map.getPitch(), IMMERSIVE.tiltStops);
-      if (pitch > 0) set3d(true);
-      map.easeTo({ pitch, duration: IMMERSIVE.cameraMs });
+    // ---- Drone ---------------------------------------------------------------------------------------------
+    droneBtn.addEventListener('click', () => {
+      const open = !bar.panelOpen();
+      bar.setPanel(open);
+      syncDrone();
     });
-    const syncTilt = () => {
-      const label = `Tilt the view (now ${tiltLabel(map.getPitch())})`;
-      tiltBtn.setAttribute('aria-label', label);
-      tiltBtn.title = label;
+    const syncDrone = () => {
+      const flying = store.get().drone !== null;
+      const label = flying ? 'Drone camera (flying)' : 'Drone camera';
+      droneBtn.setAttribute('aria-label', label);
+      droneBtn.title = label;
+      droneBtn.setAttribute('aria-expanded', String(bar.panelOpen()));
+      droneBtn.setAttribute('aria-pressed', String(flying));
     };
-    map.on('pitchend', syncTilt);
+    this.cleanup.push(store.subscribe(['drone'], syncDrone));
 
     // ---- state → buttons and page ------------------------------------------------------------------------
     const sync = () => {
@@ -137,7 +147,7 @@ export class ImmersiveControl implements IControl {
       followBtn.title = fLabel;
       if (on) root.dataset.immersive = '';
       else delete root.dataset.immersive;
-      syncTilt();
+      syncDrone();
     };
     this.cleanup.push(store.subscribe(['immersive', 'liveMode', 'followMode'], sync));
     sync();
@@ -164,7 +174,8 @@ export class ImmersiveControl implements IControl {
       window.removeEventListener('ep:tab', onTab);
       document.removeEventListener('fullscreenchange', onNative);
       document.removeEventListener('webkitfullscreenchange', onNative);
-      map.off('pitchend', syncTilt);
+      bar.off();
+      bar.el.remove();
     });
     return this.container;
   }

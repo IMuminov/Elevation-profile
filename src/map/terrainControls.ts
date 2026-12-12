@@ -7,6 +7,7 @@ import { applyTheme, setTheme } from '../util/theme';
 import { effectiveBasemap } from './basemapMode';
 import { createBasemapSwitch } from './basemapSwitch';
 import { applyTerrainSettings } from './layers';
+import { createTiltSlider } from './tiltSlider';
 
 export class TerrainControl implements IControl {
   private container: HTMLElement | null = null;
@@ -74,6 +75,8 @@ export class TerrainControl implements IControl {
     showVals(t0);
 
     const basemapSwitch = createBasemapSwitch(store);
+    // tilting above 0° turns 3D terrain on, as the 3D button does
+    const tiltSlider = createTiltSlider(map, 'terrain-tilt', (p) => { if (p > 0 && !store.get().terrain.enabled3d) update({ enabled3d: true }); });
     const restrictions = h('input', { type: 'checkbox', id: 'idot-layer' });
     restrictions.checked = true;
     restrictions.addEventListener('change', () =>
@@ -84,6 +87,7 @@ export class TerrainControl implements IControl {
       h('div', { class: 'tp-title' }, 'Map style'),
       basemapSwitch.el,
       h('div', { class: 'tp-title' }, 'Terrain'),
+      tiltSlider.el,
       h('label', { for: 'terrain-exag' }, h('span', { class: 'tp-row' }, 'Exaggeration', exagVal), exag),
       h('label', { for: 'terrain-tint' }, h('span', { class: 'tp-row' }, 'Color tint', tintVal), tint),
       h('label', { for: 'terrain-shade', class: 'row' }, shade, 'Hillshade'),
@@ -140,7 +144,7 @@ export class TerrainControl implements IControl {
       applyTerrainSettings(map, s.terrain, mode);
     });
     tint.disabled = effectiveBasemap(store.get()) !== 'map';
-    this.unsub = () => { unsubTerrain(); basemapSwitch.unsub(); };
+    this.unsub = () => { unsubTerrain(); basemapSwitch.unsub(); tiltSlider.off(); };
     return this.container;
   }
 

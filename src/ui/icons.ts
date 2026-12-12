@@ -30,7 +30,7 @@ const SHAPES = {
   zoom: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8M8 10.5h5M10.5 8v5"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   immersive: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="m7 16 3.5-5.5 2.5 3.5 1.5-2L17 16z"/>',
-  tilt: '<path d="M7 9h10l4 10H3z"/><path d="M12 9V3M9.5 5.5 12 3l2.5 2.5"/>',
+  drone: '<circle cx="5.5" cy="5.5" r="3"/><circle cx="18.5" cy="5.5" r="3"/><circle cx="5.5" cy="18.5" r="3"/><circle cx="18.5" cy="18.5" r="3"/><path d="M7.6 7.6 10 10M16.4 7.6 14 10M7.6 16.4 10 14M16.4 16.4 14 14"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>',
   navArrow: '<path d="M12 3 19 20l-7-4-7 4z"/>',
   shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',

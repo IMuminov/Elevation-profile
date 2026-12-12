@@ -33,6 +33,7 @@ import { mountTollLayer } from './map/tollLayer';
 import { mountTripTrackLayer } from './map/tripTrackLayer';
 import { TerrainControl } from './map/terrainControls';
 import { ImmersiveControl } from './map/immersiveControl';
+import { mountCameraLift } from './map/cameraLift';
 import { startProfileController } from './profile/controller';
 import { mountShell } from './nav/shell';
 import { lazyPage, takeTelegramLogin } from './nav/startup';
@@ -261,6 +262,7 @@ if (handle) {
   mapRef = map;
   window.__map = map;
   void handle.loaded.then(() => {
+    mountCameraLift(map); // tilts near 90° keep the camera in the air
     map.addControl(new ImmersiveControl(store), 'top-right'); // above the terrain buttons: Exit stays at the top
     map.addControl(new TerrainControl(store), 'top-right');
     map.addControl(new GradeSignControl(store), 'top-right'); // under the map's buttons: clear of the side panel on iPad and the sheet on phones

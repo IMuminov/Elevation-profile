@@ -28,8 +28,7 @@ test('phone: immersive view leaves only the map and its camera controls', async 
     await expect(page.getByRole('button', { name }), name).toBeVisible();
   }
   await expect(page.locator('.maplibregl-ctrl-compass')).toBeVisible();
-  const tilt = page.getByRole('button', { name: /Tilt the view/ });
-  await expect(tilt).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Drone camera' })).toBeVisible();
   // touch screens get 44 px targets, like the other map buttons
   const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
   if (coarse) for (const b of await page.locator('.imm-ctrl button:visible').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -37,18 +36,25 @@ test('phone: immersive view leaves only the map and its camera controls', async 
   const box = (await page.locator('#map').boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(840);
   await expect.poll(() => pitch(page)).toBeCloseTo(45, 0);
-  // tilt steps 45° → 70° → flat
-  await tilt.click();
-  await expect.poll(() => pitch(page)).toBeGreaterThan(68);
-  await tilt.click();
+  // the tilt slider at the bottom: 0° to 90°, and the camera stays in the air at the top end
+  const tilt = page.locator('#imm-tilt');
+  await expect(tilt).toBeVisible();
+  await expect(tilt).toHaveAttribute('min', '0');
+  await expect(tilt).toHaveAttribute('max', '90');
+  await expect(page.locator('output[for="imm-tilt"]')).toHaveText('45°');
+  await tilt.fill('90');
+  await expect.poll(() => pitch(page)).toBeGreaterThan(89);
+  await expect(page.locator('output[for="imm-tilt"]')).toHaveText('90°');
+  await tilt.fill('0');
   await expect.poll(() => pitch(page)).toBeLessThan(1);
-  await expect(tilt).toHaveAttribute('aria-label', 'Tilt the view (now flat)');
+  await tilt.fill('45');
 
   // the terrain options still open; the immersive view is on Satellite, and its look is its own
   const vis = (id: string) => page.evaluate((l) => window.__map!.getLayoutProperty(l, 'visibility') ?? 'visible', id);
   await expect.poll(() => vis('imagery-satellite')).toBe('visible');
   await page.getByRole('button', { name: 'Terrain options' }).click();
   await expect(page.getByLabel('Exaggeration')).toBeVisible();
+  await expect(page.locator('#terrain-tilt')).toHaveValue('45'); // the options have the tilt slider too
   const style = page.getByRole('group', { name: 'Map style' });
   await expect(style.getByRole('button', { name: 'Satellite' })).toHaveAttribute('aria-pressed', 'true');
   await style.getByRole('button', { name: 'Topo' }).click();
@@ -106,4 +112,60 @@ test('iPad: the chart has the way in; the map takes the whole screen; exit bring
   await page.reload();
   await expect(page.locator('.side-panel')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('html')).not.toHaveAttribute('data-immersive', '');
+});
+
+test('phone: the drone circles, lands when tapped again or when the map is dragged; following modes need live', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await page.getByRole('button', { name: 'Immersive view', exact: true }).click();
+  const droneBtn = page.getByRole('button', { name: /Drone camera/ });
+  await droneBtn.click();
+  await expect(droneBtn).toHaveAttribute('aria-expanded', 'true');
+  const modes = page.getByRole('group', { name: 'Drone camera' });
+  await expect(modes.getByRole('button')).toHaveText(['Orbit', 'Helix', 'Behind', 'Side', 'Front']);
+  for (const m of ['Behind', 'Side', 'Front']) await expect(modes.getByRole('button', { name: m })).toBeDisabled();
+  await expect(page.getByText(/follow you during live navigation/)).toBeVisible();
+
+  // Orbit: one circle per minute by default → about 6° a second
+  await expect(page.locator('output[for="imm-speed"]')).toHaveText('60 s');
+  const bearing = () => page.evaluate(() => window.__map!.getBearing());
+  const b0 = await bearing();
+  await modes.getByRole('button', { name: 'Orbit' }).click();
+  await expect(modes.getByRole('button', { name: 'Orbit' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(droneBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => Math.abs(((await bearing()) - b0 + 540) % 360 - 180), { timeout: 10_000 }).toBeGreaterThan(10);
+  // tapping it again lands it
+  await modes.getByRole('button', { name: 'Orbit' }).click();
+  await expect.poll(() => page.evaluate(() => window.__store!.get().drone)).toBeNull();
+  const landed = await bearing();
+  await page.waitForTimeout(500);
+  expect(await bearing()).toBeCloseTo(landed, 3);
+
+  // Helix swings the tilt and height; dragging the map lands it
+  await modes.getByRole('button', { name: 'Helix' }).click();
+  await expect.poll(() => page.evaluate(() => window.__store!.get().drone)).toBe('helix');
+  const box = (await page.locator('#map').boundingBox())!;
+  await page.mouse.move(box.x + 120, box.y + 300);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 200, box.y + 340, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => window.__store!.get().drone)).toBeNull();
+
+  // with the simulator driving, Behind follows the direction of travel
+  await page.evaluate(() => window.__live!.startSim());
+  await expect(modes.getByRole('button', { name: 'Behind' })).toBeEnabled();
+  await modes.getByRole('button', { name: 'Behind' }).click();
+  await expect.poll(() => page.evaluate(() => window.__store!.get().drone)).toBe('behind');
+  await expect.poll(async () => page.evaluate(() => {
+    const s = window.__store!.get();
+    const h = s.position?.heading;
+    if (h == null) return 999;
+    return Math.abs(((window.__map!.getBearing() - h + 540) % 360) - 180);
+  }), { timeout: 15_000 }).toBeLessThan(25);
+  // live ends → the following drone lands; leaving the view lands any drone
+  await page.evaluate(() => window.__live!.stop());
+  await expect.poll(() => page.evaluate(() => window.__store!.get().drone)).toBeNull();
+  await modes.getByRole('button', { name: 'Orbit' }).click();
+  await page.getByRole('button', { name: 'Exit immersive view' }).click();
+  await expect.poll(() => page.evaluate(() => window.__store!.get().drone)).toBeNull();
 });

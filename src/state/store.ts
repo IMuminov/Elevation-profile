@@ -1,6 +1,7 @@
 import { DRY_VAN, DEFAULT_EXAGGERATION, DEFAULT_TINT_OPACITY, EXAGGERATION_SCHEMA } from '../config';
 import { migrateExaggeration } from './migrate';
 import type { Lookahead } from '../live/lookahead';
+import type { DroneMode } from '../map/droneMath';
 import type { GeoFix, LngLat, Profile, Route, RouteProgress, Waypoint } from '../types';
 
 export type { LngLat };
@@ -81,6 +82,8 @@ export interface AppState {
   mapMode: MapMode;
   /** Immersive view of the Map page: only the map and its camera controls (src/map/immersiveControl.ts). Not saved. */
   immersive: boolean;
+  /** The immersive view's drone camera, when one is flying (src/map/droneController.ts). Not saved. */
+  drone: DroneMode | null;
 }
 
 export interface Store {
@@ -125,6 +128,7 @@ export function defaultState(): AppState {
     routeSource: { kind: 'user' },
     mapMode: 'route',
     immersive: false,
+    drone: null,
     rerouteStatus: 'idle',
     tripPlannedM: null,
     waypoints: [],
