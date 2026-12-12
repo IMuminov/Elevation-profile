@@ -9,7 +9,7 @@ import { fmtDayClock, fmtDur } from './tripFormat';
 const title = (text: string) => h('h2', { class: 'fp-card-title' }, text);
 const miles = (v: number | null): string => (v === null ? '—' : v.toLocaleString('en-US', { maximumFractionDigits: 0 }));
 
-export const INTERVALS_NOTE = 'Measured: the gallons are the later fill-up\'s (every fill-up is full); trip miles are the dash trip counter you read at the later fill-up (reset at every fill-up), × 33 / 34.5 to ground miles (an estimate); GPS miles are from the track while moving.';
+export const INTERVALS_NOTE = 'Measured: the gallons are the later fill-up\'s (every fill-up is full); trip miles are the dash trip counter you read at the later fill-up (reset at every fill-up), × 33 / 34.5 to ground miles (an estimate); GPS miles are from the track while moving. Track coverage is GPS miles ÷ trip miles (the trip miles are taken as fact), or the share of the time with track when no trip miles were entered.';
 export const DETENTION_NOTE = `Measured: arrival and departure are the first and last GPS fixes at the place. Time on site counts from arrival; the free time is ${TRIP.link.detentionFreeH} hours.`;
 
 export function renderIntervals(intervals: readonly FillupInterval[], fills: readonly Fillup[], tz: string | null, o: { compact?: boolean } = {}): HTMLElement {

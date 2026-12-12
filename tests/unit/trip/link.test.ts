@@ -110,9 +110,18 @@ describe('fill-up intervals', () => {
     expect(i!.flags).toHaveLength(0);
     expect(i!.usable).toBe(true);
   });
-  it('flags trip miles that disagree with GPS by more than 5 %', () => {
+  it('takes trip miles as fact: more of them than track is low coverage, not a bad reading', () => {
     const [i] = fillupIntervals([a, mk(260, 30)], steps, 'UTC');
+    expect(i!.flags.map((f) => f.kind)).toEqual(['low-coverage']);
+    expect(i!.coverage).toBeCloseTo(i!.milesGps! / (260 * (33 / 34.5)), 6);
+    expect(i!.mpgSource).toBe('odometer');
+    expect(i!.mpg).toBeCloseTo((260 * (33 / 34.5)) / 30, 6);
+    expect(i!.usable).toBe(false);
+  });
+  it('flags more track than trip miles by more than 5 % (a fill-up not logged)', () => {
+    const [i] = fillupIntervals([a, mk(180, 22)], steps, 'UTC');
     expect(i!.flags.map((f) => f.kind)).toContain('odo-gps-mismatch');
+    expect(i!.coverage).toBe(1);
     expect(i!.usable).toBe(false);
   });
   it('flags MPG outside 4.5–11 (an unlogged fill-up hides in it)', () => {
