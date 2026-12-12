@@ -1081,3 +1081,8 @@ and no speed-limit request is made. Routes still ask Valhalla for maneuvers (tol
 |---|---|
 | The grade-sign rewrite (`fbaf665`) dropped the `}` that closed `@media (min-width: 760px) { … }` in `src/styles/gradeSign.css`. That file is bundled first, so every later rule of the app's stylesheet ended up inside the media query: screens ≥ 760 px (the iPad) were styled, phones got no app CSS at all (the built `index-*.css` had 4 top-level rules instead of ~740). Brace restored; the wide-screen padding lost its `0` bottom (the speed foot is gone). | Owner bug report: both phones unstyled, iPad fine. The self-repair entry above guessed a stale cache; the files were loading fine. The self-repair script stays as a harmless guard. |
 | New unit test `tests/unit/cssBalance.test.ts`: every `.css` under `src/` must have balanced braces (comments and strings skipped). | One missing brace silently breaks the whole app on phones only; the test fails on the broken file. |
+
+## 2026-12-12 — Map tilt 45° instead of 60°
+| What | Why |
+|---|---|
+| Every automatic tilt into 3D uses `MAP_TILT = 45` (`src/config.ts`): the 3D button, live follow, a chart click's `flyTo`, and entering the immersive view. PLAN.md (the 3D toggle and chart-click lines) said 60°. The immersive Tilt button still steps 0° → 45° → 70°. | Owner request. |

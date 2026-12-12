@@ -1,5 +1,6 @@
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import type { Feature, FeatureCollection, Point } from 'geojson';
+import { MAP_TILT } from '../config';
 import type { Store } from '../state/store';
 import type { LngLat, Profile, Segment } from '../types';
 import { bbox, bearing } from '../util/geo';
@@ -88,7 +89,7 @@ export function mountProfileSync(map: MlMap, store: Store): ProfileSync {
       map.flyTo({
         center,
         zoom: Math.max(map.getZoom(), 11),
-        pitch: t.enabled3d ? 60 : 0,
+        pitch: t.enabled3d ? MAP_TILT : 0,
         bearing: bearing(a, b),
       });
     },

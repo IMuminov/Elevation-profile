@@ -80,12 +80,15 @@ export const CITY_LABEL = { minMoveM: 1500, minGapMs: 15_000 } as const;
 export const LIVE_EXTRAPOLATE_MAX_MS = 4000;
 export const FOLLOW_PAUSE_MS = 10000;
 
+/** Camera tilt (degrees) whenever the app tilts the map into 3D: the 3D button, live follow, chart jumps, immersive view. */
+export const MAP_TILT = 45;
+
 /** Immersive map view (src/map/immersiveControl.ts): only the map, zoom, compass, terrain options and these. */
 export const IMMERSIVE = {
   /** The tilt button steps through these camera pitches (degrees), then back to the first. */
   tiltStops: [0, 45, 70] as readonly number[],
   /** Pitch on entering when the map is flat, so the terrain shows in 3D at once. */
-  enterPitch: 60,
+  enterPitch: MAP_TILT,
   /** "My location" without live navigation: zoom in at least this far on the fix. */
   locateZoom: 14,
   locateTimeoutMs: 15000,

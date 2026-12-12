@@ -36,8 +36,8 @@ test('phone: immersive view leaves only the map and its camera controls', async 
   // the map fills the screen and is tilted into 3D
   const box = (await page.locator('#map').boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(840);
-  await expect.poll(() => pitch(page)).toBeGreaterThan(50);
-  // tilt steps 60° → 70° → flat
+  await expect.poll(() => pitch(page)).toBeCloseTo(45, 0);
+  // tilt steps 45° → 70° → flat
   await tilt.click();
   await expect.poll(() => pitch(page)).toBeGreaterThan(68);
   await tilt.click();
