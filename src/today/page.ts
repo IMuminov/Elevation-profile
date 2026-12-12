@@ -92,8 +92,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   fx.subscribe(() => tickCounters());
 
   function currencyToggle(): HTMLButtonElement {
-    const btn = h('button', { type: 'button', class: 'td-cur', 'aria-label': "Show the money in Uzbek so'm", 'aria-pressed': String(inUzs) },
-      h('span', { class: 'td-cur-usd', 'aria-hidden': 'true' }, '$'), h('span', { class: 'td-cur-uzs', 'aria-hidden': 'true' }, "so'm"));
+    const btn = h('button', { type: 'button', class: 'td-cur', 'aria-label': '$ UZS: show the money in Uzbek sum', 'aria-pressed': String(inUzs) },
+      h('span', { class: 'td-cur-usd', 'aria-hidden': 'true' }, '$'), h('span', { class: 'td-cur-uzs', 'aria-hidden': 'true' }, 'UZS'));
     btn.addEventListener('click', () => {
       inUzs = !inUzs;
       btn.setAttribute('aria-pressed', String(inUzs));
@@ -102,7 +102,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       if (inUzs && !fx.get()) {
         void fx.refresh(true).then((r) => {
           if (r) return;
-          toast("The dollar to so'm rate could not load. Showing dollars.", { type: 'error' });
+          toast('The dollar to UZS rate could not load. Showing dollars.', { type: 'error' });
           inUzs = false;
           btn.setAttribute('aria-pressed', 'false');
           tickCounters();

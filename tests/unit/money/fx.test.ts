@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FX } from '../../../src/config';
-import { createFxService, isStale, parseCbu, parseErApi, parseSaved, uzsWhole, type FxRate } from '../../../src/money/fx';
+import { createFxService, isStale, parseCbu, parseErApi, parseSaved, uzsThousands, type FxRate } from '../../../src/money/fx';
 import { moneyIn, rateLine } from '../../../src/today/counters';
 
 const AT = new Date(2026, 11, 12, 9, 0).getTime();
@@ -65,15 +65,17 @@ describe('createFxService', () => {
 
 describe('so\'m text', () => {
   const rate: FxRate = { uzsPerUsd: 12172.12, date: '2026-12-12', source: 'CBU', fetchedAt: AT };
-  it('whole so\'m grouped by spaces', () => {
-    expect(uzsWhole(12345678.4)).toBe("12\u202f345\u202f678 so'm");
-    expect(uzsWhole(-1500)).toBe("−1\u202f500 so'm");
+  it('UZS rounded to the nearest thousand, with K and comma separators', () => {
+    expect(uzsThousands(21_000)).toBe('21K UZS');
+    expect(uzsThousands(12_345_678.4)).toBe('12,346K UZS');
+    expect(uzsThousands(21_499)).toBe('21K UZS');
+    expect(uzsThousands(-2_500)).toBe('−3K UZS');
   });
   it('converts a dollar amount at the rate, or keeps dollars', () => {
-    expect(moneyIn(100, { kind: 'uzs', rate })).toBe("1\u202f217\u202f212 so'm");
+    expect(moneyIn(100, { kind: 'uzs', rate })).toBe('1,217K UZS');
     expect(moneyIn(100, { kind: 'usd' })).toBe('$100.00');
   });
   it('names the rate, its source and day', () => {
-    expect(rateLine(rate)).toBe("1 $ = 12\u202f172.12 so'm · Central Bank of Uzbekistan, 12.12.2026");
+    expect(rateLine(rate)).toBe("1 $ = 12,172.12 UZS · Central Bank of Uzbekistan, 12.12.2026");
   });
 });
