@@ -452,7 +452,7 @@ test.describe('phone', () => {
     await openDay(page);
     await page.getByRole('button', { name: 'Show track on map' }).click();
     await expect(page.locator('.fuel-page')).toBeHidden();
-    await expect.poll(() => page.evaluate(() => window.__map!.getSource('trip-track') !== undefined && window.__map!.getLayer('trip-track') !== undefined)).toBe(true);
+    await expect.poll(() => page.evaluate(() => window.__map?.getSource('trip-track') !== undefined && window.__map?.getLayer('trip-track') !== undefined)).toBe(true);
   });
 
   test('the fill-up intervals fit a phone from 360 to 412 px wide (D3)', async ({ page }) => {
