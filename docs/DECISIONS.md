@@ -999,3 +999,9 @@ up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $
 | The sign shows mph rounded to 5 (OSM stores 65 mph as 105 km/h), or km/h in metric. It hides off live navigation, off the route, and where the road has no posted limit (after keeping the last limit for 300 m over unmapped bits). Red when the speed is above the number by more than 1 mph (GPS speed wobbles). | Owner request: black/white normally, red when over. |
 | These are the general posted limits; truck-only limits (`maxspeed:hgv`, lower truck limits in some states) are not shown. | Valhalla's trace_attributes returns one limit per edge. |
 | On the map the sign is a MapLibre control at the top-right under the buttons, not the bottom-left: on iPad the map's bottom-left corner is under the side panel. | Seen in screenshots at phone and iPad sizes. |
+
+### 2026-12-12 — Fill-up intervals count the track of every saved day they span (owner bug report)
+| What | Why |
+|---|---|
+| The Day screen's fill-up intervals were counted on the picked day's track only, so an interval that began the day before (Thu 3:00 AM → Fri 1:27 AM, seen from Friday) showed "The track covers 6 %" although the logger ran the whole time. The intervals overlapping the picked days are now counted on the picked days plus the other saved days they span (± one day, at most `TRIP.link.contextMaxDays` dates): coverage, GPS miles, MPG and flags. | Coverage is a property of the interval, not of the day it is viewed from. |
+| Such an interval is still not *usable* in that view (flag "Part of it is outside the days picked…"): the fuel model runs on the picked days only, so comparing or calibrating against an interval reaching past them would compare a whole tank with part of a day's model. Picking every day it spans, or the background calibration (calibBackfill), models it. | Keeps the calibration rows and the measured-fuel scaling right. |
