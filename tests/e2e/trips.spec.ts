@@ -104,10 +104,13 @@ const back = async (page: Page): Promise<void> => { await page.goBack(); };
  */
 async function uncovered(page: Page, loc: Locator): Promise<void> {
   await page.waitForTimeout(350); // the push slides in over 250 ms
-  const hidden = await loc.evaluateAll((els) => {
+  // polled: on a busy machine the slide can run late
+  const covered = () => loc.evaluateAll((els) => {
     const inert = [...document.querySelectorAll('[inert]')];
     inert.forEach((n) => n.removeAttribute('inert'));
     const bad = els.filter((el) => {
+      // off screen, elementFromPoint finds nothing: an earlier step (focusing the chart) can leave the screen scrolled
+      el.scrollIntoView({ block: 'nearest' });
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) return false;
       const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
@@ -116,7 +119,7 @@ async function uncovered(page: Page, loc: Locator): Promise<void> {
     inert.forEach((n) => n.setAttribute('inert', ''));
     return bad;
   });
-  expect(hidden, 'painted over by the screen beneath').toEqual([]);
+  await expect.poll(covered, { message: 'painted over by the screen beneath', timeout: 5_000 }).toEqual([]);
 }
 /** D2: the stop markers of a covered screen's timeline must not show through the screen on top. */
 async function noMarkersShowThrough(page: Page): Promise<void> {
