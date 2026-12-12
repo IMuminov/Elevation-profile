@@ -759,3 +759,17 @@ Where things moved (old → new):
   last day, statement tolls → each load's tolls. Fuel is not copied (it comes from the fill-ups).
 - `finance-page.spec` `tapTargets` skips a button that a redraw detached between its two reads (it failed about 3 runs
   in 4 on `HEAD` alone).
+
+### 2026-12-12 — The statement supersedes what was typed (owner's rule)
+- **Rule** (from the owner): fuel, load and charge figures on the weekly settlement are what is actually charged and
+  paid, so they replace typed input; the fuel card app's discounted price can differ from what is billed that day.
+- **Applied at the source and in the app**: the bot (`src/settlements.js` `applySettlements`) rewrites its stored
+  fill-ups (gallons, price, total, the network's retail price) and load rates from the statements on every website read,
+  on the 10-minute timer and on `/import`, keeping the typed values as `typed*` fields. The app applies the same rule
+  (`src/money/settled.ts`) so it holds before the bot is redeployed, with the same id for a fill-up only the statement has.
+- **Ledger**: a load on a statement takes its gross, the company share as paid, the statement's tolls (typed tolls are
+  ignored) and the week's billed fuel shared over the statement's loads by miles. A settled week's net is the net pay −
+  DEF − maintenance − one-off costs (+ the estimated net of any load not on the statement); the statement's deductions
+  replace the typed weekly costs. A load on a statement counts in the statement's pay week.
+- The Finance button that copied the statement into Costs now only sets weekly estimates for weeks not settled yet
+  (no tolls, no one-off); a one-off named `… (<statement id>)` from the earlier button is not counted again in its week.

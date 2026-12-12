@@ -1,5 +1,6 @@
-// Finance → Week, a week the carrier has settled: what the statement paid, then the statement checked against the app
-// (loads, fuel, tolls, the company cut, the net), and one row that copies its deductions into Finance → Costs.
+// Finance → Week, a week the carrier has settled. Its figures already supersede what was typed (src/money/settled.ts):
+// this shows what the statement paid, then where the typed figures differed (loads, fuel, tolls, the company cut), and
+// one row that turns its deductions into weekly cost estimates for the weeks not settled yet.
 import type { Load } from '../loads/api';
 import { weekLabel } from '../loads/weeks';
 import type { Fillup } from '../fuel/fillups';
@@ -33,16 +34,16 @@ function loadCheckRow(c: LoadCheck, today: string): HTMLElement {
   const bits: string[] = [];
   if (!c.load) bits.push('not in the app');
   else {
-    if (c.grossDiffUsd === null) bits.push('no rate in the app');
-    else if (c.grossDiffUsd !== 0) bits.push(`app rate ${usdWhole(s.grossUsd + c.grossDiffUsd)} (${diff(c.grossDiffUsd)})`);
-    if (!c.sameWeek) bits.push(c.appWeek ? `counted in ${weekLabel(c.appWeek, today).range || weekLabel(c.appWeek, today).name} here` : 'undated here');
+    if (c.grossDiffUsd === null) bits.push('no rate was typed');
+    else if (c.grossDiffUsd !== 0) bits.push(`typed ${usdWhole(s.grossUsd + c.grossDiffUsd)} (${diff(c.grossDiffUsd)})`);
+    if (!c.sameWeek && c.appWeek) bits.push(`moved here from ${weekLabel(c.appWeek, today).range || weekLabel(c.appWeek, today).name}`);
     const dh = c.load.miles.deadhead;
     if (s.emptyMiles > 0 || (dh ?? 0) > 0) bits.push(`empty ${Math.round(s.emptyMiles)} mi${dh != null ? ` (app ${Math.round(dh)})` : ''}`);
   }
   const ok = c.load !== null && c.grossDiffUsd === 0 && c.sameWeek;
   return row({
-    title: `${s.loadNo} · ${s.from} → ${s.to}`, subtitle: bits.length ? bits.join(' · ') : 'matches the app',
-    value: usdWhole(s.grossUsd), valueSub: ok ? 'matches' : 'check', subTone: ok ? 'ok' : 'bad',
+    title: `${s.loadNo} · ${s.from} → ${s.to}`, subtitle: bits.length ? bits.join(' · ') : 'same as typed',
+    value: usdWhole(s.grossUsd), valueSub: ok ? 'same' : 'statement used', subTone: ok ? 'ok' : 'muted',
   });
 }
 
@@ -76,33 +77,34 @@ export function settlementSection(s: Settlement, e: WeekEntry, deps: SettlementD
   ], { heading: `Settlement ${s.id}` });
 
   const fuelBits: string[] = [];
-  if (r.fuel.missing.length) fuelBits.push(`no fill-up for ${r.fuel.missing.map((m) => `${shortDate(m.date)} (${m.gallons} gal)`).join(', ')}`);
-  for (const p of r.fuel.priceDiffs) fuelBits.push(`${shortDate(p.date)}: app ${usdCents(p.appUsd)}, billed ${usdCents(p.billedUsd)}`);
+  if (r.fuel.missing.length) fuelBits.push(`added ${r.fuel.missing.map((m) => `${shortDate(m.date)} (${m.gallons} gal)`).join(', ')}`);
+  for (const p of r.fuel.priceDiffs) fuelBits.push(`${shortDate(p.date)}: typed ${usdCents(p.appUsd)}, billed ${usdCents(p.billedUsd)}`);
   const fuelOk = !fuelBits.length;
   const tollOk = Math.abs(r.appTollsUsd - r.tollsUsd) < 0.01;
   const cutOk = r.cutPercent.app === r.cutPercent.statement;
-  const appNet = e.money.netUsd;
+  const m = e.money;
+  const notOnIt = m.defUsd + m.maintUsd + m.oneOffUsd;
   const checks = [
     ...r.loads.map((x) => loadCheckRow(x, deps.today)),
     ...r.extra.map((l) => row({ title: `${l.loadNo ?? 'A load'} is not on the statement`, subtitle: 'the app counts it in this week', value: l.rate === null ? '—' : usdWhole(l.rate), valueSub: 'check', subTone: 'bad' })),
-    row({ title: 'Fuel', subtitle: fuelOk ? `app ${usdCents(r.fuel.appUsd)} for ${r.fuel.appGal.toFixed(1)} gal` : fuelBits.join(' · '), value: usdCents(r.fuel.billedUsd), valueSub: fuelOk ? 'matches' : 'check', subTone: fuelOk ? 'ok' : 'bad' }),
-    row({ title: 'Tolls', subtitle: `app ${usdCents(r.appTollsUsd)} typed on these loads`, value: usdCents(r.tollsUsd), valueSub: tollOk ? 'matches' : 'check', subTone: tollOk ? 'ok' : 'bad' }),
-    row({ title: 'Company cut', subtitle: `app ${r.cutPercent.app}%`, value: `${r.cutPercent.statement}%`, valueSub: cutOk ? 'matches' : 'check', subTone: cutOk ? 'ok' : 'bad' }),
+    row({ title: 'Fuel', subtitle: fuelOk ? `same as typed: ${r.fuel.billedGal.toFixed(1)} gal` : fuelBits.join(' · '), value: usdCents(r.fuel.billedUsd), valueSub: fuelOk ? 'same' : 'billed used', subTone: fuelOk ? 'ok' : 'muted' }),
+    row({ title: 'Tolls', subtitle: tollOk ? 'same as typed' : `typed ${usdCents(r.appTollsUsd)} on these loads`, value: usdCents(r.tollsUsd), valueSub: tollOk ? 'same' : 'statement used', subTone: tollOk ? 'ok' : 'muted' }),
+    row({ title: 'Company cut', subtitle: `the app assumes ${r.cutPercent.app}% until settled`, value: `${r.cutPercent.statement}%`, valueSub: cutOk ? 'same' : 'statement used', subTone: cutOk ? 'ok' : 'muted' }),
     row({
-      title: 'Net', subtitle: appNet === null ? 'the app has no net for this week yet' : `app ${usdCents(appNet)} (it also takes off DEF and maintenance)`,
-      value: usdCents(s.netPayUsd), valueSub: appNet === null ? undefined : diff(appNet - s.netPayUsd), subTone: 'muted',
+      title: 'Net profit', subtitle: notOnIt > 0 ? `net pay − ${usdCents(notOnIt)} not on the statement (DEF, maintenance, one-offs)` : 'the net pay',
+      value: m.netUsd === null ? '—' : usdCents(m.netUsd), subTone: 'muted',
     }),
   ];
   const apply: HTMLElement = row({
-    title: 'Use these deductions in Costs', icon: 'plus',
-    subtitle: 'insurance, IFTA, rental per week, fees, deposit, truck mileage and these loads\' tolls',
+    title: 'Use as weekly costs for unsettled weeks', icon: 'plus',
+    subtitle: 'insurance, IFTA, rental per week, fees, deposit and truck mileage, as estimates',
     onClick: () => {
-      deps.costs.set(costsFromSettlement(s, deps.costs.get(), deps.loads, newId));
-      toast(`Costs updated from settlement ${s.id}`, { type: 'success' });
+      deps.costs.set(costsFromSettlement(s, deps.costs.get(), newId));
+      toast(`Weekly costs set from settlement ${s.id}`, { type: 'success' });
     },
   });
   return h('div', { class: 'ns-settlement' },
     paid,
-    rowGroup(checks, { heading: 'Checked against the app' }),
-    rowGroup([apply], { note: 'The statement goes by pickup date; the app counts a load in the week it is delivered.' }));
+    rowGroup(checks, { heading: 'Statement vs what was typed' }),
+    rowGroup([apply], { note: 'This week uses the statement: its rates, billed fuel, tolls and deductions replace what was typed and the weekly costs in Costs.' }));
 }

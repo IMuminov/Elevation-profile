@@ -6,6 +6,7 @@ import { sharedMeasuredStore } from '../money/measured';
 import { parseFillups } from '../fuel/fillups';
 import { sharedFillups, type FillupStore } from '../fuel/fillupStore';
 import { parseSettlements, sharedSettlements } from '../money/settlement';
+import { applySettledFuel, applySettledLoads, settledLookup } from '../money/settled';
 import { isCompact } from '../ui/compact';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
@@ -79,7 +80,7 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
     const live = liveIds(now);
     liveSig = [...live].sort().join(',');
     const fuelLookup = deps.fuel?.lookup() ?? NO_FUEL;
-    const ledger = ledgerInputs(fuelLookup, sharedCostStore().get(), (id) => sharedMeasuredStore().get(id));
+    const ledger = ledgerInputs(fuelLookup, sharedCostStore().get(), (id) => sharedMeasuredStore().get(id), settledLookup(sharedSettlements().all(), loads));
     const weeks: Week[] = groupByWeek(loads, fuelLookup, now, ledger);
     const wide = rail();
     const all = weeks.flatMap((w) => w.loads);
@@ -150,9 +151,11 @@ export function createLoadsPage(deps: LoadsDeps): LoadsPage {
     status.textContent = 'Updating…';
     try {
       const data = await fetchLoadsData(auth, c.signal);
-      loads = data.loads;
-      if (data.fuelups !== undefined) fillupStore.merge(parseFillups(data.fuelups), new Date().toISOString()); // an older bot has none to give
+      // the pay settlements first: what they charged and paid supersedes what was typed (src/money/settled.ts)
       if (data.settlements !== undefined) sharedSettlements().set(parseSettlements(data.settlements));
+      const settled = sharedSettlements().all();
+      loads = applySettledLoads(data.loads, settled);
+      if (data.fuelups !== undefined) fillupStore.merge(applySettledFuel(parseFillups(data.fuelups), settled), new Date().toISOString()); // an older bot has none to give
       reached = true;
       deps.fuel?.hydrate(data.fuel); // the bot's estimates first, so nothing it already has is calculated again
       deps.fuel?.setLoads(loads);

@@ -50,6 +50,7 @@ function openFillup(f: Fillup, now: Date, opener: HTMLElement): void {
       h('p', {}, detailLine(f)),
       h('p', {}, place),
       receipt ? h('p', {}, receipt) : null,
+      f.settlement ? h('p', {}, `Billed on settlement ${f.settlement}${f.typedTotalUsd !== undefined && Math.abs(f.typedTotalUsd - f.totalUsd) >= 0.01 ? ` (you typed ${usd(f.typedTotalUsd)})` : ''}: the billed amount is the one that counts.`) : null,
       url ? h('a', { class: 'fillup-where', href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${place}, open in Google Maps` }, icon('pin', 18), 'Open in Maps') : null),
   });
 }
