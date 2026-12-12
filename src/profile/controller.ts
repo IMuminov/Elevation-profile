@@ -4,11 +4,21 @@ import { announce } from '../ui/announce';
 import { formatElevation } from '../util/units';
 import { toast } from '../ui/toast';
 import { buildProfile } from './buildProfile';
+import type { Route } from '../types';
+
+export interface ProfileController {
+  cancel(): void;
+  /**
+   * The next store change puts `route` and its already built profile in together (the automatic reroute while driving):
+   * do not rebuild it, and drop any build in progress.
+   */
+  expect(route: Route): void;
+}
 
 export function startProfileController(
   store: Store,
   build: typeof buildProfile = buildProfile,
-): { cancel(): void } {
+): ProfileController {
   let ctl: AbortController | null = null;
   let seq = 0;
   // the profile depends only on the active route and smoothing: an added candidate route must not rebuild it
@@ -63,6 +73,11 @@ export function startProfileController(
       ctl?.abort();
       seq++;
       store.set({ profileStatus: 'idle', profileProgress: 0 });
+    },
+    expect: (route) => {
+      ctl?.abort();
+      seq++;
+      built = { route, smoothing: store.get().smoothing };
     },
   };
 }
