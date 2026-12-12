@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { chunkRoute, encodePolyline6, isOver, joinSpans, limitAt, parseTrace, signNumber, traceBody } from '../../src/live/speedLimit';
+import { readRouteLimits } from '../../src/live/speedLimitController';
+import { signView } from '../../src/ui/speedLimitSign';
+import type { LngLat, Route } from '../../src/types';
+
+const MPH = 0.44704; // m/s
+
+describe('encodePolyline6', () => {
+  it("matches Google's polyline algorithm at 1e6 precision", () => {
+    // the algorithm's documented example, with 6 decimals instead of 5
+    expect(encodePolyline6([[-120.2, 38.5], [-120.95, 40.7], [-126.453, 43.252]])).toBe('_izlhA~rlgdF_{geC~ywl@_kwzCn`{nI');
+  });
+  it('sends an encoded line with the attributes the sign needs', () => {
+    const b = JSON.parse(traceBody([[0, 0], [0.001, 0]])) as { shape_match: string; filters: { attributes: string[] } };
+    expect(b.shape_match).toBe('walk_or_snap');
+    expect(b.filters.attributes).toContain('edge.speed_limit');
+  });
+});
+
+describe('chunkRoute', () => {
+  // points every ~111 m along the equator
+  const line: LngLat[] = Array.from({ length: 101 }, (_, i) => [i * 0.001, 0]);
+  it('one piece when short', () => expect(chunkRoute(line, 1e9, 1000)).toEqual([{ start: 0, coords: line }]));
+  it('splits by distance and by point count; pieces share their ends', () => {
+    const byM = chunkRoute(line, 2_000, 1000);
+    expect(byM.length).toBeGreaterThan(4);
+    for (let i = 1; i < byM.length; i++) expect(byM[i]!.start).toBe(byM[i - 1]!.start + byM[i - 1]!.coords.length - 1);
+    expect(byM.at(-1)!.start + byM.at(-1)!.coords.length).toBe(101);
+    expect(chunkRoute(line, 1e9, 30).every((p) => p.coords.length <= 30)).toBe(true);
+  });
+  it('nothing to send for fewer than two points', () => expect(chunkRoute([[0, 0]])).toEqual([]));
+});
+
+describe('parseTrace / joinSpans', () => {
+  const d = [0, 100, 200, 300, 400, 500];
+  it('maps edges to distances, skips unknown limits and joins equal neighbours', () => {
+    const json = { edges: [
+      { speed_limit: 105, begin_shape_index: 0, end_shape_index: 1 },
+      { speed_limit: 105, begin_shape_index: 1, end_shape_index: 2 },
+      { begin_shape_index: 2, end_shape_index: 3 },
+      { speed_limit: 89, begin_shape_index: 3, end_shape_index: 9 },
+      { speed_limit: 999, begin_shape_index: 4, end_shape_index: 5 },
+    ] };
+    expect(parseTrace(json, d)).toEqual([{ fromM: 0, toM: 200, kmh: 105 }, { fromM: 300, toM: 500, kmh: 89 }]);
+  });
+  it('bad answers give nothing', () => {
+    expect(parseTrace(null, d)).toEqual([]);
+    expect(parseTrace({ edges: 'x' }, d)).toEqual([]);
+  });
+  it('joins pieces across their shared point', () => {
+    expect(joinSpans([[{ fromM: 0, toM: 100, kmh: 105 }], [{ fromM: 100, toM: 300, kmh: 105 }, { fromM: 300, toM: 400, kmh: 89 }]]))
+      .toEqual([{ fromM: 0, toM: 300, kmh: 105 }, { fromM: 300, toM: 400, kmh: 89 }]);
+  });
+});
+
+describe('limitAt', () => {
+  const spans = [{ fromM: 0, toM: 1000, kmh: 105 }, { fromM: 2000, toM: 3000, kmh: 89 }];
+  it('finds the span; keeps the last one for a short gap; null past it or before the first', () => {
+    expect(limitAt(spans, 500)).toBe(105);
+    expect(limitAt(spans, 1200, 300)).toBe(105);
+    expect(limitAt(spans, 1500, 300)).toBeNull();
+    expect(limitAt(spans, 2500)).toBe(89);
+    expect(limitAt([{ fromM: 100, toM: 200, kmh: 50 }], 50)).toBeNull();
+  });
+});
+
+describe('signNumber / isOver', () => {
+  it('posted mph from km/h (OSM stores 65 mph as 105)', () => {
+    expect([105, 113, 121, 89, 40, 24].map((k) => signNumber(k, 'imperial'))).toEqual([65, 70, 75, 55, 25, 15]);
+    expect(signNumber(100, 'metric')).toBe(100);
+  });
+  it('over only past the tolerance', () => {
+    expect(isOver(65 * MPH, 105, 'imperial', 1)).toBe(false);
+    expect(isOver(66 * MPH, 105, 'imperial', 1)).toBe(false);
+    expect(isOver(66.5 * MPH, 105, 'imperial', 1)).toBe(true);
+    expect(isOver(null, 105, 'imperial')).toBe(false);
+    expect(isOver(110 / 3.6, 100, 'metric', 1)).toBe(true);
+  });
+});
+
+describe('readRouteLimits', () => {
+  const coords: LngLat[] = Array.from({ length: 50 }, (_, i) => [i * 0.01, 0]);
+  const route = { coordinates: coords, distance: 0, duration: 0, provider: 'valhalla' } as Route;
+  it('asks once per piece and joins the answers', async () => {
+    let calls = 0;
+    const spans = await readRouteLimits(route, () => { calls++; return Promise.resolve({ edges: [{ speed_limit: 105, begin_shape_index: 0, end_shape_index: 99_999 }] }); }, new AbortController().signal);
+    expect(calls).toBe(1);
+    expect(spans).toHaveLength(1);
+    expect(spans[0]!.toM).toBeGreaterThan(50_000);
+  });
+  it('throws only when nothing at all came back', async () => {
+    await expect(readRouteLimits(route, () => Promise.reject(new Error('down')), new AbortController().signal)).rejects.toThrow();
+  });
+});
+
+describe('signView', () => {
+  const route = {};
+  const base = {
+    liveMode: 'gps' as const, units: 'imperial' as const, speedMps: 60 * MPH, routes: [route] as unknown as Route[], activeRouteIndex: 0,
+    progress: { distanceAlong: 500, offsetMeters: 0, segmentIndex: 0, offRoute: false, snapped: [0, 0] as LngLat },
+    speedLimits: { route, spans: [{ fromM: 0, toM: 1000, kmh: 105 }] },
+  };
+  it('shows the posted number, black under the limit, red over it', () => {
+    expect(signView(base)).toEqual({ number: 65, unit: 'mph', over: false });
+    expect(signView({ ...base, speedMps: 72 * MPH })?.over).toBe(true);
+  });
+  it('hidden off live, off the route, for another route, or where the limit is unknown', () => {
+    expect(signView({ ...base, liveMode: 'off' })).toBeNull();
+    expect(signView({ ...base, progress: { ...base.progress, offRoute: true } })).toBeNull();
+    expect(signView({ ...base, speedLimits: { route: {}, spans: base.speedLimits.spans } })).toBeNull();
+    expect(signView({ ...base, progress: { ...base.progress, distanceAlong: 5000 } })).toBeNull();
+  });
+});

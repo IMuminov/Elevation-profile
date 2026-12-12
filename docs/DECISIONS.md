@@ -990,3 +990,12 @@ up to $3,074.17; earnings − deductions = net pay $6,165.83; other deductions $
 - **Split fills**: the second receipt reads the same trip miles (not reset yet) or about 0 (reset after the first pump);
   both join. The joined fill keeps the first receipt's reading, else the second's unless it is the reset ~0.
 - Labels: "Odometer miles" → "Trip miles"; the fill-up sheet shows "N mi since last fill-up".
+
+## 2026-12-12 — Speed limit sign
+
+| What | Why |
+|---|---|
+| Limits are OpenStreetMap `maxspeed` as Valhalla's `trace_attributes` returns them (`edge.speed_limit`, km/h), on the same public server as the router, POSTed as `text/plain` (no CORS preflight). The whole active route is sent once when live navigation starts or the route changes, in pieces of ≤ 400 km / 4,000 points (one at a time); edges map to distances along the route through their shape indexes. Checked 2026-12-12 on three US routes: 90–97 % of the distance had a posted limit; a 627 km route answered in one request. | The router has no limits in its route answer; this is one extra request per route, no key, and works for OSRM/GPX lines too (`walk_or_snap`). |
+| The sign shows mph rounded to 5 (OSM stores 65 mph as 105 km/h), or km/h in metric. It hides off live navigation, off the route, and where the road has no posted limit (after keeping the last limit for 300 m over unmapped bits). Red when the speed is above the number by more than 1 mph (GPS speed wobbles). | Owner request: black/white normally, red when over. |
+| These are the general posted limits; truck-only limits (`maxspeed:hgv`, lower truck limits in some states) are not shown. | Valhalla's trace_attributes returns one limit per edge. |
+| On the map the sign is a MapLibre control at the top-right under the buttons, not the bottom-left: on iPad the map's bottom-left corner is under the side panel. | Seen in screenshots at phone and iPad sizes. |
