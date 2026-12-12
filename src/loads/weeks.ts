@@ -28,6 +28,7 @@ export const todayKey = (now: number): string => mondayOf(localDate(now));
  * before that Monday counts in the week before. No delivery date: the pickup date's week. Neither: null.
  */
 export function weekKeyOf(load: Load): string | null {
+  if (load.settledWeek) return load.settledWeek; // a settled load counts in its pay week (src/money/settled.ts)
   const del = parseStopWhen(load.delivery?.when)?.date;
   const pick = parseStopWhen(load.pickup?.when)?.date;
   if (del) {
@@ -65,9 +66,9 @@ const pickupAt = (l: Load): number => stopInstant(l.pickup, 'start') ?? stopInst
 
 /** Weeks newest first, "Undated" last. In a week a live load comes first, then the latest pickup first. */
 export function groupByWeek(
-  loads: readonly Load[], fuel: FuelLookup, now: number, money: Partial<Pick<LedgerInputs, 'costs' | 'measured'>> = {},
+  loads: readonly Load[], fuel: FuelLookup, now: number, money: Partial<Pick<LedgerInputs, 'costs' | 'measured' | 'settled'>> = {},
 ): Week[] {
-  const inputs = ledgerInputs(fuel, money.costs ?? defaultCosts(), money.measured);
+  const inputs = ledgerInputs(fuel, money.costs ?? defaultCosts(), money.measured, money.settled);
   const groups = new Map<string | null, Load[]>();
   for (const l of loads) {
     const k = weekKeyOf(l);

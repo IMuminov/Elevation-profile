@@ -23,6 +23,7 @@ import { monthDetail, monthsList } from './monthView';
 import { weekDetail, weekRow, weekStepper, type WeekViewDeps } from './weekView';
 import { settlementSection } from './settlementView';
 import { sharedSettlements, type SettlementStore } from '../money/settlement';
+import { settledLookup } from '../money/settled';
 import { sharedFillups } from '../fuel/fillupStore';
 
 export interface FinancePageDeps {
@@ -63,8 +64,8 @@ export function mountFinancePage(app: HTMLElement, deps: FinancePageDeps): { ope
   let isOpen = false;
   let selected: string | null = null; // the Monday of the chosen week; null = the current week
 
-  const inputs = () => ledgerInputs(deps.fuel?.lookup() ?? NO_FUEL, costs.get(), (id) => measured.get(id));
-  const model = (): MoneyModel => buildModel(loads, deps.fuel?.lookup() ?? NO_FUEL, costs.get(), (id) => measured.get(id), Date.now(), settlements.all().map((s) => s.periodStart));
+  const inputs = () => ledgerInputs(deps.fuel?.lookup() ?? NO_FUEL, costs.get(), (id) => measured.get(id), settledLookup(settlements.all(), loads));
+  const model = (): MoneyModel => buildModel(loads, deps.fuel?.lookup() ?? NO_FUEL, costs.get(), (id) => measured.get(id), Date.now(), settlements.all());
   const rail = (): boolean => !isCompact() && (page.el.clientWidth || window.innerWidth) >= MONEY_UI.splitMinWidth;
 
   function addCost(opener: HTMLElement): void {
