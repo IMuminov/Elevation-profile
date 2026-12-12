@@ -237,8 +237,10 @@ export function mountMoneyPage(app: HTMLElement, deps: MoneyPageDeps): MoneyPage
   measured.subscribe(redraw);
   settlements.subscribe(redraw);
   deps.fuel?.subscribe(redraw);
-  let wasRail = rail();
-  window.addEventListener('resize', () => { if (rail() !== wasRail) { wasRail = rail(); redraw(); } });
+  // a resize redraws when the layout flips or the chart fits a different number of columns (each one a tap target)
+  const shape = (): string => `${rail()}:${chartColumns(rail())}:${chartColumns(false)}`;
+  let wasShape = shape();
+  window.addEventListener('resize', () => { if (shape() !== wasShape) { wasShape = shape(); redraw(); } });
   // which load is live changes with the clock: re-check on a timer and when the app comes back, redraw only on a change
   const checkLive = (): void => {
     if (!isOpen || document.visibilityState !== 'visible' || !loads.length) return;
