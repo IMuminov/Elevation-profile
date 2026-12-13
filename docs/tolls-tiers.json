@@ -1,0 +1,2390 @@
+{
+ "generated": "2026-12-13",
+ "note": "Tier and work package for every FHWA T-1 row. See docs/TOLLS_NATIONWIDE_PLAN.md.",
+ "rows": [
+  {
+   "id": 1,
+   "state": "Alabama",
+   "name": "Alabama River Parkway",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 2,
+   "state": "Alabama",
+   "name": "Black Warrior Parkway",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 3,
+   "state": "Alabama",
+   "name": "Emerald Mountain Expressway",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 4,
+   "state": "Alabama",
+   "name": "Foley Beach Express",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 5,
+   "state": "Alaska",
+   "name": "Whittier (Anton Anderson Memorial)",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 8,
+   "state": "California",
+   "name": "San Francisco-Oakland Bay",
+   "tier": "2",
+   "part": "T2-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 9,
+   "state": "California",
+   "name": "Carquinez (2 Bridges)",
+   "tier": "2",
+   "part": "T2-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 10,
+   "state": "California",
+   "name": "Martinez-Benicia",
+   "tier": "2",
+   "part": "T2-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 11,
+   "state": "California",
+   "name": "Richmond-San Rafael",
+   "tier": "2",
+   "part": "T2-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 12,
+   "state": "California",
+   "name": "Antioch (John A. Nedjedly)",
+   "tier": "2",
+   "part": "T2-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 13,
+   "state": "California",
+   "name": "San Mateo-Hayward",
+   "tier": "2",
+   "part": "T2-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 14,
+   "state": "California",
+   "name": "Dumbarton",
+   "tier": "2",
+   "part": "T2-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 15,
+   "state": "California",
+   "name": "Golden Gate",
+   "tier": "2",
+   "part": "T2-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 16,
+   "state": "California",
+   "name": "I-15 Value Pricing Project",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 17,
+   "state": "California",
+   "name": "Seventeen Mile Drive",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 18,
+   "state": "California",
+   "name": "Route 91 Express Lanes",
+   "tier": "2",
+   "part": "T2-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 19,
+   "state": "California",
+   "name": "Eastern Trans. Corridor (Routes 261, 241, & 133)",
+   "tier": "2",
+   "part": "T2-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 20,
+   "state": "California",
+   "name": "Foothill Trans. Corridor (Route 241)",
+   "tier": "2",
+   "part": "T2-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 21,
+   "state": "California",
+   "name": "San Joaquin Hills Trans Corridor (Route 73)",
+   "tier": "2",
+   "part": "T2-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 23,
+   "state": "California",
+   "name": "Route 125",
+   "tier": "2",
+   "part": "T2-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 24,
+   "state": "Colorado",
+   "name": "HOV/Tolled Express Lanes",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 25,
+   "state": "Colorado",
+   "name": "Northwest Parkway",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 26,
+   "state": "Colorado",
+   "name": "E-470",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 27,
+   "state": "Delaware - New Jersey",
+   "name": "Delaware Memorial",
+   "tier": "1",
+   "part": "T1-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 28,
+   "state": "Delaware",
+   "name": "John F. Kennedy Memorial Highway (Delaware Turnpike)",
+   "tier": "1",
+   "part": "T1-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 29,
+   "state": "Delaware",
+   "name": "SR -1",
+   "tier": "1",
+   "part": "T1-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 30,
+   "state": "Florida",
+   "name": "Sunshine Skyway",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 31,
+   "state": "Florida",
+   "name": "Card Sound",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 32,
+   "state": "Florida",
+   "name": "Mid-Bay",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 33,
+   "state": "Florida",
+   "name": "Pinellas Bayway System",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 34,
+   "state": "Florida",
+   "name": "Pensacola Beach Brdg (Bob Sykes)",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 36,
+   "state": "Florida",
+   "name": "Broad",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 37,
+   "state": "Florida",
+   "name": "Rickenbacker (SR-913)",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 40,
+   "state": "Florida",
+   "name": "Sanibel",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 41,
+   "state": "Florida",
+   "name": "Cape Coral",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 42,
+   "state": "Florida",
+   "name": "Midpoint Memorial",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 43,
+   "state": "Florida",
+   "name": "Garcon Point",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 44,
+   "state": "Florida",
+   "name": "Alligator Alley (Everglades Parkway)",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 45,
+   "state": "Florida",
+   "name": "East-West (Dolphin) Expressway",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 46,
+   "state": "Florida",
+   "name": "Florida Turnpike - Mainline",
+   "tier": "1",
+   "part": "T1-H",
+   "planned_status": "pending"
+  },
+  {
+   "id": 47,
+   "state": "Florida",
+   "name": "Beachline East (Central Florida Expressway)",
+   "tier": "1",
+   "part": "T1-H",
+   "planned_status": "pending"
+  },
+  {
+   "id": 48,
+   "state": "Florida",
+   "name": "Beachline Expressway",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 49,
+   "state": "Florida",
+   "name": "Beachline West",
+   "tier": "1",
+   "part": "T1-H",
+   "planned_status": "pending"
+  },
+  {
+   "id": 50,
+   "state": "Florida",
+   "name": "Homestead Extension of Florida Turnpike (HEFT)",
+   "tier": "1",
+   "part": "T1-H",
+   "planned_status": "pending"
+  },
+  {
+   "id": 51,
+   "state": "Florida",
+   "name": "South Dade (Don Shula) Expressway",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 52,
+   "state": "Florida",
+   "name": "Lee Roy Selmon Crosstown Expressway",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 53,
+   "state": "Florida",
+   "name": "Holland East-West Expressway",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 54,
+   "state": "Florida",
+   "name": "Sawgrass Expressway (SR 869)",
+   "tier": "1",
+   "part": "T1-H",
+   "planned_status": "pending"
+  },
+  {
+   "id": 55,
+   "state": "Florida",
+   "name": "Miami Airport Expressway",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 56,
+   "state": "Florida",
+   "name": "Veterans Expressway (SR 589)",
+   "tier": "1",
+   "part": "T1-H",
+   "planned_status": "pending"
+  },
+  {
+   "id": 57,
+   "state": "Florida",
+   "name": "Seminole Expressway",
+   "tier": "1",
+   "part": "T1-H",
+   "planned_status": "pending"
+  },
+  {
+   "id": 58,
+   "state": "Florida",
+   "name": "Central Florida Greenway (SR-417)",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 59,
+   "state": "Florida",
+   "name": "Daniel Webster - Western Beltway Part C",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 60,
+   "state": "Florida",
+   "name": "Osceola Parkway",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 61,
+   "state": "Florida",
+   "name": "Southern Connector Extension",
+   "tier": "1",
+   "part": "T1-H",
+   "planned_status": "pending"
+  },
+  {
+   "id": 62,
+   "state": "Florida",
+   "name": "Gratigny Parkway",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 63,
+   "state": "Florida",
+   "name": "Suncoast Parkway (SR 589)",
+   "tier": "1",
+   "part": "T1-H",
+   "planned_status": "pending"
+  },
+  {
+   "id": 64,
+   "state": "Florida",
+   "name": "Polk Parkway (SR 570)",
+   "tier": "1",
+   "part": "T1-H",
+   "planned_status": "pending"
+  },
+  {
+   "id": 71,
+   "state": "Illinois - Iowa",
+   "name": "Fort Madison",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 72,
+   "state": "Illinois",
+   "name": "Ronald Reagan Memorial Tollway",
+   "tier": "1",
+   "part": "T1-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 73,
+   "state": "Illinois",
+   "name": "Veterans Memorial Tollway",
+   "tier": "1",
+   "part": "T1-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 74,
+   "state": "Illinois",
+   "name": "Jane Addams Memorial Tollway",
+   "tier": "1",
+   "part": "T1-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 75,
+   "state": "Illinois",
+   "name": "Chicago Skyway",
+   "tier": "1",
+   "part": "T1-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 76,
+   "state": "Illinois",
+   "name": "Tri-State Tollway",
+   "tier": "1",
+   "part": "T1-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 77,
+   "state": "Illinois",
+   "name": "East-West Tollway (SR-56 Connector)",
+   "tier": "1",
+   "part": "T1-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 78,
+   "state": "Indiana",
+   "name": "Indiana East-West Toll Road",
+   "tier": "1",
+   "part": "T1-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 80,
+   "state": "Nebraska - Iowa",
+   "name": "Bellevue",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 82,
+   "state": "Nebraska - Iowa",
+   "name": "Plattsmouth",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 83,
+   "state": "Kansas",
+   "name": "Kansas Turnpike",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 87,
+   "state": "Louisiana",
+   "name": "Lake Pontchartrain",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 89,
+   "state": "Louisiana",
+   "name": "Avery Island",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 90,
+   "state": "Maine",
+   "name": "Maine Turnpike",
+   "tier": "1",
+   "part": "T1-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 91,
+   "state": "Maryland",
+   "name": "Harry W. Nice Memorial",
+   "tier": "1",
+   "part": "T1-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 92,
+   "state": "Maryland",
+   "name": "Baltimore Harbor Thruway Tunnel (2 Tubes)",
+   "tier": "1",
+   "part": "T1-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 93,
+   "state": "Maryland",
+   "name": "Fort McHenry Tunnel (4 Tubes)",
+   "tier": "1",
+   "part": "T1-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 94,
+   "state": "Maryland",
+   "name": "John F. Kennedy Memorial Highway",
+   "tier": "1",
+   "part": "T1-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 95,
+   "state": "Maryland",
+   "name": "Hatem",
+   "tier": "1",
+   "part": "T1-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 96,
+   "state": "Maryland",
+   "name": "Wm Preston Lane, Jr.",
+   "tier": "1",
+   "part": "T1-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 97,
+   "state": "Maryland",
+   "name": "Francis Scott Key",
+   "tier": "1",
+   "part": "T1-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 98,
+   "state": "Maryland",
+   "name": "John F. Kennedy Memorial Highway - Express Toll Lanes (ETL)",
+   "tier": "1",
+   "part": "T1-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 99,
+   "state": "Maryland",
+   "name": "Intercounty Connector (ICC) (MD 200)",
+   "tier": "1",
+   "part": "T1-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 100,
+   "state": "Massachusetts",
+   "name": "Ted Williams",
+   "tier": "1",
+   "part": "T1-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 101,
+   "state": "Massachusetts",
+   "name": "Callahan & Sumner",
+   "tier": "1",
+   "part": "T1-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 102,
+   "state": "Massachusetts",
+   "name": "Maurice J. Tobin",
+   "tier": "1",
+   "part": "T1-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 103,
+   "state": "Massachusetts",
+   "name": "Massachusetts Turnpike",
+   "tier": "1",
+   "part": "T1-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 104,
+   "state": "Michigan",
+   "name": "Mackinac",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 105,
+   "state": "Michigan - Ontario, Canada",
+   "name": "Sault Ste. Marie",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 106,
+   "state": "Michigan - Ontario, Canada",
+   "name": "Blue Water",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 107,
+   "state": "Michigan - Ontario, Canada",
+   "name": "New Blue Water",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 108,
+   "state": "Michigan",
+   "name": "Grosse Isle",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 109,
+   "state": "Michigan - Ontario, Canada",
+   "name": "Ambassador",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 110,
+   "state": "Michigan - Ontario, Canada",
+   "name": "Detroit-Windsor",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 112,
+   "state": "Minnesota - Ontario, Canada",
+   "name": "International Falls",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 113,
+   "state": "Minnesota",
+   "name": "MNPass",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 114,
+   "state": "Missouri",
+   "name": "Lake of the Ozark Com",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 115,
+   "state": "Nevada",
+   "name": "Valley of Fire Road",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 117,
+   "state": "New Hampshire",
+   "name": "Blue Star Turnpike",
+   "tier": "1",
+   "part": "T1-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 118,
+   "state": "New Hampshire",
+   "name": "F.E. Everett Turnpike",
+   "tier": "1",
+   "part": "T1-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 120,
+   "state": "New Hampshire",
+   "name": "Spaulding Turnpike",
+   "tier": "1",
+   "part": "T1-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 121,
+   "state": "New Hampshire",
+   "name": "Mt. Washington Auto Rd",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 122,
+   "state": "New Jersey - New York",
+   "name": "George Washington",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 123,
+   "state": "New Jersey - New York",
+   "name": "Goethals",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 124,
+   "state": "New Jersey - New York",
+   "name": "Holland (2 Tubes)",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 125,
+   "state": "New Jersey - New York",
+   "name": "Bayonne",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 126,
+   "state": "New Jersey - New York",
+   "name": "Outerbridge Crossing",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 127,
+   "state": "New Jersey - New York",
+   "name": "Lincoln (3 Tubes)",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 128,
+   "state": "New Jersey - Pennsylvania",
+   "name": "I-78 Toll",
+   "tier": "1",
+   "part": "T1-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 129,
+   "state": "New Jersey - Pennsylvania",
+   "name": "Delaware Water Gap",
+   "tier": "1",
+   "part": "T1-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 130,
+   "state": "New Jersey - Pennsylvania",
+   "name": "Ben Franklin",
+   "tier": "1",
+   "part": "T1-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 131,
+   "state": "New Jersey - Pennsylvania",
+   "name": "Walt Whitman",
+   "tier": "1",
+   "part": "T1-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 132,
+   "state": "New Jersey - Pennsylvania",
+   "name": "Pennsylvania Turnpike Extension",
+   "tier": "done/0",
+   "part": "P0",
+   "planned_status": "verified"
+  },
+  {
+   "id": 133,
+   "state": "New Jersey - Pennsylvania",
+   "name": "Dingman's Ferry",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 134,
+   "state": "New Jersey - Pennsylvania",
+   "name": "Tacony-Palmyra",
+   "tier": "1",
+   "part": "T1-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 135,
+   "state": "New Jersey - Pennsylvania",
+   "name": "Burlington-Bristol",
+   "tier": "1",
+   "part": "T1-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 136,
+   "state": "New Jersey - Pennsylvania",
+   "name": "Trenton-Morrisville",
+   "tier": "1",
+   "part": "T1-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 137,
+   "state": "New Jersey - Pennsylvania",
+   "name": "Easton-Phillipsburg",
+   "tier": "1",
+   "part": "T1-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 138,
+   "state": "New Jersey - Pennsylvania",
+   "name": "Portland-Columbia",
+   "tier": "1",
+   "part": "T1-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 139,
+   "state": "New Jersey - Pennsylvania",
+   "name": "Milford-Montague",
+   "tier": "1",
+   "part": "T1-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 140,
+   "state": "New Jersey - Pennsylvania",
+   "name": "New Hope-Lambertville",
+   "tier": "1",
+   "part": "T1-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 141,
+   "state": "New Jersey - Pennsylvania",
+   "name": "Betsy Ross",
+   "tier": "1",
+   "part": "T1-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 142,
+   "state": "New Jersey - Pennsylvania",
+   "name": "Commodore John Barry",
+   "tier": "1",
+   "part": "T1-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 143,
+   "state": "New Jersey",
+   "name": "Margate",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 145,
+   "state": "New Jersey",
+   "name": "Townsends Inlet",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 146,
+   "state": "New Jersey",
+   "name": "Grassy Sound",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 147,
+   "state": "New Jersey",
+   "name": "Middle Thorofare",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 148,
+   "state": "New Jersey",
+   "name": "Corson's Inlet",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 150,
+   "state": "New Jersey",
+   "name": "Newark Bay Extension",
+   "tier": "done/0",
+   "part": "P0",
+   "planned_status": "verified"
+  },
+  {
+   "id": 151,
+   "state": "New Jersey",
+   "name": "Pearl Harbor Memorial Extension (formerly known as the Pennsylvania Extension)",
+   "tier": "done/0",
+   "part": "P0",
+   "planned_status": "verified"
+  },
+  {
+   "id": 152,
+   "state": "New Jersey",
+   "name": "New Jersey Turnpike",
+   "tier": "done/0",
+   "part": "P0",
+   "planned_status": "verified"
+  },
+  {
+   "id": 153,
+   "state": "New Jersey",
+   "name": "New Jersey 495",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 154,
+   "state": "New Jersey",
+   "name": "Garden State Parkway",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 155,
+   "state": "New Jersey",
+   "name": "Atlantic City Expressway",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 156,
+   "state": "New Jersey",
+   "name": "Ocean City-Longport",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 157,
+   "state": "New York",
+   "name": "South Grand Island",
+   "tier": "1",
+   "part": "T1-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 158,
+   "state": "New York",
+   "name": "North Grand Island",
+   "tier": "1",
+   "part": "T1-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 159,
+   "state": "New York",
+   "name": "Tappan Zee",
+   "tier": "1",
+   "part": "T1-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 160,
+   "state": "New York",
+   "name": "Newburgh-Beacon",
+   "tier": "1",
+   "part": "T1-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 161,
+   "state": "New York",
+   "name": "Triborough",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 162,
+   "state": "New York",
+   "name": "Bronx-Whitestone",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 163,
+   "state": "New York",
+   "name": "Throgs Neck",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 164,
+   "state": "New York",
+   "name": "Verrazano-Narrows",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 165,
+   "state": "New York",
+   "name": "Queens Midtown (2 Tubes)",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 166,
+   "state": "New York",
+   "name": "Brooklyn Battery",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 167,
+   "state": "New York - Ontario, Canada",
+   "name": "Thousand Islands",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 168,
+   "state": "New York - Ontario, Canada",
+   "name": "Lewston-Queenston",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 169,
+   "state": "New York",
+   "name": "Castleton-on-Hudson",
+   "tier": "1",
+   "part": "T1-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 170,
+   "state": "New York",
+   "name": "Kingston-Rhinecliff",
+   "tier": "1",
+   "part": "T1-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 171,
+   "state": "New York",
+   "name": "Rip Van Winkle",
+   "tier": "1",
+   "part": "T1-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 172,
+   "state": "New York",
+   "name": "Mid-Hudson",
+   "tier": "1",
+   "part": "T1-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 173,
+   "state": "New York",
+   "name": "Bear Mountain",
+   "tier": "1",
+   "part": "T1-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 174,
+   "state": "New York",
+   "name": "Atlantic Beach",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 175,
+   "state": "New York",
+   "name": "Henry Hudson",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 176,
+   "state": "New York",
+   "name": "Marine Parkway-Gil Hodges Memorial",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 177,
+   "state": "New York",
+   "name": "Cross Bay Veterans Memorial",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": 178,
+   "state": "New York - Ontario, Canada",
+   "name": "Peace",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 179,
+   "state": "New York - Ontario, Canada",
+   "name": "Ogdensburg-Prescott",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 180,
+   "state": "New York - Ontario, Canada",
+   "name": "Rainbow",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 181,
+   "state": "New York - Ontario, Canada",
+   "name": "Whirlpool Rapids",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 182,
+   "state": "New York - Ontario, Canada",
+   "name": "Seaway International (Cornwall-Massena)",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 183,
+   "state": "New York",
+   "name": "Gov. Thomas E. Dewey Thruway (Main Line)",
+   "tier": "1",
+   "part": "T1-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 184,
+   "state": "New York",
+   "name": "Berkshire Section",
+   "tier": "1",
+   "part": "T1-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 185,
+   "state": "New York",
+   "name": "Niagara Section",
+   "tier": "1",
+   "part": "T1-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 186,
+   "state": "New York",
+   "name": "New England Section",
+   "tier": "1",
+   "part": "T1-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 187,
+   "state": "New York",
+   "name": "Gov. Thomas E. Dewey Thruway Berkshire Section",
+   "tier": "1",
+   "part": "T1-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 188,
+   "state": "New York",
+   "name": "Gov. Thomas E. Dewey Thruway Gardenstate Parkway Connection",
+   "tier": "1",
+   "part": "T1-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 189,
+   "state": "New York",
+   "name": "Whiteface Mountain Veterans Memorial Highway",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 190,
+   "state": "New York",
+   "name": "Prospect Mountain Veterans Memorial Highway",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 193,
+   "state": "North Carolina",
+   "name": "Triangle Expressway",
+   "tier": "2",
+   "part": "T2-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 195,
+   "state": "West Virginia - Ohio",
+   "name": "Newell-East Liverpool",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 196,
+   "state": "Ohio",
+   "name": "Ohio Turnpike",
+   "tier": "done/0",
+   "part": "P0",
+   "planned_status": "verified"
+  },
+  {
+   "id": 197,
+   "state": "Oklahoma",
+   "name": "Turner Turnpike",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 198,
+   "state": "Oklahoma",
+   "name": "Will Rogers Turnpike",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 199,
+   "state": "Oklahoma",
+   "name": "H.E. Bailey Turnpike",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 200,
+   "state": "Oklahoma",
+   "name": "Indian Nation Turnpike",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 201,
+   "state": "Oklahoma",
+   "name": "Muskogee Turnpike",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 202,
+   "state": "Oklahoma",
+   "name": "Cimarron Turnpike",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 203,
+   "state": "Oklahoma",
+   "name": "John Kilpatrick Turnpike",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 204,
+   "state": "Oklahoma",
+   "name": "Creek Turnpike",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 205,
+   "state": "Oklahoma",
+   "name": "Chickasaw Turnpike",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 206,
+   "state": "Oklahoma",
+   "name": "Cherokee Turnpike",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 207,
+   "state": "Oregon - Washington",
+   "name": "Bridge of the Gods",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 208,
+   "state": "Pennsylvania",
+   "name": "Pennsylvania Turnpike",
+   "tier": "done/0",
+   "part": "P0",
+   "planned_status": "verified"
+  },
+  {
+   "id": 209,
+   "state": "Pennsylvania",
+   "name": "Pennsylvania Turnpike Eastern Extension",
+   "tier": "done/0",
+   "part": "P0",
+   "planned_status": "verified"
+  },
+  {
+   "id": 210,
+   "state": "Pennsylvania",
+   "name": "Pennsylvania Turnpike Northeastern Extension",
+   "tier": "done/0",
+   "part": "P0",
+   "planned_status": "verified"
+  },
+  {
+   "id": 211,
+   "state": "Pennsylvania",
+   "name": "Pennsylvania Turnpike Western Extension",
+   "tier": "done/0",
+   "part": "P0",
+   "planned_status": "verified"
+  },
+  {
+   "id": 212,
+   "state": "Pennsylvania",
+   "name": "Pennsylvania Turnpike Delaware River Extension",
+   "tier": "done/0",
+   "part": "P0",
+   "planned_status": "verified"
+  },
+  {
+   "id": 213,
+   "state": "Pennsylvania",
+   "name": "Mosey Wood Toll Road",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 214,
+   "state": "Pennsylvania",
+   "name": "Greensburg Bypass",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 215,
+   "state": "Pennsylvania",
+   "name": "Beaver Valley Expressway",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 216,
+   "state": "Pennsylvania",
+   "name": "Monvalley Expressway",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 217,
+   "state": "Pennsylvania",
+   "name": "Mon-Fayette Expressway: Uniontown to Brownsville",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 218,
+   "state": "Rhode Island",
+   "name": "Newport",
+   "tier": "1",
+   "part": "T1-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 219,
+   "state": "South Carolina",
+   "name": "Southern Connector",
+   "tier": "2",
+   "part": "T2-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 221,
+   "state": "South Carolina",
+   "name": "Cross Island Parkway (US 278)",
+   "tier": "2",
+   "part": "T2-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 222,
+   "state": "Texas",
+   "name": "Addison Airport",
+   "tier": "2",
+   "part": "T2-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 223,
+   "state": "Texas",
+   "name": "Mountain Creek Lake",
+   "tier": "2",
+   "part": "T2-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 224,
+   "state": "Texas",
+   "name": "Sam Houston Ship Channel",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 225,
+   "state": "Texas",
+   "name": "San Luis-Vacek Pass",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 226,
+   "state": "Texas - Mexico",
+   "name": "Gateway International",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 227,
+   "state": "Texas - Mexico",
+   "name": "B & M",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 228,
+   "state": "Texas - Mexico",
+   "name": "Free Trade",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 229,
+   "state": "Texas - Mexico",
+   "name": "Veterans International",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 230,
+   "state": "Texas - Mexico",
+   "name": "Weslaco-Progreso International",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 231,
+   "state": "Texas - Mexico",
+   "name": "Pharr-Reynosa",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 232,
+   "state": "Texas - Mexico",
+   "name": "McAllen-Hidalgo-Reynosa",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 233,
+   "state": "Texas - Mexico",
+   "name": "Rio Grande City-Camargo",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 234,
+   "state": "Texas - Mexico",
+   "name": "Roma-Ciudad Miguel Aleman",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 235,
+   "state": "Texas - Mexico",
+   "name": "Juarez-Lincoln",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 236,
+   "state": "Texas - Mexico",
+   "name": "Gateway to the Americas",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 237,
+   "state": "Texas - Mexico",
+   "name": "World Trade",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 238,
+   "state": "Texas - Mexico",
+   "name": "Laredo-Columbia Solidarity",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 239,
+   "state": "Texas - Mexico",
+   "name": "Eagle Pass # 1",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 240,
+   "state": "Texas - Mexico",
+   "name": "Camino Real International",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 241,
+   "state": "Texas - Mexico",
+   "name": "Del Rio-Ciudad Acuna International",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 242,
+   "state": "Texas - Mexico",
+   "name": "Presidio",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 243,
+   "state": "Texas - Mexico",
+   "name": "Ysleta-Zaragosa",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 244,
+   "state": "Texas - Mexico",
+   "name": "Good Neighbor (Stanton St.)",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 245,
+   "state": "Texas - Mexico",
+   "name": "Paso Del Norte (Santa Fe St)",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 246,
+   "state": "Texas",
+   "name": "Katy Managed Lanes",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 247,
+   "state": "Texas",
+   "name": "Dallas North Tollway",
+   "tier": "2",
+   "part": "T2-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 248,
+   "state": "Texas",
+   "name": "Sam Houston Tollway - East",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 252,
+   "state": "Texas",
+   "name": "Hardy Toll Road",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 253,
+   "state": "Texas",
+   "name": "Westpark Tollway",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 254,
+   "state": "Texas",
+   "name": "President George Bush Turnpike",
+   "tier": "2",
+   "part": "T2-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 255,
+   "state": "Texas",
+   "name": "Camino Colombia",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 256,
+   "state": "Texas",
+   "name": "183-A",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 257,
+   "state": "Texas",
+   "name": "Fort Bend Parkway Extension",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 258,
+   "state": "Texas",
+   "name": "SH 45",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 259,
+   "state": "Texas",
+   "name": "SH 45 SE",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 260,
+   "state": "Texas",
+   "name": "SH 130",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 261,
+   "state": "Texas",
+   "name": "Loop 49",
+   "tier": "2",
+   "part": "T2-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 262,
+   "state": "Texas",
+   "name": "Sam Rayburn Tollway",
+   "tier": "2",
+   "part": "T2-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 263,
+   "state": "Texas",
+   "name": "Loop 1",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 267,
+   "state": "Utah",
+   "name": "Express Lanes (Salt Lake City)",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 268,
+   "state": "Utah",
+   "name": "Adams Avenue Parkway",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 269,
+   "state": "Vermont",
+   "name": "Equinox Sky Line Drive",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 270,
+   "state": "Vermont",
+   "name": "Mt. Mansfield Toll Road",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 271,
+   "state": "Vermont",
+   "name": "Burke Mountain Toll Road",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 272,
+   "state": "Virginia",
+   "name": "Boulevard (SR 161)",
+   "tier": "2",
+   "part": "T2-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 274,
+   "state": "Virginia",
+   "name": "Chesapeake Bay (US 13)",
+   "tier": "1",
+   "part": "T1-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 275,
+   "state": "Virginia",
+   "name": "George P. Coleman (US 17)",
+   "tier": "2",
+   "part": "T2-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 276,
+   "state": "Virginia",
+   "name": "Powhite Parkway Extension (SR 76)",
+   "tier": "2",
+   "part": "T2-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 277,
+   "state": "Virginia",
+   "name": "Downtown Expressway (SR 195)",
+   "tier": "2",
+   "part": "T2-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 279,
+   "state": "Virginia",
+   "name": "Washington-Dulles Access and Toll Road/Route 267 (Hirst-Brault Expressway)",
+   "tier": "2",
+   "part": "T2-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 280,
+   "state": "Virginia",
+   "name": "Dulles Greenway (Hirst-Brault Expressway)",
+   "tier": "2",
+   "part": "T2-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 281,
+   "state": "Virginia",
+   "name": "Chesapeake Expressway (SR 168)",
+   "tier": "2",
+   "part": "T2-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 282,
+   "state": "Virginia",
+   "name": "Pocahontas Parkway/Airport Connector (Route 895)",
+   "tier": "2",
+   "part": "T2-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": 284,
+   "state": "Oregon - Washington",
+   "name": "Hood River",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 285,
+   "state": "Washington",
+   "name": "Tacoma Narrows",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 287,
+   "state": "West Virginia - Ohio",
+   "name": "Parkersburg Memorial",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 288,
+   "state": "West Virginia",
+   "name": "West Virginia Turnpike",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 289,
+   "state": "Puerto Rico",
+   "name": "Teodoro Moscoso",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 290,
+   "state": "Puerto Rico",
+   "name": "Luis A. Ferre Expressway (PR-52)",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 291,
+   "state": "Puerto Rico",
+   "name": "De Diego Expessway (PR-22)",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 292,
+   "state": "Puerto Rico",
+   "name": "PR-53 Expressway: Jos\u00c3\u00a9 Celso Barbosa",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 293,
+   "state": "Puerto Rico",
+   "name": "PR-53 Expressway: Jos\u00c3\u00a9 D\u00c3\u00a1vila Mosanto",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 294,
+   "state": "Puerto Rico",
+   "name": "Rafael Mart\u00ednez Nadal Expressway (PR-20)",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 295,
+   "state": "Puerto Rico",
+   "name": "Expreso Rio Hondo (PR-5)",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 296,
+   "state": "Puerto Rico",
+   "name": "Roberto S\u00c3\u00a1nchez Vilella Expressway (PR-66)",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 297,
+   "state": "California",
+   "name": "I-680 SMART Carpool Lanes",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 298,
+   "state": "California",
+   "name": "I-880 / SR 237 Express Connector",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 299,
+   "state": "Colorado",
+   "name": "Pikes Peak Toll Road",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 300,
+   "state": "Florida",
+   "name": "Hammock Dunes Parkway Bridge",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 301,
+   "state": "Florida",
+   "name": "Goldenrod Road Extension",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 302,
+   "state": "Florida",
+   "name": "I-95 Express",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 303,
+   "state": "Florida",
+   "name": "John Land - Apopka Expressway (SR 414)",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 304,
+   "state": "Illinois - Indiana",
+   "name": "St. Fancisville Bridge - Old Wabash Cannonball Railroad",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 305,
+   "state": "Texas",
+   "name": "Lewisville Lake",
+   "tier": "2",
+   "part": "T2-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 306,
+   "state": "Texas - Mexico",
+   "name": "Donna International",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 307,
+   "state": "Texas",
+   "name": "I-635 LBJ Managed Lanes, Dallas/ Fort Worth",
+   "tier": "2",
+   "part": "T2-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 308,
+   "state": "Texas",
+   "name": "North Tarrant Express - Segments 1 & 2W",
+   "tier": "2",
+   "part": "T2-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 309,
+   "state": "Washington",
+   "name": "SR 167 - HOT Lanes",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 311,
+   "state": "Pennsylvania",
+   "name": "Toll Road 576 (Southern Beltway) Findlay Connector",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": 312,
+   "state": "Virginia",
+   "name": "495 Express Lanes",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 313,
+   "state": "California",
+   "name": "I-110 Express Lanes",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 314,
+   "state": "Florida",
+   "name": "Venetian Causeway",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 315,
+   "state": "Florida",
+   "name": "Snapper Creek Expressway",
+   "tier": "2",
+   "part": "T2-C",
+   "planned_status": "pending"
+  },
+  {
+   "id": 316,
+   "state": "Washington",
+   "name": "Albert D. Rosellini",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 317,
+   "state": "Louisiana",
+   "name": "LA 1",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": 318,
+   "state": "Florida",
+   "name": "Gasparilla Bridge",
+   "tier": "3",
+   "part": "T3",
+   "planned_status": "local"
+  },
+  {
+   "id": 319,
+   "state": "Texas - Mexico",
+   "name": "Anzalduas International",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 320,
+   "state": "Texas-Mexico",
+   "name": "Tornillo-Guadalupe",
+   "tier": "\u2014",
+   "part": "OUT",
+   "planned_status": "out-of-scope"
+  },
+  {
+   "id": 321,
+   "state": "Texas",
+   "name": "Chisholm Trail Parkway",
+   "tier": "2",
+   "part": "T2-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 323,
+   "state": "Texas",
+   "name": "DFW Connector",
+   "tier": "2",
+   "part": "T2-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 324,
+   "state": "Texas",
+   "name": "SH99 (Grand Parkway) - Segment D",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 328,
+   "state": "Texas",
+   "name": "Loop 375 (Cesar Chavez Managed Lanes)",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 329,
+   "state": "Texas",
+   "name": "Tom Landry Expressway (I-30)",
+   "tier": "2",
+   "part": "T2-A",
+   "planned_status": "pending"
+  },
+  {
+   "id": 330,
+   "state": "Texas",
+   "name": "SH 550",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 331,
+   "state": "Texas",
+   "name": "Manor Expressway",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": 337,
+   "state": "Colorado",
+   "name": "US 36 Bus Rapid Transit/HOV/Express Lanes",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 338,
+   "state": "California",
+   "name": "I-10 Express Lanes",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 339,
+   "state": "Florida",
+   "name": "I-4 Connector",
+   "tier": "1",
+   "part": "T1-H",
+   "planned_status": "pending"
+  },
+  {
+   "id": 340,
+   "state": "Florida",
+   "name": "I-595 Express",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 341,
+   "state": "Texas",
+   "name": "IH 45 North (North Freeway) HOV/HOT Lane",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 342,
+   "state": "Texas",
+   "name": "IH 45 South (Gulf Freeway ) HOV/HOT Lane",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 343,
+   "state": "Texas",
+   "name": "US 59 (Southwest Freeway) HOV/HOT lane",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 344,
+   "state": "Texas",
+   "name": "US 59 (Eastex Freeway) HOV/HOT lane",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": 345,
+   "state": "Texas",
+   "name": "US 290 (Northwest Freeway) HOV/HOT lane",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  }
+ ]
+}
