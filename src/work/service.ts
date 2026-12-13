@@ -1,6 +1,6 @@
 // The one work model of the app (docs/WEEKS_TRIPS_PLAN.md §5.1, I5): every screen that shows a trip or a week reads it
 // from here, and nothing recomputes a figure of its own. It is rebuilt when the loads, the fill-ups, the costs, the
-// statements, the saved fuel estimates, the hand corrections, the day facts or the loads' places change, and when it is older than `WORK.service.maxAgeMs`
+// statements, the saved fuel estimates, the hand corrections, the day facts, the loads' places or the trip enrichment change, and when it is older than `WORK.service.maxAgeMs`
 // (a live trip and the open gap grow with the clock). Sources are injected, so it is tested without the app.
 import { WORK } from '../config';
 import type { Fillup } from '../fuel/fillups';
@@ -10,6 +10,7 @@ import type { CostSettings } from '../money/costs';
 import type { Settlement } from '../money/settlement';
 import type { LoadPlaces } from '../trip/link';
 import type { DayFacts } from './dayFacts';
+import type { EnrichRecord } from './enrich';
 import { buildWork } from './model';
 import type { TripEdit, WorkModel } from './types';
 
@@ -24,6 +25,7 @@ export interface WorkSources {
   /** Hand corrections by load id (Part 12 writes them); none: no corrections. */ edits?: Source<Readonly<Record<string, TripEdit>>>;
   /** The day facts of the recorded days (the pipeline keeps them); none: no track. */ facts?: Source<readonly DayFacts[]>;
   /** The loads' geocoded places (the pipeline finds them). */ places?: Source<readonly LoadPlaces[]>;
+  /** The trip enrichment by `enrichKey` (the enrichment job makes it, Part 9); none: tier `model` is not used. */ enrich?: Source<Readonly<Record<string, EnrichRecord>>>;
   now?(): number;
 }
 
@@ -32,6 +34,8 @@ export interface WorkService {
   get(): WorkModel;
   /** Called after a source changed (the next `get` rebuilds). */
   subscribe(fn: () => void): () => void;
+  /** The loads' geocoded places the model is built with (the audit's stop matching). */
+  places(): readonly LoadPlaces[];
   /** How many times the model was built (for tests). */
   builds(): number;
 }
@@ -46,7 +50,7 @@ export function createWorkService(src: WorkSources): WorkService {
     model = null;
     for (const fn of [...subs]) fn();
   };
-  for (const s of [src.loads, src.fillups, src.costs, src.settlements, src.estimates, src.edits, src.facts, src.places]) s?.subscribe(changed);
+  for (const s of [src.loads, src.fillups, src.costs, src.settlements, src.estimates, src.edits, src.facts, src.places, src.enrich]) s?.subscribe(changed);
   return {
     get() {
       const t = now();
@@ -56,11 +60,12 @@ export function createWorkService(src: WorkSources): WorkService {
       model = buildWork({
         loads: src.loads.get(), fillups: src.fillups.get(), settlements: src.settlements.get(), costs: src.costs.get(),
         estimates: Object.fromEntries(src.estimates.get()), edits: src.edits?.get() ?? {},
-        facts: src.facts?.get() ?? [], places: src.places?.get() ?? [], enrich: {}, now: t,
+        facts: src.facts?.get() ?? [], places: src.places?.get() ?? [], enrich: src.enrich?.get() ?? {}, now: t,
       });
       return model;
     },
     subscribe(fn) { subs.add(fn); return () => { subs.delete(fn); }; },
     builds: () => count,
+    places: () => src.places?.get() ?? [],
   };
 }

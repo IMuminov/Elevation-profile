@@ -97,28 +97,29 @@ const openSettings = () => {
   void settings.then((d) => d.open());
 };
 
-// Weeks, Today (and the old Trips and Money) are separate lazy chunks, mounted on first visit and then only hidden, so the map, GPS and trip
+// Weeks and Today are separate lazy chunks, mounted on first visit and then only hidden, so the map, GPS and trip
 // state survive tab switches. The shell (src/nav/shell.ts) shows and hides the pages.
-// One fuel service for the app: the background estimates of the loads and the Trips page read the same saved records.
+// One fuel service for the app: the background estimates of the loads and Fuel now read the same saved records.
 let fuelP: Promise<import('./loads/fuelService').FuelView & { job: import('./loads/fuelJob').FuelJob }> | null = null;
 const ensureFuel = () => (fuelP ??= import('./loads/fuelService').then((f) => f.createFuelService(store)));
-// One loads service too: Weeks, Today, Trips, Money and the live-load banner read the loads the bot saved through it.
+// One loads service too: Weeks, Today and the live-load banner read the loads the bot saved through it.
 let loadsP: Promise<import('./loads/service').LoadsService> | null = null;
-const loadsSvc = () => (loadsP ??= Promise.all([import('./loads/service'), ensureFuel()]).then(([m, fuel]) => m.createLoadsService({ fuel })));
+// The bot keeps the corrections, trip records, costs and day facts too (Weeks Part 10): every read hands them to the sync.
+let syncP: Promise<import('./work/sync').WorkSync> | null = null;
+const workSync = () => (syncP ??= import('./work/appSync').then((m) => m.createAppSync()));
+const loadsSvc = () => (loadsP ??= Promise.all([import('./loads/service'), ensureFuel(), workSync()]).then(([m, fuel, sync]) =>
+  m.createLoadsService({ fuel, work: { hydrate: (w) => { void sync.hydrate(w).catch(() => undefined); } } })));
 const savedLoads = async (): Promise<import('./loads/api').Load[]> => (await loadsSvc()).ready();
 const loggedIn = (): Promise<boolean> => import('./loads/auth').then((a) => a.loadAuth() !== null);
 let truckApp: Promise<import('./truck/ui/mount').TruckApp> | null = null;
-const ensureTruck = () => (truckApp ??= Promise.all([import('./truck/ui/mount'), ensureFuel()]).then(([m, fuel]) => m.mountTruck(qs('#app'), store, {
+const ensureTruck = () => (truckApp ??= Promise.all([import('./truck/ui/mount'), ensureFuel()]).then(([m, fuel]) => m.mountTruck(store, {
   fuel,
   loads: savedLoads,
-  syncFillups: async () => (await loadsSvc()).sync(),
   showMap: () => shell.go('map'),
-  showLoads: () => shell.go('weeks'),
-  showSettings: () => shell.go('settings'),
-  showTrips: () => shell.go('trips'),
+  showFillups: () => { shell.go('weeks'); void weeksPage().then((p) => p.openData('fillups')); },
   debug,
 })));
-// "Show route on map" on a load (Weeks, Money): geocode the stops, fill the waypoints, then switch to the Map page.
+// "Open the route on the Map" on a trip (Weeks, Today): geocode the stops, fill the waypoints, then switch to the Map page.
 const showLoadRoute = (load: import('./loads/api').Load): void => {
   void Promise.all([import('./loads/openRoute'), import('./geocode/photon')])
     .then(([r, g]) => r.openLoadRoute(load, { store, search: (q) => g.searchPlaces(q), showMap: () => { skipAutoOnce = true; shell.go('map'); }, toast: (m) => toast(m, { type: 'error' }) }))
@@ -128,12 +129,14 @@ const showLoadRoute = (load: import('./loads/api').Load): void => {
 // little after the app opens (when logged in) and runs again after every bot read.
 let pipeP: Promise<import('./work/appPipeline').AppPipeline> | null = null;
 const pipeline = () => (pipeP ??= Promise.all([import('./work/appPipeline'), loadsSvc()]).then(([m, svc]) => m.createAppPipeline(svc)));
-// One work model for the app (docs/WEEKS_TRIPS_PLAN.md I5): Weeks reads it; rebuilt when a source changes.
+// One work model for the app (docs/WEEKS_TRIPS_PLAN.md I5): Weeks and Today read it; rebuilt when a source changes.
 let workP: Promise<import('./work/service').WorkService> | null = null;
-const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), ensureFuel(), loadsSvc(), pipeline()])
-  .then(([w, fs, cs, ss, fuel, svc, pipe]) => {
-    const fillups = fs.sharedFillups(), costs = cs.sharedCostStore(), settlements = ss.sharedSettlements();
-    return w.createWorkService({
+const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), ensureFuel(), loadsSvc(), pipeline(), import('./work/enrichStore'), import('./work/editsStore')])
+  .then(([w, fs, cs, ss, fuel, svc, pipe, es, eds]) => {
+    const fillups = fs.sharedFillups(), costs = cs.sharedCostStore(), settlements = ss.sharedSettlements(), enrich = es.sharedEnrichStore(), edits = eds.sharedEditsStore();
+    const work = w.createWorkService({
+      edits: { get: () => edits.all(), subscribe: (fn) => edits.subscribe(fn) },
+      enrich: { get: () => enrich.all(), subscribe: (fn) => enrich.subscribe(fn) },
       facts: { get: () => pipe.facts.current(), subscribe: (fn) => pipe.facts.subscribe(fn) },
       places: { get: () => pipe.pipeline.places(), subscribe: (fn) => pipe.pipeline.subscribe(fn) },
       loads: { get: () => svc.current(), subscribe: (fn) => svc.subscribe(fn) },
@@ -142,17 +145,16 @@ const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('
       settlements: { get: () => settlements.all(), subscribe: (fn) => settlements.subscribe(fn) },
       estimates: { get: () => fuel.lookupRecords(), subscribe: (fn) => fuel.subscribe(fn) },
     });
+    // Part 9: the fuel model, terrain and weather of each closed trip and gap, in the background (its own chunk)
+    void import('./work/appEnrich').then((m) => m.startEnrich({ work, pipe, store: enrich, fillups })).catch(() => undefined);
+    return work;
   }));
 let weeksP: Promise<import('./weeks-page/page').WeeksPage> | null = null;
-const weeksPage = () => (weeksP ??= Promise.all([import('./weeks-page/page'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), loadsSvc(), workSvc(), pipeline()])
-  .then(([m, fs, cs, ss, service, work, pipe]) => m.mountWeeksPage(qs('#app'), {
-    service, work, fillups: fs.sharedFillups(), costs: cs.sharedCostStore(), settlements: ss.sharedSettlements(), pipeline: pipe.pipeline,
+const weeksPage = () => (weeksP ??= Promise.all([import('./weeks-page/page'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), loadsSvc(), workSvc(), pipeline(), import('./work/editsStore'), ensureFuel()])
+  .then(([m, fs, cs, ss, service, work, pipe, eds, fuel]) => m.mountWeeksPage(qs('#app'), {
+    service, work, fuel, edits: eds.sharedEditsStore(), fillups: fs.sharedFillups(), costs: cs.sharedCostStore(), settlements: ss.sharedSettlements(), pipeline: pipe.pipeline,
     showSettings: () => shell.go('settings'), showMap: () => shell.go('map'), onShowRoute: showLoadRoute,
   })));
-// The old Money page: off the bar since Weeks (Part 6), reached only from inside the app until Part 12.
-let moneyP: Promise<import('./finance-page/page').MoneyPage> | null = null;
-const moneyPage = () => (moneyP ??= Promise.all([import('./finance-page/page'), ensureFuel(), loadsSvc()])
-  .then(([m, fuel, service]) => m.mountMoneyPage(qs('#app'), { showSettings: () => shell.go('settings'), service, onShowRoute: showLoadRoute, fuel })));
 // Opening the Map during a live load puts that load's route on the map (never over a route the user made).
 let autoRouting = false;
 let skipAutoOnce = false; // the user just asked for a particular load's route: do not swap it for the live load's
@@ -233,11 +235,11 @@ const shell = mountShell({
       openLoad: (id) => { shell.go('weeks'); void weeksPage().then((p) => p.showTrip(id)); },
       openWeek: (monday) => { shell.go('weeks'); void weeksPage().then((p) => p.showWeek(monday, true)); },
       openRoute: showLoadRoute,
+      openData: (item) => { shell.go('weeks'); void weeksPage().then((p) => p.openData(item)); },
       fuelNow: async () => (await ensureTruck()).now,
+      work: workSvc,
     }))),
     weeks: lazyPage('Weeks', weeksPage),
-    trips: lazyPage('Trips', ensureTruck),
-    money: lazyPage('Money', moneyPage),
     // deferred: on the first show the shell calls this while main.ts is still running
     map: { show: () => { queueMicrotask(startMap); mapRef?.resize(); }, hide: () => undefined },
     settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app'), { showMoney: () => shell.go('weeks') }))),

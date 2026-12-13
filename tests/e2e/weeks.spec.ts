@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
 import { buildFacts } from '../unit/work/factsKit';
+import { anchorsOf, momentTimes } from '../../src/work/anchors';
+import type { Load } from '../../src/loads/api';
 
 // The Weeks page (docs/WEEKS_TRIPS_PLAN.md §6, Part 6). Everything is made up. "Now" is Wed 2026-12-09 10:00 in New
 // York; this week is Dec 7 – 13, last week Nov 30 – Dec 6.
@@ -36,7 +38,7 @@ const FACTS = buildFacts({
   ],
 });
 
-async function boot(page: Page, path = '/?tab=weeks', o: { facts?: boolean } = {}) {
+async function boot(page: Page, path = '/?tab=weeks', o: { facts?: boolean | typeof FACTS; loads?: () => unknown[] } = {}) {
   await page.clock.setFixedTime(new Date('2026-12-09T15:00:00Z'));
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
@@ -44,7 +46,7 @@ async function boot(page: Page, path = '/?tab=weeks', o: { facts?: boolean } = {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     // the bot lists no raw days: the pipeline keeps the facts it finds on the device
     if (new URL(r.request().url()).pathname.endsWith('/trip/days')) return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ tz: 'America/New_York', devices: [], days: [] }) });
-    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: [LAST, NEXT, LIVE], fuelups: FUELUPS }) });
+    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: o.loads ? o.loads() : [LAST, NEXT, LIVE], fuelups: FUELUPS }) });
   });
   if (o.facts) {
     await page.addInitScript((facts) => {
@@ -55,7 +57,7 @@ async function boot(page: Page, path = '/?tab=weeks', o: { facts?: boolean } = {
         for (const f of facts) tx.objectStore('facts').put(f, `facts:${f.deviceId}:${f.date}`);
         tx.oncomplete = () => open.result.close();
       };
-    }, FACTS);
+    }, o.facts === true ? FACTS : o.facts);
   }
   await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await mockMapNetwork(page);
@@ -225,9 +227,19 @@ for (const vp of VIEWPORTS) {
         await page.goBack();
         await page.getByRole('button', { name: 'Data' }).click();
         const data = weeks(page).getByRole('group', { name: 'Data' });
-        for (const item of ['Fill-ups', 'Recorded days', 'Costs', 'Statements', 'Mileage log']) await expect(data.getByRole('button', { name: new RegExp(item) })).toBeVisible();
+        for (const item of ['Fill-ups', 'Recorded days', 'Costs', 'Statements', 'Mileage log', 'Audit']) await expect(data.getByRole('button', { name: new RegExp(item) })).toBeVisible();
         await tapTargets(page, data);
         await axe(page);
+        // Part 13: the audit report, as text to copy; no dollar amount in it
+        await data.getByRole('button', { name: /Audit/ }).click();
+        const report = weeks(page).getByLabel('The audit report');
+        await expect(report).toContainText('I1 Trips and gaps tile the time');
+        await expect(report).toContainText('## Weeks: miles cross-check');
+        expect(await report.textContent()).not.toContain('$');
+        await expect(weeks(page).getByRole('button', { name: 'Copy the report' })).toBeVisible();
+        await noOverflow(page);
+        await axe(page);
+        await page.goBack();
         await page.goBack();
       }
     });
@@ -317,5 +329,131 @@ test.describe('addresses', () => {
     // Back closes it and leaves Weeks on the week
     await weeks(page).getByRole('button', { name: 'Weeks', exact: true }).click();
     await expect(hero(page)).toBeVisible();
+  });
+});
+
+// Part 9: a trip the fuel model ran over (its record made up and stored before the app opens): Road, Weather and Where
+// the fuel went on the Trip screen, and the week's road and weather line.
+test.describe('road, weather and where the fuel went (Part 9)', () => {
+  test.skip(({ isMobile }) => isMobile, 'once');
+  test.use({ viewport: { width: 390, height: 844 } });
+  test('a modelled trip shows its climb, elevation, weather and causes; its week sums them', async ({ page }) => {
+    const [from, , , to] = momentTimes(anchorsOf(LAST as unknown as Load, [], null))!;
+    const record = {
+      v: 1, kind: 'trip', loadId: 'W3', fp: 'e2e', madeAt: from, fromTs: from, toTs: to, idleGalPerH: 0.8,
+      slices: [{ fromTs: from, toTs: to, gal: 110, onS: 0 }],
+      parts: { baseline: 90, terrain: 12, wind: -3, idle: 6, speed: 4, stopGo: 1, total: 110 },
+      terrain: { src: 'gps', climbM: 1000, descentM: 800, maxElevM: 600, minElevM: 100, steepestPct: 4.5, milesByGrade: [600, 120, 50, 10, 0] },
+      profile: { d: [0, 400_000, 800_000, 1_255_000], e: [150, 600, 300, 250], g: [0, 3, -5, 1] },
+      weather: { tempMinC: -1, tempMaxC: 9, tempMeanC: 4, headMps: 2.2, wetS: 7200, snowS: 1800 },
+    };
+    await page.addInitScript((r) => localStorage.setItem('ep:work:enrich:v1', JSON.stringify({ 'trip:W3': r })), record);
+    await boot(page, '/?tab=weeks&trip=W3');
+    const trip = weeks(page).locator('.wk-trip[data-trip="W3"]');
+    await expect(trip).toBeVisible();
+    const value = (title: string) => trip.locator('.ns-row', { hasText: title }).first().locator('.ns-row-v1');
+    await expect(value('Climb')).toHaveText('3,281 ft');
+    await expect(value('Highest point')).toHaveText('1,969 ft');
+    await expect(value('Steepest grade')).toHaveText('4.5 % over 0.5 mi');
+    await expect(value('Miles over 4 %')).toHaveText('60 mi');
+    await expect(trip.locator('svg.wk-elev')).toBeVisible();
+    await expect(value('Temperature')).toHaveText('30 °F to 48 °F · mean 39 °F');
+    await expect(value('Wind')).toHaveText('5 mph head wind');
+    await expect(value('Snow')).toHaveText('30 min');
+    const went = trip.locator('figure.viz-dv', { hasText: 'Where the fuel went' });
+    await expect(went).toBeVisible();
+    await expect(went.locator('.viz-dv-row[data-id="terrain"]')).toHaveCount(1);
+    await tapTargets(page, trip);
+    await axe(page);
+    // the week (last week) sums its trips' road and weather
+    await weeks(page).getByRole('button', { name: 'Weeks', exact: true }).click();
+    await expect(hero(page)).toBeVisible();
+    await weeks(page).locator('.ns-stepper button').first().click();
+    const road = weeks(page).locator('.ns-group', { hasText: 'Road and weather' });
+    await expect(road.locator('.ns-row', { hasText: 'Total climb' }).locator('.ns-row-v1')).toHaveText('3,281 ft');
+    await expect(road.locator('.ns-row', { hasText: 'Wet hours' }).locator('.ns-row-v1')).toHaveText('2 h');
+  });
+});
+
+// Part 11: the bot's Delivered tap comes before the Trip Logger's stop end (§3.1). One made-up load, Jersey City to
+// Newark on Dec 8, both stops recorded; a tap is added on the bot's side and read with Refresh.
+test.describe('the bot\'s Picked up and Delivered taps (Part 11)', () => {
+  test.skip(({ isMobile }) => isMobile, 'once, in the desktop project');
+  const NWK = '1 BROAD ST NEWARK, NJ 07102';
+  const T1 = { ...base, id: 'T1', loadNo: 'T1', rate: 900, pickup: stopOf('12-08-2026 08:00', JC, '07097'), delivery: stopOf('12-08-2026 16:00', NWK, '07102'), miles: { deadhead: 10, loaded: 120, total: 130 } };
+  const TAP_FACTS = buildFacts({
+    // both addresses geocode to the mocked Photon's Newark point: the two stops stand there
+    device: 'E2E-PHONE', start: '2026-12-08T12:00:00Z', lng: -74.1723667, lat: 40.735657, zones: [['2026-12-08T00:00:00Z', 'America/New_York']],
+    legs: [
+      { stand: true, until: '2026-12-08T15:00:00Z' }, // at the shipper
+      { drive: -75, until: '2026-12-08T17:30:00Z' },
+      { drive: -74.1723667, until: '2026-12-08T20:00:00Z' },
+      { stand: true, until: '2026-12-08T23:00:00Z' }, // at the receiver: left at 6:00 PM by the Logger
+      { drive: -73, until: '2026-12-09T02:00:00Z' },
+    ],
+  });
+  const leftReceiver = (page: Page) => weeks(page).locator('.wk-trip[data-trip="T1"] .ns-row', { hasText: 'Left the receiver' });
+
+  test('a Delivered tap moves the trip\'s end on the Trip screen after Refresh, above the Logger\'s time', async ({ page }) => {
+    let tap: Record<string, string> = {};
+    await boot(page, '/?tab=weeks&trip=T1', { facts: TAP_FACTS, loads: () => [{ ...T1, ...tap }] });
+    await expect(leftReceiver(page)).toContainText('6:00 PM · Logger', { timeout: 20_000 }); // once the pipeline has placed the load
+    await expect(weeks(page).locator('.wk-trip[data-trip="T1"] .ns-row', { hasText: 'Left the shipper' })).toContainText('10:00 AM · Logger');
+    tap = { pickedUpAt: '2026-12-08T14:40:00.000Z', deliveredAt: '2026-12-08T22:15:00.000Z' };
+    await weeks(page).getByRole('button', { name: 'Refresh' }).click();
+    await expect(leftReceiver(page)).toContainText('5:15 PM · Bot');
+    await expect(weeks(page).locator('.wk-trip[data-trip="T1"] .ns-row', { hasText: 'Left the shipper' })).toContainText('9:40 AM · Bot');
+    // the phase at the receiver now ends at the tap
+    await expect(weeks(page).locator('.wk-trip[data-trip="T1"] .wk-phases .ns-row', { hasText: 'At the receiver' }).first()).toContainText(/→ .*5:15 PM/);
+  });
+});
+
+test.describe('correct the pickup and delivery times (Part 12)', () => {
+  test.skip(({ isMobile }) => isMobile, 'once, in the desktop project');
+  const NWK = '1 BROAD ST NEWARK, NJ 07102';
+  const T1 = { ...base, id: 'T1', loadNo: 'T1', rate: 900, pickup: stopOf('12-08-2026 08:00', JC, '07097'), delivery: stopOf('12-08-2026 16:00', NWK, '07102'), miles: { deadhead: 10, loaded: 120, total: 130 } };
+  const FIX_FACTS = buildFacts({
+    device: 'E2E-PHONE', start: '2026-12-08T12:00:00Z', lng: -74.1723667, lat: 40.735657, zones: [['2026-12-08T00:00:00Z', 'America/New_York']],
+    legs: [
+      { stand: true, until: '2026-12-08T15:00:00Z' },
+      { drive: -75, until: '2026-12-08T17:30:00Z' },
+      { drive: -74.1723667, until: '2026-12-08T20:00:00Z' },
+      { stand: true, until: '2026-12-08T23:00:00Z' }, // at the receiver: left at 6:00 PM by the Logger
+      { drive: -73, until: '2026-12-09T02:00:00Z' },
+    ],
+  });
+  const trip = (page: Page) => weeks(page).locator('.wk-trip[data-trip="T1"]');
+  const moment = (page: Page, name: string) => trip(page).locator('.wk-phases .ns-row', { hasText: name });
+
+  test('the sheet shows each moment with its source and the recorded stops near it; a correction wins, and clears', async ({ page }) => {
+    await boot(page, '/?tab=weeks&trip=T1', { facts: FIX_FACTS, loads: () => [T1] });
+    await expect(moment(page, 'Left the receiver')).toContainText('6:00 PM · Logger', { timeout: 20_000 });
+    await trip(page).getByRole('button', { name: /Correct the pickup and delivery times/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Correct the pickup and delivery times' });
+    const left = sheet.locator('.wk-fix[data-moment="deliveryEndTs"]');
+    await expect(left).toContainText('Used now: Tue, Dec 8, 6:00 PM · Logger');
+    await expect(left.getByLabel('Left the receiver', { exact: true })).toHaveValue('2026-12-08T18:00');
+    // the stop at the receiver is offered: its start for the arrival, its end for leaving
+    await expect(sheet.locator('.wk-fix[data-moment="deliveryTs"] .wk-fix-choice').first()).toContainText('3:00 PM');
+    await expect(left.locator('.wk-fix-choice').first()).toContainText('Delivery');
+    await expect(sheet).toContainText('Eastern time');
+    for (const b of await sheet.locator('button, input').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    const r = await new AxeBuilder({ page }).include('.ns-sheet').analyze();
+    expect(r.violations).toEqual([]);
+    await page.screenshot({ path: 'tests/e2e/shots/weeks-correct-times.png' });
+    await left.getByLabel('Left the receiver', { exact: true }).fill('2026-12-08T19:30');
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(moment(page, 'Left the receiver')).toContainText('7:30 PM · Corrected');
+    await expect(moment(page, 'Arrived at the receiver')).toContainText('Logger'); // the others keep their source
+    await expect(trip(page).locator('.wk-phases .ns-row', { hasText: 'At the receiver' }).first()).toContainText(/→ .*7:30 PM/);
+    // kept over a reload (and sent to the bot by the sync)
+    expect(await page.evaluate(() => localStorage.getItem('ep:work:edits:v1'))).toContain('deliveryEndTs');
+    // cleared: back to the Logger
+    await trip(page).getByRole('button', { name: /Correct the pickup and delivery times/ }).click();
+    await expect(sheet.locator('.wk-fix[data-moment="deliveryEndTs"]')).toContainText('Corrected');
+    await sheet.getByRole('button', { name: 'Clear: Left the receiver' }).click();
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect(moment(page, 'Left the receiver')).toContainText('6:00 PM · Logger');
   });
 });

@@ -9,6 +9,8 @@ export type LoadStopKind = 'pickup' | 'delivery';
 export interface LoadPlace {
   /** Geocoded address (maybe only a ZIP centre); null when it could not be found. */
   at: LngLat | null;
+  /** Which query found it (`loadPlaces.ts`); absent on places made elsewhere. */
+  precision?: 'street' | 'city' | 'zip' | null;
   /** The appointment window in epoch ms; null when the message gives no date. */
   fromTs: number | null; toTs: number | null;
   /** "Dallas, TX" for the text block; the zone the times are shown in (the stop's own). */

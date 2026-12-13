@@ -13,11 +13,14 @@ import type { Stop } from '../trip/types';
 import { TRUCK } from '../truck/config';
 import { anchorsOf, momentTimes } from './anchors';
 import { dateIn, mondayOfDate } from './clock';
-import { allocate, type FuelPlan, type FuelSpan, type IntervalAlloc } from './fuelAlloc';
+import { allocate, milesTier, type FuelPlan, type FuelSpan, type IntervalAlloc, type Tier } from './fuelAlloc';
+import { enrichKey, modelTier, recordFor, type EnrichRecord } from './enrich';
+import { routeTerrain, scaledParts } from './enrichApply';
+import type { TerrainProfile } from './terrainOf';
 import { fuelTimeline, type ClosedInterval } from './intervals';
 import { gapsOf, noFuel, type TripSpan } from './gaps';
 import type { DayFacts } from './dayFacts';
-import { crossCheck, emptyMiles, loadedMiles, splitMiles, type GpsOf } from './miles';
+import { boardLoadedMiles, crossCheck, emptyMiles, loadedMiles, splitMiles, type GpsOf } from './miles';
 import { orderLoads } from './order';
 import { phasesOf, spanOf, statusOf } from './phases';
 import { statementLine } from './statement';
@@ -41,7 +44,7 @@ export interface WorkInput {
   /** Hand corrections by load id. */ edits: Readonly<Record<string, TripEdit | null | undefined>>;
   /** The day facts of the recorded days (Part 7): stops, miles, time and idle of every trip and gap. */ facts: readonly DayFacts[];
   /** The loads' geocoded pickup and delivery places, for matching the recorded stops to loads (made in the pipeline). */ places?: readonly LoadPlaces[];
-  /** Trip enrichment (Part 9); empty for now. */ enrich: Readonly<Record<string, unknown>>;
+  /** Trip enrichment (Part 9) by `enrichKey`: the model's gallons per slice, parts, terrain, weather. */ enrich: Readonly<Record<string, EnrichRecord>>;
   /** Stops given directly (tests); default: the facts' stops, linked to loads by `places`. */ stops?: readonly Stop[];
   /** The track over a span given directly (tests); default: the facts'. None of either: no GPS figure anywhere. */ gps?: GpsOf | null;
   now: number;
@@ -64,6 +67,7 @@ function momentNotes(a: Anchors): QualityNote[] {
   const start = from(a.pickup.arrive), end = from(a.delivery.depart);
   if (start) notes.push({ level: 'info', text: `Arrived at the shipper: from ${start}` });
   if (end) notes.push({ level: 'info', text: `Left the receiver: from ${end}`, fix: 'Tap Delivered in the bot next time' });
+  if (a.pickup.depart?.src === 'assumed') notes.push({ level: 'warn', text: 'Left the shipper: no time anywhere, so taken as the loaded miles\u2019 driving time before the receiver', fix: 'Tap Picked up in the bot, or correct the pickup time on the trip' });
   return notes;
 }
 
@@ -93,7 +97,9 @@ export function buildWork(input: WorkInput): WorkModel {
     return track && p.startTs < now ? track.time(p.startTs, end) : null;
   };
   const loads = applySettledLoads(input.loads, settlements);
-  const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, stops, input.edits[l.id], { statementDate: statementLine(settlements, l.loadNo)?.line.pickupDate ?? null })]));
+  const runMph = input.fuelPlan?.runMph ?? TRIP.engineHours.fallbackRunMph;
+  const driveMs = (l: Load): number | null => { const mi = boardLoadedMiles(l) ?? input.estimates[l.id]?.loadedMiles ?? null; return mi && mi > 0 && runMph > 0 ? (mi / runMph) * H : null; };
+  const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, stops, input.edits[l.id], { statementDate: statementLine(settlements, l.loadNo)?.line.pickupDate ?? null, loadedDriveMs: driveMs(l) })]));
   const ordered = orderLoads(loads, anchors);
 
   const trips: Trip[] = ordered.dated.map(({ load, anchors: a, order }) => {
@@ -115,7 +121,7 @@ export function buildWork(input: WorkInput): WorkModel {
       id: load.id, load, order, weekKey: week?.key ?? null, weekSrc: week?.src ?? null, status: statusOf(a, now),
       pickup: a.pickup, delivery: a.delivery, startTs: span.startTs, endTs: span.endTs,
       phases, stops: stops.filter((s) => inSpan(s, span.startTs, span.endTs ?? now)),
-      miles, weight, fuel: noTripFuel(), money: noMoney(load), terrain: null, weather: null,
+      miles, weight, fuel: noTripFuel(), money: noMoney(load), terrain: routeTerrain(input.estimates[load.id]), weather: null,
       driving: track && loadedPhase.startTs < loadedEnd ? track.driving(loadedPhase.startTs, loadedEnd) : null, before: null, notes,
     };
   });
@@ -136,14 +142,30 @@ export function buildWork(input: WorkInput): WorkModel {
     if (t && g.endTs !== null) t.before = { emptyMiles: g.emptyMiles, hours: (g.endTs - g.startTs) / H };
   }
 
-  const fuel = fuelOf(input, trips, gaps, ordered.dated.map((o) => momentTimes(o.anchors)!), track);
+  // Part 9: the enrichment made for each closed trip's and gap's span
+  const records = new Map<string, EnrichRecord>();
+  const profiles: Record<string, TerrainProfile> = {};
+  for (const t of trips) {
+    const r = t.startTs !== null && t.endTs !== null ? recordFor(input.enrich, enrichKey('trip', t.id), t.startTs, t.endTs) : null;
+    if (!r) continue;
+    records.set(t.id, r);
+    if (r.terrain) t.terrain = r.terrain;
+    if (r.profile) profiles[t.id] = r.profile;
+    t.weather = r.weather;
+  }
+  for (const g of gaps) {
+    const r = g.endTs !== null && g.toTripId ? recordFor(input.enrich, enrichKey('gap', g.toTripId), g.startTs, g.endTs) : null;
+    if (r) for (const p of g.pieces) records.set(`${p.gapId}@${p.startTs}`, r);
+  }
+  const fuel = fuelOf(input, trips, gaps, ordered.dated.map((o) => momentTimes(o.anchors)!), track, records);
+  for (const t of trips) { const r = records.get(t.id); if (r?.parts) t.fuel.parts = scaledParts(r.parts, t.fuel.gal); }
   const today = dateIn(now, WORK.weekZone);
   // money (§4.6): each trip on the ledger's rules, its fuel from the allocation above
   const ledger = ledgerInputs((id) => byId.get(id)?.fuel ?? null, input.costs ?? defaultCosts(), settledLookup(settlements, loads));
   for (const t of trips) t.money = tripMoney(t, { ledger, now });
   const weeks = buildWeeks({
     trips, gaps, fillups: input.fillups, closed: fuel.closed, ledger, now, today, thisWeek: mondayOfDate(today),
-    settledWeeks: new Set(settlements.map((s) => mondayOfDate(s.periodStart))),
+    settledWeeks: new Set(settlements.map((s) => mondayOfDate(s.periodStart))), gpsOf,
   });
   // §6.2 section 8: the calendar week cut out of every trip's phases and the week's gap pieces
   for (const w of weeks) if (w.status !== 'future') w.hours = weekHours(w.key, trips, w.between.pieces, now, track?.time ?? null);
@@ -151,12 +173,12 @@ export function buildWork(input: WorkInput): WorkModel {
   return {
     trips, gaps, weeks, undated: ordered.undated, intervals: fuel.intervals, current: live[live.length - 1] ?? null,
     openGap: gaps.find((g) => g.endTs === null) ?? null, today,
-    track: track ? { samples: track.samples, segments: track.segments } : null,
+    track: track ? { samples: track.samples, segments: track.segments } : null, fillTs: fuel.fillTs, profiles,
   };
 }
 
 /** §4.4: the fuel of every trip and gap piece, set in place. Returns the closed intervals and their shares. */
-function fuelOf(input: WorkInput, trips: readonly Trip[], gaps: readonly Gap[], moments: readonly [number, number, number, number][], track: Track | null): { closed: ClosedInterval[]; intervals: IntervalAlloc[] } {
+function fuelOf(input: WorkInput, trips: readonly Trip[], gaps: readonly Gap[], moments: readonly [number, number, number, number][], track: Track | null, records: ReadonlyMap<string, EnrichRecord>): { closed: ClosedInterval[]; intervals: IntervalAlloc[]; fillTs: number[] } {
   const { now } = input;
   const plan: FuelPlan = input.fuelPlan ?? { mpg: planningFuel(input.fillups).mpg, idleGalPerH: TRUCK.priors.idleFuelGalPerH, runMph: TRIP.engineHours.fallbackRunMph };
   // with a track, fill-up times are read on the zone the truck was in that day (as the track's links read them)
@@ -169,7 +191,9 @@ function fuelOf(input: WorkInput, trips: readonly Trip[], gaps: readonly Gap[], 
     spans.push({ id: t.id, startTs: t.startTs, endTs: Math.min(t.endTs ?? now, now), miles: t.miles.loaded?.v ?? null, milesFromTs: m[1], milesToTs: m[2] });
   });
   for (const p of gaps.flatMap((g) => g.pieces)) spans.push({ id: pieceId(p), startTs: p.startTs, endTs: p.endTs, miles: p.emptyMiles?.v ?? null, milesFromTs: p.startTs, milesToTs: p.endTs });
-  const all = allocate(timeline, spans, plan, undefined, input.gps ?? track?.gps ?? null, track?.idle ?? null);
+  const gps = input.gps ?? track?.gps ?? null;
+  const tiers: Tier[] = records.size ? [modelTier(records, gps), milesTier(plan)] : [milesTier(plan)];
+  const all = allocate(timeline, spans, plan, tiers, gps, track?.idle ?? null);
   const res = all.spans;
   for (const t of trips) {
     const r = res.get(t.id);
@@ -183,5 +207,6 @@ function fuelOf(input: WorkInput, trips: readonly Trip[], gaps: readonly Gap[], 
     t.fuel = { ...r.fuel, mpg: loaded !== null && r.fuel.gal !== null && r.fuel.gal > 0 && t.status === 'closed' ? loaded / r.fuel.gal : null, fillupIds: r.fillupIds, parts: null };
   }
   for (const p of gaps.flatMap((g) => g.pieces)) p.fuel = res.get(pieceId(p))!.fuel;
-  return { closed: timeline.closed, intervals: all.intervals };
+  const fillTs = [...new Set([...timeline.closed.flatMap((k) => [k.fromTs, k.toTs]), ...(timeline.open.fromTs === null ? [] : [timeline.open.fromTs])])].sort((a, b) => a - b);
+  return { closed: timeline.closed, intervals: all.intervals, fillTs };
 }

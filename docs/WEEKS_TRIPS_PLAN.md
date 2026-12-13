@@ -845,11 +845,11 @@ Everything in the list below goes.
 | 6 | The Weeks page | ✔ 2026-12-13 |
 | 7 | Day facts and the pipeline | ✔ 2026-12-13 |
 | 8 | Trip in time, stops, the 168 hours | ✔ 2026-12-13 |
-| 9 | Fuel model, terrain and weather per trip | |
-| 10 | The bot keeps the derived data | |
-| 11 | Bot buttons: Picked up, Delivered | |
-| 12 | Corrections, Today, the old pages go | |
-| 13 | Audit on the real data | |
+| 9 | Fuel model, terrain and weather per trip | ✔ 2026-12-13 |
+| 10 | The bot keeps the derived data | ✔ 2026-12-13 (bot not yet deployed) |
+| 11 | Bot buttons: Picked up, Delivered | ✔ 2026-12-13 (bot not yet deployed) |
+| 12 | Corrections, Today, the old pages go | ✔ 2026-12-13 |
+| 13 | Audit on the real data | ✔ 2026-12-13 (`docs/review/WEEKS-AUDIT.md`; re-run by the owner to confirm F4–F6) |
 
 ## 12. Session log
 
@@ -911,6 +911,64 @@ Everything in the list below goes.
   `tripChart.ts`, `stopsSection.ts`, `hoursBar.ts`, `drivingSection.ts`, `gapScreen.ts` (the gap row opens it);
   `trip/shown.ts` carries any track (`showPoints`). Unit `tests/unit/work/hours.test.ts`; e2e in `weeks.spec.ts` with two
   made-up days of facts stored before the app opens. Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 9. `src/work/`: `enrich.ts` (the record per closed trip and gap, its fingerprint, `enrichTodo`, tier
+  `model`), `enrichJob.ts` + `appEnrich.ts` (in the background, newest first: the raw days, weather, the fuel model at the
+  trip's weight, the calibration fed), `enrichStore.ts`, `terrainOf.ts` (`TripModelRun.tracks` exposes the DEM the model
+  sampled), `weatherOf.ts`, `enrichApply.ts`. `buildWork` takes the records: covered intervals weighed by the model (I2
+  holds), the open stretch scaled by the newest model intervals, parts per cause, terrain, weather. `FuelRecord` v2
+  (app and bot). Trip screen sections 9–11, Week section 10. Load-board-bot: `cleanFuelRecord` v1 and v2, test, README.
+  Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 10. Load-board-bot: `src/work.js` (KV `work`: corrections merged with `clear`, trip records where the
+  newer `madeAt` wins, costs with the mileage log under a revision, 409 with the stored copy), `src/facts.js` (R2
+  `facts/<device>/<date>.json.gz`, every element checked, rows in the object's metadata, fewer rows never replace more),
+  routes in `worker.js` (owner only; CORS adds PUT; `GET /api/loads` adds `work`), `tests/work.test.mjs`, README. App:
+  `work/botWork.ts` (the calls), `work/editsStore.ts` (the corrections on the device, now a source of the work model),
+  `work/sync.ts` + `appSync.ts` (read with the loads, written a moment after a change; costs merged three ways on a 409;
+  facts uploaded after they are made), the pipeline takes the bot's facts before a raw day. Unit `sync.test.ts`, a
+  pipeline case; e2e `sync.spec.ts` (two browser profiles, one made-up bot). **The bot is not deployed from this
+  session**: deploy it before the app change goes out. Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 11. Load-board-bot: `src/stamp.js` (the **📦 Picked up** and **🏁 Delivered** buttons on a second row
+  of the keyboard, `/pickedup`, `/delivered`: the loads each applies to, one tap stamps now, **🕒 Other time** then the
+  load then a typed time on the stop's clock; the two last stamped listed again with ✓ to change them; a Delivered before
+  its Picked up refused), `pickedUpAt`/`deliveredAt` on the load (UTC, like `addedAt`), shown in `/loads`, kept when the
+  load is forwarded again; `tests/stamp.test.mjs`, a worker case, README. App: the Trip screen redraws from the new
+  model while open and has its own Refresh (it was built once, so a Refresh did not reach it); Today's attention row
+  "Delivered: no Delivered tap and no recording" (`noTapItems`, the work model read by Today). Unit
+  `tests/unit/today/attention.test.ts`; e2e `weeks.spec.ts` (a Delivered tap beats the Logger after Refresh) and
+  `today.spec.ts`. **The bot is not deployed from this session.** Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 12. `work/corrections.ts` (pure: the stops around a trip, the choices near each moment, the rows,
+  Eastern-time boxes, the edit from the boxes) and `weeks-page/correctSheet.ts`: the Trip screen's **Correct the pickup
+  and delivery times**; the Trip screen also gets **Tolls on this load** and the load's fuel-estimate line (Retry,
+  Recalculate), both only on the deleted Money load card before (`weeks-page/tripActions.ts`). Today reads the work model:
+  `today/liveCard.ts` (the trip's phase, elapsed, miles so far; Between loads since … with the next booked load),
+  `today/attention.ts` (weight, fill-ups without trip miles, unrecorded days, by calendar weeks), `today/view.ts` (This
+  week so far: net, per hour of 168, trips, loaded miles), `today/page.ts`. Removed `fuel/page.ts` (its Fuel now part is
+  `fuel/fuelNow.ts`), `finance-page/page.ts`, `loadSheet.ts`, `monthView.ts`, `rateChart.ts`, `money/rateDots.ts`,
+  `work/ledgerOf.ts`; `LEGACY_TABS` covers trips, money, loads, finance, fuel, elevation. Found by the moved e2e: Data →
+  Recorded days had no height on a wide screen, Back inside its day pane closed Data (`ui/stack.ts` history entries now
+  keep every stack's depth), and Data → Costs did not redraw after a save. E2E of the removed pages moved onto Weeks
+  (fuelpage, trips, trip, finance-page, loads, fuel, uikit, schemes), `polish.spec.ts` over every page, `nav.spec.ts`,
+  `today.spec.ts`. README (Pages, pictures), CHANGELOG, `docs/FINANCE.md`. Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 13, first half. The owner's login cannot be had in a cloud session, so the audit runs in the app on
+  his device (his choice): `work/audit.ts` (I1–I4 and I8 reported, not asserted; every trip's sources; the week
+  cross-check as percentages) and `work/auditText.ts`, shown at Weeks → Data → **Audit** with **Copy the report**. The
+  report holds no dollar amount, load number or place (trips T1…, differences in %). Unit `audit.test.ts` (holds on the
+  fixture, each check fails on a model broken by hand, nothing real in the text); e2e `weeks.spec.ts`. Still to do: the
+  owner pastes the report; then `docs/review/WEEKS-AUDIT.md`, the fixes and the §8 list. Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 13, second half. The owner's report: I1–I4 and I8 hold on the real data. Found and fixed: the week's
+  GPS and dash miles were never built (`work/weekMiles.ts`); the open week's carrier miles compared the loads with
+  themselves (statement only now); a trip whose shipper had no time anywhere was zero hours long, with no fuel or net and
+  its loaded driving between loads (a fifth source, `assumed`: the loaded miles' driving time before the receiver); no
+  pickup was matched to a recorded stop: the load-place lookup took the geocoder's first hit in any state (now the stop's
+  state, the old lookups dropped, and the audit's new "Stops matched to loads" section). Open, for the next run: the
+  settled week's carrier miles +46 %, one trip's GPS +16 %. Unit `auditFixes.test.ts`; e2e `weeks.spec.ts`,
+  `today.spec.ts`, `sync.spec.ts`. `docs/review/WEEKS-AUDIT.md`. Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 13, second run. The trip with no shipper time is fixed (both weeks have a work view, nothing
+  skipped), the GPS difference on one trip went from +16 % to −1 %. The stop matching could not be judged: the model had
+  no load place at all. Fixed: places from the kept lookups at the start of every pass, lookups in rounds in one pass with
+  a chip, no 8-load cap. The audit says when nothing was looked up yet. Also the map's buttons: one width, corner,
+  surface and colour for every group and the ⓘ, Map ⇄ Satellite as an icon, only 3D filled when on (`theme.css`,
+  `mapButtons.ts`; e2e `basemap.spec.ts`). Unit `pipeline.test.ts`. Deviations in `docs/DECISIONS.md`.
 
 ---
 

@@ -44,6 +44,8 @@ export interface LoadsServiceDeps {
   fuel?: Pick<FuelView, 'hydrate' | 'setLoads'>;
   /** Where the bot's diesel fill-ups are kept on this device (default: the app's shared store). */
   fillups?: FillupStore;
+  /** The bot's copy of the corrections, trip records and costs (`work`, Weeks Part 10) is handed to it on every read. */
+  work?: { hydrate(work: unknown): void };
   fetch?(auth: LoadsAuth, signal: AbortSignal): Promise<LoadsData>;
   now?(): Date;
 }
@@ -81,6 +83,7 @@ export function createLoadsService(deps: LoadsServiceDeps = {}): LoadsService {
       reached = true;
       deps.fuel?.hydrate(data.fuel); // the bot's estimates first, so nothing it already has is calculated again
       deps.fuel?.setLoads(loads);
+      deps.work?.hydrate(data.work);
       const t = now();
       set('updated', `Updated ${t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`, '', t.getTime());
     } catch (e) {

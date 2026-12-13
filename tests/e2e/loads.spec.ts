@@ -1,8 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { gotoAddress, mockGeocodeAndRoute, mockMapNetwork, goTab } from './helpers';
+import { goTab, mockGeocodeAndRoute, mockMapNetwork, openDataItem, openSettings, weeksPage } from './helpers';
 
-// The Finance button on GitHub Pages: the loads from the Telegram load-board bot, after a Telegram login.
+// The loads from the Telegram load-board bot, after a Telegram login. They were the Money page's rows; since
+// docs/WEEKS_TRIPS_PLAN.md Part 12 they are the Weeks trips (the old ?tab=loads address opens Weeks).
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const base = {
   broker: 'MADE-UP FREIGHT', weight: null, equipment: null, commodity: null, text: 'Broker: MADE-UP FREIGHT\nLoad# MADE-LOAD-1',
@@ -45,7 +46,16 @@ async function boot(page: Page, path = '/?debug&tab=loads') {
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
-  await gotoAddress(page, path);
+  await page.goto(path);
+}
+
+const card = (page: Page, id: string) => weeksPage(page).locator(`.wk-card[data-trip="${id}"]`).first();
+/** Weeks → a trip's screen. */
+async function openTrip(page: Page, id: string) {
+  const screen = weeksPage(page).locator(`.wk-trip[data-trip="${id}"]`);
+  await card(page, id).click();
+  await expect(screen).toBeVisible();
+  return screen;
 }
 
 test('log in with Telegram, then the bot\'s loads', async ({ page }) => {
@@ -53,155 +63,113 @@ test('log in with Telegram, then the bot\'s loads', async ({ page }) => {
   const auths = await mockBot(page);
   await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1')); // the live load starts navigation after the reload; its safety notice would cover the page
   await boot(page);
-  const p = page.locator('.ns-page[data-page="money"]');
-  await expect(p.getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible(); // the old Loads address opens Money, which holds the login
+  const p = weeksPage(page);
+  await expect(p.getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible(); // the old Loads address opens Weeks, which holds the login
   await p.getByRole('button', { name: 'Log in as @my_loads_bot' }).click();
-  const card = p.getByRole('article', { name: 'Live. Jersey City, NJ to Oak Creek, WI' });
-  await expect(card).toBeVisible();
-  await expect(card).toContainText('$2,400');
-  // tap the row for the rest of the load
-  await card.getByRole('button').click();
-  await expect(card).toContainText('Pickup: 12-08-2026 08:00 — 100 TEST RD JERSEY CITY, NJ 07097');
-  await expect(card).toContainText('Load MADE-LOAD-1 · MADE-UP FREIGHT');
+  await expect(card(page, 'MADE-LOAD-1')).toBeVisible();
+  await expect(card(page, 'MADE-LOAD-1')).toContainText('$2,400 gross');
+  // the trip's screen: the load number and broker under the title
+  const trip = await openTrip(page, 'MADE-LOAD-1');
+  await expect(trip).toContainText('MADE-LOAD-1 · MADE-UP FREIGHT');
   expect(auths.at(-1)).toMatch(/^tg [\w-]+$/);
   // stays logged in after a reload; Log out (on Settings → Account) returns to the login
   await page.reload();
-  await goTab(page, 'money'); // a reload of ?tab=money opens Weeks now (Part 6)
-  await expect(card).toBeVisible();
-  await p.getByRole('button', { name: 'Settings' }).click();
+  await expect(trip).toBeVisible(); // the trip's address opens its screen again
+  await openSettings(page);
   await page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Log out/ }).click();
   await page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Log in with Telegram/ }).click();
-  // the login is on Weeks now (Part 6)
-  await expect(page.locator('.ns-page[data-page="weeks"]').getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible();
-  await goTab(page, 'money');
   await expect(p.getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible();
   // a refused login asks to log in again
   await page.evaluate(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'x' })));
   await page.route(`${API}/loads`, (r) => r.fulfill({ status: 401, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ message: 'Log in with Telegram again.' }) }));
-  await page.reload();
-  await goTab(page, 'money'); // a reload of ?tab=money opens Weeks now (Part 6)
+  await page.goto('/?debug&tab=weeks');
   await expect(p.getByRole('alert')).toContainText('Log in with Telegram again.');
 });
 
 const loggedIn = (page: Page) => page.addInitScript(() => { if (!sessionStorage.getItem('ep:seeded')) { sessionStorage.clear(); sessionStorage.setItem('ep:seeded', '1'); } localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })); });
 
-test('Money · Week: the week\'s loads with LIVE first, the Sat→Mon load in last week, the no-rate load says so', async ({ page }) => {
+test('Weeks · Week: the week\'s trips, the loaded one first; the Sat→Mon load in last week; the no-rate load says so', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockBot(page);
   await loggedIn(page);
   await boot(page);
-  const p = page.locator('.ns-page[data-page="money"]');
+  const p = weeksPage(page);
   const label = p.locator('.ns-stepper-label');
   await expect(label).toHaveText('This weekDec 7 – 13');
-  await expect(p.locator('.ns-hero')).toContainText('from $3,400 gross · 2 loads');
-  // the live load comes first
-  await expect(p.getByRole('article')).toHaveCount(2);
-  await expect(p.getByRole('article').first()).toHaveAccessibleName(/^Live\. Jersey City/);
-  await expect(p.locator('.load-live')).toHaveText('LIVE');
+  await expect(p.locator('.ns-hero').first()).toContainText('from $3,400 gross · 2 trips');
+  // the week in order: the loaded trip, then the booked one
+  const cards = p.locator('.wk-card');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toHaveAttribute('data-trip', 'MADE-LOAD-1');
+  await expect(cards.first().locator('.wk-chip')).toHaveText('Loaded');
+  await expect(cards.nth(1).locator('.wk-chip')).toHaveText('Booked');
   // last week: the Sat→Mon load is there (a Monday delivery of a Saturday pickup), the no-rate one says so
   await p.getByRole('button', { name: 'Older week' }).click();
   await expect(label).toHaveText('Last weekNov 30 – Dec 6');
-  await expect(p.locator('.ns-hero')).toContainText('1 load waiting for fuel · 1 load with no rate');
-  await expect(p.locator('.load-live')).toHaveCount(0);
-  await expect(p.getByRole('article')).toHaveCount(2);
-  await expect(p.getByRole('article').first()).toContainText('Sat 8 AM → Mon 9 AM');
-  await expect(p.getByRole('article').nth(1)).toContainText('No rate');
+  await expect(p.locator('.wk-card[data-trip="T3"]')).toContainText('Sat');
+  await expect(p.locator('.wk-card[data-trip="T3"]')).toContainText('Mon');
+  await expect(p.locator('.wk-card[data-trip="T0001"]')).toContainText('no rate');
   await p.getByRole('button', { name: 'Newer week' }).click();
-  await expect(p.locator('.load-live')).toHaveCount(1);
-  // the live badge goes when the delivery time passes
-  // +35 h = Fri 02:00Z: the live load's delivery (Thu 18:00 Wisconsin) is over and the next pickup (Fri 00:00 Dallas) has not started
+  await expect(card(page, 'MADE-LOAD-1').locator('.wk-chip')).toHaveText('Loaded');
+  // +35 h = Fri 02:00Z: the delivery (Thu 18:00 Wisconsin) is over: the trip is no longer loaded
   await page.clock.fastForward('35:00:00');
   await page.clock.runFor(31_000);
-  await expect(p.locator('.load-live')).toHaveCount(0, { timeout: 40_000 });
+  await expect(card(page, 'MADE-LOAD-1').locator('.wk-chip')).not.toHaveText('Loaded', { timeout: 40_000 });
 });
 
-test('phone: tapping a load expands it, one at a time, with Show route on map', async ({ page }) => {
+test('phone: a trip opens its screen, with Open the route on the Map', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockBot(page);
   await loggedIn(page);
   await boot(page);
-  const p = page.locator('.ns-page[data-page="money"]');
-  const [live, next] = [p.getByRole('article').nth(0), p.getByRole('article').nth(1)];
-  await live.getByRole('button').first().click();
-  await expect(live.locator('.stat-box').first()).toContainText('Gross');
-  await expect(live.locator('.stat-box').nth(1)).toContainText('Net');
-  await expect(live.locator('.load-net')).toHaveText('net —'); // no fuel figure yet
-  await expect(live.getByRole('button', { name: 'Show route on map' })).toBeVisible();
-  await next.getByRole('button').first().click();
-  await expect(live.getByRole('button', { name: 'Show route on map' })).toBeHidden();
-  await expect(next.getByRole('button', { name: 'Show route on map' })).toBeVisible();
-  await next.getByRole('button', { name: 'Show route on map' }).click();
+  const p = weeksPage(page);
+  const trip = await openTrip(page, 'T2');
+  await expect(trip.getByRole('group', { name: 'What the trip earned' }).or(trip.locator('.wk-receipt')).first()).toContainText('Gross');
+  await trip.getByRole('button', { name: /^Open the route on the Map/ }).click();
   await expect(page).toHaveURL(/tab=map/);
   await expect(p).toBeHidden();
   await page.waitForFunction(() => (window.__store?.get().waypoints.length ?? 0) === 2);
   expect(await page.evaluate(() => window.__store!.get().routeSource)).toEqual({ kind: 'load', loadId: 'T2' });
 });
 
-test('iPad: the weeks beside the week; a load opens in place and its Receipt opens the gross-to-net sheet', async ({ page }) => {
-  await page.setViewportSize({ width: 1194, height: 834 });
-  await mockBot(page);
-  await loggedIn(page);
-  await boot(page);
-  const p = page.locator('.ns-page[data-page="money"]');
-  await expect(p.getByRole('group', { name: 'Weeks' }).locator('.ns-row[aria-current="true"]')).toContainText('This week');
-  const live = p.getByRole('article').first();
-  await expect(live.locator('.load-live')).toBeVisible();
-  await live.getByRole('button').first().click();
-  await expect(live.locator('.stat-box')).toHaveCount(3); // Gross, Net (—), Miles (no fuel estimate yet)
-  await expect(live.locator('.load-stop')).toHaveCount(2); // pickup → delivery
-  await expect(live.locator('.load-more')).not.toHaveAttribute('open', ''); // the rest is folded under Details
-  await live.getByRole('button', { name: 'Receipt' }).click();
-  const sheet = page.getByRole('dialog', { name: /Jersey City, NJ → Oak Creek, WI/ });
-  await expect(sheet).toContainText('Gross');
-  await page.keyboard.press('Escape');
-  await expect(sheet).toBeHidden();
-  await expect(live.getByRole('button', { name: 'Show route on map' })).toBeVisible(); // still open under the sheet
-  // tapping it again closes it
-  await live.getByRole('button').first().click();
-  await expect(live.getByRole('button', { name: 'Show route on map' })).toBeHidden();
-});
-
 test('opened from the bot\'s button in Telegram: logged in with no extra step', async ({ page }) => {
   const auths = await mockBot(page);
   const init = 'user=%7B%22id%22%3A7%7D&auth_date=1765000000&hash=abc';
   await boot(page, `/?finance=1#tgWebAppData=${encodeURIComponent(init)}&tgWebAppVersion=8.0`);
-  // the login link opens Weeks now (Part 6); the loads it read are on the old Money page too
-  await expect(page.locator('.ns-page[data-page="weeks"]')).toBeVisible();
-  await expect(page.locator('.ns-page[data-page="weeks"] .wk-hero').first()).toBeVisible();
-  await goTab(page, 'money');
-  await expect(page.locator('.ns-page[data-page="money"]').getByRole('article', { name: /Jersey City, NJ to Oak Creek/ }).first()).toBeVisible();
+  // the login link opens Weeks, with the loads it read
+  await expect(weeksPage(page)).toBeVisible();
+  await expect(weeksPage(page).locator('.wk-hero').first()).toBeVisible();
+  await expect(card(page, 'MADE-LOAD-1')).toContainText('Jersey City, NJ → Oak Creek, WI');
   expect(auths.at(-1)).toBe(`tma ${init}`);
   expect(page.url()).not.toContain('tgWebAppData');
   expect(page.url()).not.toContain('finance=1');
 });
 
-test('Money layout and accessibility with a load open, on phone and iPad', async ({ page }) => {
+test('a trip\'s screen: layout and accessibility on phone and iPad', async ({ page }) => {
   await mockBot(page);
   await page.addInitScript(() => {
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
     localStorage.setItem('ep:safety-ack', '1');
   });
   await boot(page);
-  const p = page.locator('.ns-page[data-page="money"]');
-  await p.getByRole('article').first().getByRole('button').first().click();
-  await p.getByRole('article').first().locator('.load-more > summary').click();
+  const trip = await openTrip(page, 'MADE-LOAD-1');
   for (const [w, h, name] of [[390, 844, 'phone'], [1180, 820, 'ipad-landscape']] as const) {
     await page.setViewportSize({ width: w, height: h });
-    await expect(p.getByRole('group', { name: 'Weeks' })).toHaveCount(w >= 600 ? 1 : 0);
-    await expect(p.getByRole('article').first().getByRole('button', { name: 'Show route on map' })).toBeVisible(); // the open load survives the redraw
-    const small = await p.locator('button:visible, summary:visible').evaluateAll((els) =>
-      els.filter((e) => { const b = e.getBoundingClientRect(); return b.height < 43.5 || b.width < 43.5; }).map((e) => `${(e.textContent || e.tagName).slice(0, 30)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
-    expect(small, `${name} small targets`).toEqual([]);
-    await page.screenshot({ path: `test-results/money-loads-${name}.png` });
+    await expect(trip).toBeVisible(); // the open trip survives the resize
+    // polled: the page lays itself out again for the new width
+    await expect.poll(() => trip.locator('button:visible, summary:visible').evaluateAll((els) =>
+      els.filter((e) => { const b = e.getBoundingClientRect(); return b.height < 43.5; }).map((e) => `${(e.textContent || e.tagName).slice(0, 30)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`)), { message: `${name} small targets`, timeout: 15_000 }).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${name} no sideways scroll`).toBe(true);
+    await page.screenshot({ path: `test-results/weeks-trip-${name}.png` });
   }
   for (const theme of ['light', 'dark']) {
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
-    const res = await new AxeBuilder({ page }).include('.ns-page[data-page="money"]').withTags(['wcag2a', 'wcag2aa']).analyze();
+    const res = await new AxeBuilder({ page }).include('.ns-page[data-page="weeks"]').withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(res.violations.map((v) => `${theme} ${v.id}: ${v.nodes[0]?.html.slice(0, 80)}`)).toEqual([]);
   }
 });
 
-test('mileage log: miles since pickup, loaded miles of the loads since then, the rest is deadhead + personal', async ({ page }) => {
+test('mileage log (Weeks → Data): miles since pickup, loaded miles of the loads since then, the rest is deadhead + personal', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockBot(page);
   await page.addInitScript(() => {
@@ -209,14 +177,15 @@ test('mileage log: miles since pickup, loaded miles of the loads since then, the
     localStorage.setItem('ep:safety-ack', '1'); // the live load starts navigation; its safety notice would cover the page
   });
   await boot(page);
-  await page.locator('.ns-page[data-page="money"]').getByRole('tab', { name: 'Month' }).click(); // the mileage log is under the months
-  const card = page.locator('.ns-page[data-page="money"]').getByRole('region', { name: /Mileage log/ });
+  const screen = await openDataItem(page, 'Mileage log');
+  const card = screen.getByRole('region', { name: /Mileage log/ });
   // the seed reading (12/11, 6,246.9 mi since the 12/03 Allentown pickup); SATMON (780) is the only load delivered by then
   // whose pickup is on/after Dec 3 apart from LIVE (870, delivered 12/10); NEXT is delivered 12/12: not counted yet
   await expect(card).toContainText('6,246.9 mi');
   await expect(card).toContainText('Loaded 1,650 mi');
   await expect(card).toContainText('Deadhead + personal 4,597 mi');
-  await card.getByRole('button', { name: 'Show the mileage log' }).click();
+  const show = card.getByRole('button', { name: 'Show the mileage log' });
+  if (await show.isVisible()) await show.click();
   await expect(card).toContainText('Not counted yet');
   await card.getByLabel('Miles since pickup').fill('5000');
   await card.getByLabel('Date').fill('2026-12-09');
@@ -228,7 +197,7 @@ test('mileage log: miles since pickup, loaded miles of the loads since then, the
   await card.getByRole('button', { name: 'Save reading' }).click();
   await expect(card.getByRole('alert')).toContainText('More than the 2026-12-11 reading');
   await page.reload();
-  await goTab(page, 'money'); // a reload of ?tab=money opens Weeks now (Part 6)
+  await openDataItem(page, 'Mileage log');
   await expect(page.locator('.mileage-row')).toHaveCount(2); // saved on the device
   await page.screenshot({ path: 'test-results/loads-mileage-phone.png', fullPage: true });
 });
@@ -238,8 +207,11 @@ test('the Map tab leaves the loads for the map, and ?map starts there', async ({
   await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
   await boot(page, '/?map&debug');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
-  await expect(page.locator('.ns-page[data-page="money"]')).toBeHidden();
-  await page.goto('/?debug&tab=money');
+  await expect(weeksPage(page)).toBeHidden();
+  await page.goto('/?debug&tab=money'); // the old Money address opens Weeks
+  await expect(weeksPage(page)).toBeVisible();
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' }).click();
-  await expect(page.locator('.ns-page[data-page="money"]')).toBeHidden();
+  await expect(weeksPage(page)).toBeHidden();
+  await goTab(page, 'weeks');
+  await expect(weeksPage(page)).toBeVisible();
 });

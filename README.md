@@ -9,8 +9,8 @@ elevation profile, and live GPS tracking with a "what's ahead" look-ahead.
 |---|---|
 | ![Desktop](docs/img/desktop.png) | ![Phone](docs/img/mobile.png) |
 
-Desktop shows **Money → Week** at 1440 × 900 (night); the phone shows **Today** at 390 × 844 with the bottom bar
-`Today · Trips · Money · Map`. Both use sample loads and costs with the network mocked; retake them with
+Desktop shows **Weeks → Week** at 1440 × 900 (night); the phone shows **Today** at 390 × 844 with the bottom bar
+`Today · Weeks · Map`. Both use sample loads and costs with the network mocked; retake them with
 `docs/review/design-review/walkthrough.mjs` (see the comment at its top).
 
 ![Map](docs/img/map.png)
@@ -30,16 +30,15 @@ the look button (here *Satellite*, the look it switches to) and **3D** sit under
 
 ## Pages
 
-Four pages, grouped by the question you ask: `Today · Trips · Money · Map`, plus Settings. A bottom bar on a phone
-(a side rail from 600 px wide: iPad, desktop, a rotated phone) opens them:
+Three pages, grouped by the question you ask: `Today · Weeks · Map`, plus Settings. A bottom bar on a phone (a side rail
+from 600 px wide: iPad, desktop, a rotated phone) opens them:
 
-- **Today** (the opening page): the live or next load, the week so far (net, gross, fuel, miles), **Fuel now** (the current route's fuel forecast, with Speed vs fuel and Compare routes as their own screens) and what needs attention.
-- **Trips** (`Days · Fill-ups · Recorded`): *Days* lists the days the Trip Logger phone recorded, and a day opens its figures, timeline, stops, weather, fill-up intervals and where the fuel went; *Fill-ups* lists the diesel fill-ups by week with the MPG and price charts; *Recorded* holds the saved days, Import files and Check the bot.
-- **Money** (`Week · Month · Costs`): log in with Telegram here. *Week* shows the net profit, where the gross went and the week's loads; a load opens in place (figures, stops, Show route on map, Receipt: gross − company cut − fuel − tolls = net). *Month* has the months and the mileage log; *Costs* the costs you enter (weekly, per mile, one-offs).
+- **Today** (the opening page): the load now, with its phase, time and miles so far, or *Between loads since …* with the next booked load under it; **This week so far** (net, per hour of the week's 168, trips, loaded miles); **Fuel now** (the current route's fuel forecast, with Speed vs fuel and Compare routes as their own screens) and what needs attention, data gaps included (a fill-up without trip miles, a day the phone did not record, a load without weight or rate, a delivered load with no Delivered tap and no recording).
+- **Weeks** (`Week · Trips · Month`): log in with Telegram here. *Week* shows the week's net (the paycheck), where the gross went, the week in order (each trip and the time between loads), the 168 hours, fuel and a settled week's pay statement; *Trips* lists every trip; *Month* the months with their weeks. A trip opens its screen: the receipt (gross − company − fuel − tolls = earned, then net), the tolls you paid, the trip in time and its stops, the load, miles, fuel (with its background estimate: Retry, Recalculate), road, weather, driving, Open the route on the Map, Show the recorded track, and **Correct the pickup and delivery times** (the four moments, prefilled with what is used now and its source; the recorded stops near each are offered; each can be cleared). The header's **Data** holds the sources: Fill-ups (the log, MPG and price charts), Recorded days (the Trip Logger's days, Import files, Check the bot), Costs, Statements and the Mileage log; **+** adds a cost.
 - **Map**: the 3D terrain map, the route planner and live GPS, with four views: `Route · Elevation · Tolls · Live`. On a phone *Elevation* shows the grade-coloured profile over the whole page (the corner Map button goes back); wider screens dock it under the map. The map's buttons (top right): zoom and compass, full screen, the look (Map ⇄ Satellite) and 3D; night mode is in Settings → Appearance.
 - **Settings** (the gear; the bottom item on the rail): the truck (weight, MPG, cruising speed, advanced model), the fuel model's calibration, Appearance (Night mode, the colour scheme, classic grade colours) and Log out. Everything is stored on this device.
 
-Links from before the pages were regrouped still work (in any letter case): `?tab=loads` and `?tab=finance` open Money, `?tab=fuel` opens Trips, `?tab=elevation` opens the Map on its Elevation view.
+Links from before the pages were regrouped still work (in any letter case): `?tab=money`, `?tab=trips`, `?tab=loads`, `?tab=finance` and `?tab=fuel` open Weeks, `?tab=elevation` opens the Map on its Elevation view.
 
 ## Truck Optimization
 

@@ -25,8 +25,8 @@ export const WORDS = {
   noRecording: 'no recording',
   /** The pipeline's chip, when the browser saves data (§5.2). */
   readNow: 'Read now',
-  /** What the trip chart cannot draw yet (altitude, weather ticks: Part 9). */
-  chartLater: 'Altitude and weather along the trip arrive with the road and weather figures.',
+  /** Where the trip chart sends the reader for what it does not draw (the facts carry no altitude). */
+  chartLater: 'The elevation while loaded is under Road; the weather under Weather.',
   showTrack: 'Show the recorded track on the Map',
   hours168: 'Your 168 hours',
 } as const;

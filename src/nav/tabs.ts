@@ -1,21 +1,19 @@
 /**
  * The pages and how they map to the address bar. Pure, so it is unit-tested. The bar holds Today · Weeks · Map, plus
- * Settings (docs/WEEKS_TRIPS_PLAN.md §6.1). Weeks took the place of Trips and Money: their addresses
- * (`?tab=trips|money|loads|finance|fuel`) and the Telegram login links open Weeks.
- *
- * Until Part 12 of the plan the old Trips and Money pages are still mounted, off the bar and with no address of their
- * own: only the app itself opens them (`ep:go` with `trips` or `money`).
+ * Settings (docs/WEEKS_TRIPS_PLAN.md §6.1). Weeks took the place of Trips and Money (their pages were removed in Part
+ * 12): every old address (`?tab=trips|money|loads|finance|fuel`) and the Telegram login links open Weeks.
  */
 export type BarTab = 'today' | 'weeks' | 'map' | 'settings';
-/** The old pages, kept off the bar until Part 12. */
-export type HiddenTab = 'trips' | 'money';
-export type Tab = BarTab | HiddenTab;
+export type Tab = BarTab;
 /** `settings` is not in the phone's bottom bar (the gear in a page header opens it); on the rail it is the bottom item. */
 export const TABS: readonly BarTab[] = ['today', 'weeks', 'map', 'settings'];
-/** Every page the shell mounts: the bar's and the hidden ones. */
-export const PAGES: readonly Tab[] = [...TABS, 'trips', 'money'];
+/** Every page the shell mounts. */
+export const PAGES: readonly Tab[] = TABS;
 
-/** Where the addresses of earlier layouts go. Elevation is a view of the Map (see `opensElevation`). */
+/**
+ * Where the addresses of earlier layouts go: every page name an address ever had that is gone (Trips, Money, and before
+ * them Loads, Finance, Fuel) opens Weeks. Elevation is a view of the Map (see `opensElevation`).
+ */
 export const LEGACY_TABS: Readonly<Record<string, BarTab>> = { trips: 'weeks', money: 'weeks', loads: 'weeks', finance: 'weeks', fuel: 'weeks', elevation: 'map' };
 
 const isBarTab = (v: string | null): v is BarTab => v !== null && (TABS as readonly string[]).includes(v);
@@ -32,7 +30,7 @@ export function resolveTab(value: string | null): BarTab | null {
   return v !== null && Object.hasOwn(LEGACY_TABS, v) ? LEGACY_TABS[v]! : null;
 }
 
-/** The page the app itself asks for (`ep:go`): a hidden page by its own name, anything else as an address would. */
+/** The page the app itself asks for (`ep:go`): as an address would (an old page's name opens the page that took its place). */
 export function resolvePage(value: string | null): Tab | null {
   const v = normalise(value);
   return isPage(v) ? v : resolveTab(v);

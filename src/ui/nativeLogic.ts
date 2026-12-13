@@ -23,8 +23,29 @@ export function popsFor(depth: number, target: number): number {
 /** The stack depth recorded in a history state for stack `id`; any other state means "back at the page" (0). */
 export function depthOfState(state: unknown, id: string): number {
   if (typeof state !== 'object' || state === null) return 0;
-  const s = state as { epStack?: unknown; depth?: unknown };
-  return s.epStack === id && typeof s.depth === 'number' ? s.depth : 0;
+  const s = state as { epStack?: unknown; depth?: unknown; stacks?: unknown };
+  if (s.epStack === id && typeof s.depth === 'number') return s.depth;
+  // a stack inside another one's screen (Weeks → Data → Recorded days on a wide screen: the day pane has its own):
+  // the entry keeps the depths of the stacks it was pushed over, so going back in the inner one leaves the outer as is
+  if (typeof s.stacks === 'object' && s.stacks !== null) {
+    const d = (s.stacks as Record<string, unknown>)[id];
+    if (typeof d === 'number') return d;
+  }
+  return 0;
+}
+
+/** The history state of a push: stack `id` at `depth`, over the depths the current entry records for the other stacks. */
+export function pushState(current: unknown, id: string, depth: number): { epStack: string; depth: number; stacks: Record<string, number> } {
+  const stacks: Record<string, number> = {};
+  if (typeof current === 'object' && current !== null) {
+    const c = current as { epStack?: unknown; depth?: unknown; stacks?: unknown };
+    if (typeof c.stacks === 'object' && c.stacks !== null) {
+      for (const [k, v] of Object.entries(c.stacks as Record<string, unknown>)) if (typeof v === 'number') stacks[k] = v;
+    }
+    if (typeof c.epStack === 'string' && typeof c.depth === 'number') stacks[c.epStack] = c.depth;
+  }
+  stacks[id] = depth;
+  return { epStack: id, depth, stacks };
 }
 
 /** The share of each value in a stacked bar, in percent. Negative and non-finite values count as 0; all zero gives zeros. */

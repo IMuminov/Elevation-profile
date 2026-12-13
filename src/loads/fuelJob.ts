@@ -111,6 +111,7 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     return buildFuelRecord({
       load: l, sim, weightLb, cruiseMph: set.cruiseMph,
       zipOnly: from.zip || to.zip, nowIso: new Date(deps.now()).toISOString(), planning: deps.planning?.(),
+      terrain: { climbM: profile.stats.ascent, descentM: profile.stats.descent, maxElevM: profile.stats.maxElev },
     });
   }
 

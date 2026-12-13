@@ -25,11 +25,10 @@ export interface ShellDeps {
   onReselect?(tab: Tab): void;
 }
 
-const LABELS: Record<Tab, string> = { today: 'Today', weeks: 'Weeks', map: 'Map', settings: 'Settings', trips: 'Trips', money: 'Money' };
-const ICONS: Record<Tab, IconName> = { today: 'sun', weeks: 'truck', map: 'foldedMap', settings: 'settings', trips: 'truck', money: 'dollar' };
+const LABELS: Record<Tab, string> = { today: 'Today', weeks: 'Weeks', map: 'Map', settings: 'Settings' };
+const ICONS: Record<Tab, IconName> = { today: 'sun', weeks: 'truck', map: 'foldedMap', settings: 'settings' };
 const HEADINGS: Record<Tab, string> = {
   today: '.ns-page[data-page="today"] h1', weeks: '.ns-page[data-page="weeks"] h1', map: '.rp-title', settings: '.ns-page[data-page="settings"] h1',
-  trips: '.ns-page[data-page="trips"] h1', money: '.ns-page[data-page="money"] h1',
 };
 
 /**
@@ -80,10 +79,8 @@ export function mountShell(deps: ShellDeps): Shell {
     for (const t of PAGES) if (t !== next) pages[t].hide();
     current = next;
     app.dataset.tab = next;
-    // a hidden page (Trips, Money until Part 12) is reached from Weeks: Weeks stays the current item of the bar
-    const barItem = (TABS as readonly Tab[]).includes(next) ? next : 'weeks';
     for (const [t, a] of links) {
-      if (t === barItem) a.setAttribute('aria-current', 'page');
+      if (t === next) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
     pages[next].show();
@@ -107,9 +104,7 @@ export function mountShell(deps: ShellDeps): Shell {
 
   window.addEventListener('popstate', () => {
     const next = tabFromUrl(location.href);
-    // a hidden page's own address (`?tab=money`) reads as Weeks: going back within it is not a page change
-    const stays = !(TABS as readonly Tab[]).includes(current) && new URL(location.href).searchParams.get('tab') === current;
-    if (next !== current && !stays) apply(next, true);
+    if (next !== current) apply(next, true);
   });
   // route edits rewrite the address (src/state/persist.ts); keep the links' hrefs in step
   window.addEventListener('ep:url', () => {

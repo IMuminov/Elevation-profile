@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barShares, depthOfState, isEdgeSwipeBack, popsFor, readSegment, shouldDismissSheet, writeSegment } from '../../../src/ui/nativeLogic';
+import { barShares, depthOfState, isEdgeSwipeBack, popsFor, pushState, readSegment, shouldDismissSheet, writeSegment } from '../../../src/ui/nativeLogic';
 
 describe('isEdgeSwipeBack', () => {
   it('needs a start within 24 px of the edge and more than 80 px across', () => {
@@ -61,5 +61,22 @@ describe('segment persistence', () => {
     expect(readSegment(null, 'fuel', ['now'], 'now')).toBe('now');
     expect(readSegment({ getItem: () => { throw new Error('denied'); } }, 'fuel', ['now'], 'now')).toBe('now');
     expect(() => writeSegment({ setItem: () => { throw new Error('full'); } }, 'k', 'v')).not.toThrow();
+  });
+});
+
+describe('pushState: a stack inside another stack\'s screen', () => {
+  it('keeps the outer depth, so going back in the inner stack leaves the outer screen open', () => {
+    const outer = pushState(null, 'outer', 1);
+    const outer2 = pushState(outer, 'outer', 2);
+    const inner1 = pushState(outer2, 'inner', 1);
+    const inner2 = pushState(inner1, 'inner', 2);
+    expect(inner2.stacks).toEqual({ outer: 2, inner: 2 });
+    // back from inner depth 2 to 1: the outer stack still reads 2
+    expect(depthOfState(inner1, 'outer')).toBe(2);
+    expect(depthOfState(inner1, 'inner')).toBe(1);
+    // back to before the inner stack's first push: the inner stack is at 0, the outer at 2
+    expect(depthOfState(outer2, 'inner')).toBe(0);
+    expect(depthOfState(outer2, 'outer')).toBe(2);
+    expect(pushState({ other: true }, 's', 1)).toEqual({ epStack: 's', depth: 1, stacks: { s: 1 } });
   });
 });

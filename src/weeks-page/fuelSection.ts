@@ -7,7 +7,11 @@ import { usdCents, usdWhole } from '../money/summary';
 import { h } from '../ui/dom';
 import { row, rowGroup } from '../ui/listRow';
 import type { FuelShare, Trip, Week } from '../work/types';
-import { approx, galText, hoursText, pct, plural, usdOr } from './words';
+import { approx, galText, hoursText, pct, plural, usdOr, WORDS } from './words';
+import { TRIP } from '../config';
+import { divergingBars } from '../chart/divergingBars';
+import { causeRows } from '../trip/causeBars';
+import { fmtGal } from '../trip/modelText';
 
 /** "Measured · 2 fill-ups" / "82 % measured" / "Estimate until the next fill-up" (§6.3 section 9). */
 export function measuredChip(f: FuelShare, fillups: number): string {
@@ -74,8 +78,23 @@ export function tripFuelRows(t: Trip): { label: string; value: string }[] {
     { label: 'How sure', value: measuredChip(f, f.fillupIds.length) },
     { label: 'MPG', value: f.mpg === null ? '—' : `${approx(est)}${f.mpg.toFixed(1)}` },
     { label: 'Idle', value: f.idleS === null ? '— no engine hours or recording' : `${hoursText(f.idleS / 3600)} · ${f.idleGal === null ? '—' : galText(f.idleGal)} · ${usdOr(f.idleUsd, true)}` },
-    { label: 'Where the fuel went', value: '— the fuel model per trip arrives with the recorded days' },
+    { label: 'Where the fuel went', value: f.parts ? 'the fuel model over the trip’s recorded days, below' : `— ${WORDS.waitsForDays}` },
   ];
+}
+
+/** §6.3 section 9: what each cause cost or saved against the baseline, the model's parts scaled to the trip's gallons. */
+export function fuelWentChart(t: Trip): HTMLElement | null {
+  const p = t.fuel.parts;
+  if (!p || !(p.total > 0)) return null;
+  const perGal = t.fuel.gal !== null && t.fuel.usd !== null && t.fuel.gal > 0 ? t.fuel.usd / t.fuel.gal : null;
+  return divergingBars({
+    title: 'Where the fuel went',
+    rows: causeRows({ parts: p, price: perGal === null ? null : { perGal, label: 'the trip’s fuel' } }),
+    sides: ['Saved', 'Extra'],
+    speak: (g) => `${fmtGal(g)} gallons`,
+    empty: 'No causes to show.',
+    note: `Against the baseline of ${fmtGal(p.baseline)} gal: the same miles on a flat road, in still air, at ${TRIP.model.targetGpsMph} mph at most. The fuel model's split of the trip's ${galText(p.total)}.`,
+  });
 }
 
 export function tripFuelSection(t: Trip, fillups: readonly Fillup[], now: Date): HTMLElement {
@@ -86,5 +105,6 @@ export function tripFuelSection(t: Trip, fillups: readonly Fillup[], now: Date):
   });
   return h('div', { class: 'wk-fuel' },
     rowGroup(tripFuelRows(t).map((r) => row({ title: r.label, value: r.value })), { heading: 'Fuel', note: t.fuel.pendingGal > 0 ? 'Final at the next full fill-up.' : undefined }),
+    fuelWentChart(t),
     rows.length ? rowGroup(rows, { heading: 'Fill-ups it was measured by' }) : null);
 }

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { gotoAddress, mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openDataItem } from './helpers';
 
 // Fuel+Finance Part 7: the native-feel checklist (PLAN §2.5) at every viewport, in light and dark: no horizontal
 // scroll, nothing cut off inside a row or card, every button at least 44 px tall, the bottom bar's labels on one line,
@@ -37,27 +37,36 @@ async function boot(page: Page): Promise<void> {
     localStorage.setItem('ep:safety-ack', '1');
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
   });
-  await gotoAddress(page, '/?tab=money');
+  await page.goto('/?tab=money'); // the old Money address opens Weeks
 }
 
 const go = (page: Page, tab: string) => page.evaluate((t) => window.dispatchEvent(new CustomEvent('ep:go', { detail: t })), tab);
 const setTheme = (page: Page, theme: 'light' | 'dark') => page.evaluate((t) => { document.documentElement.dataset.theme = t; window.dispatchEvent(new Event('ep:theme')); }, theme);
 
 interface Screen { id: string; scope: string; open(page: Page): Promise<void> }
+const WEEKS = '.ns-page[data-page="weeks"]';
+/** Leaves Weeks and comes back: its pushed screens are dropped, the Data button is reachable again. */
+const freshWeeks = async (p: Page) => { await go(p, 'today'); await go(p, 'weeks'); await p.locator(WEEKS).waitFor({ state: 'visible' }); };
+// What the Trips and Money pages held is on Weeks since docs/WEEKS_TRIPS_PLAN.md Part 12: Data's screens and a trip's screen.
 const SCREENS: Screen[] = [
-  ...(['Days', 'Fill-ups', 'Recorded'] as const).map((seg): Screen => ({
-    id: `trips-${seg.toLowerCase().replace('-', '')}`, scope: '.fuel-page',
-    open: async (p) => { await go(p, 'trips'); await p.locator('.fuel-page').waitFor({ state: 'visible' }); await p.locator('.fuel-page .ns-seg').getByRole('tab', { name: seg, exact: true }).click(); },
+  ...(['Fill-ups', 'Recorded days', 'Costs', 'Statements', 'Mileage log'] as const).map((item): Screen => ({
+    id: `data-${item.toLowerCase().replace(/[^a-z]+/g, '')}`, scope: WEEKS,
+    open: async (p) => { await freshWeeks(p); await openDataItem(p, item); },
   })),
   { id: 'today', scope: '.ns-page[data-page="today"]', open: async (p) => { await go(p, 'today'); await expect(p.locator('.ns-page[data-page="today"] .ns-tile').first()).toBeVisible(); } },
-  ...(['Week', 'Month', 'Costs'] as const).map((seg): Screen => ({
-    id: `money-${seg.toLowerCase()}`, scope: '.ns-page[data-page="money"]',
-    open: async (p) => { await go(p, 'money'); await p.locator('.ns-page[data-page="money"]').waitFor({ state: 'visible' }); await p.locator('.ns-page[data-page="money"]').getByRole('tab', { name: seg }).click(); },
-  })),
   ...(['Week', 'Trips', 'Month'] as const).map((seg): Screen => ({
-    id: `weeks-${seg.toLowerCase()}`, scope: '.ns-page[data-page="weeks"]',
-    open: async (p) => { await go(p, 'weeks'); await p.locator('.ns-page[data-page="weeks"]').waitFor({ state: 'visible' }); await p.locator('.ns-page[data-page="weeks"]').getByRole('tab', { name: seg, exact: true }).click(); },
+    id: `weeks-${seg.toLowerCase()}`, scope: WEEKS,
+    open: async (p) => { await freshWeeks(p); await p.locator(WEEKS).getByRole('tab', { name: seg, exact: true }).click(); },
   })),
+  {
+    id: 'weeks-trip', scope: WEEKS,
+    open: async (p) => {
+      await freshWeeks(p);
+      await p.locator(WEEKS).getByRole('tab', { name: 'Trips', exact: true }).click();
+      await p.locator(`${WEEKS} .wk-card[data-trip="MADE-LOAD-1"]`).click();
+      await p.locator(`${WEEKS} .wk-trip[data-trip="MADE-LOAD-1"]`).waitFor({ state: 'visible' });
+    },
+  },
   { id: 'settings', scope: '.ns-page[data-page="settings"]', open: async (p) => { await go(p, 'settings'); await p.locator('.ns-page[data-page="settings"]').waitFor({ state: 'visible' }); } },
 ];
 
@@ -99,24 +108,20 @@ for (const vp of VIEWPORTS) {
   });
 }
 
-// Design Part 6: Money · Week on a desktop: the weeks list is a narrow column (no calc height), and the week beside it
-// uses three columns: the hero beside the money flow, the loads two columns wide.
-test('1440x900: Money · Week uses the width', async ({ page, isMobile }) => {
+// Design Part 6, on Weeks since Part 12 (it was Money · Week): a desktop week uses the width, in two columns of sections
+// with the hero at the top of the first.
+test('1440x900: Weeks · Week uses the width', async ({ page, isMobile }) => {
   test.skip(isMobile, 'wide checks run once, in the desktop project');
   await page.setViewportSize({ width: 1440, height: 900 });
   await boot(page);
-  const money = page.locator('.ns-page[data-page="money"]');
-  await money.getByRole('tab', { name: 'Week' }).click();
-  const split = money.locator('.ns-split');
-  await expect(split.locator('.ns-week .ns-hero')).toBeVisible();
-  const cols = await split.locator('.ns-week').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').filter((t) => t.endsWith('px')).length);
-  expect(cols).toBe(3);
-  const master = (await split.locator('.ns-split-master').boundingBox())!;
-  const detail = (await split.locator('.ns-split-detail').boundingBox())!;
-  expect(master.width).toBeLessThanOrEqual(301);
-  expect(detail.width).toBeGreaterThan(900);
-  const hero = (await split.locator('.ns-week > .ns-hero').boundingBox())!;
-  const flow = split.locator('.ns-week > .viz-wf');
-  if (await flow.count()) expect(Math.abs((await flow.boundingBox())!.y - hero.y)).toBeLessThan(4); // side by side
-  await page.screenshot({ path: 'tests/e2e/shots/money-1440-week.png' });
+  const weeks = page.locator(WEEKS);
+  await weeks.getByRole('tab', { name: 'Week', exact: true }).click();
+  const cols = weeks.locator('.wk-cols.is-wide');
+  await expect(cols.locator('.wk-hero')).toBeVisible();
+  const n = await cols.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').filter((t) => t.endsWith('px')).length);
+  expect(n).toBe(2);
+  expect((await cols.boundingBox())!.width).toBeGreaterThan(900);
+  const [a, b] = await cols.evaluate((el) => [...el.children].slice(0, 2).map((c) => c.getBoundingClientRect().top));
+  expect(Math.abs(a! - b!)).toBeLessThan(4); // side by side
+  await page.screenshot({ path: 'tests/e2e/shots/weeks-1440-week.png' });
 });

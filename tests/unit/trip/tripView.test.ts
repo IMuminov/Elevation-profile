@@ -14,7 +14,8 @@ const FX = 'tests/fixtures/trip/';
 const story = JSON.parse(readFileSync(`${FX}story.json`, 'utf8')) as {
   places: Record<'pickup' | 'delivery' | 'fuel1' | 'fuel2', [number, number]>; fillups: Fillup[]; load: Load;
 };
-const search = async (q: string) => [{ label: q, kind: 'x', lngLat: /AMARILLO/i.test(q) ? story.places.pickup : story.places.delivery }];
+// labels as Photon gives them (name, city, state): a hit must be in the stop's state
+const search = async (q: string) => [/AMARILLO/i.test(q) ? { label: 'Amarillo, Texas', kind: 'x', lngLat: story.places.pickup } : { label: 'Wichita Falls, Texas', kind: 'x', lngLat: story.places.delivery }];
 
 let data: DayData;
 let result: TripResult;

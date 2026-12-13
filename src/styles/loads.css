@@ -1,8 +1,8 @@
 /* The loads of a week, the login and the mileage log on the Money page (the buttons and hints come from finance.css). */
-.ns-page[data-page='money'] .fin-primary { background: var(--c-primary); color: var(--c-bg); border-color: transparent; }
-.ns-page[data-page='money'] .fin-primary:hover { background: var(--c-primary-hover); }
-.ns-page[data-page='money'] :is(.fin-btn, .fin-search, .fin-date) { font: inherit; }
-.ns-page[data-page='money'] :is(.fin-search, .fin-date) { color: inherit; }
+.ns-page[data-page='weeks'] .fin-primary { background: var(--c-primary); color: var(--c-bg); border-color: transparent; }
+.ns-page[data-page='weeks'] .fin-primary:hover { background: var(--c-primary-hover); }
+.ns-page[data-page='weeks'] :is(.fin-btn, .fin-search, .fin-date) { font: inherit; }
+.ns-page[data-page='weeks'] :is(.fin-search, .fin-date) { color: inherit; }
 .mn-loads { border: 1px solid var(--c-border); border-radius: 18px; background: var(--c-panel); overflow: hidden; }
 .mn-status { margin: 0; font-size: 13px; color: var(--c-muted); text-align: center; }
 .mn-status:empty { display: none; }

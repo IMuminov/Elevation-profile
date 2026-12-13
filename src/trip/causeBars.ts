@@ -5,7 +5,7 @@ import type { DivergingRow } from '../chart/divergingBars';
 import { fmtDelta, fmtDeltaUsd, PART_TEXT, roundTogether } from './modelText';
 import { PART_KEYS, type Waterfall } from './modelTotals';
 
-export function causeRows(w: Waterfall): DivergingRow[] {
+export function causeRows(w: Pick<Waterfall, 'parts' | 'price'>): DivergingRow[] {
   const gal = roundTogether(PART_KEYS.map((k) => w.parts[k]), 0.1);
   const usd = w.price ? roundTogether(PART_KEYS.map((k) => w.parts[k] * w.price!.perGal), 0.01) : null;
   return PART_KEYS.flatMap((k, i) => (k === 'baseline' ? [] : [{

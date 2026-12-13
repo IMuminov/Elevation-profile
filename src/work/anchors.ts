@@ -11,6 +11,10 @@ import type { Anchors, At, Src, TripEdit } from './types';
 export interface AnchorExtras {
   /** The date ('YYYY-MM-DD') of the statement line that lists the load: read at noon on the week clock when the load has no dates. */
   statementDate?: string | null;
+  /** How long the loaded miles take to drive (ms). Used only when nothing gives the shipper a time: the truck is then
+   *  taken to have left the shipper that long before it arrived at the receiver (`assumed`), so the loaded driving is
+   *  in the trip and not between loads (Part 13). */
+  loadedDriveMs?: number | null;
 }
 
 const at = (ts: number | null | undefined, src: Src): At | null => (typeof ts === 'number' && Number.isFinite(ts) ? { ts, src } : null);
@@ -50,18 +54,6 @@ export function anchorsOf(load: Load, stops: readonly Stop[], edit: TripEdit | n
   const statement = extras.statementDate && /^\d{4}-\d{2}-\d{2}$/.test(extras.statementDate)
     ? wallToEpoch(extras.statementDate, WORK.statementMinutes, WORK.weekZone) : null;
 
-  const pickupDepart = first(
-    at(edit?.pickupEndTs, 'override'),
-    at(parsed(load.pickedUpAt), 'button'),
-    at(pickStop?.endTs, 'gps'),
-    at(appointment(load.pickup, 'end'), 'board'),
-  );
-  const pickupArrive = first(
-    at(edit?.pickupTs, 'override'),
-    at(pickStop?.startTs, 'gps'),
-    at(appointment(load.pickup, 'start'), 'board'),
-    pickupDepart,
-  );
   const deliveryDepart = first(
     at(edit?.deliveryEndTs, 'override'),
     at(parsed(load.deliveredAt), 'button'),
@@ -75,6 +67,20 @@ export function anchorsOf(load: Load, stops: readonly Stop[], edit: TripEdit | n
     at(delStop?.startTs, 'gps'),
     at(appointment(load.delivery, 'start'), 'board'),
     deliveryDepart,
+  );
+  const drive = extras.loadedDriveMs;
+  const pickupDepart = first(
+    at(edit?.pickupEndTs, 'override'),
+    at(parsed(load.pickedUpAt), 'button'),
+    at(pickStop?.endTs, 'gps'),
+    at(appointment(load.pickup, 'end'), 'board'),
+    deliveryArrive && typeof drive === 'number' && drive > 0 ? at(deliveryArrive.ts - drive, 'assumed') : null,
+  );
+  const pickupArrive = first(
+    at(edit?.pickupTs, 'override'),
+    at(pickStop?.startTs, 'gps'),
+    at(appointment(load.pickup, 'start'), 'board'),
+    pickupDepart,
   );
 
   const { moments, moved } = runForward([pickupArrive, pickupDepart, deliveryArrive, deliveryDepart]);

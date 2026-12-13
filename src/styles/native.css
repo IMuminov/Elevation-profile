@@ -154,17 +154,13 @@
 /* ---- wide screens (design Part 6): master–detail ----
    The weeks or days list (master) is a narrow column; the week or the day (detail) takes the rest and is a size
    container (`pane`), so its own layout steps up with its width: 2 columns from 700 px (iPad landscape), 3 from 960 px
-   (desktop). Trips → Days fills the height under the title and its list and pane scroll on their own: the split is a
-   flex child of the page's scroller, not a calc(100dvh − …) guess. Money keeps one page scroll (it redraws the whole
-   week on every change, which would throw an inner scroller back to the top); its list just flows. */
+   (desktop). Weeks → Data → Recorded days fills the height of its screen and its list and pane scroll on their own
+   (weeks.css gives the split the screen's height). */
 .ns-split { display: grid; grid-template-columns: minmax(260px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .ns-split-master, .ns-split-detail { min-width: 0; }
 .ns-split-detail { container-type: inline-size; container-name: pane; }
-.ns-stack-base:has(> .ns-content > .fp-trips:not([hidden]) .ns-split) { display: flex; flex-direction: column; padding-bottom: 16px; }
-.ns-stack-base:has(> .ns-content > .fp-trips:not([hidden]) .ns-split) > :not(.ns-content) { flex: none; }
-.ns-stack-base:has(> .ns-content > .fp-trips:not([hidden]) .ns-split) > .ns-content { flex: 1 1 0; min-height: 0; max-width: none; margin: 0; }
 /* the wrappers between the page's content and the split: the Days box, the view and its list */
-.ns-content > .fp-trips:not([hidden]):has(.ns-split), .ns-content :is(.fp-days-view, .fp-days):has(> .ns-split, > .fp-days > .ns-split) {
+.ns-content :is(.fp-days-view, .fp-days):has(> .ns-split, > .fp-days > .ns-split) {
   flex: 1 1 0; min-height: 0; display: flex; flex-direction: column;
 }
 .fp-days > .ns-split { flex: 1 1 0; min-height: 420px; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
