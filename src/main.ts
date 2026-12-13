@@ -12,8 +12,7 @@ import './styles/native.css';
 import './styles/charts.css';
 import './styles/mapmodes.css';
 import './styles/graphfocus.css';
-import './styles/immersive.css';
-import { FX, MAP_PREFETCH_MS } from './config';
+import { FX } from './config';
 import { sampleElevation } from './elevation/sampler';
 import { startLiveController } from './live/controller';
 import { startAutoReroute } from './live/autoReroute';
@@ -246,8 +245,8 @@ const showBasemap = (s: BasemapState) => {
     );
   }
 };
-// The map (MapLibre, ~300 KB, and several MB of tiles) starts the first time the Map page is shown, not behind Today.
-// Its code is fetched once the app has settled, so the first switch to the Map does not wait for the download.
+// The map (MapLibre, ~300 KB gzipped, and several MB of tiles) starts the first time the Map page is shown: nothing of
+// it is fetched or run behind Today. The service worker keeps its code, so later first switches are quick.
 let handle: { retryBasemap(): void } | null = null;
 let mapBoot: Promise<typeof import('./map/boot')> | null = null;
 const loadMapCode = () => (mapBoot ??= Promise.all([import('./map/boot'), import('maplibre-gl/dist/maplibre-gl.css')]).then(([m]) => m));
@@ -283,4 +282,3 @@ function startMap(): void {
     });
 }
 if (shell.tab() === 'map') startMap();
-else window.setTimeout(() => void loadMapCode().catch(() => undefined), MAP_PREFETCH_MS);

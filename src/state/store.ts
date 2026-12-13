@@ -1,7 +1,5 @@
-import { DRY_VAN, DEFAULT_EXAGGERATION, DEFAULT_TINT_OPACITY, EXAGGERATION_SCHEMA } from '../config';
-import { migrateExaggeration } from './migrate';
+import { DRY_VAN, TERRAIN_SCHEMA } from '../config';
 import type { Lookahead } from '../live/lookahead';
-import type { DroneMode } from '../map/droneMath';
 import type { GeoFix, LngLat, Profile, Route, RouteProgress, Waypoint } from '../types';
 
 export type { LngLat };
@@ -35,14 +33,10 @@ export interface AppState {
   routingProvider: 'valhalla' | 'ors-hgv';
   orsApiKey: string | null;
   terrain: {
+    /** 3D terrain (the 3D button on the map). Its strength and the look's shading are fixed (MAP_LOOK). */
     enabled3d: boolean;
-    exaggeration: number;
-    tintOpacity: number;
-    hillshade: boolean;
-    /** The map's look (src/map/basemapMode.ts): the vector map, USGS aerial photos, or the USGS topo map. */
+    /** The map's look (src/map/basemapMode.ts): the road map with height colours and shading, or USGS aerial photos. */
     basemap: Basemap;
-    /** The immersive view keeps its own look (satellite unless the driver picks another). */
-    immersiveBasemap: Basemap;
   };
   slots: WaypointSlots;
   pickTarget: PickTarget | null;
@@ -80,10 +74,6 @@ export interface AppState {
   tripPlannedM: number | null;
   /** Which panel the Map page shows: the route, its elevation, tolls, or live driving. */
   mapMode: MapMode;
-  /** Immersive view of the Map page: only the map and its camera controls (src/map/immersiveControl.ts). Not saved. */
-  immersive: boolean;
-  /** The immersive view's drone camera, when one is flying (src/map/droneController.ts). Not saved. */
-  drone: DroneMode | null;
 }
 
 export interface Store {
@@ -92,7 +82,7 @@ export interface Store {
   subscribe<K extends keyof AppState>(keys: K[], fn: (s: AppState) => void): () => void;
 }
 
-export const BASEMAPS = ['map', 'shaded', 'swiss', 'atlas', 'satellite', 'topo'] as const;
+export const BASEMAPS = ['map', 'satellite'] as const;
 export type Basemap = (typeof BASEMAPS)[number];
 export const isBasemap = (v: unknown): v is Basemap => (BASEMAPS as readonly unknown[]).includes(v);
 
@@ -115,20 +105,11 @@ export function defaultState(): AppState {
     units: 'imperial',
     routingProvider: 'valhalla',
     orsApiKey: null,
-    terrain: {
-      enabled3d: true,
-      exaggeration: DEFAULT_EXAGGERATION,
-      tintOpacity: DEFAULT_TINT_OPACITY,
-      hillshade: true,
-      basemap: 'map',
-      immersiveBasemap: 'satellite',
-    },
+    terrain: { enabled3d: false, basemap: 'map' },
     slots: { start: null, via: [], end: null },
     pickTarget: null,
     routeSource: { kind: 'user' },
     mapMode: 'route',
-    immersive: false,
-    drone: null,
     rerouteStatus: 'idle',
     tripPlannedM: null,
     waypoints: [],
@@ -186,6 +167,19 @@ export function createStore(initial: AppState): Store {
   };
 }
 
+/**
+ * The saved map settings (pure). Two looks are left: the relief looks of earlier builds (`shaded`, `swiss`, `atlas`)
+ * and `topo` read as `map`. Settings saved before `terrainSchema` (the six-look build) read 3D as off, once: 3D is
+ * off after the update and one tap turns it on. Old fields (exaggeration, tint, hillshade, the immersive look) are dropped.
+ */
+export function readTerrain(t: Record<string, unknown>, schema: unknown): AppState['terrain'] {
+  const d = defaultState().terrain;
+  return {
+    enabled3d: schema === TERRAIN_SCHEMA && typeof t.enabled3d === 'boolean' ? t.enabled3d : d.enabled3d,
+    basemap: isBasemap(t.basemap) ? t.basemap : d.basemap,
+  };
+}
+
 export function loadSettings(): Partial<PersistedSettings> {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
@@ -220,15 +214,7 @@ export function loadSettings(): Partial<PersistedSettings> {
     const t = src.terrain;
     if (typeof t === 'object' && t !== null) {
       const tt = t as Record<string, unknown>;
-      const d = defaultState().terrain;
-      out.terrain = {
-        enabled3d: typeof tt.enabled3d === 'boolean' ? tt.enabled3d : d.enabled3d,
-        exaggeration: migrateExaggeration(tt.exaggeration, src.exagSchema, src.roadPalette),
-        tintOpacity: typeof tt.tintOpacity === 'number' && (src.roadPalette === true || tt.tintOpacity !== 0.55) ? tt.tintOpacity : d.tintOpacity,
-        hillshade: typeof tt.hillshade === 'boolean' ? tt.hillshade : d.hillshade,
-        basemap: isBasemap(tt.basemap) ? tt.basemap : d.basemap,
-        immersiveBasemap: isBasemap(tt.immersiveBasemap) ? tt.immersiveBasemap : d.immersiveBasemap,
-      };
+      out.terrain = readTerrain(tt, src.terrainSchema);
     }
     return out;
   } catch {
@@ -240,8 +226,7 @@ export function saveSettings(state: AppState): void {
   try {
     const out: Record<string, unknown> = {};
     for (const k of PERSISTED_KEYS) out[k] = state[k];
-    out.roadPalette = true;
-    out.exagSchema = EXAGGERATION_SCHEMA;
+    out.terrainSchema = TERRAIN_SCHEMA;
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(out));
   } catch {
     /* storage unavailable (private mode / quota) — ignore */

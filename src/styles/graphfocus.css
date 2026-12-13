@@ -1,9 +1,9 @@
 /* Phone pages (src/ui/layout.ts). Map: route card, mode chips and a sheet with the mode's panel; no chart, no strip.
    Elevation ("graph focus"): the chart owns the app rectangle (beside the navigation, inside the safe areas); the map,
-   planner, strip, overview, legends and sheet chrome are out of the way. See also src/chart/profileChart.ts. */
+   planner, strip, overview, grade key and sheet chrome are out of the way. See also src/chart/profileChart.ts. */
 
-/* phones never show the map's elevation legend or the chart's grade key (the signed grade on selection explains severity) */
-:root[data-compact] :is(.legend, .legend-toggle, .pp-legend) { display: none !important; }
+/* phones never show the chart's grade key (the signed grade on selection explains severity) */
+:root[data-compact] .pp-legend { display: none !important; }
 /* phones have no stats strip (the off-route banner, fixed at the top, still shows on the Map page) */
 :root[data-compact] .stats-strip { border: 0; padding: 0; height: 0; }
 :root[data-compact] .stats-strip :is(.strip-cells, .strip-handle, .strip-toggle) { display: none; }

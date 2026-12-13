@@ -837,7 +837,7 @@ Everything in the list below goes.
 | Part | Title | Done |
 |---|---|---|
 | 0 | Findings, model and plan (this file) | ✔ 2026-12-12, revised 2026-12-13 |
-| 1 | The map made simple and fast | |
+| 1 | The map made simple and fast | ✔ 2026-12-13 |
 | 2 | Types, the four moments, trips and gaps | |
 | 3 | Weeks, miles, the basic work model | |
 | 4 | Fuel and idle allocation | |
@@ -859,6 +859,11 @@ Everything in the list below goes.
   expense of the week (§3, §4.6, §4.7 rewritten; invariant I8 added). He answered the open questions (§7), asked for
   a place to add a cost and for the map to be cut down: the map was read and measured and became Part 1; the bot
   buttons became a definite part with his three-source order. Parts renumbered 1–13. No app code changed.
+- 2026-12-13 — Part 1. Measured the map first (`scripts/map-speed.mjs`, `docs/review/MAP-SPEED.md`), then cut it down:
+  two looks (Map, Satellite) on one button plus 3D (off after the update, its terrain source added on first use); the
+  terrain options, the relief and Topo looks, the immersive view and drone, contours, the legend, the IDOT layer and the
+  map's theme button removed; `leanStyle` drops buildings, POIs, airports, footpaths, transit rail and the natural-earth
+  raster from the basemap; no MapLibre prefetch behind Today. Deviations and the full list in `docs/DECISIONS.md`.
 
 ---
 

@@ -1,14 +1,13 @@
 import * as maplibregl from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { BASEMAP_STYLE_URL, MAP_MAX_PITCH, IDOT_RESTRICTIONS_TILES, STYLE_TIMEOUT_MS, US_BOUNDS } from '../config';
+import { BASEMAP_STYLE_URL, MAP_MAX_PITCH, STYLE_TIMEOUT_MS, US_BOUNDS } from '../config';
 import type { Store } from '../state/store';
 import { toast } from '../ui/toast';
 import { fetchJson } from '../util/http';
-import { applyBasemapMode, effectiveBasemap } from './basemapMode';
-import { lookPaintStale } from './lookPaint';
+import { applyBasemapMode } from './basemapMode';
 import { addTerrainLayers } from './layers';
-import { applyPalette, currentTheme, mergeStyle, paletteStyle, startupStyle } from './style';
+import { applyPalette, currentTheme, leanStyle, mergeStyle, paletteStyle, startupStyle } from './style';
 
 // Vite does not auto-resolve MapLibre's worker in production builds; point it at the bundled asset.
 maplibregl.setWorkerUrl(workerUrl);
@@ -90,16 +89,7 @@ export function createMap(
 
   const loaded = new Promise<void>((resolve) => {
     map.once('load', () => {
-      addTerrainLayers(map, store.get().terrain, effectiveBasemap(store.get()), store.get().immersive);
-      map.addSource('idot-restrictions', {
-        type: 'raster',
-        tiles: [IDOT_RESTRICTIONS_TILES],
-        tileSize: 256,
-        bounds: [-91.52, 36.96, -87.49, 42.52],
-        attribution:
-          '<a href="https://www.gettingaroundillinois.com/" target="_blank" rel="noopener">Illinois DOT restrictions</a>',
-      });
-      map.addLayer({ id: 'idot-restrictions', type: 'raster', source: 'idot-restrictions', minzoom: 10 });
+      addTerrainLayers(map, store.get().terrain);
       resolve();
     });
   });
@@ -126,20 +116,16 @@ export function createMap(
     }
     await loaded;
     if (mine !== attempt) return;
-    map.setStyle(paletteStyle(style, currentTheme()), { transformStyle: (prev, next) => mergeStyle(prev, next) });
+    map.setStyle(paletteStyle(leanStyle(style), currentTheme()), { transformStyle: (prev, next) => mergeStyle(prev, next) });
     map.once('style.load', () => {
       // the new basemap's layers arrive visible: hide what the current look hides
-      applyBasemapMode(map, effectiveBasemap(store.get()), store.get().terrain, store.get().immersive);
+      applyBasemapMode(map, store.get().terrain.basemap);
       setState('ready');
     });
   };
   void loadBasemap();
-  // the theme re-paints the shading in its colours; the look then paints its own again
-  const repaint = () => {
-    applyPalette(map, currentTheme());
-    lookPaintStale(map);
-    applyBasemapMode(map, effectiveBasemap(store.get()), store.get().terrain, store.get().immersive);
-  };
+  // the theme re-paints the basemap and the shading in its colours
+  const repaint = () => applyPalette(map, currentTheme());
   window.addEventListener('ep:theme', () => {
     if (!map.isStyleLoaded()) {
       map.once('idle', repaint);

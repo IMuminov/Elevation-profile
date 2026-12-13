@@ -20,7 +20,7 @@ export async function mockMapNetwork(page: Page): Promise<void> {
       headers: { 'access-control-allow-origin': '*' },
     }),
   );
-  // Satellite / Topo looks (src/map/basemapMode.ts): any image will do
+  // the Satellite look (src/map/basemapMode.ts): any image will do
   await page.route('**/basemap.nationalmap.gov/**', (r) =>
     r.fulfill({ path: 'tests/fixtures/tiles/terrarium-flat-300m.png', contentType: 'image/png', headers: { 'access-control-allow-origin': '*' } }),
   );

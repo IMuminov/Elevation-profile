@@ -33,7 +33,7 @@ async function measure(page: Page) {
       plot: { x: over.left, y: over.top, w: Math.round(over.width), h: Math.round(over.height), r: over.right, b: over.bottom },
       yLabels: [...document.querySelectorAll('.pp-chart .u-axis')].length,
       overflowX: document.documentElement.scrollWidth > window.innerWidth,
-      strip: vis('.stats-strip'), overview: vis('.overview'), legend: vis('.pp-legend, .legend'), tiles: vis('.pp-tile'),
+      strip: vis('.stats-strip'), overview: vis('.overview'), legend: vis('.pp-legend'), tiles: vis('.pp-tile'),
       grip: vis('.sheet-handle'), map: vis('#map'), compact: (window.__chart as unknown as { isCompact(): boolean }).isCompact(),
     };
   });

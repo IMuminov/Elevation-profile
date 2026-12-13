@@ -36,10 +36,6 @@
 .workspace #map {
   inset: 0 var(--map-right) var(--map-bottom) var(--side-eff);
 }
-.workspace .legend {
-  left: calc(var(--side-eff) + 10px);
-  bottom: calc(var(--map-bottom) + 36px);
-}
 .workspace .recenter-btn {
   top: auto;
   right: calc(var(--map-right) + 12px);
@@ -524,9 +520,6 @@
 #app:not(.workspace) .side-panel:has(.route-panel:not(.collapsed)) {
   z-index: 9;
   max-height: calc(100dvh - var(--strip-h) - 16px - env(safe-area-inset-top, 0px));
-}
-#app:not(.workspace) .legend {
-  bottom: calc(40px + var(--profile-h, 0px) + var(--strip-h));
 }
 
 /* ---- motion ------------------------------------------------------------------------------------------- */
