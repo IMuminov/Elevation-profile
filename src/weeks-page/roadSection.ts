@@ -7,7 +7,7 @@ import { GRADE_CLASSES, GRADE_STRIP, WORK } from '../config';
 import { h, svg } from '../ui/dom';
 import { row, rowGroup } from '../ui/listRow';
 import { M_PER_FT, M_PER_MI } from '../util/units';
-import type { TerrainProfile } from '../work/terrainOf';
+import { terrainPlausible, type TerrainProfile } from '../work/terrainOf';
 import type { Trip, TripWeatherSum, Week } from '../work/types';
 import { weekRoad } from '../work/weatherOf';
 import { hoursText, milesText, WORDS } from './words';
@@ -31,6 +31,9 @@ export function roadRows(t: Pick<Trip, 'terrain'>): { label: string; value: stri
   const r = t.terrain;
   if (!r) return [{ label: 'Climb, descent, highest point, steepest grade', value: `— ${WORDS.waitsForDays}` }];
   const gps = r.src === 'gps';
+  if (!terrainPlausible(r)) {
+    return ['Climb', 'Descent', 'Highest point', 'Steepest grade', `Miles over ${WORK.enrich.steepPct} %`].map((label) => ({ label, value: '—' }));
+  }
   return [
     { label: 'Climb', value: ft(r.climbM) },
     { label: 'Descent', value: ft(r.descentM) },
@@ -91,8 +94,11 @@ export function elevationProfile(p: TerrainProfile | null | undefined): SVGSVGEl
 }
 
 export function roadSection(t: Trip, profile: TerrainProfile | null | undefined): HTMLElement {
-  const note = !t.terrain ? undefined : t.terrain.src === 'gps' ? 'From the elevation map along the Trip Logger’s track, while loaded.' : 'The planned route: no recording of this trip.';
-  const pic = elevationProfile(profile);
+  const ok = !t.terrain || terrainPlausible(t.terrain);
+  const note = !t.terrain ? undefined
+    : !ok ? WORDS.terrainImplausible
+      : t.terrain.src === 'gps' ? 'From the elevation map along the Trip Logger’s track, while loaded.' : 'The planned route: no recording of this trip.';
+  const pic = ok ? elevationProfile(profile) : null;
   return h('div', { class: 'wk-road' },
     rowGroup(roadRows(t).map((x) => row({ title: x.label, value: x.value })), { heading: 'Road', note }),
     pic ? h('figure', { class: 'viz-card wk-elev-card' }, h('figcaption', { class: 'viz-title' }, 'Elevation while loaded'), pic) : null);

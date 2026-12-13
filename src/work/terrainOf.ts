@@ -29,19 +29,24 @@ const classOf = (pct: number): number => {
   return k < 0 ? GRADE_CLASSES.length - 1 : k;
 };
 
-/** Every DEM sample inside the windows, in order, with the distance run across the days (m). */
+/** Samples the terrain builder marked as not to be trusted: a jump or a sustained grade no road has, or no data. */
+const untrusted = (q: string | undefined): boolean => q === 'low' || q === 'unavailable';
+
+/** Every DEM sample inside the windows, in order, with the distance run across the days (m). An untrusted sample keeps
+ *  its place but has no elevation or grade, so no climb, steepest grade or grade mile is counted across it. */
 function samplesIn(tracks: readonly TrackTerrainOf[], fromTs: number, toTs: number): { d: number; e: number; g: number; stepM: number; day: number }[] {
   const out: { d: number; e: number; g: number; stepM: number; day: number }[] = [];
   let offset = 0;
   tracks.forEach((t, day) => {
     const w = t.terrain ? distanceWindow(t, fromTs, toTs) : null;
     if (!w || !t.terrain) return;
-    const { distance, elevation, fuelGrade, stepM } = t.terrain;
+    const { distance, elevation, fuelGrade, stepM, quality } = t.terrain;
     let lastD = w[0];
     for (let k = 0; k < distance.length; k++) {
       const D = distance[k]!;
       if (D < w[0] || D > w[1]) continue;
-      out.push({ d: offset + D - w[0], e: elevation[k]!, g: fuelGrade[k]! * 100, stepM, day });
+      const bad = untrusted(quality[k]);
+      out.push({ d: offset + D - w[0], e: bad ? NaN : elevation[k]!, g: bad ? NaN : fuelGrade[k]! * 100, stepM, day });
       lastD = D;
     }
     offset += lastD - w[0];
@@ -70,6 +75,17 @@ export function terrainOf(tracks: readonly TrackTerrainOf[], fromTs: number, toT
     terrain: { src: 'gps', climbM, descentM, maxElevM: maxE, minElevM: minE, steepestPct: steepest(pts, WORK.terrain.steepWindowM), milesByGrade },
     profile: thin(pts, WORK.enrich.profilePoints),
   };
+}
+
+/**
+ * Whether a trip's terrain is physically possible: a recorded one whose climb or descent is more than
+ * `WORK.terrain.maxClimbPerM` of the miles it measured plus `climbAllowanceM` came from a bad track or bad elevation,
+ * not a road. The planned route's terrain is always believed.
+ */
+export function terrainPlausible(t: TripTerrain): boolean {
+  if (t.src !== 'gps') return true;
+  const m = t.milesByGrade.reduce((a, x) => a + x, 0) * M_PER_MI;
+  return Math.max(t.climbM, t.descentM) <= WORK.terrain.maxClimbPerM * m + WORK.terrain.climbAllowanceM;
 }
 
 /** The largest |mean grade| (%) over `windowM` along one day's samples; null when no window fits. */

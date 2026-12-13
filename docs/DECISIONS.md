@@ -1482,3 +1482,18 @@ understand and consistent."
 | The route is fitted again when the map's box changes after a fit (the chart opening beside it, the sidebar), unless the user moved the map since. | With the map shown at start, the fit happened at full width and the chart then took half of it, leaving the route off screen. |
 | On a phone in landscape the bottom sheet starts right of the navigation rail (`left: var(--nav-l)`). | It slid under the rail and lost its left edge. |
 | Tests: `helpers.showMode` uses the chips at every size; `graphfocus`, `mapmodes`, `ipad`, `layout`, `robust`, `live`, `gradesign`, `basemap`, `smoke` follow the new names; `robust` checks the planner's Try again; `scripts/perf/measure.mjs` no longer clicks Route. | |
+
+## 2026-12-13 — Trip terrain: impossible climb no longer shown
+
+A trip's Road section showed 583,325 ft of climb, a 103.4 % steepest grade over 0.5 mi and 867 mi over 4 %. The pipeline
+gives the right figures on a clean recording (a real 707 km I-80 route over Wyoming through the same code and real DEM
+tiles: 18,362 ft climb, 8,658 ft highest point, 6.7 % steepest), so the bad figures came from bad samples along that trip's
+track. The exact source on that trip is not known yet (its raw days are needed); these changes keep such samples from
+reaching the screen.
+
+| What | Why |
+|---|---|
+| `terrainOf` leaves out the DEM samples `buildTruckTerrain` marked `low` (a discontinuity, or a sustained grade over `TERRAIN.implausibleGradePct`) or `unavailable`: no climb, descent, steepest grade, grade miles or lowest/highest point is taken from them, and none is counted across them. The fuel model's own grades are unchanged. | The builder already flagged these samples; the trip figures summed them anyway. |
+| `buildSteps` (`isMoving`): a fix with a GPS speed is moving at `TRIP.mode.movingMps` as before. A fix **without** one is moving only when the implied speed is at least `TRIP.mode.impliedMovingMps` (3 m/s) **and** the step is longer than the two fixes' accuracies added. A speed-less track at 1 Hz therefore counts as standing below about 10 m/s when the fixes report 5 m accuracy. | 1 m/s from position differences alone is ordinary parked GPS drift: in a test, 60 h parked with 3–10 m drift added 800–2,700 km of "driving" to a 707 km route, with climb and grade miles to match. Trip Logger fixes carry the GPS speed, so they are unaffected. Day facts already stored are not rebuilt (`WORK.facts.version` unchanged: the raw days behind most of them are gone). |
+| `terrainPlausible`: a recorded trip whose climb or descent is more than `WORK.terrain.maxClimbPerM` (2.5 %, ≈ 132 ft/mi) of its measured miles plus `climbAllowanceM` (1,500 m, one long pass) is not believed. The Road rows show "—", the note says why, the elevation profile is not drawn, and the week's climb and highest point leave the trip out. The planned route's terrain is always believed. | No truck route averages that: I-80 over Wyoming is ≈ 42 ft/mi; ten miles straight up a 6 % grade still passes on the allowance. A flat 6 % limit would have passed the screenshot's trip if it was over ≈ 1,840 mi. |
+| Enrichment records carry `WORK.enrich.recordVersion` (2) in their fingerprint, so records are made again with these rules wherever the raw days are still on the device. The calibration's `featureVersion` is unchanged. | Old records keep their figures otherwise; the plausibility check covers the ones that cannot be remade. |

@@ -494,6 +494,9 @@ export const TRIP = {
     driveGapS: 15,
     /** Below this GPS speed the truck counts as standing. */
     movingMps: 1,
+    /** A fix without a GPS speed counts as moving only when the speed implied by the positions is at least this and the
+     *  step is longer than the two fixes' reported accuracies added: parked GPS drift easily makes 1 m/s between two fixes. */
+    impliedMovingMps: 3,
     cruiseMinMph: 60,
     cruiseSpreadMph: 5,
     slowMinMph: 45,
@@ -846,12 +849,20 @@ export const WORK = {
   miles: { /** GPS counts for a span only above this share of its time. */ minCoverage: 0.9, /** GPS against the load's miles: say so above this. */ crossCheckWarnShare: 0.05 },
   /** The owner's estimate (180–200 gal): warnings only, no tank level. */
   tank: { approxGal: 190, maxGal: 200 },
-  terrain: { /** The steepest grade is the mean over this length. */ steepWindowM: 800 },
+  terrain: {
+    /** The steepest grade is the mean over this length. */ steepWindowM: 800,
+    /** A recorded trip's terrain is not believed (and not shown) when its climb or descent is more than this per metre
+     *  driven plus `climbAllowanceM`: about 132 ft a mile, three times what the most mountainous interstate runs average
+     *  (I-80 over Wyoming ≈ 42 ft a mile), plus one long pass anywhere so a short leg up a mountain still counts. */
+    maxClimbPerM: 0.025, climbAllowanceM: 1500,
+  },
   /** Trip enrichment (Part 9): the fuel model, terrain and weather per trip and gap, in the background. */
   enrich: {
     /** The job starts this long after the work model changed (several changes run it once). */ delayMs: 3_000,
     /** Records kept (newest first); a record is at most `maxBytes` as JSON. */ maxRecords: 400, maxBytes: 20_000,
     /** Points of the elevation profile kept for the Trip screen. */ profilePoints: 160,
+    /** Part of every record's fingerprint: bump when how a record is made changes, so records are made again from the raw days still kept.
+     *  2: untrusted DEM samples left out of the terrain; parked GPS drift without a speed no longer counted as driving. */ recordVersion: 2,
     /** The open stretch is the model's gallons × the mean scale (measured ÷ modelled) of this many newest model-tier intervals. */ scaleIntervals: 3,
     /** A record's span may differ from the trip's by this much and still be used (ms). */ spanToleranceMs: 1_000,
     /** Grade (%) above which miles count as "over 4 %" on the Trip screen. */ steepPct: 4,
