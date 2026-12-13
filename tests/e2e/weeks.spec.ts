@@ -173,6 +173,21 @@ for (const vp of VIEWPORTS) {
       await expect(hero(page)).toHaveText(`$${before.toLocaleString('en-US')}`);
     });
 
+    test('the Week · Trips · Month control stays put when the view changes', async ({ page }) => {
+      await boot(page);
+      await expect(hero(page)).toBeVisible();
+      const tabs = weeks(page).getByRole('tablist', { name: 'Weeks views' });
+      const boxes: { x: number; width: number }[] = [];
+      for (const [name, ready] of [['Trips', '.wk-card'], ['Month', '.ns-month-wrap'], ['Week', '.wk-hero']] as const) {
+        const before = await tabs.boundingBox();
+        await weeks(page).getByRole('tab', { name, exact: true }).click();
+        await expect(weeks(page).locator(ready).first()).toBeVisible();
+        const after = await tabs.boundingBox();
+        boxes.push({ x: before!.x, width: before!.width }, { x: after!.x, width: after!.width });
+      }
+      for (const b of boxes) { expect(b.x).toBeCloseTo(boxes[0]!.x, 0); expect(b.width).toBeCloseTo(boxes[0]!.width, 0); }
+    });
+
     test('Trips and Month; 44 px targets; axe in light and dark', async ({ page }) => {
       await boot(page);
       await expect(hero(page)).toBeVisible();

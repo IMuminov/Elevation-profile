@@ -203,7 +203,10 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
     const v = seg.value();
     const st = svc.status();
     renderStatus();
-    page.content.classList.toggle('is-wide', wide() && v === 'week');
+    // one frame for all three views, so the segmented control never moves when the view changes: on a wide page the
+    // content is full width and left-aligned under the title for every view; Trips and Month keep a reading-width body
+    page.content.classList.toggle('is-wide', wide());
+    body.dataset['view'] = v;
     if (!loadAuth()) return body.replaceChildren(login(st.loginNote));
     loginEl = null;
     if (!loads.length) {
