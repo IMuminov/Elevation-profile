@@ -1,0 +1,37 @@
+{
+  "note": "Six made-up days of the Trip Logger (Nov 16–21, 2026) as a timeline; tests/unit/work/factsKit.ts turns it into day facts. Loads L3–L6 of loads.json; places are made up, along one latitude.",
+  "timeline": {
+    "device": "TEST-PHONE",
+    "start": "2026-11-16T06:00:00Z", "lng": -97.0, "lat": 40.0,
+    "zones": [["2026-11-16T00:00:00Z", "America/Chicago"], ["2026-11-18T05:00:00Z", "America/New_York"]],
+    "legs": [
+      { "drive": -88.0, "until": "2026-11-16T14:00:00Z" },
+      { "stand": true, "until": "2026-11-16T16:30:00Z" },
+      { "drive": -87.0, "until": "2026-11-16T17:30:00Z" },
+      { "stand": true, "until": "2026-11-17T10:00:00Z", "engine": [["on", "2026-11-16T19:30:00Z"], ["off", "2026-11-17T09:30:00Z"], ["on", "2026-11-17T10:00:00Z"]] },
+      { "drive": -86.0, "until": "2026-11-17T11:00:00Z" },
+      { "stand": true, "until": "2026-11-17T13:30:00Z" },
+      { "drive": -80.3, "until": "2026-11-17T18:30:00Z" },
+      { "stand": true, "until": "2026-11-18T04:30:00Z", "engine": [["on", "2026-11-17T19:30:00Z"], ["off", "2026-11-18T04:00:00Z"], ["on", "2026-11-18T04:30:00Z"]] },
+      { "drive": -76.6, "until": "2026-11-18T07:50:00Z" },
+      { "stand": true, "until": "2026-11-18T10:00:00Z" },
+      { "drive": -76.2, "until": "2026-11-18T10:30:00Z" },
+      { "stand": true, "until": "2026-11-18T12:30:00Z", "engine": [["unknown", "2026-11-18T12:30:00Z"]] },
+      { "drive": -69.2, "until": "2026-11-18T19:00:00Z" },
+      { "stand": true, "until": "2026-11-19T05:00:00Z", "engine": [["on", "2026-11-18T20:00:00Z"], ["off", "2026-11-19T04:30:00Z"], ["on", "2026-11-19T05:00:00Z"]] },
+      { "drive": -67.0, "until": "2026-11-19T07:00:00Z" },
+      { "stand": true, "until": "2026-11-19T09:00:00Z" },
+      { "drive": -66.0, "until": "2026-11-19T10:00:00Z" },
+      { "stand": true, "until": "2026-11-21T14:00:00Z", "engine": [["on", "2026-11-19T13:00:00Z"], ["off", "2026-11-21T13:30:00Z"], ["on", "2026-11-21T14:00:00Z"]] },
+      { "drive": -65.0, "until": "2026-11-21T15:00:00Z" },
+      { "stand": true, "until": "2026-11-21T17:00:00Z" },
+      { "drive": -58.0, "until": "2026-11-21T23:00:00Z" }
+    ]
+  },
+  "places": {
+    "L3": { "pickup": null, "delivery": [-88.0, 40.0] },
+    "L4": { "pickup": [-86.0, 40.0], "delivery": [-76.6, 40.0] },
+    "L5": { "pickup": [-76.2, 40.0], "delivery": [-67.0, 40.0] },
+    "L6": { "pickup": [-65.0, 40.0], "delivery": null }
+  }
+}

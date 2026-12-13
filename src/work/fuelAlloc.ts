@@ -5,6 +5,7 @@
 import { idleNoGps } from './idleAlloc';
 import type { ClosedInterval, FuelTimeline, Stretch } from './intervals';
 import type { GpsOf } from './miles';
+import type { IdleOf } from './trackTrip';
 import type { FuelShare } from './types';
 
 /** A trip or a gap piece as the fuel sees it. Its miles were driven inside [milesFromTs, milesToTs] (a trip: its `loaded` phase). */
@@ -94,13 +95,20 @@ export interface SpanFuel { fuel: FuelShare; fillupIds: string[] }
 
 /**
  * §4.4 over the whole timeline. `tiers` are tried in order (`time` is always last); the `model` tier arrives in Part 9
- * through this argument. Spans with no slice (not started) keep no figure.
+ * through this argument. Spans with no slice (not started) keep no figure. `idleOf` is the track's idle (§4.3, the day
+ * facts): where it has none, a closed interval's idle is the engine hours less the miles at the running speed.
  */
-export function allocate(timeline: FuelTimeline, spans: readonly FuelSpan[], plan: FuelPlan, tiers: readonly Tier[] = [milesTier(plan)], gpsOf: GpsOf | null = null): { spans: Map<string, SpanFuel>; intervals: IntervalAlloc[] } {
+export function allocate(timeline: FuelTimeline, spans: readonly FuelSpan[], plan: FuelPlan, tiers: readonly Tier[] = [milesTier(plan)], gpsOf: GpsOf | null = null, idleOf: IdleOf | null = null): { spans: Map<string, SpanFuel>; intervals: IntervalAlloc[] } {
   const by = new Map<string, Acc>(spans.map((s) => [s.id, acc()]));
   const intervals: IntervalAlloc[] = [];
-  for (const k of timeline.closed) intervals.push(closed(k, slicesOf(spans, k.fromTs, k.toTs, gpsOf), by, plan, tiers));
-  for (const st of [timeline.before, timeline.open]) if (st) estimate(st, slicesOf(spans, st.fromTs, st.toTs, gpsOf), by, plan);
+  for (const k of timeline.closed) intervals.push(closed(k, slicesOf(spans, k.fromTs, k.toTs, gpsOf), by, plan, tiers, idleOf));
+  for (const st of [timeline.before, timeline.open]) {
+    if (!st) continue;
+    const slices = slicesOf(spans, st.fromTs, st.toTs, gpsOf);
+    const idle = idleOf ? idleOf(null, slices) : null;
+    if (idle) slices.forEach((s, i) => { s.idleS = idle[i]!; });
+    estimate(st, slices, by, plan);
+  }
   const out = new Map<string, SpanFuel>();
   for (const sp of spans) {
     const a = by.get(sp.id)!;
@@ -110,11 +118,11 @@ export function allocate(timeline: FuelTimeline, spans: readonly FuelSpan[], pla
   return { spans: out, intervals };
 }
 
-function closed(k: ClosedInterval, slices: Slice[], by: Map<string, Acc>, plan: FuelPlan, tiers: readonly Tier[]): IntervalAlloc {
+function closed(k: ClosedInterval, slices: Slice[], by: Map<string, Acc>, plan: FuelPlan, tiers: readonly Tier[], idleOf: IdleOf | null): IntervalAlloc {
   if (!slices.length) return { id: k.id, gal: k.gal, usd: k.usd, method: null, slices: [] };
   const known = slices.every((s) => s.miles !== null);
   const miles = k.src.milesOdometer ?? (known ? slices.reduce((t, s) => t + s.miles!, 0) : null);
-  const idle = idleNoGps(k.src.engineMinutes, miles, plan.runMph, slices);
+  const idle = idleOf?.(k, slices) ?? idleNoGps(k.src.engineMinutes, miles, plan.runMph, slices);
   slices.forEach((s, i) => { s.idleS = idle[i]!; });
   const split = splitInterval(k.gal, k.usd, slices, tiers);
   slices.forEach((s, i) => {

@@ -26,6 +26,7 @@ import { toast } from '../ui/toast';
 import { createTitledPage } from '../ui/titledPage';
 import { mondayOfDate } from '../work/clock';
 import { workMonths } from '../work/months';
+import type { Pipeline } from '../work/pipeline';
 import type { WorkService } from '../work/service';
 import type { Trip, WorkModel } from '../work/types';
 import { openCostSheet } from './addCostSheet';
@@ -42,6 +43,8 @@ export interface WeeksPageDeps {
   fillups: FillupStore;
   costs: CostStore;
   settlements: SettlementStore;
+  /** The truck phone's days into day facts (§5.2): its progress chip; none: no chip. */
+  pipeline?: Pipeline;
   showSettings(): void;
   showMap(): void;
   /** "Open the route on the Map": geocode the load's stops, set the waypoints, show the Map. */
@@ -67,11 +70,23 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   const page = createTitledPage({ page: 'weeks', title: WORDS.page, actions: [refreshBtn, addBtn, dataBtn, gear] });
   const body = h('div', { class: 'ns-fin-body wk-body' });
   const status = h('p', { class: 'mn-status', role: 'status' });
+  const chip = h('div', { class: 'wk-pipe', role: 'status', hidden: true });
   const seg = createSegmented<Seg>({
     items: [{ id: 'week', label: WORDS.segments.week }, { id: 'trips', label: WORDS.segments.trips }, { id: 'month', label: WORDS.segments.month }],
     label: 'Weeks views', key: WORK.ui.segmentKey, onChange: () => render(),
   });
-  page.content.append(seg.el, body, status);
+  page.content.append(seg.el, chip, body, status);
+  // §5.2: "Reading Dec 9 from the truck phone · 3 of 7 days"; when the browser saves data, "Read now"
+  const drawChip = (): void => {
+    const st = deps.pipeline?.status();
+    const show = !!st && (st.state === 'reading' || st.state === 'paused') && !!loadAuth();
+    chip.hidden = !show;
+    if (!show) return chip.replaceChildren();
+    const text = h('span', null, st.text);
+    if (st.state !== 'paused') return chip.replaceChildren(text);
+    chip.replaceChildren(text, h('button', { type: 'button', class: 'fin-btn', onclick: () => void deps.pipeline?.run(true) }, WORDS.readNow));
+  };
+  deps.pipeline?.subscribe(drawChip);
   app.append(page.el);
 
   let loads: Load[] = [];
@@ -213,6 +228,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   return {
     open() {
       isOpen = true;
+      drawChip();
       warned = false;
       loads = svc.current();
       page.open();

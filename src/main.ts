@@ -12,7 +12,7 @@ import './styles/native.css';
 import './styles/charts.css';
 import './styles/mapmodes.css';
 import './styles/graphfocus.css';
-import { FX } from './config';
+import { FX, WORK } from './config';
 import { sampleElevation } from './elevation/sampler';
 import { startLiveController } from './live/controller';
 import { startAutoReroute } from './live/autoReroute';
@@ -124,12 +124,18 @@ const showLoadRoute = (load: import('./loads/api').Load): void => {
     .then(([r, g]) => r.openLoadRoute(load, { store, search: (q) => g.searchPlaces(q), showMap: () => { skipAutoOnce = true; shell.go('map'); }, toast: (m) => toast(m, { type: 'error' }) }))
     .catch(() => toast('The route could not be set', { type: 'error' }));
 };
+// The pipeline (docs/WEEKS_TRIPS_PLAN.md §5.2): the truck phone's days into day facts, with no hand work. It starts a
+// little after the app opens (when logged in) and runs again after every bot read.
+let pipeP: Promise<import('./work/appPipeline').AppPipeline> | null = null;
+const pipeline = () => (pipeP ??= Promise.all([import('./work/appPipeline'), loadsSvc()]).then(([m, svc]) => m.createAppPipeline(svc)));
 // One work model for the app (docs/WEEKS_TRIPS_PLAN.md I5): Weeks reads it; rebuilt when a source changes.
 let workP: Promise<import('./work/service').WorkService> | null = null;
-const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), ensureFuel(), loadsSvc()])
-  .then(([w, fs, cs, ss, fuel, svc]) => {
+const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), ensureFuel(), loadsSvc(), pipeline()])
+  .then(([w, fs, cs, ss, fuel, svc, pipe]) => {
     const fillups = fs.sharedFillups(), costs = cs.sharedCostStore(), settlements = ss.sharedSettlements();
     return w.createWorkService({
+      facts: { get: () => pipe.facts.current(), subscribe: (fn) => pipe.facts.subscribe(fn) },
+      places: { get: () => pipe.pipeline.places(), subscribe: (fn) => pipe.pipeline.subscribe(fn) },
       loads: { get: () => svc.current(), subscribe: (fn) => svc.subscribe(fn) },
       fillups: { get: () => fillups.all(), subscribe: (fn) => fillups.subscribe(fn) },
       costs: { get: () => costs.get(), subscribe: (fn) => costs.subscribe(fn) },
@@ -138,9 +144,9 @@ const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('
     });
   }));
 let weeksP: Promise<import('./weeks-page/page').WeeksPage> | null = null;
-const weeksPage = () => (weeksP ??= Promise.all([import('./weeks-page/page'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), loadsSvc(), workSvc()])
-  .then(([m, fs, cs, ss, service, work]) => m.mountWeeksPage(qs('#app'), {
-    service, work, fillups: fs.sharedFillups(), costs: cs.sharedCostStore(), settlements: ss.sharedSettlements(),
+const weeksPage = () => (weeksP ??= Promise.all([import('./weeks-page/page'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), loadsSvc(), workSvc(), pipeline()])
+  .then(([m, fs, cs, ss, service, work, pipe]) => m.mountWeeksPage(qs('#app'), {
+    service, work, fillups: fs.sharedFillups(), costs: cs.sharedCostStore(), settlements: ss.sharedSettlements(), pipeline: pipe.pipeline,
     showSettings: () => shell.go('settings'), showMap: () => shell.go('map'), onShowRoute: showLoadRoute,
   })));
 // The old Money page: off the bar since Weeks (Part 6), reached only from inside the app until Part 12.
@@ -177,6 +183,7 @@ const autoLiveRoute = (startup = false): void => {
     .finally(() => { autoRouting = false; });
 };
 takeTelegramLogin();
+window.setTimeout(() => { void loggedIn().then((yes) => (yes ? pipeline().then((p) => p.pipeline.run()) : undefined)).catch(() => undefined); }, WORK.pipeline.startDelayMs);
 try {
   // a trip that was being tracked when the app closed keeps tracking: start the estimator in the background
   if (localStorage.getItem('ep:truck:v1')?.includes('"tracking":true')) void ensureTruck();

@@ -1,0 +1,180 @@
+// GPS into trips with no hand work (docs/WEEKS_TRIPS_PLAN.md §5.2). Started with the app and on every bot read:
+//   1. the bot's days from the first trip's start to today that have no facts here, or whose facts were made from fewer
+//      rows than the bot now has: read the raw day (the copy on this device when it is whole, else the bot's), prepare
+//      it, keep its facts. Newest first, at most `WORK.pipeline.daysPerRun` days a run, one at a time (the model is
+//      rebuilt as each day's facts are kept); while days are left the next run follows straight away;
+//   2. raw copies (from the bot) older than the newest `WORK.pipeline.keepRawDays` days are dropped once they have facts;
+//   3. the loads' pickup and delivery addresses near the recorded days are looked up (`buildLoadPlaces`, with a cache
+//      kept between visits), so the recorded stops match the loads.
+// A chip shows the progress ("Reading Dec 9 from the truck phone · 3 of 7 days"). Skipped when the browser asks to
+// save data; the chip then offers "Read now". Every dependency is injected.
+import { WORK } from '../config';
+import type { Load } from '../loads/api';
+import type { BotDayInfo } from '../trip/parse';
+import { buildLoadPlaces, relevantLoads, type GeoCache, type Search } from '../trip/loadPlaces';
+import type { LoadPlaces } from '../trip/link';
+import type { DayData } from '../trip/tripData';
+import type { DaySummary, RecordedDay } from '../trip/types';
+import { anchorsOf, momentTimes } from './anchors';
+import { addDays } from './clock';
+import { factsOf, type DayFacts } from './dayFacts';
+
+export interface PipelineDeps {
+  /** The bot's day list; null when not logged in (nothing to read). */
+  botDays(): Promise<BotDayInfo[]> | null;
+  botDay(date: string, device: string): Promise<RecordedDay>;
+  facts: { all(): Promise<readonly DayFacts[]>; put(f: DayFacts): Promise<void> };
+  /** The raw days kept on this device (`TripStore`). */
+  raw: { list(): Promise<DaySummary[]>; get(deviceId: string, date: string): Promise<RecordedDay | null>; save(days: readonly RecordedDay[]): Promise<unknown>; remove(key: string): Promise<void> };
+  prepare(day: RecordedDay): DayData;
+  loads(): readonly Load[];
+  search: Search;
+  /** Query → place; `saveGeo` is called after new lookups so the cache outlives the visit. */
+  geo: GeoCache;
+  saveGeo?(): void;
+  /** Today's date on the clock the bot lists days in. */
+  today(): string;
+  /** A date on the same clock. */
+  dateOf(ts: number): string;
+  saveData?(): boolean;
+  now?(): number;
+}
+
+export type PipelineState = 'idle' | 'reading' | 'paused' | 'done';
+export interface PipelineStatus { state: PipelineState; text: string; done: number; total: number }
+
+export interface Pipeline {
+  /** One pass (§5.2). `force`: also when the browser saves data and within `minIntervalMs` of the last. Resolves to the days read. */
+  run(force?: boolean): Promise<number>;
+  status(): PipelineStatus;
+  /** The loads' places found so far. */
+  places(): readonly LoadPlaces[];
+  subscribe(fn: () => void): () => void;
+}
+
+/** The bot's day for each date (the device with the most points), when it is in [from, to] and has no facts made from as many rows. Newest first. */
+export function daysToRead(bot: readonly BotDayInfo[], facts: readonly DayFacts[], from: string, to: string): BotDayInfo[] {
+  const best = new Map<string, BotDayInfo>();
+  for (const b of bot) {
+    if (b.date < from || b.date > to || b.points <= 0) continue;
+    const x = best.get(b.date);
+    if (!x || b.points > x.points) best.set(b.date, b);
+  }
+  const rows = new Map<string, number>();
+  for (const f of facts) rows.set(f.date, Math.max(rows.get(f.date) ?? 0, f.rows));
+  return [...best.values()].filter((b) => (rows.get(b.date) ?? -1) < b.points).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Raw copies from the bot that are older than the newest `keep` days and have facts: dropped (the bot keeps them). */
+export function rawToDrop(raw: readonly DaySummary[], facts: readonly DayFacts[], today: string, keep: number = WORK.pipeline.keepRawDays): string[] {
+  const oldest = addDays(today, -(keep - 1));
+  const have = new Set(facts.map((f) => `${f.deviceId}\u0001${f.date}`));
+  return raw.filter((d) => d.source === 'bot' && d.date < oldest && have.has(`${d.deviceId}\u0001${d.date}`)).map((d) => d.key);
+}
+
+/** The first trip's start without the track: the earliest first moment of any load (−1 day: the truck can arrive early). */
+export function firstTripTs(loads: readonly Load[]): number | null {
+  let first: number | null = null;
+  for (const l of loads) {
+    const t = momentTimes(anchorsOf(l, [], null));
+    if (t && (first === null || t[0] < first)) first = t[0];
+  }
+  return first === null ? null : first - 86_400_000;
+}
+
+const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+/** "Reading Dec 9 from the truck phone · 3 of 7 days". */
+export const readingText = (date: string, n: number, total: number): string =>
+  `Reading ${SHORT.format(new Date(`${date}T12:00:00Z`))} from the truck phone · ${n} of ${total} day${total === 1 ? '' : 's'}`;
+export const PAUSED_TEXT = 'Saving data: the truck phone’s days are not read';
+
+export function createPipeline(deps: PipelineDeps): Pipeline {
+  const now = deps.now ?? Date.now;
+  const subs = new Set<() => void>();
+  let st: PipelineStatus = { state: 'idle', text: '', done: 0, total: 0 };
+  let places: LoadPlaces[] = [];
+  let running: Promise<number> | null = null;
+  let last = -Infinity;
+  /** Days read by the runs that follow one another, for the chip's "3 of 7"; none is read twice in one chain. */
+  let chainDone = 0;
+  const chainSeen = new Set<string>();
+  const set = (s: PipelineStatus): void => { st = s; for (const fn of [...subs]) fn(); };
+
+  async function readDay(b: BotDayInfo, raw: readonly DaySummary[], keepFrom: string): Promise<DayFacts> {
+    const local = raw.find((d) => d.date === b.date && d.deviceId === b.device && d.points >= b.points);
+    let day = local ? await deps.raw.get(local.deviceId, local.date) : null;
+    if (!day) {
+      day = await deps.botDay(b.date, b.device);
+      if (b.date >= keepFrom) await deps.raw.save([day]);
+    }
+    // the bot's count of the day's rows when it was read: a merged day can hold fewer points (repeated rows), and the
+    // next run must not read it again for that
+    const facts = { ...factsOf(deps.prepare(day), now()), rows: Math.max(day.points.length, b.points) };
+    await deps.facts.put(facts);
+    return facts;
+  }
+
+  async function findPlaces(facts: readonly DayFacts[]): Promise<void> {
+    const times = facts.flatMap((f) => [...f.samples.map((s) => s.t0), ...f.stops.map((s) => s.startTs)]);
+    if (!times.length) return;
+    const near = relevantLoads(deps.loads(), Math.min(...times), Math.max(...times));
+    // a polite pace for the public geocoder: at most `geocodePerRun` new lookups a run, the rest next time
+    let budget: number = WORK.pipeline.geocodePerRun;
+    const search: Search = (q) => (budget-- > 0 ? deps.search(q) : Promise.reject(new Error('later')));
+    const before = deps.geo.size;
+    const got = await buildLoadPlaces(near, search, deps.geo);
+    if (deps.geo.size !== before) deps.saveGeo?.();
+    places = got.places;
+  }
+
+  /** One run: up to `daysPerRun` days. Returns the days read and whether more are left. */
+  async function pass(): Promise<{ n: number; more: boolean }> {
+    const listing = deps.botDays();
+    const first = firstTripTs(deps.loads());
+    let n = 0, more = false;
+    if (listing && first !== null) {
+      const today = deps.today();
+      const todo = daysToRead(await listing, await deps.facts.all(), deps.dateOf(first), today).filter((b) => !chainSeen.has(b.date));
+      const batch = todo.slice(0, WORK.pipeline.daysPerRun);
+      more = todo.length > batch.length;
+      const total = chainDone + todo.length;
+      const keepFrom = addDays(today, -(WORK.pipeline.keepRawDays - 1));
+      const raw = await deps.raw.list();
+      for (const [i, b] of batch.entries()) {
+        chainSeen.add(b.date);
+        set({ state: 'reading', text: readingText(b.date, chainDone + i + 1, total), done: chainDone + i, total });
+        try { await readDay(b, raw, keepFrom); n++; } catch { more = false; /* read again next time */ }
+      }
+      chainDone += batch.length;
+      for (const key of rawToDrop(await deps.raw.list(), await deps.facts.all(), today)) await deps.raw.remove(key).catch(() => undefined);
+    }
+    if (!more) {
+      await findPlaces(await deps.facts.all()).catch(() => undefined);
+      set({ state: chainDone ? 'done' : 'idle', text: '', done: chainDone, total: chainDone });
+      chainDone = 0;
+      chainSeen.clear();
+    }
+    return { n, more };
+  }
+
+  function start(): Promise<number> {
+    last = now();
+    running = pass()
+      .then(({ n, more }) => { if (more) setTimeout(() => { running = null; void start(); }, 0); return n; })
+      .catch(() => { chainDone = 0; chainSeen.clear(); set({ state: 'idle', text: '', done: 0, total: 0 }); return 0; })
+      .finally(() => { running = null; });
+    return running;
+  }
+
+  return {
+    run(force = false) {
+      if (running) return running;
+      if (!force && deps.saveData?.()) { set({ state: 'paused', text: PAUSED_TEXT, done: 0, total: 0 }); return Promise.resolve(0); }
+      if (!force && now() - last < WORK.pipeline.minIntervalMs) return Promise.resolve(0);
+      return start();
+    },
+    status: () => st,
+    places: () => places,
+    subscribe(fn) { subs.add(fn); return () => { subs.delete(fn); }; },
+  };
+}

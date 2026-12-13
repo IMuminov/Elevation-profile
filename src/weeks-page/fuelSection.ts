@@ -42,7 +42,15 @@ export function weekFuelRows(w: Week, fillups: readonly Fillup[]): { label: stri
     { label: 'Burned between loads', value: w.between.fuelGal === null ? (w.between.pieces.length ? '—' : 'none') : `${approx(betweenEst)}${galText(w.between.fuelGal)} · ${usdOr(w.between.fuelUsd, betweenEst)}` },
     { label: 'MPG', value: f.mpg === null ? '—' : `${approx(f.mpg.est)}${f.mpg.v.toFixed(1)}` },
     { label: 'Idle', value: f.idleS === null ? '— no engine hours or recording' : `${hoursText(f.idleS / 3600)} · ${f.idleGal === null ? '—' : galText(f.idleGal)} · ${usdOr(f.idleUsd, true)}` },
+    { label: 'Idle on loads · between loads', value: idleSplit(onLoads.map((t) => t.fuel.idleS), w.between.idleS) },
   ];
+}
+
+/** "4 h 10 min · 6 h 30 min": the idle of the week's trips and of its gap pieces; `—` for a part with none known. */
+function idleSplit(trips: readonly (number | null)[], between: number | null): string {
+  const known = trips.filter((x): x is number => x !== null);
+  const onLoads = known.length ? hoursText(known.reduce((t, x) => t + x, 0) / 3600) : '—';
+  return `${onLoads} · ${between === null ? '—' : hoursText(between / 3600)}`;
 }
 
 export function weekFuelSection(w: Week, fillups: readonly Fillup[], now: Date): HTMLElement {

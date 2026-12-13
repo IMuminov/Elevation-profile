@@ -20,6 +20,10 @@ export const WORDS = {
   undated: 'No date',
   /** Why a figure that needs the recorded track is `—` (Parts 7–9). */
   waitsForDays: 'waits for the Trip Logger’s days in the app',
+  /** A span the Trip Logger did not record (or whose days are not read yet). */
+  noRecording: 'no recording',
+  /** The pipeline's chip, when the browser saves data (§5.2). */
+  readNow: 'Read now',
 } as const;
 
 export const STATUS_WORD: Record<TripStatus, string> = {

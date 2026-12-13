@@ -56,18 +56,29 @@ export function memoryDayDb(): DayDb {
   };
 }
 
-const req = <T>(r: IDBRequest<T>): Promise<T> => new Promise((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
-const done = (tx: IDBTransaction): Promise<void> => new Promise((ok, fail) => { tx.oncomplete = () => ok(); tx.onerror = () => fail(tx.error); tx.onabort = () => fail(tx.error); });
+export const req = <T>(r: IDBRequest<T>): Promise<T> => new Promise((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
+export const done = (tx: IDBTransaction): Promise<void> => new Promise((ok, fail) => { tx.oncomplete = () => ok(); tx.onerror = () => fail(tx.error); tx.onabort = () => fail(tx.error); });
 
-/** IndexedDB: object stores "days" (the whole day) and "summaries", both keyed by trip:day:<device>:<date>. */
-export async function indexedDayDb(factory: IDBFactory = indexedDB): Promise<DayDb> {
+/**
+ * Opens the `ep-trip` database at `TRIP.dbVersion`, creating what is missing: "days" (the whole day) and "summaries",
+ * keyed by trip:day:<device>:<date>, and "facts" (the day facts, src/work/factsStore.ts, keyed by facts:<device>:<date>).
+ * Every opener of the database uses this, so the version and the stores stay in one place.
+ */
+export async function openTripDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
   const open = factory.open(TRIP.dbName, TRIP.dbVersion);
   open.onupgradeneeded = () => {
     const db = open.result;
-    if (!db.objectStoreNames.contains('days')) db.createObjectStore('days');
-    if (!db.objectStoreNames.contains('summaries')) db.createObjectStore('summaries');
+    for (const name of ['days', 'summaries', 'facts']) if (!db.objectStoreNames.contains(name)) db.createObjectStore(name);
   };
   const db = await req(open);
+  // another tab opened a newer version: let it upgrade (this tab reads the old copy until reloaded)
+  db.onversionchange = () => db.close();
+  return db;
+}
+
+/** IndexedDB: object stores "days" (the whole day) and "summaries", both keyed by trip:day:<device>:<date>. */
+export async function indexedDayDb(factory: IDBFactory = indexedDB): Promise<DayDb> {
+  const db = await openTripDb(factory);
   return {
     summaries: async () => (await req(db.transaction('summaries').objectStore('summaries').getAll())) as DaySummary[],
     get: async (k) => ((await req(db.transaction('days').objectStore('days').get(k))) as RecordedDay | undefined) ?? null,

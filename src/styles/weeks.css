@@ -68,3 +68,7 @@
 .wk-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .wk-kind { min-height: 44px; padding: 0 6px; border-radius: 10px; border: 1px solid var(--c-border); background: var(--c-field); color: var(--c-fg); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .wk-kind[aria-pressed='true'] { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-on-primary); }
+
+/* the pipeline's chip (§5.2): reading the truck phone's days */
+.wk-pipe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; padding: 8px 14px; border-radius: 999px; background: var(--c-card); border: 1px solid var(--c-border); font-size: 14px; color: var(--c-muted); }
+.wk-pipe[hidden] { display: none; }
