@@ -34,6 +34,8 @@ export interface WorkService {
   get(): WorkModel;
   /** Called after a source changed (the next `get` rebuilds). */
   subscribe(fn: () => void): () => void;
+  /** The loads' geocoded places the model is built with (the audit's stop matching). */
+  places(): readonly LoadPlaces[];
   /** How many times the model was built (for tests). */
   builds(): number;
 }
@@ -64,5 +66,6 @@ export function createWorkService(src: WorkSources): WorkService {
     },
     subscribe(fn) { subs.add(fn); return () => { subs.delete(fn); }; },
     builds: () => count,
+    places: () => src.places?.get() ?? [],
   };
 }

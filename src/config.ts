@@ -853,7 +853,7 @@ export const WORK = {
   facts: { version: 1, maxBytes: 300_000 },
   /** The bot's copy (Part 10): a change is sent this long after it was made; at most this many records and days a run. */
   sync: { delayMs: 1_500, enrichPerRun: 20, factsPerRun: 7 },
-  storage: { editsKey: 'ep:work:edits:v1', enrichKey: 'ep:work:enrich:v1', /** What the bot's copy was when last in step (sync.ts). */ syncKey: 'ep:work:sync:v1', /** The load addresses already looked up (query → place). */ placesKey: 'ep:work:places:v1', placesMax: 500 },
+  storage: { editsKey: 'ep:work:edits:v1', enrichKey: 'ep:work:enrich:v1', /** What the bot's copy was when last in step (sync.ts). */ syncKey: 'ep:work:sync:v1', /** The load addresses already looked up (query → place). */ placesKey: 'ep:work:places:v2', /** Dropped on start: kept before hits had to be in the stop's state. */ placesOldKeys: ['ep:work:places:v1'] as readonly string[], placesMax: 500 },
   ui: { /** Weeks a rate is compared with. */ compareWeeks: 4, tripsListMax: 300, /** Remembered segment of the Weeks page. */ segmentKey: 'weeks', /** Weeks: two columns from this page width (px). */ twoColumnMinWidth: 1000,
     /** The trip chart (Part 8): at most this many speed bins over the trip (longer trips get longer bins). */ chartMaxBins: 240 },
   /** The work model is rebuilt when a source changes, and at least this often while it is read (a live trip grows). */

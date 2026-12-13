@@ -2,7 +2,7 @@
 import { TRIP } from '../config';
 import type { Place } from '../geocode/photon';
 import type { Load, Stop as LoadStop } from '../loads/api';
-import { stopQueries } from '../loads/openRoute';
+import { hitInState, stopQueries } from '../loads/openRoute';
 import { placeName, placeOf } from '../loads/summary';
 import { stopInstant, zoneForState } from '../loads/time';
 import type { LngLat } from '../types';
@@ -23,13 +23,28 @@ export type Search = (q: string) => Promise<Place[]>;
 /** Query → place (null: looked up, not found). One cache for the page's life. */
 export type GeoCache = Map<string, LngLat | null>;
 
-async function locate(stop: LoadStop | null, search: Search, cache: GeoCache, failed: { n: number }): Promise<LngLat | null> {
+/** Which query found the place: the street address, the city centre or the ZIP centre (Part 13 audit). */
+export type PlacePrecision = 'street' | 'city' | 'zip';
+
+function precisionOf(stop: LoadStop | null, q: string): PlacePrecision {
+  const p = placeOf(stop);
+  if (p && q === `${p.city}, ${p.state}`) return 'city';
+  return q === (stop?.zip ?? p?.zip ?? null) ? 'zip' : 'street';
+}
+
+/**
+ * The first hit of the first query that has one in the stop's state (as `openRoute` does): a street name alone must never
+ * put a shipper on a street of that name in another state, where no recorded stop would ever be near it (Part 13 audit).
+ */
+async function locate(stop: LoadStop | null, search: Search, cache: GeoCache, failed: { n: number }): Promise<{ at: LngLat; precision: PlacePrecision } | null> {
+  const state = placeOf(stop)?.state ?? null;
   for (const q of stopQueries(stop)) {
-    if (cache.has(q)) { const hit = cache.get(q)!; if (hit) return hit; continue; }
+    if (cache.has(q)) { const hit = cache.get(q)!; if (hit) return { at: hit, precision: precisionOf(stop, q) }; continue; }
     try {
-      const hit = (await search(q))[0];
+      const hits = await search(q);
+      const hit = state ? hits.find((h) => hitInState(h.label, state)) : hits[0];
       cache.set(q, hit ? hit.lngLat : null);
-      if (hit) return hit.lngLat;
+      if (hit) return { at: hit.lngLat, precision: precisionOf(stop, q) };
     } catch {
       failed.n++; // a failed lookup is not cached: try again next time
     }
@@ -39,8 +54,9 @@ async function locate(stop: LoadStop | null, search: Search, cache: GeoCache, fa
 
 async function place(stop: LoadStop | null, search: Search, cache: GeoCache, failed: { n: number }): Promise<LoadPlace> {
   const p = placeOf(stop);
+  const found = await locate(stop, search, cache, failed);
   return {
-    at: await locate(stop, search, cache, failed),
+    at: found?.at ?? null, precision: found?.precision ?? null,
     fromTs: stopInstant(stop, 'start'), toTs: stopInstant(stop, 'end'),
     label: p ? placeName(p) : (stop?.address ?? 'unknown place'), tz: zoneForState(p?.state) ?? null,
   };

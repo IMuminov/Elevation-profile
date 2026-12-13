@@ -19,6 +19,8 @@ import { createPipeline, type Pipeline } from './pipeline';
 function loadGeo(): GeoCache {
   const m: GeoCache = new Map();
   try {
+    // the answers kept before the state check (Part 13) may be on a street of the same name in another state
+    for (const k of WORK.storage.placesOldKeys) localStorage.removeItem(k);
     const raw: unknown = JSON.parse(localStorage.getItem(WORK.storage.placesKey) ?? '[]');
     if (Array.isArray(raw)) {
       for (const e of raw) {

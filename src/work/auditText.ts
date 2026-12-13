@@ -1,6 +1,7 @@
 // The audit report as plain text (Part 13), to copy from Weeks → Data → Audit and paste into a review. It prints only
 // what `auditWork` keeps: labels, dates, sources, shares and percentages, never a dollar amount or a load number.
 import type { AuditReport, Check } from './audit';
+import type { StopCheck } from './auditStops';
 
 const p1 = (x: number | null): string => (x === null ? '—' : `${x >= 0 ? '+' : ''}${x.toFixed(1)} %`);
 const share = (x: number | null): string => (x === null ? '—' : `${Math.round(x * 100)} %`);
@@ -17,6 +18,9 @@ function table(head: readonly string[], rows: readonly (readonly string[])[]): s
   return [line(head), ...rows.map(line)];
 }
 
+const stopCells = (c: StopCheck): string[] => [c.matched ? 'yes' : 'no', c.found, String(c.around),
+  c.nearKm === null ? '—' : `${c.nearKm < 10 ? c.nearKm.toFixed(1) : Math.round(c.nearKm)} km`, c.nearH === null ? '—' : `${c.nearH.toFixed(1)} h`, c.nearKind ?? '—'];
+
 export function auditText(r: AuditReport, madeAt: string): string {
   const out: string[] = [`Work model audit · ${madeAt} · ${r.trips.length} trips, ${r.weeks.length} weeks, ${r.undated} undated loads`, '', '## Invariants'];
   for (const c of r.checks) out.push(...checkText(c));
@@ -28,5 +32,8 @@ export function auditText(r: AuditReport, madeAt: string): string {
   out.push('', '## Weeks: miles cross-check (against loaded + empty)');
   out.push(...table(['week', 'status', 'trips', 'empty by', 'GPS', 'dash', 'carrier', 'empty share', 'work view', 'tank notes'],
     r.weeks.map((w) => [w.key, w.status, String(w.trips), w.emptySrc, p1(w.gpsPct), p1(w.dashPct), p1(w.carrierPct), share(w.emptyShare), yn(w.work), String(w.tankNotes)])));
+  out.push('', '## Stops matched to loads (address found by; recorded stops ±24 h of the appointment; the nearest: km from the address, hours outside the window, kind)');
+  out.push(...table(['trip', 'pickup', 'found', 'stops', 'nearest', 'off by', 'kind', 'delivery', 'found', 'stops', 'nearest', 'off by', 'kind'],
+    r.stops.map((t) => [t.label, ...stopCells(t.pickup), ...stopCells(t.delivery)])));
   return out.join('\n');
 }
