@@ -117,7 +117,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
     page.stack.push({
       title: routeTitle(t.load), backLabel: WORDS.page,
       content: tripScreen(t, {
-        now: Date.now(), today: m.today, fillups: deps.fillups.all(), track: m.track,
+        now: Date.now(), today: m.today, fillups: deps.fillups.all(), track: m.track, profile: m.profiles[t.id] ?? null,
         openRoute: (x) => deps.onShowRoute(x.load), openDays: () => openData(dataDeps, 'days'), showTrack: (x) => void showTrack(x),
       }),
     });

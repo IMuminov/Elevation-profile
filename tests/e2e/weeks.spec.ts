@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
 import { buildFacts } from '../unit/work/factsKit';
+import { anchorsOf, momentTimes } from '../../src/work/anchors';
+import type { Load } from '../../src/loads/api';
 
 // The Weeks page (docs/WEEKS_TRIPS_PLAN.md §6, Part 6). Everything is made up. "Now" is Wed 2026-12-09 10:00 in New
 // York; this week is Dec 7 – 13, last week Nov 30 – Dec 6.
@@ -302,5 +304,48 @@ test.describe('addresses', () => {
     // Back closes it and leaves Weeks on the week
     await weeks(page).getByRole('button', { name: 'Weeks', exact: true }).click();
     await expect(hero(page)).toBeVisible();
+  });
+});
+
+// Part 9: a trip the fuel model ran over (its record made up and stored before the app opens): Road, Weather and Where
+// the fuel went on the Trip screen, and the week's road and weather line.
+test.describe('road, weather and where the fuel went (Part 9)', () => {
+  test.skip(({ isMobile }) => isMobile, 'once');
+  test.use({ viewport: { width: 390, height: 844 } });
+  test('a modelled trip shows its climb, elevation, weather and causes; its week sums them', async ({ page }) => {
+    const [from, , , to] = momentTimes(anchorsOf(LAST as unknown as Load, [], null))!;
+    const record = {
+      v: 1, kind: 'trip', loadId: 'W3', fp: 'e2e', madeAt: from, fromTs: from, toTs: to, idleGalPerH: 0.8,
+      slices: [{ fromTs: from, toTs: to, gal: 110, onS: 0 }],
+      parts: { baseline: 90, terrain: 12, wind: -3, idle: 6, speed: 4, stopGo: 1, total: 110 },
+      terrain: { src: 'gps', climbM: 1000, descentM: 800, maxElevM: 600, minElevM: 100, steepestPct: 4.5, milesByGrade: [600, 120, 50, 10, 0] },
+      profile: { d: [0, 400_000, 800_000, 1_255_000], e: [150, 600, 300, 250], g: [0, 3, -5, 1] },
+      weather: { tempMinC: -1, tempMaxC: 9, tempMeanC: 4, headMps: 2.2, wetS: 7200, snowS: 1800 },
+    };
+    await page.addInitScript((r) => localStorage.setItem('ep:work:enrich:v1', JSON.stringify({ 'trip:W3': r })), record);
+    await boot(page, '/?tab=weeks&trip=W3');
+    const trip = weeks(page).locator('.wk-trip[data-trip="W3"]');
+    await expect(trip).toBeVisible();
+    const value = (title: string) => trip.locator('.ns-row', { hasText: title }).first().locator('.ns-row-v1');
+    await expect(value('Climb')).toHaveText('3,281 ft');
+    await expect(value('Highest point')).toHaveText('1,969 ft');
+    await expect(value('Steepest grade')).toHaveText('4.5 % over 0.5 mi');
+    await expect(value('Miles over 4 %')).toHaveText('60 mi');
+    await expect(trip.locator('svg.wk-elev')).toBeVisible();
+    await expect(value('Temperature')).toHaveText('30 °F to 48 °F · mean 39 °F');
+    await expect(value('Wind')).toHaveText('5 mph head wind');
+    await expect(value('Snow')).toHaveText('30 min');
+    const went = trip.locator('figure.viz-dv', { hasText: 'Where the fuel went' });
+    await expect(went).toBeVisible();
+    await expect(went.locator('.viz-dv-row[data-id="terrain"]')).toHaveCount(1);
+    await tapTargets(page, trip);
+    await axe(page);
+    // the week (last week) sums its trips' road and weather
+    await weeks(page).getByRole('button', { name: 'Weeks', exact: true }).click();
+    await expect(hero(page)).toBeVisible();
+    await weeks(page).locator('.ns-stepper button').first().click();
+    const road = weeks(page).locator('.ns-group', { hasText: 'Road and weather' });
+    await expect(road.locator('.ns-row', { hasText: 'Total climb' }).locator('.ns-row-v1')).toHaveText('3,281 ft');
+    await expect(road.locator('.ns-row', { hasText: 'Wet hours' }).locator('.ns-row-v1')).toHaveText('2 h');
   });
 });

@@ -845,7 +845,7 @@ Everything in the list below goes.
 | 6 | The Weeks page | ✔ 2026-12-13 |
 | 7 | Day facts and the pipeline | ✔ 2026-12-13 |
 | 8 | Trip in time, stops, the 168 hours | ✔ 2026-12-13 |
-| 9 | Fuel model, terrain and weather per trip | |
+| 9 | Fuel model, terrain and weather per trip | ✔ 2026-12-13 |
 | 10 | The bot keeps the derived data | |
 | 11 | Bot buttons: Picked up, Delivered | |
 | 12 | Corrections, Today, the old pages go | |
@@ -911,6 +911,13 @@ Everything in the list below goes.
   `tripChart.ts`, `stopsSection.ts`, `hoursBar.ts`, `drivingSection.ts`, `gapScreen.ts` (the gap row opens it);
   `trip/shown.ts` carries any track (`showPoints`). Unit `tests/unit/work/hours.test.ts`; e2e in `weeks.spec.ts` with two
   made-up days of facts stored before the app opens. Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 9. `src/work/`: `enrich.ts` (the record per closed trip and gap, its fingerprint, `enrichTodo`, tier
+  `model`), `enrichJob.ts` + `appEnrich.ts` (in the background, newest first: the raw days, weather, the fuel model at the
+  trip's weight, the calibration fed), `enrichStore.ts`, `terrainOf.ts` (`TripModelRun.tracks` exposes the DEM the model
+  sampled), `weatherOf.ts`, `enrichApply.ts`. `buildWork` takes the records: covered intervals weighed by the model (I2
+  holds), the open stretch scaled by the newest model intervals, parts per cause, terrain, weather. `FuelRecord` v2
+  (app and bot). Trip screen sections 9–11, Week section 10. Load-board-bot: `cleanFuelRecord` v1 and v2, test, README.
+  Deviations in `docs/DECISIONS.md`.
 
 ---
 

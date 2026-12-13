@@ -74,7 +74,11 @@ export interface WorkModel { trips: Trip[]; gaps: Gap[]; weeks: Week[]; undated:
   /** Every closed fill-up interval and what each trip and gap piece got of it (§4.4, I2). */ intervals: import('./fuelAlloc').IntervalAlloc[];
   /** The trip under way, or null between loads. */ current: Trip | null; openGap: Gap | null; today: string;
   /** The recorded track the model stands on: the trip chart and the map track read it (Part 8); null without day facts. */
-  track: { samples: FactSample[]; segments: Segment[] } | null }
+  track: { samples: FactSample[]; segments: Segment[] } | null;
+  /** The times of the full fill-ups that cut the fuel timeline, as the model read them (the enrichment cuts at them). */
+  fillTs: number[];
+  /** The elevation profile of each trip's loaded phase by trip id, from its enrichment (Part 9). */
+  profiles: Record<string, import('./terrainOf').TerrainProfile> }
 
 /** A trip's times corrected by hand (§5.3 `POST /api/work/edits/:loadId`), epoch ms. Each is optional. */
 export interface TripEdit { v: 1; pickupTs?: number; pickupEndTs?: number; deliveryTs?: number; deliveryEndTs?: number }

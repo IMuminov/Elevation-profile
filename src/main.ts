@@ -130,10 +130,11 @@ let pipeP: Promise<import('./work/appPipeline').AppPipeline> | null = null;
 const pipeline = () => (pipeP ??= Promise.all([import('./work/appPipeline'), loadsSvc()]).then(([m, svc]) => m.createAppPipeline(svc)));
 // One work model for the app (docs/WEEKS_TRIPS_PLAN.md I5): Weeks reads it; rebuilt when a source changes.
 let workP: Promise<import('./work/service').WorkService> | null = null;
-const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), ensureFuel(), loadsSvc(), pipeline()])
-  .then(([w, fs, cs, ss, fuel, svc, pipe]) => {
-    const fillups = fs.sharedFillups(), costs = cs.sharedCostStore(), settlements = ss.sharedSettlements();
-    return w.createWorkService({
+const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), ensureFuel(), loadsSvc(), pipeline(), import('./work/enrichStore')])
+  .then(([w, fs, cs, ss, fuel, svc, pipe, es]) => {
+    const fillups = fs.sharedFillups(), costs = cs.sharedCostStore(), settlements = ss.sharedSettlements(), enrich = es.sharedEnrichStore();
+    const work = w.createWorkService({
+      enrich: { get: () => enrich.all(), subscribe: (fn) => enrich.subscribe(fn) },
       facts: { get: () => pipe.facts.current(), subscribe: (fn) => pipe.facts.subscribe(fn) },
       places: { get: () => pipe.pipeline.places(), subscribe: (fn) => pipe.pipeline.subscribe(fn) },
       loads: { get: () => svc.current(), subscribe: (fn) => svc.subscribe(fn) },
@@ -142,6 +143,9 @@ const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('
       settlements: { get: () => settlements.all(), subscribe: (fn) => settlements.subscribe(fn) },
       estimates: { get: () => fuel.lookupRecords(), subscribe: (fn) => fuel.subscribe(fn) },
     });
+    // Part 9: the fuel model, terrain and weather of each closed trip and gap, in the background (its own chunk)
+    void import('./work/appEnrich').then((m) => m.startEnrich({ work, pipe, store: enrich, fillups })).catch(() => undefined);
+    return work;
   }));
 let weeksP: Promise<import('./weeks-page/page').WeeksPage> | null = null;
 const weeksPage = () => (weeksP ??= Promise.all([import('./weeks-page/page'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), loadsSvc(), workSvc(), pipeline()])

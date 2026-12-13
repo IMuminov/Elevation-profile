@@ -835,6 +835,16 @@ export const WORK = {
   /** The owner's estimate (180–200 gal): warnings only, no tank level. */
   tank: { approxGal: 190, maxGal: 200 },
   terrain: { /** The steepest grade is the mean over this length. */ steepWindowM: 800 },
+  /** Trip enrichment (Part 9): the fuel model, terrain and weather per trip and gap, in the background. */
+  enrich: {
+    /** The job starts this long after the work model changed (several changes run it once). */ delayMs: 3_000,
+    /** Records kept (newest first); a record is at most `maxBytes` as JSON. */ maxRecords: 400, maxBytes: 20_000,
+    /** Points of the elevation profile kept for the Trip screen. */ profilePoints: 160,
+    /** The open stretch is the model's gallons × the mean scale (measured ÷ modelled) of this many newest model-tier intervals. */ scaleIntervals: 3,
+    /** A record's span may differ from the trip's by this much and still be used (ms). */ spanToleranceMs: 1_000,
+    /** Grade (%) above which miles count as "over 4 %" on the Trip screen. */ steepPct: 4,
+    /** Wet time at or below this temperature (°C) counts as snow (the weather gives no snow of its own). */ snowMaxC: 0,
+  },
   pipeline: {
     daysPerRun: 3, keepRawDays: 14, minIntervalMs: 5 * 60_000, /** Seconds per sample in the day facts. */ sampleS: 60,
     /** The pipeline starts this long after the app opens (the first screen is drawn first). */ startDelayMs: 4_000,
