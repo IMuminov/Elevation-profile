@@ -35,5 +35,8 @@ export function auditText(r: AuditReport, madeAt: string): string {
   out.push('', '## Stops matched to loads (address found by; recorded stops ±24 h of the appointment; the nearest: km from the address, hours outside the window, kind)');
   out.push(...table(['trip', 'pickup', 'found', 'stops', 'nearest', 'off by', 'kind', 'delivery', 'found', 'stops', 'nearest', 'off by', 'kind'],
     r.stops.map((t) => [t.label, ...stopCells(t.pickup), ...stopCells(t.delivery)])));
+  if (r.stops.length && r.stops.every((t) => t.pickup.found === 'no place' && t.delivery.found === 'no place')) {
+    out.push('No load address was looked up on this device yet, so no stop could be matched: keep Weeks open until its chip is gone, then copy again.');
+  }
   return out.join('\n');
 }

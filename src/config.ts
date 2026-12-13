@@ -848,7 +848,8 @@ export const WORK = {
   pipeline: {
     daysPerRun: 3, keepRawDays: 14, minIntervalMs: 5 * 60_000, /** Seconds per sample in the day facts. */ sampleS: 60,
     /** The pipeline starts this long after the app opens (the first screen is drawn first). */ startDelayMs: 4_000,
-    /** Load addresses looked up per run (one after the other, a polite pace for the public geocoder); the rest next run. */ geocodePerRun: 12,
+    /** Load addresses looked up per round (one after the other, a polite pace for the public geocoder). */ geocodePerRun: 12,
+    /** Rounds of lookups in one pass, this far apart; what is left waits for the next pass. */ geocodeRounds: 8, geocodePauseMs: 3_000,
   },
   facts: { version: 1, maxBytes: 300_000 },
   /** The bot's copy (Part 10): a change is sent this long after it was made; at most this many records and days a run. */

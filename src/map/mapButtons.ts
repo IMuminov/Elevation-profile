@@ -1,9 +1,11 @@
-// The map's own buttons, under zoom and compass: one flips Map ⇄ Satellite (its label is the look it switches to),
+// The map's own buttons, under zoom and compass: one flips Map ⇄ Satellite (its icon and name are the look it switches to,
+// an icon so the group is as wide as zoom and full screen),
 // the other turns 3D terrain on and off. Nothing else to set: the Map look's colours and shading are fixed (MAP_LOOK).
 import type { IControl, Map as MlMap } from 'maplibre-gl';
 import { MAP_TILT } from '../config';
 import type { Basemap, Store } from '../state/store';
 import { h } from '../ui/dom';
+import { icon } from '../ui/icons';
 import { applyTerrainSettings } from './layers';
 
 export const LOOK_LABELS: Record<Basemap, string> = { map: 'Map', satellite: 'Satellite' };
@@ -35,8 +37,9 @@ export class MapButtons implements IControl {
     });
     const sync = () => {
       const t = store.get().terrain;
-      const next = LOOK_LABELS[other(t.basemap)];
-      look.textContent = next;
+      const to = other(t.basemap);
+      const next = LOOK_LABELS[to];
+      look.replaceChildren(icon(to === 'satellite' ? 'satellite' : 'foldedMap', 22), h('span', { class: 'sr-only' }, next));
       look.title = `Switch to ${next}`;
       look.setAttribute('aria-label', `Switch to ${next}`);
       look.setAttribute('aria-pressed', String(t.basemap === 'satellite'));
