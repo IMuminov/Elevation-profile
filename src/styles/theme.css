@@ -419,45 +419,50 @@
     height: 44px;
   }
 }
-.terrain-ctrl {
-  position: relative;
+/* Every control group on the map has one look (Part 13 follow-up): the same width, corners, border and themed surface.
+   Scoped under the map so these beat MapLibre's own stylesheet, which loads after this one (white, 4 px corners). */
+.maplibregl-map .maplibregl-ctrl-group,
+.maplibregl-map .maplibregl-ctrl-group:not(:empty) {
+  background: var(--c-glass);
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.maplibregl-map .maplibregl-ctrl-group button {
+  width: 34px;
+  height: 34px;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--c-fg);
+}
+.maplibregl-map .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--c-border);
+}
+@media (pointer: coarse) {
+  .maplibregl-map .maplibregl-ctrl-group button {
+    width: 44px;
+    height: 44px;
+  }
+}
+.maplibregl-map .terrain-ctrl {
   display: flex;
   flex-direction: column;
-  overflow: visible;
 }
-.terrain-ctrl .terrain-btn {
-  width: 34px;
-  min-width: 34px;
-  height: 34px;
-  min-height: 34px;
+.maplibregl-map .terrain-ctrl .terrain-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
-  border-radius: 0;
-  background: transparent;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
-.terrain-ctrl .terrain-btn:first-child {
-  border-radius: var(--radius) var(--radius) 0 0;
-}
-.terrain-ctrl .terrain-btn:nth-child(2) {
-  border-top: 1px solid var(--c-border);
-  border-radius: 0 0 var(--radius) var(--radius);
-}
-@media (pointer: coarse) {
-  .terrain-ctrl .terrain-btn {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
-  }
-}
-.terrain-ctrl .terrain-btn.map-look {
-  width: auto;
-  padding: 0 8px;
-}
-.terrain-ctrl .terrain-btn[aria-pressed='true'] {
-  background: var(--c-primary);
+/* 3D is a switch: filled when on. The look button only says where it goes, so it is never filled. */
+.maplibregl-map .terrain-ctrl .terrain-3d[aria-pressed='true'] {
+  background-color: var(--c-primary);
   color: var(--c-on-primary);
 }
 input[type='range'] {
@@ -481,11 +486,14 @@ input[type='radio'] {
 .maplibregl-ctrl-attrib {
   font-size: 10px;
 }
-.maplibregl-ctrl-attrib.maplibregl-compact {
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact {
   background: var(--c-glass);
+  color: var(--c-fg);
+  border: 1px solid var(--c-border);
   border-radius: 999px;
   box-shadow: var(--shadow-sm);
 }
+.maplibregl-map .maplibregl-ctrl-attrib-button { background-color: transparent; }
 
 /* ---- profile panel polish ---- */
 .profile-panel.dock {
@@ -588,4 +596,5 @@ a:focus-visible {
 .pp-error, .dlg-error, .live-badge.stale { color: var(--c-bad); }
 .ahead-banner { background: var(--c-warn-bg); color: var(--c-warn); }
 
-:root[data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
+:root[data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon,
+:root[data-theme="dark"] .maplibregl-ctrl-attrib-button { filter: invert(1); }

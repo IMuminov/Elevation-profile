@@ -1,7 +1,7 @@
 import { NATIVE } from '../config';
 import { h } from './dom';
 import { icon } from './icons';
-import { depthOfState, isEdgeSwipeBack, popsFor } from './nativeLogic';
+import { depthOfState, isEdgeSwipeBack, popsFor, pushState } from './nativeLogic';
 
 export interface StackScreen {
   title: string;
@@ -70,7 +70,7 @@ export function createStack(base: HTMLElement): Stack {
     layers.push({ node, screen, returnFocus });
     el.append(node);
     covered();
-    history.pushState({ epStack: id, depth: layers.length }, '');
+    history.pushState(pushState(history.state, id, layers.length), '');
     void node.offsetHeight;
     delete node.dataset.entering;
     title.focus({ preventScroll: true });

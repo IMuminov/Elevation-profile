@@ -1,11 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { goTab, mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { goTab, mockGeocodeAndRoute, mockMapNetwork, openDataItem } from './helpers';
 
 // Colour schemes (design Part 9): six token sets, each day and night. "Now" is Wed 2026-12-09 10:00 in New York.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const SCHEMES = ['instrument', 'paper', 'roadsign', 'carnival', 'ink'] as const;
-const PAGES = ['today', 'weeks', 'trips', 'money', 'settings', 'map'] as const;
+// the four pages, and Weeks' screens that hold what the Trips and Money pages held (docs/WEEKS_TRIPS_PLAN.md Part 12)
+const PAGES = ['today', 'weeks', 'weeks-trip', 'weeks-data', 'settings', 'map'] as const;
 const base = { broker: 'TRAFFIX', weight: null, equipment: null, commodity: null, addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
 const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
 const JC = '80 COUNTY RD JERSEY CITY, NJ 07097';
@@ -46,10 +47,18 @@ for (const scheme of SCHEMES) {
     for (const theme of ['light', 'dark'] as const) {
       await setTheme(page, theme);
       for (const tab of PAGES) {
-        await goTab(page, tab);
-        if (tab === 'money') await expect(page.locator('.ns-page[data-page="money"]').getByRole('article').first()).toBeVisible();
-        if (tab === 'weeks') await expect(page.locator('.ns-page[data-page="weeks"] .wk-hero')).toBeVisible();
-        if (tab !== 'map') await expect(page.locator(`.ns-page[data-page="${tab}"] h1`).first()).toBeVisible(); // the page has loaded
+        const weeks = page.locator('.ns-page[data-page="weeks"]');
+        if (tab === 'weeks-trip') {
+          await weeks.locator('.wk-card[data-trip="T1"]').first().click();
+          await expect(weeks.locator('.wk-trip[data-trip="T1"]')).toBeVisible();
+        } else if (tab === 'weeks-data') {
+          await goTab(page, 'today'); // leaving Weeks drops its pushed screens
+          await openDataItem(page, 'Fill-ups');
+        } else {
+          await goTab(page, tab);
+          if (tab === 'weeks') await expect(weeks.locator('.wk-hero')).toBeVisible();
+          if (tab !== 'map') await expect(page.locator(`.ns-page[data-page="${tab}"] h1`).first()).toBeVisible(); // the page has loaded
+        }
         // the Map page is checked for colour only (its landmarks are layout.spec's subject); the map canvas is not ours to colour
         // (the small title in a page's top bar is invisible until the page is scrolled)
         const axe = new AxeBuilder({ page }).exclude('.maplibregl-canvas-container').exclude('.maplibregl-ctrl-attrib').exclude('[data-collapsed="false"] > .ns-topbar-title');

@@ -11,9 +11,9 @@ export function crossCheckRows(w: Week): { label: string; value: string }[] {
   const m = w.miles;
   return [
     { label: 'Loaded + empty (the loads)', value: m.total === null ? `${milesText(m.loaded)} + —` : milesText(m.total) },
-    { label: 'Trip Logger (GPS)', value: m.gps === null ? '— no recording in the app yet' : milesText(m.gps) },
-    { label: 'Dash trip miles (fill-ups)', value: m.dash === null ? '—' : milesText(m.dash) },
-    { label: 'Carrier truck miles (statement)', value: m.carrier === null ? '—' : milesText(m.carrier) },
+    { label: 'Trip Logger (GPS)', value: m.gps === null ? '— not every trip and gap of the week is fully recorded' : milesText(m.gps) },
+    { label: 'Dash trip miles (fill-ups)', value: m.dash === null ? '— a fill-up of the week has no trip miles' : milesText(m.dash) },
+    { label: 'Carrier truck miles (statement)', value: m.carrier === null ? (w.status === 'settled' ? '— the statement prints no mileage rate' : '— no statement yet') : milesText(m.carrier) },
   ];
 }
 

@@ -9,7 +9,9 @@ import type { GeoCache } from '../trip/loadPlaces';
 import { prepareDay } from '../trip/tripData';
 import { sharedTripStore } from '../trip/tripStore';
 import type { LngLat } from '../types';
+import { getFacts, listFacts } from './botWork';
 import { dateIn } from './clock';
+import { parseFacts } from './dayFacts';
 import { sharedFactsStore, type FactsStore } from './factsStore';
 import { createPipeline, type Pipeline } from './pipeline';
 
@@ -17,6 +19,8 @@ import { createPipeline, type Pipeline } from './pipeline';
 function loadGeo(): GeoCache {
   const m: GeoCache = new Map();
   try {
+    // the answers kept before the state check (Part 13) may be on a street of the same name in another state
+    for (const k of WORK.storage.placesOldKeys) localStorage.removeItem(k);
     const raw: unknown = JSON.parse(localStorage.getItem(WORK.storage.placesKey) ?? '[]');
     if (Array.isArray(raw)) {
       for (const e of raw) {
@@ -49,6 +53,10 @@ export async function createAppPipeline(loads: LoadsService): Promise<AppPipelin
     botDays: () => { const a = loadAuth(); return a ? fetchBotDays(a, tz) : null; },
     botDay: (date, device) => { const a = loadAuth(); return a ? fetchBotDay(a, date, { tz, device }) : Promise.reject(new Error('Not logged in')); },
     facts,
+    remote: {
+      list: () => { const a = loadAuth(); return a ? listFacts(a) : Promise.resolve([]); },
+      get: async (device, date) => { const a = loadAuth(); return a ? parseFacts(await getFacts(a, device, date)) : null; },
+    },
     raw: { list: () => trips.list(), get: (d, date) => trips.get(d, date), save: (days) => trips.save(days), remove: (k) => trips.remove(k) },
     prepare: prepareDay,
     loads: () => loads.current(),

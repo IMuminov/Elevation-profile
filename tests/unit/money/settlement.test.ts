@@ -5,7 +5,7 @@ import type { Fillup } from '../../../src/fuel/fillups';
 import { defaultCosts } from '../../../src/money/costs';
 import { costsFromSettlement, reconcile } from '../../../src/money/reconcile';
 import { parseSettlements, type Settlement } from '../../../src/money/settlement';
-import { buildModel } from '../../../src/finance-page/model';
+import { buildWork } from '../../../src/work/model';
 import { applySettledFuel, applySettledLoads, settledLookup } from '../../../src/money/settled';
 import { ledgerInputs, loadMoney, weekMoney, type LedgerInputs, type WeekFacts } from '../../../src/money/ledger';
 
@@ -158,10 +158,10 @@ describe('the statement supersedes what was typed', () => {
   });
 });
 
-describe('buildModel with settled weeks', () => {
+describe('the work model with settled weeks (was buildModel of the Money page, Part 12)', () => {
   it('a settled week with no loads in the app is still listed, newest first, with the statement\'s net', () => {
     const s = parseSettlements([RAW])[0] as Settlement;
-    const m = buildModel([], { fillups: [], estimates: new Map() }, defaultCosts(), Date.parse('2026-01-21T12:00:00'), [s]);
+    const m = buildWork({ loads: [], fillups: [], settlements: [s], costs: defaultCosts(), estimates: {}, edits: {}, facts: [], enrich: {}, now: Date.parse('2026-01-21T12:00:00') });
     expect(m.weeks.map((w) => w.key)).toEqual(['2026-01-19', '2026-01-05']);
     expect(m.weeks[1]!.money.netUsd).toBeCloseTo(919, 6); // the net pay (no DEF any more)
     expect(m.weeks[0]!.money.truckMileageUsd).toBe(0); // this week has no loads, so no miles yet

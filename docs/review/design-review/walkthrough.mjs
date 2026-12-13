@@ -171,49 +171,37 @@ if (WEEKS_ONLY) {
   await browser.close();
   process.exit(0);
 }
-const MONEY = '.ns-page[data-page="money"]';
 await step('today', async () => {
   await shot('today', { wait: 1500 });
   await scrollPage('.ns-page[data-page="today"] h1', 600); await shot('today-scrolled');
 });
-await step('money', async () => {
-  await go('money'); await shot('money-week', { wait: 1500 });
-  await scrollPage(`${MONEY} .ns-hero`, 600); await shot('money-week-scrolled');
-  const fin = page.locator(MONEY);
-  // a load opens in place; its Receipt button opens the gross-to-net sheet
-  await fin.locator('.load-bar').first().click(); await shot('money-load-open');
-  await fin.getByRole('button', { name: 'Receipt' }).first().click(); await shot('money-load-receipt');
-  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-  await fin.locator('.load-bar').first().click();
-  await scrollPage(`${MONEY} .ns-hero`, 0);
-  if (MODE === 'phone') { await fin.getByRole('button', { name: 'Older week' }).click(); } else { await fin.locator('.ns-row-btn', { hasText: 'Last week' }).first().click(); }
-  await shot('money-lastweek-settled');
-  await scrollPage(`${MONEY} .ns-hero`, 700); await shot('money-lastweek-settlement');
-  await scrollPage(`${MONEY} .ns-hero`, 1500); await shot('money-lastweek-settlement2');
-  await scrollPage(`${MONEY} .ns-hero`, 0);
-  await fin.getByRole('tab', { name: 'Month' }).click(); await shot('money-month');
-  await scrollPage(`${MONEY} .ns-seg`, 600); await shot('money-month-scrolled');
-  await fin.getByRole('tab', { name: 'Costs' }).click(); await shot('money-costs');
-  await scrollPage(`${MONEY} .ns-seg`, 700); await shot('money-costs-scrolled');
-});
+// the Money and Trips pages went in Weeks Part 12: the week, the trip and Data's screens took over
+await walkWeeks();
 await step('settings', async () => {
   await go('settings'); await page.locator('.ns-page[data-page="settings"]').waitFor({ state: 'visible' }); await shot('settings');
   await scrollPage('.ns-page[data-page="settings"] h1', 700); await shot('settings-scrolled');
 });
-await step('trips', async () => {
-  await go('trips'); await page.locator('.fuel-page').waitFor({ state: 'visible' });
-  const seg = page.locator('.fuel-page .ns-seg');
-  await seg.getByRole('tab', { name: 'Recorded', exact: true }).click(); await shot('trips-recorded-empty');
-  await page.locator('.fuel-page input[type=file]').setInputFiles([`${ROOT}tests/fixtures/trip/trip-story-2026-12-09.zip`]);
-  await shot('trips-recorded', { wait: 4000 });
-  await seg.getByRole('tab', { name: 'Fill-ups', exact: true }).click(); await shot('trips-fillups');
-  await page.locator('.fuel-page').getByRole('button', { name: 'Older week' }).click().catch(() => {}); await shot('trips-fillups-lastweek');
-  await seg.getByRole('tab', { name: 'Days', exact: true }).click(); await shot('trips-days', { wait: 2500 });
+await step('data', async () => {
+  const wk = page.locator(WEEKS);
+  const open = async (item) => {
+    await go('weeks');
+    for (let i = 0; i < 6 && await wk.locator('.ns-layer:not([data-leaving])').count(); i++) { await wk.locator('.ns-layer:not([data-leaving]):not([inert]) .ns-back').last().click(); await page.waitForTimeout(400); }
+    await wk.getByRole('button', { name: 'Data', exact: true }).first().click();
+    await wk.getByRole('group', { name: 'Data' }).getByRole('button', { name: new RegExp(`^${item}`) }).click();
+    return wk.getByRole('group', { name: item, exact: true });
+  };
+  const days = await open('Recorded days'); await shot('data-days-empty');
+  await days.locator('input[type=file]').setInputFiles([`${ROOT}tests/fixtures/trip/trip-story-2026-12-09.zip`]);
+  await shot('data-days', { wait: 4000 });
   if (await page.locator('.fp-days-view.is-split').count() === 0) await page.locator('.fp-days-master .ns-row-btn').first().click();
-  await shot('trips-day', { wait: 5000 });
+  await shot('data-day', { wait: 5000 });
   for (const [name, re] of [['stops', /^Stops/], ['fuelwent', /^Where the fuel went/], ['weather', /^Weather/], ['intervals', /^Fill-up intervals/]]) {
-    await step(name, async () => { await page.getByRole('button', { name: re }).first().click(); await shot(`trips-day-${name}`, { wait: 3000 }); await page.goBack(); await page.waitForTimeout(600); });
+    await step(name, async () => { await page.getByRole('button', { name: re }).first().click(); await shot(`data-day-${name}`, { wait: 3000 }); await page.goBack(); await page.waitForTimeout(600); });
   }
+  const fill = await open('Fill-ups'); await shot('data-fillups');
+  await fill.getByRole('button', { name: 'Older week' }).click().catch(() => {}); await shot('data-fillups-lastweek');
+  await open('Costs'); await shot('data-costs');
+  await open('Statements'); await shot('data-statements');
 });
 await step('map', async () => {
   await go('map'); await page.waitForTimeout(1500); await shot('map-initial');

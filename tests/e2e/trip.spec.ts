@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { goTab, gotoAddress, mockMapNetwork, tripsView } from './helpers';
+import { mockMapNetwork, tripsView, weeksPage } from './helpers';
 
 // Trip Part 3: recorded days from the Trip Logger phone — imported from the exported files, or read from the bot —
 // saved in IndexedDB and drawn on the map. Synthetic fixtures (tests/fixtures/trip, scripts/make-trip-fixtures.mjs).
@@ -26,13 +26,13 @@ async function boot(page: Page, opts: { loggedIn?: boolean; tab?: string } = {})
     return r.fulfill({ contentType: 'application/json', headers: cors, body });
   });
   if (opts.loggedIn) await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
-  await gotoAddress(page, `/?debug${opts.tab ?? ''}`);
+  await page.goto(`/?debug${opts.tab ?? ''}`);
   return asked;
 }
-const tripsPage = (page: Page) => page.locator('.ns-page[data-page="trips"]');
-/** Trips → Recorded: Import files, Check the bot and the recorded days (they were on Settings). */
+/** Weeks: Data → Recorded days holds what the Trips page's Recorded view held (docs/WEEKS_TRIPS_PLAN.md Part 12). */
+const tripsPage = weeksPage;
+/** Weeks → Data → Recorded days: Import files, Check the bot and the recorded days (they were on Settings). */
 async function openFuel(page: Page): Promise<void> {
-  await goTab(page, 'trips');
   await tripsView(page, 'Recorded');
   await page.locator('.tr-card').waitFor({ state: 'visible' });
 }
@@ -55,8 +55,8 @@ test('phone: import the exported CSVs, see the day, draw it on the map; it is st
   await boot(page);
   await openFuel(page);
   await expect(page.locator('.tr-card')).toContainText('No recorded days yet.');
-  await expect(tripsPage(page).getByRole('button', { name: /^Import files/ })).toBeVisible();
-  await expect(tripsPage(page).getByRole('button', { name: /^Check the bot/ })).toBeHidden(); // not logged in
+  await expect(tripsPage(page).getByRole('button', { name: /^Import files The exported/ })).toBeVisible();
+  await expect(tripsPage(page).getByRole('button', { name: /^Check the bot Read/ })).toBeHidden(); // not logged in
   await importVia(page, ['points', 'motion', 'events', 'vibration'].map((t) => `${FX}trip-2026-12-10-${t}.csv`));
   await expect(page.getByText('Imported 1 day.').first()).toBeVisible();
   const card = page.locator('.tr-card');
@@ -97,9 +97,9 @@ test('the Share zip imports the same day', async ({ page }) => {
 
 test('logged in on the rail (iPad): the bot\'s days are listed; Show on map reads the day as stored objects and saves it', async ({ page }) => {
   await page.setViewportSize({ width: 1194, height: 834 });
-  const asked = await boot(page, { loggedIn: true, tab: '&tab=trips' });
+  const asked = await boot(page, { loggedIn: true, tab: '&tab=trips' }); // the old address opens Weeks
   await tripsView(page, 'Recorded');
-  await expect(tripsPage(page).getByRole('button', { name: /^Check the bot/ })).toBeVisible();
+  await expect(tripsPage(page).getByRole('button', { name: /^Check the bot Read/ })).toBeVisible();
   const card = page.locator('.tr-card');
   await expect(card).toBeVisible();
   const day = card.getByRole('article', { name: 'Recorded day Thu, Dec 10' });

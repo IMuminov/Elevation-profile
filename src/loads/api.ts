@@ -51,7 +51,8 @@ const get = <T>(path: string, auth: LoadsAuth | null, signal?: AbortSignal): Pro
 
 /** The loads, the fuel estimates and the diesel fill-ups the bot has saved (`fuel` and `fuelups` are undefined on an older bot).
  *  `fuelups` is unchecked: src/fuel/fillups.ts parses it; `settlements` (the carrier's pay statements): src/money/settlement.ts. */
-export interface LoadsData { loads: Load[]; fuel?: Record<string, unknown>; fuelups?: unknown; settlements?: unknown }
+export interface LoadsData { loads: Load[]; fuel?: Record<string, unknown>; fuelups?: unknown; settlements?: unknown;
+  /** What the app derives and the owner corrects (Weeks Part 10; src/work/sync.ts reads it); undefined on an older bot. */ work?: unknown }
 export const fetchLoadsData = (auth: LoadsAuth, signal?: AbortSignal): Promise<LoadsData> => get<LoadsData>('/loads', auth, signal);
 export const fetchLoads = async (auth: LoadsAuth, signal?: AbortSignal): Promise<Load[]> => (await fetchLoadsData(auth, signal)).loads;
 export const fetchBotUsername = async (): Promise<string> => (await get<{ username: string }>('/bot', null)).username;

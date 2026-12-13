@@ -3,21 +3,19 @@
 // re-reads the bot (on open, on a poll, on coming back to the app). Parts are rebuilt only when what they show changes.
 import '../styles/today.css';
 import { LOADS, LOADS_UI, TODAY_UI } from '../config';
-import { buildModel, type MoneyModel } from '../finance-page/model';
 import type { Load } from '../loads/api';
-import type { FuelNow } from '../fuel/page';
+import type { FuelNow } from '../fuel/fuelNow';
 import type { FuelView } from '../loads/fuelService';
 import type { LoadsService } from '../loads/service';
-import { localDate, mondayOf } from '../loads/weeks';
-import type { FuelRecord } from '../loads/fuelRecord';
+import { mondayOf } from '../loads/weeks';
 import { sharedFillups } from '../fuel/fillupStore';
 import { sharedCostStore } from '../money/costs';
 import { reconcile } from '../money/reconcile';
 import { sharedFx } from '../money/fx';
-import { loadMoney } from '../money/ledger';
 import { fuelPlanOf } from '../work/tripMoney';
 import { sharedSettlements } from '../money/settlement';
-import { stopInstant } from '../loads/time';
+import { mondayOfDate } from '../work/clock';
+import type { WorkModel } from '../work/types';
 import type { Store } from '../state/store';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
@@ -25,10 +23,11 @@ import { row, rowGroup } from '../ui/listRow';
 import { createTitledPage } from '../ui/titledPage';
 import { toast } from '../ui/toast';
 import { needsAttention, statementDiffCount, type AttentionItem } from './attention';
+import type { WorkService } from '../work/service';
 import { createCounters, type Counters } from './counters';
 import { createCurrencyChoice } from './currency';
 import { extrapolateAlong, liveEarnings } from './earnings';
-import { liveCardModel, type LiveCardModel } from './liveCard';
+import { liveCardModel, progress, type LiveCardModel } from './liveCard';
 import { createSlot } from './slot';
 import { attentionTarget, failureToast, todayView } from './state';
 import { attentionKey, attentionView, liveCardKey, liveCardView, setMeter, stateView, weekKey, weekView, type LiveCardParts } from './view';
@@ -39,17 +38,21 @@ export interface TodayPageDeps {
   /** The loads the bot saved, shared with Money and Trips (the login lives on Money). */
   service: Pick<LoadsService, 'current' | 'status' | 'refresh' | 'refreshIfStale' | 'subscribe'>;
   fuel?: FuelView;
-  /** Money, where the loads and the login are. */
+  /** Weeks, where the loads and the login are. */
   showMoney(): void;
-  /** Money with this load's week showing and the load opened. */
+  /** The load's Trip screen on Weeks. */
   openLoad(id: string): void;
-  /** Money with this pay week (Monday) showing, scrolled to its pay statement. */
+  /** Weeks with this pay week (Monday) showing, scrolled to its pay statement. */
   openWeek(monday: string): void;
-  /** The load's route on the Map ("Show route on map" on Money). */
+  /** One of the sources under Weeks → Data (a fill-up without trip miles, a day not recorded). */
+  openData?(item: 'fillups' | 'days'): void;
+  /** The load's route on the Map. */
   openRoute(load: Load): void;
   showSettings(): void;
   /** The current route's fuel cards (they were Fuel · Now); loaded when the row is tapped. */
   fuelNow?(): Promise<FuelNow>;
+  /** The app's one work model (`work/service.ts`, I5): everything Today shows of trips and weeks is read off it. */
+  work(): Promise<Pick<WorkService, 'get' | 'subscribe'>>;
   now?(): number;
 }
 
@@ -94,10 +97,10 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   let counterTimer = 0;
   let poll = 0;
   let card: LiveCardParts | null = null;
-  // the card's load as last drawn, its miles (as Money counts them) and whether the tracker follows it
+  // the card's load as last drawn, its loaded miles (the work model's) and whether the tracker follows it
   let shown: { load: Load; miles: number | null; tracked: boolean } | null = null;
   // what the live counters read 10×/s; set by render() while a live load with a rate is on the card
-  let live: { load: Load; fuelUsd: number | null; miles: number | null; counters: Counters; meter: HTMLElement | null; line: HTMLElement; tracked: boolean } | null = null;
+  let live: { load: Load; fuelUsd: number | null; miles: number | null; counters: Counters; meter: HTMLElement | null; line: HTMLElement; tracked: boolean; pickupAt: number | null; deliveryAt: number | null } | null = null;
   let counters: Counters | null = null;
   // the tracker's last update and when it came (to move on smoothly between updates); the furthest distance shown, per load
   let lastProgress: unknown = null;
@@ -110,20 +113,28 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
 
   const track = (c: LiveCardModel | null): { alongM: number; totalM: number } | null => {
     const s = deps.store.get();
-    if (!c || s.liveMode === 'off' || s.routeSource.kind !== 'load' || s.routeSource.loadId !== c.load.id) return null;
+    if (!c || c.state !== 'live' || !c.load || s.liveMode === 'off' || s.routeSource.kind !== 'load' || s.routeSource.loadId !== c.load.id) return null;
     if (!s.progress || !s.profile) return null;
     // after automatic reroutes: the planned trip length, done = that minus the miles left on the current route
     return tripDistance(s.tripPlannedM, s.profile.stats.totalDistance, s.progress.distanceAlong);
   };
-  const loadById = (id: string): Load | undefined => svc.current().find((l) => l.id === id);
+  // the work model: asked for once, when there are loads to show; until it is there the page shows the skeleton
+  let work: Pick<WorkService, 'get' | 'subscribe'> | null = null;
+  let workAsked = false;
+  const askWork = (): void => {
+    if (workAsked) return;
+    workAsked = true;
+    void deps.work().then((w) => { work = w; w.subscribe(() => render()); render(); }, () => { workAsked = false; });
+  };
+  const milesOf = (m: WorkModel, id: string): number | null => m.trips.find((t) => t.id === id)?.miles.loaded?.v ?? null;
 
-  function statementDiffs(loads: Load[], m: MoneyModel): Map<string, number> {
+  function statementDiffs(loads: Load[], m: WorkModel): Map<string, number> {
     const out = new Map<string, number>();
     const fillups = sharedFillups().all();
     const costs = sharedCostStore().get();
     for (const s of sharedSettlements().all()) {
       const key = mondayOf(s.periodStart);
-      const n = statementDiffCount(reconcile(s, loads, fillups, costs, m.weeks.find((w) => w.key === key)?.loads ?? []));
+      const n = statementDiffCount(reconcile(s, loads, fillups, costs, m.weeks.find((w) => w.key === key)?.trips.map((t) => t.load) ?? []));
       if (n > 0) out.set(key, n);
     }
     return out;
@@ -133,6 +144,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const to = attentionTarget(it);
     if (to?.kind === 'load') deps.openLoad(to.id);
     else if (to?.kind === 'week') deps.openWeek(to.monday);
+    else if (to?.kind === 'data' && deps.openData) deps.openData(to.item);
     else deps.showMoney();
   };
 
@@ -151,21 +163,26 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     // saved loads but the last read failed: say so above them (the toast said it too)
     stateSlot.show(st.phase === 'error' ? `stale|${st.text}` : '', () => (st.phase === 'error' ? h('p', { class: 'ns-note td-stale', role: 'status' }, st.text) : null));
 
+    askWork();
+    if (!work) {
+      live = null;
+      liveSlot.show('wait', () => h('div', { class: 'ns-skeleton', role: 'status', 'aria-label': 'Loading your trips' }, h('span'), h('span')));
+      return;
+    }
     const t = now();
-    const records = deps.fuel ? deps.fuel.lookupRecords() : new Map<string, FuelRecord>();
-    const m = buildModel(loads, { fillups: sharedFillups().all(), estimates: records }, sharedCostStore().get(), t, sharedSettlements().all());
-    const milesOf = (l: Load): number | null => loadMoney(l, m.inputs).loadedMiles;
-    const base = liveCardModel(loads, t, null);
-    const model = base ? liveCardModel(loads, t, track(base), milesOf) : null;
-    const counting = model?.state === 'live' && !!model.load.rate;
+    const m = work.get();
+    const records = deps.fuel?.lookupRecords();
+    const base = liveCardModel(m, t, null);
+    const model = base ? liveCardModel(m, t, track(base)) : null;
+    const counting = model?.state === 'live' && !!model.load?.rate;
     liveSlot.show(liveCardKey(model, counting), () => {
       counters = counting ? createCounters() : null;
       if (!model) { card = null; return h('p', { class: 'ns-note td-none' }, 'No live or upcoming load.'); }
-      const id = model.load.id;
+      const l = model.load;
       card = liveCardView(model, {
         counters, currency: () => currency.button(),
-        openLoad: () => deps.openLoad(id),
-        openRoute: () => { const l = loadById(id); if (l) deps.openRoute(l); },
+        openLoad: () => { if (l) deps.openLoad(l.id); },
+        openRoute: () => { const x = l ? svc.current().find((y) => y.id === l.id) ?? l : null; if (x) deps.openRoute(x); },
       });
       return card.el;
     });
@@ -173,16 +190,18 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       if (card.line.textContent !== model.line) card.line.textContent = model.line;
       if (model.fraction !== null) setMeter(card.meter, model.fraction);
     }
-    shown = model ? { load: model.load, miles: milesOf(model.load), tracked: model.fraction !== null } : null;
-    live = card && counters && model
+    const trip = model?.state === 'live' ? model.trip : null;
+    shown = trip ? { load: trip.load, miles: milesOf(m, trip.id), tracked: model?.fraction !== null } : null;
+    live = card && counters && trip
       // the counters run the trip's fuel plan (the saved estimate) along the route; its measured fuel comes with fill-ups
-      ? { load: model.load, fuelUsd: fuelPlanOf(records.get(model.load.id))?.usd ?? null, miles: milesOf(model.load), counters, meter: card.meter, line: card.line, tracked: model.fraction !== null }
+      ? { load: trip.load, fuelUsd: fuelPlanOf(records?.get(trip.id))?.usd ?? null, miles: milesOf(m, trip.id), counters, meter: card.meter, line: card.line, tracked: model?.fraction !== null,
+        pickupAt: trip.startTs, deliveryAt: trip.delivery.depart?.ts ?? null }
       : null;
     tickCounters();
 
-    const wm = m.weeks.find((w) => w.key === mondayOf(localDate(t)))?.money;
-    weekSlot.show(weekKey(wm), () => weekView(wm));
-    const items = needsAttention(m.weeks, statementDiffs(loads, m));
+    const week = m.weeks.find((w) => w.key === mondayOfDate(m.today));
+    weekSlot.show(weekKey(week), () => weekView(week));
+    const items = needsAttention({ work: m, fillups: sharedFillups().all(), statementDiffs: statementDiffs(loads, m) });
     attentionSlot.show(attentionKey(items), () => attentionView(items, openAttention));
   }
 
@@ -205,7 +224,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     }
     const out = liveEarnings({
       rate: live.load.rate, cutPercent: LOADS_UI.companyCutPercent, fuelUsd: live.fuelUsd,
-      pickupAt: stopInstant(live.load.pickup, 'start'), deliveryAt: stopInstant(live.load.delivery, 'end'), now: t,
+      pickupAt: live.pickupAt, deliveryAt: live.deliveryAt, now: t,
       routeM: own, alongM, loadMiles: live.miles,
     });
     if (!out) { live.counters.el.hidden = true; return; }
@@ -213,8 +232,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     live.counters.set(out, currency.current());
     if (alongM !== null && own !== null && live.tracked) {
       setMeter(live.meter, alongM / own);
-      const miles = live.miles;
-      const c = liveCardModel([live.load], t, { alongM, totalM: own }, () => miles);
+      const c = progress({ alongM, totalM: own }, live.miles);
       if (c && live.line.textContent !== c.line) live.line.textContent = c.line;
     }
   }
@@ -235,14 +253,13 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   // progress (about 1×/s) only moves the meter and the miles line: the counters do it 10×/s for a load with a rate, this
   // for one without; a full render only when the tracker starts or stops following the card's load
   deps.store.subscribe(['progress'], () => {
-    if (!isOpen || !shown) return;
-    const base = liveCardModel(svc.current(), now(), null);
-    const tr = base && base.load.id === shown.load.id ? track(base) : null;
+    if (!isOpen || !shown || !work) return;
+    const base = liveCardModel(work.get(), now(), null);
+    const tr = base && base.load?.id === shown.load.id ? track(base) : null;
     if ((tr !== null) !== shown.tracked) { render(); return; }
     if (live || !tr || !card) return;
-    const miles = shown.miles;
-    const c = liveCardModel([shown.load], now(), tr, () => miles);
-    if (c?.fraction != null) setMeter(card.meter, c.fraction);
+    const c = progress(tr, shown.miles);
+    if (c) setMeter(card.meter, c.fraction);
     if (c && card.line.textContent !== c.line) card.line.textContent = c.line;
   });
   // re-read the bot while Today is open: on open, on a poll and on coming back to the app (Money does the same while it

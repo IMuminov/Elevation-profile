@@ -1,40 +1,62 @@
+// The live card read off the work model (Part 12): the trip under way, between loads with the next booked load, or the
+// next load. Made-up loads; Eastern time.
 import { describe, expect, it } from 'vitest';
-import type { Load } from '../../../src/loads/api';
-import { liveCardModel, pickCardLoad } from '../../../src/today/liveCard';
+import { betweenLine, liveCardModel, nextBooked, progress } from '../../../src/today/liveCard';
+import { buildWork } from '../../../src/work/model';
+import { load, stop, Z } from '../work/helpers';
 
-const stop = (city: string, when: string) => ({ when, address: `${city}, TX`, zip: null, city, state: 'TX' });
-const load = (id: string, from: string, to: string): Load => ({
-  id, loadNo: id, broker: null, pickup: stop('Dallas', from), delivery: stop('Atlanta', to), miles: { deadhead: null, loaded: 780, total: 780 },
-  rate: 2600, weight: null, equipment: null, commodity: null,
-});
-const NOW = Date.parse('2026-12-11T18:00:00Z');
+const DONE = load('done', '12-09-2026 08:00', '12-10-2026 09:00-10:00');
+const LIVE = load('live', '12-11-2026 08:00', '12-12-2026 18:00', { miles: { deadhead: 10, loaded: 780, total: 790 } });
+const LATER = load('later', '12-14-2026 08:00', '12-15-2026 18:00');
+const model = (loads = [DONE, LIVE, LATER], now = Z('2026-12-11T18:00:00Z'), stops = [stop('delivery', '2026-12-10T14:00:00Z', '2026-12-10T15:40:00Z', 'done')]) =>
+  buildWork({ loads, fillups: [], settlements: [], costs: null, estimates: {}, edits: {}, facts: [], enrich: {}, stops, now });
 
 describe('liveCardModel', () => {
-  const live = load('live', '12-11-2026 08:00', '12-12-2026 18:00');
-  const later = load('later', '12-14-2026 08:00', '12-15-2026 18:00');
-  it('picks the live load over a later one', () => expect(pickCardLoad([later, live], NOW)?.state).toBe('live'));
-  it('picks the nearest upcoming pickup when none is live', () => {
-    const p = pickCardLoad([later], NOW);
-    expect(p?.state).toBe('next');
-    expect(p?.load.id).toBe('later');
+  it('the trip under way: its phase and how long it has run', () => {
+    const m = liveCardModel(model(), Z('2026-12-11T18:00:00Z'), null)!;
+    expect(m.state).toBe('live');
+    expect(m.load?.id).toBe('live');
+    expect(m.fraction).toBeNull();
+    expect(m.line).toBe('Loaded · 5 h'); // 08:00 Eastern = 13:00Z; no recording: no miles so far
+    expect(m.sub).toContain('→');
   });
-  it('is null with nothing live or upcoming', () => expect(liveCardModel([], NOW, null)).toBeNull());
-  it('shows progress while the tracker follows the route, clamped to the route', () => {
-    const m = liveCardModel([live], NOW, { alongM: 1609.344 * 100, totalM: 1609.344 * 400 })!;
-    expect(m.fraction).toBeCloseTo(0.25);
-    expect(m.line).toBe('100 of 400 mi · 300 mi to go');
-    expect(liveCardModel([live], NOW, { alongM: 9e9, totalM: 1000 })!.fraction).toBe(1);
-  });
-  it('tells the progress in the load\'s miles (as Money does) when it has them', () => {
+
+  it('progress while the tracker follows the route, told in the trip\'s loaded miles, clamped to the route', () => {
+    const w = model();
     // a 724-mile route for a 780-mile load, a quarter done
-    const m = liveCardModel([live], NOW, { alongM: 1609.344 * 181, totalM: 1609.344 * 724 }, (l) => l.miles.loaded)!;
+    const m = liveCardModel(w, Z('2026-12-11T18:00:00Z'), { alongM: 1609.344 * 181, totalM: 1609.344 * 724 })!;
     expect(m.fraction).toBeCloseTo(0.25);
     expect(m.line).toBe('195 of 780 mi · 585 mi to go');
-    expect(liveCardModel([live], NOW, { alongM: 1609.344 * 1810, totalM: 1609.344 * 7240 }, () => 7800)!.line).toBe('1,950 of 7,800 mi · 5,850 mi to go');
+    expect(liveCardModel(w, Z('2026-12-11T18:00:00Z'), { alongM: 9e9, totalM: 1000 })!.fraction).toBe(1);
+    expect(progress({ alongM: 1609.344 * 100, totalM: 1609.344 * 400 }, null)!.line).toBe('100 of 400 mi · 300 mi to go');
+    expect(progress({ alongM: 1, totalM: 0 }, 780)).toBeNull();
   });
-  it('falls back to the times with no meter when not tracking', () => {
-    const m = liveCardModel([live], NOW, null)!;
-    expect(m.fraction).toBeNull();
-    expect(m.line).toContain('→');
+
+  it('between loads: since when, the miles and hours so far, and the next booked load under it', () => {
+    const now = Z('2026-12-10T21:00:00Z'); // done left the receiver at 15:40Z = 10:40 AM Eastern
+    const w = model([DONE, LATER], now);
+    const m = liveCardModel(w, now, null)!;
+    expect(m.state).toBe('between');
+    expect(m.title).toBe('Between loads');
+    expect(m.line).toMatch(/^Between loads since Thu 10:40 AM( · .* mi)? · 5 h 20 min$/);
+    expect(m.sub).toContain('Next: ');
+    expect(m.load?.id).toBe('later');
+    expect(betweenLine(w.openGap!, now)).toBe(m.line);
+  });
+
+  it('between loads with nothing booked: no buttons, says so', () => {
+    const now = Z('2026-12-10T21:00:00Z');
+    const m = liveCardModel(model([DONE], now), now, null)!;
+    expect(m.state).toBe('between');
+    expect(m.load).toBeNull();
+    expect(m.sub).toBe('No load booked yet.');
+  });
+
+  it('before any trip: the next booked load; nothing at all: null', () => {
+    const now = Z('2026-12-01T12:00:00Z');
+    const w = model([LATER], now, []);
+    expect(nextBooked(w.trips, now)?.id).toBe('later');
+    expect(liveCardModel(w, now, null)).toMatchObject({ state: 'next', title: expect.stringContaining('Springfield') });
+    expect(liveCardModel(model([], now, []), now, null)).toBeNull();
   });
 });

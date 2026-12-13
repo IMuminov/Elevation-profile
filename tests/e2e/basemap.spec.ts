@@ -100,3 +100,30 @@ test('the app opened on Today runs no MapLibre and asks for no tile for 10 s', a
   expect(urls.filter((u) => /tiles\.openfreemap\.org|elevation-tiles-prod|nationalmap\.gov|dot\.illinois\.gov/.test(u))).toEqual([]);
   expect(await page.evaluate(() => window.__map == null)).toBe(true);
 });
+
+// Owner, 2026-12-13: the map's buttons were "all over the place, different size, and some have a bug on the background
+// colour" (MapLibre's white, 4 px groups won over the theme; the look group was wider, its buttons rounded inside it).
+test('every control group on the map has one width, one corner, the theme\'s surface; only 3D is filled when on', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await page.evaluate(() => window.__store!.set({ mapMode: 'route' }));
+  const groups = () => page.evaluate(() => [...document.querySelectorAll('.maplibregl-ctrl-group, .maplibregl-ctrl-attrib.maplibregl-compact')].map((e) => {
+    const cs = getComputedStyle(e);
+    return { cls: e.className, w: Math.round(e.getBoundingClientRect().width), r: cs.borderTopLeftRadius, bg: cs.backgroundColor };
+  }));
+  for (const theme of ['light', 'dark'] as const) {
+    await page.evaluate((t) => { document.documentElement.dataset.theme = t; window.dispatchEvent(new Event('ep:theme')); }, theme);
+    const g = await groups();
+    const boxes = g.filter((x) => x.cls.includes('ctrl-group'));
+    expect(boxes.length, theme).toBeGreaterThanOrEqual(3);
+    expect(new Set(boxes.map((x) => x.w)).size, `${theme} widths ${JSON.stringify(boxes)}`).toBe(1);
+    expect(new Set(boxes.map((x) => x.r)).size, theme).toBe(1);
+    expect(new Set(g.map((x) => x.bg)).size, `${theme} surfaces ${JSON.stringify(g)}`).toBe(1);
+    if (theme === 'dark') expect(g[0]!.bg).not.toBe('rgb(255, 255, 255)');
+  }
+  const t = await page.evaluate(() => window.__store!.get().terrain);
+  await page.evaluate((x) => window.__store!.set({ terrain: { ...x, basemap: 'satellite', enabled3d: true } }), t);
+  const fill = (sel: string) => page.locator(sel).evaluate((e) => getComputedStyle(e).backgroundColor);
+  await expect.poll(() => fill('.terrain-ctrl .terrain-3d')).not.toBe(await fill('.terrain-ctrl .map-look'));
+  expect(await fill('.terrain-ctrl .map-look')).toBe('rgba(0, 0, 0, 0)');
+});

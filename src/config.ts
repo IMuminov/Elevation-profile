@@ -835,15 +835,32 @@ export const WORK = {
   /** The owner's estimate (180–200 gal): warnings only, no tank level. */
   tank: { approxGal: 190, maxGal: 200 },
   terrain: { /** The steepest grade is the mean over this length. */ steepWindowM: 800 },
+  /** Trip enrichment (Part 9): the fuel model, terrain and weather per trip and gap, in the background. */
+  enrich: {
+    /** The job starts this long after the work model changed (several changes run it once). */ delayMs: 3_000,
+    /** Records kept (newest first); a record is at most `maxBytes` as JSON. */ maxRecords: 400, maxBytes: 20_000,
+    /** Points of the elevation profile kept for the Trip screen. */ profilePoints: 160,
+    /** The open stretch is the model's gallons × the mean scale (measured ÷ modelled) of this many newest model-tier intervals. */ scaleIntervals: 3,
+    /** A record's span may differ from the trip's by this much and still be used (ms). */ spanToleranceMs: 1_000,
+    /** Grade (%) above which miles count as "over 4 %" on the Trip screen. */ steepPct: 4,
+    /** Wet time at or below this temperature (°C) counts as snow (the weather gives no snow of its own). */ snowMaxC: 0,
+  },
   pipeline: {
     daysPerRun: 3, keepRawDays: 14, minIntervalMs: 5 * 60_000, /** Seconds per sample in the day facts. */ sampleS: 60,
     /** The pipeline starts this long after the app opens (the first screen is drawn first). */ startDelayMs: 4_000,
-    /** Load addresses looked up per run (one after the other, a polite pace for the public geocoder); the rest next run. */ geocodePerRun: 12,
+    /** Load addresses looked up per round (one after the other, a polite pace for the public geocoder). */ geocodePerRun: 12,
+    /** Rounds of lookups in one pass, this far apart; what is left waits for the next pass. */ geocodeRounds: 8, geocodePauseMs: 3_000,
   },
   facts: { version: 1, maxBytes: 300_000 },
-  storage: { editsKey: 'ep:work:edits:v1', enrichKey: 'ep:work:enrich:v1', /** The load addresses already looked up (query → place). */ placesKey: 'ep:work:places:v1', placesMax: 500 },
+  /** The bot's copy (Part 10): a change is sent this long after it was made; at most this many records and days a run. */
+  sync: { delayMs: 1_500, enrichPerRun: 20, factsPerRun: 7 },
+  storage: { editsKey: 'ep:work:edits:v1', enrichKey: 'ep:work:enrich:v1', /** What the bot's copy was when last in step (sync.ts). */ syncKey: 'ep:work:sync:v1', /** The load addresses already looked up (query → place). */ placesKey: 'ep:work:places:v2', /** Dropped on start: kept before hits had to be in the stop's state. */ placesOldKeys: ['ep:work:places:v1'] as readonly string[], placesMax: 500 },
   ui: { /** Weeks a rate is compared with. */ compareWeeks: 4, tripsListMax: 300, /** Remembered segment of the Weeks page. */ segmentKey: 'weeks', /** Weeks: two columns from this page width (px). */ twoColumnMinWidth: 1000,
     /** The trip chart (Part 8): at most this many speed bins over the trip (longer trips get longer bins). */ chartMaxBins: 240 },
   /** The work model is rebuilt when a source changes, and at least this often while it is read (a live trip grows). */
   service: { maxAgeMs: 60_000 },
+  /** "Correct the pickup and delivery times" (Part 12): recorded stops within this many hours of a moment are offered, at most `choices` of them. */
+  corrections: { nearH: 12, choices: 4 },
+  /** The audit on the owner's data (Part 13): how far a sum may be from its parts. */
+  audit: { galTol: 1e-6, usdTol: 0.005, centTol: 0.005, milesTol: 1e-6 },
 } as const;

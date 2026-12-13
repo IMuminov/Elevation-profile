@@ -15,6 +15,7 @@ import { loadAuth } from '../loads/auth';
 import { routeTitle } from '../loads/format';
 import { loginSection } from '../loads/loginView';
 import type { LoadsService } from '../loads/service';
+import type { FuelView } from '../loads/fuelService';
 import type { CostStore } from '../money/costs';
 import type { SettlementStore } from '../money/settlement';
 import { tripFromUrl, urlForTrip } from '../nav/tabs';
@@ -29,13 +30,16 @@ import { workMonths } from '../work/months';
 import type { Pipeline } from '../work/pipeline';
 import type { WorkService } from '../work/service';
 import type { Gap, GapPiece, Trip, WorkModel } from '../work/types';
-import { showPoints } from '../trip/shown';
-import { rawCovers, rawPoints, samplePoints } from '../work/tripTrack';
+import { showTripTrack } from './showTrack';
 import { openCostSheet } from './addCostSheet';
+import { openCorrectSheet } from './correctSheet';
+import { stopsAround } from '../work/corrections';
+import type { EditsStore } from '../work/editsStore';
 import { gapScreen } from './gapScreen';
-import { dataScreen, openData, type DataDeps } from './dataScreen';
+import { dataScreen, openData, type DataDeps, type DataItem } from './dataScreen';
 import { monthScreen } from './monthScreen';
 import { tripScreen } from './tripScreen';
+import { editTolls, fuelStatusOf } from './tripActions';
 import { tripsList, type TripSort } from './tripsList';
 import { weekScreen } from './weekScreen';
 import { WORDS } from './words';
@@ -46,18 +50,23 @@ export interface WeeksPageDeps {
   fillups: FillupStore;
   costs: CostStore;
   settlements: SettlementStore;
+  /** The hand corrections of the four moments (the Trip screen's sheet writes them). */ edits: EditsStore;
   /** The truck phone's days into day facts (§5.2): its progress chip; none: no chip. */
   pipeline?: Pipeline;
   showSettings(): void;
   showMap(): void;
   /** "Open the route on the Map": geocode the load's stops, set the waypoints, show the Map. */
   onShowRoute(load: Load): void;
+  /** The background fuel estimates of the loads: a trip shows its state, with Retry and Recalculate. */
+  fuel?: Pick<FuelView, 'lookupRecords' | 'state' | 'retry' | 'recalculate' | 'subscribe'>;
 }
 export interface WeeksPage {
   open(): void;
   close(): void;
   /** Shows a trip's screen (Today's "Open load"). */
   showTrip(id: string): void;
+  /** Pushes one of the sources under Data (Today's attention rows, Fuel now's last fill-up). */
+  openData(item: DataItem): void;
   /** Shows the week starting this Monday; `toStatement`: scrolled to its pay statement. */
   showWeek(monday: string, toStatement?: boolean): void;
 }
@@ -108,19 +117,34 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   const columns = (): number => columnsThatFit(width() - CHARTS.columnInsetPx, CHARTS.columnMinPx, CHARTS.minColumns, CHARTS.maxColumns);
 
   const dataDeps: DataDeps = {
-    stack: page.stack, fillups: deps.fillups, costs: deps.costs, settlements: deps.settlements, model, loads: () => loads,
+    stack: page.stack, fillups: deps.fillups, costs: deps.costs, settlements: deps.settlements, model, places: () => deps.work.places(), loads: () => loads,
     today: () => model().today, sync: () => svc.sync(), showMap: deps.showMap, showLogin: () => { page.stack.reset(); render(); }, width,
   };
 
-  function openTrip(t: Trip): void {
+  // the Trip screen on top, redrawn from the new model when it changes (a Refresh brings the bot's Picked up / Delivered)
+  let shownTrip: { id: string; holder: HTMLElement } | null = null;
+  const fuel = deps.fuel;
+  const tripContent = (t: Trip): HTMLElement => {
     const m = model();
-    page.stack.push({
-      title: routeTitle(t.load), backLabel: WORDS.page,
-      content: tripScreen(t, {
-        now: Date.now(), today: m.today, fillups: deps.fillups.all(), track: m.track,
-        openRoute: (x) => deps.onShowRoute(x.load), openDays: () => openData(dataDeps, 'days'), showTrack: (x) => void showTrack(x),
-      }),
+    return tripScreen(t, {
+      now: Date.now(), today: m.today, fillups: deps.fillups.all(), track: m.track, profile: m.profiles[t.id] ?? null,
+      openRoute: (x) => deps.onShowRoute(x.load), openDays: () => openData(dataDeps, 'days'), showTrack: (x) => void showTrack(x),
+      correct: (x, opener) => { openCorrectSheet({ trip: x, stops: stopsAround(x, model().gaps), edits: deps.edits, opener }); },
+      editTolls: (x, opener) => editTolls(deps.costs, x, opener),
+      fuelStatus: fuel ? (x) => fuelStatusOf(fuel, x) : undefined,
     });
+  };
+  const redrawTrip = (): void => {
+    if (!shownTrip?.holder.isConnected) { shownTrip = null; return; }
+    const t = model().trips.find((x) => x.id === shownTrip?.id);
+    if (t) shownTrip.holder.replaceChildren(tripContent(t));
+  };
+
+  function openTrip(t: Trip): void {
+    const holder = h('div', { class: 'wk-trip-holder' }, tripContent(t));
+    shownTrip = { id: t.id, holder };
+    const refresh = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.refresh, onclick: () => { warned = false; void svc.refresh(); } }, icon('refresh', 22));
+    page.stack.push({ title: routeTitle(t.load), backLabel: WORDS.page, content: holder, actions: [refresh] });
     // the pushed screen's history entry carries the trip's address, so a reload or a shared link opens it
     history.replaceState(history.state, '', urlForTrip(t.id, location.href));
   }
@@ -129,26 +153,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
     page.stack.push({ title: WORDS.between, backLabel: WORDS.page, content: gapScreen(p, gap, Date.now()) });
   }
 
-  /** The trip's recorded track on the Map: the raw points when this device has the raw days, else the minute samples. */
-  async function showTrack(t: Trip): Promise<void> {
-    const track = model().track;
-    const now = Date.now();
-    if (!track || t.startTs === null) { toast(`No recorded track for this trip: ${WORDS.noRecording}.`, { type: 'error' }); return; }
-    const from = t.startTs, to = Math.min(t.endTs ?? now, now);
-    let points = samplePoints(track.samples, from, to);
-    if (!points.length) { toast(`No recorded track for this trip: ${WORDS.noRecording}.`, { type: 'error' }); return; }
-    try {
-      const store = await import('../trip/tripStore').then((x) => x.sharedTripStore());
-      const days = (await store.list()).filter((d) => d.firstTs !== null && d.lastTs !== null && d.lastTs >= from && d.firstTs < to);
-      if (rawCovers(track.samples, days, from, to)) {
-        const raw = (await Promise.all(days.map((d) => store.get(d.deviceId, d.date)))).filter((d) => d !== null);
-        const pts = rawPoints(raw, from, to);
-        if (pts.length) points = pts;
-      }
-    } catch { /* the minute samples it is */ }
-    showPoints(points);
-    deps.showMap();
-  }
+  const showTrack = (t: Trip): Promise<void> => showTripTrack(t, model().track, deps.showMap);
 
   function showCostWeek(date: string): void {
     selected = mondayOfDate(date);
@@ -195,6 +200,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   function render(): void {
     const restore = rememberPlace(body);
     drawnKey = bodyKey();
+    redrawTrip();
     build();
     restore();
   }
@@ -244,6 +250,8 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   });
   // the model changes with the fill-ups, the costs, the statements and the estimates: redraw (the loads redraw above)
   deps.work.subscribe(() => { if (isOpen) render(); });
+  // a load's fuel estimate starting, failing or finishing redraws the trip shown (its Fuel status line)
+  fuel?.subscribe(() => { if (isOpen) redrawTrip(); });
   const shape = (): string => `${wide()}:${columns()}`;
   let wasShape = shape();
   window.addEventListener('resize', () => { if (shape() !== wasShape) { wasShape = shape(); redraw(); } });
@@ -280,6 +288,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
       // not a trip (undated): its week is unknown; show the trips list
       if (seg.value() !== 'trips') seg.set('trips', true);
     },
+    openData(item) { page.stack.reset(); openData(dataDeps, item); },
     showWeek(monday, toStatement = false) {
       selected = monday;
       page.stack.reset();
