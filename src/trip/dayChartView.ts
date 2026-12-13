@@ -73,6 +73,7 @@ function activityStrip(r: TripResult, c: DayChartData, label: string): HTMLEleme
 export function scrub(plots: HTMLElement, c: DayChartData, startTs: number, endTs: number, tz: string | null, binS: number = TRIP.ui.chartBinS, stopWord: (ref: number) => string = (ref) => `stop ${ref + 1}`): void {
   const cursor = h('span', { class: 'tr-dc-cursor', 'aria-hidden': 'true', hidden: true });
   plots.append(cursor);
+  plots.dataset['noSwipe'] = ''; // a finger across the chart moves its cursor, not the page
   const tip = chartTooltip(plots);
   // the tooltip is visual only; keyboard moves are also read out here (pointer moves are not, they would flood it)
   const said = h('span', { class: 'sr-only', 'aria-live': 'polite' });

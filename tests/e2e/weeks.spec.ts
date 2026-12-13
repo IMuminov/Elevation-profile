@@ -332,6 +332,43 @@ test.describe('addresses', () => {
   });
 });
 
+// a one-finger side swipe, as a phone sends it (touch events through the browser's own input)
+async function swipe(page: Page, fromX: number, toX: number, y = 500) {
+  const cdp = await page.context().newCDPSession(page);
+  const at = (x: number) => [{ x, y, id: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(fromX) });
+  for (let k = 1; k <= 6; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(fromX + ((toX - fromX) * k) / 6) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
+test.describe('side swipes turn the week and the trip', () => {
+  test.skip(({ isMobile }) => isMobile, 'once');
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test('left to right: the previous week or trip; right to left: the next one', async ({ page }) => {
+    await boot(page);
+    await expect(stepLabel(page)).toHaveText('This week');
+    await swipe(page, 80, 320);
+    await expect(stepLabel(page)).toHaveText('Last week');
+    await swipe(page, 320, 80);
+    await expect(stepLabel(page)).toHaveText('This week');
+    // a trip: W3 (Dec 2) → W1 (Dec 8) → W2 (Dec 11), its title and address follow
+    await page.goto('/?tab=weeks&trip=W3');
+    await expect(weeks(page).locator('.wk-trip[data-trip="W3"]')).toBeVisible();
+    await swipe(page, 320, 80);
+    await expect(weeks(page).locator('.wk-trip[data-trip="W1"]')).toBeVisible();
+    await expect(weeks(page).locator('.ns-layer-title').last()).toHaveText('Jersey City, NJ → Oak Creek, WI');
+    expect(new URL(page.url()).searchParams.get('trip')).toBe('W1');
+    await swipe(page, 80, 320);
+    await expect(weeks(page).locator('.wk-trip[data-trip="W3"]')).toBeVisible();
+    // the oldest trip has none before it; the back button still goes to Weeks
+    await swipe(page, 80, 320);
+    await expect(weeks(page).locator('.wk-trip[data-trip="W3"]')).toBeVisible();
+    await weeks(page).getByRole('button', { name: 'Weeks', exact: true }).click();
+    await expect(hero(page)).toBeVisible();
+  });
+});
+
 // Part 9: a trip the fuel model ran over (its record made up and stored before the app opens): Road, Weather and Where
 // the fuel went on the Trip screen, and the week's road and weather line.
 test.describe('road, weather and where the fuel went (Part 9)', () => {

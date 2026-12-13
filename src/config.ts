@@ -236,6 +236,11 @@ export const NATIVE = {
   /** A back swipe starts within this many px of the left edge and must travel at least this far (and further across than down). */
   edgeSwipeStartPx: 24,
   edgeSwipeMinPx: 80,
+  /** A side swipe across a page (Weeks: the week; a trip: the trip) turns it when it travels this far, at least this
+   *  many times further across than down, within this time. */
+  pageSwipeMinPx: 60,
+  pageSwipeRatio: 1.8,
+  pageSwipeMaxMs: 800,
   /** A sheet is dismissed by dragging it down this far, or faster than the velocity (px/ms). */
   sheetDismissPx: 80,
   sheetDismissVelocity: 0.6,

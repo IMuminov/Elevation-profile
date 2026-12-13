@@ -29,6 +29,11 @@ export const WORDS = {
   chartLater: 'The elevation while loaded is under Road; the weather under Weather.',
   showTrack: 'Show the recorded track on the Map',
   hours168: 'Your 168 hours',
+  /** A side swipe past either end of the weeks or the trips (read out). */
+  newestWeek: 'This is the newest week.',
+  oldestWeek: 'This is the oldest week.',
+  newestTrip: 'This is the newest trip.',
+  oldestTrip: 'This is the oldest trip.',
 } as const;
 
 /** A recorded stop's kind, as a stop row names it. */
