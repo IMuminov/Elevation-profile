@@ -24,7 +24,8 @@ import { icon } from '../ui/icons';
 import { row, rowGroup } from '../ui/listRow';
 import { createTitledPage } from '../ui/titledPage';
 import { toast } from '../ui/toast';
-import { needsAttention, statementDiffCount, type AttentionItem } from './attention';
+import { needsAttention, noTapItems, statementDiffCount, type AttentionItem } from './attention';
+import type { WorkService } from '../work/service';
 import { createCounters, type Counters } from './counters';
 import { createCurrencyChoice } from './currency';
 import { extrapolateAlong, liveEarnings } from './earnings';
@@ -50,6 +51,8 @@ export interface TodayPageDeps {
   showSettings(): void;
   /** The current route's fuel cards (they were Fuel · Now); loaded when the row is tapped. */
   fuelNow?(): Promise<FuelNow>;
+  /** The app's one work model (`work/service.ts`), read once logged in: the "no Delivered tap" rows (Part 11). */
+  work?(): Promise<Pick<WorkService, 'get' | 'subscribe'>>;
   now?(): number;
 }
 
@@ -116,6 +119,14 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     return tripDistance(s.tripPlannedM, s.profile.stats.totalDistance, s.progress.distanceAlong);
   };
   const loadById = (id: string): Load | undefined => svc.current().find((l) => l.id === id);
+  // the work model: asked for once, when there are loads to show; until it is there, no "no Delivered tap" rows
+  let work: Pick<WorkService, 'get' | 'subscribe'> | null = null;
+  let workAsked = false;
+  const askWork = (): void => {
+    if (workAsked || !deps.work) return;
+    workAsked = true;
+    void deps.work().then((w) => { work = w; w.subscribe(() => render()); render(); }).catch(() => undefined);
+  };
 
   function statementDiffs(loads: Load[], m: MoneyModel): Map<string, number> {
     const out = new Map<string, number>();
@@ -182,7 +193,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
 
     const wm = m.weeks.find((w) => w.key === mondayOf(localDate(t)))?.money;
     weekSlot.show(weekKey(wm), () => weekView(wm));
-    const items = needsAttention(m.weeks, statementDiffs(loads, m));
+    askWork();
+    const items = needsAttention(m.weeks, statementDiffs(loads, m), work ? noTapItems(work.get()) : []);
     attentionSlot.show(attentionKey(items), () => attentionView(items, openAttention));
   }
 

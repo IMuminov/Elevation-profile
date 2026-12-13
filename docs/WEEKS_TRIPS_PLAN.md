@@ -847,7 +847,7 @@ Everything in the list below goes.
 | 8 | Trip in time, stops, the 168 hours | ✔ 2026-12-13 |
 | 9 | Fuel model, terrain and weather per trip | ✔ 2026-12-13 |
 | 10 | The bot keeps the derived data | ✔ 2026-12-13 (bot not yet deployed) |
-| 11 | Bot buttons: Picked up, Delivered | |
+| 11 | Bot buttons: Picked up, Delivered | ✔ 2026-12-13 (bot not yet deployed) |
 | 12 | Corrections, Today, the old pages go | |
 | 13 | Audit on the real data | |
 
@@ -927,6 +927,15 @@ Everything in the list below goes.
   facts uploaded after they are made), the pipeline takes the bot's facts before a raw day. Unit `sync.test.ts`, a
   pipeline case; e2e `sync.spec.ts` (two browser profiles, one made-up bot). **The bot is not deployed from this
   session**: deploy it before the app change goes out. Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 11. Load-board-bot: `src/stamp.js` (the **📦 Picked up** and **🏁 Delivered** buttons on a second row
+  of the keyboard, `/pickedup`, `/delivered`: the loads each applies to, one tap stamps now, **🕒 Other time** then the
+  load then a typed time on the stop's clock; the two last stamped listed again with ✓ to change them; a Delivered before
+  its Picked up refused), `pickedUpAt`/`deliveredAt` on the load (UTC, like `addedAt`), shown in `/loads`, kept when the
+  load is forwarded again; `tests/stamp.test.mjs`, a worker case, README. App: the Trip screen redraws from the new
+  model while open and has its own Refresh (it was built once, so a Refresh did not reach it); Today's attention row
+  "Delivered: no Delivered tap and no recording" (`noTapItems`, the work model read by Today). Unit
+  `tests/unit/today/attention.test.ts`; e2e `weeks.spec.ts` (a Delivered tap beats the Logger after Refresh) and
+  `today.spec.ts`. **The bot is not deployed from this session.** Deviations in `docs/DECISIONS.md`.
 
 ---
 

@@ -3,7 +3,10 @@ import type { WeekEntry } from '../../../src/finance-page/model';
 import type { Load } from '../../../src/loads/api';
 import type { LoadMoney, WeekMoney } from '../../../src/money/ledger';
 import type { Reconciliation } from '../../../src/money/reconcile';
-import { needsAttention, statementDiffCount } from '../../../src/today/attention';
+import { needsAttention, noTapItems, statementDiffCount } from '../../../src/today/attention';
+import { attentionTarget } from '../../../src/today/state';
+import { buildWork } from '../../../src/work/model';
+import { load as workLoad, stop as gpsStop } from '../work/helpers';
 
 const stop = (city: string) => ({ when: null, address: `${city}, TX`, zip: null, city, state: 'TX' });
 const load = (id: string, rate: number | null): Load => ({
@@ -39,5 +42,31 @@ describe('statementDiffCount', () => {
     const r = rec({ loads: [l({}), l({ grossDiffUsd: 50 }), l({ sameWeek: false }), l({ load: null })], extra: [load('z', 1)] });
     expect(statementDiffCount(r)).toBe(4);
     expect(statementDiffCount(rec({}))).toBe(0);
+  });
+});
+
+describe('a delivered load with no Delivered tap and no recording (Part 11)', () => {
+  // made up: three loads delivered last week (Eastern time); "now" is Thu Dec 10
+  const now = Date.parse('2026-12-10T17:00:00Z');
+  const A = workLoad('A', '12-01-2026 08:00', '12-01-2026 18:00');
+  const B = workLoad('B', '12-02-2026 08:00', '12-02-2026 18:00', { deliveredAt: '2026-12-02T23:30:00.000Z' });
+  const C = workLoad('C', '12-03-2026 08:00', '12-03-2026 18:00');
+  const OLD = workLoad('OLD', '10-01-2026 08:00', '10-01-2026 18:00');
+  const NEXT = workLoad('N', '12-14-2026 08:00', '12-14-2026 18:00');
+  const gpsC = [gpsStop('delivery', '2026-12-03T22:50:00Z', '2026-12-04T00:10:00Z', 'C')];
+  const model = (stops = gpsC) => buildWork({ loads: [A, B, C, OLD, NEXT], fillups: [], settlements: [], costs: null, estimates: {}, edits: {}, facts: [], enrich: {}, stops, now });
+
+  it('lists only closed trips of the newest weeks whose end is the appointment: a tap or the Logger clears it', () => {
+    const items = noTapItems(model());
+    expect(items.map((i) => i.loadId)).toEqual(['A']);
+    expect(items[0]).toMatchObject({ kind: 'no-tap', detail: 'Delivered: no Delivered tap and no recording', weekKey: '2026-11-30' });
+    // without the recording, C is listed too, newest first
+    expect(noTapItems(model([])).map((i) => i.loadId)).toEqual(['C', 'A']);
+  });
+
+  it('comes after the other kinds and opens the trip', () => {
+    const items = needsAttention([], new Map(), noTapItems(model()));
+    expect(items.map((i) => i.kind)).toEqual(['no-tap']);
+    expect(attentionTarget(items[0]!)).toEqual({ kind: 'load', id: 'A' });
   });
 });
