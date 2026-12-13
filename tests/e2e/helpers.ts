@@ -137,9 +137,31 @@ export async function waitForProfile(page: Page, timeout = 30_000): Promise<void
   await page.locator('.pp-chart canvas').first().waitFor({ state: 'attached', timeout });
 }
 
-/** Shows a page (Today · Trips · Money · Map · Settings), on a phone or the rail. */
-export async function goTab(page: Page, tab: 'today' | 'trips' | 'money' | 'map' | 'settings'): Promise<void> {
+/**
+ * Shows a page (Today · Weeks · Map · Settings), on a phone or the rail. `trips` and `money` are the old pages, off the
+ * bar and with no address of their own since Weeks (docs/WEEKS_TRIPS_PLAN.md Part 6): only the app opens them.
+ */
+export async function goTab(page: Page, tab: 'today' | 'weeks' | 'trips' | 'money' | 'map' | 'settings'): Promise<void> {
   await page.evaluate((t) => window.dispatchEvent(new CustomEvent('ep:go', { detail: t })), tab);
+}
+
+/**
+ * Opens an address as the specs of the old pages wrote it: `?tab=money|loads|finance` and `?tab=trips|fuel` now open
+ * Weeks, so the tab is taken out of the address and the old page is opened from inside the app (until Part 12 moves
+ * these specs to the screens that took over).
+ */
+export async function gotoAddress(page: Page, path: string): Promise<void> {
+  const m = /[?&]tab=(money|loads|finance|trips|fuel)\b/i.exec(path);
+  if (!m) { await page.goto(path); return; }
+  const old = /^(trips|fuel)$/i.test(m[1]!) ? 'trips' : 'money';
+  await gotoOld(page, path.replace(/([?&])tab=[a-z]+(&|$)/i, (_x, a: string, b: string) => (b ? a : '')).replace(/\?$/, ''), old);
+}
+
+/** Opens an address, then one of the old pages (Trips, Money) that an address no longer opens (until Part 12). */
+export async function gotoOld(page: Page, path: string, tab: 'trips' | 'money'): Promise<void> {
+  await page.goto(path);
+  await goTab(page, tab);
+  await page.locator(`.ns-page[data-page="${tab}"]`).waitFor({ state: 'visible' });
 }
 
 /**

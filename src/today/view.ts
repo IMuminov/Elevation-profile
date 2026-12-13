@@ -79,9 +79,9 @@ export function attentionView(items: readonly AttentionItem[], open: (it: Attent
 export function stateView(view: Exclude<TodayView, 'ready'>, st: Pick<LoadsStatus, 'text' | 'loginNote'>, a: { showMoney(): void; retry(): void }): HTMLElement {
   if (view === 'login') {
     return h('section', { class: 'ns-empty td-login', 'aria-label': 'Not logged in' },
-      h('p', {}, 'Log in on the Money page to see your live load, this week and what needs attention.'),
+      h('p', {}, 'Log in on the Weeks page to see your live load, this week and what needs attention.'),
       st.loginNote ? h('p', { class: 'ns-note' }, st.loginNote) : null,
-      h('button', { type: 'button', class: 'ns-btn ns-btn-primary', 'data-fkey': 'login', onclick: a.showMoney }, 'Log in on Money'));
+      h('button', { type: 'button', class: 'ns-btn ns-btn-primary', 'data-fkey': 'login', onclick: a.showMoney }, 'Log in on Weeks'));
   }
   if (view === 'error') {
     return h('section', { class: 'ns-empty td-error', role: 'alert' },

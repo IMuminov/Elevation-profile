@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { goTab, mockMapNetwork, tripsView } from './helpers';
+import { goTab, gotoAddress, mockMapNetwork, tripsView } from './helpers';
 
 // Trip Part 3: recorded days from the Trip Logger phone — imported from the exported files, or read from the bot —
 // saved in IndexedDB and drawn on the map. Synthetic fixtures (tests/fixtures/trip, scripts/make-trip-fixtures.mjs).
@@ -26,7 +26,7 @@ async function boot(page: Page, opts: { loggedIn?: boolean; tab?: string } = {})
     return r.fulfill({ contentType: 'application/json', headers: cors, body });
   });
   if (opts.loggedIn) await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
-  await page.goto(`/?debug${opts.tab ?? ''}`);
+  await gotoAddress(page, `/?debug${opts.tab ?? ''}`);
   return asked;
 }
 const tripsPage = (page: Page) => page.locator('.ns-page[data-page="trips"]');

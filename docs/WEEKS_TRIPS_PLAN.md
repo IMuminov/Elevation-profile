@@ -842,7 +842,7 @@ Everything in the list below goes.
 | 3 | Weeks, miles, the basic work model | ✔ 2026-12-13 |
 | 4 | Fuel and idle allocation | ✔ 2026-12-13 |
 | 5 | Money on trips, between loads and weeks | ✔ 2026-12-13 |
-| 6 | The Weeks page | |
+| 6 | The Weeks page | ✔ 2026-12-13 |
 | 7 | Day facts and the pipeline | |
 | 8 | Trip in time, stops, the 168 hours | |
 | 9 | Fuel model, terrain and weather per trip | |
@@ -889,6 +889,15 @@ Everything in the list below goes.
   path kept. `OneOffExpense.kind`. Money and Today read the work model. Existing ledger, weeks, Today and Money tests
   moved to the new basis (no case deleted); new `tests/unit/work/money.test.ts` (§4.6 example to the cent, a made-up
   statement's net pay to the cent, I4, I6, I8 on every fixture week). Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 6. The bar is Today · Weeks · Map (Settings from the gear and the rail). `nav/tabs.ts`: tab `weeks`,
+  the §6.1 redirects (`?tab=trips|money|loads|finance|fuel`, `finance=1`, the Telegram login) and a trip's own address
+  (`?tab=weeks&trip=`), unit tests for every old address. `work/service.ts` (one work model, rebuilt on changes, with
+  `subscribe`), `work/months.ts`. `src/weeks-page/`: the Week screen (§6.2 sections 1–7, 9, 11; 8 and 10 draw `—` and
+  the part they wait for), trip cards and gap rows, the Trip screen (§6.3 sections 1–3, 5, 7–9, 13, 14; the rest `—`),
+  the Trips list (§6.4), Month, Data and Add a cost (§6.5). The old Trips and Money pages leave the bar; they stay
+  reachable from inside the app until Part 12. E2E `tests/e2e/weeks.spec.ts` (phone, iPad, 1440); the older specs
+  reach the old pages with `gotoAddress`/`goTab`. Screenshots in `docs/review/weeks/` (`walkthrough.mjs weeks`).
+  Deviations in `docs/DECISIONS.md`.
 
 ---
 

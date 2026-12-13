@@ -127,7 +127,7 @@ export function createRecordedView(deps: RecordedViewDeps): RecordedView {
           day = await fetchBotDay(auth, r.date, { device: r.deviceId });
           await store.save([day]);
         }
-        if (!day) { toast('That day is not saved on this device. Log in on the Money page to read it from the bot.', { type: 'error' }); return; }
+        if (!day) { toast('That day is not saved on this device. Log in on the Weeks page to read it from the bot.', { type: 'error' }); return; }
         if (!day.points.length) { toast('That day has no GPS fixes to draw.', { type: 'info' }); return; }
         showDay(day);
         deps.showMap();

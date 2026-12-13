@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { tripsView, mockMapNetwork, openSettings } from './helpers';
+import { gotoAddress, mockMapNetwork, openSettings, tripsView } from './helpers';
 import { hillTile } from './hillTile';
 
 // Trip Part 6: the Trips view on the Fuel page. All network mocked; the recorded day is the synthetic "story" day
@@ -76,7 +76,7 @@ async function darkTheme(page: Page): Promise<void> {
 }
 
 async function openTrips(page: Page, _rail: boolean, files: string[] = [`${FX}trip-story-2026-12-09.zip`]): Promise<void> {
-  await page.goto('/?debug&tab=money');
+  await gotoAddress(page, '/?debug&tab=money');
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'trips' })));
   await tripsView(page, 'Recorded');
   await page.locator('.fuel-page input[type=file]').setInputFiles(files);
@@ -544,8 +544,7 @@ test.describe('phone', () => {
 
   test('with no recorded days it says so and offers Import files', async ({ page }) => {
     await boot(page);
-    await page.goto('/?debug&tab=money');
-    await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Trips' }).click();
+    await gotoAddress(page, '/?debug&tab=trips');
     await tripsView(page, 'Days');
     const empty = page.locator('.fp-days-view');
     await expect(empty.getByRole('button', { name: 'Import files' })).toBeVisible();

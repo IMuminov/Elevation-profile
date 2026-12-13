@@ -3,7 +3,7 @@ import { isCompact, onCompactChange } from '../ui/compact';
 import { announce } from '../ui/announce';
 import { h } from '../ui/dom';
 import { icon, type IconName } from '../ui/icons';
-import { tabFromUrl, TABS, urlForTab, type Tab } from './tabs';
+import { PAGES, tabFromUrl, TABS, urlForTab, type Tab } from './tabs';
 
 /** What the shell needs from a page: show it (and hide it again). Pages stay mounted; they are only hidden. */
 export interface PageHandle {
@@ -25,9 +25,12 @@ export interface ShellDeps {
   onReselect?(tab: Tab): void;
 }
 
-const LABELS: Record<Tab, string> = { today: 'Today', trips: 'Trips', money: 'Money', map: 'Map', settings: 'Settings' };
-const ICONS: Record<Tab, IconName> = { today: 'sun', trips: 'truck', money: 'dollar', map: 'foldedMap', settings: 'settings' };
-const HEADINGS: Record<Tab, string> = { today: '.ns-page[data-page="today"] h1', trips: '.ns-page[data-page="trips"] h1', money: '.ns-page[data-page="money"] h1', map: '.rp-title', settings: '.ns-page[data-page="settings"] h1' };
+const LABELS: Record<Tab, string> = { today: 'Today', weeks: 'Weeks', map: 'Map', settings: 'Settings', trips: 'Trips', money: 'Money' };
+const ICONS: Record<Tab, IconName> = { today: 'sun', weeks: 'truck', map: 'foldedMap', settings: 'settings', trips: 'truck', money: 'dollar' };
+const HEADINGS: Record<Tab, string> = {
+  today: '.ns-page[data-page="today"] h1', weeks: '.ns-page[data-page="weeks"] h1', map: '.rp-title', settings: '.ns-page[data-page="settings"] h1',
+  trips: '.ns-page[data-page="trips"] h1', money: '.ns-page[data-page="money"] h1',
+};
 
 /**
  * One navigation bar for the pages: a bottom tab bar on portrait phones, a left rail from WORKSPACE_MIN_WIDTH up
@@ -39,9 +42,14 @@ export function mountShell(deps: ShellDeps): Shell {
   const { app, pages } = deps;
   const root = document.documentElement;
   let current: Tab = tabFromUrl(location.href);
-  // an address with an old page name (`?tab=loads`) is rewritten to the page that took its place, so a reload stays there
+  // an address with an old page name (`?tab=loads`) is rewritten to the page that took its place, so a reload stays
+  // there (a trip opened on Weeks, `trip=`, is kept)
   const named = new URL(location.href).searchParams.get('tab');
-  if (named !== null && named !== current) history.replaceState(history.state, '', urlForTab(current, location.href));
+  if (named !== null && named !== current) {
+    const trip = new URL(location.href).searchParams.get('trip');
+    const next = urlForTab(current, location.href);
+    history.replaceState(history.state, '', trip && current === 'weeks' ? `${next}${next.includes('?') ? '&' : '?'}trip=${encodeURIComponent(trip)}` : next);
+  }
 
   const links = new Map<Tab, HTMLAnchorElement>();
   for (const t of TABS) {
@@ -69,11 +77,13 @@ export function mountShell(deps: ShellDeps): Shell {
   window.addEventListener('resize', layoutMode);
   onCompactChange(layoutMode);
   function apply(next: Tab, focusHeading: boolean): void {
-    for (const t of TABS) if (t !== next) pages[t].hide();
+    for (const t of PAGES) if (t !== next) pages[t].hide();
     current = next;
     app.dataset.tab = next;
+    // a hidden page (Trips, Money until Part 12) is reached from Weeks: Weeks stays the current item of the bar
+    const barItem = (TABS as readonly Tab[]).includes(next) ? next : 'weeks';
     for (const [t, a] of links) {
-      if (t === next) a.setAttribute('aria-current', 'page');
+      if (t === barItem) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
     pages[next].show();
@@ -97,7 +107,9 @@ export function mountShell(deps: ShellDeps): Shell {
 
   window.addEventListener('popstate', () => {
     const next = tabFromUrl(location.href);
-    if (next !== current) apply(next, true);
+    // a hidden page's own address (`?tab=money`) reads as Weeks: going back within it is not a page change
+    const stays = !(TABS as readonly Tab[]).includes(current) && new URL(location.href).searchParams.get('tab') === current;
+    if (next !== current && !stays) apply(next, true);
   });
   // route edits rewrite the address (src/state/persist.ts); keep the links' hrefs in step
   window.addEventListener('ep:url', () => {

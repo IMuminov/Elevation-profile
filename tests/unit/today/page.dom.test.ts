@@ -50,10 +50,10 @@ describe('Today page', () => {
     const svc = fakeService({ loggedIn: false });
     const { app, page, deps } = mount(svc);
     page.open();
-    expect(app.textContent).toContain('Log in on the Money page');
+    expect(app.textContent).toContain('Log in on the Weeks page');
     expect(app.textContent).not.toContain('Nothing needs attention');
     expect(svc.refreshIfStale).not.toHaveBeenCalled();
-    [...app.querySelectorAll('button')].find((b) => b.textContent === 'Log in on Money')!.click();
+    [...app.querySelectorAll('button')].find((b) => b.textContent === 'Log in on Weeks')!.click();
     expect(deps.showMoney).toHaveBeenCalled();
   });
 

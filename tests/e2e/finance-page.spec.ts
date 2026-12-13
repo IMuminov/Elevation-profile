@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { gotoAddress, mockGeocodeAndRoute, mockMapNetwork, goTab } from './helpers';
 
 // Finance page: the week, the load sheet, the costs. "Now" is Wed 2026-12-09 10:00 in New York; the week is Dec 7 – 13.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
@@ -39,7 +39,7 @@ async function boot(page: Page, opts: { loggedIn?: boolean; path?: string; settl
   if (opts.loggedIn !== false) {
     await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
   }
-  await page.goto(opts.path ?? '/?tab=money');
+  await gotoAddress(page, opts.path ?? '/?tab=money');
 }
 
 // a made-up settlement for last week (Nov 30 – Dec 6): T3 at a different rate, and a load the app does not have
@@ -200,6 +200,7 @@ test.describe('phone', () => {
     await expect(hero(page)).toHaveText('$2,095');
 
     await page.reload();
+    await goTab(page, 'money'); // a reload of ?tab=money opens Weeks now (Part 6)
     await expect(fin(page).getByRole('tab', { name: 'Week' })).toHaveAttribute('aria-selected', 'true');
     await expect(hero(page)).toHaveText('$2,095');
     await fin(page).getByRole('tab', { name: 'Costs' }).click();

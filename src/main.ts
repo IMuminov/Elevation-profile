@@ -23,7 +23,7 @@ import type { BasemapState, MapBootDeps } from './map/boot';
 import type { ProfileSync } from './map/profileSync';
 import { warmMapNetwork } from './map/warmup';
 import { loadUPlot } from './chart/profileChart';
-import { opensElevation, resolveTab, tabFromUrl } from './nav/tabs';
+import { opensElevation, resolvePage, tabFromUrl } from './nav/tabs';
 import { registerServiceWorker } from './pwa';
 import { sharedFx } from './money/fx';
 import { startRoutingController } from './routing/controller';
@@ -97,12 +97,12 @@ const openSettings = () => {
   void settings.then((d) => d.open());
 };
 
-// Trips, Money and Today are separate lazy chunks, mounted on first visit and then only hidden, so the map, GPS and trip
+// Weeks, Today (and the old Trips and Money) are separate lazy chunks, mounted on first visit and then only hidden, so the map, GPS and trip
 // state survive tab switches. The shell (src/nav/shell.ts) shows and hides the pages.
 // One fuel service for the app: the background estimates of the loads and the Trips page read the same saved records.
 let fuelP: Promise<import('./loads/fuelService').FuelView & { job: import('./loads/fuelJob').FuelJob }> | null = null;
 const ensureFuel = () => (fuelP ??= import('./loads/fuelService').then((f) => f.createFuelService(store)));
-// One loads service too: Money, Today, Trips and the live-load banner read the loads the bot saved through it.
+// One loads service too: Weeks, Today, Trips, Money and the live-load banner read the loads the bot saved through it.
 let loadsP: Promise<import('./loads/service').LoadsService> | null = null;
 const loadsSvc = () => (loadsP ??= Promise.all([import('./loads/service'), ensureFuel()]).then(([m, fuel]) => m.createLoadsService({ fuel })));
 const savedLoads = async (): Promise<import('./loads/api').Load[]> => (await loadsSvc()).ready();
@@ -113,17 +113,37 @@ const ensureTruck = () => (truckApp ??= Promise.all([import('./truck/ui/mount'),
   loads: savedLoads,
   syncFillups: async () => (await loadsSvc()).sync(),
   showMap: () => shell.go('map'),
-  showLoads: () => shell.go('money'),
+  showLoads: () => shell.go('weeks'),
   showSettings: () => shell.go('settings'),
   showTrips: () => shell.go('trips'),
   debug,
 })));
-// "Show route on map" on a load (Money): geocode the stops, fill the waypoints, then switch to the Map page.
+// "Show route on map" on a load (Weeks, Money): geocode the stops, fill the waypoints, then switch to the Map page.
 const showLoadRoute = (load: import('./loads/api').Load): void => {
   void Promise.all([import('./loads/openRoute'), import('./geocode/photon')])
     .then(([r, g]) => r.openLoadRoute(load, { store, search: (q) => g.searchPlaces(q), showMap: () => { skipAutoOnce = true; shell.go('map'); }, toast: (m) => toast(m, { type: 'error' }) }))
     .catch(() => toast('The route could not be set', { type: 'error' }));
 };
+// One work model for the app (docs/WEEKS_TRIPS_PLAN.md I5): Weeks reads it; rebuilt when a source changes.
+let workP: Promise<import('./work/service').WorkService> | null = null;
+const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), ensureFuel(), loadsSvc()])
+  .then(([w, fs, cs, ss, fuel, svc]) => {
+    const fillups = fs.sharedFillups(), costs = cs.sharedCostStore(), settlements = ss.sharedSettlements();
+    return w.createWorkService({
+      loads: { get: () => svc.current(), subscribe: (fn) => svc.subscribe(fn) },
+      fillups: { get: () => fillups.all(), subscribe: (fn) => fillups.subscribe(fn) },
+      costs: { get: () => costs.get(), subscribe: (fn) => costs.subscribe(fn) },
+      settlements: { get: () => settlements.all(), subscribe: (fn) => settlements.subscribe(fn) },
+      estimates: { get: () => fuel.lookupRecords(), subscribe: (fn) => fuel.subscribe(fn) },
+    });
+  }));
+let weeksP: Promise<import('./weeks-page/page').WeeksPage> | null = null;
+const weeksPage = () => (weeksP ??= Promise.all([import('./weeks-page/page'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), loadsSvc(), workSvc()])
+  .then(([m, fs, cs, ss, service, work]) => m.mountWeeksPage(qs('#app'), {
+    service, work, fillups: fs.sharedFillups(), costs: cs.sharedCostStore(), settlements: ss.sharedSettlements(),
+    showSettings: () => shell.go('settings'), showMap: () => shell.go('map'), onShowRoute: showLoadRoute,
+  })));
+// The old Money page: off the bar since Weeks (Part 6), reached only from inside the app until Part 12.
 let moneyP: Promise<import('./finance-page/page').MoneyPage> | null = null;
 const moneyPage = () => (moneyP ??= Promise.all([import('./finance-page/page'), ensureFuel(), loadsSvc()])
   .then(([m, fuel, service]) => m.mountMoneyPage(qs('#app'), { showSettings: () => shell.go('settings'), service, onShowRoute: showLoadRoute, fuel })));
@@ -149,7 +169,7 @@ const autoLiveRoute = (startup = false): void => {
       // app start (first open or reload) during a live load: begin live navigation on its route
       if (!startup || !load || !(await n.waitForLoadProfile({ store, loadId: load.id }))) return;
       if (store.get().liveMode !== 'off') return;
-      // only bring up the elevation graph when the app opened on the map (not on Today, Trips or Money)
+      // only bring up the elevation graph when the app opened on the map (not on Today or Weeks)
       const onMap = shell.tab() === 'map';
       window.dispatchEvent(new CustomEvent('ep:start-nav', { detail: { showElevation: onMap } }));
     })
@@ -186,7 +206,7 @@ const modeBox = createModeBox(store, {
   tolls: [createTollPanel(store, tolls)],
   live: [createLiveControls(store, live), ahead.cards],
 });
-const banner = createLiveLoadBanner({ store, loads: savedLoads, showLoads: () => shell.go('money') });
+const banner = createLiveLoadBanner({ store, loads: savedLoads, showLoads: () => shell.go('weeks') });
 const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, strip, store, menu, modeBox, banner, getMap: () => mapRef });
 startPersistence(store);
 // the elevation chart's library is its own chunk: fetch it as soon as there is a route whose profile it will draw
@@ -202,17 +222,18 @@ const shell = mountShell({
   app: qs('#app'),
   pages: {
     today: lazyPage('Today', () => Promise.all([import('./today/page'), ensureFuel(), loadsSvc()]).then(([m, fuel, svc]) => m.mountTodayPage(qs('#app'), {
-      store, service: svc, fuel, showMoney: () => shell.go('money'), showSettings: () => shell.go('settings'),
-      openLoad: (id) => { shell.go('money'); void moneyPage().then((p) => p.showLoad(id)); },
-      openWeek: (monday) => { shell.go('money'); void moneyPage().then((p) => p.showWeek(monday)); },
+      store, service: svc, fuel, showMoney: () => shell.go('weeks'), showSettings: () => shell.go('settings'),
+      openLoad: (id) => { shell.go('weeks'); void weeksPage().then((p) => p.showTrip(id)); },
+      openWeek: (monday) => { shell.go('weeks'); void weeksPage().then((p) => p.showWeek(monday, true)); },
       openRoute: showLoadRoute,
       fuelNow: async () => (await ensureTruck()).now,
     }))),
+    weeks: lazyPage('Weeks', weeksPage),
     trips: lazyPage('Trips', ensureTruck),
     money: lazyPage('Money', moneyPage),
     // deferred: on the first show the shell calls this while main.ts is still running
     map: { show: () => { queueMicrotask(startMap); mapRef?.resize(); }, hide: () => undefined },
-    settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app'), { showMoney: () => shell.go('money') }))),
+    settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app'), { showMoney: () => shell.go('weeks') }))),
   },
   onMapShown: () => { requestAnimationFrame(() => mapRef?.resize()); autoLiveRoute(); },
   // a phone showing the graph over the map: the Map item brings the map back
@@ -220,7 +241,7 @@ const shell = mountShell({
 });
 window.addEventListener('ep:go', (e) => {
   const t = (e as CustomEvent<unknown>).detail;
-  const tab = typeof t === 'string' ? resolveTab(t) : null;
+  const tab = typeof t === 'string' ? resolvePage(t) : null;
   if (tab) shell.go(tab);
 });
 // The planner's Start button on a phone: driving shows the elevation graph, full screen over the map.
@@ -230,8 +251,8 @@ window.addEventListener('ep:start-nav', (e) => {
   if (show && isCompact() && store.get().profile) { store.set({ mapMode: 'elevation' }); shell.go('map'); }
 });
 // Fuel estimates are calculated in the background whatever page is showing: fetch the loads once, after the page has
-// settled, when the app did not open on Money or Today (which fetch them themselves).
-if (tabFromUrl(location.href) !== 'money' && tabFromUrl(location.href) !== 'today') window.setTimeout(() => { void loggedIn().then((yes) => (yes ? savedLoads() : [])).catch(() => undefined); }, 3000);
+// settled, when the app did not open on Weeks or Today (which fetch them themselves).
+if (tabFromUrl(location.href) !== 'weeks' && tabFromUrl(location.href) !== 'today') window.setTimeout(() => { void loggedIn().then((yes) => (yes ? savedLoads() : [])).catch(() => undefined); }, 3000);
 
 // ---- 2. the map: starts at once, attaches to the same store when ready ----------------------------------
 const mapStatus = h('div', { class: 'map-status', role: 'status', hidden: true });

@@ -1,0 +1,241 @@
+// The Weeks page (docs/WEEKS_TRIPS_PLAN.md §6): one segmented control, Week · Trips · Month; a header with Refresh,
+// Add a cost, Data and Settings. It took the place of Trips and Money in the bar (§6.1). Every figure is read from the
+// one work model (`src/work/service.ts`, I5). A trip opens as a pushed screen with its own address
+// (`?tab=weeks&trip=<load id>`).
+import '../styles/finance.css';
+import '../styles/loads.css';
+import '../styles/fuel.css';
+import '../styles/weeks.css';
+import { CHARTS, LOADS, LOADS_UI, WORK } from '../config';
+import { columnsThatFit } from '../chart/chartLayout';
+import { rememberPlace } from '../finance-page/keepPlace';
+import type { FillupStore } from '../fuel/fillupStore';
+import type { Load } from '../loads/api';
+import { loadAuth } from '../loads/auth';
+import { routeTitle } from '../loads/format';
+import { loginSection } from '../loads/loginView';
+import type { LoadsService } from '../loads/service';
+import type { CostStore } from '../money/costs';
+import type { SettlementStore } from '../money/settlement';
+import { tripFromUrl, urlForTrip } from '../nav/tabs';
+import { isCompact } from '../ui/compact';
+import { h } from '../ui/dom';
+import { icon } from '../ui/icons';
+import { createSegmented } from '../ui/segmented';
+import { toast } from '../ui/toast';
+import { createTitledPage } from '../ui/titledPage';
+import { mondayOfDate } from '../work/clock';
+import { workMonths } from '../work/months';
+import type { WorkService } from '../work/service';
+import type { Trip, WorkModel } from '../work/types';
+import { openCostSheet } from './addCostSheet';
+import { dataScreen, openData, type DataDeps } from './dataScreen';
+import { monthScreen } from './monthScreen';
+import { tripScreen } from './tripScreen';
+import { tripsList, type TripSort } from './tripsList';
+import { weekScreen } from './weekScreen';
+import { WORDS } from './words';
+
+export interface WeeksPageDeps {
+  service: LoadsService;
+  work: WorkService;
+  fillups: FillupStore;
+  costs: CostStore;
+  settlements: SettlementStore;
+  showSettings(): void;
+  showMap(): void;
+  /** "Open the route on the Map": geocode the load's stops, set the waypoints, show the Map. */
+  onShowRoute(load: Load): void;
+}
+export interface WeeksPage {
+  open(): void;
+  close(): void;
+  /** Shows a trip's screen (Today's "Open load"). */
+  showTrip(id: string): void;
+  /** Shows the week starting this Monday; `toStatement`: scrolled to its pay statement. */
+  showWeek(monday: string, toStatement?: boolean): void;
+}
+
+type Seg = 'week' | 'trips' | 'month';
+
+export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage {
+  const svc = deps.service;
+  const gear = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Settings', onclick: deps.showSettings }, icon('settings', 22));
+  const addBtn: HTMLElement = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.addCost, onclick: () => openCostSheet({ store: deps.costs, today: model().today, opener: addBtn, onSaved: showCostWeek }) }, icon('plus', 22));
+  const dataBtn = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.data, onclick: () => page.stack.push({ title: WORDS.data, backLabel: WORDS.page, content: dataScreen(dataDeps) }) }, icon('list', 22));
+  const refreshBtn = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.refresh, onclick: () => { warned = false; void svc.refresh(); } }, icon('refresh', 22));
+  const page = createTitledPage({ page: 'weeks', title: WORDS.page, actions: [refreshBtn, addBtn, dataBtn, gear] });
+  const body = h('div', { class: 'ns-fin-body wk-body' });
+  const status = h('p', { class: 'mn-status', role: 'status' });
+  const seg = createSegmented<Seg>({
+    items: [{ id: 'week', label: WORDS.segments.week }, { id: 'trips', label: WORDS.segments.trips }, { id: 'month', label: WORDS.segments.month }],
+    label: 'Weeks views', key: WORK.ui.segmentKey, onChange: () => render(),
+  });
+  page.content.append(seg.el, body, status);
+  app.append(page.el);
+
+  let loads: Load[] = [];
+  let isOpen = false;
+  let warned = false;
+  let selected: string | null = null; // the Monday shown; null = the current week
+  let sort: TripSort = 'newest';
+  let loginEl: HTMLElement | null = null;
+  let loginNote = '';
+  let poll = 0, tick = 0;
+  let urlTripDone = false;
+
+  const model = (): WorkModel => deps.work.get();
+  const width = (): number => page.el.clientWidth || window.innerWidth;
+  const wide = (): boolean => !isCompact() && width() >= WORK.ui.twoColumnMinWidth;
+  const columns = (): number => columnsThatFit(width() - CHARTS.columnInsetPx, CHARTS.columnMinPx, CHARTS.minColumns, CHARTS.maxColumns);
+
+  const dataDeps: DataDeps = {
+    stack: page.stack, fillups: deps.fillups, costs: deps.costs, settlements: deps.settlements, model, loads: () => loads,
+    today: () => model().today, sync: () => svc.sync(), showMap: deps.showMap, showLogin: () => { page.stack.reset(); render(); }, width,
+  };
+
+  function openTrip(t: Trip): void {
+    const m = model();
+    page.stack.push({
+      title: routeTitle(t.load), backLabel: WORDS.page,
+      content: tripScreen(t, { now: Date.now(), today: m.today, fillups: deps.fillups.all(), openRoute: (x) => deps.onShowRoute(x.load), openDays: () => openData(dataDeps, 'days') }),
+    });
+    // the pushed screen's history entry carries the trip's address, so a reload or a shared link opens it
+    history.replaceState(history.state, '', urlForTrip(t.id, location.href));
+  }
+
+  function showCostWeek(date: string): void {
+    selected = mondayOfDate(date);
+    if (seg.value() !== 'week') seg.set('week', true);
+    else render();
+  }
+
+  const skeleton = (): HTMLElement => h('div', { class: 'ns-skeleton', role: 'status', 'aria-label': 'Loading your weeks' }, h('span'), h('span'), h('span'));
+  function login(note: string): HTMLElement {
+    if (!loginEl || note !== loginNote) {
+      loginNote = note;
+      loginEl = loginSection(note, () => { render(); void svc.refresh(); });
+    }
+    return loginEl;
+  }
+
+  function weekView(m: WorkModel): HTMLElement {
+    const key = selected && m.weeks.some((w) => w.key === selected) ? selected : mondayOfDate(m.today);
+    const index = Math.max(0, m.weeks.findIndex((w) => w.key === key));
+    return weekScreen({
+      model: m, index, now: Date.now(), wide: wide(), columns: columns(), fillups: deps.fillups.all(), costs: deps.costs,
+      settlements: deps.settlements.all(), loads,
+      pick: (i, refocus) => { selected = m.weeks[i]!.key; render(); if (refocus) body.querySelector<HTMLElement>(`${refocus}[aria-current="true"]`)?.focus(); },
+      openTrip, onCostSaved: showCostWeek,
+    });
+  }
+
+  function bodyKey(): string {
+    const st = svc.status();
+    const auth = loadAuth() !== null;
+    return [seg.value(), auth, auth ? '' : st.loginNote, loads.length ? JSON.stringify(loads) : `${st.phase}:${st.text}`].join('\u0001');
+  }
+  let drawnKey = '';
+  let liveSig = '';
+  const liveOf = (m: WorkModel): string => `${m.current?.id ?? ''}|${m.current?.status ?? ''}|${m.openGap?.id ?? ''}|${m.today}`;
+
+  function renderStatus(): void {
+    const st = svc.status();
+    const auth = loadAuth() !== null;
+    refreshBtn.hidden = !auth;
+    status.textContent = auth && !(st.phase === 'error' && !loads.length) ? st.text : '';
+  }
+
+  function render(): void {
+    const restore = rememberPlace(body);
+    drawnKey = bodyKey();
+    build();
+    restore();
+  }
+
+  function build(): void {
+    const v = seg.value();
+    const st = svc.status();
+    renderStatus();
+    page.content.classList.toggle('is-wide', wide() && v === 'week');
+    if (!loadAuth()) return body.replaceChildren(login(st.loginNote));
+    loginEl = null;
+    if (!loads.length) {
+      if (st.phase === 'error') return body.replaceChildren(h('div', { class: 'fin-retry', role: 'alert' }, h('span', null, st.text), h('button', { type: 'button', class: 'fin-btn', onclick: () => void svc.refresh() }, 'Retry')));
+      if (st.phase !== 'updated') return body.replaceChildren(skeleton());
+      return body.replaceChildren(h('p', { class: 'ns-note' }, WORDS.noLoads));
+    }
+    const m = model();
+    liveSig = liveOf(m);
+    if (v === 'week') body.replaceChildren(weekView(m));
+    else if (v === 'trips') body.replaceChildren(tripsList({ model: m, now: Date.now(), sort, onSort: (s) => { sort = s; render(); }, openTrip }));
+    else body.replaceChildren(monthScreen({ months: workMonths(m.weeks), today: m.today, columns: columns(), stack: page.stack, openWeek: (monday) => { selected = monday; seg.set('week', true); } }));
+    openUrlTrip(m);
+  }
+
+  /** A `?tab=weeks&trip=` address opens that trip once, when the loads are in. */
+  function openUrlTrip(m: WorkModel): void {
+    if (urlTripDone) return;
+    const id = tripFromUrl(location.href);
+    if (!id) { urlTripDone = true; return; }
+    const t = m.trips.find((x) => x.id === id);
+    if (!t) return;
+    urlTripDone = true;
+    if (page.stack.depth() === 0) openTrip(t);
+  }
+
+  const redraw = (): void => { if (isOpen) render(); };
+  svc.subscribe(() => {
+    loads = svc.current();
+    const st = svc.status();
+    if (isOpen && st.phase === 'error' && loads.length && !warned) { warned = true; toast('Could not update your loads. Showing what is saved.', { type: 'error' }); }
+    if (!isOpen) return;
+    if (bodyKey() === drawnKey) renderStatus();
+    else render();
+  });
+  // the model changes with the fill-ups, the costs, the statements and the estimates: redraw (the loads redraw above)
+  deps.work.subscribe(() => { if (isOpen) render(); });
+  const shape = (): string => `${wide()}:${columns()}`;
+  let wasShape = shape();
+  window.addEventListener('resize', () => { if (shape() !== wasShape) { wasShape = shape(); redraw(); } });
+  // a trip starts or ends, or the day turns, with the clock: redraw only then
+  const checkLive = (): void => {
+    if (!isOpen || document.visibilityState !== 'visible' || !loads.length) return;
+    if (liveOf(model()) !== liveSig) render();
+  };
+  const onVisible = (): void => {
+    if (!isOpen || document.visibilityState !== 'visible' || !loadAuth()) return;
+    checkLive();
+    void svc.refreshIfStale(LOADS.refreshMinGapMs);
+  };
+  document.addEventListener('visibilitychange', onVisible);
+
+  return {
+    open() {
+      isOpen = true;
+      warned = false;
+      loads = svc.current();
+      page.open();
+      render();
+      void svc.refreshIfStale(LOADS.refreshMinGapMs);
+      window.clearInterval(poll);
+      poll = window.setInterval(onVisible, LOADS.pollMs);
+      window.clearInterval(tick);
+      tick = window.setInterval(checkLive, LOADS_UI.liveTickMs);
+    },
+    close() { isOpen = false; page.close(); window.clearInterval(poll); window.clearInterval(tick); },
+    showTrip(id) {
+      const t = model().trips.find((x) => x.id === id);
+      if (t) { page.stack.reset(); openTrip(t); return; }
+      // not a trip (undated): its week is unknown; show the trips list
+      if (seg.value() !== 'trips') seg.set('trips', true);
+    },
+    showWeek(monday, toStatement = false) {
+      selected = monday;
+      page.stack.reset();
+      if (seg.value() !== 'week') seg.set('week', true);
+      else redraw();
+      if (toStatement) window.setTimeout(() => body.querySelector<HTMLElement>('.ns-settlement')?.scrollIntoView({ block: 'start' }), 0);
+    },
+  };
+}
