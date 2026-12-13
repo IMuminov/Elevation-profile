@@ -10,13 +10,14 @@ import type { LoadPlace, LoadPlaces } from './loadLink';
 
 
 /** Loads with a pickup or delivery window that could touch [from, to] (± the link slack). Loads with no readable date are left out. */
-export function relevantLoads(loads: readonly Load[], from: number, to: number): Load[] {
+/** `max`: at most this many (a day view); the pipeline asks for every load of the recorded days (Part 13). */
+export function relevantLoads(loads: readonly Load[], from: number, to: number, max: number = TRIP.ui.maxLoadsGeocoded): Load[] {
   const slack = TRIP.link.loadSlackH * 3_600_000;
   const near = (s: LoadStop | null): boolean => {
     const a = stopInstant(s, 'start'), b = stopInstant(s, 'end');
     return a !== null && b !== null && b >= from - slack && a <= to + slack;
   };
-  return loads.filter((l) => near(l.pickup) || near(l.delivery)).slice(0, TRIP.ui.maxLoadsGeocoded);
+  return loads.filter((l) => near(l.pickup) || near(l.delivery)).slice(0, max);
 }
 
 export type Search = (q: string) => Promise<Place[]>;

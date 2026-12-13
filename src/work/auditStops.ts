@@ -2,6 +2,8 @@
 // was found and by which query, and the nearest recorded stop around the appointment (± `TRIP.link.loadSlackH`): its
 // distance from the found place and its time from the appointment window. Distances and hours only, never a place.
 import { TRIP } from '../config';
+import type { Load } from '../loads/api';
+import { stopInstant } from '../loads/time';
 import type { LoadPlace, LoadPlaces } from '../trip/loadLink';
 import type { Stop } from '../trip/types';
 import { haversine } from '../util/geo';
@@ -19,16 +21,18 @@ export interface TripStops { label: string; pickup: StopCheck; delivery: StopChe
 const H = 3_600_000;
 const gapTo = (a: number, b: number, from: number, to: number): number => (b < from ? from - b : a > to ? a - to : 0);
 
-function check(p: LoadPlace | undefined, stops: readonly Stop[], matched: boolean): StopCheck {
+/** `stop`: the load's own stop, for the appointment window when the pipeline has not looked the load up. */
+function check(p: LoadPlace | undefined, stop: Load['pickup'], stops: readonly Stop[], matched: boolean): StopCheck {
   const found = !p ? 'no place' : p.at ? (p.precision ?? 'street') : '—';
   const base: StopCheck = { matched, found, nearKm: null, nearH: null, nearKind: null, around: 0 };
-  if (!p || p.fromTs === null || p.toTs === null) return base;
+  const from = p ? p.fromTs : stopInstant(stop, 'start'), to = p ? p.toTs : stopInstant(stop, 'end');
+  if (from === null || to === null) return base;
   const slack = TRIP.link.loadSlackH * H;
-  const around = stops.filter((s) => gapTo(s.startTs, s.endTs, p.fromTs!, p.toTs!) <= slack);
+  const around = stops.filter((s) => gapTo(s.startTs, s.endTs, from, to) <= slack);
   base.around = around.length;
-  if (!p.at || !around.length) return base;
+  if (!p?.at || !around.length) return base;
   const best = around.map((s) => ({ s, d: haversine(p.at!, [s.lng, s.lat]) })).sort((a, b) => a.d - b.d)[0]!;
-  return { ...base, nearKm: best.d / 1000, nearH: gapTo(best.s.startTs, best.s.endTs, p.fromTs, p.toTs) / H, nearKind: best.s.kind };
+  return { ...base, nearKm: best.d / 1000, nearH: gapTo(best.s.startTs, best.s.endTs, from, to) / H, nearKind: best.s.kind };
 }
 
 /** Every recorded stop the model holds (the trips' and the gaps' tile the time from the first trip on), once each. */
@@ -46,8 +50,8 @@ export function auditStops(m: WorkModel, places: readonly LoadPlaces[], label: (
     const p = byLoad.get(t.id);
     return {
       label: label(t),
-      pickup: check(p?.pickup, stops, t.pickup.arrive?.src === 'gps' || t.pickup.depart?.src === 'gps'),
-      delivery: check(p?.delivery, stops, t.delivery.arrive?.src === 'gps' || t.delivery.depart?.src === 'gps'),
+      pickup: check(p?.pickup, t.load.pickup, stops, t.pickup.arrive?.src === 'gps' || t.pickup.depart?.src === 'gps'),
+      delivery: check(p?.delivery, t.load.delivery, stops, t.delivery.arrive?.src === 'gps' || t.delivery.depart?.src === 'gps'),
     };
   });
 }

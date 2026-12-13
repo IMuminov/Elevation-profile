@@ -43,6 +43,8 @@ export interface PipelineDeps {
   dateOf(ts: number): string;
   saveData?(): boolean;
   now?(): number;
+  /** Waits between rounds of address lookups (tests: at once). */
+  wait?(ms: number): Promise<void>;
 }
 
 export type PipelineState = 'idle' | 'reading' | 'paused' | 'done';
@@ -91,6 +93,7 @@ const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric',
 /** "Reading Dec 9 from the truck phone · 3 of 7 days". */
 export const readingText = (date: string, n: number, total: number): string =>
   `Reading ${SHORT.format(new Date(`${date}T12:00:00Z`))} from the truck phone · ${n} of ${total} day${total === 1 ? '' : 's'}`;
+export const LOOKING_TEXT = 'Looking up the load addresses';
 export const PAUSED_TEXT = 'Saving data: the truck phone’s days are not read';
 
 export function createPipeline(deps: PipelineDeps): Pipeline {
@@ -130,21 +133,35 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
     return facts;
   }
 
-  async function findPlaces(facts: readonly DayFacts[]): Promise<void> {
+  /**
+   * The loads' places near the recorded days. `network` false: from the kept lookups only (at the start of a pass, so the
+   * model has them before any day is read). With the network: rounds of `geocodePerRun` lookups, `geocodePauseMs` apart,
+   * until every address was asked or `geocodeRounds` ran (Part 13: one round a pass left most loads without a place).
+   */
+  async function findPlaces(facts: readonly DayFacts[], network: boolean): Promise<void> {
     const times = facts.flatMap((f) => [...f.samples.map((s) => s.t0), ...f.stops.map((s) => s.startTs)]);
     if (!times.length) return;
-    const near = relevantLoads(deps.loads(), Math.min(...times), Math.max(...times));
-    // a polite pace for the public geocoder: at most `geocodePerRun` new lookups a run, the rest next time
-    let budget: number = WORK.pipeline.geocodePerRun;
-    const search: Search = (q) => (budget-- > 0 ? deps.search(q) : Promise.reject(new Error('later')));
-    const before = deps.geo.size;
-    const got = await buildLoadPlaces(near, search, deps.geo);
-    if (deps.geo.size !== before) deps.saveGeo?.();
-    places = got.places;
+    const near = relevantLoads(deps.loads(), Math.min(...times), Math.max(...times), Infinity);
+    const wait = deps.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    for (let round = 1; ; round++) {
+      // a polite pace for the public geocoder: at most `geocodePerRun` new lookups a round
+      let budget: number = network ? WORK.pipeline.geocodePerRun : 0;
+      let later = 0;
+      const search: Search = (q) => { if (budget-- > 0) return deps.search(q); later++; return Promise.reject(new Error('later')); };
+      const before = deps.geo.size;
+      const got = await buildLoadPlaces(near, search, deps.geo);
+      if (deps.geo.size !== before) deps.saveGeo?.();
+      places = got.places;
+      for (const fn of [...subs]) fn();
+      if (!network || !later || round >= WORK.pipeline.geocodeRounds) return;
+      set({ state: 'reading', text: LOOKING_TEXT, done: 0, total: 0 });
+      await wait(WORK.pipeline.geocodePauseMs);
+    }
   }
 
   /** One run: up to `daysPerRun` days. Returns the days read and whether more are left. */
   async function pass(): Promise<{ n: number; more: boolean; looked: boolean }> {
+    if (!places.length) await findPlaces(await deps.facts.all(), false).catch(() => undefined);
     const listing = deps.botDays();
     const first = firstTripTs(deps.loads());
     let n = 0, more = false;
@@ -166,7 +183,7 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
       for (const key of rawToDrop(await deps.raw.list(), await deps.facts.all(), today)) await deps.raw.remove(key).catch(() => undefined);
     }
     if (!more) {
-      await findPlaces(await deps.facts.all()).catch(() => undefined);
+      await findPlaces(await deps.facts.all(), true).catch(() => undefined);
       set({ state: chainDone ? 'done' : 'idle', text: '', done: chainDone, total: chainDone });
       chainDone = 0;
       chainSeen.clear();

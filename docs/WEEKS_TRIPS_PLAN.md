@@ -963,6 +963,12 @@ Everything in the list below goes.
   state, the old lookups dropped, and the audit's new "Stops matched to loads" section). Open, for the next run: the
   settled week's carrier miles +46 %, one trip's GPS +16 %. Unit `auditFixes.test.ts`; e2e `weeks.spec.ts`,
   `today.spec.ts`, `sync.spec.ts`. `docs/review/WEEKS-AUDIT.md`. Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 13, second run. The trip with no shipper time is fixed (both weeks have a work view, nothing
+  skipped), the GPS difference on one trip went from +16 % to −1 %. The stop matching could not be judged: the model had
+  no load place at all. Fixed: places from the kept lookups at the start of every pass, lookups in rounds in one pass with
+  a chip, no 8-load cap. The audit says when nothing was looked up yet. Also the map's buttons: one width, corner,
+  surface and colour for every group and the ⓘ, Map ⇄ Satellite as an icon, only 3D filled when on (`theme.css`,
+  `mapButtons.ts`; e2e `basemap.spec.ts`). Unit `pipeline.test.ts`. Deviations in `docs/DECISIONS.md`.
 
 ---
 

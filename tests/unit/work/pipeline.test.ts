@@ -10,7 +10,7 @@ import { prepareDay } from '../../../src/trip/tripData';
 import type { DaySummary, RecordedDay } from '../../../src/trip/types';
 import { addDays } from '../../../src/work/clock';
 import type { DayFacts } from '../../../src/work/dayFacts';
-import { createPipeline, daysToRead, firstTripTs, PAUSED_TEXT, rawToDrop, readingText, type PipelineDeps } from '../../../src/work/pipeline';
+import { createPipeline, daysToRead, firstTripTs, LOOKING_TEXT, PAUSED_TEXT, rawToDrop, readingText, type PipelineDeps } from '../../../src/work/pipeline';
 import { FIXTURE_FACTS, load } from './helpers';
 
 const bot = (date: string, device = 'P1', points = 100): BotDayInfo => ({ date, device, points, motion: 0, events: 0, vibration: 0, weather: 0, distanceM: 0, firstTs: null, lastTs: null });
@@ -199,4 +199,41 @@ describe('the loads\' places', () => {
     await settle();
     expect(search.mock.calls.length).toBe(calls); // from the cache
   });
+
+  // Part 13: on the owner's data the model had no place for any load when the audit was copied
+  it('from the kept lookups at the start of a pass, before any day is read and with no network', async () => {
+    const search = vi.fn((): Promise<Place[]> => Promise.resolve([]));
+    const geo: GeoCache = new Map([['1 Example St, Springfield, NJ', [-74.3, 40.7]]]);
+    // the bot never answers; a load on the fixture's first recorded day
+    const f = fakes({ search, geo, botDays: () => new Promise(() => undefined), loads: () => [load('A', '11-16-2026 09:00', '11-17-2026 12:00')] });
+    await f.deps.facts.put(FIXTURE_FACTS[0]!);
+    const p = createPipeline(f.deps);
+    const changed = vi.fn();
+    p.subscribe(changed);
+    void p.run();
+    await settle();
+    expect(p.places()[0]!.pickup).toMatchObject({ at: [-74.3, 40.7], precision: 'street' });
+    expect(changed).toHaveBeenCalled(); // the work model is rebuilt with them
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it('many addresses: rounds of lookups a pause apart, in one pass, with the chip saying so', async () => {
+    const towns = Array.from({ length: 10 }, (_, i) => `Town${i}`);
+    const loads = towns.map((t, i) => {
+      const l = load(`L${i}`, '12-02-2026 07:00', '12-03-2026 12:00');
+      return { ...l, pickup: { ...l.pickup!, city: t }, delivery: { ...l.delivery!, city: `${t}b` } };
+    });
+    const search = vi.fn((q: string): Promise<Place[]> => Promise.resolve([{ label: q, lngLat: [-80, 40] } as unknown as Place]));
+    const wait = vi.fn(() => Promise.resolve());
+    const f = fakes({ search, loads: () => loads, wait });
+    const p = createPipeline(f.deps);
+    const texts: string[] = [];
+    p.subscribe(() => texts.push(p.status().text));
+    while (await p.run(true)) { /* read every day */ }
+    await settle();
+    expect(p.places().filter((x) => x.pickup.at && x.delivery.at)).toHaveLength(loads.length); // every load of the recorded days, not the day view's eight
+    expect(wait).toHaveBeenCalledWith(WORK.pipeline.geocodePauseMs);
+    expect(texts).toContain(LOOKING_TEXT);
+  });
 });
+

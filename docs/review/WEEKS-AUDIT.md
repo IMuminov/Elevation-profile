@@ -55,7 +55,27 @@ although T6 and T7 were fully recorded.
 - **T7's loaded miles** are the planned route's: the load board gave none.
 - **Recording**: T1–T5 have no GPS miles for the loaded phase; the Trip Logger phone on power and running.
 
-## 5. Next
+## 5. Second run (2026-12-13 17:14 UTC)
+
+| | Result |
+|---|---|
+| Invariants | all hold; I4 17 sums and I8 2 weeks, **nothing skipped**: both weeks have a work view now |
+| F3 (T2) | fixed: its shipper moments are `assumed`, it has fuel (100 % measured) and a net |
+| F1, F2 | GPS `—` on both weeks (T1–T5 not recorded), dash `—` (a fill-up without trip miles), carrier only on the settled week: as intended |
+| F5 (T6) | GPS −1.0 % against the board, 96 % covered (+16 % before) |
+| F6 | unchanged: +46 % on the settled week |
+| F4 | **not answered**: every pickup and delivery was "no place", and no stop was matched, the 2 deliveries of the first run included. The model was built before any load address was looked up |
+
+F4's own cause, found from this run:
+
+| # | Found | Cause | Fix |
+|---|---|---|---|
+| F7 | After the app opens the model has no load place until a whole pipeline pass ends, so no stop is matched in the meantime and every trip falls back to the appointments | `pipeline.ts` kept the places in memory only and made them at the end of a pass, after the truck phone's days were read; the kept lookups (dropped by the F4 fix) were not used before that | At the start of every pass the places are made from the kept lookups, with no network, before any day is read; the model is rebuilt with them |
+| F8 | ~40 lookups for 7 loads, 12 a pass, a pass every 5 minutes or more: most loads had no place for a long time; nothing on Weeks said so | One round of lookups a pass | Rounds of 12, 3 s apart, up to 8 in one pass (`WORK.pipeline.geocodeRounds`, `geocodePauseMs`); the chip says "Looking up the load addresses" meanwhile |
+| F9 | With more than 8 loads in the recorded days, the others would never get a place | `relevantLoads` keeps at most `TRIP.ui.maxLoadsGeocoded` (8), a limit for one day's view | The pipeline asks for every load of the recorded days |
+| — | The audit could not tell "not looked up yet" from "not found" | | The stops around each appointment are counted from the load's own times when it has no place; a report with no place at all says to wait for the chip and copy again |
+
+## 6. Next
 
 Run the audit again once this is live (the addresses are looked up again in the background: let the pipeline finish,
 the chip on Weeks, before copying). Check F4 in the new section (found by *street*, nearest stop under 3 km), F5 and F6.
