@@ -840,7 +840,7 @@ Everything in the list below goes.
 | 1 | The map made simple and fast | ✔ 2026-12-13 |
 | 2 | Types, the four moments, trips and gaps | ✔ 2026-12-13 |
 | 3 | Weeks, miles, the basic work model | ✔ 2026-12-13 |
-| 4 | Fuel and idle allocation | |
+| 4 | Fuel and idle allocation | ✔ 2026-12-13 |
 | 5 | Money on trips, between loads and weeks | |
 | 6 | The Weeks page | |
 | 7 | Day facts and the pipeline | |
@@ -874,6 +874,12 @@ Everything in the list below goes.
   empty miles with source and coverage, `splitMiles` over gap pieces, `crossCheck`, `gpsFromSteps`), `weight.ts` (§4.5),
   `statement.ts` (the statement line of a load), `model.ts` (`buildWork`). A made-up statement added to the fixture.
   `Load.scaleLbs`; `Week.money` null until Part 5. Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 4. `src/work/`: `intervals.ts` (`fuelTimeline`: closed intervals with their dollars and receipts,
+  the stretch before the first full fill-up and the open one after the newest), `fuelAlloc.ts` (`slicesOf`,
+  `splitInterval` by the first tier that weighs every slice, `allocate`; tiers `miles` and `time`), `idleAlloc.ts`
+  (no-GPS idle, the off-track share), `weekFuel.ts` (bought, burned on loads and between loads, MPG of the intervals
+  ending in the week, tank delta, the two tank warnings). `buildWork` fills every trip's and gap piece's fuel and the
+  week's; `WorkModel.intervals` and `Week.fuel.notes` added. Fixture fill-ups (made up). Deviations in `docs/DECISIONS.md`.
 
 ---
 
@@ -945,12 +951,14 @@ export interface Week {
   money: import('../money/ledger').WeekMoney;
   /** The week by the work (§4.7); null when a trip has no net (I8). */ work: { tripsUsd: number; betweenUsd: number; otherCostsUsd: number; tankUsd: number; netUsd: number } | null;
   miles: { loaded: number; empty: number | null; total: number | null; gps: number | null; dash: number | null; carrier: number | null };
-  fuel: { boughtGal: number; boughtUsd: number; fillupIds: string[]; burnedGal: number | null; burnedUsd: number | null; mpg: Num | null; idleS: number | null; idleGal: number | null; idleUsd: number | null; tankDeltaUsd: number | null };
+  fuel: { boughtGal: number; boughtUsd: number; fillupIds: string[]; burnedGal: number | null; burnedUsd: number | null; mpg: Num | null; idleS: number | null; idleGal: number | null; idleUsd: number | null; tankDeltaUsd: number | null; /** The tank warnings of §4.4. */ notes: QualityNote[] };
   hours: WeekHours | null;
   rates: { netPerHour168: number | null; netPerDay: number | null; netPerMile: number | null; grossPerLoadedMile: number | null; costPerMile: number | null; emptyShare: number | null; hoursOnLoads: number | null };
   compare: { weeks: number; netPerHour168: number | null; netPerMile: number | null; grossPerLoadedMile: number | null } | null;
 }
-export interface WorkModel { trips: Trip[]; gaps: Gap[]; weeks: Week[]; undated: Load[]; /** The trip under way, or null between loads. */ current: Trip | null; openGap: Gap | null; today: string }
+export interface WorkModel { trips: Trip[]; gaps: Gap[]; weeks: Week[]; undated: Load[];
+  /** Every closed fill-up interval and what each trip and gap piece got of it (§4.4, I2; Part 4). */ intervals: import('./fuelAlloc').IntervalAlloc[];
+  /** The trip under way, or null between loads. */ current: Trip | null; openGap: Gap | null; today: string }
 ```
 
 ## Appendix B — Config (`WORK` in `src/config.ts`)

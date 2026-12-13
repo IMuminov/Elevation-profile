@@ -64,12 +64,14 @@ export interface Week {
   /** Null until the money of the week is worked out (Part 5). */ money: import('../money/ledger').WeekMoney | null;
   /** The week by the work (§4.7); null when a trip has no net (I8). */ work: { tripsUsd: number; betweenUsd: number; otherCostsUsd: number; tankUsd: number; netUsd: number } | null;
   miles: { loaded: number; empty: number | null; total: number | null; gps: number | null; dash: number | null; carrier: number | null };
-  fuel: { boughtGal: number; boughtUsd: number; fillupIds: string[]; burnedGal: number | null; burnedUsd: number | null; mpg: Num | null; idleS: number | null; idleGal: number | null; idleUsd: number | null; tankDeltaUsd: number | null };
+  fuel: { boughtGal: number; boughtUsd: number; fillupIds: string[]; burnedGal: number | null; burnedUsd: number | null; mpg: Num | null; idleS: number | null; idleGal: number | null; idleUsd: number | null; tankDeltaUsd: number | null; /** The tank warnings of §4.4. */ notes: QualityNote[] };
   hours: WeekHours | null;
   rates: { netPerHour168: number | null; netPerDay: number | null; netPerMile: number | null; grossPerLoadedMile: number | null; costPerMile: number | null; emptyShare: number | null; hoursOnLoads: number | null };
   compare: { weeks: number; netPerHour168: number | null; netPerMile: number | null; grossPerLoadedMile: number | null } | null;
 }
-export interface WorkModel { trips: Trip[]; gaps: Gap[]; weeks: Week[]; undated: Load[]; /** The trip under way, or null between loads. */ current: Trip | null; openGap: Gap | null; today: string }
+export interface WorkModel { trips: Trip[]; gaps: Gap[]; weeks: Week[]; undated: Load[];
+  /** Every closed fill-up interval and what each trip and gap piece got of it (§4.4, I2). */ intervals: import('./fuelAlloc').IntervalAlloc[];
+  /** The trip under way, or null between loads. */ current: Trip | null; openGap: Gap | null; today: string }
 
 /** A trip's times corrected by hand (§5.3 `POST /api/work/edits/:loadId`), epoch ms. Each is optional. */
 export interface TripEdit { v: 1; pickupTs?: number; pickupEndTs?: number; deliveryTs?: number; deliveryEndTs?: number }

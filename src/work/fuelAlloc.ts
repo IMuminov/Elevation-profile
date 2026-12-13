@@ -1,0 +1,160 @@
+// Fuel from the fill-ups around the trip (docs/WEEKS_TRIPS_PLAN.md §4.4). Trips and gap pieces tile time (I1), so each
+// closed fill-up interval is cut into slices, one per trip and gap piece it overlaps, and its gallons and dollars are
+// shared by the weight of the best tier the interval supports. The open stretch after the newest full fill-up is
+// estimated and marked pending; the time before the first fill-up is estimated and stays an estimate. Pure.
+import { idleNoGps } from './idleAlloc';
+import type { ClosedInterval, FuelTimeline, Stretch } from './intervals';
+import type { GpsOf } from './miles';
+import type { FuelShare } from './types';
+
+/** A trip or a gap piece as the fuel sees it. Its miles were driven inside [milesFromTs, milesToTs] (a trip: its `loaded` phase). */
+export interface FuelSpan {
+  id: string;
+  /** Up to now at most. */ startTs: number; endTs: number;
+  miles: number | null;
+  milesFromTs: number; milesToTs: number;
+}
+
+/** The part of one span inside one interval or stretch. */
+export interface Slice { spanId: string; startTs: number; endTs: number; miles: number | null; idleS: number | null }
+
+export type Method = 'model' | 'miles' | 'time';
+/** A way to weigh slices; null when it cannot weigh one (the interval falls to the next tier). */
+export interface Tier { method: Method; weigh: (s: Slice) => number | null }
+
+/** Planning figures: the estimate of the stretches and the idle's mile-equivalent in the `miles` tier. */
+export interface FuelPlan { mpg: number; idleGalPerH: number; runMph: number }
+
+/** `miles`: miles in the slice + idle hours × `idleGalPerH` × planning MPG (idle as mile-equivalents). */
+export const milesTier = (plan: Pick<FuelPlan, 'mpg' | 'idleGalPerH'>): Tier => ({
+  method: 'miles',
+  weigh: (s) => (s.miles === null ? null : s.miles + ((s.idleS ?? 0) / 3600) * plan.idleGalPerH * plan.mpg),
+});
+/** `time`: the slice's seconds. */
+export const timeTier: Tier = { method: 'time', weigh: (s) => (s.endTs - s.startTs) / 1000 };
+const RANK: Record<Method, number> = { model: 0, miles: 1, time: 2 };
+
+const overlap = (a: number, b: number, from: number, to: number): number => Math.max(0, Math.min(b, to) - Math.max(a, from));
+
+/**
+ * The slices of `spans` inside [fromTs, toTs) (null: unbounded). A slice's miles are its span's miles in the share of the
+ * miles window it holds: by the GPS miles when `gpsOf` gives both, else by time. A window of no length holds its miles
+ * at its instant. Idle is filled in by `allocate`.
+ */
+export function slicesOf(spans: readonly FuelSpan[], fromTs: number | null, toTs: number | null, gpsOf: GpsOf | null = null): Slice[] {
+  const lo = fromTs ?? -Infinity, hi = toTs ?? Infinity;
+  const out: Slice[] = [];
+  for (const sp of spans) {
+    const a = Math.max(sp.startTs, lo), b = Math.min(sp.endTs, hi);
+    if (!(b > a)) continue;
+    let miles: number | null = null;
+    if (sp.miles !== null) {
+      const wa = sp.milesFromTs, wb = Math.max(sp.milesToTs, sp.milesFromTs + 1);
+      const ca = Math.max(a, wa), cb = Math.min(b, wb);
+      const whole = gpsOf ? gpsOf(wa, wb) : null;
+      const part = gpsOf && cb > ca ? gpsOf(ca, cb) : null;
+      miles = cb <= ca ? 0
+        : whole && part && whole.miles > 0 ? (sp.miles * Math.min(part.miles, whole.miles)) / whole.miles
+        : (sp.miles * overlap(a, b, wa, wb)) / (wb - wa);
+    }
+    out.push({ spanId: sp.id, startTs: a, endTs: b, miles, idleS: null });
+  }
+  return out;
+}
+
+/** One closed interval shared over its slices by the first tier that weighs them all. */
+export function splitInterval(gal: number, usd: number, slices: readonly Slice[], tiers: readonly Tier[]): { method: Method; gal: number[]; usd: number[] } {
+  for (const tier of [...tiers, timeTier]) {
+    const w = slices.map(tier.weigh);
+    if (w.some((x) => x === null || !Number.isFinite(x) || x < 0)) continue;
+    const ws = w as number[];
+    const sum = ws.reduce((t, x) => t + x, 0);
+    // W = 0 (no miles and no idle anywhere in it): by the slices' seconds
+    if (!(sum > 0)) continue;
+    return { method: tier.method, gal: ws.map((x) => (gal * x) / sum), usd: ws.map((x) => (usd * x) / sum) };
+  }
+  return { method: 'time', gal: slices.map(() => 0), usd: slices.map(() => 0) };
+}
+
+/** What happened to one closed interval: its slices' gallons and dollars (I2), or none when no trip or gap was in it. */
+export interface IntervalAlloc { id: string; gal: number; usd: number; method: Method | null; slices: { spanId: string; gal: number; usd: number }[] }
+
+interface Acc {
+  measuredGal: number; measuredUsd: number; pendingGal: number; pendingUsd: number; estGal: number; estUsd: number;
+  missingGal: boolean; missingUsd: boolean; methods: Method[]; estimated: boolean; idleS: number | null; intervalIds: string[]; fillupIds: string[];
+}
+const acc = (): Acc => ({
+  measuredGal: 0, measuredUsd: 0, pendingGal: 0, pendingUsd: 0, estGal: 0, estUsd: 0, missingGal: false, missingUsd: false,
+  methods: [], estimated: false, idleS: null, intervalIds: [], fillupIds: [],
+});
+const addIdle = (a: Acc, s: number | null): void => { if (s !== null) a.idleS = (a.idleS ?? 0) + s; };
+
+/** A trip's or gap piece's fuel and the fill-ups it came from. */
+export interface SpanFuel { fuel: FuelShare; fillupIds: string[] }
+
+/**
+ * §4.4 over the whole timeline. `tiers` are tried in order (`time` is always last); the `model` tier arrives in Part 9
+ * through this argument. Spans with no slice (not started) keep no figure.
+ */
+export function allocate(timeline: FuelTimeline, spans: readonly FuelSpan[], plan: FuelPlan, tiers: readonly Tier[] = [milesTier(plan)], gpsOf: GpsOf | null = null): { spans: Map<string, SpanFuel>; intervals: IntervalAlloc[] } {
+  const by = new Map<string, Acc>(spans.map((s) => [s.id, acc()]));
+  const intervals: IntervalAlloc[] = [];
+  for (const k of timeline.closed) intervals.push(closed(k, slicesOf(spans, k.fromTs, k.toTs, gpsOf), by, plan, tiers));
+  for (const st of [timeline.before, timeline.open]) if (st) estimate(st, slicesOf(spans, st.fromTs, st.toTs, gpsOf), by, plan);
+  const out = new Map<string, SpanFuel>();
+  for (const sp of spans) {
+    const a = by.get(sp.id)!;
+    const touched = a.methods.length > 0 || a.estimated;
+    out.set(sp.id, { fuel: touched ? shareOf(a, plan) : untouched(), fillupIds: a.fillupIds });
+  }
+  return { spans: out, intervals };
+}
+
+function closed(k: ClosedInterval, slices: Slice[], by: Map<string, Acc>, plan: FuelPlan, tiers: readonly Tier[]): IntervalAlloc {
+  if (!slices.length) return { id: k.id, gal: k.gal, usd: k.usd, method: null, slices: [] };
+  const known = slices.every((s) => s.miles !== null);
+  const miles = k.src.milesOdometer ?? (known ? slices.reduce((t, s) => t + s.miles!, 0) : null);
+  const idle = idleNoGps(k.src.engineMinutes, miles, plan.runMph, slices);
+  slices.forEach((s, i) => { s.idleS = idle[i]!; });
+  const split = splitInterval(k.gal, k.usd, slices, tiers);
+  slices.forEach((s, i) => {
+    const a = by.get(s.spanId)!;
+    a.measuredGal += split.gal[i]!; a.measuredUsd += split.usd[i]!;
+    a.methods.push(split.method); addIdle(a, s.idleS);
+    if (!a.intervalIds.includes(k.id)) a.intervalIds.push(k.id);
+    for (const f of k.fillupIds) if (!a.fillupIds.includes(f)) a.fillupIds.push(f);
+  });
+  return { id: k.id, gal: k.gal, usd: k.usd, method: split.method, slices: slices.map((s, i) => ({ spanId: s.spanId, gal: split.gal[i]!, usd: split.usd[i]! })) };
+}
+
+/** ≈ miles ÷ planning MPG + idle hours × idle rate, at the stretch's price. */
+function estimate(st: Stretch, slices: readonly Slice[], by: Map<string, Acc>, plan: FuelPlan): void {
+  for (const s of slices) {
+    const a = by.get(s.spanId)!;
+    a.estimated = true;
+    if (s.miles === null || !(plan.mpg > 0)) { a.missingGal = true; continue; }
+    const gal = s.miles / plan.mpg + ((s.idleS ?? 0) / 3600) * plan.idleGalPerH;
+    const usd = st.pricePerGal === null ? null : gal * st.pricePerGal;
+    if (usd === null) a.missingUsd = true;
+    if (st.kind === 'pending') { a.pendingGal += gal; a.pendingUsd += usd ?? 0; } else { a.estGal += gal; a.estUsd += usd ?? 0; }
+    addIdle(a, s.idleS);
+  }
+}
+
+const untouched = (): FuelShare => ({
+  gal: null, usd: null, measuredShare: 0, method: null, pendingGal: 0, pendingUsd: 0, idleS: null, idleGal: null, idleUsd: null, intervalIds: [],
+});
+
+function shareOf(a: Acc, plan: FuelPlan): FuelShare {
+  const known = a.measuredGal + a.pendingGal + a.estGal;
+  const gal = a.missingGal ? null : known;
+  const usd = gal === null || a.missingUsd ? null : a.measuredUsd + a.pendingUsd + a.estUsd;
+  const method = a.methods.length ? a.methods.reduce((w, m) => (RANK[m] > RANK[w] ? m : w)) : 'estimate';
+  const idleGal = a.idleS === null ? null : (a.idleS / 3600) * plan.idleGalPerH;
+  return {
+    gal, usd, measuredShare: known > 0 ? a.measuredGal / known : 0, method,
+    pendingGal: a.pendingGal, pendingUsd: a.pendingUsd,
+    idleS: a.idleS, idleGal, idleUsd: idleGal !== null && gal !== null && gal > 0 && usd !== null ? (idleGal * usd) / gal : null,
+    intervalIds: a.intervalIds,
+  };
+}
