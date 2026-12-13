@@ -144,7 +144,7 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
   }
 
   /** One run: up to `daysPerRun` days. Returns the days read and whether more are left. */
-  async function pass(): Promise<{ n: number; more: boolean }> {
+  async function pass(): Promise<{ n: number; more: boolean; looked: boolean }> {
     const listing = deps.botDays();
     const first = firstTripTs(deps.loads());
     let n = 0, more = false;
@@ -171,13 +171,14 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
       chainDone = 0;
       chainSeen.clear();
     }
-    return { n, more };
+    return { n, more, looked: !!listing && first !== null };
   }
 
   function start(): Promise<number> {
     last = now();
     running = pass()
-      .then(({ n, more }) => { if (more) setTimeout(() => { running = null; void start(); }, 0); return n; })
+      // a run with no login or no load yet (the loads not read) does not count: the run after the loads arrive goes ahead
+      .then(({ n, more, looked }) => { if (!looked) last = -Infinity; if (more) setTimeout(() => { running = null; void start(); }, 0); return n; })
       .catch(() => { chainDone = 0; chainSeen.clear(); set({ state: 'idle', text: '', done: 0, total: 0 }); return 0; })
       .finally(() => { running = null; });
     return running;
