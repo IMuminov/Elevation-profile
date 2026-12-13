@@ -51,24 +51,39 @@ export function detentionText(d: Omit<Detention, 'text'>): string {
 /** Distance from a time to a window (0 inside). */
 const gapTo = (ts: number, from: number, to: number): number => (ts < from ? from - ts : ts > to ? ts - to : 0);
 
+/**
+ * The stop that served a place. First pass: stops of at least `loadMinDwellMin` within `loadNearH` of the appointment
+ * window and within the radius its precision allows (`loadNearRadiusM`), nearest in time, then in distance. Else the
+ * old rule: within `loadRadiusM` of the place and `loadSlackH` of the window (a long wait, a late truck).
+ */
 function pick(stops: Stop[], used: Set<number>, p: LoadPlace): number {
   if (!p.at) return -1;
-  const slack = TRIP.link.loadSlackH * 3_600_000;
   const timed = p.fromTs !== null && p.toTs !== null;
+  const L = TRIP.link;
+  const free = stops.map((s, i) => ({ s, i, d: haversine(p.at!, [s.lng, s.lat]) })).filter((x) => !used.has(x.i) && x.s.kind !== 'fuel');
+  if (timed) {
+    const near = L.loadNearH * 3_600_000;
+    const radius = L.loadNearRadiusM[p.precision ?? 'street'];
+    const first = free
+      .filter((x) => x.d <= radius && x.s.endTs - x.s.startTs >= L.loadMinDwellMin * 60_000)
+      .map((x) => ({ ...x, gap: x.s.endTs >= p.fromTs! && x.s.startTs <= p.toTs! ? 0 : Math.min(gapTo(x.s.startTs, p.fromTs!, p.toTs!), gapTo(x.s.endTs, p.fromTs!, p.toTs!)) }))
+      .filter((x) => x.gap <= near)
+      .sort((a, b) => a.gap - b.gap || a.d - b.d)[0];
+    if (first) return first.i;
+  }
+  const slack = L.loadSlackH * 3_600_000;
   let best = -1, bestScore = Infinity;
-  stops.forEach((s, i) => {
-    if (used.has(i) || s.kind === 'fuel') return;
-    const dist = haversine(p.at!, [s.lng, s.lat]);
-    if (dist > TRIP.link.loadRadiusM) return;
+  for (const { s, i, d } of free) {
+    if (d > L.loadRadiusM) continue;
     let score: number;
     if (timed) {
       const gap = Math.min(gapTo(s.startTs, p.fromTs!, p.toTs!), gapTo(s.endTs, p.fromTs!, p.toTs!));
       const inside = s.endTs >= p.fromTs! && s.startTs <= p.toTs!;
-      if (!inside && gap > slack) return;
-      score = gap + dist;
-    } else score = -(s.endTs - s.startTs) + dist; // no appointment: the longest stop there
+      if (!inside && gap > slack) continue;
+      score = gap + d;
+    } else score = -(s.endTs - s.startTs) + d; // no appointment: the longest stop there
     if (score < bestScore) { bestScore = score; best = i; }
-  });
+  }
   return best;
 }
 
