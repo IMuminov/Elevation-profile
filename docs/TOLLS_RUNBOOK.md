@@ -1,0 +1,168 @@
+# Tolls runbook: the work queue
+
+This file is the **single source of truth** for which toll part comes next, which model may do it, and where the last
+session stopped. The plan itself (what each part means) is `docs/TOLLS_NATIONWIDE_PLAN.md`.
+
+The owner starts every session with one of two short prompts:
+
+- **Lead** (stronger model):
+  `Continue the tolls work as lead: follow docs/TOLLS_RUNBOOK.md. When done, merge your branch into main and push.`
+- **Worker** (cheaper model):
+  `Continue the tolls work as worker: follow docs/TOLLS_RUNBOOK.md. When done, merge your branch into main and push.`
+
+---
+
+## Procedure for the agent (follow exactly)
+
+1. **Sync.** `git fetch origin main` and start from the latest `main` (merge it into your branch), so you see the
+   newest status.
+2. **Find your part.** In the queue below, take the **first row whose status is not ☑**.
+   - If it is **◐ (in progress)**, read its handoff notes at the bottom of this file and continue from there. Do not
+     redo finished steps.
+   - If it is **⏸ (blocked)**, skip it only if its notes say later parts may go ahead. Otherwise stop and tell the
+     owner what unblocks it.
+3. **Check the model.**
+   - **Worker** sessions may only do rows marked `Worker`. If the next part is marked `Lead`, do **nothing**. Reply:
+     "Next part is `<id>`: it needs the lead model. Start a lead session." Then stop.
+   - **Lead** sessions may do any row.
+4. **Claim it.** Set the row's status to ◐ and commit `Tolls <id>: start`. Push, then merge into main, so a parallel
+   session can't take the same part.
+5. **Read only what the part needs.** Always read `CLAUDE.md`, `docs/TOLLS.md`, and plan §1, §5 and §6. Then add:
+   - for a tier part: plan §3 (your part's row only), plan "Tier parts: the same steps each time", your rows in
+     `docs/tolls-tiers.json`, and `scripts/tolls/ops/ohio.mjs` as a template;
+   - for Part 0, Part 1, PROHIB or QA: that part's section in the plan;
+   - your part's **extra instructions** below.
+6. **Do the part.** Follow the plan. If the session is getting long, stop at a clean point:
+   - commit the work;
+   - keep the status ◐;
+   - write handoff notes at the bottom of this file (what's done, what's next, any file or URL half-done);
+   - merge and push.
+7. **Finish.**
+   - `npm run check` passes.
+   - Set the row to ☑ (or ⏸ with a reason).
+   - Fill in the row's "Result" cell (e.g. `9 verified, 2 prohibited, 1 deferred`).
+   - Delete your handoff notes, or leave a short "done" line.
+   - Commit `Tolls Part <id>: <title>`.
+   - Merge into `main` and push. If `main` moved, merge it first. Never force-push.
+8. **Report to the owner** in a few lines:
+   - what was verified, prohibited and deferred;
+   - anything the owner must do by hand (e.g. download a blocked file);
+   - **the next part, and whether it needs a Lead or a Worker session.**
+
+### When a worker must stop and hand to lead
+Stop, set the row to ⏸, write a handoff note starting with `NEEDS LEAD:`, and report, if the part needs any of:
+- a change to `src/tolls/match.ts`, `rank.ts`, `economics.ts` or `types.ts`;
+- a change to the adapter framework (`scripts/tolls/build.mjs`, `classes.mjs`, `osm.mjs`);
+- a decision the plan does not cover.
+
+The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else.
+
+---
+
+## Queue
+
+| # | Part | Title | Model | Status | Result |
+|---|---|---|---|---|---|
+| 1 | 0 | New Jersey 2027 rates (**before 2027-01-01**) | Worker | ☐ | |
+| 2 | 1 | Framework: adapters, statuses, inventory, CI refresh | **Lead** | ☐ | |
+| 3 | T1-A | NY Thruway and NY bridges | Worker | ☐ | |
+| 4 | T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | Worker | ☐ | |
+| 5 | T1-D | NYC crossings, Garden State Parkway, Atlantic City Expressway, NYC congestion pricing | Worker | ☐ | |
+| 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☐ | |
+| 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☐ | |
+| 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ☐ | |
+| 9 | T1-G | Kansas, Oklahoma, WV Turnpike, PA secondary roads | Worker | ☐ | |
+| 10 | T1-H | Florida's Turnpike | Worker | ☐ | |
+| 11 | PROHIB | Express lanes: confirm truck bans | Worker | ☐ | |
+| 12 | QA | Nationwide corridor check | **Lead** | ☐ | |
+| 13 | T2-A | Dallas–Fort Worth | Worker | ☐ | |
+| 14 | T2-B | Houston, Austin, other Texas | Worker | ☐ | |
+| 15 | T2-C | Florida expressways and bridges | Worker | ☐ | |
+| 16 | T2-D | California | Worker | ☐ | |
+| 17 | T2-E | Virginia, Carolinas | Worker | ☐ | |
+| 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink | Worker | ☐ | |
+| 19 | QA-2 | Repeat the corridor check with Tier 2 corridors (Dallas → Houston, Austin → San Antonio, Miami → Orlando, Bay Area, Norfolk → Richmond) | **Lead** | ☐ | |
+
+Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ done.
+
+### Why these models
+- **Lead (stronger model):** Part 1 restructures the build and the app's toll types, and must keep existing output
+  byte-identical. QA and QA-2 debug mismatches across the matcher, tariffs and router. Both need careful reasoning over
+  many files.
+- **Worker (cheaper model):** every other part follows the same five steps for a few operators: research official
+  sources, write one parser, copy official fixtures, check one route, update the docs. Anything outside that goes to
+  the lead (see above).
+
+---
+
+## Extra instructions per part
+
+- **0**:
+  - Add the NJTA 2027 class schedules as a version from `2027-01-01T00:00:00-05:00` and close the 2026 version.
+  - Add class 5 fixtures (peak, NJ off-peak, cash) copied from the official 2027 schedule or calculator.
+  - Update the NJ line in "Known limitations" in `docs/TOLLS.md`.
+  - Part 1 hasn't run yet, so edit `scripts/tolls/sources.mjs` and `build.mjs` directly.
+- **1**:
+  - Do all 11 items in the plan.
+  - Ohio, Pennsylvania and New Jersey output must stay byte-identical after the move to `scripts/tolls/ops/` (compare
+    the generated JSON before and after).
+  - Write the unit tests for statuses, class mapping, payment-column selection and dynamic-range ranking.
+  - Leave notes for workers in the handoff section: adapter API, file names, how to run one operator.
+- **T1-A**: This is the biggest part. If the Thruway alone fills the session, finish it, hand off the NY State Bridge
+  Authority bridges in the notes, and keep the row ◐.
+- **T1-B**: Indiana's site blocks bots, so set it up as a manual source (plan §6.3) and tell the owner the exact file
+  to download. Model Illinois daytime and overnight truck rates as time bands.
+- **T1-C**: Price the Boston tunnels and add the hazmat restriction as a warning.
+- **T1-D**: Also cover the NYC congestion-pricing zone (inventory addition). Port Authority and MTA crossings are
+  one-way, so record the charged direction of each.
+- **T1-E**: Check the weight limit of every bridge. A bridge a 5-axle 80,000 lb truck can't use becomes
+  `trucks-prohibited`, not priced.
+- **T1-F**: MDTA publishes one rate table, so use one adapter for all 9 MDTA rows.
+- **T1-G**: Extend the existing Pennsylvania adapter for the PA secondary roads; don't write a new one.
+- **T1-H**: Record Florida's real indexing effective dates; don't assume Jan 1.
+- **PROHIB**: For each listed facility, cite the official eligibility rule for a 5-axle tractor-trailer.
+  - Banned → `trucks-prohibited`, with the source URL in its notes.
+  - Allowed → move the row to the nearest Tier 2 part in `docs/tolls-tiers.json`, add it to that part's row here, and
+    log it in `docs/DECISIONS.md`.
+  - Report a table: facility, allowed or banned, source.
+- **QA / QA-2**:
+  - Fetch each corridor route from the live router **once**, at least 1.1 s apart, and save it as a fixture. Tests use
+    only fixtures.
+  - Compare the app's 5-axle E-ZPass total with the official calculators summed by hand, and record both in
+    `docs/TOLLS.md`. Explain or fix any facility difference over $1.
+  - Add the Playwright check with all network mocked (`npm run e2e -- --trace off`).
+- **T2-A**: Confirm whether 5-axle trucks are allowed on the TEXpress lanes. If yes, model them as dynamic pricing with
+  the published min–max.
+- **T2-D**: Confirm the truck bans on the 91 Express and Bay Area express lanes, and record the charged direction of
+  each Bay Area bridge.
+- **T2-E**: Also cover the Elizabeth River Tunnels (inventory addition).
+- **T2-F**: Also cover Louisville RiverLink and the Seattle SR 99 tunnel (inventory additions).
+
+---
+
+## Outside the queue
+
+- **The automatic refresh failed.** The owner starts a worker session with:
+  `The toll refresh reported FAIL <operator>. Follow "Fixing a failed refresh" in docs/TOLLS_RUNBOOK.md, then merge into main and push.`
+- **A local (Tier 3) toll is needed.** The owner starts a worker session with:
+  `Price Tier 3 toll FHWA row <id> following docs/TOLLS_RUNBOOK.md "Tier 3 on request", then merge into main and push.`
+
+### Fixing a failed refresh
+1. Read only `CLAUDE.md`, `docs/TOLLS.md` "Refreshing the tariffs", `scripts/tolls/ops/<operator>.mjs`, its fixtures
+   and its source URLs.
+2. Fix only that adapter so the new official schedule parses.
+3. Update the fixtures from the official source, with the date in a comment. Don't touch other operators.
+4. If the fix needs framework or matcher changes: `NEEDS LEAD:` note, stop.
+5. Commit `Tolls fix: <operator> <date>`.
+
+### Tier 3 on request
+Same steps as a tier part, for the one FHWA row named. Set its status in `docs/tolls-tiers.json` to `verified`, or
+leave it `local` with a reason.
+
+---
+
+## Handoff notes
+
+(Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+_None yet._
