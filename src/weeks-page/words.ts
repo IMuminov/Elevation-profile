@@ -48,7 +48,7 @@ export const MOMENT_SRC: Partial<Record<Src, string>> = {
 /** Where a figure came from, in words. */
 export const SRC_WORD: Record<Src, string> = {
   statement: 'the statement', scale: 'a scale ticket', dash: 'the dash', fillups: 'the fill-ups', button: 'the bot',
-  gps: 'the Trip Logger', board: 'the load', route: 'the planned route', model: 'the fuel model', typed: 'typed in the app',
+  gps: 'the Trip Logger', board: 'the load', route: 'the truck route', model: 'the fuel model', typed: 'typed in the app',
   assumed: 'assumed', override: 'corrected by hand',
 };
 

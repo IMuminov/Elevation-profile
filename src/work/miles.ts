@@ -38,25 +38,26 @@ export function boardLoadedMiles(load: Pick<Load, 'miles'>): number | null {
 }
 
 /**
- * A trip's loaded miles, the first source that has them: the load board; the planned route (`FuelRecord.loadedMiles`);
- * the GPS of the `loaded` phase when it covers enough of it. `gps` is that phase's track (yard moves on site are not in it).
+ * A trip's loaded miles, the first source that has them (owner, 2026-12-13: "the primary measure is pickup to delivery,
+ * miles by truck routing"): the planned truck route (`FuelRecord.loadedMiles`); the GPS of the `loaded` phase when it
+ * covers enough of it; the load board's figure, an estimate. The carrier statement's miles are never used.
+ * `gps` is that phase's track (yard moves on site are not in it).
  */
 export function loadedMiles(load: Pick<Load, 'miles'>, routeMiles: number | null | undefined, gps: SpanGps | null): TripMiles {
   const board = boardLoadedMiles(load);
-  const loaded: Num | null = board !== null ? { v: board, src: 'board', est: false }
-    : pos(routeMiles) ? { v: routeMiles, src: 'route', est: true }
+  const loaded: Num | null = pos(routeMiles) && routeMiles > 0 ? { v: routeMiles, src: 'route', est: false }
     : usable(gps) ? { v: gps.miles, src: 'gps', est: false }
+    : board !== null ? { v: board, src: 'board', est: true }
     : null;
   return { loaded, gps: gps ? gps.miles : null, coverage: gps ? gps.coverage : null };
 }
 
 /**
- * A gap's empty miles, the first source that has them: the statement's empty miles of the load the gap leads to; the GPS
- * of the gap when it covers enough of it; that load's board deadhead ("the board's estimate"). `next` is null for an
- * open gap that leads to no booked load yet.
+ * A gap's empty miles, the first source that has them: the GPS of the gap when it covers enough of it; the next load's
+ * board deadhead ("the board's estimate"). The statement's empty miles are never used (owner: "not accurate"). `next`
+ * is null for an open gap that leads to no booked load yet.
  */
-export function emptyMiles(next: Pick<Load, 'miles'> | null, statementEmpty: number | null | undefined, gps: SpanGps | null): Num | null {
-  if (next && pos(statementEmpty)) return { v: statementEmpty, src: 'statement', est: false };
+export function emptyMiles(next: Pick<Load, 'miles'> | null, gps: SpanGps | null): Num | null {
   if (usable(gps)) return { v: gps.miles, src: 'gps', est: false };
   if (next && pos(next.miles?.deadhead)) return { v: next.miles.deadhead, src: 'board', est: true };
   return null;
