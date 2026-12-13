@@ -36,3 +36,21 @@ export const FIXTURE = {
   settlements: parseSettlements(statement.settlements),
   fillups: fills.fillups as unknown as Fillup[],
 };
+
+// ---- Part 7: six made-up days of the Trip Logger as day facts, and the loads' places ----
+import factsFixture from '../../fixtures/work/facts.json';
+import { buildFacts, type Timeline } from './factsKit';
+import { parseFacts, type DayFacts } from '../../../src/work/dayFacts';
+import type { LoadPlaces } from '../../../src/trip/link';
+import { stopInstant } from '../../../src/loads/time';
+
+/** The fixture's facts, stored and read back as the app reads them. */
+export const FIXTURE_FACTS: DayFacts[] = buildFacts(factsFixture.timeline as unknown as Timeline)
+  .map((f) => parseFacts(JSON.parse(JSON.stringify(f)))!);
+
+/** The places of loads L3–L6 (made up). */
+export const FIXTURE_PLACES: LoadPlaces[] = Object.entries(factsFixture.places as unknown as Record<string, { pickup: [number, number] | null; delivery: [number, number] | null }>).map(([id, p]) => {
+  const l = FIXTURE.loads.find((x) => x.id === id)!;
+  const place = (s: Load['pickup'], at: [number, number] | null) => ({ at, fromTs: stopInstant(s, 'start'), toTs: stopInstant(s, 'end'), label: `${id} place`, tz: null });
+  return { loadId: id, loadNo: l.loadNo, pickup: place(l.pickup, p.pickup), delivery: place(l.delivery, p.delivery) };
+});

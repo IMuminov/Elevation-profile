@@ -843,7 +843,7 @@ Everything in the list below goes.
 | 4 | Fuel and idle allocation | ✔ 2026-12-13 |
 | 5 | Money on trips, between loads and weeks | ✔ 2026-12-13 |
 | 6 | The Weeks page | ✔ 2026-12-13 |
-| 7 | Day facts and the pipeline | |
+| 7 | Day facts and the pipeline | ✔ 2026-12-13 |
 | 8 | Trip in time, stops, the 168 hours | |
 | 9 | Fuel model, terrain and weather per trip | |
 | 10 | The bot keeps the derived data | |
@@ -898,6 +898,13 @@ Everything in the list below goes.
   reachable from inside the app until Part 12. E2E `tests/e2e/weeks.spec.ts` (phone, iPad, 1440); the older specs
   reach the old pages with `gotoAddress`/`goTab`. Screenshots in `docs/review/weeks/` (`walkthrough.mjs weeks`).
   Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 7. `src/work/`: `dayFacts.ts` (`factsOf`, `parseFacts`; minute samples are runs of steps with no hole,
+  read back as steps by `stepsOf`), `factsStore.ts` (store `facts`, `TRIP.dbVersion` 2, one `openTripDb` for both
+  stores), `pipeline.ts` (§5.2, deps injected) and `appPipeline.ts` (the app's wiring: bot, `TripStore`, Photon with a
+  kept cache), `trackTrip.ts` (pure: linked stops, engine hours placed, GPS miles and coverage, `TimeSplit` per span,
+  idle per interval slice, missing dates). `buildWork` takes `facts` and `places`; `allocate` takes the track's idle.
+  Weeks: the pipeline's chip; idle on loads · between loads; between loads' driving · idle · engine off. Fixture: six
+  made-up days as a timeline (`facts.json`, built by `tests/unit/work/factsKit.ts`). Deviations in `docs/DECISIONS.md`.
 
 ---
 
@@ -991,9 +998,9 @@ export const WORK = {
   /** The owner's estimate (180–200 gal): warnings only, no tank level. */
   tank: { approxGal: 190, maxGal: 200 },
   terrain: { /** The steepest grade is the mean over this length. */ steepWindowM: 800 },
-  pipeline: { daysPerRun: 3, keepRawDays: 14, minIntervalMs: 5 * 60_000, /** Seconds per sample in the day facts. */ sampleS: 60 },
+  pipeline: { daysPerRun: 3, keepRawDays: 14, minIntervalMs: 5 * 60_000, /** Seconds per sample in the day facts. */ sampleS: 60, startDelayMs: 4_000, geocodePerRun: 12 },
   facts: { version: 1, maxBytes: 300_000 },
-  storage: { editsKey: 'ep:work:edits:v1', enrichKey: 'ep:work:enrich:v1' },
+  storage: { editsKey: 'ep:work:edits:v1', enrichKey: 'ep:work:enrich:v1', placesKey: 'ep:work:places:v1', placesMax: 500 },
   ui: { /** Weeks a rate is compared with. */ compareWeeks: 4, tripsListMax: 300 },
 } as const;
 ```

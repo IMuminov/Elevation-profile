@@ -423,7 +423,8 @@ export const FINANCE = {
 export const TRIP = {
   /** IndexedDB database holding the recorded days (several MB each, so never localStorage). */
   dbName: 'ep-trip',
-  dbVersion: 1,
+  /** 2: adds the store `facts` (the day facts, src/work/factsStore.ts; Weeks Part 7). */
+  dbVersion: 2,
   /** The bot's read API (load-board-bot src/trip.js): day list, a day's stored objects, one object. */
   api: 'https://load-board-bot.imuminov1-618.workers.dev/api/trip',
   requestTimeoutMs: 20_000,
@@ -834,9 +835,13 @@ export const WORK = {
   /** The owner's estimate (180–200 gal): warnings only, no tank level. */
   tank: { approxGal: 190, maxGal: 200 },
   terrain: { /** The steepest grade is the mean over this length. */ steepWindowM: 800 },
-  pipeline: { daysPerRun: 3, keepRawDays: 14, minIntervalMs: 5 * 60_000, /** Seconds per sample in the day facts. */ sampleS: 60 },
+  pipeline: {
+    daysPerRun: 3, keepRawDays: 14, minIntervalMs: 5 * 60_000, /** Seconds per sample in the day facts. */ sampleS: 60,
+    /** The pipeline starts this long after the app opens (the first screen is drawn first). */ startDelayMs: 4_000,
+    /** Load addresses looked up per run (one after the other, a polite pace for the public geocoder); the rest next run. */ geocodePerRun: 12,
+  },
   facts: { version: 1, maxBytes: 300_000 },
-  storage: { editsKey: 'ep:work:edits:v1', enrichKey: 'ep:work:enrich:v1' },
+  storage: { editsKey: 'ep:work:edits:v1', enrichKey: 'ep:work:enrich:v1', /** The load addresses already looked up (query → place). */ placesKey: 'ep:work:places:v1', placesMax: 500 },
   ui: { /** Weeks a rate is compared with. */ compareWeeks: 4, tripsListMax: 300, /** Remembered segment of the Weeks page. */ segmentKey: 'weeks', /** Weeks: two columns from this page width (px). */ twoColumnMinWidth: 1000 },
   /** The work model is rebuilt when a source changes, and at least this often while it is read (a live trip grows). */
   service: { maxAgeMs: 60_000 },

@@ -15,7 +15,7 @@ const lengthH = (p: Phase, now: number): number => Math.max(0, (Math.min(p.endTs
 export function phaseRows(t: Trip, now: number): { kind: PhaseKind; title: string; when: string; detail: string }[] {
   return t.phases.map((p) => {
     const tm = p.time;
-    const time = tm.movingS === null ? `driving, stopped, idle: — ${WORDS.waitsForDays}`
+    const time = tm.movingS === null ? `driving, stopped, idle: — ${WORDS.noRecording}`
       : `driving ${hoursText(tm.movingS / 3600)} · stopped ${hoursText((tm.stoppedS ?? 0) / 3600)} · idle ${hoursText((tm.idleS ?? 0) / 3600)}`;
     const miles = p.kind === 'loaded' ? `${numMiles(t.miles.loaded)} · ` : '';
     return {
