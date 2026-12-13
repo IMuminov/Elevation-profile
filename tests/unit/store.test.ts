@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_EXAGGERATION } from '../../src/config';
-import { SETTINGS_KEY, createStore, defaultState, loadSettings, saveSettings } from '../../src/state/store';
+import { TERRAIN_SCHEMA } from '../../src/config';
+import { SETTINGS_KEY, createStore, defaultState, loadSettings, readTerrain, saveSettings } from '../../src/state/store';
 
 describe('store', () => {
   beforeEach(() => localStorage.clear());
@@ -19,15 +19,36 @@ describe('store', () => {
     expect(s.get().units).toBe('metric');
   });
 
-  it('keeps the map looks (normal and immersive) between visits; old or bad saves get Map and Satellite', () => {
-    expect(defaultState().terrain.basemap).toBe('map');
-    expect(defaultState().terrain.immersiveBasemap).toBe('satellite');
+  it('keeps the look and 3D between visits; a bad look reads as Map', () => {
+    expect(defaultState().terrain).toEqual({ enabled3d: false, basemap: 'map' });
     const s = createStore(defaultState());
-    s.set({ terrain: { ...s.get().terrain, basemap: 'topo', immersiveBasemap: 'map' } });
+    s.set({ terrain: { enabled3d: true, basemap: 'satellite' } });
     saveSettings(s.get());
-    expect(loadSettings().terrain).toMatchObject({ basemap: 'topo', immersiveBasemap: 'map' });
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ terrain: { enabled3d: true, hillshade: true, basemap: 'nope' } }));
-    expect(loadSettings().terrain).toMatchObject({ basemap: 'map', immersiveBasemap: 'satellite' });
+    expect(loadSettings().terrain).toEqual({ enabled3d: true, basemap: 'satellite' });
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ terrain: { enabled3d: true, basemap: 'nope' }, terrainSchema: TERRAIN_SCHEMA }));
+    expect(loadSettings().terrain).toEqual({ enabled3d: true, basemap: 'map' });
+  });
+
+  it('reads the six-look build: relief looks and Topo become Map, Satellite stays, old terrain fields go', () => {
+    for (const old of ['shaded', 'swiss', 'atlas', 'topo', 'map']) expect(readTerrain({ basemap: old }, undefined).basemap).toBe('map');
+    expect(readTerrain({ basemap: 'satellite' }, undefined).basemap).toBe('satellite');
+    const old = { enabled3d: true, exaggeration: 7, tintOpacity: 0.5, hillshade: false, basemap: 'atlas', immersiveBasemap: 'topo' };
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ terrain: old, exagSchema: 4, roadPalette: true }));
+    expect(loadSettings().terrain).toEqual({ enabled3d: false, basemap: 'map' });
+  });
+
+  it('turns 3D off once after the update, then keeps the driver\'s choice', () => {
+    // saved by the build before (no terrainSchema): 3D on reads as off
+    expect(readTerrain({ enabled3d: true }, undefined).enabled3d).toBe(false);
+    expect(readTerrain({ enabled3d: true }, 3).enabled3d).toBe(false);
+    // saved by this build: kept, on or off
+    expect(readTerrain({ enabled3d: true }, TERRAIN_SCHEMA).enabled3d).toBe(true);
+    expect(readTerrain({ enabled3d: false }, TERRAIN_SCHEMA).enabled3d).toBe(false);
+    const s = defaultState();
+    s.terrain.enabled3d = true;
+    saveSettings(s);
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY)!)).toMatchObject({ terrainSchema: TERRAIN_SCHEMA });
+    expect(loadSettings().terrain?.enabled3d).toBe(true);
   });
 
   it('keeps the map mode between visits, ignores a bad one, and starts on Route', () => {
@@ -58,21 +79,7 @@ describe('store', () => {
     const loaded = loadSettings();
     expect(loaded.units).toBe('metric');
     expect(loaded.orsApiKey).toBe('abc');
-    expect(loaded.terrain?.exaggeration).toBe(s.terrain.exaggeration);
-  });
-
-  it('resets exaggeration saved before the 50x default, keeps newer values', () => {
-    const terrain = { enabled3d: true, exaggeration: 2, tintOpacity: 0.5, hillshade: true };
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ terrain }));
-    expect(loadSettings().terrain?.exaggeration).toBe(DEFAULT_EXAGGERATION);
-    expect(DEFAULT_EXAGGERATION).toBe(1.5);
-    // the 3× default saved by the build before: 1.5×
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ terrain: { ...terrain, exaggeration: 3 }, exagSchema: 3, roadPalette: true }));
-    expect(loadSettings().terrain?.exaggeration).toBe(1.5);
-    const s = defaultState();
-    s.terrain.exaggeration = 7;
-    saveSettings(s);
-    expect(loadSettings().terrain?.exaggeration).toBe(7);
+    expect(loaded.terrain).toEqual(s.terrain);
   });
 
   it('tolerates corrupt storage', () => {

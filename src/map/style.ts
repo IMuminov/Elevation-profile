@@ -1,3 +1,4 @@
+import { MAP_LEAN } from '../config';
 import type {
   LayerSpecification,
   Map as MlMap,
@@ -13,9 +14,9 @@ export type PaintValue = Parameters<MlMap['setPaintProperty']>[2];
 const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
 
 /** Layers the app adds. They survive basemap swaps; everything else belongs to the basemap. */
-const UNDER_ROADS = new Set(['imagery-satellite', 'imagery-topo', 'elevation-tint', 'hillshade', 'contour-lines', 'idot-restrictions']);
+const UNDER_ROADS = new Set(['imagery-satellite', 'elevation-tint', 'hillshade']);
 const TOP = new Set(['hover-point', 'me-accuracy', 'me', 'me-heading']);
-const isRouteLayer = (id: string) => /^(route-|toll-|trip-)/.test(id) || id === 'contour-labels';
+const isRouteLayer = (id: string) => /^(route-|toll-|trip-)/.test(id);
 export const isOwnLayer = (id: string): boolean => UNDER_ROADS.has(id) || TOP.has(id) || isRouteLayer(id);
 
 /** Minimal style the map starts with, so terrain, the route and the planner never wait for the basemap. */
@@ -74,7 +75,6 @@ export interface Palette {
   minor: [fill: string, casing: string];
   label: [text: string, halo: string];
   waterLabel: string;
-  reliefOpacity: number;
   hillshade: [shadow: string, highlight: string];
   route: { line: string; casing: string; halo: string; alt: string; altCasing: string };
   toll: string;
@@ -90,10 +90,6 @@ export const PALETTES: Record<Theme, Palette> = {
       landcover_grass: '#dfeed8',
       landcover_wetland: '#d6ead8',
       landuse_residential: '#ebeae6',
-      landuse_hospital: '#f2e3e3',
-      landuse_school: '#eeeadf',
-      landuse_cemetery: '#dcead6',
-      building: '#e2e1dd',
     },
     water: '#aad3f2',
     waterway: '#9ccbf0',
@@ -102,7 +98,6 @@ export const PALETTES: Record<Theme, Palette> = {
     minor: ['#ffffff', '#dddbd5'],
     label: ['#3c4043', '#ffffff'],
     waterLabel: '#3b6fa0',
-    reliefOpacity: 0.25,
     hillshade: ['#473B24', '#ffffff'],
     route: { line: '#1a73e8', casing: '#0b3d91', halo: '#ffffff', alt: '#8a9bb0', altCasing: '#ffffff' },
     toll: '#f29900',
@@ -115,10 +110,6 @@ export const PALETTES: Record<Theme, Palette> = {
       landcover_grass: '#233529',
       landcover_wetland: '#203330',
       landuse_residential: '#232b35',
-      landuse_hospital: '#2b2a33',
-      landuse_school: '#2a2d33',
-      landuse_cemetery: '#22312a',
-      building: '#2a323c',
     },
     water: '#123150',
     waterway: '#1d4268',
@@ -127,7 +118,6 @@ export const PALETTES: Record<Theme, Palette> = {
     minor: ['#3a434e', '#1d232b'],
     label: ['#dfe5ec', '#11161c'],
     waterLabel: '#86aed8',
-    reliefOpacity: 0,
     hillshade: ['#000000', '#3d4a5a'],
     route: { line: '#5aa2ff', casing: '#0a1f3d', halo: '#0e1621', alt: '#6f7f93', altCasing: '#11161c' },
     toll: '#ffb74d',
@@ -140,7 +130,6 @@ export function paletteFor(layer: Pick<LayerSpecification, 'id' | 'type'>, theme
   const { id, type } = layer;
   if (isOwnLayer(id)) return null;
   if (type === 'background') return { 'background-color': p.background };
-  if (type === 'raster' && id === 'natural_earth') return { 'raster-opacity': p.reliefOpacity };
   if (type === 'fill') {
     if (id === 'water') return { 'fill-color': p.water };
     if (p.fills[id]) return { 'fill-color': p.fills[id] };
@@ -163,6 +152,30 @@ export function paletteFor(layer: Pick<LayerSpecification, 'id' | 'type'>, theme
     };
   }
   return null;
+}
+
+/** A basemap layer a truck route does not need (MAP_LEAN; pure). */
+export function isLeanDropped(id: string): boolean {
+  return (
+    (MAP_LEAN.ids as readonly string[]).includes(id) ||
+    MAP_LEAN.prefixes.some((p) => id.startsWith(p)) ||
+    MAP_LEAN.idParts.some((p) => id.includes(p))
+  );
+}
+
+/**
+ * The basemap without what a truck route does not need (pure; applied before `paletteStyle`): the natural-earth
+ * relief raster (the app has its own shading), buildings, points of interest, airports, some land uses, footpaths and
+ * transit rail. Sources no kept layer uses go too. The order of the kept layers is unchanged; a style without these
+ * ids passes through unchanged.
+ */
+export function leanStyle(style: StyleSpecification): StyleSpecification {
+  const layers = style.layers.filter((l) => !isLeanDropped(l.id));
+  if (layers.length === style.layers.length) return style;
+  const used = new Set(layers.map((l) => ('source' in l && typeof l.source === 'string' ? l.source : '')));
+  if (style.terrain) used.add(style.terrain.source);
+  const sources = Object.fromEntries(Object.entries(style.sources).filter(([id]) => used.has(id)));
+  return { ...style, sources, layers };
 }
 
 /** Apply the palette to a style document before it is set (no flash of the original colours). */

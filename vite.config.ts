@@ -79,7 +79,7 @@ export default defineConfig({
             },
           },
           {
-            // aerial photos and topo maps barely change: cache first, so the immersive view's preload pays off
+            // aerial photos barely change: cache first, so a place seen once opens at once next time
             urlPattern: IMAGERY_CACHE.urlPattern,
             handler: 'CacheFirst',
             options: {

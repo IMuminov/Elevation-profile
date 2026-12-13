@@ -1,4 +1,4 @@
-import { EXAGGERATION_MAX, EXAGGERATION_MIN, EXAGGERATION_STEP, LOOKAHEAD_PRESETS_MI } from '../config';
+import { LOOKAHEAD_PRESETS_MI } from '../config';
 import { tileCache } from '../elevation/tileCache';
 import { SETTINGS_KEY, defaultState, type AppState, type Store, type Vehicle } from '../state/store';
 import { M_PER_FT, M_PER_MI, type Units } from '../util/units';
@@ -62,13 +62,6 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
   const lookahead = h('select', { id: 'lookahead', class: 'rp-select' });
   const alerts = h('input', { type: 'checkbox', id: 'alerts-on' });
   const on3d = h('input', { type: 'checkbox', id: 'set-3d' });
-  const exag = h('input', {
-    type: 'range',
-    id: 'set-exag',
-    min: String(EXAGGERATION_MIN),
-    max: String(EXAGGERATION_MAX),
-    step: String(EXAGGERATION_STEP),
-  });
   const err = h('p', { class: 'dlg-error', role: 'alert', hidden: true });
 
   const clearCache = h('button', { type: 'button', class: 'dlg-btn' }, 'Clear tile cache');
@@ -144,7 +137,6 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
     fs(
       'Terrain',
       h('label', { class: 'dlg-radio', for: 'set-3d' }, on3d, ' 3D terrain'),
-      h('label', { class: 'dlg-num', for: 'set-exag' }, 'Exaggeration', exag),
     ),
     fs('Data', h('div', { class: 'dlg-actions-left' }, clearCache, reset)),
     err,
@@ -214,7 +206,6 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
     alerts.checked = s.alertsEnabled;
     smoothing.value = s.smoothing;
     on3d.checked = s.terrain.enabled3d;
-    exag.value = String(s.terrain.exaggeration);
     for (const k of Object.keys(vf) as VKey[]) {
       const v = s.vehicle[k];
       vf[k].input.value = v == null ? '' : String(Math.round(toDisp(k, v, s.units) * 100) / 100);
@@ -259,7 +250,7 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
       smoothing: smoothing.value as AppState['smoothing'],
       vehicle,
       lookaheadMeters: Number(lookahead.value),
-      terrain: { ...s.terrain, enabled3d: on3d.checked, exaggeration: Number(exag.value) },
+      terrain: { ...s.terrain, enabled3d: on3d.checked },
     };
     store.set(patch);
   });

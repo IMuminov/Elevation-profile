@@ -227,4 +227,5 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 
 ## Weeks and trips (2026-12-12, owner request; outside the numbered phases)
 - [x] Weeks Part 0: both repositories read; findings, the model, screen designs, owner decisions and a plan in `docs/WEEKS_TRIPS_PLAN.md`. Revised 2026-12-13 to the owner's second set of rules: a trip = one load from arriving at its shipper to leaving its receiver; everything between loads (deadhead, waiting, idle, its fuel) is a business expense of the week; pickup and delivery times from the bot's buttons, else the Trip Logger, else the load's own times; no DEF; a place to add a cost; the map cut down to two looks (Part 1). 13 parts. No app code changed
-- [ ] Weeks Parts 1–13: see the status table in `docs/WEEKS_TRIPS_PLAN.md` §11
+- [x] Weeks Part 1: the map made simple and fast — two looks (Map ⇄ Satellite on one button) and 3D (off after the update); terrain options, relief and Topo looks, immersive view and drone, contours, legend, IDOT layer removed; lean basemap; no map code or tiles behind Today. Before/after in `docs/review/MAP-SPEED.md`
+- [ ] Weeks Parts 2–13: see the status table in `docs/WEEKS_TRIPS_PLAN.md` §11

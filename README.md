@@ -13,10 +13,15 @@ Desktop shows **Money → Week** at 1440 × 900 (night); the phone shows **Today
 `Today · Trips · Money · Map`. Both use sample loads and costs with the network mocked; retake them with
 `docs/review/design-review/walkthrough.mjs` (see the comment at its top).
 
+![Map](docs/img/map.png)
+
+The **Map** at 1440 × 900 with a sample two-stop route (real basemap and terrain tiles; the route is a test fixture):
+the look button (here *Satellite*, the look it switches to) and **3D** sit under zoom, compass and full screen.
+
 ## Features
 
 - 3D terrain, hillshade and hypsometric tint (MapLibre GL, Terrarium DEM tiles)
-- Six map looks in the terrain options (layers button): **Map**, **Shaded** (strong shading from four directions), **Swiss** (soft, even shading), **Atlas** (atlas colours by height: green lowlands, brown hills, white peaks), **Satellite** (USGS aerial photos over the terrain, with roads and names) and **Topo** (the USGS topo map); the immersive view keeps its own look, Satellite unless you pick another; there Satellite is clean (no street lines, road names or shop pins; town, water and peak names stay), and the photos and terrain around you are fetched ahead and kept on the device so they sharpen sooner
+- Two map looks, one button on the map flips them: **Map** (the road map with height colours and shading) and **Satellite** (USGS aerial photos under the roads and names); a **3D** button tilts the terrain (off until you tap it). Nothing else to set, and nothing of the map is downloaded until you open the Map page
 - Search (Photon), tap-on-map waypoints, up to 3 stops, Valhalla truck routing with optional OpenRouteService HGV
 - Elevation profile (uPlot) colored by grade, synced with the map; climb/descent/max-grade stats, steep-section list
 - Live GPS position snapped to the route, "What's ahead" (net climb, next steep grade), optional steep alerts, simulator
@@ -31,7 +36,7 @@ Four pages, grouped by the question you ask: `Today · Trips · Money · Map`, p
 - **Today** (the opening page): the live or next load, the week so far (net, gross, fuel, miles), **Fuel now** (the current route's fuel forecast, with Speed vs fuel and Compare routes as their own screens) and what needs attention.
 - **Trips** (`Days · Fill-ups · Recorded`): *Days* lists the days the Trip Logger phone recorded, and a day opens its figures, timeline, stops, weather, fill-up intervals and where the fuel went; *Fill-ups* lists the diesel fill-ups by week with the MPG and price charts; *Recorded* holds the saved days, Import files and Check the bot.
 - **Money** (`Week · Month · Costs`): log in with Telegram here. *Week* shows the net profit, where the gross went and the week's loads; a load opens in place (figures, stops, Show route on map, Receipt: gross − company cut − fuel − DEF − tolls = net). *Month* has the months and the mileage log; *Costs* the costs you enter (weekly, per mile, one-offs).
-- **Map**: the 3D terrain map, the route planner and live GPS, with four views: `Route · Elevation · Tolls · Live`. On a phone *Elevation* shows the grade-coloured profile over the whole page (the corner Map button goes back); wider screens dock it under the map. **Immersive view** (the framed-mountain button under the map's zoom buttons; on an iPad also in the elevation chart's header) hides everything but the map — planner, view chips, sheet or chart, stats bar, page bar, 3D / night / full-screen buttons — and tilts it into 3D, on aerial photos by default. What stays: zoom, compass, terrain options (layers), Exit, **My location** (**Follow** while driving: dragging the map stops following, zoom and tilt keep it) and **Tilt** (flat → 45° → 70°). Esc or leaving the Map ends it.
+- **Map**: the 3D terrain map, the route planner and live GPS, with four views: `Route · Elevation · Tolls · Live`. On a phone *Elevation* shows the grade-coloured profile over the whole page (the corner Map button goes back); wider screens dock it under the map. The map's buttons (top right): zoom and compass, full screen, the look (Map ⇄ Satellite) and 3D; night mode is in Settings → Appearance.
 - **Settings** (the gear; the bottom item on the rail): the truck (weight, MPG, cruising speed, advanced model), the fuel model's calibration, Appearance (Night mode, the colour scheme, classic grade colours) and Log out. Everything is stored on this device.
 
 Links from before the pages were regrouped still work (in any letter case): `?tab=loads` and `?tab=finance` open Money, `?tab=fuel` opens Trips, `?tab=elevation` opens the Map on its Elevation view.
@@ -76,7 +81,7 @@ Cloudflare Pages also works: build command `npm run build`, output `dist`, Node 
 
 ## Data sources & attribution
 
-- Satellite and Topo looks: [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) (US public domain)
+- Satellite look: [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) (US public domain)
 
 - Basemap: © OpenStreetMap contributors, OpenFreeMap
 - Terrain: Mapzen/AWS Terrain Tiles (USGS 3DEP, SRTM, GMTED, ETOPO1)
@@ -84,7 +89,7 @@ Cloudflare Pages also works: build command `npm run build`, output `dist`, Node 
 
 ## Known limitations
 
-- The public Valhalla server has fair-use and trip-size limits. Routing uses mapped truck restrictions. Check posted signs, current closures, and the final approach. Illinois DOT restrictions appear at street zoom as a separate reference layer.
+- The public Valhalla server has fair-use and trip-size limits. Routing uses mapped truck restrictions. Check posted signs, current closures, and the final approach.
 - Truck routes request elevation from Valhalla at 50 m intervals. Other routes, or routes with unavailable elevation, use terrain tiles. Estimated grades use a 500 m window and may differ from the posted grade, particularly on bridges and in tunnels.
 - GPS tracking works only while the page is open (browsers suspend background pages); the wake lock helps.
 - US coverage only (search is restricted to the US).

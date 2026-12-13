@@ -8,7 +8,7 @@ const style = {
   layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#dfe6e9' } }],
 };
 
-test('map, legend and 3D toggle work with mocked network', async ({ page }) => {
+test('map and 3D toggle work with mocked network', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
@@ -20,18 +20,19 @@ test('map, legend and 3D toggle work with mocked network', async ({ page }) => {
   );
   await page.goto('/?map&debug');
   await expect(page.locator('#map canvas.maplibregl-canvas')).toBeVisible();
-  // phones never show the elevation legend (graph focus); other layouts do
-  const phone = await page.evaluate(() => 'compact' in document.documentElement.dataset);
-  if (!phone) await expect(page.locator('.legend')).toBeVisible();
-  else await expect(page.locator('.legend')).toBeHidden();
+  await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
+  if (await page.evaluate(() => 'compact' in document.documentElement.dataset)) await page.evaluate(() => window.__store!.set({ mapMode: 'route' }));
+  // no legend any more; 3D starts off, and its terrain source is added only when it is switched on
+  await expect(page.locator('.legend')).toHaveCount(0);
   const btn = page.getByRole('button', { name: '3D', exact: true });
+  await expect(btn).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => window.__map!.getSource('dem-terrain') == null)).toBe(true);
+  await btn.click();
   await expect(btn).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => page.evaluate(() => window.__map!.getTerrain()?.exaggeration)).toBe(1.5);
   await btn.click();
   await expect(btn).toHaveAttribute('aria-pressed', 'false', { timeout: 5000 });
-  await btn.click();
-  await expect(btn).toHaveAttribute('aria-pressed', 'true');
-  await page.evaluate(() => window.__store?.set({ units: 'metric' }));
-  await expect(page.locator('.legend-labels')).toContainText('4,000');
+  await expect.poll(() => page.evaluate(() => window.__map!.getTerrain())).toBeNull();
   expect(errors).toEqual([]);
 });
 

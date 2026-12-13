@@ -191,7 +191,7 @@ test('stats strip: fixed order, signed grades, ≥44 px targets', async ({ page 
   const small = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('#ui-root button, #ui-root summary, .route-pill')]
       .filter((b) => b.offsetParent && b.getBoundingClientRect().width > 0)
-      .filter((b) => !b.closest('.maplibregl-ctrl-attrib, .trip-details, .sb-list, .legend'))
+      .filter((b) => !b.closest('.maplibregl-ctrl-attrib, .trip-details, .sb-list'))
       .map((b) => ({ t: b.textContent?.trim() || b.getAttribute('aria-label'), r: b.getBoundingClientRect() }))
       .filter(({ r }) => r.height < 44 - 0.5)
       .map(({ t, r }) => `${t} ${Math.round(r.width)}x${Math.round(r.height)}`),
@@ -290,7 +290,7 @@ test('rotate, narrow, toggle sidebar and theme during a drive: route, progress a
   expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('sim');
 });
 
-test('terrain exaggeration 1× ↔ 10× changes only terrain rendering', async ({ page }) => {
+test('3D terrain on and off changes only terrain rendering', async ({ page }) => {
   await mockAll(page);
   await page.goto('/?map&debug');
   await setRoute(page);
@@ -300,9 +300,9 @@ test('terrain exaggeration 1× ↔ 10× changes only terrain rendering', async (
       return JSON.stringify({ stats: s.profile!.stats, pts: s.profile!.points.slice(0, 200), routes: s.routes.map((r) => r.distance) });
     });
   const a = await snapshot();
-  await page.evaluate(() => window.__store!.set({ terrain: { ...window.__store!.get().terrain, exaggeration: 1 } }));
+  await page.evaluate(() => window.__store!.set({ terrain: { ...window.__store!.get().terrain, enabled3d: true } }));
   const b = await snapshot();
-  await page.evaluate(() => window.__store!.set({ terrain: { ...window.__store!.get().terrain, exaggeration: 10 } }));
+  await page.evaluate(() => window.__store!.set({ terrain: { ...window.__store!.get().terrain, enabled3d: false } }));
   await page.waitForTimeout(500);
   const c = await snapshot();
   expect(b).toBe(a);
