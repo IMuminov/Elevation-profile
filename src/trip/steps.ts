@@ -18,6 +18,17 @@ export interface Step {
   lng: number; lat: number;
 }
 
+/**
+ * Whether a step is driving: by the GPS's own speed when the fix has one. Without it, the speed implied by the positions
+ * must clear the stricter `impliedMovingMps` and the step must be longer than the two fixes' accuracies added (m),
+ * as two drifting fixes can each be off by their accuracy; so GPS drift
+ * while parked is not counted as miles driven.
+ */
+export function isMoving(gpsSpeedMps: number | null, distM: number, dt: number, accM: number): boolean {
+  if (gpsSpeedMps !== null) return gpsSpeedMps >= TRIP.mode.movingMps;
+  return distM / dt >= TRIP.mode.impliedMovingMps && distM > accM;
+}
+
 /** Steps over the day's good fixes. A time gap (over `trackGapMs`) or a GPS jump leaves no step. */
 export function buildSteps(points: readonly TrackPoint[]): Step[] {
   const out: Step[] = [];
@@ -29,7 +40,7 @@ export function buildSteps(points: readonly TrackPoint[]): Step[] {
       const distM = haversine([prev.lng, prev.lat], [p.lng, p.lat]);
       if (distM / dt <= TRIP.maxStepMps) {
         const speedMps = p.speedMps ?? distM / dt;
-        const moving = speedMps >= TRIP.mode.movingMps;
+        const moving = isMoving(p.speedMps, distM, dt, (prev.hAccM ?? 0) + (p.hAccM ?? 0));
         out.push({ t0: prev.ts, t1: p.ts, dt, distM, speedMps, moving, driveM: moving ? distM : 0, lng: p.lng, lat: p.lat });
       }
     }

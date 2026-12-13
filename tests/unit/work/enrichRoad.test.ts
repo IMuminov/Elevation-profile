@@ -98,7 +98,7 @@ describe('weather of a trip (§4.5)', () => {
     expect(windText(-2)).toBe('4 mph tail wind');
     expect(windText(0.1)).toBe('calm');
     const trips = [
-      { terrain: { src: 'gps', climbM: 100, descentM: 0, maxElevM: 400, minElevM: 0, steepestPct: 3, milesByGrade: [] }, weather: w, miles: { loaded: { v: 300, src: 'board', est: false }, gps: null, coverage: null } },
+      { terrain: { src: 'gps', climbM: 100, descentM: 0, maxElevM: 400, minElevM: 0, steepestPct: 3, milesByGrade: [10] }, weather: w, miles: { loaded: { v: 300, src: 'board', est: false }, gps: null, coverage: null } },
       { terrain: { src: 'route', climbM: 50, descentM: 0, maxElevM: 900, minElevM: null, steepestPct: null, milesByGrade: [] }, weather: null, miles: { loaded: null, gps: null, coverage: null } },
       { terrain: null, weather: null, miles: { loaded: null, gps: null, coverage: null } },
     ] as unknown as Trip[];

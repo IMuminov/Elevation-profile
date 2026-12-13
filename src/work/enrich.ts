@@ -98,7 +98,7 @@ export function enrichTodo(input: TodoInput): EnrichTodo[] {
     const ids = s.kind === 'trip' ? new Set([s.loadId]) : new Set(model.gaps.filter((g) => g.toTripId === s.loadId).flatMap((g) => g.pieces.map((p) => `${p.gapId}@${p.startTs}`)));
     const intervals = model.intervals.filter((k) => k.slices.some((x) => ids.has(x.spanId))).map((k) => [k.id, Math.round(k.gal * 1000)]);
     const key = enrichKey(s.kind, s.loadId);
-    const fp = hashOf([1, s.kind, s.fromTs, s.toTs, s.loaded, s.grossLb, cuts, on.map((f) => [f.deviceId, f.date, f.rows, f.madeAt]), intervals, input.basis]);
+    const fp = hashOf([WORK.enrich.recordVersion, s.kind, s.fromTs, s.toTs, s.loaded, s.grossLb, cuts, on.map((f) => [f.deviceId, f.date, f.rows, f.madeAt]), intervals, input.basis]);
     if (input.records[key]?.fp === fp) continue;
     out.push({ ...s, key, cuts, days: on.map((f) => ({ deviceId: f.deviceId, date: f.date })), fp });
   }
