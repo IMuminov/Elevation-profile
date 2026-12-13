@@ -510,6 +510,13 @@ export const TRIP = {
     loadRadiusM: 3000,
     /** The stop's time must fall within the appointment window widened by this (hours). */
     loadSlackH: 24,
+    /** First pass (Part 13 audit): a stop of at least `loadMinDwellMin` within this many hours of the appointment window,
+     *  as far from the found place as its precision allows, is taken before any stop further off in time. The owner's
+     *  data: shippers found only by city were 7–16 km from the stop 1–1.5 h from the window, and the stop nearest a
+     *  receiver's street was the night's parking 13–15 h later. */
+    loadNearH: 4,
+    loadNearRadiusM: { street: 8_000, zip: 20_000, city: 30_000 },
+    loadMinDwellMin: 15,
     /** Time on site beyond this is detention (hours). */
     detentionFreeH: 2,
     /** Stops split at midnight (one per recorded day) are joined when closer than this in time. */

@@ -19,7 +19,7 @@ function table(head: readonly string[], rows: readonly (readonly string[])[]): s
 }
 
 const stopCells = (c: StopCheck): string[] => [c.matched ? 'yes' : 'no', c.found, String(c.around),
-  c.nearKm === null ? '—' : `${c.nearKm < 10 ? c.nearKm.toFixed(1) : Math.round(c.nearKm)} km`, c.nearH === null ? '—' : `${c.nearH.toFixed(1)} h`, c.nearKind ?? '—'];
+  c.nearKm === null ? '—' : `${c.nearKm < 10 ? c.nearKm.toFixed(1) : Math.round(c.nearKm)} km`, c.nearH === null ? '—' : `${c.nearH.toFixed(1)} h`, c.nearMin === null ? '—' : `${Math.round(c.nearMin)} min`, c.nearKind ?? '—'];
 
 export function auditText(r: AuditReport, madeAt: string): string {
   const out: string[] = [`Work model audit · ${madeAt} · ${r.trips.length} trips, ${r.weeks.length} weeks, ${r.undated} undated loads`, '', '## Invariants'];
@@ -32,8 +32,8 @@ export function auditText(r: AuditReport, madeAt: string): string {
   out.push('', '## Weeks: miles cross-check (against loaded + empty)');
   out.push(...table(['week', 'status', 'trips', 'empty by', 'GPS', 'dash', 'carrier', 'empty share', 'work view', 'tank notes'],
     r.weeks.map((w) => [w.key, w.status, String(w.trips), w.emptySrc, p1(w.gpsPct), p1(w.dashPct), p1(w.carrierPct), share(w.emptyShare), yn(w.work), String(w.tankNotes)])));
-  out.push('', '## Stops matched to loads (address found by; recorded stops ±24 h of the appointment; the nearest: km from the address, hours outside the window, kind)');
-  out.push(...table(['trip', 'pickup', 'found', 'stops', 'nearest', 'off by', 'kind', 'delivery', 'found', 'stops', 'nearest', 'off by', 'kind'],
+  out.push('', '## Stops matched to loads (address found by; recorded stops ±24 h of the appointment; the stop matched, else the nearest: km from the address, hours outside the window, length, kind)');
+  out.push(...table(['trip', 'pickup', 'found', 'stops', 'km', 'off by', 'length', 'kind', 'delivery', 'found', 'stops', 'km', 'off by', 'length', 'kind'],
     r.stops.map((t) => [t.label, ...stopCells(t.pickup), ...stopCells(t.delivery)])));
   if (r.stops.length && r.stops.every((t) => t.pickup.found === 'no place' && t.delivery.found === 'no place')) {
     out.push('No load address was looked up on this device yet, so no stop could be matched: keep Weeks open until its chip is gone, then copy again.');

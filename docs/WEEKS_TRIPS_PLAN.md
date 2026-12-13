@@ -969,6 +969,10 @@ Everything in the list below goes.
   a chip, no 8-load cap. The audit says when nothing was looked up yet. Also the map's buttons: one width, corner,
   surface and colour for every group and the ⓘ, Map ⇄ Satellite as an icon, only 3D filled when on (`theme.css`,
   `mapButtons.ts`; e2e `basemap.spec.ts`). Unit `pipeline.test.ts`. Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 13, third run. The places were there: shippers found only by city sat 7–16 km from the stop just
+  before the window; deliveries matched the night's parking 13–15 h late. Matching is now in time first (4 h, ≥ 15 min,
+  radius by how the place was found), the old 3 km / 24 h rule a fallback; the audit shows the matched stop and lengths.
+  Unit `tests/unit/trip/loadLink.test.ts`; e2e `trips.spec.ts` (ZIP service mocked), `weeks`, `trip`, `today`, `sync`.
 
 ---
 
