@@ -63,7 +63,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 
 | # | Part | Title | Model | Status | Result |
 |---|---|---|---|---|---|
-| 1 | 0 | New Jersey 2027 rates (**before 2027-01-01**) | Worker | ☐ | |
+| 1 | 0 | New Jersey 2027 rates (**before 2027-01-01**) | Worker | ◐ | |
 | 2 | 1 | Framework: adapters, statuses, inventory, CI refresh | **Lead** | ☐ | |
 | 3 | T1-A | NY Thruway and NY bridges | Worker | ☐ | |
 | 4 | T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | Worker | ☐ | |
