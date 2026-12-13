@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { opensElevation, PAGES, resolvePage, resolveTab, tabFromUrl, TABS, tripFromUrl, urlForTab, urlForTrip } from '../../../src/nav/tabs';
+import { LEGACY_TABS, opensElevation, PAGES, resolvePage, resolveTab, tabFromUrl, TABS, tripFromUrl, urlForTab, urlForTrip } from '../../../src/nav/tabs';
 
 const at = (qs: string, hash = '') => `https://x.test/Elevation-profile/${qs}${hash}`;
 
@@ -60,13 +60,17 @@ describe('resolveTab and resolvePage', () => {
     expect(resolveTab('FINANCE')).toBe('weeks');
     expect(resolveTab(null)).toBeNull();
   });
-  it('resolvePage also opens the hidden pages by their own names (the app only)', () => {
-    expect(resolvePage('money')).toBe('money');
-    expect(resolvePage('trips')).toBe('trips');
+  it('resolvePage: the old Trips and Money pages are gone (Part 12): the app asking for them gets Weeks', () => {
+    expect(resolvePage('money')).toBe('weeks');
+    expect(resolvePage('trips')).toBe('weeks');
     expect(resolvePage('loads')).toBe('weeks');
     expect(resolvePage('fuel')).toBe('weeks');
     expect(resolvePage('nope')).toBeNull();
-    expect(PAGES).toEqual(['today', 'weeks', 'map', 'settings', 'trips', 'money']);
+    expect(PAGES).toEqual(['today', 'weeks', 'map', 'settings']);
+  });
+  it('every removed page name is in LEGACY_TABS (no address of an old page opens Today)', () => {
+    for (const old of ['trips', 'money', 'loads', 'finance', 'fuel']) expect(LEGACY_TABS[old]).toBe('weeks');
+    expect(Object.keys(LEGACY_TABS).filter((k) => !(TABS as readonly string[]).includes(k)).sort()).toEqual(['elevation', 'finance', 'fuel', 'loads', 'money', 'trips']);
   });
 });
 

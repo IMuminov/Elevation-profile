@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { gotoAddress, mockGeocodeAndRoute, mockMapNetwork, goTab } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, weeksPage } from './helpers';
 
-// Part 4: each load's fuel estimate is calculated once in the background and saved.
+// Part 4: each load's fuel estimate is calculated once in the background and saved. Its state and note are on the
+// Weeks trip screen since the Money page went (docs/WEEKS_TRIPS_PLAN.md Part 12).
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const base = { broker: 'B', weight: null, equipment: null, commodity: null, addedAt: '2026-12-08T15:00:00Z' };
 const stop = (when: string, address: string, zip: string) => ({ when, address, zip });
@@ -54,8 +55,18 @@ async function boot(page: Page, opts: { loads?: unknown[]; fuelups?: unknown[]; 
     if (!sessionStorage.getItem('ep:seeded')) { sessionStorage.clear(); sessionStorage.setItem('ep:seeded', '1'); }
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
   });
-  await gotoAddress(page, '/?debug&tab=money');
+  await page.goto('/?debug&tab=weeks');
   return n;
+}
+
+/** Weeks → the trip's screen (a reload keeps it: its address is the trip's). Returns the screen. */
+async function openTrip(page: Page, id = 'A') {
+  const screen = weeksPage(page).locator(`.wk-trip[data-trip="${id}"]`);
+  const card = weeksPage(page).locator(`.wk-card[data-trip="${id}"]`).first();
+  // after a reload the trip's address opens its screen on its own
+  if (!(await screen.waitFor({ state: 'visible', timeout: 3_000 }).then(() => true, () => false))) await card.click();
+  await expect(screen).toBeVisible();
+  return screen;
 }
 
 const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('ep:fuel:v1') ?? '{}') as Record<string, { gallons: number; costUsd: number | null; addressesHash: string }>);
@@ -70,29 +81,25 @@ const done = async (page: Page, count: number) => {
 test('each load is estimated once in the background and saved; a reload does not recalculate', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const n = await boot(page);
-  const p = page.locator('.ns-page[data-page="money"]');
-  await expect(p.getByRole('article').first()).toBeVisible();
+  const p = weeksPage(page);
+  await expect(p.locator('.wk-card').first()).toBeVisible();
   await done(page, 2);
   const first = await saved(page);
   expect(first['A']!.gallons).toBeGreaterThan(50);
   expect(first['A']!.costUsd).toBeNull(); // only gallons are saved; the price comes from the fill-ups when shown
-  // the row shows the saved figures and the note
-  const card = p.getByRole('article', { name: /Live\. Jersey City/ });
-  await card.getByRole('button').first().click();
-  await expect(card).toContainText('Fuel (estimate)');
-  await expect(card.locator('.stat-box').nth(1)).toContainText('Net');
-  await expect(card.locator('.load-net')).toHaveText(/^net \$/);
-  await expect(card).toContainText('calculated once');
-  await expect(card).toContainText('× $3.85/gal (fill-up');
-  await expect(card).toContainText('in the 7 days before delivery');
-  await expect(card).toContainText('mpg');
-  // the week's hero has a net now that a load has its fuel
-  await expect(p.locator('.ns-hero-value').first()).toHaveText(/^\$[\d,]+$/);
+  // the trip shows the saved figures and the note
+  const trip = await openTrip(page);
+  await expect(trip.locator('.ns-row', { hasText: /^Fuel/ }).first()).toContainText('gal');
+  await expect(trip).toContainText('calculated once');
+  await expect(trip).toContainText('× $3.85/gal (fill-up');
+  await expect(trip).toContainText('in the 7 days before delivery');
+  await expect(trip).toContainText('mpg');
+  // the trip has a net now that it has its fuel
+  await expect(trip.locator('.ns-hero-value').first()).toHaveText(/^≈?\s?[−-]?\$[\d,]+$/);
   const routesBefore = n.routes;
   expect(routesBefore).toBeGreaterThanOrEqual(2);
   await page.reload();
-  await goTab(page, 'money'); // a reload of ?tab=money opens Weeks now (Part 6)
-  await expect(p.getByRole('article').first()).toBeVisible();
+  await expect(p.locator('.wk-card, .wk-trip').first()).toBeVisible();
   await page.clock.runFor(30_000);
   await page.waitForTimeout(300);
   expect(n.routes).toBe(routesBefore); // nothing was calculated again
@@ -103,19 +110,15 @@ test('with no fill-ups the gallons are saved and the cost appears once the bot h
   await page.setViewportSize({ width: 390, height: 844 });
   const fuelups: unknown[] = [];
   await boot(page, { loads: [A], fuelups });
-  const p = page.locator('.ns-page[data-page="money"]');
   await done(page, 1);
   const before = (await saved(page))['A']!;
   expect(before.costUsd).toBeNull();
-  const card = p.getByRole('article').first();
-  await card.getByRole('button').first().click();
-  await expect(card).toContainText('No diesel fill-ups yet');
+  let trip = await openTrip(page);
+  await expect(trip).toContainText('No diesel fill-ups yet');
   fuelups.push(FILL);
   await page.reload();
-  await goTab(page, 'money'); // a reload of ?tab=money opens Weeks now (Part 6)
-  await card.getByRole('button').first().click();
-  await expect(card).toContainText('Fuel (estimate)');
-  await expect(card).toContainText('× $3.85/gal');
+  trip = await openTrip(page);
+  await expect(trip).toContainText('× $3.85/gal');
   expect((await saved(page))['A']!.gallons).toBe(before.gallons); // not re-run
 });
 
@@ -123,34 +126,32 @@ test('a failed estimate offers Retry', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   let status = 500;
   await boot(page, { loads: [A], routeStatus: () => status });
-  const p = page.locator('.ns-page[data-page="money"]');
-  const card = p.getByRole('article').first();
-  await card.getByRole('button').first().click();
-  await expect(card).toContainText('Calculating fuel');
+  const trip = await openTrip(page);
+  await expect(trip).toContainText('Calculating fuel');
   for (let i = 0; i < 12; i++) { await page.clock.runFor(30_000); await page.waitForTimeout(200); }
-  await expect(card).toContainText('Fuel estimate failed');
+  await expect(trip).toContainText('Fuel estimate failed');
+  const retry = trip.getByRole('button', { name: 'Retry' });
+  expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   status = 200;
-  await card.getByRole('button', { name: 'Retry' }).click();
+  await retry.click();
   await done(page, 1);
-  await expect(card).toContainText('calculated once');
+  await expect(trip).toContainText('calculated once');
 });
 
 test('changed addresses mark the estimate stale; Recalculate replaces it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const loads: unknown[] = [A];
   await boot(page, { loads });
-  const p = page.locator('.ns-page[data-page="money"]');
   await done(page, 1);
   const hash = (await saved(page))['A']!.addressesHash;
   loads[0] = { ...A, delivery: stop('12-10-2026 18:00', '1 NEW RD MILWAUKEE, WI 53202', '53202') };
-  await p.getByRole('button', { name: 'Refresh' }).click();
-  const card = p.getByRole('article').first();
-  await card.getByRole('button').first().click();
-  await expect(card).toContainText('Addresses changed');
+  const trip = await openTrip(page);
+  await weeksPage(page).getByRole('button', { name: 'Refresh' }).last().click();
+  await expect(trip).toContainText('Addresses changed');
   expect((await saved(page))['A']!.addressesHash).toBe(hash); // nothing recalculated on its own
-  await card.getByRole('button', { name: 'Recalculate' }).click();
+  await trip.getByRole('button', { name: 'Recalculate' }).click();
   await expect.poll(async () => (await saved(page))['A']!.addressesHash, { timeout: 20_000 }).not.toBe(hash);
-  await expect(card).toContainText('calculated once');
+  await expect(trip).toContainText('calculated once');
 });
 
 test('the bot keeps the estimates: a new one is saved there, and another device shows it without calculating', async ({ page, browser }) => {
@@ -168,7 +169,7 @@ test('the bot keeps the estimates: a new one is saved there, and another device 
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const other = await ctx.newPage();
   const n2 = await boot(other, { loads: [A], botFuel });
-  await expect(other.locator('.ns-page[data-page="money"]').getByRole('article').first()).toBeVisible();
+  await expect(weeksPage(other).locator('.wk-card').first()).toBeVisible();
   await expect.poll(async () => (await saved(other))['A']?.gallons).toBe(mine.gallons);
   await other.clock.runFor(30_000);
   await other.waitForTimeout(300);

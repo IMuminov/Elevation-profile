@@ -31,7 +31,14 @@ export interface TripScreenDeps {
   openRoute(t: Trip): void;
   openDays(): void;
   /** Draws the trip's recorded track on the Map and shows it. */ showTrack(t: Trip): void;
+  /** Opens "Correct the pickup and delivery times" (Part 12). */ correct(t: Trip, opener: HTMLElement): void;
+  /** The load's fuel estimate: calculating, failed (Retry), addresses changed (Recalculate) or its saved note. */
+  fuelStatus?(t: Trip): HTMLElement | null;
+  /** "Tolls on this load": typed by hand while the trip is not on a pay statement (its tolls come from it then). */
+  editTolls?(t: Trip, opener: HTMLElement): void;
 }
+
+const corrected = (t: Trip): boolean => [t.pickup.arrive, t.pickup.depart, t.delivery.arrive, t.delivery.depart].some((m) => m?.src === 'override');
 
 export function tripTiles(t: Trip, now: number): { label: string; value: string }[] {
   const c = cardText(t, now);
@@ -42,6 +49,12 @@ export function tripTiles(t: Trip, now: number): { label: string; value: string 
     { label: 'MPG', value: t.fuel.mpg === null ? '—' : `${approx(c.est)}${t.fuel.mpg.toFixed(1)}` },
     { label: 'Took', value: c.took ?? '—' },
   ];
+}
+
+/** The tolls of a trip not on a statement: typed by hand (Data → Costs keeps them by load). */
+function tollsRow(t: Trip, edit: (t: Trip, opener: HTMLElement) => void): HTMLElement {
+  const r: HTMLElement = row({ title: 'Tolls on this load', value: t.money.tollsUsd ? usdCents(t.money.tollsUsd) : 'Add', icon: 'receipt', onClick: () => edit(t, r) });
+  return rowGroup([r]);
 }
 
 export function tripScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
@@ -62,17 +75,20 @@ export function tripScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
     row({ title: 'Open the route on the Map', icon: 'foldedMap', onClick: () => deps.openRoute(t) }),
     row({ title: WORDS.showTrack, subtitle: deps.track ? 'From the Trip Logger' : `— ${WORDS.noRecording}`, icon: 'foldedMap', onClick: () => deps.showTrack(t) }),
     row({ title: 'Open the recorded days', subtitle: 'Data → Recorded days', icon: 'list', onClick: () => deps.openDays() }),
-    row({ title: 'Correct the pickup and delivery times', subtitle: '— arrives with a later update', icon: 'clock' }),
   ];
+  const fix: HTMLElement = row({ title: 'Correct the pickup and delivery times', subtitle: corrected(t) ? 'Some times are corrected by hand' : 'The four moments, from the recorded stops or typed', icon: 'clock', onClick: () => deps.correct(t, fix) });
+  actions.push(fix);
   return h('div', { class: 'ns-content wk-trip', 'data-trip': t.id },
     head, top, tiles,
     tripReceipt(t, now),
+    deps.editTolls && !t.money.settlementId ? tollsRow(t, deps.editTolls) : null,
     h('section', { class: 'wk-time' }, phaseBar(t, now), tripChart(t, deps.track, now)),
     phasesSection(t, now),
     stopsSection(t.stops, t, t.phases.some((p) => p.time.movingS !== null)),
     rowGroup(loadRows(t).map((x) => row({ title: x.label, value: x.value })), { heading: 'Load' }),
     rowGroup(tripMilesRows(t).map((x) => row({ title: x.label, value: x.value })), { heading: 'Miles' }),
     tripFuelSection(t, deps.fillups, new Date(now)),
+    deps.fuelStatus?.(t) ?? null,
     roadSection(t, deps.profile),
     weatherSection(t),
     drivingSection(t),

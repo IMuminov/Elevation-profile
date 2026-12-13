@@ -1,4 +1,4 @@
-// How a load's fuel estimate reads in a load row (Money's loads list): the Fuel / After fuel rows, the saved note and the status lines.
+// How a load's fuel estimate reads: the saved note and the status lines (a load row; the Weeks trip screen's Fuel).
 import { h } from '../ui/dom';
 import type { Load } from './api';
 import type { FuelRecord } from './fuelRecord';
@@ -26,7 +26,7 @@ export function fuelNote(r: FuelRecord): string {
 }
 
 /** The status line under a load's money rows: calculating, failed, stale, or the note of the saved estimate. */
-export function fuelStatus(l: Load, ctx: RowCtx): HTMLElement | null {
+export function fuelStatus(l: Load, ctx: Pick<RowCtx, 'fuelRecords' | 'fuelState' | 'onFuelAction'>): HTMLElement | null {
   const r = ctx.fuelRecords.get(l.id) ?? null;
   const state = ctx.fuelState(l.id);
   const action = (text: string, kind: 'retry' | 'recalculate') =>

@@ -1,10 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { gotoAddress, mockMapNetwork, openSettings, tripsView } from './helpers';
+import { mockMapNetwork, openSettings, tripsView } from './helpers';
 import { hillTile } from './hillTile';
 
-// Trip Part 6: the Trips view on the Fuel page. All network mocked; the recorded day is the synthetic "story" day
+// Trip Part 6: the recorded days, on Weeks → Data → Recorded days since docs/WEEKS_TRIPS_PLAN.md Part 12. All network mocked; the recorded day is the synthetic "story" day
 // (tests/fixtures/trip, scripts/make-trip-story-fixture.mjs): fuel stop, pickup, highway, fuel stop, delivery with detention.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const FX = 'tests/fixtures/trip/';
@@ -16,6 +16,8 @@ const feature = (name: string, city: string, c: [number, number]) =>
   ({ type: 'Feature', properties: { name, city, state: 'Texas', countrycode: 'US', osm_value: 'house' }, geometry: { type: 'Point', coordinates: c } });
 
 test.use({ timezoneId: 'America/Chicago' });
+
+const WEEKS = '.ns-page[data-page="weeks"]';
 
 /** Open-Meteo answer for the URL's points: westerly 8 m/s, 5 °C, 900 hPa, rain 15:00-17:00 UTC (synthetic). */
 function openMeteoBody(url: string): unknown[] {
@@ -66,9 +68,8 @@ async function boot(page: Page, opts: { geocoder?: 'ok' | 'down'; weather?: 'ok'
   return asked;
 }
 
-/** The Trips page on its Days segment. */
+/** Weeks → Data → Recorded days (the Days list, then the import and the bot check). */
 async function goFuel(page: Page): Promise<void> {
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'trips' })));
   await tripsView(page, 'Days');
 }
 async function darkTheme(page: Page): Promise<void> {
@@ -76,12 +77,10 @@ async function darkTheme(page: Page): Promise<void> {
 }
 
 async function openTrips(page: Page, _rail: boolean, files: string[] = [`${FX}trip-story-2026-12-09.zip`]): Promise<void> {
-  await gotoAddress(page, '/?debug&tab=money');
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ep:go', { detail: 'trips' })));
-  await tripsView(page, 'Recorded');
-  await page.locator('.fuel-page input[type=file]').setInputFiles(files);
+  await page.goto('/?debug&tab=weeks');
+  const screen = await tripsView(page, 'Recorded');
+  await screen.locator('input[type=file]').setInputFiles(files);
   await expect(page.locator('.tr-card').getByRole('article')).toHaveCount(1);
-  await goFuel(page);
 }
 
 /** The Day screen: pushed over the page on a phone, already in the right pane on iPad. */
@@ -163,7 +162,7 @@ const bigEnough = async (...els: Locator[]): Promise<void> => {
   }
 };
 
-async function axe(page: Page, scope = '.fuel-page'): Promise<void> {
+async function axe(page: Page, scope = WEEKS): Promise<void> {
   const r = await new AxeBuilder({ page }).include(scope).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
 }
@@ -235,7 +234,7 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   await expect(det.locator('.tr-pre')).toContainText(/Arrived: Dec 9, 2026, (12:59|1:00) PM/);
   await expect(page.getByRole('article', { name: 'Pickup Amarillo, TX' })).toContainText('within free time');
   expect(await infoText(page)).toContain('free time is 2 hours');
-  await bigEnough(page.locator('.fuel-page button:visible'));
+  await bigEnough(page.locator(`${WEEKS} button:visible`));
   await noMarkersShowThrough(page);
   await uncovered(page, page.locator('.ns-layer:not([inert]) .ns-layer-bar > *'));
   await page.screenshot({ path: `tests/e2e/shots/${shot}-stops.png` });
@@ -316,7 +315,7 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   expect(info).toContain('Model vs measured');
   expect(info).toContain('/gal');
   expect(info).toContain('Baseline');
-  await bigEnough(page.locator('.fuel-page button:visible'));
+  await bigEnough(page.locator(`${WEEKS} button:visible`));
   await page.screenshot({ path: `tests/e2e/shots/${shot}-fuelwent.png` });
   await back(page);
   await back(page);
@@ -454,7 +453,7 @@ test.describe('phone', () => {
     await openTrips(page, false);
     await openDay(page);
     await page.getByRole('button', { name: 'Show track on map' }).click();
-    await expect(page.locator('.fuel-page')).toBeHidden();
+    await expect(page.locator(WEEKS)).toBeHidden();
     await expect.poll(() => page.evaluate(() => window.__map?.getSource('trip-track') !== undefined && window.__map?.getLayer('trip-track') !== undefined)).toBe(true);
   });
 
@@ -544,12 +543,12 @@ test.describe('phone', () => {
 
   test('with no recorded days it says so and offers Import files', async ({ page }) => {
     await boot(page);
-    await gotoAddress(page, '/?debug&tab=trips');
-    await tripsView(page, 'Days');
+    await page.goto('/?debug&tab=weeks');
+    const screen = await tripsView(page, 'Days');
     const empty = page.locator('.fp-days-view');
     await expect(empty.getByRole('button', { name: 'Import files' })).toBeVisible();
     await expect(empty.getByRole('button', { name: 'Check the bot' })).toBeVisible(); // these specs are logged in
-    await page.locator('.fuel-page input[type=file]').setInputFiles(`${FX}trip-story-2026-12-09.zip`);
+    await screen.locator('input[type=file]').setInputFiles(`${FX}trip-story-2026-12-09.zip`);
     await expect(empty.getByRole('button', { name: /^Wed, Dec 9/ })).toBeVisible(); // the list fills in once imported
   });
 });
@@ -558,7 +557,7 @@ test.describe('phone', () => {
 const gridColumns = (loc: Locator): Promise<number> =>
   loc.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').filter((t) => t.endsWith('px')).length);
 
-/** Part 6: the split fills the height under the title (no calc guesses): the list and the pane reach the bottom. */
+/** Part 6: the split fills the height under the screen's bar: the list and the pane reach the bottom and scroll on their own. */
 async function fillsViewport(page: Page, view: Locator): Promise<void> {
   const vh = page.viewportSize()!.height;
   for (const part of ['.ns-split-master', '.ns-split-detail']) {
@@ -566,8 +565,8 @@ async function fillsViewport(page: Page, view: Locator): Promise<void> {
     expect(b.y + b.height, `${part} reaches the bottom`).toBeGreaterThan(vh - 60);
     expect(b.y + b.height, `${part} stays on screen`).toBeLessThanOrEqual(vh + 1);
   }
-  // the page itself does not scroll: the list and the pane scroll on their own
-  expect(await page.locator('.fuel-page > .ns-stack > .ns-scroll').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  // the list scrolls on its own (the import and the recorded list follow under the split, Weeks → Data, Part 12)
+  expect(await view.locator('.ns-split-master').evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
 }
 
 test.describe('desktop 1440', () => {

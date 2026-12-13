@@ -20,9 +20,11 @@ export function failureToast(st: Pick<LoadsStatus, 'text'>, loadCount: number): 
   return loadCount > 0 ? 'Could not update your loads. Showing what is saved.' : `Could not read your loads. ${st.text}`.trim();
 }
 
-/** Where an attention row leads: the load itself (opened in Money), or the pay week whose statement differs. */
-export type AttentionTarget = { kind: 'load'; id: string } | { kind: 'week'; monday: string } | null;
+/** Where an attention row leads: the load's Trip screen, the pay week whose statement differs, or a source under Weeks → Data. */
+export type AttentionTarget = { kind: 'load'; id: string } | { kind: 'week'; monday: string } | { kind: 'data'; item: 'fillups' | 'days' } | null;
 export function attentionTarget(it: AttentionItem): AttentionTarget {
   if (it.kind === 'statement') return it.weekKey ? { kind: 'week', monday: it.weekKey } : null;
+  if (it.kind === 'fillup-miles') return { kind: 'data', item: 'fillups' };
+  if (it.kind === 'no-recording') return { kind: 'data', item: 'days' };
   return it.loadId ? { kind: 'load', id: it.loadId } : null;
 }

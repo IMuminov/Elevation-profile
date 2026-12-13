@@ -848,7 +848,7 @@ Everything in the list below goes.
 | 9 | Fuel model, terrain and weather per trip | ✔ 2026-12-13 |
 | 10 | The bot keeps the derived data | ✔ 2026-12-13 (bot not yet deployed) |
 | 11 | Bot buttons: Picked up, Delivered | ✔ 2026-12-13 (bot not yet deployed) |
-| 12 | Corrections, Today, the old pages go | |
+| 12 | Corrections, Today, the old pages go | ✔ 2026-12-13 |
 | 13 | Audit on the real data | |
 
 ## 12. Session log
@@ -936,6 +936,19 @@ Everything in the list below goes.
   "Delivered: no Delivered tap and no recording" (`noTapItems`, the work model read by Today). Unit
   `tests/unit/today/attention.test.ts`; e2e `weeks.spec.ts` (a Delivered tap beats the Logger after Refresh) and
   `today.spec.ts`. **The bot is not deployed from this session.** Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 12. `work/corrections.ts` (pure: the stops around a trip, the choices near each moment, the rows,
+  Eastern-time boxes, the edit from the boxes) and `weeks-page/correctSheet.ts`: the Trip screen's **Correct the pickup
+  and delivery times**; the Trip screen also gets **Tolls on this load** and the load's fuel-estimate line (Retry,
+  Recalculate), both only on the deleted Money load card before (`weeks-page/tripActions.ts`). Today reads the work model:
+  `today/liveCard.ts` (the trip's phase, elapsed, miles so far; Between loads since … with the next booked load),
+  `today/attention.ts` (weight, fill-ups without trip miles, unrecorded days, by calendar weeks), `today/view.ts` (This
+  week so far: net, per hour of 168, trips, loaded miles), `today/page.ts`. Removed `fuel/page.ts` (its Fuel now part is
+  `fuel/fuelNow.ts`), `finance-page/page.ts`, `loadSheet.ts`, `monthView.ts`, `rateChart.ts`, `money/rateDots.ts`,
+  `work/ledgerOf.ts`; `LEGACY_TABS` covers trips, money, loads, finance, fuel, elevation. Found by the moved e2e: Data →
+  Recorded days had no height on a wide screen, Back inside its day pane closed Data (`ui/stack.ts` history entries now
+  keep every stack's depth), and Data → Costs did not redraw after a save. E2E of the removed pages moved onto Weeks
+  (fuelpage, trips, trip, finance-page, loads, fuel, uikit, schemes), `polish.spec.ts` over every page, `nav.spec.ts`,
+  `today.spec.ts`. README (Pages, pictures), CHANGELOG, `docs/FINANCE.md`. Deviations in `docs/DECISIONS.md`.
 
 ---
 

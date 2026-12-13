@@ -858,4 +858,6 @@ export const WORK = {
     /** The trip chart (Part 8): at most this many speed bins over the trip (longer trips get longer bins). */ chartMaxBins: 240 },
   /** The work model is rebuilt when a source changes, and at least this often while it is read (a live trip grows). */
   service: { maxAgeMs: 60_000 },
+  /** "Correct the pickup and delivery times" (Part 12): recorded stops within this many hours of a moment are offered, at most `choices` of them. */
+  corrections: { nearH: 12, choices: 4 },
 } as const;
