@@ -17,8 +17,6 @@ import { createMileageCard } from '../loads/mileageCard';
 import type { LoadsService } from '../loads/service';
 import { localDate, mondayOf, type FuelLookup } from '../loads/weeks';
 import { sharedCostStore, type CostStore } from '../money/costs';
-import { sharedMeasuredStore, type MeasuredStore } from '../money/measured';
-import { ledgerInputs } from '../money/ledger';
 import { monthLabel } from '../money/months';
 import { isCompact } from '../ui/compact';
 import { h } from '../ui/dom';
@@ -36,7 +34,7 @@ import { monthRateChart } from './rateChart';
 import { weekDetail, weekRow, weekStepper, type WeekViewDeps } from './weekView';
 import { settlementSection } from './settlementView';
 import { sharedSettlements, type SettlementStore } from '../money/settlement';
-import { mileageRateOf, settledLookup } from '../money/settled';
+import { mileageRateOf } from '../money/settled';
 import { sharedFillups } from '../fuel/fillupStore';
 
 export interface MoneyPageDeps {
@@ -47,7 +45,6 @@ export interface MoneyPageDeps {
   onShowRoute(load: Load): void;
   fuel?: FuelView;
   costs?: CostStore;
-  measured?: MeasuredStore;
   settlements?: SettlementStore;
   mileage?: MileageStore;
 }
@@ -70,7 +67,6 @@ function readFlag(key: string): boolean {
 export function mountMoneyPage(app: HTMLElement, deps: MoneyPageDeps): MoneyPage {
   const svc = deps.service;
   const costs = deps.costs ?? sharedCostStore();
-  const measured = deps.measured ?? sharedMeasuredStore();
   const settlements = deps.settlements ?? sharedSettlements();
   const today = (): string => localDate(Date.now());
 
@@ -104,8 +100,8 @@ export function mountMoneyPage(app: HTMLElement, deps: MoneyPageDeps): MoneyPage
   let tick = 0;
 
   const fuelLookup = (): FuelLookup => deps.fuel?.lookup() ?? NO_FUEL;
-  const inputs = () => ledgerInputs(fuelLookup(), costs.get(), (id) => measured.get(id), settledLookup(settlements.all(), loads));
-  const model = (): MoneyModel => buildModel(loads, fuelLookup(), costs.get(), (id) => measured.get(id), Date.now(), settlements.all());
+  const model = (): MoneyModel => buildModel(loads, { fillups: sharedFillups().all(), estimates: deps.fuel ? deps.fuel.lookupRecords() : new Map() }, costs.get(), Date.now(), settlements.all());
+  const inputs = () => model().inputs;
   const rail = (): boolean => !isCompact() && (page.el.clientWidth || window.innerWidth) >= MONEY_UI.splitMinWidth;
   const liveIds = (now: number): Set<string> => new Set(loads.filter((l) => isLive(l, now)).map((l) => l.id));
 
@@ -247,7 +243,6 @@ export function mountMoneyPage(app: HTMLElement, deps: MoneyPageDeps): MoneyPage
     else render();
   });
   costs.subscribe(redraw);
-  measured.subscribe(redraw);
   settlements.subscribe(redraw);
   deps.fuel?.subscribe(redraw);
   // a resize redraws when the layout flips or the chart fits a different number of columns (each one a tap target)

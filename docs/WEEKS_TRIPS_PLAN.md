@@ -841,7 +841,7 @@ Everything in the list below goes.
 | 2 | Types, the four moments, trips and gaps | ✔ 2026-12-13 |
 | 3 | Weeks, miles, the basic work model | ✔ 2026-12-13 |
 | 4 | Fuel and idle allocation | ✔ 2026-12-13 |
-| 5 | Money on trips, between loads and weeks | |
+| 5 | Money on trips, between loads and weeks | ✔ 2026-12-13 |
 | 6 | The Weeks page | |
 | 7 | Day facts and the pipeline | |
 | 8 | Trip in time, stops, the 168 hours | |
@@ -880,6 +880,15 @@ Everything in the list below goes.
   (no-GPS idle, the off-track share), `weekFuel.ts` (bought, burned on loads and between loads, MPG of the intervals
   ending in the week, tank delta, the two tank warnings). `buildWork` fills every trip's and gap piece's fuel and the
   week's; `WorkModel.intervals` and `Week.fuel.notes` added. Fixture fill-ups (made up). Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 5. DEF removed everywhere (config, ledger, waterfall, Costs, Loads, Trips; a stored `defPerGal` is
+  ignored); `money/measured.ts` and its writers gone. `src/work/`: `tripMoney.ts` (§4.6: earned, truck, fixed by the
+  hour, net; a booked trip on its fuel plan), `betweenMoney.ts` (the week's residuals), `rates.ts` (§4.8, compare),
+  `weekTotals.ts` (the week object, every settled week listed), `ledgerOf.ts`. `money/ledger.ts` rewritten: a load's
+  fuel from the trip allocation (`fuelOf`, source measured/mixed/estimated), `weekMoney` by §4.7 (paycheck view: fuel
+  bought, burned, tank delta, net pay, net after refill; work view: trips − between − other + tank = net), the settled
+  path kept. `OneOffExpense.kind`. Money and Today read the work model. Existing ledger, weeks, Today and Money tests
+  moved to the new basis (no case deleted); new `tests/unit/work/money.test.ts` (§4.6 example to the cent, a made-up
+  statement's net pay to the cent, I4, I6, I8 on every fixture week). Deviations in `docs/DECISIONS.md`.
 
 ---
 

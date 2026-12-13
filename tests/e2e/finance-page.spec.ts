@@ -10,30 +10,34 @@ const JC = '80 COUNTY RD JERSEY CITY, NJ 07097';
 const OC = '2201 E COLLEGE AVE OAK CREEK, WI 53154';
 const DAL = '10 MAIN ST DALLAS, TX 75201';
 const ATL = '500 PEACHTREE ST ATLANTA, GA 30303';
-// the story load: $2,400 gross, measured fuel below, so its net is $2,400 − 12% − $500 − $15 = $1,597
+// the story load: $2,400 gross; its fuel is the closed fill-up interval it lies in (the two full fill-ups below, nothing
+// else driven between them), so its net is $2,400 − 12% − $500 = $1,612 (docs/WEEKS_TRIPS_PLAN.md §4.4, §4.6)
 const STORY = { ...base, id: 'T01770893', loadNo: 'T01770893', rate: 2400, pickup: stopOf('12-08-2026 08:00', JC, '07097'), delivery: stopOf('12-10-2026 18:00', OC, '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
-// no fuel yet: its net is pending, never $0 fuel
+// booked for Friday: its fuel is its plan (the saved estimate, priced at the fill-ups) until it is driven
 const NEXT = { ...base, id: 'T2', loadNo: 'T2', rate: 1000, pickup: stopOf('12-11-2026', DAL, '75201'), delivery: stopOf('12-12-2026', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
 const LAST = { ...base, id: 'T3', loadNo: 'T3', rate: 1500, pickup: stopOf('12-02-2026 08:00', DAL, '75201'), delivery: stopOf('12-03-2026 09:00', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
-const MEASURED = { T01770893: { fuelGal: 130, fuelUsd: 500, defUsd: 15, loadedMiles: 870 } };
+// two made-up full fill-ups: Saturday of last week, and Wednesday at "now" (it closes the interval the story load is in)
+const FUELUPS = [
+  { id: 'F1', when: '2026-12-05T12:00', tz: 'America/New_York', gallons: 120, pricePerGal: 3.8, totalUsd: 456, whenIsNow: false, location: { label: 'Somewhere, PA' }, addedAt: '2026-12-05T17:00:00Z' },
+  { id: 'F2', when: '2026-12-09T10:00', tz: 'America/New_York', gallons: 130, pricePerGal: 3.85, totalUsd: 500, whenIsNow: false, location: { label: 'Somewhere, OH' }, addedAt: '2026-12-09T15:00:00Z' },
+];
 
 async function boot(page: Page, opts: { loggedIn?: boolean; path?: string; settlements?: unknown[]; time?: string } = {}) {
-  await page.clock.install({ time: new Date(opts.time ?? '2026-12-09T15:00:00Z') });
+  // the clock stands still: the story load is live, and a running clock would move it past Wednesday's fill-up into the
+  // open stretch (a cent of pending fuel a few seconds later); timers still run
+  await page.clock.setFixedTime(new Date(opts.time ?? '2026-12-09T15:00:00Z'));
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await page.route(`${API}/**`, (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
-    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: [LAST, NEXT, STORY], ...(opts.settlements ? { settlements: opts.settlements } : {}) }) });
+    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: [LAST, NEXT, STORY], fuelups: FUELUPS, ...(opts.settlements ? { settlements: opts.settlements } : {}) }) });
   });
   await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
   await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1')); // the story load is live: live navigation would ask
   if (opts.loggedIn !== false) {
-    await page.addInitScript((m) => {
-      localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
-      localStorage.setItem('ep:money-measured', JSON.stringify(m));
-    }, MEASURED);
+    await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
   }
   await page.goto(opts.path ?? '/?tab=money');
 }
@@ -78,12 +82,13 @@ test.describe('phone', () => {
 
   test('a settled week uses the statement over what was typed, lists the differences, and offers its costs for unsettled weeks', async ({ page }) => {
     await boot(page, { settlements: [SETTLEMENT] });
-    // this week is not settled: the statement's $0.10 a truck mile on its 1,650 load miles ($165) comes off
-    await expect(hero(page)).toHaveText('$1,432');
+    // this week is not settled: the statement's $0.10 a truck mile on its 1,650 loaded miles ($165) comes off the
+    // paycheck: $3,400 − 12 % − $500 of fuel bought − $165
+    await expect(hero(page)).toHaveText('$2,327');
     await expect(fin(page)).not.toContainText('Settlement ST-1');
     await fin(page).getByRole('button', { name: 'Older week' }).click();
-    // net pay $1,640 − DEF on the billed 100 gal (3 % at the assumed $3.50): the statement, not the estimates
-    await expect(hero(page)).toHaveText('$1,630');
+    // the statement's net pay: no DEF, no maintenance or costs added by hand typed
+    await expect(hero(page)).toHaveText('$1,640');
     const st = fin(page).locator('.ns-settlement');
     await expect(st).toContainText('Settlement ST-1');
     await expect(st).toContainText('$1,640.00');
@@ -104,7 +109,7 @@ test.describe('phone', () => {
     const sheet = page.getByRole('dialog', { name: /Dallas/ });
     await expect(sheet).toContainText('settlement ST-1');
     await expect(sheet).toContainText('− $180.00'); // company as paid: $1,500 − $1,320
-    await expect(sheet).toContainText('− $400.00'); // all the billed fuel: T3 is the only statement load the app has
+    await expect(sheet).toContainText('from the fill-ups'); // its fuel is its share of the fill-ups, not of the statement's fuel
     await expect(sheet).toContainText('− $25.00'); // tolls from the statement
     await page.keyboard.press('Escape');
 
@@ -116,7 +121,7 @@ test.describe('phone', () => {
     await page.keyboard.press('Escape');
 
     await st.getByRole('button', { name: /Use as weekly costs for unsettled weeks/ }).click();
-    await expect(hero(page)).toHaveText('$1,630'); // the settled week does not use the weekly costs
+    await expect(hero(page)).toHaveText('$1,640'); // the settled week does not use the weekly costs
     await fin(page).getByRole('tab', { name: 'Costs' }).click();
     await expect(fin(page)).toContainText('Prepass');
     await expect(fin(page).locator('.ns-hero-value').first()).toHaveText('$105');
@@ -126,14 +131,15 @@ test.describe('phone', () => {
   test('the week shows the net of the story load, and the load sheet adds up to the same number', async ({ page }) => {
     await boot(page);
     await expect(fin(page).getByRole('heading', { name: 'Money', level: 1 })).toBeVisible();
-    await expect(hero(page)).toHaveText('$1,597');
+    // the paycheck: $3,400 gross − 12 % − the $500 of fuel bought this week (Wednesday's fill-up)
+    await expect(hero(page)).toHaveText('$2,492');
     await expect(fin(page)).toContainText('from $3,400 gross · 2 loads');
-    await expect(fin(page).locator('.ns-hero .ns-wait-chip').first()).toHaveText('1 load waiting for fuel'); // not final yet: a chip, and "so far"
-    await expect(fin(page).locator('.ns-hero-cap').first()).toHaveText('Net profit so far');
     const row = fin(page).getByRole('button', { name: /Jersey City, NJ → Oak Creek, WI/ });
     await expect(row).toContainText('$2,400');
-    await expect(row).toContainText('net $1,597');
-    await expect(fin(page).getByRole('button', { name: /Dallas, TX → Atlanta, GA/ })).toContainText('net —'); // fuel pending, not $0 fuel
+    await expect(row).toContainText('net $1,612');
+    // the booked load's net stands on its fuel plan once its estimate is priced; nothing is left waiting
+    await expect(fin(page).getByRole('button', { name: /Dallas, TX → Atlanta, GA/ })).toContainText(/net \$[\d,]+/);
+    await expect(fin(page).locator('.ns-hero .ns-wait-chip')).toHaveCount(0);
     await noOverflow(page);
     await tapTargets(page);
     await page.screenshot({ path: 'tests/e2e/shots/finance-week-phone.png' });
@@ -146,7 +152,7 @@ test.describe('phone', () => {
     await expect(dlg).toContainText('$2,400.00');
     await expect(dlg).toContainText('− $288.00');
     await expect(dlg).toContainText('− $500.00');
-    await expect(dlg).toContainText('$1,597.00');
+    await expect(dlg).toContainText('$1,612.00');
     await expect(dlg).toContainText('Net per mile');
     await page.screenshot({ path: 'tests/e2e/shots/finance-load-phone.png' });
 
@@ -154,20 +160,20 @@ test.describe('phone', () => {
     await dlg.getByRole('button', { name: /Tolls/ }).click();
     await dlg.getByLabel('Tolls paid on this load ($)').fill('20');
     await dlg.getByRole('button', { name: 'Save' }).click();
-    await expect(dlg).toContainText('$1,577.00');
+    await expect(dlg).toContainText('$1,592.00');
     await page.keyboard.press('Escape');
     await expect(dlg).toHaveCount(0);
-    await expect(hero(page)).toHaveText('$1,577');
+    await expect(hero(page)).toHaveText('$2,472');
 
     // the open load says the same (it stayed open under the sheet)
     const card = fin(page).getByRole('article', { name: /Jersey City, NJ to Oak Creek, WI/ });
-    await expect(card.locator('.load-net')).toHaveText('net $1,577');
-    await expect(card.locator('.stat-box.is-after')).toContainText('$1,577');
+    await expect(card.locator('.load-net')).toHaveText('net $1,592');
+    await expect(card.locator('.stat-box.is-after')).toContainText('$1,592');
   });
 
   test('typed insurance changes the net; a custom weekly row and a one-off cost persist', async ({ page }) => {
     await boot(page);
-    await expect(hero(page)).toHaveText('$1,597');
+    await expect(hero(page)).toHaveText('$2,492');
     await fin(page).getByRole('tab', { name: 'Costs' }).click();
     await fin(page).getByRole('button', { name: /Insurance/ }).click();
     await page.getByLabel('Dollars per week').fill('700');
@@ -182,20 +188,20 @@ test.describe('phone', () => {
     await expect(fin(page).locator('.ns-hero-value').first()).toHaveText('$735');
     await page.screenshot({ path: 'tests/e2e/shots/finance-costs-phone.png' });
 
-    // Wednesday: 3 of 7 days are counted: $1,597 − $735 × 3/7 = $1,282
+    // Wednesday: 3 of 7 days are counted: $2,492 − $735 × 3/7 = $2,177
     await fin(page).getByRole('tab', { name: 'Week' }).click();
-    await expect(hero(page)).toHaveText('$1,282');
+    await expect(hero(page)).toHaveText('$2,177');
 
     // a one-off cost from the + button
     await fin(page).getByRole('button', { name: 'Add a cost' }).click();
     await page.getByLabel('What was it').fill('Tire repair');
     await page.getByLabel('Amount ($)').fill('82');
     await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
-    await expect(hero(page)).toHaveText('$1,200');
+    await expect(hero(page)).toHaveText('$2,095');
 
     await page.reload();
     await expect(fin(page).getByRole('tab', { name: 'Week' })).toHaveAttribute('aria-selected', 'true');
-    await expect(hero(page)).toHaveText('$1,200');
+    await expect(hero(page)).toHaveText('$2,095');
     await fin(page).getByRole('tab', { name: 'Costs' }).click();
     await expect(fin(page).getByRole('button', { name: /ELD subscription/ })).toBeVisible();
   });
@@ -204,7 +210,9 @@ test.describe('phone', () => {
     await boot(page);
     await fin(page).getByRole('button', { name: 'Older week' }).click();
     await expect(fin(page)).toContainText('Last week');
-    await expect(fin(page)).toContainText('net —'); // the old load has no fuel
+    // the old load lies before the first fill-up: its fuel is an estimate (miles ÷ planning MPG × the first price)
+    await expect(fin(page).getByRole('button', { name: /Dallas, TX → Atlanta, GA/ })).toContainText(/net \$[\d,]+/);
+    await expect(hero(page)).toHaveText('$864'); // $1,500 − 12 % − the $456 bought on Saturday
     await fin(page).getByRole('tab', { name: 'Month' }).click();
     const month = fin(page).locator('.ns-months').getByRole('button', { name: /December 2026/ });
     // $3,400 this week + 6/7 of last week's $1,500 (the week of Nov 30 is split by days)
@@ -214,24 +222,24 @@ test.describe('phone', () => {
     await expect(layer.getByRole('heading', { name: 'December 2026' })).toBeVisible();
     await layer.getByRole('button', { name: /This week/ }).click();
     await expect(fin(page).getByRole('tab', { name: 'Week' })).toHaveAttribute('aria-selected', 'true');
-    await expect(hero(page)).toHaveText('$1,597');
+    await expect(hero(page)).toHaveText('$2,492');
   });
 
   test('net by week (G1): tapping a column or an arrow key selects the week; the waterfall (G2) adds up to the hero', async ({ page }) => {
     await boot(page);
     const chart = fin(page).getByRole('group', { name: 'Net profit by week' });
     const label = fin(page).locator('.ns-stepper-label');
-    await expect(chart.locator('.viz-col[aria-current="true"]')).toHaveAttribute('aria-label', 'This week · Dec 7 – 13: $1,597');
-    await expect(hero(page)).toHaveText('$1,597');
+    await expect(chart.locator('.viz-col[aria-current="true"]')).toHaveAttribute('aria-label', 'This week · Dec 7 – 13: $2,492');
+    await expect(hero(page)).toHaveText('$2,492');
 
     // every cost in dollars, and the printed rows add up to the printed net
     const flow = fin(page).locator('.viz-wf');
     await expect(flow).toContainText('Company');
     await expect(flow.locator('.viz-wf-row[data-id="cut"] .viz-wf-amt')).toHaveText('− $408');
-    await expect(flow.locator('.viz-wf-row[data-id="fuel"] .viz-wf-amt')).toHaveText('− $515');
-    // the load waiting for fuel: its pay is set aside in its own row (not one blended "Not in the net yet" plug)
-    await expect(flow.locator('.viz-wf-row[data-id="waiting"]')).toContainText('1 load waiting for fuel');
-    await expect(flow.locator('.viz-wf-row[data-id="pending"]')).toHaveCount(0);
+    // by the paycheck (docs/WEEKS_TRIPS_PLAN.md §4.7): the fuel bought this week, so the rows add up with no plug row
+    await expect(flow.locator('.viz-wf-row[data-id="fuel"]')).toContainText('Fuel bought');
+    await expect(flow.locator('.viz-wf-row[data-id="fuel"] .viz-wf-amt')).toHaveText('− $500');
+    await expect(flow.locator('.viz-wf-row[data-kind="pending"]')).toHaveCount(0);
     // every row is reachable by keyboard, with its amount in its name
     await flow.locator('.viz-wf-row[data-id="cut"]').focus();
     await expect(flow.locator('.viz-tip')).toBeVisible();
@@ -250,12 +258,12 @@ test.describe('phone', () => {
     // tap last week's column
     await chart.getByRole('button', { name: /^Last week/ }).click();
     await expect(label).toContainText('Last week');
-    await expect(hero(page)).toHaveText('—');
+    await expect(hero(page)).toHaveText('$864');
     await expect(chart.locator('.viz-col[aria-current="true"]')).toHaveAttribute('aria-label', /^Last week · Nov 30 – Dec 6/);
     // the arrow key moves the selection, and focus stays on the chart
     await page.keyboard.press('ArrowRight');
     await expect(label).toContainText('This week');
-    await expect(hero(page)).toHaveText('$1,597');
+    await expect(hero(page)).toHaveText('$2,492');
     await expect(chart.locator('.viz-col[aria-current="true"]')).toBeFocused();
     await noOverflow(page);
     await tapTargets(page);
@@ -283,9 +291,10 @@ test.describe('phone', () => {
     const dots = strip.getByRole('listitem');
     await expect(dots).toHaveCount(2);
     await expect(dots.nth(0)).toHaveAttribute('aria-label', /: \$2\.43, /);
-    // no typed costs here, so the break-even is the story load's fuel and DEF per mile ($515 / 870 mi): both are over it
-    await expect(strip.locator('.viz-ref-key')).toHaveText('Break-even $0.59');
-    await expect(dots.nth(1)).toHaveAttribute('aria-label', /: \$1\.13, \$0\.54 over break-even$/);
+    // no typed costs here, so the break-even is the week's costs but the cut over its loaded miles: the $500 of fuel
+    // bought over 1,650 mi; both are over it
+    await expect(strip.locator('.viz-ref-key')).toHaveText('Break-even $0.30');
+    await expect(dots.nth(1)).toHaveAttribute('aria-label', /: \$1\.13, \$0\.83 over break-even$/);
     await expect(strip.locator('[data-under="true"]')).toHaveCount(0);
     for (const w of await dots.evaluateAll((ds) => ds.map((d) => d.getBoundingClientRect().width))) expect(w).toBeGreaterThanOrEqual(43.5);
     await dots.nth(1).focus();
@@ -345,7 +354,7 @@ test.describe('phone', () => {
         const r = await new AxeBuilder({ page }).include('.ns-page[data-page="money"], .ns-sheet-root').analyze();
         expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
       };
-      await expect(hero(page)).toHaveText('$1,597');
+      await expect(hero(page)).toHaveText('$2,492');
       await check();
       await fin(page).getByRole('button', { name: /Jersey City/ }).click();
       await page.waitForTimeout(350);
@@ -367,22 +376,22 @@ test.describe('iPad', () => {
     await boot(page);
     const list = fin(page).getByRole('group', { name: 'Weeks' });
     await expect(list).toBeVisible();
-    await expect(hero(page)).toHaveText('$1,597');
+    await expect(hero(page)).toHaveText('$2,492');
     const [a, b] = [(await list.boundingBox())!, (await hero(page).boundingBox())!];
     expect(b.x).toBeGreaterThan(a.x + a.width - 1); // side by side
-    await expect(list.getByRole('button', { name: /This week/ })).toContainText('$1,597');
+    await expect(list.getByRole('button', { name: /This week/ })).toContainText('$2,492');
     // the net-by-week chart sits above the week, in the detail pane
     const chart = fin(page).locator('.ns-split-detail').getByRole('group', { name: 'Net profit by week' });
     const c = (await chart.boundingBox())!;
     expect(c.y + c.height).toBeLessThan(b.y);
     expect(c.x).toBeGreaterThan(a.x + a.width - 1);
     await list.getByRole('button', { name: /Last week/ }).click();
-    await expect(fin(page).locator('.ns-hero-value').first()).toHaveText('—');
+    await expect(fin(page).locator('.ns-hero-value').first()).toHaveText('$864');
     await list.getByRole('button', { name: /This week/ }).click();
     await fin(page).getByRole('button', { name: /Jersey City/ }).click();
     await fin(page).getByRole('button', { name: 'Receipt' }).click();
     const dlg = page.getByRole('dialog', { name: /Jersey City/ });
-    await expect(dlg).toContainText('$1,597.00');
+    await expect(dlg).toContainText('$1,612.00');
     const box = (await dlg.boundingBox())!;
     expect(box.x).toBeGreaterThan(100); // centred, not a bottom sheet
     await page.waitForTimeout(400);

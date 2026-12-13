@@ -32,9 +32,9 @@ export interface RowCtx {
 export const liveBadge = (): HTMLElement => h('span', { class: 'load-live' }, h('span', { class: 'load-live-dot', 'aria-hidden': 'true' }), 'LIVE');
 
 /** The load's money from the ledger: the same net Money and Trips show. */
-export const moneyOf = (l: Load, ctx: Pick<RowCtx, 'fuel' | 'ledger'>): LoadMoney => loadMoney(l, ctx.ledger ?? ledgerInputs(ctx.fuel, defaultCosts()));
+export const moneyOf = (l: Load, ctx: Pick<RowCtx, 'fuel' | 'ledger'>): LoadMoney => loadMoney(l, ctx.ledger ?? ledgerInputs(() => null, defaultCosts()));
 
-const FUEL_LABEL: Record<NonNullable<LoadMoney['fuelSource']>, string> = { statement: 'Fuel (billed)', measured: 'Fuel (measured)', modelled: 'Fuel (modelled)', estimated: 'Fuel (estimate)' };
+const FUEL_LABEL: Record<NonNullable<LoadMoney['fuelSource']>, string> = { measured: 'Fuel (measured)', mixed: 'Fuel (part measured)', estimated: 'Fuel (estimate)' };
 
 /** `net $1,487`, `net −$212` (the sign is never left to the colour) or `net —` while the fuel is pending. */
 export function netText(net: number | null): string {
@@ -42,7 +42,7 @@ export function netText(net: number | null): string {
 }
 
 /**
- * Gross · Net first, then what comes off (Company · Fuel · DEF · Tolls) and the miles, as small tiles. Net is "—" until
+ * Gross · Net first, then what comes off (Company · Fuel · Tolls) and the miles, as small tiles. Net is "—" until
  * the load has a fuel figure; the $/mile the row used to show lives under Gross.
  */
 function statBoxes(l: Load, ctx: RowCtx): HTMLElement {
@@ -57,7 +57,6 @@ function statBoxes(l: Load, ctx: RowCtx): HTMLElement {
     m.fuelUsd !== null && m.cutUsd !== null ? stat(m.settlementId ? 'Company (as paid)' : `Company ${cut}%`, `− ${money(m.cutUsd)}`, 'is-fuel') : null,
     m.fuelUsd !== null ? [
       stat(FUEL_LABEL[m.fuelSource ?? 'estimated'], `− ${money(m.fuelUsd)}`, 'is-fuel'),
-      m.defUsd ? stat('DEF', `− ${money(m.defUsd)}`, 'is-fuel') : null,
       m.tollsUsd ? stat('Tolls', `− ${money(m.tollsUsd)}`, 'is-fuel') : null,
     ] : null,
     stat('Miles', mi != null ? mi.toLocaleString('en-US') : '—'));

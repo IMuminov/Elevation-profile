@@ -673,9 +673,6 @@ export const TRIP = {
   /** Part 10: insights and money. Everything the owner pays is typed by them (saved on this device); these are only fallbacks. */
   costs: {
     storageKey: 'ep:trip-costs',
-    /** DEF burned per gallon of diesel (SCR trucks use about 2–3 %), and the price when none is typed ($/gal, assumed). */
-    defShareOfDiesel: 0.03,
-    defPerGalAssumed: 3.5,
     /** Fixed costs are entered per week and shared over the days of the week that were recorded. */
     daysPerWeek: 7,
     /** Largest amount accepted in a cost box ($). */
@@ -684,11 +681,8 @@ export const TRIP = {
     maxCustomRows: 30,
     maxOneOffs: 500,
     maxNameLength: 60,
-    /** The measured fuel and DEF of each load that the Trips analysis worked out (read by Loads and Finance). */
-    measuredStorageKey: 'ep:money-measured',
-    maxMeasuredLoads: 300,
-    /** A load's fuel is shown as "measured" only when at least this share of its gallons comes from fill-ups (the model
-     *  scaled to a usable fill-up interval); below it, as "modelled" (owner, 2026-12-12). */
+    /** A trip's fuel is shown as "measured" only when at least this share of its gallons comes from closed fill-up
+     *  intervals; above none, as "mixed"; none, as "estimated" (owner, 2026-12-12; docs/WEEKS_TRIPS_PLAN.md §4.4). */
     measuredMinShare: 0.8,
   },
   /** Harsh events on the 1 s mean accelerations (m/s²), only while the truck moves and the phone is not handled. */

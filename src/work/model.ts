@@ -1,13 +1,13 @@
-// The work model (docs/WEEKS_TRIPS_PLAN.md §3–§4): moments → trip order → phases → gaps → miles → fuel → weeks, one
-// pure function of everything the app knows. Money (Part 5) is filled in later; until then its figures are null, never
-// 0 (I6).
+// The work model (docs/WEEKS_TRIPS_PLAN.md §3–§4): moments → trip order → phases → gaps → miles → fuel → money →
+// weeks, one pure function of everything the app knows. Missing figures are null, never 0 (I6).
 import { TRIP, WORK } from '../config';
 import type { Fillup } from '../fuel/fillups';
 import type { Load } from '../loads/api';
 import type { FuelRecord } from '../loads/fuelRecord';
 import { planningFuel } from '../fuel/measuredMpg';
-import { applySettledLoads } from '../money/settled';
-import type { CostSettings } from '../money/costs';
+import { applySettledLoads, settledLookup } from '../money/settled';
+import { defaultCosts, type CostSettings } from '../money/costs';
+import { ledgerInputs } from '../money/ledger';
 import type { Settlement } from '../money/settlement';
 import type { Stop } from '../trip/types';
 import { TRUCK } from '../truck/config';
@@ -20,8 +20,9 @@ import { crossCheck, emptyMiles, loadedMiles, splitMiles, type GpsOf } from './m
 import { orderLoads } from './order';
 import { phasesOf, spanOf, statusOf } from './phases';
 import { statementLine } from './statement';
-import type { Anchors, Gap, QualityNote, Trip, TripEdit, TripFuel, TripMoney, Week, WorkModel } from './types';
-import { betweenFuel, openStretchNote, weekFuel } from './weekFuel';
+import { fuelPlanOf, tripMoney } from './tripMoney';
+import type { Anchors, Gap, QualityNote, Trip, TripEdit, TripFuel, TripMoney, WorkModel } from './types';
+import { buildWeeks } from './weekTotals';
 import { weekOf } from './weekOf';
 import { weightOf } from './weight';
 
@@ -31,8 +32,8 @@ export interface WorkInput {
   /** Planning MPG, idle rate and running speed; default: `planningFuel` of the fill-ups, the truck's idle prior, the assumed run speed. */
   fuelPlan?: FuelPlan;
   /** Newest first, as the bot returns them. */ settlements: readonly Settlement[];
-  /** Read from Part 5 (money). */ costs: CostSettings | null;
-  /** The saved fuel estimates by load id: the planned route's loaded miles. */ estimates: Readonly<Record<string, FuelRecord | null | undefined>>;
+  /** The costs the owner types; null: none typed. */ costs: CostSettings | null;
+  /** The saved fuel estimates by load id (priced): the planned route's loaded miles, a booked trip's fuel plan. */ estimates: Readonly<Record<string, FuelRecord | null | undefined>>;
   /** Hand corrections by load id. */ edits: Readonly<Record<string, TripEdit | null | undefined>>;
   /** Day facts (Part 7); empty for now. Until then `stops` and `gps` stand in for what they will give. */ facts: readonly unknown[];
   /** Trip enrichment (Part 9); empty for now. */ enrich: Readonly<Record<string, unknown>>;
@@ -109,7 +110,13 @@ export function buildWork(input: WorkInput): WorkModel {
 
   const fuel = fuelOf(input, trips, gaps, ordered.dated.map((o) => momentTimes(o.anchors)!));
   const today = dateIn(now, WORK.weekZone);
-  const weeks = buildWeeks(trips, gaps, input.fillups, fuel.closed, settlements, mondayOfDate(today), now);
+  // money (§4.6): each trip on the ledger's rules, its fuel from the allocation above
+  const ledger = ledgerInputs((id) => byId.get(id)?.fuel ?? null, input.costs ?? defaultCosts(), settledLookup(settlements, loads));
+  for (const t of trips) t.money = tripMoney(t, { ledger, now });
+  const weeks = buildWeeks({
+    trips, gaps, fillups: input.fillups, closed: fuel.closed, ledger, now, today, thisWeek: mondayOfDate(today),
+    settledWeeks: new Set(settlements.map((s) => mondayOfDate(s.periodStart))),
+  });
   const live = trips.filter((t) => t.status !== 'booked' && t.status !== 'closed');
   return {
     trips, gaps, weeks, undated: ordered.undated, intervals: fuel.intervals, current: live[live.length - 1] ?? null,
@@ -134,46 +141,15 @@ function fuelOf(input: WorkInput, trips: readonly Trip[], gaps: readonly Gap[], 
   const res = all.spans;
   for (const t of trips) {
     const r = res.get(t.id);
-    if (!r) continue;
+    if (!r) {
+      // a booked trip has burned nothing: its fuel is the plan, the saved estimate (pending)
+      const plan = t.status === 'booked' ? fuelPlanOf(input.estimates[t.id]) : null;
+      if (plan) t.fuel = { ...plan, mpg: null, fillupIds: [], parts: null };
+      continue;
+    }
     const loaded = t.miles.loaded?.v ?? null;
     t.fuel = { ...r.fuel, mpg: loaded !== null && r.fuel.gal !== null && r.fuel.gal > 0 && t.status === 'closed' ? loaded / r.fuel.gal : null, fillupIds: r.fillupIds, parts: null };
   }
   for (const p of gaps.flatMap((g) => g.pieces)) p.fuel = res.get(pieceId(p))!.fuel;
   return { closed: timeline.closed, intervals: all.intervals };
-}
-
-function buildWeeks(trips: readonly Trip[], gaps: readonly Gap[], fillups: readonly Fillup[], closed: readonly ClosedInterval[], settlements: readonly Settlement[], thisWeek: string, now: number): Week[] {
-  const settled = new Set(settlements.map((s) => mondayOfDate(s.periodStart)));
-  const keys = new Set<string>([thisWeek]);
-  for (const t of trips) if (t.weekKey) keys.add(t.weekKey);
-  for (const g of gaps) for (const p of g.pieces) keys.add(p.weekKey);
-  const pendingGal = trips.reduce((s, t) => s + t.fuel.pendingGal, 0) + gaps.flatMap((g) => g.pieces).reduce((s, p) => s + p.fuel.pendingGal, 0);
-  const openNote = openStretchNote(pendingGal);
-  return [...keys].sort().reverse().map((key): Week => {
-    const members = trips.filter((t) => t.weekKey === key);
-    const pieces = gaps.flatMap((g) => g.pieces.filter((p) => p.weekKey === key));
-    const loaded = members.reduce((s, t) => s + (t.miles.loaded?.v ?? 0), 0);
-    const empty = pieces.every((p) => p.emptyMiles !== null) ? pieces.reduce((s, p) => s + p.emptyMiles!.v, 0) : null;
-    const total = empty === null ? null : loaded + empty;
-    const fuel = weekFuel(key, members, pieces, fillups, closed);
-    if (key === thisWeek && openNote) fuel.notes.push(openNote);
-    const onLoadsMs = members.reduce((s, t) => s + (t.startTs !== null && t.startTs < now ? Math.min(t.endTs ?? now, now) - t.startTs : 0), 0);
-    return {
-      key, status: key > thisWeek ? 'future' : key === thisWeek ? 'current' : settled.has(key) ? 'settled' : 'closed',
-      trips: members,
-      between: {
-        pieces, emptyMiles: empty, hours: pieces.reduce((s, p) => s + (p.endTs - p.startTs), 0) / H,
-        ...betweenFuel(pieces), truckUsd: null, fixedUsd: null, costUsd: null, perLoadedMile: null,
-      },
-      money: null, work: null,
-      miles: { loaded, empty, total, gps: null, dash: null, carrier: null },
-      fuel,
-      hours: null,
-      rates: {
-        netPerHour168: null, netPerDay: null, netPerMile: null, grossPerLoadedMile: null, costPerMile: null,
-        emptyShare: total && empty !== null ? empty / total : null, hoursOnLoads: onLoadsMs / H,
-      },
-      compare: null,
-    };
-  });
 }

@@ -3,11 +3,12 @@
 //  - a load on a statement takes the statement's gross as its rate, and counts in the statement's pay week;
 //  - a fill-up of the same day and about the same gallons takes the billed gallons, price and total; a billed
 //    transaction with no fill-up is added (same id the bot gives it);
-//  - in a settled week the ledger uses the statement's earnings, fuel, tolls and deductions instead of the estimates and
-//    the typed weekly costs (DEF, maintenance and one-off costs, which are not on the statement, still count).
+//  - in a settled week the ledger uses the statement's earnings, fuel, tolls and deductions instead of the fill-ups and
+//    the typed weekly costs (maintenance and the costs added by hand, which are not on the statement, still count);
+//  - a settled load's fuel is its trip's share of the fill-ups (docs/WEEKS_TRIPS_PLAN.md §4.4), not a share of the
+//    statement's fuel.
 // What was typed is kept beside the statement's figure (typedRate, typedTotalUsd …) for the cross-check. Pure.
 import type { Load } from '../loads/api';
-import { barMiles } from '../loads/summary';
 import { mondayOf } from '../loads/weeks';
 import { wallClock, type Fillup } from '../fuel/fillups';
 import type { Settlement, SettlementFuel } from './settlement';
@@ -62,8 +63,8 @@ export function applySettledFuel(fillups: readonly Fillup[], settlements: readon
   return out.sort((a, b) => fillupDay(b).localeCompare(fillupDay(a)));
 }
 
-/** A settled load's money, from its statement (fuel is the week's billed fuel shared over its loads by loaded + empty miles). */
-export interface SettledLoad { settlementId: string; grossUsd: number; cutUsd: number; tollsUsd: number; fuelUsd: number; fuelGal: number }
+/** A settled load's money, from its statement: its gross, the company's cut (gross − paid), the tolls with its load number. */
+export interface SettledLoad { settlementId: string; grossUsd: number; cutUsd: number; tollsUsd: number }
 /** A settled week, straight from the statement. */
 export interface SettledWeek {
   settlement: Settlement;
@@ -126,21 +127,14 @@ export function settledLookup(settlements: readonly Settlement[], loads: readonl
       settlement: s, grossUsd, cutUsd: cents(grossUsd - s.earningsUsd), fuelUsd: fuelW, fuelGal, tollsUsd: tollW,
       otherUsd: cents(s.deductionsUsd - fuelW - tollW - truckMileageUsd - s.otherPayUsd), truckMileageUsd, truckMiles, netPayUsd: s.netPayUsd,
     });
-    // the week's fuel over the statement's loads that the app has, by the miles the truck drove for each: its loaded miles
-    // and the empty miles the statement lists before it (like an estimate or a measurement, a load carries its deadhead's
-    // fuel); equal shares without miles
-    const present = s.loads.map((sl) => ({ sl, load: loads.find((l) => norm(l.loadNo) === norm(sl.loadNo)) ?? null })).filter((x) => x.load);
-    const miles = present.map((x) => (barMiles(x.load!) ?? 0) + x.sl.emptyMiles);
-    const total = miles.reduce((a, m) => a + m, 0);
-    present.forEach(({ sl, load }, i) => {
-      if (byLoad.has(load!.id)) return;
-      const share = total > 0 ? miles[i]! / total : 1 / present.length;
-      byLoad.set(load!.id, {
+    for (const sl of s.loads) {
+      const load = loads.find((l) => norm(l.loadNo) === norm(sl.loadNo));
+      if (!load || byLoad.has(load.id)) continue;
+      byLoad.set(load.id, {
         settlementId: s.id, grossUsd: sl.grossUsd, cutUsd: cents(sl.grossUsd - sl.paidUsd),
         tollsUsd: cents(s.tolls.filter((t) => norm(t.loadNo) === norm(sl.loadNo)).reduce((a, t) => a + t.usd, 0)),
-        fuelUsd: cents(fuelW * share), fuelGal: fuelGal * share,
       });
-    });
+    }
   }
   return { load: (id) => byLoad.get(id) ?? null, week: (monday) => byWeek.get(monday) ?? null, mileageRate: () => rate };
 }

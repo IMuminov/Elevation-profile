@@ -11,7 +11,6 @@ const stopOf = (when: string, address: string, zip: string) => ({ when, address,
 const STORY = { ...base, id: 'T01770893', loadNo: 'T01770893', rate: 2400, pickup: stopOf('12-08-2026 08:00', '80 COUNTY RD JERSEY CITY, NJ 07097', '07097'), delivery: stopOf('12-10-2026 18:00', '2201 E COLLEGE AVE OAK CREEK, WI 53154', '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
 const NEXT = { ...base, id: 'T2', loadNo: 'T2', rate: 1000, pickup: stopOf('12-11-2026', '10 MAIN ST DALLAS, TX 75201', '75201'), delivery: stopOf('12-12-2026', '500 PEACHTREE ST ATLANTA, GA 30303', '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
 const LAST = { ...base, id: 'T3', loadNo: 'T3', rate: 1500, pickup: stopOf('12-02-2026 08:00', '10 MAIN ST DALLAS, TX 75201', '75201'), delivery: stopOf('12-03-2026 09:00', '500 PEACHTREE ST ATLANTA, GA 30303', '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
-const MEASURED = { T01770893: { fuelGal: 130, fuelUsd: 500, defUsd: 15, loadedMiles: 870 } };
 
 const VIEWPORTS = [
   { name: '360x780', width: 360, height: 780 },
@@ -34,11 +33,10 @@ async function boot(page: Page): Promise<void> {
   await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
-  await page.addInitScript((m) => {
+  await page.addInitScript(() => {
     localStorage.setItem('ep:safety-ack', '1');
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
-    localStorage.setItem('ep:money-measured', JSON.stringify(m));
-  }, MEASURED);
+  });
   await page.goto('/?tab=money');
 }
 

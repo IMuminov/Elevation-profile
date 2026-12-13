@@ -52,18 +52,12 @@ export function costsView(store: CostStore, mileage: MileageRate | null = null):
     }));
   const cut = row({ title: 'Company cut', subtitle: 'taken from every load', value: `${LOADS_UI.companyCutPercent}%` });
   const truckMileage = mileage ? row({ title: 'Truck mileage', subtitle: `every mile driven · from settlement ${mileage.settlementId}`, value: `${usdCents(mileage.perMi)}/mi` }) : null;
-  const def = sheetRow(
-    { title: 'DEF price', subtitle: c.defPerGal === null ? 'assumed until you enter it' : undefined, value: `${usdCents(c.defPerGal ?? TRIP.costs.defPerGalAssumed)}/gal` },
-    (opener) => openFormSheet({
-      title: 'DEF price', opener, fields: [amountField('Dollars per gallon', c.defPerGal, 'Leave empty to use the assumed price.')],
-      onSubmit: (v) => store.set({ ...c, defPerGal: typeof v.amount === 'number' ? v.amount : null }),
-    }));
 
   return h('div', { class: 'ns-costs' },
     hero({ caption: 'Fixed costs per week', value: usdWhole(total), sub: `${usdWhole(total / TRIP.costs.daysPerWeek)} a day` }),
     rowGroup([...FIXED_KEYS.map(fixedRow), ...c.customWeekly.map(customRow), addRow], { heading: 'Every week' }),
-    rowGroup([maint, ...(truckMileage ? [truckMileage] : []), cut, def], { heading: 'Per mile and per load', note: 'Tolls are entered on each load. Everything here is saved on this device.' }),
-    rowGroup([infoRow([`Weekly costs count in full for a past week and for the days so far this week. DEF is assumed at ${Math.round(TRIP.costs.defShareOfDiesel * 100)} % of the diesel gallons until you enter its price. Fixed costs entered here are shared over the days of the week, so the cost per mile is not complete until you enter them.`], 'How costs are counted')]));
+    rowGroup([maint, ...(truckMileage ? [truckMileage] : []), cut], { heading: 'Per mile and per load', note: 'Tolls are entered on each load. Everything here is saved on this device.' }),
+    rowGroup([infoRow([`Weekly costs count in full for a past week and for the days so far this week. Fixed costs entered here are shared over the days of the week, so the cost per mile is not complete until you enter them.`], 'How costs are counted')]));
 }
 
 /** The "Add a cost" sheet (Money's + button): a one-off cost on a date (today by default). */

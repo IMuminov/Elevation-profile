@@ -6,7 +6,6 @@ import type { Fillup } from '../fuel/fillups';
 import type { Place } from '../geocode/photon';
 import type { Load } from '../loads/api';
 import { sharedCostStore, type CostStore } from '../money/costs';
-import { sharedMeasuredStore, type MeasuredLoad, type MeasuredStore } from '../money/measured';
 import type { TruckProfile } from '../truck/physics/profile';
 import { sharedSettings } from '../truck/state/sharedSettings';
 import { profileFromSettings } from '../truck/state/truckSettings';
@@ -23,7 +22,6 @@ import type { CalibStore } from './calibStore';
 import { sharedCalibStore } from './calibStore';
 import { buildLoadPlaces, relevantLoads, type GeoCache } from './loadPlaces';
 import type { LoadPlaces } from './loadLink';
-import { loadInsights } from './insights';
 import { attachCalibration, waterfalls, type Waterfall } from './modelTotals';
 import { modelBasis, newSegmentCache, runTripModel, type TripModelRun } from './tripModel';
 import { computeTrip, contextDates, mergedDay, prepareDay, type DayData, type TripResult } from './tripData';
@@ -58,8 +56,6 @@ export interface TripControllerDeps {
   calib?: CalibStore;
   /** The costs the owner types: loads' measured fuel is worked out with them. */
   costs?: CostStore;
-  /** Where the measured fuel and DEF of each load are written for Loads and Finance. */
-  measured?: MeasuredStore;
   /** The bot's days, read when a fill-up interval reaches into a day not saved here; by default the bot, with the bot login (Money). */
   botContext?: BotContextDeps;
   /** New fill-up intervals are modelled in the background (calibBackfill.ts); false turns it off (tests). */
@@ -367,22 +363,12 @@ export function createTripController(deps: TripControllerDeps): TripController {
     });
   }
 
-  /** Tells Loads and Finance what each delivered load's fuel measured (they read it without running the model). */
-  function writeMeasured(r: TripResult, cards: readonly Waterfall[]): void {
-    if (!model || !cards.length) return;
-    const perLoad = loadInsights(model, r, fills(), loadsCache ?? [], costs.get());
-    const entries: Record<string, MeasuredLoad | null> = {};
-    for (const l of perLoad) entries[l.loadId] = l.fuel !== null && l.def !== null ? { fuelGal: l.gal, fuelUsd: l.fuel, defUsd: l.def, loadedMiles: l.loadedMiles, measuredShare: l.measuredShare } : null;
-    (deps.measured ?? sharedMeasuredStore()).update(entries);
-  }
-
   function draw(r: TripResult, loadPlaces: readonly LoadPlaces[]): void {
     result = r;
     lastPlaces = loadPlaces;
     mass = tripMass(r, loadsCache ?? [], loadPlaces, priorProfile().massKg);
     state = null;
     const cards = get().cards;
-    writeMeasured(r, cards);
     const only = selected.size === 1 ? [...selected][0]! : null;
     if (only && cards[0]) dayCards.set(only, cards[0]);
     ensureModel(r);

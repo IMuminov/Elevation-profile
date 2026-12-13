@@ -1,6 +1,6 @@
-// The costs the owner types (pure + a tiny store): weekly fixed costs, custom weekly rows, one-off expenses, a per-mile
-// maintenance reserve, DEF price, and the tolls paid on each load. Saved on this device (behind `CostStore`, so a bot
-// store can be added); nothing here is guessed except the DEF fallbacks.
+// The costs the owner types (pure + a tiny store): weekly fixed costs, custom weekly rows, costs added by hand (parking,
+// scales, repairs, other), a per-mile maintenance reserve, and the tolls paid on each load. Saved on this device (behind
+// `CostStore`, so a bot store can be added); nothing here is guessed. The truck takes no DEF (owner, 2026-12-13).
 import { TRIP } from '../config';
 import type { KeyValueStorage } from '../truck/state/truckStore';
 
@@ -15,8 +15,6 @@ export interface CostSettings {
   fixedWeekly: Record<FixedKey, number>;
   /** Maintenance reserve ($ per mile driven). */
   maintPerMile: number;
-  /** DEF price ($/gal); null = the assumed price. */
-  defPerGal: number | null;
   /** Tolls paid per load id ($). */
   tolls: Record<string, number>;
   /** Named weekly costs the owner added ($ per week each). */
@@ -26,9 +24,16 @@ export interface CostSettings {
 }
 
 export interface CustomCost { id: string; name: string; usdPerWeek: number }
-export interface OneOffExpense { id: string; date: string; name: string; usd: number }
+/** What a cost added by hand was for (docs/WEEKS_TRIPS_PLAN.md §4.7); absent reads as `other`. */
+export type CostKind = 'parking' | 'scale' | 'repair' | 'other';
+export const COST_KINDS: readonly CostKind[] = ['parking', 'scale', 'repair', 'other'];
+export const COST_KIND_LABEL: Record<CostKind, string> = { parking: 'Parking', scale: 'Scale', repair: 'Repair', other: 'Other' };
+/** A cost added by hand: counted once, in the week of its date, on no trip. */
+export interface OneOffExpense { id: string; date: string; name: string; usd: number; kind?: CostKind }
+/** The kind of a cost added by hand (absent: other). */
+export const kindOf = (e: Pick<OneOffExpense, 'kind'>): CostKind => e.kind ?? 'other';
 
-export const defaultCosts = (): CostSettings => ({ fixedWeekly: { truckPayment: 0, insurance: 0, permits: 0, iftaFee: 0, other: 0 }, maintPerMile: 0, defPerGal: null, tolls: {}, customWeekly: [], oneOffs: [] });
+export const defaultCosts = (): CostSettings => ({ fixedWeekly: { truckPayment: 0, insurance: 0, permits: 0, iftaFee: 0, other: 0 }, maintPerMile: 0, tolls: {}, customWeekly: [], oneOffs: [] });
 
 const usd = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= TRIP.costs.maxUsd ? x : null);
 
@@ -39,7 +44,7 @@ export function parseCosts(raw: unknown): CostSettings {
   const fw = typeof r.fixedWeekly === 'object' && r.fixedWeekly !== null ? (r.fixedWeekly as Record<string, unknown>) : {};
   for (const k of FIXED_KEYS) out.fixedWeekly[k] = usd(fw[k]) ?? 0;
   out.maintPerMile = usd(r.maintPerMile) ?? 0;
-  out.defPerGal = usd(r.defPerGal);
+  // a stored `defPerGal` (the DEF price of earlier versions) is ignored: the truck takes no DEF
   if (typeof r.tolls === 'object' && r.tolls !== null) for (const [id, v] of Object.entries(r.tolls)) { const n = usd(v); if (n !== null) out.tolls[id] = n; }
   if (Array.isArray(r.customWeekly)) {
     for (const x of r.customWeekly.slice(0, TRIP.costs.maxCustomRows)) {
@@ -53,7 +58,8 @@ export function parseCosts(raw: unknown): CostSettings {
       const o = typeof x === 'object' && x !== null ? (x as Record<string, unknown>) : {};
       const v = usd(o.usd);
       if (typeof o.id === 'string' && o.id && typeof o.name === 'string' && typeof o.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.date) && v !== null) {
-        out.oneOffs.push({ id: o.id, date: o.date, name: o.name.slice(0, TRIP.costs.maxNameLength), usd: v });
+        const kind = COST_KINDS.find((k) => k === o.kind);
+        out.oneOffs.push({ id: o.id, date: o.date, name: o.name.slice(0, TRIP.costs.maxNameLength), usd: v, ...(kind ? { kind } : {}) });
       }
     }
   }

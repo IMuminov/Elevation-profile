@@ -8,7 +8,7 @@ import type { Load } from '../loads/api';
 import { mondayOf } from '../loads/weeks';
 import { M_PER_MI } from '../util/units';
 import { weeklyFixedTotal, type CostSettings } from '../money/costs';
-import { afterCut, companyCut, daysSoFar, defFromGallons, netOf } from '../money/ledger';
+import { afterCut, companyCut, daysSoFar, netOf } from '../money/ledger';
 import { buildMeasured, fuelScales, type FuelScale } from './modelTotals';
 import type { TripResult } from './tripData';
 import type { TripModelRun } from './tripModel';
@@ -16,7 +16,7 @@ import type { Stop } from './types';
 
 /** Costs in dollars; null when no fill-up price exists (gallons are still known). */
 /** `truckMileage`: the carrier's charge per truck mile × the miles (as in the ledger); 0 until a statement gives the rate. */
-export interface Money { fuel: number | null; def: number; tolls: number; maint: number; truckMileage: number; fixed: number; variable: number | null; total: number | null }
+export interface Money { fuel: number | null; tolls: number; maint: number; truckMileage: number; fixed: number; variable: number | null; total: number | null }
 
 export interface WeekInsight {
   key: string; days: number; fromTs: number; toTs: number;
@@ -48,10 +48,10 @@ export interface LoadInsight {
   gal: number; pricePerGal: number | null;
   /** Share of `gal` scaled to a fill-up interval's measured fuel. */
   measuredShare: number;
-  fuel: number | null; def: number | null; tolls: number; maint: number;
+  fuel: number | null; tolls: number; maint: number;
   /** The load's rate (load board) and the company's cut of it (LOADS_UI.companyCutPercent). */
   rate: number | null; cut: number | null;
-  /** Rate minus the company cut, fuel, DEF and tolls: the ledger's load net (maintenance and fixed costs are taken off per week). */
+  /** Rate minus the company cut, fuel and tolls: the ledger's load net (maintenance and fixed costs are taken off per week). */
   net: number | null; netPerMile: number | null; netPerLoadedMile: number | null; netPerHour: number | null;
   flags: string[];
 }
@@ -62,11 +62,10 @@ const per = (a: number | null, b: number): number | null => (a !== null && b > 0
 
 function money(gal: number, price: number | null, miles: number, tolls: number, fixed: number, c: CostSettings, mileagePerMi: number | null = null): Money {
   const fuel = price === null ? null : gal * price;
-  const def = defFromGallons(gal, c);
   const maint = miles * c.maintPerMile;
   const truckMileage = miles * (mileagePerMi ?? 0);
-  const variable = fuel === null ? null : fuel + def + tolls + maint + truckMileage;
-  return { fuel, def, tolls, maint, truckMileage, fixed, variable, total: variable === null ? null : variable + fixed };
+  const variable = fuel === null ? null : fuel + tolls + maint + truckMileage;
+  return { fuel, tolls, maint, truckMileage, fixed, variable, total: variable === null ? null : variable + fixed };
 }
 
 export { daysSoFar };
@@ -189,14 +188,14 @@ export function loadInsights(run: TripModelRun, r: TripResult, fills: readonly F
     const load = byId.get(id);
     const rate = typeof load?.rate === 'number' ? load.rate : null;
     const cut = rate === null ? null : companyCut(rate);
-    const net = netOf({ rate, fuelUsd: m.fuel, defUsd: m.def, tollsUsd: tolls });
+    const net = netOf({ grossUsd: rate, cutUsd: cut, fuelUsd: m.fuel, tollsUsd: tolls });
     const hours = (sp.delivery.endTs - sp.startTs) / 3_600_000;
     const flags = [...sp.flags];
     if (run.segments.some((s) => midIn(s, sp.loadedFrom, sp.loadedTo) && s.massKind === 'loaded-assumed')) flags.push('The load\'s weight could not be read: 20,000 lb of cargo assumed.');
     if (price === null) flags.push('No fill-up price yet, so fuel dollars are not shown.');
     return {
       loadId: id, loadNo: load?.loadNo ?? null, loadedMiles, deadheadMiles, hours, gal, pricePerGal: price, measuredShare: gal > 0 ? scaledGal / gal : 0,
-      fuel: m.fuel, def: m.def, tolls, maint: m.maint, rate, cut, net,
+      fuel: m.fuel, tolls, maint: m.maint, rate, cut, net,
       netPerMile: per(net, loadedMiles + deadheadMiles), netPerLoadedMile: per(net, loadedMiles), netPerHour: per(net, hours), flags,
     };
   }).sort((a, b) => a.loadId.localeCompare(b.loadId));

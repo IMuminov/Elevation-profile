@@ -10,7 +10,7 @@ const load = (id: string, rate: number | null): Load => ({
   id, loadNo: id, broker: null, pickup: stop('Dallas'), delivery: stop('Austin'), miles: { deadhead: null, loaded: 200, total: 200 },
   rate, weight: null, equipment: null, commodity: null,
 });
-const money = (id: string, net: number | null): LoadMoney => ({ loadId: id, grossUsd: 1000, cutUsd: 120, fuelUsd: net === null ? null : 100, fuelSource: null, fuelGal: null, defUsd: null, tollsUsd: 0, netUsd: net, loadedMiles: 200, settlementId: null });
+const money = (id: string, net: number | null): LoadMoney => ({ loadId: id, grossUsd: 1000, cutUsd: 120, fuelUsd: net === null ? null : 100, fuelSource: null, fuelGal: null, tollsUsd: 0, netUsd: net, loadedMiles: 200, settlementId: null });
 const week = (key: string, rows: Array<[Load, number | null]>): WeekEntry => ({ key, loads: rows.map(([l]) => l), money: { loads: rows.map(([l, n]) => money(l.id, n)) } as WeekMoney });
 
 describe('needsAttention', () => {

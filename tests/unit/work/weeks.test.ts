@@ -55,7 +55,7 @@ describe('weeks of the work model', () => {
     // nothing else moves
     for (const t of withIt.trips) if (t.id !== 'L3') expect(t.weekKey).toBe(wk(without, t.id).weekKey);
   });
-  it('a week\'s status: future, current, settled, closed; the current week is always there', () => {
+  it('a week\'s status: future, current, settled, closed; the current week and every settled week are always there', () => {
     const m = buildWork(input());
     expect(m.weeks.map((w) => [w.key, w.status])).toEqual([
       ['2026-11-30', 'current'], ['2026-11-23', 'closed'], ['2026-11-16', 'settled'], ['2026-11-09', 'closed'],
@@ -63,7 +63,8 @@ describe('weeks of the work model', () => {
     const later = buildWork(input({ now: Z('2026-11-20T12:00:00Z') }));
     expect(later.weeks.find((w) => w.key === '2026-11-30')?.status).toBe('future');
     const empty = buildWork(input({ loads: [], stops: [] }));
-    expect(empty.weeks.map((w) => w.key)).toEqual(['2026-11-30']);
+    expect(empty.weeks.map((w) => w.key)).toEqual(['2026-11-30', '2026-11-16']); // Part 5: the statement's week too
+    expect(buildWork(input({ loads: [], stops: [], settlements: [] })).weeks.map((w) => w.key)).toEqual(['2026-11-30']);
     expect(empty.today).toBe('2026-12-02');
   });
   it('fuel bought in a week: the fill-ups dated in it', () => {
