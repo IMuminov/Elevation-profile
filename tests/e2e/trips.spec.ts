@@ -64,6 +64,8 @@ async function boot(page: Page, opts: { geocoder?: 'ok' | 'down'; weather?: 'ok'
     return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ type: 'FeatureCollection', features: [f] }) });
   });
   await page.route('**/nominatim.openstreetmap.org/**', (r) => r.fulfill({ status: 500, body: 'down', headers: cors }));
+  // the ZIP centres too: "the geocoder is down" means no lookup answers (this one was reaching the real service)
+  await page.route('**/api.zippopotam.us/**', (r) => r.fulfill({ status: 500, body: 'down', headers: cors }));
   await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
   return asked;
 }
