@@ -99,6 +99,9 @@ node scripts/tolls/build.mjs --refresh
 
 ## Known limitations
 
+The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
+
+
 - Only Ohio, Pennsylvania and New Jersey Turnpike tariffs are verified. Every other facility (288 FHWA rows,
   including the Holland Tunnel, Port Authority crossings, the Garden State Parkway, the Indiana Toll Road and the
   New York Thruway) shows "Rate unavailable".
