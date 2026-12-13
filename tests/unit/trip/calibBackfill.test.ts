@@ -4,7 +4,6 @@ import { TRIP } from '../../../src/config';
 import type { Fillup } from '../../../src/fuel/fillups';
 import type { Load } from '../../../src/loads/api';
 import { createCostStore } from '../../../src/money/costs';
-import { createMeasuredStore } from '../../../src/money/measured';
 import { createCalibBackfill, createTriedStore, planBackfill } from '../../../src/trip/calibBackfill';
 import { createCalibStore } from '../../../src/trip/calibStore';
 import type { CalibRow } from '../../../src/trip/calibrate';
@@ -144,7 +143,7 @@ describe('the Trips controller picks up a new fill-up interval on its own', () =
       // the Days view's own model never finishes here, so the row can only come from the background job
       model: { sampler: async (pts: unknown[]) => new Float32Array(pts.length).fill(300), client: { run: () => new Promise<null>(() => undefined) }, profile: () => prior },
       calib,
-      costs: createCostStore(null), measured: createMeasuredStore(null),
+      costs: createCostStore(null),
       backfill: { delayMs: 0, tried: mem(), client },
     });
     for (let i = 0; i < 200 && !calib.get().rows['f1>f2']; i++) await new Promise((r) => setTimeout(r, 25));

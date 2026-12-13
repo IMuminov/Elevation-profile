@@ -1,4 +1,4 @@
-// The load sheet: one load's net as a waterfall (gross − company − fuel − DEF − tolls = net), then per mile and per hour.
+// The load sheet: one load's net as a waterfall (gross − company − fuel − tolls = net), then per mile and per hour.
 import { LOADS_UI } from '../config';
 import type { Load } from '../loads/api';
 import { routeTitle, timesLine } from '../loads/format';
@@ -14,11 +14,10 @@ import { openSheet } from '../ui/sheet';
 import { formElement } from './formSheet';
 
 export const NET_EXPLANATION: readonly string[] = [
-  'Net is what the load paid (the gross), minus the company\'s cut, minus the diesel and DEF this trip burned, minus the tolls you entered.',
-  'Fuel is measured when a recorded day covers the load (the gallons between fill-ups, at the fill-up price); until then it is the estimate saved with the load. A load with no fuel yet shows "fuel pending" and no net: missing fuel is never counted as $0.',
-  'DEF is the measured DEF when there is one, else a share of the diesel gallons at the DEF price from Money → Costs.',
-  'A week\'s net adds up its loads\' nets, then subtracts your fixed weekly costs for the days so far, the carrier\'s truck mileage charge (the newest statement\'s rate × the loads\' loaded + deadhead miles), the maintenance reserve for those miles and the one-off costs dated in that week.',
-  'Once the carrier\'s pay settlement for a week arrives, it supersedes what was typed: each load\'s rate and the company\'s share as paid, the fuel as billed (shared over the week\'s loads by their loaded + empty miles), the tolls and the deductions (instead of your weekly costs). DEF, maintenance (on the truck miles the statement charged) and one-off costs are not on the statement and still count.',
+  'Net is what the load paid (the gross), minus the company\'s cut, minus the diesel burned from arriving at the shipper to leaving the receiver, minus the tolls.',
+  'Fuel comes from the fill-ups around the trip: the gallons and dollars between two full fill-ups are shared over the trips and the time between loads in that stretch, by their miles. Fuel since the last full fill-up is an estimate until the next one. A load with no fuel yet shows "fuel pending" and no net: missing fuel is never counted as $0.',
+  'A week\'s net is the paycheck: the gross, minus the company\'s cut, the fuel bought that week, the tolls, your fixed weekly costs for the days so far, the carrier\'s truck mileage charge (the newest statement\'s rate × the week\'s loaded + empty miles), the maintenance reserve for those miles and the costs added by hand dated in that week.',
+  'Once the carrier\'s pay settlement for a week arrives, it supersedes what was typed: each load\'s rate and the company\'s share as paid, the tolls, the fuel deducted and the other deductions (instead of your weekly costs). Maintenance (on the truck miles the statement charged) and the costs added by hand are not on the statement and still count.',
 ];
 
 export interface LoadSheetDeps {
@@ -37,7 +36,7 @@ function notes(l: Load, m: LoadMoney): Partial<Record<WaterfallId, string>> {
     const typed = typeof l.typedRate === 'number' && l.typedRate !== m.grossUsd ? `typed ${usdCents(l.typedRate)}` : undefined;
     return {
       gross: typed ? `${typed} · settlement ${m.settlementId}` : `settlement ${m.settlementId}`, cut: 'as paid',
-      fuel: `billed${gal ? `, ${gal}` : ''}, shared by miles`, def: 'not on the statement', tolls: 'from the statement',
+      fuel: m.fuelUsd === null ? 'fuel pending' : `from the fill-ups${gal ? `, ${gal}` : ''}`, tolls: 'from the statement',
     };
   }
   return {
@@ -48,7 +47,7 @@ function notes(l: Load, m: LoadMoney): Partial<Record<WaterfallId, string>> {
   };
 }
 
-/** Gross − company − fuel − DEF − tolls = net as a waterfall (G2), with the tolls editor under it (not on a settled load). */
+/** Gross − company − fuel − tolls = net as a waterfall (G2), with the tolls editor under it (not on a settled load). */
 function receipt(l: Load, m: LoadMoney, deps: LoadSheetDeps): HTMLElement[] {
   const cut = deps.inputs().cutPercent ?? LOADS_UI.companyCutPercent;
   const n = notes(l, m);

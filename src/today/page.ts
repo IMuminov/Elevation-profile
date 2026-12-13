@@ -8,13 +8,14 @@ import type { Load } from '../loads/api';
 import type { FuelNow } from '../fuel/page';
 import type { FuelView } from '../loads/fuelService';
 import type { LoadsService } from '../loads/service';
-import { localDate, mondayOf, type FuelLookup } from '../loads/weeks';
+import { localDate, mondayOf } from '../loads/weeks';
+import type { FuelRecord } from '../loads/fuelRecord';
 import { sharedFillups } from '../fuel/fillupStore';
 import { sharedCostStore } from '../money/costs';
-import { sharedMeasuredStore } from '../money/measured';
 import { reconcile } from '../money/reconcile';
 import { sharedFx } from '../money/fx';
 import { loadMoney } from '../money/ledger';
+import { fuelPlanOf } from '../work/tripMoney';
 import { sharedSettlements } from '../money/settlement';
 import { stopInstant } from '../loads/time';
 import type { Store } from '../state/store';
@@ -52,7 +53,6 @@ export interface TodayPageDeps {
   now?(): number;
 }
 
-const NO_FUEL: FuelLookup = new Map();
 
 export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open(): void; close(): void } {
   const now = (): number => (deps.now ?? Date.now)();
@@ -152,7 +152,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     stateSlot.show(st.phase === 'error' ? `stale|${st.text}` : '', () => (st.phase === 'error' ? h('p', { class: 'ns-note td-stale', role: 'status' }, st.text) : null));
 
     const t = now();
-    const m = buildModel(loads, deps.fuel?.lookup() ?? NO_FUEL, sharedCostStore().get(), (id) => sharedMeasuredStore().get(id), t, sharedSettlements().all());
+    const records = deps.fuel ? deps.fuel.lookupRecords() : new Map<string, FuelRecord>();
+    const m = buildModel(loads, { fillups: sharedFillups().all(), estimates: records }, sharedCostStore().get(), t, sharedSettlements().all());
     const milesOf = (l: Load): number | null => loadMoney(l, m.inputs).loadedMiles;
     const base = liveCardModel(loads, t, null);
     const model = base ? liveCardModel(loads, t, track(base), milesOf) : null;
@@ -174,7 +175,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     }
     shown = model ? { load: model.load, miles: milesOf(model.load), tracked: model.fraction !== null } : null;
     live = card && counters && model
-      ? { load: model.load, fuelUsd: loadMoney(model.load, m.inputs).fuelUsd, miles: milesOf(model.load), counters, meter: card.meter, line: card.line, tracked: model.fraction !== null }
+      // the counters run the trip's fuel plan (the saved estimate) along the route; its measured fuel comes with fill-ups
+      ? { load: model.load, fuelUsd: fuelPlanOf(records.get(model.load.id))?.usd ?? null, miles: milesOf(model.load), counters, meter: card.meter, line: card.line, tracked: model.fraction !== null }
       : null;
     tickCounters();
 

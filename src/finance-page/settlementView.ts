@@ -90,9 +90,7 @@ export function settlementSection(s: Settlement, e: WeekEntry, deps: SettlementD
   const tollOk = Math.abs(r.appTollsUsd - r.tollsUsd) < 0.01;
   const cutOk = r.cutPercent.app === r.cutPercent.statement;
   const m = e.money;
-  // the DEF of loads not on the statement is in their own nets (added below), not taken off the net pay
-  const extraDef = m.loads.filter((x) => x.settlementId !== s.id && x.fuelUsd !== null).reduce((t, x) => t + (x.defUsd ?? 0), 0);
-  const notOnIt = m.defUsd - extraDef + m.maintUsd + m.oneOffUsd;
+  const notOnIt = m.maintUsd + m.otherCostsUsd;
   const mileage = s.deductions.find((d) => d.kind === 'mileage');
   const loadMiles = e.loads.reduce((t, l) => t + (barMiles(l) ?? 0), 0);
   const mileageRow = mileage ? row({
@@ -112,7 +110,7 @@ export function settlementSection(s: Settlement, e: WeekEntry, deps: SettlementD
     row({
       title: 'Net profit',
       subtitle: [
-        notOnIt > 0 ? `net pay − ${usdCents(notOnIt)} not on the statement (DEF, maintenance, one-offs)` : 'the net pay',
+        notOnIt > 0 ? `net pay − ${usdCents(notOnIt)} not on the statement (maintenance, costs added by hand)` : 'the net pay',
         s.advancesUsd > 0 ? `+ ${usdCents(s.advancesUsd)} advanced earlier` : '',
         r.extra.length ? `+ ${r.extra.length === 1 ? 'the load' : `the ${r.extra.length} loads`} not on it` : '',
       ].filter(Boolean).join(' '),

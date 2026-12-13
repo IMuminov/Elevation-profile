@@ -1,4 +1,5 @@
 import { defaultCosts } from '../../../src/money/costs';
+import { ledgerInputs } from '../../../src/money/ledger';
 import { describe, expect, it } from 'vitest';
 import type { Load } from '../../../src/loads/api';
 import { isLive } from '../../../src/loads/live';
@@ -83,7 +84,10 @@ describe('groupByWeek', () => {
     mk('undated-old', 'asap', null, 500, { addedAt: '2026-12-01T00:00:00Z' }),
     mk('undated-new', null, null, 700, { addedAt: '2026-12-09T00:00:00Z' }),
   ];
-  const weeks = groupByWeek(loads, new Map(), now);
+  // Part 5: a load's fuel is its trip's (`fuelOf`); the week's fuel is what was bought (none without the work model)
+  const inp = (f: Record<string, number | null> = {}, c = defaultCosts()) =>
+    ledgerInputs((id) => (id in f ? { usd: f[id]!, gal: 0, measuredShare: 0, pendingUsd: 0 } : null), c);
+  const weeks = groupByWeek(loads, now, inp());
   it('lists weeks newest first with Undated last', () => {
     expect(weeks.map((w) => w.key)).toEqual([THIS, LAST, null]);
   });
@@ -101,27 +105,23 @@ describe('groupByWeek', () => {
   it('orders the Undated group by when the bot saved it, newest first', () => {
     expect(weeks[2]!.loads.map((l) => l.id)).toEqual(['undated-new', 'undated-old']);
   });
-  it('has no fuel total until loads have a saved cost, then subtracts it', () => {
-    expect(weeks[0]!.fuelUsd).toBeNull();
+  it('has no loads\' net until loads have their trip\'s fuel, then subtracts it; the fuel line is what was bought', () => {
+    expect(weeks[0]!.fuelUsd).toBe(0); // no work model: nothing bought
     expect(weeks[0]!.afterFuelUsd).toBeNull();
-    const fuel = new Map([['tue', { costUsd: 100 }], ['live', { costUsd: 250 }], ['norate', { costUsd: null }]]);
-    const w = groupByWeek(loads, fuel, now)[0]!;
-    expect(w.fuelUsd).toBe(350);
+    const w = groupByWeek(loads, now, inp({ tue: 100, live: 250, norate: null }))[0]!;
     expect(w.companyUsd).toBeCloseTo(384);
     expect(w.afterFuelUsd).toBeCloseTo(2466); // 3200 - 12% - 350
   });
-  it('has no week net until a load has fuel; then it is the same net Finance shows (after the fixed costs too)', () => {
-    expect(weeks[0]!.netUsd).toBeNull();
+  it('the week net is the paycheck\'s (it does not wait for the loads\' fuel), the same net Finance shows', () => {
+    expect(weeks[0]!.netUsd).toBeCloseTo(3200 - 384); // nothing bought, no typed costs
     expect(weeks[0]!.pendingFuel).toBe(2); // live and tue have a rate but no fuel yet; norate has no rate
-    const fuel = new Map([['tue', { costUsd: 100 }], ['live', { costUsd: 250 }]]);
-    const w = groupByWeek(loads, fuel, now)[0]!;
+    const w = groupByWeek(loads, now, inp({ tue: 100, live: 250 }))[0]!;
     expect(w.pendingFuel).toBe(0);
-    expect(w.netUsd).not.toBeNull();
-    expect(w.netUsd!).toBeCloseTo(w.afterFuelUsd!); // no typed costs: nothing but the loads' own net
-    const typed = groupByWeek(loads, fuel, now, { costs: { ...defaultCosts(), maintPerMile: 0.1 } })[0]!;
-    expect(typed.netUsd!).toBeCloseTo(typed.afterFuelUsd! - 150); // 1,500 miles × $0.10: the week's costs come off too
+    expect(w.netUsd!).toBeCloseTo(3200 - 384);
+    const typed = groupByWeek(loads, now, inp({ tue: 100, live: 250 }, { ...defaultCosts(), maintPerMile: 0.1 }))[0]!;
+    expect(typed.netUsd!).toBeCloseTo(w.netUsd! - 150); // 1,500 miles × $0.10: the week's costs come off too
   });
-  it('is empty for no loads', () => expect(groupByWeek([], new Map(), now)).toEqual([]));
+  it('is empty for no loads', () => expect(groupByWeek([], now, inp())).toEqual([]));
 });
 
 describe('weekLabel', () => {

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { LOADS_UI, TRIP } from '../../../src/config';
+import { LOADS_UI } from '../../../src/config';
 import type { Fillup } from '../../../src/fuel/fillups';
 import type { Load } from '../../../src/loads/api';
 import { tripMass } from '../../../src/trip/calibLink';
@@ -52,18 +52,18 @@ describe('the weekly card', () => {
     expect(l.wind + l.terrain + l.idle + l.speed + l.stopGo).toBeCloseTo(w.baselineMpg! - w.mpg!, 9);
     expect(w.baselineMpg!).toBeGreaterThanOrEqual(w.mpg! - 1e-9);
   });
-  it('costs add up: fuel at the fill-up price + DEF + tolls + maintenance + fixed for the days of the week so far', () => {
-    const c = costs({ fixedWeekly: { truckPayment: 700, insurance: 140, permits: 0, iftaFee: 70, other: 0 }, maintPerMile: 0.1, defPerGal: 3, tolls: { L1: 25 } });
+  it('costs add up: fuel at the fill-up price + tolls + maintenance + fixed for the days of the week so far (no DEF)', () => {
+    const c = costs({ fixedWeekly: { truckPayment: 700, insurance: 140, permits: 0, iftaFee: 70, other: 0 }, maintPerMile: 0.1, tolls: { L1: 25 } });
     const w = weekInsights(run, result, story.fillups, [story.load], c, DONE)[0]!;
     const m = w.costs!;
     expect(w.pricePerGal).toBeCloseTo(3.4, 6);
     expect(m.fuel).toBeCloseTo(w.gal * 3.4, 6);
-    expect(m.def).toBeCloseTo(w.gal * TRIP.costs.defShareOfDiesel * 3, 6);
+    expect('def' in m).toBe(false);
     expect(m.tolls).toBe(25);
     expect(m.maint).toBeCloseTo(w.miles * 0.1, 6);
     expect(m.fixed).toBeCloseTo(910, 6); // the week is over: all of it, however many days were recorded
     expect(weekInsights(run, result, story.fillups, [story.load], c, '2026-12-09')[0]!.costs!.fixed).toBeCloseTo((910 / 7) * 3, 6); // Wednesday: Mon–Wed
-    expect(m.total).toBeCloseTo(m.fuel! + m.def! + 25 + m.maint + m.fixed, 6);
+    expect(m.total).toBeCloseTo(m.fuel! + 25 + m.maint + m.fixed, 6);
     expect(w.costPerMile).toBeCloseTo(m.total! / w.miles, 9);
     expect(w.breakEvenPerLoadedMile!).toBeGreaterThan(w.breakEvenPerMile!); // fewer loaded miles than miles
     expect(w.revenue).toMatchObject({ grossUsd: 1800, usd: 1800 * (1 - LOADS_UI.companyCutPercent / 100), loads: 1 });
@@ -87,26 +87,27 @@ describe('the weekly card', () => {
 });
 
 describe('the cost of a load', () => {
-  it('loaded miles, deadhead, fuel, DEF, tolls and the net per mile and per hour', () => {
+  it('loaded miles, deadhead, fuel, tolls and the net per mile and per hour', () => {
     const c = costs({ maintPerMile: 0.05, tolls: { L1: 30 } });
     const [l] = loadInsights(run, result, story.fillups, [story.load], c);
     expect(loadInsights(run, result, story.fillups, [story.load], c)).toHaveLength(1);
     expect(l).toMatchObject({ loadId: 'L1', loadNo: '4471', rate: 1800, cut: 1800 * LOADS_UI.companyCutPercent / 100, tolls: 30 });
     expect(l!.loadedMiles).toBeGreaterThan(50);
     expect(l!.gal).toBeGreaterThan(5);
-    const variable = l!.fuel! + l!.def! + 30; // maintenance is taken off per week, not per load
+    const variable = l!.fuel! + 30; // maintenance is taken off per week, not per load
     expect(l!.net).toBeCloseTo(1800 - l!.cut! - variable, 6);
     expect(l!.netPerMile).toBeCloseTo(l!.net! / (l!.loadedMiles + l!.deadheadMiles), 9);
     expect(l!.netPerLoadedMile!).toBeGreaterThan(l!.netPerMile! - 1e-9);
     expect(l!.hours).toBeGreaterThan(3);
     expect(l!.netPerHour).toBeCloseTo(l!.net! / l!.hours, 9);
   });
-  it('the net equals the ledger\'s net for the same load (Trips → measured store → Loads/Finance)', () => {
+  it('the net equals the ledger\'s net for the same load and the same fuel', () => {
     const c = costs({ maintPerMile: 0.05, tolls: { L1: 30 } });
     const [l] = loadInsights(run, result, story.fillups, [story.load], c);
-    const m = loadMoney(story.load, ledgerInputs(new Map(), c, () => ({ fuelGal: l!.gal, fuelUsd: l!.fuel!, defUsd: l!.def!, loadedMiles: l!.loadedMiles, measuredShare: l!.measuredShare })));
+    const inp = ledgerInputs(() => ({ gal: l!.gal, usd: l!.fuel!, measuredShare: l!.measuredShare, pendingUsd: 0 }), c);
+    const m = loadMoney(story.load, inp);
     expect(m.netUsd).toBeCloseTo(l!.net!, 9);
-    const wk = weekMoney('2026-12-07', [story.load], ledgerInputs(new Map(), c, () => ({ fuelGal: l!.gal, fuelUsd: l!.fuel!, defUsd: l!.def!, loadedMiles: l!.loadedMiles, measuredShare: l!.measuredShare })), DONE);
+    const wk = weekMoney('2026-12-07', [story.load], inp, DONE);
     expect(wk.loadsNetUsd).toBeCloseTo(l!.net!, 9);
   });
   it('no rate on the load: costs still shown, no net; no price: no dollars', () => {
@@ -130,9 +131,9 @@ describe('the costs the owner types', () => {
   it('is saved, survives a reload, and a bad stored value falls back to zero', () => {
     const m = new Map<string, string>();
     const storage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); } };
-    createCostStore(storage).set(costs({ maintPerMile: 0.12, defPerGal: 3.2, tolls: { L1: 14 } }));
+    createCostStore(storage).set(costs({ maintPerMile: 0.12, tolls: { L1: 14 }, oneOffs: [{ id: 'p', date: '2026-12-08', name: 'Lot', usd: 15, kind: 'parking' }] }));
     const again = createCostStore(storage).get();
-    expect(again).toMatchObject({ maintPerMile: 0.12, defPerGal: 3.2, tolls: { L1: 14 } });
+    expect(again).toMatchObject({ maintPerMile: 0.12, tolls: { L1: 14 }, oneOffs: [{ id: 'p', kind: 'parking', usd: 15 }] });
     expect(parseCosts({ maintPerMile: -3, fixedWeekly: { insurance: 'x' }, tolls: { a: -1, b: 5 } })).toMatchObject({ maintPerMile: 0, tolls: { b: 5 } });
     expect(parseCosts('nope')).toEqual(defaultCosts());
   });

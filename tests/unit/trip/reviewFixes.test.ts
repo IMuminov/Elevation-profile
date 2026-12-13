@@ -55,7 +55,7 @@ describe('cost per load', () => {
   it('the net takes off the company cut', () => {
     const [a] = loadInsights(run, trip(stops), [fill('f', '2026-12-07T05:00', 100)], loads, defaultCosts());
     expect(a!.cut).toBeCloseTo(3000 * LOADS_UI.companyCutPercent / 100, 9);
-    expect(a!.net).toBeCloseTo(3000 - a!.cut! - (a!.fuel! + a!.def! + a!.tolls), 9);
+    expect(a!.net).toBeCloseTo(3000 - a!.cut! - (a!.fuel! + a!.tolls), 9);
   });
 });
 

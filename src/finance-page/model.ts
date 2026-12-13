@@ -1,12 +1,17 @@
-// What the Money page shows, worked out from the loads and the typed costs. Pure: the ledger does all the arithmetic.
+// What the Money page shows, worked out from the loads, the fill-ups and the typed costs. Pure: the work model gives each
+// trip its fuel and each week its facts (docs/WEEKS_TRIPS_PLAN.md §4.4, §4.7); the ledger does all the arithmetic.
+import type { Fillup } from '../fuel/fillups';
 import type { Load } from '../loads/api';
-import { groupByWeek, localDate, mondayOf, type FuelLookup } from '../loads/weeks';
+import type { FuelRecord } from '../loads/fuelRecord';
+import { groupByWeek, localDate, mondayOf } from '../loads/weeks';
 import type { CostSettings } from '../money/costs';
-import { ledgerInputs, weekMoney, type LedgerInputs, type WeekMoney } from '../money/ledger';
-import type { MeasuredLoad } from '../money/measured';
+import { weekMoney, type LedgerInputs, type WeekMoney } from '../money/ledger';
 import { groupMonths, type MonthTotals } from '../money/months';
 import type { Settlement } from '../money/settlement';
 import { settledLookup } from '../money/settled';
+import { ledgerOf } from '../work/ledgerOf';
+import { buildWork } from '../work/model';
+import type { WorkModel } from '../work/types';
 
 export interface WeekEntry {
   /** Monday's ISO date. */
@@ -19,18 +24,26 @@ export interface MoneyModel {
   weeks: WeekEntry[];
   months: MonthTotals[];
   inputs: LedgerInputs;
+  /** The work model the figures stand on. */
+  work: WorkModel;
   today: string;
   /** Loads with no readable date (they are in no week). */
   undated: Load[];
 }
 
+/** The sources the model reads besides the loads: the fill-ups and the saved (priced) fuel estimates by load id. */
+export interface MoneySources { fillups: readonly Fillup[]; estimates: ReadonlyMap<string, FuelRecord> }
+
 export function buildModel(
-  loads: readonly Load[], fuel: FuelLookup, costs: CostSettings, measured: (id: string) => MeasuredLoad | null | undefined, now: number, settlements: readonly Settlement[] = [],
+  loads: readonly Load[], src: MoneySources, costs: CostSettings, now: number, settlements: readonly Settlement[] = [],
 ): MoneyModel {
-  const inputs = ledgerInputs(fuel, costs, measured, settledLookup(settlements, loads));
+  const work = buildWork({
+    loads, fillups: src.fillups, settlements, costs, estimates: Object.fromEntries(src.estimates), edits: {}, facts: [], enrich: {}, now,
+  });
+  const inputs = ledgerOf(work, costs, settledLookup(settlements, loads));
   const settledWeeks = settlements.map((s) => s.periodStart);
   const today = localDate(now);
-  const grouped = groupByWeek(loads, fuel, now, inputs);
+  const grouped = groupByWeek(loads, now, inputs);
   const dated = grouped.filter((w): w is typeof w & { key: string } => w.key !== null);
   const undated = grouped.filter((w) => w.key === null).flatMap((w) => w.loads);
   const weeks: WeekEntry[] = dated.map((w) => ({ key: w.key, loads: w.loads, money: weekMoney(w.key, w.loads, inputs, today) }));
@@ -42,5 +55,5 @@ export function buildModel(
     weeks.splice(at < 0 ? weeks.length : at, 0, { key, loads: [], money: weekMoney(key, [], inputs, today) });
   }
   const months = groupMonths(weeks.map((w) => ({ monday: w.key, grossUsd: w.money.grossUsd, netUsd: w.money.netUsd, loads: w.loads.length })));
-  return { weeks, months, inputs, today, undated };
+  return { weeks, months, inputs, work, today, undated };
 }

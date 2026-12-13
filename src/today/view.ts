@@ -49,8 +49,8 @@ export function setMeter(meter: HTMLElement | null, fraction: number): void {
   meter.parentElement?.setAttribute('aria-valuenow', String(pct));
 }
 
-export type WeekFigures = Pick<WeekMoney, 'netUsd' | 'grossUsd' | 'fuelUsd' | 'miles' | 'pendingFuel' | 'noRate'> | undefined;
-export const weekKey = (wm: WeekFigures): string => JSON.stringify(wm ? [wm.netUsd, wm.grossUsd, wm.fuelUsd, Math.round(wm.miles), wm.pendingFuel, wm.noRate] : null);
+export type WeekFigures = Pick<WeekMoney, 'netUsd' | 'grossUsd' | 'fuelBoughtUsd' | 'miles' | 'pendingFuel' | 'noRate'> | undefined;
+export const weekKey = (wm: WeekFigures): string => JSON.stringify(wm ? [wm.netUsd, wm.grossUsd, wm.fuelBoughtUsd, Math.round(wm.miles), wm.pendingFuel, wm.noRate] : null);
 
 export function weekView(wm: WeekFigures): HTMLElement {
   const waiting = wm ? waitingText(wm.pendingFuel, wm.noRate) : null;
@@ -59,7 +59,7 @@ export function weekView(wm: WeekFigures): HTMLElement {
     h('div', { class: 'ns-tiles', role: 'group', 'aria-label': 'This week in figures' },
       tile('Net so far', wm?.netUsd == null ? '—' : usdWhole(wm.netUsd)),
       tile('Gross', usdWhole(wm?.grossUsd ?? 0)),
-      tile('Fuel', wm?.fuelUsd == null ? '—' : usdWhole(wm.fuelUsd)),
+      tile('Fuel bought', wm ? usdWhole(wm.fuelBoughtUsd) : '—'),
       tile('Miles', Math.round(wm?.miles ?? 0).toLocaleString('en-US'))),
     waiting ? h('div', { class: 'td-wait' }, waitChip(waiting)) : null);
 }

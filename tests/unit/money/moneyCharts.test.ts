@@ -64,7 +64,12 @@ describe('rateChart data (G3)', () => {
   const load = (id: string, rate: number | null, loaded: number, when: string): Load => ({
     id, rate, miles: { loaded, total: loaded }, pickup: { when: `${when} 08:00`, city: 'A', state: 'TX' }, delivery: { when: `${when} 17:00`, city: 'B', state: 'GA' },
   } as unknown as Load);
-  const inputs = ledgerInputs(new Map([['a', { costUsd: 100, gallons: 0 }], ['c', { costUsd: 300, gallons: 0 }]]), defaultCosts());
+  // Part 5: each trip's fuel from `fuelOf`; each week's fuel bought and loaded miles from the work model's facts
+  const facts: Record<string, { boughtUsd: number; loadedMiles: number }> = { '2026-12-07': { boughtUsd: 100, loadedMiles: 350 }, '2026-11-30': { boughtUsd: 300, loadedMiles: 300 } };
+  const tf: Record<string, number> = { a: 100, c: 300 };
+  const inputs = ledgerInputs((id) => (id in tf ? { usd: tf[id]!, gal: 0, measuredShare: 0, pendingUsd: 0 } : null), defaultCosts(), undefined, {
+    week: (k) => (facts[k] ? { ...facts[k]!, betweenFuelUsd: 0, emptyMiles: 0, pendingUsd: 0 } : null), trip: () => null,
+  });
   const w1 = [load('a', 1000, 100, '2026-12-08'), load('b', 800, 200, '2026-12-09'), load('x', null, 50, '2026-12-09')];
   const w2 = [load('c', 1200, 300, '2026-12-01')];
   const entries: WeekEntry[] = [
@@ -78,11 +83,11 @@ describe('rateChart data (G3)', () => {
     expect(d.loads).toBe(4);
     expect(d.missing).toBe(1);
   });
-  it('a month: the weeks counted in it, against Σ costs ÷ Σ miles with fuel (b waits for fuel: its miles are left out)', () => {
+  it('a month: the weeks counted in it, against Σ costs ÷ Σ loaded miles', () => {
     const m = monthRateWeeks('2026-12', entries);
     expect(m.weeks.map((w) => w.key)).toEqual(['2026-12-07', '2026-11-30']);
-    // costs: a's $100 + c's $300 fuel (no DEF on 0 gal, no typed costs); miles with fuel: a's 100 + c's 300
-    expect(m.breakEven).toBeCloseTo(400 / 400, 9);
+    // costs: the fuel bought, $100 + $300 (no typed costs); all the loaded miles, 350 + 300
+    expect(m.breakEven).toBeCloseTo(400 / 650, 9);
     expect(monthRateWeeks('2026-11', entries).weeks).toEqual([]);
     expect(monthRateWeeks('2026-11', entries).breakEven).toBeNull();
   });
