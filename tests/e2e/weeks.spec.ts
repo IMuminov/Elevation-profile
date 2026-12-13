@@ -134,9 +134,9 @@ for (const vp of VIEWPORTS) {
       await expect(trip.locator('.wk-trip-hero .ns-hero-sub')).toHaveText(`from ${gross.replace(' gross', '')} gross`);
       const took = await trip.locator('.ns-tile', { hasText: 'Took' }).locator('.ns-tile-v').innerText();
       expect(line2).toContain(took);
-      expect(line2).toContain('724 mi'); // the truck route's, not the board's 780 (owner, 2026-12-13)
+      expect(line2).toContain('780 mi'); // the load's miles, before the truck route's 724 (owner, 2026-12-13)
       await expect(trip.locator('.viz-wf-row[data-id="net"]').first().locator('.viz-wf-amt')).toHaveText(earned.replace('≈ ', ''));
-      await expect(trip.locator('.ns-row', { hasText: 'Loaded miles' })).toContainText('724 mi · the truck route');
+      await expect(trip.locator('.ns-row', { hasText: 'Loaded miles' })).toContainText('780 mi · the load');
       await expect.poll(() => page.evaluate(() => location.search)).toContain('trip=W3');
       await noOverflow(page, trip);
       await tapTargets(page, trip);

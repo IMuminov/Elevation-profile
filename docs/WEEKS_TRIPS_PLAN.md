@@ -219,13 +219,13 @@ Every figure carries its source and whether it is an estimate. Estimates show wi
 
 ### 4.1 Miles
 
-Revised 2026-12-13 (Part 13, the owner): "the primary measure is pickup to delivery, miles based on truck routing";
-the carrier statement's loaded and empty miles are "not accurate" and are **never used**. The first source that exists:
+Revised 2026-12-13 (Part 13, the owner): the miles of the loads sent to the bot are accurate (zip to zip, and the
+deadhead); the **weekly statement's** loaded and empty miles are not, and are **never used**. The first source that exists:
 
 | Miles | 1st | 2nd | 3rd | 4th |
 |---|---|---|---|---|
-| Loaded (a trip) | the truck route, pickup to delivery (`FuelRecord.loadedMiles`) | GPS, when it covers ≥ `WORK.miles.minCoverage` of the `loaded` phase's time | load board `miles.loaded` (or `total − deadhead`), an estimate | `—` |
-| Empty (a gap) | GPS (same coverage rule) | that load's board `miles.deadhead` (shown as "the board's estimate") | `—` | |
+| Loaded (a trip) | the load's `miles.loaded` (or `total − deadhead`) | the planned truck route, pickup to delivery (`FuelRecord.loadedMiles`) | GPS, when it covers ≥ `WORK.miles.minCoverage` of the `loaded` phase's time | `—` |
+| Empty (a gap) | that load's `miles.deadhead` | GPS (same coverage rule) | `—` | |
 
 The carrier's truck mileage **charge** (≈ $0.09 a mile) stays as the statement prints it: it is a cost, not a mile count.
 
@@ -976,9 +976,9 @@ Everything in the list below goes.
   before the window; deliveries matched the night's parking 13–15 h late. Matching is now in time first (4 h, ≥ 15 min,
   radius by how the place was found), the old 3 km / 24 h rule a fallback; the audit shows the matched stop and lengths.
   Unit `tests/unit/trip/loadLink.test.ts`; e2e `trips.spec.ts` (ZIP service mocked), `weeks`, `trip`, `today`, `sync`.
-- 2026-12-13 — Part 13, the owner on miles: the carrier statement's loaded and empty miles are never used; loaded miles
-  are the truck route's (pickup to delivery), then the GPS, then the board's (≈); empty miles the GPS, then the board's
-  deadhead (≈). §4.1 rewritten. The settlement row no longer compares the statement's empty miles. `miles.ts`,
+- 2026-12-13 — Part 13, the owner on miles: the weekly statement's loaded and empty miles are never used; the loads'
+  own miles and deadhead (sent to the bot) are accurate and come first, then the truck route, then the GPS. §4.1
+  rewritten (a first reading, truck route before the load, was corrected by the owner the same day). The settlement row no longer compares the statement's empty miles. `miles.ts`,
   `model.ts`, `words.ts` ("the truck route"); unit `miles.test.ts`, `trackTrip.test.ts`; e2e `weeks.spec.ts`.
 
 ---

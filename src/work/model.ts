@@ -98,7 +98,7 @@ export function buildWork(input: WorkInput): WorkModel {
   };
   const loads = applySettledLoads(input.loads, settlements);
   const runMph = input.fuelPlan?.runMph ?? TRIP.engineHours.fallbackRunMph;
-  const driveMs = (l: Load): number | null => { const mi = input.estimates[l.id]?.loadedMiles || boardLoadedMiles(l); return mi && mi > 0 && runMph > 0 ? (mi / runMph) * H : null; };
+  const driveMs = (l: Load): number | null => { const mi = boardLoadedMiles(l) ?? (input.estimates[l.id]?.loadedMiles || null); return mi && mi > 0 && runMph > 0 ? (mi / runMph) * H : null; };
   const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, stops, input.edits[l.id], { statementDate: statementLine(settlements, l.loadNo)?.line.pickupDate ?? null, loadedDriveMs: driveMs(l) })]));
   const ordered = orderLoads(loads, anchors);
 

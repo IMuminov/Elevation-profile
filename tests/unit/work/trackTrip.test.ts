@@ -73,8 +73,7 @@ describe('a trip over three days and two time zones', () => {
 
   it('§4.1, §4.2: GPS miles and coverage of the loaded phase, its time; no warning', () => {
     const t = model({ loads: [T], facts: buildFacts(timeline), places, now }).trips[0]!;
-    expect(t.miles.loaded).toMatchObject({ src: 'gps', est: false }); // no truck route worked out: the GPS before the board
-    expect(Math.abs(t.miles.loaded!.v - 1000)).toBeLessThan(2);
+    expect(t.miles.loaded).toEqual({ v: 1000, src: 'board', est: false });
     expect(Math.abs(t.miles.gps! - 1000)).toBeLessThan(2); // made-up roads: degrees along a latitude
     expect(t.miles.coverage).toBeCloseTo(1, 6);
     const loaded = t.phases[1]!.time;
@@ -95,7 +94,7 @@ describe('a trip over three days and two time zones', () => {
   it('a day missing in the middle: coverage falls, the miles are the load\'s, and the trip says so', () => {
     const t = model({ loads: [T], facts: buildFacts({ ...timeline, skip: ['2026-12-01'] }), places, now }).trips[0]!;
     expect(t.miles.coverage!).toBeLessThan(0.9);
-    expect(t.miles.loaded).toEqual({ v: 1000, src: 'board', est: true });
+    expect(t.miles.loaded).toEqual({ v: 1000, src: 'board', est: false });
     expect(t.notes).toContainEqual(expect.objectContaining({ level: 'info', text: 'No recording on Dec 1: these miles are the load board’s' }));
     // the moments still come from the stops on the days that are there
     expect(t.pickup.arrive?.src).toBe('gps');
@@ -178,12 +177,15 @@ describe('the fixture\'s six recorded days', () => {
     expect(t.stops.filter((s) => s.loadId === 'L4').map((s) => s.kind)).toEqual(['pickup', 'delivery']);
   });
 
-  it('R2: the 21 mi from L4\'s receiver to L5\'s shipper are between loads, by the GPS', () => {
+  it('R2: the drive from L4\'s receiver to L5\'s shipper is between loads: L5\'s deadhead first (owner), else the GPS (21 mi)', () => {
     const g = m.gaps.find((x) => x.fromTripId === 'L4')!;
     expect(g.toTripId).toBe('L5');
     expect([g.startTs, g.endTs]).toEqual([Z('2026-11-18T10:00:00Z'), Z('2026-11-18T10:30:00Z')]);
-    expect(g.emptyMiles?.src).toBe('gps');
-    expect(g.emptyMiles!.v).toBeCloseTo(21, 0);
+    expect(g.emptyMiles).toEqual({ v: 50, src: 'board', est: false });
+    const noDeadhead = buildWork({ fillups: FIXTURE.fillups, settlements: FIXTURE.settlements, costs: null, estimates: {}, edits: {}, facts: FIXTURE_FACTS, places: FIXTURE_PLACES, enrich: {}, now, loads: FIXTURE.loads.map((l) => (l.id === 'L5' ? { ...l, miles: { ...l.miles, deadhead: null } } : l)) });
+    const h = noDeadhead.gaps.find((x) => x.fromTripId === 'L4')!;
+    expect(h.emptyMiles?.src).toBe('gps');
+    expect(h.emptyMiles!.v).toBeCloseTo(21, 0);
   });
 
   it('R3: the moments from the Trip Logger where it recorded, else the bot, else the appointment', () => {
