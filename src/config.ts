@@ -855,6 +855,8 @@ export const WORK = {
      *  driven plus `climbAllowanceM`: about 132 ft a mile, three times what the most mountainous interstate runs average
      *  (I-80 over Wyoming ≈ 42 ft a mile), plus one long pass anywhere so a short leg up a mountain still counts. */
     maxClimbPerM: 0.025, climbAllowanceM: 1500,
+    /** A recorded trip's terrain is not shown when less than this share of its track's elevation samples was trusted: the
+     *  climb and grade miles of the rest would pass for the whole trip's. */ minTrustedShare: 0.75,
   },
   /** Trip enrichment (Part 9): the fuel model, terrain and weather per trip and gap, in the background. */
   enrich: {
@@ -862,7 +864,8 @@ export const WORK = {
     /** Records kept (newest first); a record is at most `maxBytes` as JSON. */ maxRecords: 400, maxBytes: 20_000,
     /** Points of the elevation profile kept for the Trip screen. */ profilePoints: 160,
     /** Part of every record's fingerprint: bump when how a record is made changes, so records are made again from the raw days still kept.
-     *  2: untrusted DEM samples left out of the terrain; parked GPS drift without a speed no longer counted as driving. */ recordVersion: 2,
+     *  2: untrusted DEM samples left out of the terrain; parked GPS drift without a speed no longer counted as driving.
+     *  3: elevation tiles decoded from the PNG bytes, not a canvas (no anti-fingerprinting noise); the trusted share kept. */ recordVersion: 3,
     /** The open stretch is the model's gallons × the mean scale (measured ÷ modelled) of this many newest model-tier intervals. */ scaleIntervals: 3,
     /** A record's span may differ from the trip's by this much and still be used (ms). */ spanToleranceMs: 1_000,
     /** Grade (%) above which miles count as "over 4 %" on the Trip screen. */ steepPct: 4,

@@ -27,9 +27,10 @@ function terrain(o: unknown): TripTerrain | null | undefined {
   if (o === null) return null;
   if (!isObj(o) || (o.src !== 'gps' && o.src !== 'route') || !fin(o.climbM) || !fin(o.descentM)) return undefined;
   const maxElevM = numOrNull(o.maxElevM), minElevM = numOrNull(o.minElevM), steepestPct = numOrNull(o.steepestPct);
+  const trustedShare = o.trustedShare === undefined ? null : numOrNull(o.trustedShare); // absent in older records
   const m = o.milesByGrade;
-  if (maxElevM === undefined || minElevM === undefined || steepestPct === undefined || !Array.isArray(m) || m.length !== GRADE_CLASSES.length || !m.every(fin)) return undefined;
-  return { src: o.src, climbM: o.climbM, descentM: o.descentM, maxElevM, minElevM, steepestPct, milesByGrade: m as number[] };
+  if (maxElevM === undefined || minElevM === undefined || steepestPct === undefined || trustedShare === undefined || !Array.isArray(m) || m.length !== GRADE_CLASSES.length || !m.every(fin)) return undefined;
+  return { src: o.src, climbM: o.climbM, descentM: o.descentM, maxElevM, minElevM, steepestPct, milesByGrade: m as number[], trustedShare };
 }
 function weather(o: unknown): TripWeatherSum | null | undefined {
   if (o === null) return null;

@@ -1,6 +1,6 @@
 import { TERRARIUM_URL, TILE_CACHE_MAX, TILE_FETCH_CONCURRENCY } from '../config';
 import { HttpError, fetchResponse } from '../util/http';
-import { decodeImage, type DecodedImage } from './decodeImage';
+import { decodeElevationTile, type DecodedImage } from './decodeImage';
 import { decodeTerrariumImage } from './terrarium';
 import { tileKey } from './tileMath';
 
@@ -28,7 +28,7 @@ export class TileCache {
   constructor(deps: Partial<TileCacheDeps> = {}) {
     this.deps = {
       fetchTile: defaultFetchTile,
-      decodeImage,
+      decodeImage: decodeElevationTile,
       urlTemplate: TERRARIUM_URL,
       maxTiles: TILE_CACHE_MAX,
       concurrency: TILE_FETCH_CONCURRENCY,

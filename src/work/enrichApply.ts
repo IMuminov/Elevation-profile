@@ -9,7 +9,7 @@ import type { TripTerrain } from './types';
 /** A v2 estimate's planned route as the trip's terrain ("planned route"); null without one. */
 export function routeTerrain(r: FuelRecord | null | undefined): TripTerrain | null {
   if (!r || r.v !== 2 || r.climbM === undefined || r.descentM === undefined || r.maxElevM === undefined) return null;
-  return { src: 'route', climbM: r.climbM, descentM: r.descentM, maxElevM: r.maxElevM, minElevM: null, steepestPct: null, milesByGrade: GRADE_CLASSES.map(() => 0) };
+  return { src: 'route', climbM: r.climbM, descentM: r.descentM, maxElevM: r.maxElevM, minElevM: null, steepestPct: null, milesByGrade: GRADE_CLASSES.map(() => 0), trustedShare: null };
 }
 
 /** The model's parts scaled to `gal` (each part by the same factor, so they still add up); as modelled without `gal`. */
