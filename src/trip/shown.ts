@@ -1,16 +1,19 @@
-// The recorded day drawn on the map (one at a time). The Trips page sets it; the map layer follows it.
-import type { RecordedDay } from './types';
+// The recorded track drawn on the map (one at a time): a recorded day (the old Trips page sets it) or a trip's points
+// (Weeks → a trip → "Show the recorded track on the Map", Part 8). The map layer follows it.
+import type { RecordedDay, TrackPoint } from './types';
 
-type Listener = (day: RecordedDay | null) => void;
-let current: RecordedDay | null = null;
+type Listener = (points: readonly TrackPoint[] | null) => void;
+let current: readonly TrackPoint[] | null = null;
 const subs = new Set<Listener>();
 
-export const shownDay = (): RecordedDay | null => current;
-export function showDay(day: RecordedDay | null): void {
-  current = day;
-  for (const fn of [...subs]) fn(day);
+export const shownTrack = (): readonly TrackPoint[] | null => current;
+/** Any track: the points in time order; null clears it. */
+export function showPoints(points: readonly TrackPoint[] | null): void {
+  current = points && points.length ? points : null;
+  for (const fn of [...subs]) fn(current);
 }
-export function onShownDay(fn: Listener): () => void {
+export const showDay = (day: RecordedDay | null): void => showPoints(day ? day.points : null);
+export function onShownTrack(fn: Listener): () => void {
   subs.add(fn);
   return () => subs.delete(fn);
 }

@@ -9,13 +9,14 @@ import { applyEngineHours, engineTime, type EngineTime } from '../trip/engineHou
 import type { ZoneOf } from '../trip/fillupLink';
 import { intervalTrack } from '../trip/intervalTrack';
 import { linkTrip, type LoadPlaces } from '../trip/link';
-import type { EngineState, Stop } from '../trip/types';
+import type { EngineState, Segment, Stop } from '../trip/types';
 import { M_PER_MI } from '../util/units';
 import { addDays, dateIn } from './clock';
 import { factsByDate, holesOf, stepsOf, type DayFacts, type FactHole, type FactSample } from './dayFacts';
+import { drivingOf } from './driving';
 import { shareOffTrack, type IdleSlice } from './idleAlloc';
 import type { GpsOf } from './miles';
-import type { TimeSplit } from './types';
+import type { TimeSplit, TripDriving } from './types';
 
 /** A closed fill-up interval as the idle sees it (`ClosedInterval`: id `<from>><to>`). */
 export interface IdleInterval { id: string; fromTs: number; toTs: number }
@@ -34,6 +35,11 @@ export interface Track {
   engine: Map<string, EngineTime>;
   /** Local dates (on the week clock) of [fromTs, toTs) with no recording at all. */
   missingDates(fromTs: number, toTs: number): string[];
+  /** Mean moving speed, cruise speed, time over the target, harsh events of a span (§4.5); null: no driving in it. */
+  driving(fromTs: number, toTs: number): TripDriving | null;
+  /** The minute samples and driving segments of every recorded day, in time order (the trip chart, the map track). */
+  samples: FactSample[];
+  segments: Segment[];
 }
 
 export interface TrackInput { facts: readonly DayFacts[]; places: readonly LoadPlaces[]; fillups: readonly Fillup[] }
@@ -58,7 +64,7 @@ export function trackOf(input: TrackInput): Track | null {
   if (!samples.length && !days.some((d) => d.stops.length)) return null;
   const steps = stepsOf(samples);
   const holes = holesOf(samples);
-  const segments = days.flatMap((d) => d.segments);
+  const segments = days.flatMap((d) => d.segments).sort((a, b) => a.startTs - b.startTs);
   const zone = zoneOfFacts(days);
   const linked = linkTrip({ stops: days.flatMap((d) => d.stops), steps, fillups: input.fillups, loads: input.places, tz: zone });
 
@@ -116,7 +122,9 @@ export function trackOf(input: TrackInput): Track | null {
     return out;
   };
 
-  return { stops, gps, zone, time, idle, engine, missingDates };
+  const driving = (fromTs: number, toTs: number): TripDriving | null => drivingOf(samples, segments, fromTs, toTs);
+
+  return { stops, gps, zone, time, idle, engine, missingDates, driving, samples, segments };
 }
 
 /** Track over [fromTs, toTs): seconds with track (and moving), metres driven; holes inside it split into parked and moved. */

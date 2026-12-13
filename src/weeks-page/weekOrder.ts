@@ -20,9 +20,9 @@ export function weekItems(week: Week, model: Pick<WorkModel, 'gaps' | 'current' 
   return items.sort((a, b) => Number(live(b)) - Number(live(a)) || b.at - a.at);
 }
 
-export function weekOrder(week: Week, model: WorkModel, now: number, openTrip: (t: Trip, opener: HTMLElement) => void): HTMLElement {
+export function weekOrder(week: Week, model: WorkModel, now: number, openTrip: (t: Trip, opener: HTMLElement) => void, openGap: (p: GapPiece, gap: Gap | null, opener: HTMLElement) => void): HTMLElement {
   const items = weekItems(week, model);
   if (!items.length) return h('section', { class: 'ns-group' }, h('h2', { class: 'ns-group-title' }, 'The week in order'), h('p', { class: 'ns-note' }, WORDS.noTrips));
   return h('section', { class: 'ns-group wk-order' }, h('h2', { class: 'ns-group-title' }, 'The week in order'),
-    h('div', { class: 'wk-items' }, ...items.map((i) => (i.kind === 'trip' ? tripCard(i.trip, now, openTrip) : gapRow(i.piece, i.gap, now)))));
+    h('div', { class: 'wk-items' }, ...items.map((i) => (i.kind === 'trip' ? tripCard(i.trip, now, openTrip) : gapRow(i.piece, i.gap, now, openGap)))));
 }

@@ -2,6 +2,7 @@
 // loads"), and the small pure formatters the screens share. Pure: unit-tested.
 import { WORK } from '../config';
 import { usdCents, usdWhole } from '../money/summary';
+import type { StopKind } from '../trip/types';
 import type { Num, Src, TripStatus } from '../work/types';
 
 export const WORDS = {
@@ -24,7 +25,16 @@ export const WORDS = {
   noRecording: 'no recording',
   /** The pipeline's chip, when the browser saves data (§5.2). */
   readNow: 'Read now',
+  /** What the trip chart cannot draw yet (altitude, weather ticks: Part 9). */
+  chartLater: 'Altitude and weather along the trip arrive with the road and weather figures.',
+  showTrack: 'Show the recorded track on the Map',
+  hours168: 'Your 168 hours',
 } as const;
+
+/** A recorded stop's kind, as a stop row names it. */
+export const STOP_WORD: Record<StopKind, string> = {
+  pickup: 'Pickup', delivery: 'Delivery', fuel: 'Fuel stop', rest: 'Rest stop', traffic: 'Short stop', weigh: 'Weigh station', unknown: 'Stop',
+};
 
 export const STATUS_WORD: Record<TripStatus, string> = {
   booked: 'Booked', 'at-pickup': 'At shipper', loaded: 'Loaded', 'at-delivery': 'At receiver', closed: 'Closed',
@@ -79,6 +89,11 @@ export function dayHour(ts: number, zone: string = WORK.weekZone): string {
 /** "Tue Dec 8, 11:40 AM" on a zone's clock. */
 export const dayTime = (ts: number, zone: string = WORK.weekZone): string =>
   dtf(zone, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(ts);
+
+/** "Tue Dec 8" on a zone's clock. */
+export const dayLabel = (ts: number, zone: string = WORK.weekZone): string => dtf(zone, { weekday: 'short', month: 'short', day: 'numeric' }).format(ts);
+/** "11:40 AM" on a zone's clock. */
+export const clockText = (ts: number, zone: string = WORK.weekZone): string => dtf(zone, { hour: 'numeric', minute: '2-digit' }).format(ts);
 
 /** The change of a rate against the mean of the weeks before: "+12% vs 4 wks"; null when either is missing. */
 export function changeText(now: number | null, before: number | null, weeks: number): string | null {

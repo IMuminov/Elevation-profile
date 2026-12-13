@@ -842,7 +842,8 @@ export const WORK = {
   },
   facts: { version: 1, maxBytes: 300_000 },
   storage: { editsKey: 'ep:work:edits:v1', enrichKey: 'ep:work:enrich:v1', /** The load addresses already looked up (query → place). */ placesKey: 'ep:work:places:v1', placesMax: 500 },
-  ui: { /** Weeks a rate is compared with. */ compareWeeks: 4, tripsListMax: 300, /** Remembered segment of the Weeks page. */ segmentKey: 'weeks', /** Weeks: two columns from this page width (px). */ twoColumnMinWidth: 1000 },
+  ui: { /** Weeks a rate is compared with. */ compareWeeks: 4, tripsListMax: 300, /** Remembered segment of the Weeks page. */ segmentKey: 'weeks', /** Weeks: two columns from this page width (px). */ twoColumnMinWidth: 1000,
+    /** The trip chart (Part 8): at most this many speed bins over the trip (longer trips get longer bins). */ chartMaxBins: 240 },
   /** The work model is rebuilt when a source changes, and at least this often while it is read (a live trip grows). */
   service: { maxAgeMs: 60_000 },
 } as const;

@@ -36,7 +36,7 @@ function strip(cls: string, hPx: number, label: string, d: string, pathCls: stri
     h('span', { class: 'tr-dc-axis', 'aria-hidden': 'true' }, ...axis.map((t) => h('span', {}, t))));
 }
 
-function speedStrip(c: DayChartData): HTMLElement | null {
+export function speedStrip(c: DayChartData): HTMLElement | null {
   if (c.topSpeedMps === null || c.topSpeedMps <= 0) return null;
   const hPx = TRIP.ui.chartSpeedPx;
   const stepMph = TRIP.ui.chartSpeedStepMph;
@@ -45,7 +45,7 @@ function speedStrip(c: DayChartData): HTMLElement | null {
   return strip('tr-dc-speed', hPx, `Speed from GPS: top ${Math.round(mph(c.topSpeedMps))} mph`, pathOf(c.speed, y, hPx, false), 'tr-dc-line', [`${top} mph`, '0']);
 }
 
-function altStrip(c: DayChartData): HTMLElement | null {
+export function altStrip(c: DayChartData): HTMLElement | null {
   if (!c.altRange) return null;
   const hPx = TRIP.ui.chartAltPx;
   const [lo, hi] = c.altRange;
@@ -69,22 +69,22 @@ function activityStrip(r: TripResult, c: DayChartData, label: string): HTMLEleme
     }));
 }
 
-/** Hover and arrow keys over a day: a cursor line, and a tooltip reading the four values at that time. */
-function scrub(plots: HTMLElement, c: DayChartData, startTs: number, endTs: number, tz: string | null): void {
+/** Hover and arrow keys over a day (or any span): a cursor line, and a tooltip reading the four values at that time. */
+export function scrub(plots: HTMLElement, c: DayChartData, startTs: number, endTs: number, tz: string | null, binS: number = TRIP.ui.chartBinS, stopWord: (ref: number) => string = (ref) => `stop ${ref + 1}`): void {
   const cursor = h('span', { class: 'tr-dc-cursor', 'aria-hidden': 'true', hidden: true });
   plots.append(cursor);
   const tip = chartTooltip(plots);
   // the tooltip is visual only; keyboard moves are also read out here (pointer moves are not, they would flood it)
   const said = h('span', { class: 'sr-only', 'aria-live': 'polite' });
   plots.append(said);
-  const maxGap = (TRIP.ui.chartBinS * 1000 * TRIP.ui.chartReadGapBins) / (endTs - startTs);
+  const maxGap = (binS * 1000 * TRIP.ui.chartReadGapBins) / (endTs - startTs);
   let at = 0;
   const show = (x: number): string => {
     at = Math.min(1, Math.max(0, x));
     cursor.hidden = false;
     cursor.style.left = `${(at * 100).toFixed(2)}%`;
     const sp = nearestAt(c.speed, at, maxGap), al = nearestAt(c.alt, at, maxGap), act = activityAt(c.activity, at);
-    const parts = [fmtClock(startTs + at * (endTs - startTs), tz), sp ? `${Math.round(mph(sp.v))} mph` : null, al ? ft(al.v) : null, act ? (act.ref !== undefined ? `${ACTIVITY_TEXT[act.cls]} · stop ${act.ref + 1}` : ACTIVITY_TEXT[act.cls]) : null];
+    const parts = [fmtClock(startTs + at * (endTs - startTs), tz), sp ? `${Math.round(mph(sp.v))} mph` : null, al ? ft(al.v) : null, act ? (act.ref !== undefined ? `${ACTIVITY_TEXT[act.cls]} · ${stopWord(act.ref)}` : ACTIVITY_TEXT[act.cls]) : null];
     const text = parts.filter(Boolean).join(' · ');
     tip.show(text, cursor);
     return text;
@@ -103,7 +103,7 @@ function scrub(plots: HTMLElement, c: DayChartData, startTs: number, endTs: numb
 }
 
 /** The key under the rows: the three activity colours with their time over the picked days, then the two lines. */
-function key(totals: Record<Activity, number>, hasSpeed: boolean, hasAlt: boolean): HTMLElement {
+export function key(totals: Record<Activity, number>, hasSpeed: boolean, hasAlt: boolean): HTMLElement {
   return h('ul', { class: 'tr-legend tr-dc-key', 'aria-label': 'Key' },
     ...ACTIVITIES.map((a) => h('li', null, h('i', { class: `tr-sw tr-act-${a}`, 'aria-hidden': 'true' }), `${ACTIVITY_TEXT[a]} · ${totals[a] > 0 ? fmtDur(totals[a]) : 'none'}`)),
     hasSpeed ? h('li', null, h('i', { class: 'tr-sw tr-dc-sw-line', 'aria-hidden': 'true' }), 'Speed (GPS)') : null,

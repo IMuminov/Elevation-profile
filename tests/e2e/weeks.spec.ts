@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { buildFacts } from '../unit/work/factsKit';
 
 // The Weeks page (docs/WEEKS_TRIPS_PLAN.md §6, Part 6). Everything is made up. "Now" is Wed 2026-12-09 10:00 in New
 // York; this week is Dec 7 – 13, last week Nov 30 – Dec 6.
@@ -21,14 +22,41 @@ const FUELUPS = [
   { id: 'F3', when: '2026-12-09T09:00', tz: 'America/New_York', gallons: 130, pricePerGal: 3.85, totalUsd: 500.5, whenIsNow: false, location: { label: 'Somewhere, OH' }, addedAt: '2026-12-09T14:00:00Z' },
 ];
 
-async function boot(page: Page, path = '/?tab=weeks') {
+// Part 8: two made-up days of the Trip Logger on W1 (Dec 8–9), stored as day facts before the app opens: at the
+// shipper, a drive west, a night's rest, a drive, a fuel stop, the drive on to now.
+const FACTS = buildFacts({
+  device: 'E2E-PHONE', start: '2026-12-08T12:00:00Z', lng: -74.07, lat: 40.7, zones: [['2026-12-08T00:00:00Z', 'America/New_York']],
+  legs: [
+    { stand: true, until: '2026-12-08T15:00:00Z' },
+    { drive: -80, until: '2026-12-08T21:00:00Z' },
+    { stand: true, until: '2026-12-09T07:00:00Z', engine: [['on', '2026-12-08T23:00:00Z'], ['off', '2026-12-09T07:00:00Z']] },
+    { drive: -82.5, until: '2026-12-09T11:00:00Z' },
+    { stand: true, until: '2026-12-09T11:40:00Z' },
+    { drive: -83.5, until: '2026-12-09T15:00:00Z' },
+  ],
+});
+
+async function boot(page: Page, path = '/?tab=weeks', o: { facts?: boolean } = {}) {
   await page.clock.setFixedTime(new Date('2026-12-09T15:00:00Z'));
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await page.route(`${API}/**`, (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    // the bot lists no raw days: the pipeline keeps the facts it finds on the device
+    if (new URL(r.request().url()).pathname.endsWith('/trip/days')) return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ tz: 'America/New_York', devices: [], days: [] }) });
     return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: [LAST, NEXT, LIVE], fuelups: FUELUPS }) });
   });
+  if (o.facts) {
+    await page.addInitScript((facts) => {
+      const open = indexedDB.open('ep-trip', 2);
+      open.onupgradeneeded = () => { for (const n of ['days', 'summaries', 'facts']) if (!open.result.objectStoreNames.contains(n)) open.result.createObjectStore(n); };
+      open.onsuccess = () => {
+        const tx = open.result.transaction('facts', 'readwrite');
+        for (const f of facts) tx.objectStore('facts').put(f, `facts:${f.deviceId}:${f.date}`);
+        tx.oncomplete = () => open.result.close();
+      };
+    }, FACTS);
+  }
   await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
@@ -154,13 +182,14 @@ for (const vp of VIEWPORTS) {
         await weeks(page).getByRole('tab', { name: 'Week' }).click();
         await expect(hero(page)).toBeVisible();
         await axe(page);
-        // a gap row opens in place and stays open over a redraw (the theme switch redraws the week)
-        const gap = weeks(page).locator('.wk-gap').first();
-        if ((await gap.getAttribute('aria-expanded')) !== 'true') await gap.click();
-        await expect(gap).toHaveAttribute('aria-expanded', 'true');
-        await expect(weeks(page).locator('.wk-gap-body').first()).toBeVisible();
-        await axe(page);
         await page.screenshot({ path: `tests/e2e/shots/weeks-week-${vp.name}-${theme}.png` });
+        // a gap row opens its screen: its hours, stops and fuel (Part 8)
+        await weeks(page).locator('.wk-gap').first().click();
+        await expect(weeks(page).locator('.wk-gap-screen')).toBeVisible();
+        await tapTargets(page, weeks(page).locator('.wk-gap-screen'));
+        await axe(page);
+        await page.goBack();
+        await expect(hero(page)).toBeVisible();
         await weeks(page).getByRole('tab', { name: 'Trips' }).click();
         await expect(weeks(page).locator('.wk-card')).toHaveCount(3);
         await weeks(page).getByRole('button', { name: 'Earned', exact: true }).click();
@@ -189,6 +218,67 @@ for (const vp of VIEWPORTS) {
     });
   });
 }
+
+test.describe('the trip in time, stops, the 168 hours (Part 8)', () => {
+  test.skip(({ isMobile }) => isMobile, 'once per size, in the desktop project');
+  const clock = (ts: number) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(ts);
+
+  for (const vp of VIEWPORTS) {
+    test(`${vp.name}: a stop row's times are the chart's; the trip chart, driving and Show on map`, async ({ page }) => {
+      await page.setViewportSize(vp.viewport);
+      await boot(page, '/?tab=weeks', { facts: true });
+      await weeks(page).locator('.wk-card[data-trip="W1"]').click();
+      const trip = weeks(page).locator('.wk-trip[data-trip="W1"]');
+      const chart = trip.locator('.wk-tc');
+      await expect(chart).toBeVisible();
+      const rows = trip.locator('.wk-stop');
+      // the night's rest and the fuel stop (the stop at the shipper began before the appointment the trip starts at)
+      await expect(rows).toHaveCount(2);
+      for (const r of await rows.all()) {
+        const n = await r.getAttribute('data-stop');
+        const start = Number(await r.getAttribute('data-start')), end = Number(await r.getAttribute('data-end'));
+        const piece = chart.locator(`.tr-p[data-stop="${n}"]`);
+        await expect(piece).toHaveAttribute('data-start', String(start));
+        await expect(piece).toHaveAttribute('data-end', String(end));
+        await expect(r).toContainText(`${n} ·`);
+        await expect(r).toContainText(clock(start));
+      }
+      await expect(chart.locator('.wk-tc-day')).toHaveCount(1); // midnight Dec 9
+      await expect(trip.locator('.ns-row', { hasText: 'Mean moving speed' })).toContainText('mph');
+      await expect(trip.locator('.ns-row', { hasText: 'Arrived at the shipper' })).toBeVisible();
+      await noOverflow(page, trip);
+      await tapTargets(page, trip);
+      await axe(page);
+      await page.screenshot({ path: `tests/e2e/shots/weeks-trip-chart-${vp.name}.png` });
+      // the cursor reads the chart: a time, a speed, an activity
+      const plots = chart.locator('.tr-dc-plots');
+      await plots.focus();
+      await page.keyboard.press('Home');
+      await expect(plots.locator('[aria-live]')).toContainText(/AM|PM/);
+      await trip.getByRole('button', { name: /Show the recorded track on the Map/ }).click();
+      await expect(page.locator('.ns-page[data-page="map"], #map').first()).toBeVisible();
+      await expect.poll(() => page.evaluate(() => {
+        const m = window.__map;
+        const src = m?.getSource('trip-track') as unknown as { _data?: { geojson?: { features: unknown[] }; features?: unknown[] } } | undefined;
+        return (src?._data?.geojson ?? src?._data)?.features?.length ?? 0;
+      }), { timeout: 20_000 }).toBeGreaterThan(0);
+    });
+  }
+
+  test('the hours bar adds up to 168 h for a past week, and to the hours since Monday this week', async ({ page }) => {
+    await boot(page, '/?tab=weeks', { facts: true });
+    const bar = weeks(page).locator('.wk-hours');
+    // this week: Monday 00:00 to Wed 10:00 Eastern = 58 h
+    await expect(bar).toHaveAttribute('data-total-s', String(58 * 3600));
+    await expect(bar.locator('.ns-legend li')).toHaveCount(7);
+    await expect(bar.locator('.ns-legend li', { hasText: 'On loads: driving' })).not.toContainText(/^On loads: driving0 min/);
+    await weeks(page).getByRole('button', { name: 'Older week' }).click();
+    await expect(stepLabel(page)).toHaveText('Last week');
+    await expect(bar).toHaveAttribute('data-total-s', String(168 * 3600));
+    await expect(bar.locator('.ns-hero-value')).toHaveText('7 d');
+    await expect(bar.locator('.ns-bar-stack')).toHaveAttribute('aria-label', /Not recorded/);
+  });
+});
 
 test.describe('addresses', () => {
   test.skip(({ isMobile }) => isMobile, 'once');

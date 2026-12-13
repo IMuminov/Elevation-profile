@@ -43,7 +43,7 @@ export function renderIntervals(intervals: readonly FillupInterval[], fills: rea
       : h('p', { class: 'tr-empty' }, 'No two fill-ups fall within these days yet. Log fill-ups in the bot, or pick more days.'));
 }
 
-async function copyText(text: string): Promise<boolean> {
+export async function copyText(text: string): Promise<boolean> {
   try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
 }
 

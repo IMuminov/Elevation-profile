@@ -1,7 +1,8 @@
 // The work model's types (docs/WEEKS_TRIPS_PLAN.md, Appendix A): trips, the gaps between them, weeks. Types only.
 import type { Load } from '../loads/api';
 import type { TraceParts } from '../truck/simulation/drivenTrace';
-import type { Stop } from '../trip/types';
+import type { Segment, Stop } from '../trip/types';
+import type { FactSample } from './dayFacts';
 
 export type Src = 'statement' | 'scale' | 'dash' | 'fillups' | 'button' | 'gps' | 'board' | 'route' | 'model' | 'typed' | 'assumed' | 'override';
 /** A figure with where it came from. `est`: drawn with ≈. */
@@ -71,7 +72,9 @@ export interface Week {
 }
 export interface WorkModel { trips: Trip[]; gaps: Gap[]; weeks: Week[]; undated: Load[];
   /** Every closed fill-up interval and what each trip and gap piece got of it (§4.4, I2). */ intervals: import('./fuelAlloc').IntervalAlloc[];
-  /** The trip under way, or null between loads. */ current: Trip | null; openGap: Gap | null; today: string }
+  /** The trip under way, or null between loads. */ current: Trip | null; openGap: Gap | null; today: string;
+  /** The recorded track the model stands on: the trip chart and the map track read it (Part 8); null without day facts. */
+  track: { samples: FactSample[]; segments: Segment[] } | null }
 
 /** A trip's times corrected by hand (§5.3 `POST /api/work/edits/:loadId`), epoch ms. Each is optional. */
 export interface TripEdit { v: 1; pickupTs?: number; pickupEndTs?: number; deliveryTs?: number; deliveryEndTs?: number }
