@@ -16,6 +16,8 @@ export interface Load {
   text?: string; addedAt?: string; updatedAt?: string;
   /** Set from a pay settlement (src/money/settled.ts): the statement's id, the rate typed before it, and its pay week's Monday. */
   settlementId?: string; typedRate?: number | null; settledWeek?: string;
+  /** Picked up / Delivered tapped in the bot (Weeks Part 11), the same format as `addedAt`. Missing on older loads. */
+  pickedUpAt?: string; deliveredAt?: string;
 }
 
 /** kind 'login': log in with Telegram (again); 'other': show the message. */

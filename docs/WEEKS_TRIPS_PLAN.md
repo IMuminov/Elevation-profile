@@ -838,7 +838,7 @@ Everything in the list below goes.
 |---|---|---|
 | 0 | Findings, model and plan (this file) | ✔ 2026-12-12, revised 2026-12-13 |
 | 1 | The map made simple and fast | ✔ 2026-12-13 |
-| 2 | Types, the four moments, trips and gaps | |
+| 2 | Types, the four moments, trips and gaps | ✔ 2026-12-13 |
 | 3 | Weeks, miles, the basic work model | |
 | 4 | Fuel and idle allocation | |
 | 5 | Money on trips, between loads and weeks | |
@@ -864,6 +864,11 @@ Everything in the list below goes.
   terrain options, the relief and Topo looks, the immersive view and drone, contours, the legend, the IDOT layer and the
   map's theme button removed; `leanStyle` drops buildings, POIs, airports, footpaths, transit rail and the natural-earth
   raster from the basemap; no MapLibre prefetch behind Today. Deviations and the full list in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 2. `src/work/`: `types.ts` (Appendix A plus `TripEdit`, `Anchors`), `anchors.ts` (the four moments
+  by §3.1's table, run forward), `order.ts` (trip order, overlap), `phases.ts` (phases, status, span), `gaps.ts` (gaps,
+  the open one, pieces cut at Monday 00:00 Eastern), `clock.ts`; `WORK` in config; `Load.pickedUpAt/deliveredAt`.
+  Fixture of nine made-up loads; tests per moment and source, §3.2 both ways, I1 on the fixture. Deviations in
+  `docs/DECISIONS.md`.
 
 ---
 
