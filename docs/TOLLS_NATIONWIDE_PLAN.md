@@ -1,11 +1,10 @@
 # Nationwide truck tolls: plan
 
 Build plan for agents to carry out. This file is the plan, the rulebook and the status table.
-**Do one part per session, in order (Part 0 first, then Part 1; after that any Tier 1 part, then Tier 2).** At the
-end of each part:
+**Do one part per session, taking the next part from `docs/TOLLS_RUNBOOK.md`.** At the end of each part:
 - `npm run check` passes;
 - the fixture tests for every operator you added pass;
-- tick the status table at the bottom;
+- tick the part in `docs/TOLLS_RUNBOOK.md`;
 - log any deviation in `docs/DECISIONS.md`;
 - commit `Tolls Part <id>: <title>`;
 - then STOP and report.
@@ -386,26 +385,5 @@ Each of these is a small, one-operator session.
 
 ## Status
 
-| Part | Title | Rows | Status |
-|---|---|---|---|
-| 0 | New Jersey 2027 rates | 4 | ☐ |
-| 1 | Framework: adapters, statuses, inventory, CI refresh | — | ☐ |
-| T1-A | NY Thruway + NY bridges | 15 | ☐ |
-| T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | 7 | ☐ |
-| T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | 9 | ☐ |
-| T1-D | NYC crossings, Garden State Parkway, Atlantic City Expressway, NYC congestion pricing | 17 + 1 | ☐ |
-| T1-E | Delaware River bridges, Delaware Memorial Bridge | 14 | ☐ |
-| T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | 12 | ☐ |
-| T1-G | Kansas, Oklahoma, WV Turnpike, PA secondary roads | 17 | ☐ |
-| T1-H | Florida's Turnpike | 11 | ☐ |
-| T2-A | Dallas–Fort Worth | 12 | ☐ |
-| T2-B | Houston, Austin, other Texas | 16 | ☐ |
-| T2-C | Florida expressways and bridges | 22 | ☐ |
-| T2-D | California | 13 | ☐ |
-| T2-E | Virginia, Carolinas | 11 + 1 | ☐ |
-| T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink | 14 + 2 | ☐ |
-| PROHIB | Express lanes: confirm truck bans | 19 + 4 | ☐ |
-| QA | Nationwide corridor check | — | ☐ |
-| T3 | Local tolls (on request) | 34 | — |
-| OUT | Alaska, Puerto Rico, border crossings | 45 | n/a |
-| ✔ | Ohio, Pennsylvania, New Jersey turnpikes (already verified) | 10 | ☑ |
+The work queue, the model each part needs, its status and the handoff notes live in **`docs/TOLLS_RUNBOOK.md`**.
+Sessions tick parts there, not here.
