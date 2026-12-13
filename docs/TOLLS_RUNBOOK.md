@@ -63,7 +63,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 
 | # | Part | Title | Model | Status | Result |
 |---|---|---|---|---|---|
-| 1 | 0 | New Jersey 2027 rates (**before 2027-01-01**) | Worker | ◐ | |
+| 1 | 0 | New Jersey 2027 rates (**before 2027-01-01**) | Worker | ⏸ | Blocked: NJTA has not published the 2027 class schedules yet |
 | 2 | 1 | Framework: adapters, statuses, inventory, CI refresh | **Lead** | ☐ | |
 | 3 | T1-A | NY Thruway and NY bridges | Worker | ☐ | |
 | 4 | T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | Worker | ☐ | |
@@ -165,4 +165,16 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
-_None yet._
+**Part 0 (checked 2026-12-13): BLOCKED, waiting for NJTA. Later parts may go ahead; rerun Part 0 as soon as NJTA publishes.**
+- NJTA's 2026 class PDFs were posted on 2025-12-31, so the 2027 ones will probably appear in the last days of December.
+  They are not listed yet on `https://www.njta.gov/travel-resources/toll-calculator/toll-schedules-new-jersey-turnpike/`,
+  and the guessed URLs `https://www.njta.gov/document/2027-turnpike-class-N-N-axle-trucks/` return 404.
+- Official statement (2027 Budget in Brief, Dec 2026): 3.0% toll indexing takes effect 2027-01-01. Do **not** multiply
+  2026 rates by 1.03: NJTA rounds per entry/exit pair, and the app uses only published tariffs.
+- To finish: find the new document links on that page (or via
+  `https://www.njta.gov/wp-json/wp/v2/10up_doc_manager?search=turnpike+class+5`). Then add `NJ.classes2027` in
+  `scripts/tolls/sources.mjs` and a `2027` version in `buildNj()` in `build.mjs`, with
+  `from: 2027-01-01T00:00:00-05:00`. The 2026 version already ends at that time. Run
+  `node scripts/tolls/build.mjs --refresh`, add class 5 fixtures (peak, off-peak, cash) from the official PDF, and update
+  the NJ line in `docs/TOLLS.md` "Known limitations".
+- Until then trips dated on or after 2027-01-01 show NJ charges as "Rate unavailable" (status expired), not a wrong price.
