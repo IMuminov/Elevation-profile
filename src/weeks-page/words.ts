@@ -23,8 +23,9 @@ export const WORDS = {
   waitsForDays: 'waits for the Trip Logger’s days in the app',
   /** A span the Trip Logger did not record (or whose days are not read yet). */
   noRecording: 'no recording',
-  /** The Road section of a trip whose recorded climb is more than any road has (work/terrainOf terrainPlausible). */
+  /** The Road section of a trip whose recorded terrain is not shown (work/terrainOf terrainProblem), by the reason. */
   terrainImplausible: 'The elevation along this track came out with more climb than any road has: a bad stretch of GPS or of the elevation map, so it is not shown.',
+  terrainPartial: 'Too little of this track had elevation that could be trusted, so the figures would be for part of the trip only. They are not shown.',
   /** The pipeline's chip, when the browser saves data (§5.2). */
   readNow: 'Read now',
   /** Where the trip chart sends the reader for what it does not draw (the facts carry no altitude). */

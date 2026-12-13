@@ -58,6 +58,7 @@ function samplesIn(tracks: readonly TrackTerrainOf[], fromTs: number, toTs: numb
 export function terrainOf(tracks: readonly TrackTerrainOf[], fromTs: number, toTs: number): { terrain: TripTerrain; profile: TerrainProfile } | null {
   const pts = samplesIn(tracks, fromTs, toTs);
   const known = pts.filter((p) => Number.isFinite(p.e));
+  const trusted = pts.filter((p) => Number.isFinite(p.g)).length;
   if (known.length < 2) return null;
   let climbM = 0, descentM = 0, maxE = -Infinity, minE = Infinity;
   const milesByGrade = GRADE_CLASSES.map(() => 0);
@@ -72,20 +73,26 @@ export function terrainOf(tracks: readonly TrackTerrainOf[], fromTs: number, toT
     if (Number.isFinite(p.g)) milesByGrade[classOf(p.g)]! += p.stepM / M_PER_MI;
   }
   return {
-    terrain: { src: 'gps', climbM, descentM, maxElevM: maxE, minElevM: minE, steepestPct: steepest(pts, WORK.terrain.steepWindowM), milesByGrade },
+    terrain: { src: 'gps', climbM, descentM, maxElevM: maxE, minElevM: minE, steepestPct: steepest(pts, WORK.terrain.steepWindowM), milesByGrade, trustedShare: trusted / pts.length },
     profile: thin(pts, WORK.enrich.profilePoints),
   };
 }
 
+/** Why a trip's terrain is not shown: a climb no road has, or too little of the track with trusted elevation. */
+export type TerrainProblem = 'climb' | 'coverage';
+
 /**
- * Whether a trip's terrain is physically possible: a recorded one whose climb or descent is more than
- * `WORK.terrain.maxClimbPerM` of the miles it measured plus `climbAllowanceM` came from a bad track or bad elevation,
- * not a road. The planned route's terrain is always believed.
+ * Null when a trip's terrain can be shown. A recorded one is not when its climb or descent is more than
+ * `WORK.terrain.maxClimbPerM` of the miles it measured plus `climbAllowanceM` (a bad track or bad elevation, not a road),
+ * or when under `minTrustedShare` of its samples were trusted (the figures would be for part of the trip only). The
+ * planned route's terrain is always shown.
  */
-export function terrainPlausible(t: TripTerrain): boolean {
-  if (t.src !== 'gps') return true;
+export function terrainProblem(t: TripTerrain): TerrainProblem | null {
+  if (t.src !== 'gps') return null;
   const m = t.milesByGrade.reduce((a, x) => a + x, 0) * M_PER_MI;
-  return Math.max(t.climbM, t.descentM) <= WORK.terrain.maxClimbPerM * m + WORK.terrain.climbAllowanceM;
+  if (Math.max(t.climbM, t.descentM) > WORK.terrain.maxClimbPerM * m + WORK.terrain.climbAllowanceM) return 'climb';
+  if (t.trustedShare !== null && t.trustedShare < WORK.terrain.minTrustedShare) return 'coverage';
+  return null;
 }
 
 /** The largest |mean grade| (%) over `windowM` along one day's samples; null when no window fits. */

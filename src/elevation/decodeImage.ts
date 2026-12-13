@@ -1,3 +1,5 @@
+import { decodePng, PngUnsupported, streamInflate } from './decodePng';
+
 export interface DecodedImage {
   data: Uint8ClampedArray;
   width: number;
@@ -27,4 +29,21 @@ export async function decodeImage(blob: Blob): Promise<DecodedImage> {
   } finally {
     bmp.close();
   }
+}
+
+/**
+ * An elevation tile's pixels: from the PNG's own bytes (`decodePng`), so a browser's anti-fingerprinting noise on canvas
+ * readback never reaches an elevation. The canvas is used only where the browser has no inflate or the file is a kind
+ * `decodePng` does not handle.
+ */
+export async function decodeElevationTile(blob: Blob): Promise<DecodedImage> {
+  const inflate = streamInflate();
+  if (inflate) {
+    try {
+      return await decodePng(new Uint8Array(await blob.arrayBuffer()), inflate);
+    } catch (err) {
+      if (!(err instanceof PngUnsupported)) throw err;
+    }
+  }
+  return decodeImage(blob);
 }

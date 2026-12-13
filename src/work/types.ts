@@ -33,7 +33,11 @@ export interface TripMoney {
   settlementId: string | null;
   rates: { grossPerLoadedMile: number | null; earnedPerLoadedMile: number | null; netPerLoadedMile: number | null; netPerHour: number | null; netPerDrivingHour: number | null };
 }
-export interface TripTerrain { src: 'gps' | 'route'; climbM: number; descentM: number; maxElevM: number | null; minElevM: number | null; steepestPct: number | null; milesByGrade: number[] }
+export interface TripTerrain {
+  src: 'gps' | 'route'; climbM: number; descentM: number; maxElevM: number | null; minElevM: number | null; steepestPct: number | null; milesByGrade: number[];
+  /** Share (0–1) of the recorded track's elevation samples that were trusted; null for the planned route and records made before it was kept. */
+  trustedShare: number | null;
+}
 export interface TripWeatherSum { tempMinC: number | null; tempMaxC: number | null; tempMeanC: number | null; headMps: number | null; wetS: number; snowS: number }
 export interface TripDriving { movingAvgMph: number | null; cruiseGpsMph: number | null; overTargetS: number; harsh: number; harshPer100Mi: number | null }
 export interface QualityNote { level: 'info' | 'warn'; text: string; fix?: string }

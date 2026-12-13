@@ -1,12 +1,13 @@
 // Weather of a trip (docs/WEEKS_TRIPS_PLAN.md §4.5), cut to the trip from the weather of its days
 // (`computeTripWeather`): temperature low, high and mean, mean head or tail wind, wet and snow time. And a week's road
 // and weather line (§6.2 section 10): the sum over its trips; gaps get no terrain or weather of their own;
-// a trip whose terrain is not physically possible (`terrainPlausible`) adds no climb or highest point. Pure.
+// a trip whose terrain is not physically possible or with too little of it trusted (`terrainProblem`)
+// adds no climb or highest point. Pure.
 import { WORK } from '../config';
 import type { TripWeather } from '../trip/tripWeather';
 import type { Segment } from '../trip/types';
 import { summarizeWeather } from '../weather/segmentWeather';
-import { terrainPlausible } from './terrainOf';
+import { terrainProblem } from './terrainOf';
 import type { Trip, TripWeatherSum } from './types';
 
 /** The weather of the segments whose middle is in [fromTs, toTs]; null when none of them has weather. */
@@ -30,7 +31,7 @@ export function weatherOf(wx: Pick<TripWeather, 'segs'>, segments: readonly Segm
 export interface WeekRoad { climbM: number | null; maxElevM: number | null; headMps: number | null; tempMinC: number | null; tempMaxC: number | null; wetS: number | null; trips: number }
 
 export function weekRoad(trips: readonly Pick<Trip, 'terrain' | 'weather' | 'miles'>[]): WeekRoad | null {
-  const withT = trips.filter((t) => t.terrain && terrainPlausible(t.terrain)), withW = trips.filter((t) => t.weather);
+  const withT = trips.filter((t) => t.terrain && !terrainProblem(t.terrain)), withW = trips.filter((t) => t.weather);
   if (!withT.length && !withW.length) return null;
   const nums = (xs: (number | null)[]): number[] => xs.filter((x): x is number => x !== null);
   const temps = withW.flatMap((t) => nums([t.weather!.tempMinC, t.weather!.tempMaxC]));

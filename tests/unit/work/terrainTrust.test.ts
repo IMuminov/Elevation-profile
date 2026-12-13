@@ -9,7 +9,7 @@ import type { TrackTerrainOf } from '../../../src/trip/tripModel';
 import type { Step } from '../../../src/trip/steps';
 import type { TrackPoint } from '../../../src/trip/types';
 import type { TerrainQuality, TruckTerrain } from '../../../src/truck/terrain/types';
-import { terrainOf, terrainPlausible } from '../../../src/work/terrainOf';
+import { terrainOf, terrainProblem } from '../../../src/work/terrainOf';
 import type { Trip, TripTerrain } from '../../../src/work/types';
 import { weekRoad } from '../../../src/work/weatherOf';
 import { roadRows, roadSection } from '../../../src/weeks-page/roadSection';
@@ -27,8 +27,9 @@ function track(n: number, elev: (d: number) => number, quality: (d: number) => T
   return { steps, axis: { stepD, pts: [], d: [], lengthM: n * 100 }, terrain };
 }
 
-const gps = (climbM: number, descentM: number, miles: number): TripTerrain =>
-  ({ src: 'gps', climbM, descentM, maxElevM: 1000, minElevM: 0, steepestPct: 3, milesByGrade: [miles, 0, 0, 0, 0] });
+const gps = (climbM: number, descentM: number, miles: number, trustedShare: number | null = 1): TripTerrain =>
+  ({ src: 'gps', climbM, descentM, maxElevM: 1000, minElevM: 0, steepestPct: 3, milesByGrade: [miles, 0, 0, 0, 0], trustedShare });
+const terrainPlausible = (t: TripTerrain): boolean => terrainProblem(t) !== 'climb';
 
 describe('untrusted DEM samples', () => {
   // a gentle 1 % climb with a 2 km stretch the builder marked 'low' where the elevation reads 900 m too low
@@ -42,6 +43,7 @@ describe('untrusted DEM samples', () => {
     expect(r.minElevM).toBeGreaterThanOrEqual(0);
     expect(r.steepestPct).toBeCloseTo(1, 6);
     expect(r.milesByGrade.reduce((a, x) => a + x, 0)).toBeCloseTo((61 - 23) * 100 / M_PER_MI, 6);
+    expect(r.trustedShare).toBeCloseTo((61 - 23) / 61, 6);
   });
 
   it('trusted the same way, the bad stretch would have counted', () => {
@@ -67,6 +69,21 @@ describe('a climb no road has', () => {
     // the screenshot's trip: 583,325 ft of climb, even over 3,000 miles
     expect(terrainPlausible(gps(177_800, 178_800, 3000))).toBe(false);
     expect(terrainPlausible({ ...gps(50_000, 50_000, 0), src: 'route' })).toBe(true);
+  });
+
+  it('too little of the track trusted: not shown either, with its own reason; a record from before the share was kept is judged on its climb', () => {
+    const share = WORK.terrain.minTrustedShare;
+    expect(terrainProblem(gps(1000, 1000, 500, share))).toBeNull();
+    expect(terrainProblem(gps(1000, 1000, 500, share - 0.01))).toBe('coverage');
+    expect(terrainProblem(gps(1000, 1000, 500, null))).toBeNull();
+    expect(terrainProblem(gps(177_800, 178_800, 3000, 0.1))).toBe('climb');
+    const partial = { terrain: gps(1000, 1000, 250, 0.17) } as Trip;
+    expect(roadRows(partial).every((r) => r.value === '—')).toBe(true);
+    const el = roadSection(partial, { d: [0, 1000], e: [0, 10], g: [0, 1] });
+    expect(el.textContent).toContain(WORDS.terrainPartial);
+    expect(el.querySelector('svg')).toBeNull();
+    const miles = { loaded: null, gps: null, coverage: null };
+    expect(weekRoad([{ ...partial, weather: null, miles }] as unknown as Trip[])).toBeNull();
   });
 
   it('shows every road figure as —, says why, draws no profile', () => {

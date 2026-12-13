@@ -7,7 +7,7 @@ import { GRADE_CLASSES, GRADE_STRIP, WORK } from '../config';
 import { h, svg } from '../ui/dom';
 import { row, rowGroup } from '../ui/listRow';
 import { M_PER_FT, M_PER_MI } from '../util/units';
-import { terrainPlausible, type TerrainProfile } from '../work/terrainOf';
+import { terrainProblem, type TerrainProfile } from '../work/terrainOf';
 import type { Trip, TripWeatherSum, Week } from '../work/types';
 import { weekRoad } from '../work/weatherOf';
 import { hoursText, milesText, WORDS } from './words';
@@ -31,7 +31,7 @@ export function roadRows(t: Pick<Trip, 'terrain'>): { label: string; value: stri
   const r = t.terrain;
   if (!r) return [{ label: 'Climb, descent, highest point, steepest grade', value: `— ${WORDS.waitsForDays}` }];
   const gps = r.src === 'gps';
-  if (!terrainPlausible(r)) {
+  if (terrainProblem(r)) {
     return ['Climb', 'Descent', 'Highest point', 'Steepest grade', `Miles over ${WORK.enrich.steepPct} %`].map((label) => ({ label, value: '—' }));
   }
   return [
@@ -94,9 +94,11 @@ export function elevationProfile(p: TerrainProfile | null | undefined): SVGSVGEl
 }
 
 export function roadSection(t: Trip, profile: TerrainProfile | null | undefined): HTMLElement {
-  const ok = !t.terrain || terrainPlausible(t.terrain);
+  const problem = t.terrain ? terrainProblem(t.terrain) : null;
+  const ok = problem === null;
   const note = !t.terrain ? undefined
-    : !ok ? WORDS.terrainImplausible
+    : problem === 'climb' ? WORDS.terrainImplausible
+    : problem === 'coverage' ? WORDS.terrainPartial
       : t.terrain.src === 'gps' ? 'From the elevation map along the Trip Logger’s track, while loaded.' : 'The planned route: no recording of this trip.';
   const pic = ok ? elevationProfile(profile) : null;
   return h('div', { class: 'wk-road' },
