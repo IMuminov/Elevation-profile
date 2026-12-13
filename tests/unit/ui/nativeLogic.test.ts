@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { barShares, depthOfState, isEdgeSwipeBack, popsFor, pushState, readSegment, shouldDismissSheet, writeSegment } from '../../../src/ui/nativeLogic';
+import { barShares, depthOfState, isEdgeSwipeBack, pageSwipeStep, popsFor, pushState, readSegment, shouldDismissSheet, writeSegment } from '../../../src/ui/nativeLogic';
+
+describe('pageSwipeStep', () => {
+  it('right to left is the next one, left to right the previous one', () => {
+    expect(pageSwipeStep(-100, 10, 200)).toBe(1);
+    expect(pageSwipeStep(100, -10, 200)).toBe(-1);
+  });
+  it('ignores short, slow and mostly vertical drags', () => {
+    expect(pageSwipeStep(-59, 0, 200)).toBe(0);
+    expect(pageSwipeStep(-100, 0, 801)).toBe(0);
+    expect(pageSwipeStep(-100, 60, 200)).toBe(0);
+    expect(pageSwipeStep(100, 50, 200)).toBe(-1);
+  });
+});
 
 describe('isEdgeSwipeBack', () => {
   it('needs a start within 24 px of the edge and more than 80 px across', () => {

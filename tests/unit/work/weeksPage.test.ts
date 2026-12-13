@@ -17,7 +17,7 @@ import { rateTileText } from '../../../src/weeks-page/rateTiles';
 import { againstAppointment, standsOn } from '../../../src/weeks-page/standsOn';
 import { cardText } from '../../../src/weeks-page/tripCard';
 import { receiptRows } from '../../../src/weeks-page/tripReceipt';
-import { groupTrips, sortTrips } from '../../../src/weeks-page/tripsList';
+import { groupTrips, neighborTrip, sortTrips } from '../../../src/weeks-page/tripsList';
 import { heroText } from '../../../src/weeks-page/weekHero';
 import { weekItems } from '../../../src/weeks-page/weekOrder';
 import { changeText, hoursText } from '../../../src/weeks-page/words';
@@ -156,6 +156,15 @@ describe('the Trips list', () => {
     expect(known).toEqual([...known].sort((a, b) => b - a));
     expect(s.slice(known.length).every((t) => t.money.earnedUsd === null)).toBe(true);
     expect(sortTrips(m.trips, 'newest').length).toBeLessThanOrEqual(WORK.ui.tripsListMax);
+  });
+  it('a side swipe turns to the newer trip (right to left) or the older one (left to right)', () => {
+    const s = sortTrips(m.trips, 'newest');
+    expect(s.length).toBeGreaterThan(2);
+    expect(neighborTrip(m.trips, s[1]!.id, 1)?.id).toBe(s[0]!.id);
+    expect(neighborTrip(m.trips, s[1]!.id, -1)?.id).toBe(s[2]!.id);
+    expect(neighborTrip(m.trips, s[0]!.id, 1)).toBeNull();
+    expect(neighborTrip(m.trips, s[s.length - 1]!.id, -1)).toBeNull();
+    expect(neighborTrip(m.trips, 'no such trip', 1)).toBeNull();
   });
 });
 

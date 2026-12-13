@@ -54,7 +54,13 @@
 .wk-week-net { text-transform: none; letter-spacing: 0; }
 
 /* the Trip screen */
-.wk-trip-head { display: flex; flex-direction: column; gap: 6px; }
+.wk-trip-head { display: flex; flex-direction: column; gap: 6px; padding-top: 16px; } /* clear of the bar's line */
+/* a side swipe turned the week or the trip: the new one slides in from the side the finger came from */
+.wk-week[data-enter], .wk-trip[data-enter] { animation: wk-enter-next 220ms ease-out; }
+.wk-week[data-enter='prev'], .wk-trip[data-enter='prev'] { animation-name: wk-enter-prev; }
+@keyframes wk-enter-next { from { opacity: 0.3; transform: translateX(40px); } }
+@keyframes wk-enter-prev { from { opacity: 0.3; transform: translateX(-40px); } }
+@media (prefers-reduced-motion: reduce) { .wk-week[data-enter], .wk-trip[data-enter] { animation: none; } }
 .wk-trip-title { margin: 0; font-size: 22px; font-weight: 750; overflow-wrap: anywhere; }
 .wk-trip-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; color: var(--c-muted); }
 .wk-before { margin-top: -4px; }

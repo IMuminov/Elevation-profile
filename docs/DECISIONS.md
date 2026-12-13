@@ -1459,3 +1459,10 @@ Each line says what deviates from the plan, or from the earlier parts' logged de
 | What | Why |
 |---|---|
 | **Replaces the row above.** Loaded miles: the load's own (`miles.loaded`, or `total − deadhead`) → the planned truck route → the GPS (≥ 90 % covered). Empty miles: the next load's deadhead → the GPS. None of them an estimate. The **weekly statement's** loaded and empty miles are still never used, and the settlement row still does not print them. The GPS stays the cross-check (a warning above 5 %). | Owner: "When I said ignore the miles from carrier, I meant the weekly statement only … for the loads that are sent to the Telegram bot, the mile is accurate. From zip code to zip code … And the deadhead as well. You can count on them." |
+
+## 2026-12-13 — Weeks: side swipes, and room under the bar on the Trip screen
+
+| What | Why |
+|---|---|
+| Week view: a one-finger side swipe turns the week, as the stepper does (left to right: the older week; right to left: the newer one). Trip screen: the same swipe turns to the previous (older) or next (newer) trip in place: its title, address and content follow (`neighborTrip`, newest-first order of all trips). Touch only; a start within the left edge stays the stack's back swipe; a start on a sideways-scrolling row, a text field or the trip chart's cursor (`data-no-swipe`) is theirs. A clearly sideways move is kept from the browser's own swipe navigation. Thresholds `NATIVE.pageSwipe*` in `config.ts`; pure rule `pageSwipeStep`; `src/ui/pageSwipe.ts`. At either end nothing turns; a screen reader is told. | Owner: swipe between weeks and between trips "just like you would on normal screens". |
+| The Trip screen's header (route, load number, chips) gets 16 px above it. | Owner: the route title sat too close to the bar's line. |
