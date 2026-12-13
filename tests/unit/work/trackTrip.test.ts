@@ -73,7 +73,8 @@ describe('a trip over three days and two time zones', () => {
 
   it('§4.1, §4.2: GPS miles and coverage of the loaded phase, its time; no warning', () => {
     const t = model({ loads: [T], facts: buildFacts(timeline), places, now }).trips[0]!;
-    expect(t.miles.loaded).toEqual({ v: 1000, src: 'board', est: false });
+    expect(t.miles.loaded).toMatchObject({ src: 'gps', est: false }); // no truck route worked out: the GPS before the board
+    expect(Math.abs(t.miles.loaded!.v - 1000)).toBeLessThan(2);
     expect(Math.abs(t.miles.gps! - 1000)).toBeLessThan(2); // made-up roads: degrees along a latitude
     expect(t.miles.coverage).toBeCloseTo(1, 6);
     const loaded = t.phases[1]!.time;
@@ -94,7 +95,7 @@ describe('a trip over three days and two time zones', () => {
   it('a day missing in the middle: coverage falls, the miles are the load\'s, and the trip says so', () => {
     const t = model({ loads: [T], facts: buildFacts({ ...timeline, skip: ['2026-12-01'] }), places, now }).trips[0]!;
     expect(t.miles.coverage!).toBeLessThan(0.9);
-    expect(t.miles.loaded).toEqual({ v: 1000, src: 'board', est: false });
+    expect(t.miles.loaded).toEqual({ v: 1000, src: 'board', est: true });
     expect(t.notes).toContainEqual(expect.objectContaining({ level: 'info', text: 'No recording on Dec 1: these miles are the load board’s' }));
     // the moments still come from the stops on the days that are there
     expect(t.pickup.arrive?.src).toBe('gps');
