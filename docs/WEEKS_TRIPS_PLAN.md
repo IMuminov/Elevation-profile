@@ -846,7 +846,7 @@ Everything in the list below goes.
 | 7 | Day facts and the pipeline | ✔ 2026-12-13 |
 | 8 | Trip in time, stops, the 168 hours | ✔ 2026-12-13 |
 | 9 | Fuel model, terrain and weather per trip | ✔ 2026-12-13 |
-| 10 | The bot keeps the derived data | |
+| 10 | The bot keeps the derived data | ✔ 2026-12-13 (bot not yet deployed) |
 | 11 | Bot buttons: Picked up, Delivered | |
 | 12 | Corrections, Today, the old pages go | |
 | 13 | Audit on the real data | |
@@ -918,6 +918,15 @@ Everything in the list below goes.
   holds), the open stretch scaled by the newest model intervals, parts per cause, terrain, weather. `FuelRecord` v2
   (app and bot). Trip screen sections 9–11, Week section 10. Load-board-bot: `cleanFuelRecord` v1 and v2, test, README.
   Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 10. Load-board-bot: `src/work.js` (KV `work`: corrections merged with `clear`, trip records where the
+  newer `madeAt` wins, costs with the mileage log under a revision, 409 with the stored copy), `src/facts.js` (R2
+  `facts/<device>/<date>.json.gz`, every element checked, rows in the object's metadata, fewer rows never replace more),
+  routes in `worker.js` (owner only; CORS adds PUT; `GET /api/loads` adds `work`), `tests/work.test.mjs`, README. App:
+  `work/botWork.ts` (the calls), `work/editsStore.ts` (the corrections on the device, now a source of the work model),
+  `work/sync.ts` + `appSync.ts` (read with the loads, written a moment after a change; costs merged three ways on a 409;
+  facts uploaded after they are made), the pipeline takes the bot's facts before a raw day. Unit `sync.test.ts`, a
+  pipeline case; e2e `sync.spec.ts` (two browser profiles, one made-up bot). **The bot is not deployed from this
+  session**: deploy it before the app change goes out. Deviations in `docs/DECISIONS.md`.
 
 ---
 

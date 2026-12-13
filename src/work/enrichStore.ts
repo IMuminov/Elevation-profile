@@ -64,6 +64,8 @@ export function parseEnrich(x: unknown): EnrichRecord | null {
 export interface EnrichStore {
   all(): Readonly<Record<string, EnrichRecord>>;
   put(key: string, r: EnrichRecord): void;
+  /** Records from elsewhere (the bot): each kept where this device has none or an older one; one change for the subscribers. */
+  merge(records: Readonly<Record<string, EnrichRecord>>): void;
   subscribe(fn: () => void): () => void;
 }
 
@@ -86,6 +88,13 @@ export function createEnrichStore(storage: KeyValue | null = typeof localStorage
     put(k, r) {
       if (JSON.stringify(r).length > WORK.enrich.maxBytes) return;
       map = { ...map, [k]: r };
+      save();
+      for (const fn of [...subs]) fn();
+    },
+    merge(records) {
+      const add = Object.entries(records).filter(([k, r]) => (map[k]?.madeAt ?? -Infinity) < r.madeAt && JSON.stringify(r).length <= WORK.enrich.maxBytes);
+      if (!add.length) return;
+      map = { ...map, ...Object.fromEntries(add) };
       save();
       for (const fn of [...subs]) fn();
     },
