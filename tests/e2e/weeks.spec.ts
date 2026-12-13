@@ -38,7 +38,7 @@ const FACTS = buildFacts({
   ],
 });
 
-async function boot(page: Page, path = '/?tab=weeks', o: { facts?: boolean } = {}) {
+async function boot(page: Page, path = '/?tab=weeks', o: { facts?: boolean | typeof FACTS; loads?: () => unknown[] } = {}) {
   await page.clock.setFixedTime(new Date('2026-12-09T15:00:00Z'));
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
@@ -46,7 +46,7 @@ async function boot(page: Page, path = '/?tab=weeks', o: { facts?: boolean } = {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     // the bot lists no raw days: the pipeline keeps the facts it finds on the device
     if (new URL(r.request().url()).pathname.endsWith('/trip/days')) return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ tz: 'America/New_York', devices: [], days: [] }) });
-    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: [LAST, NEXT, LIVE], fuelups: FUELUPS }) });
+    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: o.loads ? o.loads() : [LAST, NEXT, LIVE], fuelups: FUELUPS }) });
   });
   if (o.facts) {
     await page.addInitScript((facts) => {
@@ -57,7 +57,7 @@ async function boot(page: Page, path = '/?tab=weeks', o: { facts?: boolean } = {
         for (const f of facts) tx.objectStore('facts').put(f, `facts:${f.deviceId}:${f.date}`);
         tx.oncomplete = () => open.result.close();
       };
-    }, FACTS);
+    }, o.facts === true ? FACTS : o.facts);
   }
   await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await mockMapNetwork(page);
@@ -347,5 +347,38 @@ test.describe('road, weather and where the fuel went (Part 9)', () => {
     const road = weeks(page).locator('.ns-group', { hasText: 'Road and weather' });
     await expect(road.locator('.ns-row', { hasText: 'Total climb' }).locator('.ns-row-v1')).toHaveText('3,281 ft');
     await expect(road.locator('.ns-row', { hasText: 'Wet hours' }).locator('.ns-row-v1')).toHaveText('2 h');
+  });
+});
+
+// Part 11: the bot's Delivered tap comes before the Trip Logger's stop end (§3.1). One made-up load, Jersey City to
+// Newark on Dec 8, both stops recorded; a tap is added on the bot's side and read with Refresh.
+test.describe('the bot\'s Picked up and Delivered taps (Part 11)', () => {
+  test.skip(({ isMobile }) => isMobile, 'once, in the desktop project');
+  const NWK = '1 BROAD ST NEWARK, NJ 07102';
+  const T1 = { ...base, id: 'T1', loadNo: 'T1', rate: 900, pickup: stopOf('12-08-2026 08:00', JC, '07097'), delivery: stopOf('12-08-2026 16:00', NWK, '07102'), miles: { deadhead: 10, loaded: 120, total: 130 } };
+  const TAP_FACTS = buildFacts({
+    // both addresses geocode to the mocked Photon's Newark point: the two stops stand there
+    device: 'E2E-PHONE', start: '2026-12-08T12:00:00Z', lng: -74.1723667, lat: 40.735657, zones: [['2026-12-08T00:00:00Z', 'America/New_York']],
+    legs: [
+      { stand: true, until: '2026-12-08T15:00:00Z' }, // at the shipper
+      { drive: -75, until: '2026-12-08T17:30:00Z' },
+      { drive: -74.1723667, until: '2026-12-08T20:00:00Z' },
+      { stand: true, until: '2026-12-08T23:00:00Z' }, // at the receiver: left at 6:00 PM by the Logger
+      { drive: -73, until: '2026-12-09T02:00:00Z' },
+    ],
+  });
+  const leftReceiver = (page: Page) => weeks(page).locator('.wk-trip[data-trip="T1"] .ns-row', { hasText: 'Left the receiver' });
+
+  test('a Delivered tap moves the trip\'s end on the Trip screen after Refresh, above the Logger\'s time', async ({ page }) => {
+    let tap: Record<string, string> = {};
+    await boot(page, '/?tab=weeks&trip=T1', { facts: TAP_FACTS, loads: () => [{ ...T1, ...tap }] });
+    await expect(leftReceiver(page)).toContainText('6:00 PM · Logger', { timeout: 20_000 }); // once the pipeline has placed the load
+    await expect(weeks(page).locator('.wk-trip[data-trip="T1"] .ns-row', { hasText: 'Left the shipper' })).toContainText('10:00 AM · Logger');
+    tap = { pickedUpAt: '2026-12-08T14:40:00.000Z', deliveredAt: '2026-12-08T22:15:00.000Z' };
+    await weeks(page).getByRole('button', { name: 'Refresh' }).click();
+    await expect(leftReceiver(page)).toContainText('5:15 PM · Bot');
+    await expect(weeks(page).locator('.wk-trip[data-trip="T1"] .ns-row', { hasText: 'Left the shipper' })).toContainText('9:40 AM · Bot');
+    // the phase at the receiver now ends at the tap
+    await expect(weeks(page).locator('.wk-trip[data-trip="T1"] .wk-phases .ns-row', { hasText: 'At the receiver' }).first()).toContainText(/→ .*5:15 PM/);
   });
 });

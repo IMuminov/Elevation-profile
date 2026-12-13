@@ -243,6 +243,7 @@ const shell = mountShell({
       openWeek: (monday) => { shell.go('weeks'); void weeksPage().then((p) => p.showWeek(monday, true)); },
       openRoute: showLoadRoute,
       fuelNow: async () => (await ensureTruck()).now,
+      work: workSvc,
     }))),
     weeks: lazyPage('Weeks', weeksPage),
     trips: lazyPage('Trips', ensureTruck),

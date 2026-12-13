@@ -112,15 +112,26 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
     today: () => model().today, sync: () => svc.sync(), showMap: deps.showMap, showLogin: () => { page.stack.reset(); render(); }, width,
   };
 
-  function openTrip(t: Trip): void {
+  // the Trip screen on top, redrawn from the new model when it changes (a Refresh brings the bot's Picked up / Delivered)
+  let shownTrip: { id: string; holder: HTMLElement } | null = null;
+  const tripContent = (t: Trip): HTMLElement => {
     const m = model();
-    page.stack.push({
-      title: routeTitle(t.load), backLabel: WORDS.page,
-      content: tripScreen(t, {
-        now: Date.now(), today: m.today, fillups: deps.fillups.all(), track: m.track, profile: m.profiles[t.id] ?? null,
-        openRoute: (x) => deps.onShowRoute(x.load), openDays: () => openData(dataDeps, 'days'), showTrack: (x) => void showTrack(x),
-      }),
+    return tripScreen(t, {
+      now: Date.now(), today: m.today, fillups: deps.fillups.all(), track: m.track, profile: m.profiles[t.id] ?? null,
+      openRoute: (x) => deps.onShowRoute(x.load), openDays: () => openData(dataDeps, 'days'), showTrack: (x) => void showTrack(x),
     });
+  };
+  const redrawTrip = (): void => {
+    if (!shownTrip?.holder.isConnected) { shownTrip = null; return; }
+    const t = model().trips.find((x) => x.id === shownTrip?.id);
+    if (t) shownTrip.holder.replaceChildren(tripContent(t));
+  };
+
+  function openTrip(t: Trip): void {
+    const holder = h('div', { class: 'wk-trip-holder' }, tripContent(t));
+    shownTrip = { id: t.id, holder };
+    const refresh = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.refresh, onclick: () => { warned = false; void svc.refresh(); } }, icon('refresh', 22));
+    page.stack.push({ title: routeTitle(t.load), backLabel: WORDS.page, content: holder, actions: [refresh] });
     // the pushed screen's history entry carries the trip's address, so a reload or a shared link opens it
     history.replaceState(history.state, '', urlForTrip(t.id, location.href));
   }
@@ -195,6 +206,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   function render(): void {
     const restore = rememberPlace(body);
     drawnKey = bodyKey();
+    redrawTrip();
     build();
     restore();
   }
