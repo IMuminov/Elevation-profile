@@ -11,6 +11,8 @@ import { compareOf, weekRates } from './rates';
 import { lacking } from './tripMoney';
 import type { Gap, GapPiece, Trip, Week } from './types';
 import { betweenFuel, openStretchNote, weekFuel } from './weekFuel';
+import type { GpsOf } from './miles';
+import { weekDashMiles, weekGpsMiles } from './weekMiles';
 
 const H = 3_600_000;
 
@@ -19,6 +21,7 @@ export interface WeeksInput {
   /** The ledger's inputs without `work` (added here). */ ledger: LedgerInputs;
   settledWeeks: ReadonlySet<string>;
   thisWeek: string; today: string; now: number;
+  /** The track over a span (the week's GPS miles); none: no recording. */ gpsOf?: GpsOf | null;
 }
 
 /** A week's facts for the ledger, read back off a built week (the same figures `buildWeeks` gave it). */
@@ -77,7 +80,11 @@ export function buildWeeks(w: WeeksInput): Week[] {
         perLoadedMile: betweenPerLoadedMile(money.betweenUsd, f.loadedMiles),
       },
       money, work: money.work,
-      miles: { loaded: f.loadedMiles, empty: f.emptyMiles, total, gps: null, dash: null, carrier: money.truckMiles },
+      miles: {
+        loaded: f.loadedMiles, empty: f.emptyMiles, total, gps: weekGpsMiles(members, pieces, w.gpsOf ?? null), dash: weekDashMiles(key, w.fillups),
+        // the carrier's own figure only: an unsettled week's truck miles are the loads' miles again (Part 13 audit)
+        carrier: w.settledWeeks.has(key) ? money.truckMiles : null,
+      },
       fuel, hours: null,
       rates: weekRates({
         netUsd: money.netUsd, grossUsd: money.grossUsd, loadedMiles: f.loadedMiles, emptyMiles: f.emptyMiles, hoursOnLoads: onLoadsMs / H,

@@ -849,7 +849,7 @@ Everything in the list below goes.
 | 10 | The bot keeps the derived data | ✔ 2026-12-13 (bot not yet deployed) |
 | 11 | Bot buttons: Picked up, Delivered | ✔ 2026-12-13 (bot not yet deployed) |
 | 12 | Corrections, Today, the old pages go | ✔ 2026-12-13 |
-| 13 | Audit on the real data | tool ✔ 2026-12-13 (Data → Audit); the run on the real data waits for the owner's report |
+| 13 | Audit on the real data | ✔ 2026-12-13 (`docs/review/WEEKS-AUDIT.md`; re-run by the owner to confirm F4–F6) |
 
 ## 12. Session log
 
@@ -955,6 +955,14 @@ Everything in the list below goes.
   report holds no dollar amount, load number or place (trips T1…, differences in %). Unit `audit.test.ts` (holds on the
   fixture, each check fails on a model broken by hand, nothing real in the text); e2e `weeks.spec.ts`. Still to do: the
   owner pastes the report; then `docs/review/WEEKS-AUDIT.md`, the fixes and the §8 list. Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 13, second half. The owner's report: I1–I4 and I8 hold on the real data. Found and fixed: the week's
+  GPS and dash miles were never built (`work/weekMiles.ts`); the open week's carrier miles compared the loads with
+  themselves (statement only now); a trip whose shipper had no time anywhere was zero hours long, with no fuel or net and
+  its loaded driving between loads (a fifth source, `assumed`: the loaded miles' driving time before the receiver); no
+  pickup was matched to a recorded stop: the load-place lookup took the geocoder's first hit in any state (now the stop's
+  state, the old lookups dropped, and the audit's new "Stops matched to loads" section). Open, for the next run: the
+  settled week's carrier miles +46 %, one trip's GPS +16 %. Unit `auditFixes.test.ts`; e2e `weeks.spec.ts`,
+  `today.spec.ts`, `sync.spec.ts`. `docs/review/WEEKS-AUDIT.md`. Deviations in `docs/DECISIONS.md`.
 
 ---
 

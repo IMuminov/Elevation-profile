@@ -22,6 +22,7 @@ import { toast } from '../ui/toast';
 import { auditWork } from '../work/audit';
 import { auditText } from '../work/auditText';
 import { mondayOfDate } from '../work/clock';
+import type { LoadPlaces } from '../trip/loadLink';
 import type { WorkModel } from '../work/types';
 
 export interface DataDeps {
@@ -30,6 +31,8 @@ export interface DataDeps {
   costs: CostStore;
   settlements: SettlementStore;
   model(): WorkModel;
+  /** The loads' geocoded places (the audit's stop matching); none: that section lists every stop as `no place`. */
+  places?(): readonly LoadPlaces[];
   loads(): Load[];
   today(): string;
   /** Reads the bot again (new fill-ups reach the store); true when it answered. */
@@ -115,7 +118,7 @@ function costsScreen(d: DataDeps): HTMLElement {
 /** The audit of the work model on this device's data (Part 13): text with no dollar amount or load number, to copy. */
 function auditScreen(d: DataDeps): HTMLElement {
   const now = Date.now();
-  const text = auditText(auditWork(d.model(), now), new Date(now).toISOString().slice(0, 16).replace('T', ' ') + ' UTC');
+  const text = auditText(auditWork(d.model(), now, d.places?.() ?? []), new Date(now).toISOString().slice(0, 16).replace('T', ' ') + ' UTC');
   const pre = h('pre', { class: 'wk-audit', tabindex: '0', 'aria-label': 'The audit report' }, text);
   const btn = h('button', { type: 'button', class: 'fin-btn fin-primary', onclick: () => {
     void navigator.clipboard.writeText(text).then(() => true, () => false).then((ok) => {

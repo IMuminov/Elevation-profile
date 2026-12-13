@@ -20,7 +20,7 @@ import type { TerrainProfile } from './terrainOf';
 import { fuelTimeline, type ClosedInterval } from './intervals';
 import { gapsOf, noFuel, type TripSpan } from './gaps';
 import type { DayFacts } from './dayFacts';
-import { crossCheck, emptyMiles, loadedMiles, splitMiles, type GpsOf } from './miles';
+import { boardLoadedMiles, crossCheck, emptyMiles, loadedMiles, splitMiles, type GpsOf } from './miles';
 import { orderLoads } from './order';
 import { phasesOf, spanOf, statusOf } from './phases';
 import { statementLine } from './statement';
@@ -67,6 +67,7 @@ function momentNotes(a: Anchors): QualityNote[] {
   const start = from(a.pickup.arrive), end = from(a.delivery.depart);
   if (start) notes.push({ level: 'info', text: `Arrived at the shipper: from ${start}` });
   if (end) notes.push({ level: 'info', text: `Left the receiver: from ${end}`, fix: 'Tap Delivered in the bot next time' });
+  if (a.pickup.depart?.src === 'assumed') notes.push({ level: 'warn', text: 'Left the shipper: no time anywhere, so taken as the loaded miles\u2019 driving time before the receiver', fix: 'Tap Picked up in the bot, or correct the pickup time on the trip' });
   return notes;
 }
 
@@ -96,7 +97,9 @@ export function buildWork(input: WorkInput): WorkModel {
     return track && p.startTs < now ? track.time(p.startTs, end) : null;
   };
   const loads = applySettledLoads(input.loads, settlements);
-  const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, stops, input.edits[l.id], { statementDate: statementLine(settlements, l.loadNo)?.line.pickupDate ?? null })]));
+  const runMph = input.fuelPlan?.runMph ?? TRIP.engineHours.fallbackRunMph;
+  const driveMs = (l: Load): number | null => { const mi = boardLoadedMiles(l) ?? input.estimates[l.id]?.loadedMiles ?? null; return mi && mi > 0 && runMph > 0 ? (mi / runMph) * H : null; };
+  const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, stops, input.edits[l.id], { statementDate: statementLine(settlements, l.loadNo)?.line.pickupDate ?? null, loadedDriveMs: driveMs(l) })]));
   const ordered = orderLoads(loads, anchors);
 
   const trips: Trip[] = ordered.dated.map(({ load, anchors: a, order }) => {
@@ -162,7 +165,7 @@ export function buildWork(input: WorkInput): WorkModel {
   for (const t of trips) t.money = tripMoney(t, { ledger, now });
   const weeks = buildWeeks({
     trips, gaps, fillups: input.fillups, closed: fuel.closed, ledger, now, today, thisWeek: mondayOfDate(today),
-    settledWeeks: new Set(settlements.map((s) => mondayOfDate(s.periodStart))),
+    settledWeeks: new Set(settlements.map((s) => mondayOfDate(s.periodStart))), gpsOf,
   });
   // §6.2 section 8: the calendar week cut out of every trip's phases and the week's gap pieces
   for (const w of weeks) if (w.status !== 'future') w.hours = weekHours(w.key, trips, w.between.pieces, now, track?.time ?? null);

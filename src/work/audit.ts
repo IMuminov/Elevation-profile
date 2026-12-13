@@ -6,6 +6,8 @@
 import { WORK } from '../config';
 
 const AUDIT = WORK.audit;
+import type { LoadPlaces } from '../trip/loadLink';
+import { auditStops, type TripStops } from './auditStops';
 import type { At, Num, Trip, Week, WorkModel } from './types';
 
 export type InvariantId = 'I1' | 'I2' | 'I3' | 'I4' | 'I8';
@@ -21,7 +23,8 @@ export interface WeekAudit {
   /** Against loaded + empty miles, percent; null when either side is missing. */ gpsPct: number | null; dashPct: number | null; carrierPct: number | null;
   emptyShare: number | null; work: boolean; tankNotes: number;
 }
-export interface AuditReport { checks: Check[]; trips: TripAudit[]; weeks: WeekAudit[]; tally: Record<string, Record<string, number>>; undated: number }
+export interface AuditReport { checks: Check[]; trips: TripAudit[]; weeks: WeekAudit[]; tally: Record<string, Record<string, number>>; undated: number;
+  /** Why each pickup and delivery was or was not matched to a recorded stop. */ stops: TripStops[] }
 
 const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
 /** Difference as a share of `base`, percent; tiny bases count against the tolerance as-is. */
@@ -170,11 +173,13 @@ function tallyOf(trips: readonly TripAudit[]): Record<string, Record<string, num
   return out;
 }
 
-export function auditWork(m: WorkModel, now: number): AuditReport {
+/** `places`: the loads' geocoded places the model was built with (the stop-matching section). */
+export function auditWork(m: WorkModel, now: number, places: readonly LoadPlaces[] = []): AuditReport {
   const L = labels(m);
   const trips = m.trips.map((t) => tripRow(t, L.trip.get(t.id)!));
   return {
     checks: [tiling(m, now, L), conserved(m), oneWeek(m, L), sums(m), twoViews(m, L)],
     trips, weeks: m.weeks.map(weekRow), tally: tallyOf(trips), undated: m.undated.length,
+    stops: auditStops(m, places, (t) => L.trip.get(t.id)!),
   };
 }

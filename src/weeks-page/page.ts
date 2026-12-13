@@ -117,7 +117,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   const columns = (): number => columnsThatFit(width() - CHARTS.columnInsetPx, CHARTS.columnMinPx, CHARTS.minColumns, CHARTS.maxColumns);
 
   const dataDeps: DataDeps = {
-    stack: page.stack, fillups: deps.fillups, costs: deps.costs, settlements: deps.settlements, model, loads: () => loads,
+    stack: page.stack, fillups: deps.fillups, costs: deps.costs, settlements: deps.settlements, model, places: () => deps.work.places(), loads: () => loads,
     today: () => model().today, sync: () => svc.sync(), showMap: deps.showMap, showLogin: () => { page.stack.reset(); render(); }, width,
   };
 

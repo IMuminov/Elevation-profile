@@ -103,7 +103,7 @@ export function foldPartials(list: readonly Timed[]): Timed[] {
 export const foldFills = (list: readonly Timed[]): Timed[] => foldPartials(mergeSplitFills(list));
 
 /** Dash trip miles → ground miles, except a reading worked out on a map (already ground miles). */
-const groundMiles = (f: Fillup): number | null =>
+export const groundMiles = (f: Fillup): number | null =>
   f.odometer === null ? null : f.odometer * (TRIP.link.groundTripMilesIds.includes(f.id) ? 1 : TRIP.link.groundMilesPerDashMile);
 
 /** The interval's trip miles (ground) and engine minutes: the later fill-up's readings plus its partial fill-ups' (when entered). */
