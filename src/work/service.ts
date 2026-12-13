@@ -1,0 +1,61 @@
+// The one work model of the app (docs/WEEKS_TRIPS_PLAN.md §5.1, I5): every screen that shows a trip or a week reads it
+// from here, and nothing recomputes a figure of its own. It is rebuilt when the loads, the fill-ups, the costs, the
+// statements, the saved fuel estimates or the hand corrections change, and when it is older than `WORK.service.maxAgeMs`
+// (a live trip and the open gap grow with the clock). Sources are injected, so it is tested without the app.
+import { WORK } from '../config';
+import type { Fillup } from '../fuel/fillups';
+import type { Load } from '../loads/api';
+import type { FuelRecord } from '../loads/fuelRecord';
+import type { CostSettings } from '../money/costs';
+import type { Settlement } from '../money/settlement';
+import { buildWork } from './model';
+import type { TripEdit, WorkModel } from './types';
+
+interface Source<T> { get(): T; subscribe(fn: () => void): () => void }
+
+export interface WorkSources {
+  loads: Source<readonly Load[]>;
+  fillups: Source<readonly Fillup[]>;
+  costs: Source<CostSettings>;
+  settlements: Source<readonly Settlement[]>;
+  /** The saved (priced) fuel estimates by load id. */ estimates: Source<ReadonlyMap<string, FuelRecord>>;
+  /** Hand corrections by load id (Part 12 writes them); none: no corrections. */ edits?: Source<Readonly<Record<string, TripEdit>>>;
+  now?(): number;
+}
+
+export interface WorkService {
+  /** The model, rebuilt first when a source changed or it is older than `WORK.service.maxAgeMs`. */
+  get(): WorkModel;
+  /** Called after a source changed (the next `get` rebuilds). */
+  subscribe(fn: () => void): () => void;
+  /** How many times the model was built (for tests). */
+  builds(): number;
+}
+
+export function createWorkService(src: WorkSources): WorkService {
+  const now = src.now ?? Date.now;
+  const subs = new Set<() => void>();
+  let model: WorkModel | null = null;
+  let builtAt = 0;
+  let count = 0;
+  const changed = (): void => {
+    model = null;
+    for (const fn of [...subs]) fn();
+  };
+  for (const s of [src.loads, src.fillups, src.costs, src.settlements, src.estimates, src.edits]) s?.subscribe(changed);
+  return {
+    get() {
+      const t = now();
+      if (model && t - builtAt < WORK.service.maxAgeMs) return model;
+      count++;
+      builtAt = t;
+      model = buildWork({
+        loads: src.loads.get(), fillups: src.fillups.get(), settlements: src.settlements.get(), costs: src.costs.get(),
+        estimates: Object.fromEntries(src.estimates.get()), edits: src.edits?.get() ?? {}, facts: [], enrich: {}, now: t,
+      });
+      return model;
+    },
+    subscribe(fn) { subs.add(fn); return () => { subs.delete(fn); }; },
+    builds: () => count,
+  };
+}

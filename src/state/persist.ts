@@ -1,6 +1,6 @@
 import { LAST_ROUTE_KEY, REVERSE_GEOCODE_INTERVAL_MS, URL_UPDATE_DEBOUNCE_MS } from '../config';
 import { formatCoords, reverseGeocode } from '../geocode/photon';
-import { tabFromUrl, urlForTab } from '../nav/tabs';
+import { tabFromUrl, tripFromUrl, urlForTab, urlForTrip } from '../nav/tabs';
 import type { LngLat } from '../types';
 import { debounce } from '../util/debounce';
 import { decodeRouteState, encodeRouteState, MAX_URL_WAYPOINTS } from '../util/urlState';
@@ -61,9 +61,11 @@ export function startPersistence(store: Store): void {
       localStorage.removeItem(LAST_ROUTE_KEY);
     }
     // the address also says which page is showing (src/nav/tabs.ts): keep that part
-    const next = urlForTab(tabFromUrl(location.href), currentShareUrl(store));
+    // …and a trip opened on Weeks (`trip=`); the history entry's state is kept (a pushed screen's depth lives there)
+    const trip = tripFromUrl(location.href);
+    const next = trip ? urlForTrip(trip, currentShareUrl(store)) : urlForTab(tabFromUrl(location.href), currentShareUrl(store));
     if (new URL(next, location.href).href !== location.href) {
-      history.replaceState(null, '', next);
+      history.replaceState(history.state, '', next);
       window.dispatchEvent(new Event('ep:url'));
     }
   }, URL_UPDATE_DEBOUNCE_MS);

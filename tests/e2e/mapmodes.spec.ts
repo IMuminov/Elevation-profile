@@ -113,7 +113,7 @@ test('opening the Map during a live load puts that load\'s route on it, with the
   await expect(banner).toContainText("Live load's route, loaded for you");
   await expect(banner.locator('.load-live')).toHaveText('LIVE');
   await banner.getByRole('link', { name: 'Load' }).click();
-  await expect(page.locator('.ns-page[data-page="money"]')).toBeVisible();
+  await expect(page.locator('.ns-page[data-page="weeks"]')).toBeVisible();
 });
 
 test('reload during a live load: its route replaces the restored one and live navigation starts', async ({ page, context }) => {

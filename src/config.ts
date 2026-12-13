@@ -837,5 +837,7 @@ export const WORK = {
   pipeline: { daysPerRun: 3, keepRawDays: 14, minIntervalMs: 5 * 60_000, /** Seconds per sample in the day facts. */ sampleS: 60 },
   facts: { version: 1, maxBytes: 300_000 },
   storage: { editsKey: 'ep:work:edits:v1', enrichKey: 'ep:work:enrich:v1' },
-  ui: { /** Weeks a rate is compared with. */ compareWeeks: 4, tripsListMax: 300 },
+  ui: { /** Weeks a rate is compared with. */ compareWeeks: 4, tripsListMax: 300, /** Remembered segment of the Weeks page. */ segmentKey: 'weeks', /** Weeks: two columns from this page width (px). */ twoColumnMinWidth: 1000 },
+  /** The work model is rebuilt when a source changes, and at least this often while it is read (a live trip grows). */
+  service: { maxAgeMs: 60_000 },
 } as const;

@@ -42,7 +42,7 @@ function stepper(weeks: readonly FillupWeek[], index: number, today: string, go:
     btn('Newer week', index - 1, 'chevronRight'));
 }
 
-function openFillup(f: Fillup, now: Date, opener: HTMLElement): void {
+export function openFillup(f: Fillup, now: Date, opener: HTMLElement): void {
   const url = mapsUrl(f.location);
   const place = placeText(f.location);
   const receipt = receiptLine(f);
@@ -64,14 +64,14 @@ export function renderFillups(inp: FillupsInput): HTMLElement {
   if (!inp.fillups.length) {
     if (!inp.loggedIn) {
       return h('section', { class: 'ns-empty', 'aria-label': 'Fill-ups' },
-        h('p', null, 'Log in on the Money page to see your fill-ups.'),
+        h('p', null, 'Log in on the Weeks page to see your fill-ups.'),
         h('button', { type: 'button', class: 'ns-btn', onclick: inp.openLoads }, 'Open Money'));
     }
     return h('section', { class: 'ns-empty', 'aria-label': 'Fill-ups' },
       h('p', null, offline ? 'The bot could not be reached, and no fill-ups are saved on this device yet.' : 'No fill-ups yet. Tap ⛽ Fill up in your bot to add one.'));
   }
   const synced = savedLabel(inp.syncedAt ?? undefined);
-  const note = !inp.loggedIn ? 'Saved on this device. Log in on the Money page to check for new ones.'
+  const note = !inp.loggedIn ? 'Saved on this device. Log in on the Weeks page to check for new ones.'
     : offline ? `The bot could not be reached: these are the fill-ups saved on this device${synced ? ` (last synced ${synced})` : ''}.`
       : synced ? `Saved on this device · last synced ${synced}` : '';
 

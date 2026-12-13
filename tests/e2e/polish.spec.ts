@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { gotoAddress, mockGeocodeAndRoute, mockMapNetwork } from './helpers';
 
 // Fuel+Finance Part 7: the native-feel checklist (PLAN §2.5) at every viewport, in light and dark: no horizontal
 // scroll, nothing cut off inside a row or card, every button at least 44 px tall, the bottom bar's labels on one line,
@@ -37,7 +37,7 @@ async function boot(page: Page): Promise<void> {
     localStorage.setItem('ep:safety-ack', '1');
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
   });
-  await page.goto('/?tab=money');
+  await gotoAddress(page, '/?tab=money');
 }
 
 const go = (page: Page, tab: string) => page.evaluate((t) => window.dispatchEvent(new CustomEvent('ep:go', { detail: t })), tab);
@@ -53,6 +53,10 @@ const SCREENS: Screen[] = [
   ...(['Week', 'Month', 'Costs'] as const).map((seg): Screen => ({
     id: `money-${seg.toLowerCase()}`, scope: '.ns-page[data-page="money"]',
     open: async (p) => { await go(p, 'money'); await p.locator('.ns-page[data-page="money"]').waitFor({ state: 'visible' }); await p.locator('.ns-page[data-page="money"]').getByRole('tab', { name: seg }).click(); },
+  })),
+  ...(['Week', 'Trips', 'Month'] as const).map((seg): Screen => ({
+    id: `weeks-${seg.toLowerCase()}`, scope: '.ns-page[data-page="weeks"]',
+    open: async (p) => { await go(p, 'weeks'); await p.locator('.ns-page[data-page="weeks"]').waitFor({ state: 'visible' }); await p.locator('.ns-page[data-page="weeks"]').getByRole('tab', { name: seg, exact: true }).click(); },
   })),
   { id: 'settings', scope: '.ns-page[data-page="settings"]', open: async (p) => { await go(p, 'settings'); await p.locator('.ns-page[data-page="settings"]').waitFor({ state: 'visible' }); } },
 ];

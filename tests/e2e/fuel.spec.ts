@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { gotoAddress, mockGeocodeAndRoute, mockMapNetwork, goTab } from './helpers';
 
 // Part 4: each load's fuel estimate is calculated once in the background and saved.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
@@ -54,7 +54,7 @@ async function boot(page: Page, opts: { loads?: unknown[]; fuelups?: unknown[]; 
     if (!sessionStorage.getItem('ep:seeded')) { sessionStorage.clear(); sessionStorage.setItem('ep:seeded', '1'); }
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
   });
-  await page.goto('/?debug&tab=money');
+  await gotoAddress(page, '/?debug&tab=money');
   return n;
 }
 
@@ -91,6 +91,7 @@ test('each load is estimated once in the background and saved; a reload does not
   const routesBefore = n.routes;
   expect(routesBefore).toBeGreaterThanOrEqual(2);
   await page.reload();
+  await goTab(page, 'money'); // a reload of ?tab=money opens Weeks now (Part 6)
   await expect(p.getByRole('article').first()).toBeVisible();
   await page.clock.runFor(30_000);
   await page.waitForTimeout(300);
@@ -111,6 +112,7 @@ test('with no fill-ups the gallons are saved and the cost appears once the bot h
   await expect(card).toContainText('No diesel fill-ups yet');
   fuelups.push(FILL);
   await page.reload();
+  await goTab(page, 'money'); // a reload of ?tab=money opens Weeks now (Part 6)
   await card.getByRole('button').first().click();
   await expect(card).toContainText('Fuel (estimate)');
   await expect(card).toContainText('× $3.85/gal');

@@ -1,0 +1,70 @@
+/* The Weeks page (src/weeks-page/): trip cards, gap rows, the two columns of a week, the cost sheet. */
+.wk-body, .wk-week, .wk-col, .wk-between, .wk-fuel, .wk-miles, .wk-phases, .wk-time, .wk-trips, .wk-trip { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.wk-cols { display: flex; flex-direction: column; gap: 16px; }
+.wk-cols.is-wide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 20px; }
+
+/* rows whose value is a sentence wrap instead of overflowing */
+.ns-page[data-page='weeks'] .ns-row-value { flex: 0 1 auto; max-width: 62%; }
+.ns-page[data-page='weeks'] .ns-row-v1 { overflow-wrap: anywhere; }
+.ns-page[data-page='weeks'] .ns-row-sub { white-space: normal; }
+.ns-page[data-page='weeks'] .ns-row-text { flex: 1 1 40%; }
+
+/* chips */
+.wk-chip { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--c-border); background: var(--c-field); font-size: 12px; font-weight: 650; color: var(--c-fg); white-space: nowrap; }
+.wk-chip[data-status='loaded'], .wk-chip[data-status='at-pickup'], .wk-chip[data-status='at-delivery'], .wk-chip[data-week='current'] { border-color: var(--c-primary); color: var(--c-primary); }
+.wk-chip[data-week='settled'], .wk-chip[data-status='closed'] { color: var(--c-muted); }
+.wk-hero-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.wk-refill { font-size: 14px; color: var(--c-muted); }
+.wk-tile-change { font-size: 12px; color: var(--c-muted); }
+
+/* the week in order */
+.wk-items { display: flex; flex-direction: column; gap: 6px; }
+.wk-card { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 72px; padding: 10px 12px 10px 14px; border-radius: 14px; border: 1px solid var(--c-border); background: var(--c-card); color: var(--c-fg); text-align: left; cursor: pointer; font: inherit; font-variant-numeric: tabular-nums; }
+.wk-card:active { background: var(--c-field-hover); }
+.wk-card-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.wk-card-l1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.wk-card-title { font-size: 16px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.wk-card-l2, .wk-card-l3 { font-size: 13px; color: var(--c-muted); overflow-wrap: anywhere; }
+.wk-card-money { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
+.wk-card-earned { font-size: 19px; font-weight: 750; }
+.wk-card-earned[data-tone='ok'] { color: var(--c-ok); }
+.wk-card-earned[data-tone='bad'] { color: var(--c-bad); }
+.wk-card-gross { font-size: 13px; color: var(--c-muted); }
+.wk-card-chev { flex: none; display: inline-flex; color: var(--c-muted); }
+
+.wk-gap-wrap { margin: 0 6px; }
+.wk-gap { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 12px; border: 1px dashed var(--c-border); border-radius: 12px; background: transparent; color: var(--c-muted); font: inherit; text-align: left; cursor: pointer; }
+.wk-gap-text { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 13px; }
+.wk-gap-title { font-weight: 650; color: var(--c-fg); }
+.wk-gap-line { overflow-wrap: anywhere; }
+.wk-gap-chev { flex: none; display: inline-flex; transition: transform .15s; }
+.wk-gap[aria-expanded='true'] .wk-gap-chev { transform: rotate(180deg); }
+.wk-gap-body { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 6px 0 2px; padding: 10px 12px; border-radius: 12px; background: var(--c-card); border: 1px solid var(--c-border); font-size: 13px; }
+.wk-gap-body dt { color: var(--c-muted); }
+.wk-gap-body dd { margin: 0; overflow-wrap: anywhere; }
+
+.wk-between-cost { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 14px; background: var(--c-card); border: 1px solid var(--c-border); }
+.wk-between-v { font-size: 24px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.wk-between-l { font-size: 13px; color: var(--c-muted); }
+
+/* the Trips list */
+.wk-sorts { display: flex; flex-wrap: wrap; gap: 6px; }
+.wk-sort { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--c-border); background: var(--c-card); color: var(--c-fg); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.wk-sort[aria-pressed='true'] { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-on-primary); }
+.wk-week-head { display: flex; justify-content: space-between; gap: 8px; }
+.wk-week-net { text-transform: none; letter-spacing: 0; }
+
+/* the Trip screen */
+.wk-trip-head { display: flex; flex-direction: column; gap: 6px; }
+.wk-trip-title { margin: 0; font-size: 22px; font-weight: 750; overflow-wrap: anywhere; }
+.wk-trip-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; color: var(--c-muted); }
+.wk-before { margin-top: -4px; }
+.wk-stands-list { margin: 0; padding: 10px 16px 10px 32px; border-radius: 14px; background: var(--c-card); border: 1px solid var(--c-border); display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.wk-stands-list li[data-level='warn'] { color: var(--c-warn); }
+.wk-fix { color: var(--c-muted); }
+
+/* the cost sheet */
+.wk-field-label { font-size: 14px; font-weight: 600; }
+.wk-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.wk-kind { min-height: 44px; padding: 0 6px; border-radius: 10px; border: 1px solid var(--c-border); background: var(--c-field); color: var(--c-fg); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.wk-kind[aria-pressed='true'] { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-on-primary); }

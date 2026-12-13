@@ -21,7 +21,7 @@ async function get(path: string, auth: LoadsAuth, signal?: AbortSignal): Promise
     if (e instanceof HttpError) {
       let msg = '';
       try { msg = ((await e.response?.json()) as { message?: string }).message ?? ''; } catch { /* not JSON */ }
-      if (e.status === 401) throw new TripBotError('login', 'Log in with Telegram again on the Money page.');
+      if (e.status === 401) throw new TripBotError('login', 'Log in with Telegram again on the Weeks page.');
       if (e.status === 503) throw new TripBotError('setup', msg || 'The bot has no trip storage set up yet.');
       throw new TripBotError('other', msg || `The bot answered ${e.status}.`);
     }

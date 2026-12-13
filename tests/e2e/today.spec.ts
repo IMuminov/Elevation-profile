@@ -43,21 +43,20 @@ test('opens on Today: the live load, the week so far, and what needs attention',
   const attention = today(page).locator('.ns-group').filter({ hasText: 'Needs attention' });
   await expect(attention).toContainText('No rate yet');
   await page.screenshot({ path: 'tests/e2e/shots/today.png' });
-  // a load row opens that load in Money (its week, expanded)
+  // a load row opens that load's Trip screen on Weeks
   await attention.getByRole('button', { name: /No rate yet/ }).click();
-  await expect(page.locator('.ns-page[data-page="money"]')).toBeVisible();
-  await expect(page.locator('.ns-page[data-page="money"] .load-bar[data-load="T2"]')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.ns-page[data-page="weeks"] .wk-trip[data-trip="T2"]')).toBeVisible();
 });
 
-test('logged out: Today asks for the login on Money instead of showing an empty day', async ({ page }) => {
+test('logged out: Today asks for the login on Weeks instead of showing an empty day', async ({ page }) => {
   await boot(page, [LIVE], '/?debug', { auth: false });
-  await expect(today(page)).toContainText('Log in on the Money page');
+  await expect(today(page)).toContainText('Log in on the Weeks page');
   await expect(today(page)).not.toContainText('Nothing needs attention.');
   await expect(today(page)).not.toContainText('No live or upcoming load.');
   // Fuel now is about the route on the map, not the bot: still one tap away
   await expect(today(page).getByRole('button', { name: /^Fuel now/ })).toBeVisible();
-  await today(page).getByRole('button', { name: 'Log in on Money' }).click();
-  await expect(page.locator('.ns-page[data-page="money"]')).toBeVisible();
+  await today(page).getByRole('button', { name: 'Log in on Weeks' }).click();
+  await expect(page.locator('.ns-page[data-page="weeks"]')).toBeVisible();
 });
 
 test('a failed read shows an error with Try again, and a toast', async ({ page }) => {
@@ -76,10 +75,10 @@ test('Open route on the live card puts the load on the Map', async ({ page }) =>
   await expect.poll(() => page.evaluate(() => window.__store!.get().routeSource)).toEqual({ kind: 'load', loadId: 'T1' });
 });
 
-test('the live card opens its load in Money', async ({ page }) => {
+test('the live card opens its load on Weeks', async ({ page }) => {
   await boot(page, [LIVE]);
   await today(page).getByRole('region', { name: 'Live load' }).getByRole('button', { name: 'Open load' }).click();
-  await expect(page.locator('.ns-page[data-page="money"] .load-bar[data-load="T1"]')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.ns-page[data-page="weeks"] .wk-trip[data-trip="T1"]')).toBeVisible();
 });
 
 test('the live card counts the money: earned, fuel, kept, per hour; by the clock while tracking is off', async ({ page }) => {
@@ -148,15 +147,15 @@ test('with no loads: nothing live, nothing to do', async ({ page }) => {
   await expect(today(page)).toContainText('Nothing needs attention.');
 });
 
-test('Telegram login links open Money, and a reload stays there', async ({ page }) => {
+test('Telegram login links open Weeks, and a reload stays there', async ({ page }) => {
   await boot(page, [LIVE], '/?debug&finance=1#tgWebAppData=x');
-  await expect(page.locator('.ns-page[data-page="money"]')).toBeVisible();
+  await expect(page.locator('.ns-page[data-page="weeks"]')).toBeVisible();
   await expect(today(page)).toBeHidden();
   // the login is cleaned out of the address, the page it opened is kept
-  await expect.poll(() => page.evaluate(() => location.search)).toContain('tab=money');
+  await expect.poll(() => page.evaluate(() => location.search)).toContain('tab=weeks');
   expect(await page.evaluate(() => ({ finance: location.search.includes('finance'), hash: location.hash }))).toEqual({ finance: false, hash: '' });
   await page.reload();
-  await expect(page.locator('.ns-page[data-page="money"]')).toBeVisible();
+  await expect(page.locator('.ns-page[data-page="weeks"]')).toBeVisible();
   await expect(today(page)).toBeHidden();
 });
 

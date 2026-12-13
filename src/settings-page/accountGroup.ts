@@ -10,7 +10,7 @@ export function createAccountGroup(showMoney: () => void): { el: HTMLElement; re
     const auth = loadAuth();
     box.replaceChildren(rowGroup([auth
       ? row({ title: 'Log out', subtitle: 'Of the load-board bot on this device', icon: 'x', onClick: () => { saveAuth(null); toast('Logged out.', { type: 'info' }); refresh(); } })
-      : row({ title: 'Log in with Telegram', subtitle: 'On the Money page', icon: 'share', onClick: showMoney })], { heading: 'Account' }));
+      : row({ title: 'Log in with Telegram', subtitle: 'On the Weeks page', icon: 'share', onClick: showMoney })], { heading: 'Account' }));
   };
   refresh();
   return { el: box, refresh };

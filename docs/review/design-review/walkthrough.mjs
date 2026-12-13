@@ -5,15 +5,17 @@ const ROOT = new URL('../../../', import.meta.url).pathname;
 const require = createRequire(ROOT);
 const { chromium } = require('playwright');
 
-// usage: PW_EXE=/opt/pw-browsers/chromium node walkthrough.mjs <out-dir>|after phone|ipad|desktop light|dark [scheme]
+// usage: PW_EXE=/opt/pw-browsers/chromium node walkthrough.mjs <out-dir>|after|weeks phone|ipad|desktop light|dark [scheme]
 // (serve dist on :4173 first). `after` writes into the committed evidence folder
-// docs/review/design-review/after/<viewport>-<theme>[-<scheme>]/ instead of a scratch directory.
+// docs/review/design-review/after/<viewport>-<theme>[-<scheme>]/ instead of a scratch directory; `weeks` walks only the
+// Weeks page (docs/WEEKS_TRIPS_PLAN.md Part 6) into docs/review/weeks/<viewport>-<theme>/.
 const MODE = process.argv[3] ?? 'phone'; // phone | ipad | desktop
 const THEME = process.argv[4] ?? 'light';
 const SCHEME = process.argv[5] ?? 'instrument'; // instrument | paper | roadsign | carnival | ink
 const COMMITTED = `${ROOT}docs/review/design-review/after/${MODE}-${THEME}${SCHEME === 'instrument' ? '' : `-${SCHEME}`}`;
-const OUT = process.argv[2] === 'after' ? COMMITTED : process.argv[2];
-if (!OUT) { console.error('usage: node walkthrough.mjs <out-dir>|after phone|ipad|desktop light|dark [scheme]'); process.exit(2); }
+const WEEKS_ONLY = process.argv[2] === 'weeks';
+const OUT = process.argv[2] === 'after' ? COMMITTED : WEEKS_ONLY ? `${ROOT}docs/review/weeks/${MODE}-${THEME}` : process.argv[2];
+if (!OUT) { console.error('usage: node walkthrough.mjs <out-dir>|after|weeks phone|ipad|desktop light|dark [scheme]'); process.exit(2); }
 mkdirSync(OUT, { recursive: true });
 /** Progress lines go to stdout (a CLI script, so not console.log, which the lint rule keeps out of the app). */
 const log = (...parts) => process.stdout.write(`${parts.map((p) => (typeof p === 'string' ? p : JSON.stringify(p))).join(' ')}\n`);
@@ -137,6 +139,38 @@ await page.goto('http://localhost:4173/?debug');
 await page.waitForTimeout(2500);
 if (THEME === 'dark') await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; window.dispatchEvent(new Event('ep:theme')); });
 
+const WEEKS = '.ns-page[data-page="weeks"]';
+const walkWeeks = async () => {
+  const wk = page.locator(WEEKS);
+  await step('weeks-week', async () => {
+    await go('weeks'); await wk.locator('.wk-hero').first().waitFor({ state: 'visible' }); await shot('weeks-week', { wait: 1500 });
+    await scrollPage(`${WEEKS} .wk-hero`, 700); await shot('weeks-week-scrolled');
+    await scrollPage(`${WEEKS} .wk-hero`, 1500); await shot('weeks-week-scrolled2');
+    await scrollPage(`${WEEKS} .wk-hero`, 0);
+    await wk.getByRole('button', { name: 'Older week' }).click(); await shot('weeks-lastweek');
+    await scrollPage(`${WEEKS} .wk-hero`, 1500); await shot('weeks-lastweek-scrolled');
+  });
+  await step('weeks-trip', async () => {
+    await scrollPage(`${WEEKS} .wk-hero`, 0);
+    await wk.locator('.wk-card').first().click(); await wk.locator('.wk-trip').last().waitFor({ state: 'visible' }); await shot('weeks-trip', { wait: 1000 });
+    await scrollPage(`${WEEKS} .wk-trip-hero`, 700); await shot('weeks-trip-scrolled');
+    await scrollPage(`${WEEKS} .wk-trip-hero`, 1600); await shot('weeks-trip-scrolled2');
+    await page.goBack(); await page.waitForTimeout(600);
+  });
+  await step('weeks-trips', async () => { await wk.getByRole('tab', { name: 'Trips', exact: true }).click(); await shot('weeks-trips'); });
+  await step('weeks-month', async () => { await wk.getByRole('tab', { name: 'Month', exact: true }).click(); await shot('weeks-month'); await scrollPage(`${WEEKS} .ns-seg`, 700); await shot('weeks-month-scrolled'); });
+  await step('weeks-add-cost', async () => {
+    await wk.getByRole('button', { name: 'Add a cost' }).click(); await shot('weeks-add-cost');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  });
+  await step('weeks-data', async () => { await wk.getByRole('button', { name: 'Data', exact: true }).click(); await shot('weeks-data'); await page.goBack(); });
+};
+if (WEEKS_ONLY) {
+  await walkWeeks();
+  log('errors', errors.slice(0, 5));
+  await browser.close();
+  process.exit(0);
+}
 const MONEY = '.ns-page[data-page="money"]';
 await step('today', async () => {
   await shot('today', { wait: 1500 });

@@ -1,5 +1,6 @@
 // The "Calibrating the truck model" card, shown on Settings → Fuel model → Model calibration (PLAN Part 9): how many good fill-up intervals there are,
 // what the fit says (with its uncertainty), the honest accuracy, and the owner's switch for the calibrated profile.
+import '../styles/trips.css'; // its classes (tr-calib-*, tr-tag): Settings can open before the Trip Logger's views have loaded
 import { TRIP } from '../config';
 import { h } from '../ui/dom';
 import type { TruckProfile } from '../truck/physics/profile';

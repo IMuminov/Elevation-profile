@@ -16,49 +16,48 @@ const nav = (page: Page) => page.getByRole('navigation', { name: 'Pages' });
 const money = (page: Page) => page.locator('.ns-page[data-page="money"]');
 const trips = (page: Page) => page.locator('.ns-page[data-page="trips"]');
 
+const weeks = (page: Page) => page.locator('.ns-page[data-page="weeks"]');
+
 test('opens on Today; each tab shows its page and the address; Back and reload keep the tab', async ({ page }) => {
   await boot(page, '/?debug');
   await expect(page.locator('.ns-page[data-page="today"]')).toBeVisible();
   await expect(nav(page).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
-  await nav(page).getByRole('link', { name: 'Money' }).click();
-  await expect(money(page)).toBeVisible();
-  await expect(page).toHaveURL(/tab=money/);
+  await nav(page).getByRole('link', { name: 'Weeks' }).click();
+  await expect(weeks(page)).toBeVisible();
+  await expect(page).toHaveURL(/tab=weeks/);
 
   await nav(page).getByRole('link', { name: 'Map' }).click();
-  await expect(money(page)).toBeHidden();
+  await expect(weeks(page)).toBeHidden();
   await expect(page).toHaveURL(/tab=map/);
   await expect(page.locator('#ui-root')).toBeVisible();
   await expect(nav(page).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
 
-  await nav(page).getByRole('link', { name: 'Trips' }).click();
-  await expect(trips(page)).toBeVisible();
-  await expect(page).toHaveURL(/tab=trips/);
+  await nav(page).getByRole('link', { name: 'Today' }).click();
+  await expect(page).not.toHaveURL(/tab=/); // Today is the default page: its address has no tab
   await expect(page.locator('#ui-root')).toBeHidden();
 
   await page.goBack();
   await expect(page).toHaveURL(/tab=map/);
-  await expect(trips(page)).toBeHidden();
   await expect(page.locator('#ui-root')).toBeVisible();
   await page.goBack();
-  await expect(money(page)).toBeVisible();
+  await expect(weeks(page)).toBeVisible();
 
-  await page.goForward();
-  await page.goForward();
-  await expect(trips(page)).toBeVisible();
   await page.reload();
-  await expect(trips(page)).toBeVisible();
-  await expect(nav(page).getByRole('link', { name: 'Trips' })).toHaveAttribute('aria-current', 'page');
+  await expect(weeks(page)).toBeVisible();
+  await expect(nav(page).getByRole('link', { name: 'Weeks' })).toHaveAttribute('aria-current', 'page');
+  // the old Trips and Money pages are off the bar (Weeks Part 6)
+  await expect(nav(page).getByRole('link', { name: 'Money' })).toHaveCount(0);
+  await expect(nav(page).getByRole('link', { name: 'Trips' })).toHaveCount(0);
 });
 
-test('addresses of the old five tabs open the pages that took their place', async ({ page }) => {
-  await boot(page, '/?debug&tab=loads');
-  await expect(money(page)).toBeVisible();
-  await expect(money(page).getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible(); // the login moved here with the loads
-  await page.goto('/?debug&tab=finance');
-  await expect(money(page)).toBeVisible();
-  await page.goto('/?debug&tab=fuel');
-  await expect(trips(page)).toBeVisible();
-  await expect(trips(page).getByRole('tab')).toHaveText(['Days', 'Fill-ups', 'Recorded']);
+test('addresses of the old tabs open Weeks', async ({ page }) => {
+  for (const tab of ['loads', 'finance', 'fuel', 'trips', 'money']) {
+    await boot(page, `/?debug&tab=${tab}`);
+    await expect(weeks(page)).toBeVisible();
+    await expect(page).toHaveURL(/tab=weeks/);
+    await expect(money(page)).toBeHidden();
+    await expect(trips(page)).toBeHidden();
+  }
   await page.goto('/?debug&tab=elevation');
   await expect(nav(page).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
   expect(await page.evaluate(() => window.__store?.get().mapMode)).toBe('elevation');
@@ -67,16 +66,16 @@ test('addresses of the old five tabs open the pages that took their place', asyn
 test('a shared route link (r=) opens the Map, and the map keeps its size while another page is shown', async ({ page }) => {
   await boot(page, '/?debug&r=-74.17240,40.73570;-87.90650,43.03500');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
-  await expect(money(page)).toBeHidden();
+  await expect(weeks(page)).toBeHidden();
   await expect(nav(page).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
   await page.waitForFunction(() => window.__store?.get().profileStatus === 'ready'); // the strip settles its height first
   // the strip shows beside the map on wider screens; phones have none
   if (!(await page.evaluate(() => 'compact' in document.documentElement.dataset))) await expect(page.locator('.stats-strip')).toBeVisible();
   const before = await page.locator('#map').boundingBox();
-  await nav(page).getByRole('link', { name: 'Money' }).click();
-  await expect(money(page)).toBeVisible();
+  await nav(page).getByRole('link', { name: 'Weeks' }).click();
+  await expect(weeks(page)).toBeVisible();
   await page.reload();
-  await expect(money(page)).toBeVisible(); // tab=money is kept although the address has a route
+  await expect(weeks(page)).toBeVisible(); // tab=weeks is kept although the address has a route
   const hidden = await page.locator('#map').boundingBox();
   expect(hidden?.width).toBeGreaterThan(100);
   await nav(page).getByRole('link', { name: 'Map' }).click();
@@ -87,28 +86,28 @@ test('a shared route link (r=) opens the Map, and the map keeps its size while a
 });
 
 test('wide screens get the side rail, phones get the bottom bar', async ({ page }) => {
-  await boot(page, '/?debug&tab=money');
+  await boot(page, '/?debug&tab=weeks');
   const link = nav(page).getByRole('link', { name: 'Map' });
   await page.setViewportSize({ width: 1194, height: 834 });
   let box = await link.boundingBox();
   expect(box!.x).toBeLessThan(92);
   expect(box!.y).toBeLessThan(400);
-  expect((await money(page).boundingBox())!.x).toBe(92);
+  expect((await weeks(page).boundingBox())!.x).toBe(92);
   await page.setViewportSize({ width: 390, height: 844 });
   // the layout follows the resize a frame later
   await expect.poll(async () => (await link.boundingBox())?.y ?? 0).toBeGreaterThan(844 - 70);
   box = await link.boundingBox();
   expect(box!.height).toBeGreaterThanOrEqual(44);
-  expect((await money(page).boundingBox())!.x).toBe(0);
-  // phones: Today · Trips · Money · Map (Settings opens from the gear), labels on one line
-  await expect(nav(page).getByRole('link')).toHaveText(['Today', 'Trips', 'Money', 'Map']);
+  expect((await weeks(page).boundingBox())!.x).toBe(0);
+  // phones: Today · Weeks · Map (Settings opens from the gear), labels on one line
+  await expect(nav(page).getByRole('link')).toHaveText(['Today', 'Weeks', 'Map']);
   await expect(nav(page).getByRole('link', { name: 'Settings' })).toBeHidden();
   for (const l of await nav(page).getByRole('link').all()) expect((await l.boundingBox())!.height).toBeLessThan(70);
   await page.setViewportSize({ width: 360, height: 780 });
   for (const l of await nav(page).locator('.nav-item:visible .nav-label').all()) expect((await l.boundingBox())!.height).toBeLessThan(16);
-  // the rail: the same four, and Settings is the bottom item
+  // the rail: the same three, and Settings is the bottom item
   await page.setViewportSize({ width: 1194, height: 834 });
-  await expect(nav(page).getByRole('link')).toHaveCount(5);
+  await expect(nav(page).getByRole('link')).toHaveCount(4);
   const settings = (await nav(page).getByRole('link', { name: 'Settings' }).boundingBox())!;
   const map = (await nav(page).getByRole('link', { name: 'Map' }).boundingBox())!;
   expect(settings.y).toBeGreaterThan(map.y + 200);

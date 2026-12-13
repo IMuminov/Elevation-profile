@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { gotoAddress, mockGeocodeAndRoute, mockMapNetwork, goTab } from './helpers';
 
 // The Finance button on GitHub Pages: the loads from the Telegram load-board bot, after a Telegram login.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
@@ -45,7 +45,7 @@ async function boot(page: Page, path = '/?debug&tab=loads') {
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
-  await page.goto(path);
+  await gotoAddress(page, path);
 }
 
 test('log in with Telegram, then the bot\'s loads', async ({ page }) => {
@@ -66,15 +66,20 @@ test('log in with Telegram, then the bot\'s loads', async ({ page }) => {
   expect(auths.at(-1)).toMatch(/^tg [\w-]+$/);
   // stays logged in after a reload; Log out (on Settings → Account) returns to the login
   await page.reload();
+  await goTab(page, 'money'); // a reload of ?tab=money opens Weeks now (Part 6)
   await expect(card).toBeVisible();
   await p.getByRole('button', { name: 'Settings' }).click();
   await page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Log out/ }).click();
   await page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Log in with Telegram/ }).click();
+  // the login is on Weeks now (Part 6)
+  await expect(page.locator('.ns-page[data-page="weeks"]').getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible();
+  await goTab(page, 'money');
   await expect(p.getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible();
   // a refused login asks to log in again
   await page.evaluate(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'x' })));
   await page.route(`${API}/loads`, (r) => r.fulfill({ status: 401, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ message: 'Log in with Telegram again.' }) }));
   await page.reload();
+  await goTab(page, 'money'); // a reload of ?tab=money opens Weeks now (Part 6)
   await expect(p.getByRole('alert')).toContainText('Log in with Telegram again.');
 });
 
@@ -160,6 +165,10 @@ test('opened from the bot\'s button in Telegram: logged in with no extra step', 
   const auths = await mockBot(page);
   const init = 'user=%7B%22id%22%3A7%7D&auth_date=1765000000&hash=abc';
   await boot(page, `/?finance=1#tgWebAppData=${encodeURIComponent(init)}&tgWebAppVersion=8.0`);
+  // the login link opens Weeks now (Part 6); the loads it read are on the old Money page too
+  await expect(page.locator('.ns-page[data-page="weeks"]')).toBeVisible();
+  await expect(page.locator('.ns-page[data-page="weeks"] .wk-hero').first()).toBeVisible();
+  await goTab(page, 'money');
   await expect(page.locator('.ns-page[data-page="money"]').getByRole('article', { name: /Jersey City, NJ to Oak Creek/ }).first()).toBeVisible();
   expect(auths.at(-1)).toBe(`tma ${init}`);
   expect(page.url()).not.toContain('tgWebAppData');
@@ -219,6 +228,7 @@ test('mileage log: miles since pickup, loaded miles of the loads since then, the
   await card.getByRole('button', { name: 'Save reading' }).click();
   await expect(card.getByRole('alert')).toContainText('More than the 2026-12-11 reading');
   await page.reload();
+  await goTab(page, 'money'); // a reload of ?tab=money opens Weeks now (Part 6)
   await expect(page.locator('.mileage-row')).toHaveCount(2); // saved on the device
   await page.screenshot({ path: 'test-results/loads-mileage-phone.png', fullPage: true });
 });

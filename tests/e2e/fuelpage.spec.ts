@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, openFuelNow, openSettings, tripsView } from './helpers';
+import { goTab, gotoAddress, mockGeocodeAndRoute, mockMapNetwork, openFuelNow, openSettings, tripsView } from './helpers';
 
 // The Trips page: Days · Fill-ups · Recorded under a large title, and Today → Fuel now (design Part 8). Estimates are produced by the background job, as in fuel.spec.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
@@ -33,7 +33,7 @@ async function boot(page: Page, tab = '', fuelups: unknown[] | null = [FILL], ti
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
     localStorage.setItem('ep:safety-ack', '1'); // load B is live on this day: live navigation would ask
   });
-  await page.goto(`/?debug${tab}`);
+  await gotoAddress(page, `/?debug${tab}`);
 }
 
 const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('ep:fuel:v1') ?? '{}') as Record<string, { gallons: number; costUsd: number | null }>);
@@ -42,7 +42,8 @@ async function estimated(page: Page): Promise<void> {
   expect(Object.keys(await saved(page))).toHaveLength(2);
 }
 const openFuel = async (page: Page) => {
-  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Trips' }).click();
+  // the old Trips page is off the bar since Weeks (Part 6): the app opens it
+  await goTab(page, 'trips');
   await expect(page.locator('.fuel-page')).toBeVisible();
 };
 
@@ -273,7 +274,7 @@ test('the fill-ups are kept on this device: with the bot unreachable, a reload s
 
   // the bot goes away (a later route wins), then the page is reloaded on the Fuel tab
   await page.route(`${API}/**`, (r) => r.abort());
-  await page.goto('/?debug&tab=trips');
+  await gotoAddress(page, '/?debug&tab=trips');
   await fillupsTab(page);
   await expect(page.locator('.fp-fillups .ns-row-btn')).toHaveCount(1);
   await expect(page.locator('.fp-fillups .ns-row-btn').first()).toContainText('Dec 8 · 3:45 PM');
@@ -286,9 +287,9 @@ test('logged out: the saved fill-ups are still listed, and the page asks to log 
   await openFuel(page);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ep:fillups:v1') !== null)).toBe(true);
   await page.addInitScript(() => localStorage.removeItem('ep:loads-auth')); // runs after boot()'s script, which sets the login on every load
-  await page.goto('/?debug&tab=trips');
+  await gotoAddress(page, '/?debug&tab=trips');
   await fillupsTab(page);
   await expect(page.locator('.fp-fillups .ns-row-btn')).toHaveCount(1);
-  await expect(page.locator('.fp-fillups')).toContainText('Log in on the Money page to check for new ones');
+  await expect(page.locator('.fp-fillups')).toContainText('Log in on the Weeks page to check for new ones');
   await expect(page.locator('.fp-offline')).toHaveCount(0);
 });
