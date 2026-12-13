@@ -75,7 +75,29 @@ F4's own cause, found from this run:
 | F9 | With more than 8 loads in the recorded days, the others would never get a place | `relevantLoads` keeps at most `TRIP.ui.maxLoadsGeocoded` (8), a limit for one day's view | The pipeline asks for every load of the recorded days |
 | — | The audit could not tell "not looked up yet" from "not found" | | The stops around each appointment are counted from the load's own times when it has no place; a report with no place at all says to wait for the chip and copy again |
 
-## 6. Next
+## 6. Third run (2026-12-13 18:02 UTC)
+
+The places were there. T1–T4: no place and no recorded stop around them (no recording on those days: input, §8).
+
+| Load stop | Found by | Nearest recorded stop around the appointment |
+|---|---|---|
+| T5 pickup | street | none recorded within ±24 h |
+| T5 delivery (matched) | street | 1.3 km, 15 h after the window |
+| T6 pickup | city | 9.3 km, 1.4 h before the window |
+| T6 delivery (matched) | street | nearest a rest stop 0.2 km, 13 h after the window |
+| T7 pickup | city | 16 km, 1.4 h off (a fill-up stop) |
+| T7 delivery | city | 6.9 km, 1.1 h off |
+
+And T6's GPS went back to +16 % once its delivery came from a matched stop; with the appointment it was −1 % (second run).
+
+| # | Found | Cause | Fix |
+|---|---|---|---|
+| F10 | Shippers found only by their city were never matched: the stop just before the window was 7–16 km from the city centre | One radius (3 km) for every place, however it was found | First pass: a stop of ≥ 15 min within 4 h of the window and within 8 km (street), 20 km (ZIP) or 30 km (city) of the place, nearest in time then distance (`TRIP.link.loadNearH`, `loadNearRadiusM`, `loadMinDwellMin`) |
+| F11 | Deliveries matched to a stop 13–15 h after the window, the night's parking near the receiver: the loaded phase ran on past the real delivery (T6 +16 %) | The only rule was "within 3 km and 24 h, nearest in time + distance": a stop at the address half a day later beat an unloading stop a few km away in the window, which was outside 3 km | The first pass above is in time first; the old rule stays only as a fallback (a late truck) |
+| — | The audit showed the nearest stop even when another one was matched | | It shows the matched stop and every stop's length |
+| — | The trips e2e "geocoder down" reached the real ZIP service | `api.zippopotam.us` not mocked | Mocked down with the rest |
+
+## 7. Next
 
 Run the audit again once this is live (the addresses are looked up again in the background: let the pipeline finish,
 the chip on Weeks, before copying). Check F4 in the new section (found by *street*, nearest stop under 3 km), F5 and F6.
