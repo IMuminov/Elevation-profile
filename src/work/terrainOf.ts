@@ -1,0 +1,105 @@
+// Terrain of a trip (docs/WEEKS_TRIPS_PLAN.md §4.5), read off the DEM the fuel model already sampled along each day's
+// track (`TripModelRun.tracks`): climb and descent, highest and lowest point, the steepest grade held for
+// `WORK.terrain.steepWindowM`, miles in each grade class (`GRADE_CLASSES`), and a thinned elevation profile with its
+// grade for the Trip screen. Only the part of the track inside [fromTs, toTs] (the `loaded` phase) counts. Pure.
+import { GRADE_CLASSES, WORK } from '../config';
+import type { TrackTerrainOf } from '../trip/tripModel';
+import { M_PER_MI } from '../util/units';
+import type { TripTerrain } from './types';
+
+/** The elevation profile kept for the Trip screen: distance from the start (m), elevation (m), grade (%; NaN unknown). */
+export interface TerrainProfile { d: number[]; e: number[]; g: number[] }
+
+/** The distance window of one day's track that lies inside [fromTs, toTs]; null when none of it does. */
+export function distanceWindow(t: Pick<TrackTerrainOf, 'steps' | 'axis'>, fromTs: number, toTs: number): [number, number] | null {
+  let first = -1, last = -1;
+  t.steps.forEach((s, i) => {
+    if (s.t1 <= fromTs || s.t0 >= toTs) return;
+    if (first < 0) first = i;
+    last = i;
+  });
+  if (first < 0) return null;
+  const a = first > 0 ? t.axis.stepD[first - 1]! : 0;
+  const b = t.axis.stepD[last]!;
+  return b > a ? [a, b] : null;
+}
+
+const classOf = (pct: number): number => {
+  const k = GRADE_CLASSES.findIndex((c) => Math.abs(pct) <= c.max);
+  return k < 0 ? GRADE_CLASSES.length - 1 : k;
+};
+
+/** Every DEM sample inside the windows, in order, with the distance run across the days (m). */
+function samplesIn(tracks: readonly TrackTerrainOf[], fromTs: number, toTs: number): { d: number; e: number; g: number; stepM: number; day: number }[] {
+  const out: { d: number; e: number; g: number; stepM: number; day: number }[] = [];
+  let offset = 0;
+  tracks.forEach((t, day) => {
+    const w = t.terrain ? distanceWindow(t, fromTs, toTs) : null;
+    if (!w || !t.terrain) return;
+    const { distance, elevation, fuelGrade, stepM } = t.terrain;
+    let lastD = w[0];
+    for (let k = 0; k < distance.length; k++) {
+      const D = distance[k]!;
+      if (D < w[0] || D > w[1]) continue;
+      out.push({ d: offset + D - w[0], e: elevation[k]!, g: fuelGrade[k]! * 100, stepM, day });
+      lastD = D;
+    }
+    offset += lastD - w[0];
+  });
+  return out;
+}
+
+/** The terrain of [fromTs, toTs] from the tracks, or null when the DEM gave nothing there. */
+export function terrainOf(tracks: readonly TrackTerrainOf[], fromTs: number, toTs: number): { terrain: TripTerrain; profile: TerrainProfile } | null {
+  const pts = samplesIn(tracks, fromTs, toTs);
+  const known = pts.filter((p) => Number.isFinite(p.e));
+  if (known.length < 2) return null;
+  let climbM = 0, descentM = 0, maxE = -Infinity, minE = Infinity;
+  const milesByGrade = GRADE_CLASSES.map(() => 0);
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i]!;
+    if (Number.isFinite(p.e)) { maxE = Math.max(maxE, p.e); minE = Math.min(minE, p.e); }
+    const q = pts[i - 1];
+    if (q && q.day === p.day && Number.isFinite(p.e) && Number.isFinite(q.e)) {
+      const dz = p.e - q.e;
+      if (dz > 0) climbM += dz; else descentM -= dz;
+    }
+    if (Number.isFinite(p.g)) milesByGrade[classOf(p.g)]! += p.stepM / M_PER_MI;
+  }
+  return {
+    terrain: { src: 'gps', climbM, descentM, maxElevM: maxE, minElevM: minE, steepestPct: steepest(pts, WORK.terrain.steepWindowM), milesByGrade },
+    profile: thin(pts, WORK.enrich.profilePoints),
+  };
+}
+
+/** The largest |mean grade| (%) over `windowM` along one day's samples; null when no window fits. */
+export function steepest(pts: readonly { d: number; e: number; day: number }[], windowM: number): number | null {
+  let best: number | null = null;
+  let j = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i]!;
+    if (!Number.isFinite(a.e)) continue;
+    if (j < i) j = i;
+    while (j < pts.length - 1 && pts[j]!.d - a.d < windowM && pts[j + 1]!.day === a.day) j++;
+    const b = pts[j]!;
+    const run = b.d - a.d;
+    if (b.day !== a.day || run < windowM * 0.95 || !Number.isFinite(b.e)) continue;
+    const g = (Math.abs(b.e - a.e) / run) * 100;
+    if (best === null || g > best) best = g;
+  }
+  return best;
+}
+
+/** At most `n` points: the mean of each run of samples (elevation and grade over the known ones). */
+export function thin(pts: readonly { d: number; e: number; g: number }[], n: number): TerrainProfile {
+  const per = Math.max(1, Math.ceil(pts.length / n));
+  const out: TerrainProfile = { d: [], e: [], g: [] };
+  const mean = (xs: number[]): number => { const k = xs.filter(Number.isFinite); return k.length ? k.reduce((t, x) => t + x, 0) / k.length : NaN; };
+  for (let i = 0; i < pts.length; i += per) {
+    const run = pts.slice(i, i + per);
+    out.d.push(Math.round(run[run.length - 1]!.d));
+    out.e.push(Math.round(mean(run.map((p) => p.e)) * 10) / 10);
+    out.g.push(Math.round(mean(run.map((p) => p.g)) * 10) / 10);
+  }
+  return out;
+}

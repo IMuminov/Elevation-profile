@@ -11,7 +11,8 @@ const load = (id: string, addedAt: string, over: Partial<Load> = {}): Load => ({
   miles: { deadhead: null, loaded: 500, total: 500 }, ...over,
 });
 const ROUTE = { distance: 804672, coordinates: [[0, 0], [1, 1]] } as unknown as Route;
-const PROFILE = {} as unknown as Profile;
+/** The planned route's elevation profile: only its totals are read (climb, descent, highest point; made up). */
+const PROFILE = { stats: { ascent: 812.3, descent: 640, maxElev: 1520 } } as unknown as Profile;
 const flush = async (): Promise<void> => { for (let i = 0; i < 40; i++) await Promise.resolve(); await new Promise((r) => setTimeout(r, 0)); };
 
 function setup(over: Partial<FuelJobDeps> = {}) {
@@ -108,6 +109,8 @@ describe('fuelJob', () => {
     expect(t.store.get('a')?.costUsd).toBeNull();
     expect(t.store.get('a')?.pricePerGal).toBeNull();
     expect(t.calls.simulate).toBe(1);
+    // v2 (Weeks Part 9): the planned route's climb, descent and highest point are kept with it
+    expect(t.store.get('a')).toMatchObject({ v: 2, climbM: 812.3, descentM: 640, maxElevM: 1520 });
   });
 
   it('marks a record stale when the addresses change and recalculates only on request', async () => {

@@ -78,3 +78,9 @@
 
 /* the 168 hours (Part 8) */
 .wk-hours .ns-hero { margin: 0; }
+
+/* Part 9: the elevation while loaded (Trip screen, Road) with its grade strip */
+.wk-elev-card { margin: 0 0 12px; }
+.wk-elev { display: block; width: 100%; height: 96px; }
+.wk-elev-area { fill: var(--c-primary); opacity: 0.18; }
+.wk-elev-line { fill: none; stroke: var(--c-primary); stroke-width: 1.5; vector-effect: non-scaling-stroke; }

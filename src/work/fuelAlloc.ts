@@ -2,6 +2,7 @@
 // closed fill-up interval is cut into slices, one per trip and gap piece it overlaps, and its gallons and dollars are
 // shared by the weight of the best tier the interval supports. The open stretch after the newest full fill-up is
 // estimated and marked pending; the time before the first fill-up is estimated and stays an estimate. Pure.
+import { WORK } from '../config';
 import { idleNoGps } from './idleAlloc';
 import type { ClosedInterval, FuelTimeline, Stretch } from './intervals';
 import type { GpsOf } from './miles';
@@ -20,8 +21,9 @@ export interface FuelSpan {
 export interface Slice { spanId: string; startTs: number; endTs: number; miles: number | null; idleS: number | null }
 
 export type Method = 'model' | 'miles' | 'time';
-/** A way to weigh slices; null when it cannot weigh one (the interval falls to the next tier). */
-export interface Tier { method: Method; weigh: (s: Slice) => number | null }
+/** A way to weigh slices; null when it cannot weigh one (the interval falls to the next tier). `accepts`: whether the
+ *  tier may be used for a closed interval at all (tier `model` needs the track to cover it). */
+export interface Tier { method: Method; weigh: (s: Slice) => number | null; accepts?: (k: { fromTs: number; toTs: number }) => boolean }
 
 /** Planning figures: the estimate of the stretches and the idle's mile-equivalent in the `miles` tier. */
 export interface FuelPlan { mpg: number; idleGalPerH: number; runMph: number }
@@ -64,7 +66,7 @@ export function slicesOf(spans: readonly FuelSpan[], fromTs: number | null, toTs
 }
 
 /** One closed interval shared over its slices by the first tier that weighs them all. */
-export function splitInterval(gal: number, usd: number, slices: readonly Slice[], tiers: readonly Tier[]): { method: Method; gal: number[]; usd: number[] } {
+export function splitInterval(gal: number, usd: number, slices: readonly Slice[], tiers: readonly Tier[]): { method: Method; gal: number[]; usd: number[]; weight: number } {
   for (const tier of [...tiers, timeTier]) {
     const w = slices.map(tier.weigh);
     if (w.some((x) => x === null || !Number.isFinite(x) || x < 0)) continue;
@@ -72,13 +74,14 @@ export function splitInterval(gal: number, usd: number, slices: readonly Slice[]
     const sum = ws.reduce((t, x) => t + x, 0);
     // W = 0 (no miles and no idle anywhere in it): by the slices' seconds
     if (!(sum > 0)) continue;
-    return { method: tier.method, gal: ws.map((x) => (gal * x) / sum), usd: ws.map((x) => (usd * x) / sum) };
+    return { method: tier.method, gal: ws.map((x) => (gal * x) / sum), usd: ws.map((x) => (usd * x) / sum), weight: sum };
   }
-  return { method: 'time', gal: slices.map(() => 0), usd: slices.map(() => 0) };
+  return { method: 'time', gal: slices.map(() => 0), usd: slices.map(() => 0), weight: 0 };
 }
 
-/** What happened to one closed interval: its slices' gallons and dollars (I2), or none when no trip or gap was in it. */
-export interface IntervalAlloc { id: string; gal: number; usd: number; method: Method | null; slices: { spanId: string; gal: number; usd: number }[] }
+/** What happened to one closed interval: its slices' gallons and dollars (I2), or none when no trip or gap was in it.
+ *  `scale`: tier `model` only, the measured gallons ÷ the model's (the open stretch is estimated with it). */
+export interface IntervalAlloc { id: string; gal: number; usd: number; method: Method | null; slices: { spanId: string; gal: number; usd: number }[]; scale?: number }
 
 interface Acc {
   measuredGal: number; measuredUsd: number; pendingGal: number; pendingUsd: number; estGal: number; estUsd: number;
@@ -94,20 +97,24 @@ const addIdle = (a: Acc, s: number | null): void => { if (s !== null) a.idleS = 
 export interface SpanFuel { fuel: FuelShare; fillupIds: string[] }
 
 /**
- * §4.4 over the whole timeline. `tiers` are tried in order (`time` is always last); the `model` tier arrives in Part 9
- * through this argument. Spans with no slice (not started) keep no figure. `idleOf` is the track's idle (§4.3, the day
+ * §4.4 over the whole timeline. `tiers` are tried in order (`time` is always last); tier `model` (`enrich.ts`) comes
+ * first when there are model runs. Spans with no slice (not started) keep no figure. The stretches are estimated by the
+ * model's gallons × the mean scale of the newest model-tier intervals where the model weighs the slice, else by plan. `idleOf` is the track's idle (§4.3, the day
  * facts): where it has none, a closed interval's idle is the engine hours less the miles at the running speed.
  */
 export function allocate(timeline: FuelTimeline, spans: readonly FuelSpan[], plan: FuelPlan, tiers: readonly Tier[] = [milesTier(plan)], gpsOf: GpsOf | null = null, idleOf: IdleOf | null = null): { spans: Map<string, SpanFuel>; intervals: IntervalAlloc[] } {
   const by = new Map<string, Acc>(spans.map((s) => [s.id, acc()]));
   const intervals: IntervalAlloc[] = [];
-  for (const k of timeline.closed) intervals.push(closed(k, slicesOf(spans, k.fromTs, k.toTs, gpsOf), by, plan, tiers, idleOf));
+  for (const k of timeline.closed) intervals.push(closed(k, slicesOf(spans, k.fromTs, k.toTs, gpsOf), by, plan, tiers.filter((t) => !t.accepts || t.accepts(k)), idleOf));
+  const model = tiers.find((t) => t.method === 'model') ?? null;
+  const scales = intervals.filter((k) => k.scale !== undefined).slice(-WORK.enrich.scaleIntervals).map((k) => k.scale!);
+  const scale = model && scales.length ? scales.reduce((t, x) => t + x, 0) / scales.length : null;
   for (const st of [timeline.before, timeline.open]) {
     if (!st) continue;
     const slices = slicesOf(spans, st.fromTs, st.toTs, gpsOf);
     const idle = idleOf ? idleOf(null, slices) : null;
     if (idle) slices.forEach((s, i) => { s.idleS = idle[i]!; });
-    estimate(st, slices, by, plan);
+    estimate(st, slices, by, plan, model && scale !== null ? (s) => { const w = model.weigh(s); return w === null ? null : w * scale; } : null);
   }
   const out = new Map<string, SpanFuel>();
   for (const sp of spans) {
@@ -132,16 +139,20 @@ function closed(k: ClosedInterval, slices: Slice[], by: Map<string, Acc>, plan: 
     if (!a.intervalIds.includes(k.id)) a.intervalIds.push(k.id);
     for (const f of k.fillupIds) if (!a.fillupIds.includes(f)) a.fillupIds.push(f);
   });
-  return { id: k.id, gal: k.gal, usd: k.usd, method: split.method, slices: slices.map((s, i) => ({ spanId: s.spanId, gal: split.gal[i]!, usd: split.usd[i]! })) };
+  const out: IntervalAlloc = { id: k.id, gal: k.gal, usd: k.usd, method: split.method, slices: slices.map((s, i) => ({ spanId: s.spanId, gal: split.gal[i]!, usd: split.usd[i]! })) };
+  if (split.method === 'model' && split.weight > 0 && k.gal > 0) out.scale = k.gal / split.weight;
+  return out;
 }
 
-/** ≈ miles ÷ planning MPG + idle hours × idle rate, at the stretch's price. */
-function estimate(st: Stretch, slices: readonly Slice[], by: Map<string, Acc>, plan: FuelPlan): void {
+/** ≈ the model's gallons × the scale (`byModel`, where it weighs the slice), else miles ÷ planning MPG + idle hours ×
+ *  idle rate; at the stretch's price. */
+function estimate(st: Stretch, slices: readonly Slice[], by: Map<string, Acc>, plan: FuelPlan, byModel: ((s: Slice) => number | null) | null): void {
   for (const s of slices) {
     const a = by.get(s.spanId)!;
     a.estimated = true;
-    if (s.miles === null || !(plan.mpg > 0)) { a.missingGal = true; continue; }
-    const gal = s.miles / plan.mpg + ((s.idleS ?? 0) / 3600) * plan.idleGalPerH;
+    const modelled = byModel?.(s) ?? null;
+    if (modelled === null && (s.miles === null || !(plan.mpg > 0))) { a.missingGal = true; continue; }
+    const gal = modelled ?? s.miles! / plan.mpg + ((s.idleS ?? 0) / 3600) * plan.idleGalPerH;
     const usd = st.pricePerGal === null ? null : gal * st.pricePerGal;
     if (usd === null) a.missingUsd = true;
     if (st.kind === 'pending') { a.pendingGal += gal; a.pendingUsd += usd ?? 0; } else { a.estGal += gal; a.estUsd += usd ?? 0; }

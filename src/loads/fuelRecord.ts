@@ -6,7 +6,8 @@ import type { PriceBasis } from '../fuel/dieselPrice';
 import type { Load } from './api';
 
 export interface FuelRecord {
-  v: 1;
+  /** 2: with the planned route's climb, descent and highest point (Weeks Part 9). 1 is still read. */
+  v: 1 | 2;
   loadId: string;
   /** Hash of the pickup and delivery address/ZIP text the estimate was calculated for. */
   addressesHash: string;
@@ -26,7 +27,14 @@ export interface FuelRecord {
   /** ZIP centres were used, or the terrain model ran with reduced fidelity. */
   approximate: boolean;
   calculatedAt: string;
+  /** v2: the planned route's total climb and descent and its highest point (m), shown as "planned route" without GPS. */
+  climbM?: number;
+  descentM?: number;
+  maxElevM?: number;
 }
+
+/** The planned route's terrain kept with a v2 record (`Profile.stats`). */
+export interface RouteTerrain { climbM: number; descentM: number; maxElevM: number }
 
 /** What the simulator reports for the reference (normal cruising speed) scenario. */
 export interface SimSummary {
@@ -47,6 +55,8 @@ export interface FuelInputs {
   nowIso: string;
   /** Learned from the fill-ups (src/fuel/measuredMpg.ts): deadhead MPG and idle gallons per loaded mile. */
   planning?: { deadheadMpg: number; idleGalPerMile: number };
+  /** The planned route's climb, descent and highest point: makes a v2 record. */
+  terrain?: RouteTerrain | null;
 }
 
 const norm = (s: string | null | undefined): string => (s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -93,8 +103,9 @@ export function buildFuelRecord(i: FuelInputs): FuelRecord {
     deadheadMpg: i.planning?.deadheadMpg, idleGalPerMile: i.planning?.idleGalPerMile,
   });
   const miles = p.loadedMiles + deadheadMiles;
+  const t = i.terrain && [i.terrain.climbM, i.terrain.descentM, i.terrain.maxElevM].every(Number.isFinite) ? i.terrain : null;
   return {
-    v: 1,
+    v: t ? 2 : 1,
     loadId: i.load.id,
     addressesHash: addressesHash(i.load),
     gallons: round(p.gallons, 3),
@@ -108,23 +119,28 @@ export function buildFuelRecord(i: FuelInputs): FuelRecord {
     modelVersion: FINANCE.fuelModelVersion,
     approximate: i.zipOnly || i.sim.reducedFidelity,
     calculatedAt: i.nowIso,
+    ...(t ? { climbM: round(t.climbM, 1), descentM: round(t.descentM, 1), maxElevM: round(t.maxElevM, 1) } : {}),
   };
 }
 
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const isNumOrNull = (x: unknown): x is number | null => x === null || isNum(x);
+const isElev = (x: unknown): x is number => isNum(x) && x > -1000 && x < 10_000;
 
 /** A saved record read back from storage; anything malformed is dropped. */
 export function parseFuelRecord(x: unknown): FuelRecord | null {
   if (typeof x !== 'object' || x === null) return null;
   const r = x as Record<string, unknown>;
-  if (r.v !== 1 || typeof r.loadId !== 'string' || typeof r.addressesHash !== 'string') return null;
+  if ((r.v !== 1 && r.v !== 2) || typeof r.loadId !== 'string' || typeof r.addressesHash !== 'string') return null;
   if (!isNum(r.gallons) || !isNum(r.loadedMiles) || !isNum(r.deadheadMiles) || !isNum(r.mpg)) return null;
   if (!isNumOrNull(r.pricePerGal) || !isNumOrNull(r.costUsd) || !isNum(r.cruiseMph) || !isNum(r.weightLb)) return null;
   if (typeof r.modelVersion !== 'string' || typeof r.approximate !== 'boolean' || typeof r.calculatedAt !== 'string') return null;
+  const v2 = r.v === 2;
+  if (v2 && !(isNum(r.climbM) && r.climbM >= 0 && isNum(r.descentM) && r.descentM >= 0 && isElev(r.maxElevM))) return null;
   return {
-    v: 1, loadId: r.loadId, addressesHash: r.addressesHash, gallons: r.gallons, loadedMiles: r.loadedMiles,
+    v: v2 ? 2 : 1, loadId: r.loadId, addressesHash: r.addressesHash, gallons: r.gallons, loadedMiles: r.loadedMiles,
     deadheadMiles: r.deadheadMiles, mpg: r.mpg, pricePerGal: r.pricePerGal, costUsd: r.costUsd, cruiseMph: r.cruiseMph,
     weightLb: r.weightLb, modelVersion: r.modelVersion, approximate: r.approximate, calculatedAt: r.calculatedAt,
+    ...(v2 ? { climbM: r.climbM as number, descentM: r.descentM as number, maxElevM: r.maxElevM as number } : {}),
   };
 }

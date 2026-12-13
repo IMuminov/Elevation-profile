@@ -7,7 +7,9 @@ import { mphToMps } from '../truck/physics/units';
 import { defaultTraceParams, partsFromRuns, type TraceParams, type TraceParts, type TraceSegment } from '../truck/simulation/drivenTrace';
 import { BoundedCache } from '../truck/state/truckStore';
 import type { TripModelPayload } from '../truck/worker/tripModelClient';
-import { gradeAtD, trackAxis, trackTerrain, type ElevationSampler } from './trackGrade';
+import { gradeAtD, trackAxis, trackTerrain, type ElevationSampler, type TrackAxis } from './trackGrade';
+import type { Step } from './steps';
+import type { TruckTerrain } from '../truck/terrain/types';
 import { traceKey, traceSegments } from './traceInput';
 import type { TripResult } from './tripData';
 import type { TripWeather } from './tripWeather';
@@ -39,7 +41,12 @@ export interface TripModelRun {
   capMph: number;
   /** Fingerprint of the prior profile and model parameters the Part 9 features were made with. */
   basis: string;
+  /** The DEM along each day's track that the grades came from (Weeks Part 9 reads the trip's terrain off it). */
+  tracks?: TrackTerrainOf[];
 }
+
+/** One day's track: its steps, their distance axis and the smoothed DEM along it (null: too short to have any). */
+export interface TrackTerrainOf { steps: readonly Step[]; axis: TrackAxis; terrain: TruckTerrain | null }
 
 export interface TripModelDeps {
   sampler: ElevationSampler;
@@ -83,10 +90,12 @@ export async function runTripModel(r: TripResult, wx: TripWeather | null, deps: 
   const all: Array<{ seg: TraceSegment; key: string; model: Omit<SegmentModel, 'parts'> }> = [];
   const basis = modelBasis(prior);
   let missingM = 0, totalM = 0, offset = 0;
+  const tracks: TrackTerrainOf[] = [];
   for (const d of r.days) {
     const axis = trackAxis(d.steps, TRIP.model.demSpacingM);
     const terrain = await trackTerrain(axis, deps.sampler, TRIP.model.demSpacingM, signal);
     if (signal?.aborted) return null;
+    tracks.push({ steps: d.steps, axis, terrain });
     const grades = Float64Array.from(axis.stepD, (D) => (terrain ? gradeAtD(terrain, D) : NaN));
     const dayWx = wxSegs ? wxSegs.slice(offset, offset + d.analysis.segments.length) : [];
     const b = traceSegments(d, dayWx, grades);
@@ -113,7 +122,7 @@ export async function runTripModel(r: TripResult, wx: TripWeather | null, deps: 
   return {
     segments: all.map((x) => ({ ...x.model, parts: deps.cache.get(x.key)! })),
     gradeGapShare: totalM > 0 ? missingM / totalM : 0,
-    idleGalPerH: profile.idleFuelGalPerH, idleFactorAt: idleFactors(wx), capMph: TRIP.model.targetGpsMph, basis,
+    idleGalPerH: profile.idleFuelGalPerH, idleFactorAt: idleFactors(wx), capMph: TRIP.model.targetGpsMph, basis, tracks,
   };
 }
 
