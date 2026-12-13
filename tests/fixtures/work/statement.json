@@ -1,0 +1,23 @@
+{
+ "_note": "One made-up pay statement for the work model tests (docs/WEEKS_TRIPS_PLAN.md §9). No real data.",
+ "settlements": [
+  {
+   "id": "ST-TEST-1",
+   "statementDate": "2026-11-24",
+   "periodStart": "2026-11-16",
+   "periodEnd": "2026-11-22",
+   "checkDate": "2026-11-26",
+   "tariffPercent": 88,
+   "earningsUsd": 1760,
+   "deductionsUsd": 100,
+   "netPayUsd": 1660,
+   "loads": [
+    { "loadNo": "TEST-003", "from": "Springfield, PA", "to": "Fairview, NY", "pickupDate": "2026-11-14", "grossUsd": 1000, "emptyMiles": 40, "paidUsd": 880 },
+    { "loadNo": "TEST-004", "from": "Springfield, NY", "to": "Fairview, IL", "pickupDate": "2026-11-17", "grossUsd": 1000, "emptyMiles": 35, "paidUsd": 880 }
+   ],
+   "deductions": [ { "type": "Insurance", "description": "Made-up", "kind": "insurance", "usd": 100 } ],
+   "fuel": [],
+   "tolls": []
+  }
+ ]
+}

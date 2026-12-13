@@ -61,7 +61,7 @@ export interface WeekHours { loadDrivingS: number; onSiteS: number; loadStoppedS
 export interface WeekBetween { pieces: GapPiece[]; emptyMiles: number | null; hours: number; idleS: number | null; fuelGal: number | null; fuelUsd: number | null; truckUsd: number | null; fixedUsd: number | null; costUsd: number | null; perLoadedMile: number | null }
 export interface Week {
   key: string; status: 'future' | 'current' | 'closed' | 'settled'; trips: Trip[]; between: WeekBetween;
-  money: import('../money/ledger').WeekMoney;
+  /** Null until the money of the week is worked out (Part 5). */ money: import('../money/ledger').WeekMoney | null;
   /** The week by the work (§4.7); null when a trip has no net (I8). */ work: { tripsUsd: number; betweenUsd: number; otherCostsUsd: number; tankUsd: number; netUsd: number } | null;
   miles: { loaded: number; empty: number | null; total: number | null; gps: number | null; dash: number | null; carrier: number | null };
   fuel: { boughtGal: number; boughtUsd: number; fillupIds: string[]; burnedGal: number | null; burnedUsd: number | null; mpg: Num | null; idleS: number | null; idleGal: number | null; idleUsd: number | null; tankDeltaUsd: number | null };
