@@ -75,6 +75,6 @@ describe('weeks of the work model', () => {
     const w = (k: string) => m.weeks.find((x) => x.key === k)!.fuel;
     expect([w('2026-11-16').boughtGal, w('2026-11-16').boughtUsd, w('2026-11-16').fillupIds]).toEqual([100, 350, ['f1']]);
     expect([w('2026-11-23').boughtGal, w('2026-11-23').boughtUsd, w('2026-11-23').fillupIds]).toEqual([60, 220, ['f2', 'f3']]);
-    expect(w('2026-11-23').burnedGal).toBeNull(); // Part 4
+    expect(w('2026-11-23').burnedGal).not.toBeNull(); // the fuel of its trips and gap pieces (Part 4)
   });
 });
