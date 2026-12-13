@@ -1,6 +1,6 @@
 // The trip in time (docs/WEEKS_TRIPS_PLAN.md §6.3 sections 4–5): the phase bar (three colours, lengths by time, each
-// labelled with its length) and a row per phase with its four moments and where each came from. The trip chart under
-// the bar arrives with Part 8. `phaseRows` and `momentRows` are pure.
+// labelled with its length) and a row per phase with its four moments and where each came from; the trip chart sits
+// under the bar (`tripChart.ts`). `phaseRows` and `momentRows` are pure.
 import { h } from '../ui/dom';
 import { hero } from '../ui/hero';
 import { row, rowGroup } from '../ui/listRow';
@@ -16,7 +16,7 @@ export function phaseRows(t: Trip, now: number): { kind: PhaseKind; title: strin
   return t.phases.map((p) => {
     const tm = p.time;
     const time = tm.movingS === null ? `driving, stopped, idle: — ${WORDS.noRecording}`
-      : `driving ${hoursText(tm.movingS / 3600)} · stopped ${hoursText((tm.stoppedS ?? 0) / 3600)} · idle ${hoursText((tm.idleS ?? 0) / 3600)}`;
+      : `driving ${hoursText(tm.movingS / 3600)} · stopped ${hoursText((tm.stoppedS ?? 0) / 3600)} · idle ${hoursText((tm.idleS ?? 0) / 3600)} · engine off ${hoursText((tm.offS ?? 0) / 3600)}${(tm.unrecordedS ?? 0) >= 60 ? ` · not recorded ${hoursText((tm.unrecordedS ?? 0) / 3600)}` : ''}`;
     const miles = p.kind === 'loaded' ? `${numMiles(t.miles.loaded)} · ` : '';
     return {
       kind: p.kind, title: PHASE_WORD[p.kind],
@@ -44,7 +44,7 @@ export function phaseBar(t: Trip, now: number): HTMLElement {
     caption: 'The trip in time', value: hoursText(total), sub: 'shipper to receiver',
     bar: total > 0 ? { legend: true, segments: t.phases.map((p) => ({ label: PHASE_WORD[p.kind], value: lengthH(p, now), amount: hoursText(lengthH(p, now)), color: PHASE_COLOR[p.kind] })) } : undefined,
   });
-  return h('div', { class: 'wk-time' }, bar, h('p', { class: 'ns-note' }, `Speed, altitude and stops over the trip: — ${WORDS.waitsForDays}`));
+  return bar;
 }
 
 export function phasesSection(t: Trip, now: number): HTMLElement {

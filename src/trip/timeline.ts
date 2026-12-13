@@ -59,3 +59,45 @@ export function timelineRow(date: string, tz: string | null, segments: readonly 
   for (let h = 0; h <= hours; h += step) ticks.push({ ts: startTs + h * HOUR, at: (h * HOUR) / span });
   return { date, startTs, endTs, pieces, ticks };
 }
+
+/** Midnights of the local dates inside (startTs, endTs) on the clock of `tz`: the day separators of a span chart. */
+const dateAt = (ts: number, tz: string): string => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ts);
+
+export function midnightsIn(startTs: number, endTs: number, tz: string): number[] {
+  const out: number[] = [];
+  for (let d = nextDate(dateAt(startTs, tz)); ; d = nextDate(d)) {
+    const ts = wallToEpoch(d, 0, tz);
+    if (!(ts < endTs)) break;
+    if (ts > startTs) out.push(ts);
+  }
+  return out;
+}
+
+/**
+ * The row of any span (a trip, Part 8), on the same terms as a day's row: drive pieces from the segments and stop
+ * pieces from the stops (indexed by `ref` as given), cut to [startTs, endTs) and never widened; hour ticks of a step
+ * that keeps at most `ui.maxTicks` of them (up to a day apart), counted from local midnight on the clock of `tz`.
+ */
+export function spanRow(startTs: number, endTs: number, segments: readonly Segment[], stops: readonly Stop[], tz: string): TimelineRow | null {
+  const span = endTs - startTs;
+  if (!(span > 0)) return null;
+  const at = (ts: number): number => (ts - startTs) / span;
+  const cut = (a: number, b: number): [number, number] | null => (b > startTs && a < endTs ? [Math.max(a, startTs), Math.min(b, endTs)] : null);
+  const pieces: Piece[] = [];
+  for (const s of segments) {
+    const c = cut(s.startTs, s.endTs);
+    if (c) pieces.push({ kind: 'drive', startTs: c[0], endTs: c[1], tag: s.mode, left: at(c[0]), width: (c[1] - c[0]) / span });
+  }
+  stops.forEach((s, ref) => {
+    const c = cut(s.startTs, s.endTs);
+    if (c) pieces.push({ kind: 'stop', startTs: c[0], endTs: c[1], tag: s.kind, ref, wholeS: (s.endTs - s.startTs) / 1000, left: at(c[0]), width: (c[1] - c[0]) / span });
+  });
+  pieces.sort((a, b) => a.startTs - b.startTs);
+  const hours = span / HOUR;
+  const step = [1, 2, 3, 4, 6, 12, 24].find((n) => Math.floor(hours / n) + 1 <= TRIP.ui.maxTicks) ?? 24;
+  // whole local hours from the midnight before the start (a day with a clock change shifts the later ticks by an hour)
+  const midnight = wallToEpoch(dateAt(startTs, tz), 0, tz);
+  const ticks: Tick[] = [];
+  for (let ts = midnight + Math.ceil((startTs - midnight) / (step * HOUR)) * step * HOUR; ts <= endTs; ts += step * HOUR) ticks.push({ ts, at: at(ts) });
+  return { date: '', startTs, endTs, pieces, ticks };
+}

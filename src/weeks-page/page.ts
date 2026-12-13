@@ -28,8 +28,11 @@ import { mondayOfDate } from '../work/clock';
 import { workMonths } from '../work/months';
 import type { Pipeline } from '../work/pipeline';
 import type { WorkService } from '../work/service';
-import type { Trip, WorkModel } from '../work/types';
+import type { Gap, GapPiece, Trip, WorkModel } from '../work/types';
+import { showPoints } from '../trip/shown';
+import { rawCovers, rawPoints, samplePoints } from '../work/tripTrack';
 import { openCostSheet } from './addCostSheet';
+import { gapScreen } from './gapScreen';
 import { dataScreen, openData, type DataDeps } from './dataScreen';
 import { monthScreen } from './monthScreen';
 import { tripScreen } from './tripScreen';
@@ -113,10 +116,38 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
     const m = model();
     page.stack.push({
       title: routeTitle(t.load), backLabel: WORDS.page,
-      content: tripScreen(t, { now: Date.now(), today: m.today, fillups: deps.fillups.all(), openRoute: (x) => deps.onShowRoute(x.load), openDays: () => openData(dataDeps, 'days') }),
+      content: tripScreen(t, {
+        now: Date.now(), today: m.today, fillups: deps.fillups.all(), track: m.track,
+        openRoute: (x) => deps.onShowRoute(x.load), openDays: () => openData(dataDeps, 'days'), showTrack: (x) => void showTrack(x),
+      }),
     });
     // the pushed screen's history entry carries the trip's address, so a reload or a shared link opens it
     history.replaceState(history.state, '', urlForTrip(t.id, location.href));
+  }
+
+  function openGap(p: GapPiece, gap: Gap | null): void {
+    page.stack.push({ title: WORDS.between, backLabel: WORDS.page, content: gapScreen(p, gap, Date.now()) });
+  }
+
+  /** The trip's recorded track on the Map: the raw points when this device has the raw days, else the minute samples. */
+  async function showTrack(t: Trip): Promise<void> {
+    const track = model().track;
+    const now = Date.now();
+    if (!track || t.startTs === null) { toast(`No recorded track for this trip: ${WORDS.noRecording}.`, { type: 'error' }); return; }
+    const from = t.startTs, to = Math.min(t.endTs ?? now, now);
+    let points = samplePoints(track.samples, from, to);
+    if (!points.length) { toast(`No recorded track for this trip: ${WORDS.noRecording}.`, { type: 'error' }); return; }
+    try {
+      const store = await import('../trip/tripStore').then((x) => x.sharedTripStore());
+      const days = (await store.list()).filter((d) => d.firstTs !== null && d.lastTs !== null && d.lastTs >= from && d.firstTs < to);
+      if (rawCovers(track.samples, days, from, to)) {
+        const raw = (await Promise.all(days.map((d) => store.get(d.deviceId, d.date)))).filter((d) => d !== null);
+        const pts = rawPoints(raw, from, to);
+        if (pts.length) points = pts;
+      }
+    } catch { /* the minute samples it is */ }
+    showPoints(points);
+    deps.showMap();
   }
 
   function showCostWeek(date: string): void {
@@ -141,7 +172,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
       model: m, index, now: Date.now(), wide: wide(), columns: columns(), fillups: deps.fillups.all(), costs: deps.costs,
       settlements: deps.settlements.all(), loads,
       pick: (i, refocus) => { selected = m.weeks[i]!.key; render(); if (refocus) body.querySelector<HTMLElement>(`${refocus}[aria-current="true"]`)?.focus(); },
-      openTrip, onCostSaved: showCostWeek,
+      openTrip, openGap, onCostSaved: showCostWeek,
     });
   }
 

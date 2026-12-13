@@ -1,19 +1,22 @@
 // The Trip screen (docs/WEEKS_TRIPS_PLAN.md §6.3), pushed over Weeks (`?tab=weeks&trip=<load id>`): header, hero and
 // tiles, the receipt, the trip in time and its phases, the load, miles, fuel, what this stands on, and the actions.
-// Sections whose data arrives with a later part (stops, the trip chart, road, weather, driving) are drawn with `—` and
-// the reason, so the page has one shape. Every figure is the work model's (I5); the card prints the same ones.
+// The trip chart, stops and driving read the Trip Logger's track (Part 8); road and weather arrive with Part 9 and are
+// drawn with `—` and the reason, so the page has one shape. Every figure is the work model's (I5); the card prints the same ones.
 import type { Fillup } from '../fuel/fillups';
 import { usdCents, usdWhole } from '../money/summary';
 import { h } from '../ui/dom';
 import { hero } from '../ui/hero';
 import { row, rowGroup } from '../ui/listRow';
-import type { Trip } from '../work/types';
+import type { Trip, WorkModel } from '../work/types';
 import { weekLabel } from '../loads/weeks';
 import { tripFuelSection } from './fuelSection';
 import { tripMilesRows } from './milesSection';
 import { phaseBar, phasesSection } from './phaseBar';
 import { loadRows, standsOn } from './standsOn';
+import { drivingSection } from './drivingSection';
+import { stopsSection } from './stopsSection';
 import { cardText } from './tripCard';
+import { tripChart } from './tripChart';
 import { tripReceipt } from './tripReceipt';
 import { approx, WORDS } from './words';
 
@@ -21,8 +24,10 @@ export interface TripScreenDeps {
   now: number;
   today: string;
   fillups: readonly Fillup[];
+  /** The model's recorded track (the trip chart). */ track: WorkModel['track'];
   openRoute(t: Trip): void;
   openDays(): void;
+  /** Draws the trip's recorded track on the Map and shows it. */ showTrack(t: Trip): void;
 }
 
 const waits = (heading: string, what: string): HTMLElement =>
@@ -55,21 +60,22 @@ export function tripScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
   const stands = standsOn(t);
   const actions: HTMLElement[] = [
     row({ title: 'Open the route on the Map', icon: 'foldedMap', onClick: () => deps.openRoute(t) }),
+    row({ title: WORDS.showTrack, subtitle: deps.track ? 'From the Trip Logger' : `— ${WORDS.noRecording}`, icon: 'foldedMap', onClick: () => deps.showTrack(t) }),
     row({ title: 'Open the recorded days', subtitle: 'Data → Recorded days', icon: 'list', onClick: () => deps.openDays() }),
     row({ title: 'Correct the pickup and delivery times', subtitle: '— arrives with a later update', icon: 'clock' }),
   ];
   return h('div', { class: 'ns-content wk-trip', 'data-trip': t.id },
     head, top, tiles,
     tripReceipt(t, now),
-    phaseBar(t, now),
+    h('section', { class: 'wk-time' }, phaseBar(t, now), tripChart(t, deps.track, now)),
     phasesSection(t, now),
-    waits('Stops', 'Numbered stops, detention text'),
+    stopsSection(t.stops, t, t.phases.some((p) => p.time.movingS !== null)),
     rowGroup(loadRows(t).map((x) => row({ title: x.label, value: x.value })), { heading: 'Load' }),
     rowGroup(tripMilesRows(t).map((x) => row({ title: x.label, value: x.value })), { heading: 'Miles' }),
     tripFuelSection(t, deps.fillups, new Date(now)),
     waits('Road', 'Climb, descent, highest point, steepest grade'),
     waits('Weather', 'Temperature, wind, wet and snow time'),
-    waits('Driving', 'Speed, cruise, time over the target, harsh events'),
+    drivingSection(t),
     h('section', { class: 'ns-group wk-stands' }, h('h2', { class: 'ns-group-title' }, 'What this stands on'),
       h('ul', { class: 'wk-stands-list' }, ...stands.map((s) => h('li', { 'data-level': s.level }, s.text, s.fix ? h('span', { class: 'wk-fix' }, ` ${s.fix}.`) : null)))),
     rowGroup(actions, { heading: 'Actions' }));

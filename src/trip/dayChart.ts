@@ -1,9 +1,10 @@
-// Design G7 (pure): one day on one time axis. The activity strip has three classes (driving, stopped, held: a stop of
+// Design G7 (pure): one day, or any span (a trip, Weeks Part 8), on one time axis. The activity strip has three classes (driving, stopped, held: a stop of
 // `heldMinS` or more), and the speed and altitude are binned on the same axis so their lines sit under the strip. Every
 // position is a fraction (0–1) of the timeline row's span; the view only places them.
 import { TRIP } from '../config';
 import type { Step } from './steps';
-import type { TimelineRow } from './timeline';
+import { midnightsIn, spanRow, type TimelineRow } from './timeline';
+import type { Segment, Stop } from './types';
 import type { TrackPoint } from './types';
 
 export type Activity = 'drive' | 'stop' | 'held';
@@ -106,3 +107,27 @@ export function nearestAt(runs: readonly SeriesPoint[][], at: number, maxGap: nu
 /** The activity piece under `at`, else null (between pieces: no fix, or a short pause that is not a stop). */
 export const activityAt = (pieces: readonly ActivityPiece[], at: number): ActivityPiece | null =>
   pieces.find((p) => at >= p.left && at <= p.left + p.width) ?? null;
+
+/** A span's chart: the day chart's data over the span's row, plus the local midnights inside it (day separators). */
+export interface SpanChartData extends DayChartData { row: TimelineRow; binS: number; midnights: { ts: number; at: number }[] }
+
+/** The bin length for a span: the day chart's, made longer so a long span keeps at most `maxBins` bins. */
+export const spanBinS = (spanMs: number, maxBins: number, minBinS: number = TRIP.ui.chartBinS): number =>
+  Math.max(minBinS, Math.ceil(spanMs / 1000 / Math.max(1, maxBins) / 60) * 60);
+
+/**
+ * The chart of [startTs, endTs) from the minute samples read as steps (`stepsOf`) and the span's segments and stops (in
+ * the order they are numbered). No altitude: the samples carry none (the points of a raw day can be passed instead).
+ * Null when the span has no length.
+ */
+export function spanChartData(
+  span: { startTs: number; endTs: number }, steps: readonly Step[], segments: readonly Segment[], stops: readonly Stop[],
+  o: { tz: string; maxBins: number; points?: readonly TrackPoint[]; heldMinS?: number },
+): SpanChartData | null {
+  const row = spanRow(span.startTs, span.endTs, segments, stops, o.tz);
+  if (!row) return null;
+  const binS = spanBinS(span.endTs - span.startTs, o.maxBins);
+  const c = dayChartData(row, steps, o.points ?? [], { binS, ...(o.heldMinS !== undefined ? { heldMinS: o.heldMinS } : {}) });
+  const len = span.endTs - span.startTs;
+  return { ...c, row, binS, midnights: midnightsIn(span.startTs, span.endTs, o.tz).map((ts) => ({ ts, at: (ts - span.startTs) / len })) };
+}

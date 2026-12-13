@@ -27,6 +27,7 @@ import { fuelPlanOf, tripMoney } from './tripMoney';
 import type { Anchors, Gap, Num, Phase, QualityNote, Trip, TripEdit, TripFuel, TripMoney, WorkModel } from './types';
 import { buildWeeks } from './weekTotals';
 import { weekOf } from './weekOf';
+import { weekHours } from './weekHours';
 import { weightOf } from './weight';
 
 export interface WorkInput {
@@ -114,7 +115,8 @@ export function buildWork(input: WorkInput): WorkModel {
       id: load.id, load, order, weekKey: week?.key ?? null, weekSrc: week?.src ?? null, status: statusOf(a, now),
       pickup: a.pickup, delivery: a.delivery, startTs: span.startTs, endTs: span.endTs,
       phases, stops: stops.filter((s) => inSpan(s, span.startTs, span.endTs ?? now)),
-      miles, weight, fuel: noTripFuel(), money: noMoney(load), terrain: null, weather: null, driving: null, before: null, notes,
+      miles, weight, fuel: noTripFuel(), money: noMoney(load), terrain: null, weather: null,
+      driving: track && loadedPhase.startTs < loadedEnd ? track.driving(loadedPhase.startTs, loadedEnd) : null, before: null, notes,
     };
   });
 
@@ -143,10 +145,13 @@ export function buildWork(input: WorkInput): WorkModel {
     trips, gaps, fillups: input.fillups, closed: fuel.closed, ledger, now, today, thisWeek: mondayOfDate(today),
     settledWeeks: new Set(settlements.map((s) => mondayOfDate(s.periodStart))),
   });
+  // §6.2 section 8: the calendar week cut out of every trip's phases and the week's gap pieces
+  for (const w of weeks) if (w.status !== 'future') w.hours = weekHours(w.key, trips, w.between.pieces, now, track?.time ?? null);
   const live = trips.filter((t) => t.status !== 'booked' && t.status !== 'closed');
   return {
     trips, gaps, weeks, undated: ordered.undated, intervals: fuel.intervals, current: live[live.length - 1] ?? null,
     openGap: gaps.find((g) => g.endTs === null) ?? null, today,
+    track: track ? { samples: track.samples, segments: track.segments } : null,
   };
 }
 

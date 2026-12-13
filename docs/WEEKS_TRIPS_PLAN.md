@@ -844,7 +844,7 @@ Everything in the list below goes.
 | 5 | Money on trips, between loads and weeks | ✔ 2026-12-13 |
 | 6 | The Weeks page | ✔ 2026-12-13 |
 | 7 | Day facts and the pipeline | ✔ 2026-12-13 |
-| 8 | Trip in time, stops, the 168 hours | |
+| 8 | Trip in time, stops, the 168 hours | ✔ 2026-12-13 |
 | 9 | Fuel model, terrain and weather per trip | |
 | 10 | The bot keeps the derived data | |
 | 11 | Bot buttons: Picked up, Delivered | |
@@ -905,6 +905,12 @@ Everything in the list below goes.
   idle per interval slice, missing dates). `buildWork` takes `facts` and `places`; `allocate` takes the track's idle.
   Weeks: the pipeline's chip; idle on loads · between loads; between loads' driving · idle · engine off. Fixture: six
   made-up days as a timeline (`facts.json`, built by `tests/unit/work/factsKit.ts`). Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 8. `trip/timeline.ts` `spanRow`, `midnightsIn`; `trip/dayChart.ts` `spanChartData`, `spanBinS` (the Day
+  screen unchanged). `src/work/`: `weekHours.ts` (seven classes, `Week.hours`), `driving.ts` (`Trip.driving` off the
+  facts), `tripTrack.ts` (the map track); `Track.driving/samples/segments`, `WorkModel.track`. `src/weeks-page/`:
+  `tripChart.ts`, `stopsSection.ts`, `hoursBar.ts`, `drivingSection.ts`, `gapScreen.ts` (the gap row opens it);
+  `trip/shown.ts` carries any track (`showPoints`). Unit `tests/unit/work/hours.test.ts`; e2e in `weeks.spec.ts` with two
+  made-up days of facts stored before the app opens. Deviations in `docs/DECISIONS.md`.
 
 ---
 
