@@ -212,9 +212,19 @@ for (const vp of VIEWPORTS) {
         await page.goBack();
         await page.getByRole('button', { name: 'Data' }).click();
         const data = weeks(page).getByRole('group', { name: 'Data' });
-        for (const item of ['Fill-ups', 'Recorded days', 'Costs', 'Statements', 'Mileage log']) await expect(data.getByRole('button', { name: new RegExp(item) })).toBeVisible();
+        for (const item of ['Fill-ups', 'Recorded days', 'Costs', 'Statements', 'Mileage log', 'Audit']) await expect(data.getByRole('button', { name: new RegExp(item) })).toBeVisible();
         await tapTargets(page, data);
         await axe(page);
+        // Part 13: the audit report, as text to copy; no dollar amount in it
+        await data.getByRole('button', { name: /Audit/ }).click();
+        const report = weeks(page).getByLabel('The audit report');
+        await expect(report).toContainText('I1 Trips and gaps tile the time');
+        await expect(report).toContainText('## Weeks: miles cross-check');
+        expect(await report.textContent()).not.toContain('$');
+        await expect(weeks(page).getByRole('button', { name: 'Copy the report' })).toBeVisible();
+        await noOverflow(page);
+        await axe(page);
+        await page.goBack();
         await page.goBack();
       }
     });
