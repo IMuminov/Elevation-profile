@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { gotoAddress, mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
 
 const BOT = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 
@@ -10,17 +10,16 @@ async function boot(page: Page, path: string) {
   await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
-  await gotoAddress(page, path);
+  await page.goto(path);
 }
 
 const settings = (page: Page) => page.locator('.ns-page[data-page="settings"]');
 
-test('Finance and Settings are real pages with a large title', async ({ page }) => {
-  await boot(page, '/?tab=money');
-  const fin = page.locator('.ns-page[data-page="money"]');
+test('Weeks and Settings are real pages with a large title', async ({ page }) => {
+  await boot(page, '/?tab=money'); // the old Money address opens Weeks (Part 12)
+  const fin = page.locator('.ns-page[data-page="weeks"]');
   await expect(fin).toBeVisible();
-  await expect(fin.getByRole('heading', { name: 'Money', level: 1 })).toBeVisible();
-  // the old Money page is off the bar since Weeks (Part 6): Weeks is the current item while it shows
+  await expect(fin.getByRole('heading', { name: 'Weeks', level: 1 })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Weeks' })).toHaveAttribute('aria-current', 'page');
   await fin.getByRole('button', { name: 'Settings' }).click();
   await expect(settings(page)).toBeVisible();

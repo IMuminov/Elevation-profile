@@ -39,7 +39,9 @@ test('opens on Today: the live load, the week so far, and what needs attention',
   const live = today(page).getByRole('region', { name: 'Live load' });
   await expect(live).toContainText('Jersey City');
   await expect(live).toContainText('→'); // times, not a meter: the tracker is not running
-  await expect(today(page).getByRole('group', { name: 'This week in figures' })).toContainText('Gross');
+  // Part 12: the week so far is the work model's week: net, per hour over 168 h, trips, loaded miles
+  const week = today(page).getByRole('group', { name: 'This week in figures' });
+  for (const label of ['Net so far', 'Per hour (168 h)', 'Trips', 'Loaded miles']) await expect(week).toContainText(label);
   const attention = today(page).locator('.ns-group').filter({ hasText: 'Needs attention' });
   await expect(attention).toContainText('No rate yet');
   await page.screenshot({ path: 'tests/e2e/shots/today.png' });
@@ -59,6 +61,17 @@ test('a delivered load with no Delivered tap and no recording needs attention', 
   await expect(row).toContainText('Dallas');
   await row.click();
   await expect(page.locator('.ns-page[data-page="weeks"] .wk-trip[data-trip="T3"]')).toBeVisible();
+});
+
+// Part 12: between loads the card says since when, the miles and hours so far, with the next booked load under it
+test('between loads: the card says since when, and the next booked load is under it', async ({ page }) => {
+  const DONE = { ...base, id: 'T3', loadNo: 'T3', rate: 1500, pickup: stopOf('12-07-2026 08:00', DAL, '75201'), delivery: stopOf('12-08-2026 09:00', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 }, deliveredAt: '2026-12-08T16:40:00.000Z' };
+  await boot(page, [DONE, NORATE]);
+  const card = today(page).getByRole('region', { name: 'Between loads' });
+  await expect(card).toContainText('Between loads since Tue 11:40 AM', { timeout: 15_000 });
+  await expect(card).toContainText('Next: Dallas');
+  await card.getByRole('button', { name: 'See the next load' }).click();
+  await expect(page.locator('.ns-page[data-page="weeks"] .wk-trip[data-trip="T2"]')).toBeVisible();
 });
 
 test('logged out: Today asks for the login on Weeks instead of showing an empty day', async ({ page }) => {
@@ -143,11 +156,15 @@ test('while the tracker follows the load the counters go by the miles driven', a
   await expect.poll(() => page.evaluate(() => { const s = window.__store!.get(); return s.routeSource.kind === 'load' && s.profile !== null; }), { timeout: 20_000 }).toBe(true);
   const safety = page.getByRole('button', { name: 'I understand' });
   if (await safety.isVisible()) await page.getByRole('button', { name: 'Cancel' }).click();
-  await page.evaluate(() => {
+  // the app starts live navigation by itself on a live load; with no GPS fix here it turns it off again a moment later,
+  // which can land after the simulator is switched on: switch it on again until it stays
+  await expect.poll(() => page.evaluate(() => {
     const s = window.__store!.get();
-    const total = s.profile!.stats.totalDistance;
-    window.__store!.set({ liveMode: 'sim', progress: { distanceAlong: total * 0.4, offsetMeters: 0, segmentIndex: 0, offRoute: false, snapped: [0, 0] }, speedMps: 27 });
-  });
+    if (s.liveMode !== 'sim' || !s.progress) {
+      window.__store!.set({ liveMode: 'sim', progress: { distanceAlong: s.profile!.stats.totalDistance * 0.4, offsetMeters: 0, segmentIndex: 0, offRoute: false, snapped: [0, 0] }, speedMps: 27 });
+    }
+    return document.querySelector<HTMLElement>('.ns-page[data-page="today"] .td-ct-note')?.hidden ?? false;
+  }), { timeout: 10_000 }).toBe(true);
   await expect(today(page).locator('.td-ct-note')).toBeHidden();
   await expect(today(page).locator('.td-line')).toContainText('mi to go');
   await expect(today(page).locator('.td-meter')).toBeVisible();

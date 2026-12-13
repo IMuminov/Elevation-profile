@@ -1,13 +1,10 @@
-// The pure parts of the Money charts: which weeks G1 shows and its per-week average (netChart.ts), and the dots and the
-// combined break-even of G3 (rateChart.ts).
+// The pure parts of the net chart (G1, netChart.ts): which weeks it shows and its per-week average. The rate dots of G3
+// (rateChart.ts) went with the Money page in Weeks Part 12.
 import { describe, expect, it } from 'vitest';
-import type { Load } from '../../../src/loads/api';
-import { defaultCosts } from '../../../src/money/costs';
-import { ledgerInputs, weekMoney, type WeekMoney } from '../../../src/money/ledger';
+import type { WeekMoney } from '../../../src/money/ledger';
 import { groupMonths } from '../../../src/money/months';
 import type { WeekEntry } from '../../../src/finance-page/model';
 import { monthColumns, weekColumns } from '../../../src/finance-page/netChart';
-import { monthRateWeeks, rateStripData } from '../../../src/finance-page/rateChart';
 
 const TODAY = '2026-12-09';
 /** Newest first, as the model keeps them: Dec 7, Nov 30, Nov 23, … */
@@ -57,38 +54,5 @@ describe('monthColumns (G1 on Month)', () => {
   });
   it('no known net: no average', () => {
     expect(monthColumns(groupMonths([{ monday: '2026-12-07', grossUsd: 0, netUsd: null, loads: 1 }]), TODAY, 12).average).toBeNull();
-  });
-});
-
-describe('rateChart data (G3)', () => {
-  const load = (id: string, rate: number | null, loaded: number, when: string): Load => ({
-    id, rate, miles: { loaded, total: loaded }, pickup: { when: `${when} 08:00`, city: 'A', state: 'TX' }, delivery: { when: `${when} 17:00`, city: 'B', state: 'GA' },
-  } as unknown as Load);
-  // Part 5: each trip's fuel from `fuelOf`; each week's fuel bought and loaded miles from the work model's facts
-  const facts: Record<string, { boughtUsd: number; loadedMiles: number }> = { '2026-12-07': { boughtUsd: 100, loadedMiles: 350 }, '2026-11-30': { boughtUsd: 300, loadedMiles: 300 } };
-  const tf: Record<string, number> = { a: 100, c: 300 };
-  const inputs = ledgerInputs((id) => (id in tf ? { usd: tf[id]!, gal: 0, measuredShare: 0, pendingUsd: 0 } : null), defaultCosts(), undefined, {
-    week: (k) => (facts[k] ? { ...facts[k]!, betweenFuelUsd: 0, emptyMiles: 0, pendingUsd: 0 } : null), trip: () => null,
-  });
-  const w1 = [load('a', 1000, 100, '2026-12-08'), load('b', 800, 200, '2026-12-09'), load('x', null, 50, '2026-12-09')];
-  const w2 = [load('c', 1200, 300, '2026-12-01')];
-  const entries: WeekEntry[] = [
-    { key: '2026-12-07', loads: w1, money: weekMoney('2026-12-07', w1, inputs, '2026-12-20') },
-    { key: '2026-11-30', loads: w2, money: weekMoney('2026-11-30', w2, inputs, '2026-12-20') },
-  ];
-  it('the oldest week first, a week\'s loads in order; a load with no rate has no dot but is counted', () => {
-    const d = rateStripData(entries);
-    expect(d.dots.map((x) => x.id)).toEqual(['c', 'a', 'b']);
-    expect(d.dots[0]!.perMile).toBeCloseTo((1200 * 0.88) / 300, 9);
-    expect(d.loads).toBe(4);
-    expect(d.missing).toBe(1);
-  });
-  it('a month: the weeks counted in it, against Σ costs ÷ Σ loaded miles', () => {
-    const m = monthRateWeeks('2026-12', entries);
-    expect(m.weeks.map((w) => w.key)).toEqual(['2026-12-07', '2026-11-30']);
-    // costs: the fuel bought, $100 + $300 (no typed costs); all the loaded miles, 350 + 300
-    expect(m.breakEven).toBeCloseTo(400 / 650, 9);
-    expect(monthRateWeeks('2026-11', entries).weeks).toEqual([]);
-    expect(monthRateWeeks('2026-11', entries).breakEven).toBeNull();
   });
 });

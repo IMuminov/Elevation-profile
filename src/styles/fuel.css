@@ -1,10 +1,10 @@
 /* Trips page: Days · Fill-ups · Recorded under the large title (src/styles/native.css has the kit), and the Fuel now
    screen Today pushes (.fp-nowscreen). */
-:is(:is(.fuel-page, .fp-nowscreen), .ns-page[data-page='settings']) .fin-primary { background: var(--c-primary); color: var(--c-bg); border-color: transparent; }
-:is(:is(.fuel-page, .fp-nowscreen), .ns-page[data-page='settings']) .fin-primary:hover { background: var(--c-primary-hover); }
+:is(.fp-nowscreen, .ns-page[data-page='settings']) .fin-primary { background: var(--c-primary); color: var(--c-bg); border-color: transparent; }
+:is(.fp-nowscreen, .ns-page[data-page='settings']) .fin-primary:hover { background: var(--c-primary-hover); }
 
 .fp-cards, .fp-trip, .fp-fillups, .fp-now, .fp-today, .fp-recorded { display: flex; flex-direction: column; gap: 16px; }
-.fp-now[hidden], .fp-recorded[hidden], .fp-fillups[hidden], .fp-trips[hidden], .fp-today[hidden] { display: none; }
+.fp-now[hidden], .fp-recorded[hidden], .fp-fillups[hidden], .fp-today[hidden] { display: none; }
 .fp-pushed { padding-top: 12px; }
 .ns-hero[hidden], .ns-empty[hidden], .ns-row[hidden] { display: none; }
 .fp-fillups > section.ns-fillups, .ns-fillups { display: flex; flex-direction: column; gap: 16px; }
@@ -64,10 +64,10 @@ div.fuel-row { cursor: default; }
 .fp-card.tk-settings .tk-field-hint { display: none; }
 .fp-card.tk-settings .tk-field:focus-within .tk-field-hint { display: block; }
 /* cruising speed: the speed, the slider and three figures side by side */
-:is(.fuel-page, .fp-nowscreen) .tk-speed-value { font-size: 34px; }
-:is(.fuel-page, .fp-nowscreen) .tk-results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-:is(.fuel-page, .fp-nowscreen) .tk-results .tk-fig { font-size: 15px; }
-:is(.fuel-page, .fp-nowscreen) .tk-speed .tk-hint { font-size: 12px; }
+.fp-nowscreen .tk-speed-value { font-size: 34px; }
+.fp-nowscreen .tk-results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fp-nowscreen .tk-results .tk-fig { font-size: 15px; }
+.fp-nowscreen .tk-speed .tk-hint { font-size: 12px; }
 .fp-badge:empty { display: none; }
 /* Right now: the tiles, or one line while there is no GPS fix */
 .fp-now-tiles { display: flex; flex-direction: column; gap: 12px; }

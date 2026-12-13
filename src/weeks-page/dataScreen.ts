@@ -101,6 +101,15 @@ function mileageScreen(d: DataDeps): HTMLElement {
   return h('div', { class: 'ns-content' }, card.el);
 }
 
+/** Costs: drawn again whenever they change (a saved sheet), while the screen is open. */
+function costsScreen(d: DataDeps): HTMLElement {
+  const box = h('div', { class: 'ns-content' });
+  const paint = (): void => { box.replaceChildren(costsView(d.costs, mileageRateOf(d.settlements.all()))); };
+  paint();
+  const off = d.costs.subscribe(() => { if (box.isConnected) paint(); else off(); });
+  return box;
+}
+
 const ITEMS: readonly { id: DataItem; title: string; sub: string }[] = [
   { id: 'fillups', title: 'Fill-ups', sub: 'the log, MPG and price charts' },
   { id: 'days', title: 'Recorded days', sub: 'the Trip Logger’s days, the bot check, file import' },
@@ -112,8 +121,7 @@ const ITEMS: readonly { id: DataItem; title: string; sub: string }[] = [
 /** Pushes one source's screen (also opened straight from elsewhere: a trip's "Open the recorded days"). */
 export function openData(d: DataDeps, item: DataItem): void {
   const it = ITEMS.find((x) => x.id === item)!;
-  const content = item === 'fillups' ? fillupsScreen(d) : item === 'days' ? daysScreen(d) : item === 'costs'
-    ? h('div', { class: 'ns-content' }, costsView(d.costs, mileageRateOf(d.settlements.all())))
+  const content = item === 'fillups' ? fillupsScreen(d) : item === 'days' ? daysScreen(d) : item === 'costs' ? costsScreen(d)
     : item === 'statements' ? statementsScreen(d) : mileageScreen(d);
   d.stack.push({ title: it.title, backLabel: 'Data', content });
 }

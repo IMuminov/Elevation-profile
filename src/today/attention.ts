@@ -1,31 +1,40 @@
-// "Needs attention" on the Today page: what the owner should still do. Pure functions over the money model.
-import { TODAY_UI } from '../config';
-import type { Load } from '../loads/api';
+// "Needs attention" on the Today page (docs/WEEKS_TRIPS_PLAN.md §6.5): what the owner should still do, read off the one
+// work model (I5). Loads without a rate or still waiting for fuel, pay statements that differ from the app, and the data
+// gaps: a load without a weight, a fill-up without trip miles, a day the phone did not record, a delivered load with no
+// Delivered tap and no recording. Pure.
+import { TODAY_UI, WORK } from '../config';
+import type { Fillup } from '../fuel/fillups';
 import { routeTitle } from '../loads/format';
-import type { WeekEntry } from '../finance-page/model';
 import type { Reconciliation } from '../money/reconcile';
-import type { WorkModel } from '../work/types';
+import { addDays, dateIn, mondayOfDate } from '../work/clock';
+import type { Week, WorkModel } from '../work/types';
 
-export type AttentionKind = 'no-rate' | 'fuel-pending' | 'statement' | 'no-tap';
+export type AttentionKind = 'no-rate' | 'fuel-pending' | 'statement' | 'no-tap' | 'no-weight' | 'fillup-miles' | 'no-recording';
 export interface AttentionItem {
   id: string;
   kind: AttentionKind;
   title: string;
   detail: string;
-  /** The load it is about (no-rate, fuel-pending, no-tap) or the statement's pay week (statement). */
+  /** The load it is about (no-rate, fuel-pending, no-tap, no-weight). */
   loadId?: string;
+  /** The week it is about (statement, fillup-miles, no-recording; and the load's week). */
   weekKey?: string;
 }
 
-const ORDER: Record<AttentionKind, number> = { 'no-rate': 0, 'fuel-pending': 1, statement: 2, 'no-tap': 3 };
+const ORDER: Record<AttentionKind, number> = { 'no-rate': 0, 'fuel-pending': 1, statement: 2, 'no-tap': 3, 'no-weight': 4, 'fillup-miles': 5, 'no-recording': 6 };
+
+/** The weeks attention looks at: this calendar week, the `TODAY_UI.attentionWeeks` − 1 before it and the booked weeks after it, newest first. */
+export function attentionWeeks(work: Pick<WorkModel, 'weeks' | 'today'>): Week[] {
+  const oldest = addDays(mondayOfDate(work.today), -7 * (TODAY_UI.attentionWeeks - 1));
+  return work.weeks.filter((w) => w.key >= oldest).sort((a, b) => (a.key < b.key ? 1 : -1));
+}
 
 /**
- * Delivered loads with no Delivered tap and no recording (docs/WEEKS_TRIPS_PLAN.md §6.5, Part 11): closed trips of the
- * newest `TODAY_UI.attentionWeeks` weeks whose "left the receiver" is only the load's own times (or the statement's),
- * newest first. A hand correction, a tap in the bot or the Trip Logger's stop each clear it.
+ * Delivered loads with no Delivered tap and no recording (Part 11): closed trips of the attention weeks whose "left the
+ * receiver" is only the load's own times (or the statement's), newest first. A correction, a tap or the Logger clears it.
  */
-export function noTapItems(work: Pick<WorkModel, 'trips' | 'weeks'>): AttentionItem[] {
-  const keys = new Set(work.weeks.filter((w) => w.status !== 'future').map((w) => w.key).sort().reverse().slice(0, TODAY_UI.attentionWeeks));
+export function noTapItems(work: Pick<WorkModel, 'trips' | 'weeks' | 'today'>): AttentionItem[] {
+  const keys = new Set(attentionWeeks(work).map((w) => w.key));
   return work.trips
     .filter((t) => t.status === 'closed' && t.weekKey !== null && keys.has(t.weekKey) && (t.delivery.depart?.src === 'board' || t.delivery.depart?.src === 'statement'))
     .sort((a, b) => (b.endTs ?? 0) - (a.endTs ?? 0))
@@ -38,27 +47,59 @@ export function statementDiffCount(r: Reconciliation): number {
   return loads + r.extra.length + r.fuel.missing.length + r.fuel.priceDiffs.length;
 }
 
+const DAY_LABEL = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const dayLabel = (date: string): string => DAY_LABEL.format(new Date(`${date}T12:00:00Z`));
+
 /**
- * Loads with no rate, loads with a rate still waiting for fuel, and pay statements that differ from the app, for the
- * newest `TODAY_UI.attentionWeeks` weeks. `statementDiffs` maps a pay week's Monday to its difference count; `noTap` is
- * `noTapItems` of the work model (none until it is read).
+ * Days the phone did not record: every past day (on the week clock) of the attention weeks from the first trip's start
+ * to yesterday that has no minute of track. Nothing when the Trip Logger has never recorded (no track at all).
  */
-export function needsAttention(weeks: readonly WeekEntry[], statementDiffs: ReadonlyMap<string, number> = new Map(), noTap: readonly AttentionItem[] = []): AttentionItem[] {
+export function unrecordedDays(work: Pick<WorkModel, 'weeks' | 'trips' | 'track' | 'today'>): string[] {
+  if (!work.track || !work.track.samples.length) return [];
+  const have = new Set(work.track.samples.map((s) => dateIn(s.t0, WORK.weekZone)));
+  const first = work.trips.find((t) => t.startTs !== null)?.startTs;
+  if (first === undefined || first === null) return [];
+  const weeks = attentionWeeks(work);
+  if (!weeks.length) return [];
+  const oldest = weeks[weeks.length - 1]!.key;
+  const out: string[] = [];
+  for (let d = [dateIn(first, WORK.weekZone), oldest].sort()[1]!; d < work.today; d = addDays(d, 1)) if (!have.has(d)) out.push(d);
+  return out.reverse();
+}
+
+export interface AttentionInput {
+  work: Pick<WorkModel, 'trips' | 'weeks' | 'track' | 'today'>;
+  fillups: readonly Fillup[];
+  /** A pay week's Monday → the number of differences of its statement. */
+  statementDiffs?: ReadonlyMap<string, number>;
+}
+
+/** Every row, kinds in order, newest week first inside a kind, at most `TODAY_UI.attentionMax`. */
+export function needsAttention(i: AttentionInput): AttentionItem[] {
   const items: AttentionItem[] = [];
-  for (const w of weeks.slice(0, TODAY_UI.attentionWeeks)) {
-    w.loads.forEach((load: Load, i) => {
-      const m = w.money.loads[i];
-      if (!m) return;
-      if (load.rate === null || load.rate === undefined) {
-        items.push({ id: `rate:${load.id}`, kind: 'no-rate', title: routeTitle(load), detail: 'No rate yet', loadId: load.id, weekKey: w.key });
-      } else if (m.netUsd === null) {
-        items.push({ id: `fuel:${load.id}`, kind: 'fuel-pending', title: routeTitle(load), detail: 'Waiting for fuel', loadId: load.id, weekKey: w.key });
-      }
-    });
-    const n = statementDiffs.get(w.key) ?? 0;
+  const weeks = attentionWeeks(i.work);
+  const keys = new Set(weeks.map((w) => w.key));
+  for (const w of weeks) {
+    for (const t of w.trips) {
+      const base = { title: routeTitle(t.load), loadId: t.id, weekKey: w.key };
+      if (t.load.rate === null || t.load.rate === undefined) items.push({ ...base, id: `rate:${t.id}`, kind: 'no-rate', detail: 'No rate yet' });
+      else if (t.status === 'closed' && t.money.fuelUsd === null) items.push({ ...base, id: `fuel:${t.id}`, kind: 'fuel-pending', detail: 'Waiting for fuel' });
+      if (t.weight.cargoLb.src === 'assumed') items.push({ ...base, id: `weight:${t.id}`, kind: 'no-weight', detail: 'No weight: tap ⚖️ Weight in the bot' });
+    }
+    const n = i.statementDiffs?.get(w.key) ?? 0;
     if (n > 0) items.push({ id: `stmt:${w.key}`, kind: 'statement', title: 'Pay statement differs', detail: `${n} ${n === 1 ? 'difference' : 'differences'} from your loads and fuel`, weekKey: w.key });
   }
-  items.push(...noTap);
-  // stable: kinds in order, newest week first inside a kind
-  return items.map((it, i) => ({ it, i })).sort((a, b) => ORDER[a.it.kind] - ORDER[b.it.kind] || a.i - b.i).map((x) => x.it).slice(0, TODAY_UI.attentionMax);
+  items.push(...noTapItems(i.work));
+  const byId = new Map(i.fillups.map((f) => [f.id, f]));
+  for (const w of weeks) {
+    for (const id of w.fuel.fillupIds) {
+      const f = byId.get(id);
+      if (f && f.odometer === null) items.push({ id: `fmiles:${id}`, kind: 'fillup-miles', title: `Fill-up ${f.location.label ?? ''}`.trim(), detail: `${f.when.slice(0, 10)}: no trip miles, so that tank’s MPG is an estimate`, weekKey: w.key });
+    }
+  }
+  for (const d of unrecordedDays(i.work)) {
+    const week = weeks.find((w) => w.key <= d && d < addDays(w.key, 7));
+    if (week && keys.has(week.key)) items.push({ id: `rec:${d}`, kind: 'no-recording', title: `${dayLabel(d)}: not recorded`, detail: 'The Trip Logger phone did not record this day', weekKey: week.key });
+  }
+  return items.map((it, k) => ({ it, k })).sort((a, b) => ORDER[a.it.kind] - ORDER[b.it.kind] || a.k - b.k).map((x) => x.it).slice(0, TODAY_UI.attentionMax);
 }

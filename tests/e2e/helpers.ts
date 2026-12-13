@@ -137,31 +137,32 @@ export async function waitForProfile(page: Page, timeout = 30_000): Promise<void
   await page.locator('.pp-chart canvas').first().waitFor({ state: 'attached', timeout });
 }
 
-/**
- * Shows a page (Today · Weeks · Map · Settings), on a phone or the rail. `trips` and `money` are the old pages, off the
- * bar and with no address of their own since Weeks (docs/WEEKS_TRIPS_PLAN.md Part 6): only the app opens them.
- */
-export async function goTab(page: Page, tab: 'today' | 'weeks' | 'trips' | 'money' | 'map' | 'settings'): Promise<void> {
+/** Shows a page (Today · Weeks · Map · Settings), on a phone or the rail. */
+export async function goTab(page: Page, tab: 'today' | 'weeks' | 'map' | 'settings'): Promise<void> {
   await page.evaluate((t) => window.dispatchEvent(new CustomEvent('ep:go', { detail: t })), tab);
 }
 
-/**
- * Opens an address as the specs of the old pages wrote it: `?tab=money|loads|finance` and `?tab=trips|fuel` now open
- * Weeks, so the tab is taken out of the address and the old page is opened from inside the app (until Part 12 moves
- * these specs to the screens that took over).
- */
-export async function gotoAddress(page: Page, path: string): Promise<void> {
-  const m = /[?&]tab=(money|loads|finance|trips|fuel)\b/i.exec(path);
-  if (!m) { await page.goto(path); return; }
-  const old = /^(trips|fuel)$/i.test(m[1]!) ? 'trips' : 'money';
-  await gotoOld(page, path.replace(/([?&])tab=[a-z]+(&|$)/i, (_x, a: string, b: string) => (b ? a : '')).replace(/\?$/, ''), old);
-}
+/** The Weeks page (it took over the old Trips and Money pages, docs/WEEKS_TRIPS_PLAN.md Part 12). */
+export const weeksPage = (page: Page): import('@playwright/test').Locator => page.locator('.ns-page[data-page="weeks"]');
 
-/** Opens an address, then one of the old pages (Trips, Money) that an address no longer opens (until Part 12). */
-export async function gotoOld(page: Page, path: string, tab: 'trips' | 'money'): Promise<void> {
-  await page.goto(path);
-  await goTab(page, tab);
-  await page.locator(`.ns-page[data-page="${tab}"]`).waitFor({ state: 'visible' });
+/** Weeks → Data → one source (Fill-ups, Recorded days, Costs, Statements, Mileage log). Returns the pushed screen. */
+export async function openDataItem(page: Page, item: 'Fill-ups' | 'Recorded days' | 'Costs' | 'Statements' | 'Mileage log'): Promise<import('@playwright/test').Locator> {
+  await goTab(page, 'weeks');
+  const w = weeksPage(page);
+  await w.waitFor({ state: 'visible' });
+  const open = w.getByRole('group', { name: item, exact: true });
+  if (await open.isVisible()) return open;
+  // back to the page itself: every pushed screen closed with its back button
+  for (let i = 0; i < 6 && await w.locator('.ns-layer:not([data-leaving])').count(); i++) {
+    await w.locator('.ns-layer:not([data-leaving]):not([inert]) .ns-back').last().click();
+    await page.waitForTimeout(300);
+  }
+  await w.locator('.ns-layer[data-leaving]').first().waitFor({ state: 'detached' }); // gone once it has slid out
+  await w.getByRole('button', { name: 'Data', exact: true }).first().click();
+  await w.getByRole('group', { name: 'Data' }).getByRole('button', { name: new RegExp(`^${item}`) }).click();
+  const screen = w.getByRole('group', { name: item, exact: true });
+  await screen.waitFor({ state: 'visible' });
+  return screen;
 }
 
 /**
@@ -181,10 +182,12 @@ export async function showMode(page: Page, mode: 'route' | 'elevation' | 'tolls'
   if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click();
 }
 
-/** On the Trips page: pick a view of its segmented control (Days · Fill-ups · Recorded). */
-export async function tripsView(page: Page, name: 'Days' | 'Fill-ups' | 'Recorded'): Promise<void> {
-  await page.locator('.fuel-page').waitFor({ state: 'visible' });
-  await page.locator('.fuel-page .ns-seg').getByRole('tab', { name, exact: true }).click();
+/**
+ * The old Trips page's views, now on Weeks → Data (docs/WEEKS_TRIPS_PLAN.md Part 12): Days and Recorded are the
+ * Recorded days screen, Fill-ups its own.
+ */
+export async function tripsView(page: Page, name: 'Days' | 'Fill-ups' | 'Recorded'): Promise<import('@playwright/test').Locator> {
+  return openDataItem(page, name === 'Fill-ups' ? 'Fill-ups' : 'Recorded days');
 }
 
 /** Today → Fuel now: the current route's fuel cards (they were Fuel · Now). Returns the pushed screen. */

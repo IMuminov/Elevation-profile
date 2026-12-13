@@ -84,3 +84,16 @@
 .wk-elev { display: block; width: 100%; height: 96px; }
 .wk-elev-area { fill: var(--c-primary); opacity: 0.18; }
 .wk-elev-line { fill: none; stroke: var(--c-primary); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+
+/* Correct the pickup and delivery times (Part 12) */
+.wk-fix-row { display: flex; gap: 8px; align-items: center; }
+.wk-fix-row .ns-input { flex: 1; min-width: 0; min-height: 44px; }
+.wk-fix-clear { min-height: 44px; flex: none; }
+.wk-fix-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.wk-fix-choice { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--c-border); background: var(--c-field); color: var(--c-fg); font: inherit; font-size: 13px; cursor: pointer; text-align: start; }
+
+/* Data → Recorded days on a wide screen: the Days split takes the screen's height (its list and its pane scroll on their
+   own), the import and the recorded list follow under it. The screen's body is the size container the height is read
+   from: inside a pushed screen the split has no flex parent with a height to fill. */
+.ns-layer-body:has(> .wk-days .fp-days-view.is-split) { container-type: size; container-name: layer; }
+.ns-layer-body > .wk-days > .fp-days-view.is-split { flex: none; height: max(420px, calc(100cqh - 24px)); margin-bottom: 16px; }

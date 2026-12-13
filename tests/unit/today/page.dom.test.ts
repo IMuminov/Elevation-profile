@@ -14,6 +14,8 @@ const toasts: string[] = [];
 vi.mock('../../../src/ui/toast', () => ({ toast: (msg: string) => { toasts.push(msg); return document.createElement('div'); } }));
 
 const { mountTodayPage } = await import('../../../src/today/page');
+const { createWorkService } = await import('../../../src/work/service');
+const { defaultCosts } = await import('../../../src/money/costs');
 const { LOADS } = await import('../../../src/config');
 
 const stop = (when: string, city: string, state: string) => ({ when, address: `${city}, ${state}`, zip: null, city, state });
@@ -37,10 +39,19 @@ function fakeService(init: Partial<LoadsStatus>, loads: Load[] = []) {
 function mount(svc: ReturnType<typeof fakeService>) {
   const app = document.createElement('div');
   document.body.append(app);
-  const deps = { store: createStore(defaultState()), service: svc, showMoney: vi.fn(), openLoad: vi.fn(), openWeek: vi.fn(), openRoute: vi.fn(), showSettings: vi.fn(), now: () => NOW };
+  // the app's one work model over the same loads (Part 12: Today reads it)
+  const none = <T,>(v: T) => ({ get: () => v, subscribe: () => () => undefined });
+  const work = createWorkService({
+    loads: { get: () => svc.current(), subscribe: (fn) => svc.subscribe(fn) }, fillups: none([]), costs: none(defaultCosts()), settlements: none([]),
+    estimates: none(new Map()), now: () => NOW,
+  });
+  const deps = { store: createStore(defaultState()), service: svc, showMoney: vi.fn(), openLoad: vi.fn(), openWeek: vi.fn(), openRoute: vi.fn(), showSettings: vi.fn(), now: () => NOW, work: async () => work };
   const page = mountTodayPage(app, deps);
   return { app, page, deps };
 }
+
+/** Lets the work model (asked for asynchronously) arrive. */
+const flush = async (): Promise<void> => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
 
 beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'Date'] }); toasts.length = 0; localStorage.clear(); });
 afterEach(() => { vi.useRealTimers(); document.body.replaceChildren(); });
@@ -87,10 +98,11 @@ describe('Today page', () => {
     expect(svc.refreshIfStale).toHaveBeenCalledTimes(3);
   });
 
-  it('a poll that changes nothing keeps the page (and the focus) as it was', () => {
+  it('a poll that changes nothing keeps the page (and the focus) as it was', async () => {
     const svc = fakeService({ phase: 'updated', readAt: NOW }, [NORATE]);
     const { app, page } = mount(svc);
     page.open();
+    await flush();
     const btn = app.querySelector<HTMLButtonElement>('[data-fkey="open-route"]')!;
     btn.focus();
     svc.emit({ phase: 'updating' });
@@ -100,20 +112,22 @@ describe('Today page', () => {
     expect(document.activeElement).toBe(btn);
   });
 
-  it('attention rows open the load; the card opens the load and its route', () => {
+  it('attention rows open the load; the card opens the load and its route', async () => {
     const svc = fakeService({ phase: 'updated', readAt: NOW }, [NORATE]);
     const { app, page, deps } = mount(svc);
     page.open();
+    await flush();
     app.querySelector<HTMLButtonElement>('[data-fkey="att:rate:T2"]')!.click();
     expect(deps.openLoad).toHaveBeenCalledWith('T2');
     app.querySelector<HTMLButtonElement>('[data-fkey="open-route"]')!.click();
     expect(deps.openRoute).toHaveBeenCalledWith(NORATE);
   });
 
-  it('saved loads and a failed re-read: the loads stay, a note and a toast say so', () => {
+  it('saved loads and a failed re-read: the loads stay, a note and a toast say so', async () => {
     const svc = fakeService({ phase: 'updated', readAt: NOW }, [NORATE]);
     const { app, page } = mount(svc);
     page.open();
+    await flush();
     svc.emit({ phase: 'error', text: 'Not updated: down' });
     expect(app.querySelector('.td-stale')?.textContent).toBe('Not updated: down');
     expect(app.textContent).toContain('Dallas');

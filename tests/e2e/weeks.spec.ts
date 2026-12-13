@@ -382,3 +382,53 @@ test.describe('the bot\'s Picked up and Delivered taps (Part 11)', () => {
     await expect(weeks(page).locator('.wk-trip[data-trip="T1"] .wk-phases .ns-row', { hasText: 'At the receiver' }).first()).toContainText(/→ .*5:15 PM/);
   });
 });
+
+test.describe('correct the pickup and delivery times (Part 12)', () => {
+  test.skip(({ isMobile }) => isMobile, 'once, in the desktop project');
+  const NWK = '1 BROAD ST NEWARK, NJ 07102';
+  const T1 = { ...base, id: 'T1', loadNo: 'T1', rate: 900, pickup: stopOf('12-08-2026 08:00', JC, '07097'), delivery: stopOf('12-08-2026 16:00', NWK, '07102'), miles: { deadhead: 10, loaded: 120, total: 130 } };
+  const FIX_FACTS = buildFacts({
+    device: 'E2E-PHONE', start: '2026-12-08T12:00:00Z', lng: -74.1723667, lat: 40.735657, zones: [['2026-12-08T00:00:00Z', 'America/New_York']],
+    legs: [
+      { stand: true, until: '2026-12-08T15:00:00Z' },
+      { drive: -75, until: '2026-12-08T17:30:00Z' },
+      { drive: -74.1723667, until: '2026-12-08T20:00:00Z' },
+      { stand: true, until: '2026-12-08T23:00:00Z' }, // at the receiver: left at 6:00 PM by the Logger
+      { drive: -73, until: '2026-12-09T02:00:00Z' },
+    ],
+  });
+  const trip = (page: Page) => weeks(page).locator('.wk-trip[data-trip="T1"]');
+  const moment = (page: Page, name: string) => trip(page).locator('.wk-phases .ns-row', { hasText: name });
+
+  test('the sheet shows each moment with its source and the recorded stops near it; a correction wins, and clears', async ({ page }) => {
+    await boot(page, '/?tab=weeks&trip=T1', { facts: FIX_FACTS, loads: () => [T1] });
+    await expect(moment(page, 'Left the receiver')).toContainText('6:00 PM · Logger', { timeout: 20_000 });
+    await trip(page).getByRole('button', { name: /Correct the pickup and delivery times/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Correct the pickup and delivery times' });
+    const left = sheet.locator('.wk-fix[data-moment="deliveryEndTs"]');
+    await expect(left).toContainText('Used now: Tue, Dec 8, 6:00 PM · Logger');
+    await expect(left.getByLabel('Left the receiver', { exact: true })).toHaveValue('2026-12-08T18:00');
+    // the stop at the receiver is offered: its start for the arrival, its end for leaving
+    await expect(sheet.locator('.wk-fix[data-moment="deliveryTs"] .wk-fix-choice').first()).toContainText('3:00 PM');
+    await expect(left.locator('.wk-fix-choice').first()).toContainText('Delivery');
+    await expect(sheet).toContainText('Eastern time');
+    for (const b of await sheet.locator('button, input').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    const r = await new AxeBuilder({ page }).include('.ns-sheet').analyze();
+    expect(r.violations).toEqual([]);
+    await page.screenshot({ path: 'tests/e2e/shots/weeks-correct-times.png' });
+    await left.getByLabel('Left the receiver', { exact: true }).fill('2026-12-08T19:30');
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(moment(page, 'Left the receiver')).toContainText('7:30 PM · Corrected');
+    await expect(moment(page, 'Arrived at the receiver')).toContainText('Logger'); // the others keep their source
+    await expect(trip(page).locator('.wk-phases .ns-row', { hasText: 'At the receiver' }).first()).toContainText(/→ .*7:30 PM/);
+    // kept over a reload (and sent to the bot by the sync)
+    expect(await page.evaluate(() => localStorage.getItem('ep:work:edits:v1'))).toContain('deliveryEndTs');
+    // cleared: back to the Logger
+    await trip(page).getByRole('button', { name: /Correct the pickup and delivery times/ }).click();
+    await expect(sheet.locator('.wk-fix[data-moment="deliveryEndTs"]')).toContainText('Corrected');
+    await sheet.getByRole('button', { name: 'Clear: Left the receiver' }).click();
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect(moment(page, 'Left the receiver')).toContainText('6:00 PM · Logger');
+  });
+});

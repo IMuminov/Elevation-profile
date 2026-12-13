@@ -1,8 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { goTab, gotoAddress, mockGeocodeAndRoute, mockMapNetwork, openFuelNow, openSettings, tripsView } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openDataItem, openFuelNow, openSettings, weeksPage } from './helpers';
 
-// The Trips page: Days · Fill-ups · Recorded under a large title, and Today → Fuel now (design Part 8). Estimates are produced by the background job, as in fuel.spec.
+// What the Trips page held (Days · Fill-ups · Recorded), now on Weeks → Data since docs/WEEKS_TRIPS_PLAN.md Part 12, and
+// Today → Fuel now (design Part 8). Estimates are produced by the background job, as in fuel.spec.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const base = { broker: 'B', weight: null, equipment: null, commodity: null, addedAt: '2026-12-08T15:00:00Z' };
 const stop = (when: string, address: string, zip: string) => ({ when, address, zip });
@@ -33,7 +34,7 @@ async function boot(page: Page, tab = '', fuelups: unknown[] | null = [FILL], ti
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
     localStorage.setItem('ep:safety-ack', '1'); // load B is live on this day: live navigation would ask
   });
-  await gotoAddress(page, `/?debug${tab}`);
+  await page.goto(`/?debug${tab}`);
 }
 
 const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('ep:fuel:v1') ?? '{}') as Record<string, { gallons: number; costUsd: number | null }>);
@@ -41,37 +42,16 @@ async function estimated(page: Page): Promise<void> {
   for (let i = 0; i < 60 && Object.keys(await saved(page)).length < 2; i++) { await page.clock.runFor(2000); await page.waitForTimeout(150); }
   expect(Object.keys(await saved(page))).toHaveLength(2);
 }
-const openFuel = async (page: Page) => {
-  // the old Trips page is off the bar since Weeks (Part 6): the app opens it
-  await goTab(page, 'trips');
-  await expect(page.locator('.fuel-page')).toBeVisible();
-};
-
-test('phone: Days · Fill-ups · Recorded under the large title; the truck settings are on Settings', async ({ page }) => {
+test('phone: Weeks → Data lists the sources; Recorded days has the import and the bot check; the truck settings are on Settings', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page);
-  await openFuel(page);
-  await expect(page.getByRole('heading', { name: 'Trips', level: 1 })).toBeVisible();
-  const seg = page.locator('.fuel-page').getByRole('tablist', { name: 'Trips views' });
-  await expect(seg).toBeVisible();
-  await expect(seg.getByRole('tab')).toHaveText(['Days', 'Fill-ups', 'Recorded']);
-  expect((await seg.boundingBox())!.height).toBeLessThan(60); // one row
+  const rec = await openDataItem(page, 'Recorded days');
+  await expect(rec.getByRole('button', { name: /^Import files The exported/ })).toBeVisible();
+  await expect(rec.getByRole('button', { name: /^Check the bot Read/ })).toBeVisible();
+  await expect(rec.getByRole('region', { name: 'Recorded days', exact: true })).toBeVisible();
   await expect(page.getByText('Estimated', { exact: true })).toHaveCount(0);
-  await expect(page.locator('.tk-theme')).toHaveCount(0);
 
-  // Days is the first view; the current route's fuel (it was "Now") is on Today
-  await expect(seg.getByRole('tab', { name: 'Days' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('.fuel-page .tk-empty')).toHaveCount(0);
-
-  // Recorded: what Settings → Trip recorder held
-  await tripsView(page, 'Recorded');
-  const rec = page.locator('.fp-recorded');
-  await expect(rec.getByRole('button', { name: /^Import files/ })).toBeVisible();
-  await expect(rec.getByRole('button', { name: /^Check the bot/ })).toBeVisible();
-  await expect(rec.getByRole('region', { name: 'Recorded days' })).toBeVisible();
-
-  await page.locator('.fuel-page').getByRole('button', { name: 'Settings' }).click();
-  await expect(page.locator('.ns-page[data-page="settings"]')).toBeVisible();
+  await openSettings(page);
   await expect(page.getByRole('button', { name: /^Gross vehicle weight/ })).toBeVisible();
   await expect(page.locator('#tk-f-price')).toHaveCount(0); // no diesel price setting: it comes from the fill-ups
   await expect(page.locator('.ns-page[data-page="settings"]')).toContainText('A load keeps the fuel estimate it was saved with');
@@ -90,12 +70,12 @@ test('Today → Fuel now with no route shows only the empty card (the Drive rows
   await expect(page.locator('.ns-page[data-page="today"] .ns-layer')).toHaveCount(0);
 });
 
-test('iPad: the same three segments, and the Settings rail item opens Settings', async ({ page }) => {
+test('iPad: the old Trips address opens Weeks; Data → Fill-ups, and the Settings rail item opens Settings', async ({ page }) => {
   await page.setViewportSize({ width: 1194, height: 834 });
   await boot(page, '&tab=trips');
-  await expect(page.locator('.fuel-page')).toBeVisible();
-  await expect(page.locator('.fuel-page').getByRole('tab')).toHaveText(['Days', 'Fill-ups', 'Recorded']);
-  await tripsView(page, 'Fill-ups');
+  await expect(weeksPage(page)).toBeVisible();
+  await expect(page.locator('.fuel-page')).toHaveCount(0);
+  await openDataItem(page, 'Fill-ups');
   await expect(page.locator('.fp-fillups')).toBeVisible();
   await openSettings(page);
   await expect(page.getByRole('button', { name: /^Gross vehicle weight/ })).toBeVisible();
@@ -104,13 +84,12 @@ test('iPad: the same three segments, and the Settings rail item opens Settings',
 test("a load's saved estimate is the trip cost when its route is on the map", async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width: 390, height: 844 });
-  await boot(page, '&tab=money');
-  await expect(page.locator('.ns-page[data-page="money"]').getByRole('article').first()).toBeVisible();
+  await boot(page, '&tab=weeks');
+  await expect(weeksPage(page).locator('.wk-card').first()).toBeVisible();
   await estimated(page);
   const rec = (await saved(page))['A']!;
-  const card = page.locator('.ns-page[data-page="money"]').getByRole('article', { name: /Jersey City/ });
-  await card.getByRole('button').first().click();
-  await card.getByRole('button', { name: 'Show route on map' }).click();
+  await weeksPage(page).locator('.wk-card[data-trip="A"]').click();
+  await weeksPage(page).getByRole('button', { name: /^Open the route on the Map/ }).click();
   // the Map shows once the stops are geocoded: wait for it, or the page change lands after the next step
   await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page', { timeout: 30_000 });
   await expect.poll(() => page.evaluate(() => window.__store!.get().routeSource)).toEqual({ kind: 'load', loadId: 'A' });
@@ -121,23 +100,21 @@ test("a load's saved estimate is the trip cost when its route is on the map", as
   await expect(now.locator('.fp-trip-card')).toContainText('Saved with the load');
 });
 
-// Diesel fill-ups logged in the bot ("Fill up" button) are listed on the Fuel page.
+// Diesel fill-ups logged in the bot ("Fill up" button) are listed on Weeks → Data → Fill-ups.
 const FILLUPS = [
   { id: 'F1', gallons: 100, pricePerGal: 4, totalUsd: 400, retailPerGal: 4.5, receiptNo: '777', odometer: null, when: '2026-12-02', whenIsNow: false, location: { lat: null, lng: null, label: '68801', source: 'place' }, addedAt: '2026-12-03T10:00:00Z' },
   { id: 'F2', gallons: 112.4, pricePerGal: 3.459, totalUsd: 388.79, odometer: 1045, when: '2026-12-08T15:45', whenIsNow: false, location: { lat: 40.92, lng: -98.34, label: 'Grand Island, NE', source: 'place' }, addedAt: '2026-12-08T21:00:00Z' },
 ];
 
 const fillupsTab = async (page: Page) => {
-  await page.locator('.fuel-page').getByRole('tab', { name: 'Fill-ups' }).click();
+  await openDataItem(page, 'Fill-ups');
   await expect(page.locator('.fp-fillups')).toBeVisible();
 };
 
 test("phone: Fill-ups shows this week's fill-ups, steps to older weeks, and a row opens a sheet with a Maps link", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page, '', FILLUPS);
-  await openFuel(page);
   await fillupsTab(page);
-  await expect(page.locator('.fuel-page').getByRole('tab', { name: 'Fill-ups' })).toHaveAttribute('aria-selected', 'true');
   const fill = page.locator('.fp-fillups');
   // this week (Dec 7 – 13): the Dec 8 fill-up only
   await expect(fill.locator('.ns-stepper-label')).toContainText('This week');
@@ -181,7 +158,6 @@ test("phone: Fill-ups shows this week's fill-ups, steps to older weeks, and a ro
 test('phone, Saturday: Fill-ups still names the current week "This week" and the one before "Last week" (D1)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page, '', FILLUPS, '2026-12-12T15:00:00Z');
-  await openFuel(page);
   await fillupsTab(page);
   const label = page.locator('.fp-fillups .ns-stepper-label');
   await expect(label).toContainText('This week');
@@ -204,8 +180,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await boot(page, '', CHARTED);
     await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
-    await openFuel(page);
-    await fillupsTab(page);
+      await fillupsTab(page);
     const fill = page.locator('.fp-fillups');
     const line = fill.locator('.viz-line');
     await expect(line).toContainText('MPG between fill-ups');
@@ -237,7 +212,6 @@ test('phone: with trip miles only on the earlier fill-up and one pump price, bot
   await page.setViewportSize({ width: 390, height: 844 });
   // the trip miles belong to the stretch BEFORE the fill-up they are on: on the earlier one they measure nothing here
   await boot(page, '', FILLUPS.map((f) => ({ ...f, odometer: f.id === 'F1' ? 1045 : null })));
-  await openFuel(page);
   await fillupsTab(page);
   const fill = page.locator('.fp-fillups');
   await expect(fill.locator('.viz-line .viz-empty')).toContainText('Two fill-ups in a row, the later one with its trip miles, are needed');
@@ -248,33 +222,29 @@ test('phone: with trip miles only on the earlier fill-up and one pump price, bot
 test('a bot without fill-ups shows how to add one', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page, '', null);
-  await openFuel(page);
   await fillupsTab(page);
   await expect(page.locator('.fp-fillups')).toContainText('No fill-ups yet. Tap ⛽ Fill up in your bot to add one.');
 });
 
-test('the chosen segment is remembered over a reload', async ({ page }) => {
+test('the old Fuel address opens Weeks, where Data → Fill-ups lists them', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await boot(page, '', FILLUPS);
-  await openFuel(page);
+  await boot(page, '&tab=fuel', FILLUPS);
+  await expect(weeksPage(page)).toBeVisible();
   await fillupsTab(page);
-  await page.reload();
-  await openFuel(page);
-  await expect(page.locator('.fp-fillups')).toBeVisible(); // remembered over a reload
+  await expect(page.locator('.fp-fillups .ns-row-btn')).toHaveCount(1);
 });
 
 test('the fill-ups are kept on this device: with the bot unreachable, a reload still shows them', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page, '', FILLUPS);
-  await openFuel(page);
   await fillupsTab(page);
   await expect(page.locator('.fp-fillups .ns-row-btn')).toHaveCount(1);
   await expect(page.locator('.fp-fillups')).toContainText('Saved on this device · last synced');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ep:fillups:v1') ?? '{}').items.length)).toBe(2);
 
-  // the bot goes away (a later route wins), then the page is reloaded on the Fuel tab
+  // the bot goes away (a later route wins), then the page is reloaded
   await page.route(`${API}/**`, (r) => r.abort());
-  await gotoAddress(page, '/?debug&tab=trips');
+  await page.goto('/?debug&tab=weeks');
   await fillupsTab(page);
   await expect(page.locator('.fp-fillups .ns-row-btn')).toHaveCount(1);
   await expect(page.locator('.fp-fillups .ns-row-btn').first()).toContainText('Dec 8 · 3:45 PM');
@@ -284,10 +254,9 @@ test('the fill-ups are kept on this device: with the bot unreachable, a reload s
 test('logged out: the saved fill-ups are still listed, and the page asks to log in for new ones', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page, '', FILLUPS);
-  await openFuel(page);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ep:fillups:v1') !== null)).toBe(true);
   await page.addInitScript(() => localStorage.removeItem('ep:loads-auth')); // runs after boot()'s script, which sets the login on every load
-  await gotoAddress(page, '/?debug&tab=trips');
+  await page.goto('/?debug&tab=weeks');
   await fillupsTab(page);
   await expect(page.locator('.fp-fillups .ns-row-btn')).toHaveCount(1);
   await expect(page.locator('.fp-fillups')).toContainText('Log in on the Weeks page to check for new ones');

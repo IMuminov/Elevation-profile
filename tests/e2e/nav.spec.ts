@@ -55,8 +55,8 @@ test('addresses of the old tabs open Weeks', async ({ page }) => {
     await boot(page, `/?debug&tab=${tab}`);
     await expect(weeks(page)).toBeVisible();
     await expect(page).toHaveURL(/tab=weeks/);
-    await expect(money(page)).toBeHidden();
-    await expect(trips(page)).toBeHidden();
+    await expect(money(page)).toHaveCount(0); // the old pages are gone (Part 12)
+    await expect(trips(page)).toHaveCount(0);
   }
   await page.goto('/?debug&tab=elevation');
   await expect(nav(page).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');

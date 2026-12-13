@@ -1,5 +1,5 @@
 import '../../styles/truck.css';
-import { createFuelPage, type FuelNow, type FuelPageDeps } from '../../fuel/page';
+import { createFuelNow, type FuelNow, type FuelNowDeps } from '../../fuel/fuelNow';
 import type { Store } from '../../state/store';
 import { startTruckLive } from '../live/liveController';
 import { sharedSettings } from '../state/sharedSettings';
@@ -9,12 +9,8 @@ import { createRouteWorker } from '../worker/createWorker';
 import { SimulationClient } from '../worker/simulationClient';
 import type { Forecast } from './forecast';
 
-
 export interface TruckApp {
-  open(): void;
-  close(): void;
-  isOpen(): boolean;
-  /** Read-only access for the loads' fuel estimates: the same forecast and settings the Truck page uses. */
+  /** Read-only access for the loads' fuel estimates: the same forecast and settings Fuel now uses. */
   forecast: Forecast;
   settings: SettingsStore;
   /** The current route's fuel cards (Today pushes them as a screen). */
@@ -23,37 +19,20 @@ export interface TruckApp {
 
 let instance: TruckApp | null = null;
 
-/**
- * Loaded on demand (dynamic import); the nav shell shows and hides it (the Trips page). Owns the truck store, the live estimator (reads the position the existing GPS
- * controller writes; no second watcher), the worker client and the page. The page is only hidden when closed, so the
- * map, route, GPS and trip estimates all survive switching views.
- */
-export type FuelPageExtras = Pick<FuelPageDeps, 'fuel' | 'loads' | 'syncFillups' | 'showMap' | 'showLoads' | 'showSettings' | 'showTrips' | 'debug'>;
+export type FuelNowExtras = Pick<FuelNowDeps, 'fuel' | 'loads' | 'showMap' | 'showFillups' | 'debug'>;
 
-export function mountTruck(app: HTMLElement, store: Store, extras: FuelPageExtras): TruckApp {
+/**
+ * Loaded on demand (dynamic import), by Today's Fuel now or a drive still being tracked when the app opened. Owns the
+ * truck store, the live estimator (reads the position the existing GPS controller writes; no second watcher), the worker
+ * client and the Fuel now cards. Nothing of it is a page of its own since Weeks Part 12.
+ */
+export function mountTruck(store: Store, extras: FuelNowExtras): TruckApp {
   if (instance) return instance;
   const truck = createTruckStore();
   const settings = sharedSettings();
   const client = new SimulationClient(createRouteWorker);
   startTruckLive({ store, truck });
-  let openNow = false;
-  const page = createFuelPage({ store, truck, settings, client, ...extras });
-  app.append(page.el);
-  const api: TruckApp = {
-    open() {
-      openNow = true;
-      page.open();
-    },
-    close() {
-      if (!openNow) return;
-      openNow = false;
-      page.close();
-    },
-    isOpen: () => openNow,
-    forecast: page.forecast,
-    settings,
-    now: page.now,
-  };
-  instance = api;
-  return api;
+  const now = createFuelNow({ store, truck, settings, client, ...extras });
+  instance = { forecast: now.forecast, settings, now };
+  return instance;
 }
