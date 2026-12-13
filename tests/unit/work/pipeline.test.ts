@@ -139,6 +139,15 @@ describe('a run', () => {
     expect(f.saved).toEqual(['2026-12-29']);
   });
 
+  it('a run before the loads were read does not hold back the run after them', async () => {
+    let loads: ReturnType<typeof load>[] = [];
+    const f = fakes({ loads: () => loads });
+    const p = createPipeline(f.deps);
+    expect(await p.run()).toBe(0);
+    loads = [load('A', '12-02-2026 07:00', '12-03-2026 12:00')];
+    expect(await p.run()).toBe(WORK.pipeline.daysPerRun);
+  });
+
   it('not logged in, or no load: nothing is read', async () => {
     const a = fakes({ botDays: () => null });
     await createPipeline(a.deps).run();
