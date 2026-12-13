@@ -1,5 +1,8 @@
 /* The Weeks page (src/weeks-page/): trip cards, gap rows, the two columns of a week, the cost sheet. */
 .wk-body, .wk-week, .wk-col, .wk-between, .wk-fuel, .wk-miles, .wk-phases, .wk-time, .wk-trips, .wk-trip, .wk-gap-screen, .wk-hours { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* wide page: every view shares the full-width frame (the segmented control stays put); Trips and Month keep a
+   reading width, left-aligned under the control like the Week */
+.ns-page[data-page='weeks'] .ns-content.is-wide > .wk-body:not([data-view='week']) { max-width: 728px; }
 .wk-cols { display: flex; flex-direction: column; gap: 16px; }
 .wk-cols.is-wide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 20px; }
 
