@@ -860,4 +860,6 @@ export const WORK = {
   service: { maxAgeMs: 60_000 },
   /** "Correct the pickup and delivery times" (Part 12): recorded stops within this many hours of a moment are offered, at most `choices` of them. */
   corrections: { nearH: 12, choices: 4 },
+  /** The audit on the owner's data (Part 13): how far a sum may be from its parts. */
+  audit: { galTol: 1e-6, usdTol: 0.005, centTol: 0.005, milesTol: 1e-6 },
 } as const;

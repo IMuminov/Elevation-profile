@@ -19,6 +19,8 @@ import { h } from '../ui/dom';
 import { row, rowGroup } from '../ui/listRow';
 import type { Stack } from '../ui/stack';
 import { toast } from '../ui/toast';
+import { auditWork } from '../work/audit';
+import { auditText } from '../work/auditText';
 import { mondayOfDate } from '../work/clock';
 import type { WorkModel } from '../work/types';
 
@@ -38,7 +40,7 @@ export interface DataDeps {
   width(): number;
 }
 
-export type DataItem = 'fillups' | 'days' | 'costs' | 'statements' | 'mileage';
+export type DataItem = 'fillups' | 'days' | 'costs' | 'statements' | 'mileage' | 'audit';
 
 function fillupsScreen(d: DataDeps): HTMLElement {
   const box = h('div', { class: 'fp-fillups' });
@@ -110,19 +112,40 @@ function costsScreen(d: DataDeps): HTMLElement {
   return box;
 }
 
+/** The audit of the work model on this device's data (Part 13): text with no dollar amount or load number, to copy. */
+function auditScreen(d: DataDeps): HTMLElement {
+  const now = Date.now();
+  const text = auditText(auditWork(d.model(), now), new Date(now).toISOString().slice(0, 16).replace('T', ' ') + ' UTC');
+  const pre = h('pre', { class: 'wk-audit', tabindex: '0', 'aria-label': 'The audit report' }, text);
+  const btn = h('button', { type: 'button', class: 'fin-btn fin-primary', onclick: () => {
+    void navigator.clipboard.writeText(text).then(() => true, () => false).then((ok) => {
+      if (ok) { toast('Copied.', { type: 'success' }); return; }
+      const range = document.createRange();
+      range.selectNodeContents(pre);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+      toast('Could not copy automatically. The text is selected: copy it by hand.', { type: 'error' });
+    });
+  } }, 'Copy the report');
+  return h('div', { class: 'ns-content' },
+    h('p', { class: 'ns-note' }, 'Checks the weeks and trips on this device’s data. Trips are T1, T2… in order; differences are percentages. No dollar amount, load number or place is in it, so it can be shared.'),
+    btn, pre);
+}
+
 const ITEMS: readonly { id: DataItem; title: string; sub: string }[] = [
   { id: 'fillups', title: 'Fill-ups', sub: 'the log, MPG and price charts' },
   { id: 'days', title: 'Recorded days', sub: 'the Trip Logger’s days, the bot check, file import' },
   { id: 'costs', title: 'Costs', sub: 'weekly and per mile' },
   { id: 'statements', title: 'Statements', sub: 'the carrier’s pay statements' },
   { id: 'mileage', title: 'Mileage log', sub: 'the truck’s miles against the loads' },
+  { id: 'audit', title: 'Audit', sub: 'check the weeks and trips; a report to copy' },
 ];
 
 /** Pushes one source's screen (also opened straight from elsewhere: a trip's "Open the recorded days"). */
 export function openData(d: DataDeps, item: DataItem): void {
   const it = ITEMS.find((x) => x.id === item)!;
   const content = item === 'fillups' ? fillupsScreen(d) : item === 'days' ? daysScreen(d) : item === 'costs' ? costsScreen(d)
-    : item === 'statements' ? statementsScreen(d) : mileageScreen(d);
+    : item === 'statements' ? statementsScreen(d) : item === 'audit' ? auditScreen(d) : mileageScreen(d);
   d.stack.push({ title: it.title, backLabel: 'Data', content });
 }
 

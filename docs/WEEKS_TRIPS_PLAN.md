@@ -849,7 +849,7 @@ Everything in the list below goes.
 | 10 | The bot keeps the derived data | ✔ 2026-12-13 (bot not yet deployed) |
 | 11 | Bot buttons: Picked up, Delivered | ✔ 2026-12-13 (bot not yet deployed) |
 | 12 | Corrections, Today, the old pages go | ✔ 2026-12-13 |
-| 13 | Audit on the real data | |
+| 13 | Audit on the real data | tool ✔ 2026-12-13 (Data → Audit); the run on the real data waits for the owner's report |
 
 ## 12. Session log
 
@@ -949,6 +949,12 @@ Everything in the list below goes.
   keep every stack's depth), and Data → Costs did not redraw after a save. E2E of the removed pages moved onto Weeks
   (fuelpage, trips, trip, finance-page, loads, fuel, uikit, schemes), `polish.spec.ts` over every page, `nav.spec.ts`,
   `today.spec.ts`. README (Pages, pictures), CHANGELOG, `docs/FINANCE.md`. Deviations in `docs/DECISIONS.md`.
+- 2026-12-13 — Part 13, first half. The owner's login cannot be had in a cloud session, so the audit runs in the app on
+  his device (his choice): `work/audit.ts` (I1–I4 and I8 reported, not asserted; every trip's sources; the week
+  cross-check as percentages) and `work/auditText.ts`, shown at Weeks → Data → **Audit** with **Copy the report**. The
+  report holds no dollar amount, load number or place (trips T1…, differences in %). Unit `audit.test.ts` (holds on the
+  fixture, each check fails on a model broken by hand, nothing real in the text); e2e `weeks.spec.ts`. Still to do: the
+  owner pastes the report; then `docs/review/WEEKS-AUDIT.md`, the fixes and the §8 list. Deviations in `docs/DECISIONS.md`.
 
 ---
 

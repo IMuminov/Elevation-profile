@@ -97,3 +97,6 @@
    from: inside a pushed screen the split has no flex parent with a height to fill. */
 .ns-layer-body:has(> .wk-days .fp-days-view.is-split) { container-type: size; container-name: layer; }
 .ns-layer-body > .wk-days > .fp-days-view.is-split { flex: none; height: max(420px, calc(100cqh - 24px)); margin-bottom: 16px; }
+
+/* Data → Audit (Part 13): the report as copyable text, scrolled sideways on a phone rather than wrapped. */
+.wk-audit { margin: 12px 0 0; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; overflow-x: auto; padding: 10px; border-radius: 10px; background: var(--c-panel); border: 1px solid var(--c-border); }
