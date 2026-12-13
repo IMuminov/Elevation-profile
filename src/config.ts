@@ -827,3 +827,21 @@ export const GRADE_SIGN = {
   down: '#1bcde5',
   unknown: '#6b7280',
 } as const;
+
+/** Weeks and trips (docs/WEEKS_TRIPS_PLAN.md, Appendix B). */
+export const WORK = {
+  /** Hours in a week: the divisor of "per hour, 168 h". */
+  hoursPerWeek: 168,
+  /** The clock a week is cut on (the carrier's pay week; the bot's TIMEZONE). */
+  weekZone: 'America/New_York',
+  /** A statement's date (no time on it) is read at this wall time on the week clock: noon. */
+  statementMinutes: 12 * 60,
+  miles: { /** GPS counts for a span only above this share of its time. */ minCoverage: 0.9, /** GPS against the load's miles: say so above this. */ crossCheckWarnShare: 0.05 },
+  /** The owner's estimate (180–200 gal): warnings only, no tank level. */
+  tank: { approxGal: 190, maxGal: 200 },
+  terrain: { /** The steepest grade is the mean over this length. */ steepWindowM: 800 },
+  pipeline: { daysPerRun: 3, keepRawDays: 14, minIntervalMs: 5 * 60_000, /** Seconds per sample in the day facts. */ sampleS: 60 },
+  facts: { version: 1, maxBytes: 300_000 },
+  storage: { editsKey: 'ep:work:edits:v1', enrichKey: 'ep:work:enrich:v1' },
+  ui: { /** Weeks a rate is compared with. */ compareWeeks: 4, tripsListMax: 300 },
+} as const;

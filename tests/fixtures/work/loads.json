@@ -1,0 +1,310 @@
+{
+ "_note": "Made-up loads for the work model tests (docs/WEEKS_TRIPS_PLAN.md \u00a79). No real data.",
+ "now": "2026-12-02T12:00:00.000Z",
+ "loads": [
+  {
+   "id": "L1",
+   "loadNo": "TEST-001",
+   "broker": "Example Broker",
+   "pickup": {
+    "when": "11-09-2026 08:00",
+    "address": "1 Example St, Springfield, IL",
+    "zip": null,
+    "street": "1 Example St",
+    "city": "Springfield",
+    "state": "IL"
+   },
+   "delivery": {
+    "when": "11-10-2026 14:00-16:00",
+    "address": "2 Sample Ave, Fairview, OH",
+    "zip": null,
+    "street": "2 Sample Ave",
+    "city": "Fairview",
+    "state": "OH"
+   },
+   "miles": {
+    "deadhead": 50,
+    "loaded": 500,
+    "total": 550
+   },
+   "rate": 1000,
+   "weight": "40000 lbs",
+   "equipment": "Van",
+   "commodity": "Test goods",
+   "addedAt": "2026-11-01T00:00:00.000Z"
+  },
+  {
+   "id": "L2",
+   "loadNo": "TEST-002",
+   "broker": "Example Broker",
+   "pickup": {
+    "when": "11-11-2026 07:00",
+    "address": "1 Example St, Springfield, OH",
+    "zip": null,
+    "street": "1 Example St",
+    "city": "Springfield",
+    "state": "OH"
+   },
+   "delivery": {
+    "when": "11-12-2026 10:00",
+    "address": "2 Sample Ave, Fairview, PA",
+    "zip": null,
+    "street": "2 Sample Ave",
+    "city": "Fairview",
+    "state": "PA"
+   },
+   "miles": {
+    "deadhead": 50,
+    "loaded": 500,
+    "total": 550
+   },
+   "rate": 1000,
+   "weight": "40000 lbs",
+   "equipment": "Van",
+   "commodity": "Test goods",
+   "addedAt": "2026-11-01T00:00:00.000Z"
+  },
+  {
+   "id": "L3",
+   "loadNo": "TEST-003",
+   "broker": "Example Broker",
+   "pickup": {
+    "when": "11-14-2026 22:00",
+    "address": "1 Example St, Springfield, PA",
+    "zip": null,
+    "street": "1 Example St",
+    "city": "Springfield",
+    "state": "PA"
+   },
+   "delivery": {
+    "when": "11-16-2026 09:00",
+    "address": "2 Sample Ave, Fairview, IL",
+    "zip": null,
+    "street": "2 Sample Ave",
+    "city": "Fairview",
+    "state": "IL"
+   },
+   "miles": {
+    "deadhead": 50,
+    "loaded": 500,
+    "total": 550
+   },
+   "rate": 1000,
+   "weight": "40000 lbs",
+   "equipment": "Van",
+   "commodity": "Test goods",
+   "addedAt": "2026-11-01T00:00:00.000Z"
+  },
+  {
+   "id": "L4",
+   "loadNo": "TEST-004",
+   "broker": "Example Broker",
+   "pickup": {
+    "when": "11-17-2026 06:00",
+    "address": "1 Example St, Springfield, IL",
+    "zip": null,
+    "street": "1 Example St",
+    "city": "Springfield",
+    "state": "IL"
+   },
+   "delivery": {
+    "when": "11-18-2026 06:00",
+    "address": "2 Sample Ave, Fairview, IN",
+    "zip": null,
+    "street": "2 Sample Ave",
+    "city": "Fairview",
+    "state": "IN"
+   },
+   "miles": {
+    "deadhead": 50,
+    "loaded": 500,
+    "total": 550
+   },
+   "rate": 1000,
+   "weight": "40000 lbs",
+   "equipment": "Van",
+   "commodity": "Test goods",
+   "addedAt": "2026-11-01T00:00:00.000Z"
+  },
+  {
+   "id": "L5",
+   "loadNo": "TEST-005",
+   "broker": "Example Broker",
+   "pickup": {
+    "when": "11-18-2026 05:00",
+    "address": "1 Example St, Springfield, IN",
+    "zip": null,
+    "street": "1 Example St",
+    "city": "Springfield",
+    "state": "IN"
+   },
+   "delivery": {
+    "when": "11-19-2026 12:00",
+    "address": "2 Sample Ave, Fairview, KY",
+    "zip": null,
+    "street": "2 Sample Ave",
+    "city": "Fairview",
+    "state": "KY"
+   },
+   "miles": {
+    "deadhead": 50,
+    "loaded": 500,
+    "total": 550
+   },
+   "rate": 1000,
+   "weight": "40000 lbs",
+   "equipment": "Van",
+   "commodity": "Test goods",
+   "addedAt": "2026-11-01T00:00:00.000Z"
+  },
+  {
+   "id": "L6",
+   "loadNo": "TEST-006",
+   "broker": "Example Broker",
+   "pickup": {
+    "when": "11-21-2026",
+    "address": "1 Example St, Springfield, KY",
+    "zip": null,
+    "street": "1 Example St",
+    "city": "Springfield",
+    "state": "KY"
+   },
+   "delivery": {
+    "when": "11-23-2026 08:00",
+    "address": "2 Sample Ave, Fairview, TN",
+    "zip": null,
+    "street": "2 Sample Ave",
+    "city": "Fairview",
+    "state": "TN"
+   },
+   "miles": {
+    "deadhead": 50,
+    "loaded": 500,
+    "total": 550
+   },
+   "rate": 1000,
+   "weight": "40000 lbs",
+   "equipment": "Van",
+   "commodity": "Test goods",
+   "addedAt": "2026-11-01T00:00:00.000Z"
+  },
+  {
+   "id": "L7",
+   "loadNo": "TEST-007",
+   "broker": "Example Broker",
+   "pickup": {
+    "when": "11-25-2026 10:00",
+    "address": "1 Example St, Springfield, TN",
+    "zip": null,
+    "street": "1 Example St",
+    "city": "Springfield",
+    "state": "TN"
+   },
+   "delivery": {
+    "when": "11-27-2026 15:00",
+    "address": "2 Sample Ave, Fairview, GA",
+    "zip": null,
+    "street": "2 Sample Ave",
+    "city": "Fairview",
+    "state": "GA"
+   },
+   "miles": {
+    "deadhead": 50,
+    "loaded": 500,
+    "total": 550
+   },
+   "rate": 1000,
+   "weight": "40000 lbs",
+   "equipment": "Van",
+   "commodity": "Test goods",
+   "addedAt": "2026-11-01T00:00:00.000Z",
+   "pickedUpAt": "2026-11-25T17:30:00.000Z",
+   "deliveredAt": "2026-11-27T21:10:00.000Z"
+  },
+  {
+   "id": "L8",
+   "loadNo": "TEST-008",
+   "broker": "Example Broker",
+   "pickup": {
+    "when": "asap",
+    "address": "1 Example St, Springfield, GA",
+    "zip": null,
+    "street": "1 Example St",
+    "city": "Springfield",
+    "state": "GA"
+   },
+   "delivery": null,
+   "miles": {
+    "deadhead": 50,
+    "loaded": 500,
+    "total": 550
+   },
+   "rate": 1000,
+   "weight": "40000 lbs",
+   "equipment": "Van",
+   "commodity": "Test goods",
+   "addedAt": "2026-11-01T00:00:00.000Z"
+  },
+  {
+   "id": "L9",
+   "loadNo": "TEST-009",
+   "broker": "Example Broker",
+   "pickup": {
+    "when": "12-05-2026 08:00",
+    "address": "1 Example St, Springfield, GA",
+    "zip": null,
+    "street": "1 Example St",
+    "city": "Springfield",
+    "state": "GA"
+   },
+   "delivery": {
+    "when": "12-06-2026",
+    "address": "2 Sample Ave, Fairview, FL",
+    "zip": null,
+    "street": "2 Sample Ave",
+    "city": "Fairview",
+    "state": "FL"
+   },
+   "miles": {
+    "deadhead": 50,
+    "loaded": 500,
+    "total": 550
+   },
+   "rate": 1000,
+   "weight": "40000 lbs",
+   "equipment": "Van",
+   "commodity": "Test goods",
+   "addedAt": "2026-11-01T00:00:00.000Z"
+  }
+ ],
+ "stops": [
+  {
+   "startTs": 1794915600000,
+   "endTs": 1794925200000,
+   "lng": -87.0,
+   "lat": 40.0,
+   "kind": "pickup",
+   "engine": "on",
+   "engineSource": "heuristic",
+   "engineSpans": [],
+   "onS": 9600,
+   "offS": 0,
+   "unknownS": 0,
+   "loadId": "L4"
+  },
+  {
+   "startTs": 1794997800000,
+   "endTs": 1795007100000,
+   "lng": -87.0,
+   "lat": 40.0,
+   "kind": "delivery",
+   "engine": "on",
+   "engineSource": "heuristic",
+   "engineSpans": [],
+   "onS": 9300,
+   "offS": 0,
+   "unknownS": 0,
+   "loadId": "L4"
+  }
+ ]
+}
