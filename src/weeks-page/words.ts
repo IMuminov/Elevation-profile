@@ -29,6 +29,11 @@ export const WORDS = {
   chartLater: 'The elevation while loaded is under Road; the weather under Weather.',
   showTrack: 'Show the recorded track on the Map',
   hours168: 'Your 168 hours',
+  /** A side swipe past either end of the weeks or the trips (read out). */
+  newestWeek: 'This is the newest week.',
+  oldestWeek: 'This is the oldest week.',
+  newestTrip: 'This is the newest trip.',
+  oldestTrip: 'This is the oldest trip.',
 } as const;
 
 /** A recorded stop's kind, as a stop row names it. */
@@ -48,7 +53,7 @@ export const MOMENT_SRC: Partial<Record<Src, string>> = {
 /** Where a figure came from, in words. */
 export const SRC_WORD: Record<Src, string> = {
   statement: 'the statement', scale: 'a scale ticket', dash: 'the dash', fillups: 'the fill-ups', button: 'the bot',
-  gps: 'the Trip Logger', board: 'the load', route: 'the planned route', model: 'the fuel model', typed: 'typed in the app',
+  gps: 'the Trip Logger', board: 'the load', route: 'the truck route', model: 'the fuel model', typed: 'typed in the app',
   assumed: 'assumed', override: 'corrected by hand',
 };
 

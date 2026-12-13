@@ -11,39 +11,37 @@ const covered = { miles: 520, coverage: 0.95 };
 const thin = { miles: 300, coverage: WORK.miles.minCoverage - 0.01 };
 const miles = (loaded: number | null, total: number | null, deadhead: number | null) => ({ miles: { loaded, total, deadhead } });
 
-describe('loaded miles (§4.1, row by row)', () => {
-  it('1st: the load board\'s loaded miles', () => {
+// Owner, 2026-12-13: the miles of the loads sent to the bot are accurate (zip to zip, and the deadhead); the weekly
+// statement's are not, and are never used.
+describe('loaded miles (§4.1 as the owner set it, row by row)', () => {
+  it("1st: the load's loaded miles, or its total − deadhead", () => {
     expect(loadedMiles(miles(500, 550, 50), 480, covered)).toEqual({ loaded: { v: 500, src: 'board', est: false }, gps: 520, coverage: 0.95 });
-  });
-  it('1st: the board\'s total − deadhead when the loaded miles are missing', () => {
     expect(loadedMiles(miles(null, 550, 30), 480, covered).loaded).toEqual({ v: 520, src: 'board', est: false });
   });
-  it('2nd: the planned route', () => {
-    expect(loadedMiles(miles(null, 550, null), 480, covered).loaded).toEqual({ v: 480, src: 'route', est: true });
+  it('2nd: the planned truck route, pickup to delivery', () => {
+    expect(loadedMiles(miles(null, 550, null), 480, covered).loaded).toEqual({ v: 480, src: 'route', est: false });
   });
   it('3rd: the GPS of the loaded phase, only when it covers enough of it', () => {
     expect(loadedMiles(miles(null, null, null), null, covered).loaded).toEqual({ v: 520, src: 'gps', est: false });
-    expect(loadedMiles(miles(null, null, null), null, thin)).toEqual({ loaded: null, gps: 300, coverage: thin.coverage });
+    expect(loadedMiles(miles(null, null, null), 0, thin)).toEqual({ loaded: null, gps: 300, coverage: thin.coverage });
   });
   it('4th: none', () => {
     expect(loadedMiles(miles(null, null, null), null, null)).toEqual({ loaded: null, gps: null, coverage: null });
   });
 });
 
-describe('empty miles (§4.1, row by row)', () => {
+describe('empty miles (§4.1 as the owner set it, row by row)', () => {
   const next = miles(500, 550, 50);
-  it('1st: the statement\'s empty miles of the load the gap leads to', () => {
-    expect(emptyMiles(next, 42, covered)).toEqual({ v: 42, src: 'statement', est: false });
+  it("1st: the deadhead of the load the gap leads to", () => {
+    expect(emptyMiles(next, { miles: 61, coverage: 0.92 })).toEqual({ v: 50, src: 'board', est: false });
   });
   it('2nd: the GPS of the gap, with the coverage rule', () => {
-    expect(emptyMiles(next, null, { miles: 61, coverage: 0.92 })).toEqual({ v: 61, src: 'gps', est: false });
+    expect(emptyMiles(miles(500, 550, null), { miles: 61, coverage: 0.92 })).toEqual({ v: 61, src: 'gps', est: false });
+    expect(emptyMiles(miles(500, 550, null), thin)).toBeNull();
   });
-  it('3rd: the next load\'s board deadhead, an estimate', () => {
-    expect(emptyMiles(next, null, thin)).toEqual({ v: 50, src: 'board', est: true });
-  });
-  it('4th: none (an open gap that leads to no load, no track)', () => {
-    expect(emptyMiles(null, null, null)).toBeNull();
-    expect(emptyMiles(miles(500, null, null), null, null)).toBeNull();
+  it('none: an open gap that leads to no load, no track', () => {
+    expect(emptyMiles(null, null)).toBeNull();
+    expect(emptyMiles(miles(500, null, null), null)).toBeNull();
   });
 });
 
@@ -132,23 +130,27 @@ describe('miles in the work model', () => {
     expect(open.pieces.map((p) => p.weekKey)).toEqual(['2026-11-23', '2026-11-30']);
     expect(open.pieces.every((p) => p.emptyMiles?.est)).toBe(true);
   });
-  it('the statement\'s empty miles win for the gap that leads to a listed load; a gap of no length is empty', () => {
+  it("the weekly statement's empty miles are never used (owner); a gap is its next load's deadhead; a gap of no length is empty", () => {
     const m = buildWork(input());
     const into = (id: string) => m.gaps.find((g) => g.toTripId === id)!;
-    expect(into('L3').emptyMiles).toEqual({ v: 40, src: 'statement', est: false });
-    expect(into('L2').emptyMiles).toEqual({ v: 50, src: 'board', est: true });
+    expect(into('L3').emptyMiles).toEqual({ v: 50, src: 'board', est: false }); // the statement lists L3 with 40 empty miles
+    expect(into('L2').emptyMiles).toEqual({ v: 50, src: 'board', est: false });
     expect(into('L5')).toMatchObject({ emptyMiles: null, pieces: [] }); // L5 overlaps L4
-    expect(m.trips.find((t) => t.id === 'L3')!.before).toEqual({ emptyMiles: { v: 40, src: 'statement', est: false }, hours: (Z('2026-11-15T03:00:00Z') - Z('2026-11-12T15:00:00Z')) / 3_600_000 });
+    expect(m.trips.find((t) => t.id === 'L3')!.before).toEqual({ emptyMiles: { v: 50, src: 'board', est: false }, hours: (Z('2026-11-15T03:00:00Z') - Z('2026-11-12T15:00:00Z')) / 3_600_000 });
   });
-  it('the planned route and the GPS come in when the board has no miles; the GPS cross-checks the load', () => {
-    const loads = FIXTURE.loads.map((l) => (l.id === 'L1' ? { ...l, miles: { loaded: null, total: null, deadhead: null } } : l));
+  it("the load's miles first, then the truck route, then the GPS; the GPS cross-checks the load", () => {
+    const loads = FIXTURE.loads.map((l) => (l.id === 'L1' ? { ...l, miles: { loaded: null, total: null, deadhead: null } } : l.id === 'L4' ? { ...l, miles: { loaded: null, total: null, deadhead: null } } : l));
     const gps: GpsOf = () => ({ miles: 560, coverage: 1 });
     const m = buildWork(input({ loads, estimates: { L1: { loadedMiles: 480 } as never }, gps }));
     const t = (id: string) => m.trips.find((x) => x.id === id)!;
-    expect(t('L1').miles).toEqual({ loaded: { v: 480, src: 'route', est: true }, gps: 560, coverage: 1 });
+    expect(t('L1').miles).toEqual({ loaded: { v: 480, src: 'route', est: false }, gps: 560, coverage: 1 });
+    expect(t('L1').notes).toContainEqual({ level: 'warn', text: 'GPS: 560 mi, +16.7 % against the truck route’s 480 mi' });
+    expect(t('L2').miles.loaded).toEqual({ v: 500, src: 'board', est: false });
     expect(t('L2').notes).toContainEqual({ level: 'warn', text: "GPS: 560 mi, +12.0 % against the load's 500 mi" });
-    // with track over every gap, the GPS gives the empty miles the statement does not
-    expect(m.gaps.find((g) => g.toTripId === 'L2')!.emptyMiles).toEqual({ v: 560, src: 'gps', est: false });
+    expect(t('L4').miles.loaded).toEqual({ v: 560, src: 'gps', est: false });
+    // the gap into L2: its deadhead; into L4 (no deadhead): the GPS
+    expect(m.gaps.find((g) => g.toTripId === 'L2')!.emptyMiles).toEqual({ v: 50, src: 'board', est: false });
+    expect(m.gaps.find((g) => g.toTripId === 'L4')?.emptyMiles ?? { src: 'gps' }).toMatchObject({ src: 'gps' });
   });
   it('a booked load that is not loaded yet has no GPS of its loaded phase', () => {
     const m = buildWork(input({ gps: () => ({ miles: 1, coverage: 1 }) }));

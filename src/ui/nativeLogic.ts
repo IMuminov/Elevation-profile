@@ -7,6 +7,16 @@ export function isEdgeSwipeBack(startX: number, dx: number, dy: number): boolean
   return startX >= 0 && startX < NATIVE.edgeSwipeStartPx && dx > NATIVE.edgeSwipeMinPx && Math.abs(dx) > Math.abs(dy);
 }
 
+/**
+ * A side swipe across a page: 1 = the finger went right to left (the next one), -1 = left to right (the previous one),
+ * 0 = not a page swipe (too short, too slow, or more down than across).
+ */
+export function pageSwipeStep(dx: number, dy: number, ms: number): -1 | 0 | 1 {
+  if (!(ms >= 0 && ms <= NATIVE.pageSwipeMaxMs)) return 0;
+  if (Math.abs(dx) < NATIVE.pageSwipeMinPx || Math.abs(dx) < NATIVE.pageSwipeRatio * Math.abs(dy)) return 0;
+  return dx < 0 ? 1 : -1;
+}
+
 /** A sheet drag closes it past the distance, or when flicked down fast enough. */
 export function shouldDismissSheet(dy: number, velocityPxPerMs: number): boolean {
   return dy > NATIVE.sheetDismissPx || (dy > 24 && velocityPxPerMs > NATIVE.sheetDismissVelocity);

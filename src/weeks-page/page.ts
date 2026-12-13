@@ -22,8 +22,10 @@ import { tripFromUrl, urlForTrip } from '../nav/tabs';
 import { isCompact } from '../ui/compact';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
+import { attachPageSwipe } from '../ui/pageSwipe';
 import { createSegmented } from '../ui/segmented';
 import { toast } from '../ui/toast';
+import { announce } from '../ui/announce';
 import { createTitledPage } from '../ui/titledPage';
 import { mondayOfDate } from '../work/clock';
 import { workMonths } from '../work/months';
@@ -40,7 +42,7 @@ import { dataScreen, openData, type DataDeps, type DataItem } from './dataScreen
 import { monthScreen } from './monthScreen';
 import { tripScreen } from './tripScreen';
 import { editTolls, fuelStatusOf } from './tripActions';
-import { tripsList, type TripSort } from './tripsList';
+import { neighborTrip, tripsList, type TripSort } from './tripsList';
 import { weekScreen } from './weekScreen';
 import { WORDS } from './words';
 
@@ -88,6 +90,11 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
     label: 'Weeks views', key: WORK.ui.segmentKey, onChange: () => render(),
   });
   page.content.append(seg.el, chip, body, status);
+  // Week: a side swipe turns to the older week (left to right) or the newer one (right to left), as the stepper does
+  attachPageSwipe(body, {
+    enabled: () => isOpen && seg.value() === 'week' && page.stack.depth() === 0 && loads.length > 0 && loadAuth() !== null,
+    turn: (step) => turnWeek(step),
+  });
   // §5.2: "Reading Dec 9 from the truck phone · 3 of 7 days"; when the browser saves data, "Read now"
   const drawChip = (): void => {
     const st = deps.pipeline?.status();
@@ -145,7 +152,24 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
     shownTrip = { id: t.id, holder };
     const refresh = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.refresh, onclick: () => { warned = false; void svc.refresh(); } }, icon('refresh', 22));
     page.stack.push({ title: routeTitle(t.load), backLabel: WORDS.page, content: holder, actions: [refresh] });
+    // a side swipe anywhere on the screen turns to the previous (left to right) or next (right to left) trip, in place
+    const screen = holder.closest<HTMLElement>('.ns-layer-body') ?? holder;
+    attachPageSwipe(screen, { enabled: () => shownTrip?.holder === holder && holder.isConnected, turn: (step) => turnTrip(holder, step) });
     // the pushed screen's history entry carries the trip's address, so a reload or a shared link opens it
+    history.replaceState(history.state, '', urlForTrip(t.id, location.href));
+  }
+
+  function turnTrip(holder: HTMLElement, step: -1 | 1): void {
+    const id = shownTrip?.id;
+    const t = id ? neighborTrip(model().trips, id, step) : null;
+    if (!t) { announce(step === 1 ? WORDS.newestTrip : WORDS.oldestTrip); return; }
+    shownTrip = { id: t.id, holder };
+    const content = tripContent(t);
+    content.dataset['enter'] = step === 1 ? 'next' : 'prev';
+    holder.replaceChildren(content);
+    holder.closest('.ns-layer-body')?.scrollTo({ top: 0 });
+    page.stack.retitle(routeTitle(t.load));
+    announce(routeTitle(t.load));
     history.replaceState(history.state, '', urlForTrip(t.id, location.href));
   }
 
@@ -170,9 +194,23 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
     return loginEl;
   }
 
-  function weekView(m: WorkModel): HTMLElement {
+  const weekIndex = (m: WorkModel): number => {
     const key = selected && m.weeks.some((w) => w.key === selected) ? selected : mondayOfDate(m.today);
-    const index = Math.max(0, m.weeks.findIndex((w) => w.key === key));
+    return Math.max(0, m.weeks.findIndex((w) => w.key === key));
+  };
+  function turnWeek(step: -1 | 1): void {
+    const m = model();
+    const to = weekIndex(m) - step; // newest first: the next (newer) week is one up the list
+    const w = m.weeks[to];
+    if (!w) { announce(step === 1 ? WORDS.newestWeek : WORDS.oldestWeek); return; }
+    selected = w.key;
+    render();
+    const shown = body.querySelector<HTMLElement>('.wk-week');
+    if (shown) shown.dataset['enter'] = step === 1 ? 'next' : 'prev';
+  }
+
+  function weekView(m: WorkModel): HTMLElement {
+    const index = weekIndex(m);
     return weekScreen({
       model: m, index, now: Date.now(), wide: wide(), columns: columns(), fillups: deps.fillups.all(), costs: deps.costs,
       settlements: deps.settlements.all(), loads,

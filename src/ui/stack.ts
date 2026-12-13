@@ -20,6 +20,8 @@ export interface Stack {
   /** The back button: goes through browser history when this screen was pushed with it. */
   pop(): void;
   depth(): number;
+  /** Renames the top screen (a trip turned to the next one by a swipe). */
+  retitle(title: string): void;
   /** Drops every pushed screen at once (page left, tab switched). */
   reset(): void;
 }
@@ -36,7 +38,7 @@ export function createStack(base: HTMLElement): Stack {
   const id = `stack${++nextId}`;
   const el = h('div', { class: 'ns-stack' }, base);
   base.classList.add('ns-stack-base');
-  interface Layer { node: HTMLElement; screen: StackScreen; returnFocus: HTMLElement | null }
+  interface Layer { node: HTMLElement; title: HTMLElement; screen: StackScreen; returnFocus: HTMLElement | null }
   const layers: Layer[] = [];
 
   const covered = (): void => {
@@ -67,7 +69,7 @@ export function createStack(base: HTMLElement): Stack {
     const bar = h('header', { class: 'ns-layer-bar' }, back, title, h('div', { class: 'ns-layer-actions' }, ...(screen.actions ?? [])));
     const node = h('section', { class: 'ns-layer', role: 'group', 'aria-label': screen.title }, bar, h('div', { class: 'ns-layer-body' }, screen.content));
     node.dataset.entering = 'true';
-    layers.push({ node, screen, returnFocus });
+    layers.push({ node, title, screen, returnFocus });
     el.append(node);
     covered();
     history.pushState(pushState(history.state, id, layers.length), '');
@@ -120,6 +122,12 @@ export function createStack(base: HTMLElement): Stack {
     push,
     pop,
     depth: () => layers.length,
+    retitle(text) {
+      const l = layers[layers.length - 1];
+      if (!l) return;
+      l.title.textContent = text;
+      l.node.setAttribute('aria-label', text);
+    },
     reset() {
       while (layers.length) dropTop();
     },

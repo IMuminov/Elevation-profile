@@ -73,7 +73,7 @@ function momentNotes(a: Anchors): QualityNote[] {
 
 const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const shortDate = (d: string): string => SHORT.format(new Date(`${d}T12:00:00Z`));
-const MILES_FROM: Record<string, string> = { board: 'the load board’s', route: 'the planned route’s', statement: 'the statement’s' };
+const MILES_FROM: Record<string, string> = { board: 'the load board’s', route: 'the truck route’s', statement: 'the statement’s' };
 
 /** "No recording on Dec 4: these miles are the load board's", when the track covers too little of the loaded phase. */
 function recordingNote(track: Track, fromTs: number, toTs: number, used: Num | null): QualityNote | null {
@@ -98,7 +98,7 @@ export function buildWork(input: WorkInput): WorkModel {
   };
   const loads = applySettledLoads(input.loads, settlements);
   const runMph = input.fuelPlan?.runMph ?? TRIP.engineHours.fallbackRunMph;
-  const driveMs = (l: Load): number | null => { const mi = boardLoadedMiles(l) ?? input.estimates[l.id]?.loadedMiles ?? null; return mi && mi > 0 && runMph > 0 ? (mi / runMph) * H : null; };
+  const driveMs = (l: Load): number | null => { const mi = boardLoadedMiles(l) ?? (input.estimates[l.id]?.loadedMiles || null); return mi && mi > 0 && runMph > 0 ? (mi / runMph) * H : null; };
   const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, stops, input.edits[l.id], { statementDate: statementLine(settlements, l.loadNo)?.line.pickupDate ?? null, loadedDriveMs: driveMs(l) })]));
   const ordered = orderLoads(loads, anchors);
 
@@ -112,7 +112,7 @@ export function buildWork(input: WorkInput): WorkModel {
     const weight = weightOf(load);
     const week = weekOf(load, span.startTs);
     const notes = momentNotes(a);
-    const check = crossCheck(miles.loaded, gps);
+    const check = crossCheck(miles.loaded, gps, miles.loaded?.src === 'route' ? 'the truck route’s' : "the load's");
     if (check) notes.push(check);
     const gapNote = track && loadedPhase.startTs < loadedEnd ? recordingNote(track, loadedPhase.startTs, loadedEnd, miles.loaded) : null;
     if (gapNote) notes.push(gapNote);
@@ -133,7 +133,7 @@ export function buildWork(input: WorkInput): WorkModel {
     const end = g.endTs ?? now;
     const gps = gpsOf && g.startTs < end ? gpsOf(g.startTs, end) : null;
     // a gap of no length (overlapping trips) is empty (§3.2)
-    const miles = end > g.startTs ? emptyMiles(next, next ? statementLine(settlements, next.loadNo)?.line.emptyMiles : null, gps) : null;
+    const miles = end > g.startTs ? emptyMiles(next, gps) : null;
     const split = splitMiles(miles, g.pieces, gpsOf);
     return { ...g, emptyMiles: miles, stops: stops.filter((s) => inSpan(s, g.startTs, end)), pieces: g.pieces.map((p, i) => ({ ...p, emptyMiles: split[i]!, time: timeOf(p) ?? p.time })) };
   });
