@@ -108,6 +108,28 @@ describe('a run', () => {
     expect(f.read).toEqual(['2026-12-04']);
   });
 
+  it('Part 10: the bot\'s facts are used before a raw day is read, when made from as many rows; a failing list reads raw days', async () => {
+    const remoteList = [
+      { device: 'P1', date: '2026-12-05', rows: 100, madeAt: 1 },
+      { device: 'P1', date: '2026-12-04', rows: 40, madeAt: 1 }, // fewer rows than the bot now has: the raw day is read
+    ];
+    const got: string[] = [];
+    const f = fakes({
+      botDays: () => Promise.resolve([bot('2026-12-04'), bot('2026-12-05')]),
+      remote: { list: async () => remoteList, get: async (device, date) => { got.push(date); return facts(date, 100, device); } },
+    });
+    await createPipeline(f.deps).run();
+    await settle();
+    expect(got).toEqual(['2026-12-05']);
+    expect(f.read).toEqual(['2026-12-04']);
+    expect(f.saved).toEqual(['2026-12-04']); // no raw copy for the day that came as facts
+    expect(f.stored.map((x) => x.date).sort()).toEqual(['2026-12-04', '2026-12-05']);
+    const g = fakes({ botDays: () => Promise.resolve([bot('2026-12-05')]), remote: { list: () => Promise.reject(new Error('404')), get: async () => null } });
+    await createPipeline(g.deps).run();
+    await settle();
+    expect(g.read).toEqual(['2026-12-05']);
+  });
+
   it('raw copies are kept only for the newest days', async () => {
     const f = fakes({ today: () => '2026-12-30', botDays: () => Promise.resolve([bot('2026-12-01'), bot('2026-12-29')]), loads: () => [load('A', '12-02-2026 07:00', '12-03-2026 12:00')] });
     const p = createPipeline(f.deps);

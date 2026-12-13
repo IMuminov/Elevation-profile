@@ -104,7 +104,11 @@ let fuelP: Promise<import('./loads/fuelService').FuelView & { job: import('./loa
 const ensureFuel = () => (fuelP ??= import('./loads/fuelService').then((f) => f.createFuelService(store)));
 // One loads service too: Weeks, Today, Trips, Money and the live-load banner read the loads the bot saved through it.
 let loadsP: Promise<import('./loads/service').LoadsService> | null = null;
-const loadsSvc = () => (loadsP ??= Promise.all([import('./loads/service'), ensureFuel()]).then(([m, fuel]) => m.createLoadsService({ fuel })));
+// The bot keeps the corrections, trip records, costs and day facts too (Weeks Part 10): every read hands them to the sync.
+let syncP: Promise<import('./work/sync').WorkSync> | null = null;
+const workSync = () => (syncP ??= import('./work/appSync').then((m) => m.createAppSync()));
+const loadsSvc = () => (loadsP ??= Promise.all([import('./loads/service'), ensureFuel(), workSync()]).then(([m, fuel, sync]) =>
+  m.createLoadsService({ fuel, work: { hydrate: (w) => { void sync.hydrate(w).catch(() => undefined); } } })));
 const savedLoads = async (): Promise<import('./loads/api').Load[]> => (await loadsSvc()).ready();
 const loggedIn = (): Promise<boolean> => import('./loads/auth').then((a) => a.loadAuth() !== null);
 let truckApp: Promise<import('./truck/ui/mount').TruckApp> | null = null;
@@ -130,10 +134,11 @@ let pipeP: Promise<import('./work/appPipeline').AppPipeline> | null = null;
 const pipeline = () => (pipeP ??= Promise.all([import('./work/appPipeline'), loadsSvc()]).then(([m, svc]) => m.createAppPipeline(svc)));
 // One work model for the app (docs/WEEKS_TRIPS_PLAN.md I5): Weeks reads it; rebuilt when a source changes.
 let workP: Promise<import('./work/service').WorkService> | null = null;
-const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), ensureFuel(), loadsSvc(), pipeline(), import('./work/enrichStore')])
-  .then(([w, fs, cs, ss, fuel, svc, pipe, es]) => {
-    const fillups = fs.sharedFillups(), costs = cs.sharedCostStore(), settlements = ss.sharedSettlements(), enrich = es.sharedEnrichStore();
+const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), ensureFuel(), loadsSvc(), pipeline(), import('./work/enrichStore'), import('./work/editsStore')])
+  .then(([w, fs, cs, ss, fuel, svc, pipe, es, eds]) => {
+    const fillups = fs.sharedFillups(), costs = cs.sharedCostStore(), settlements = ss.sharedSettlements(), enrich = es.sharedEnrichStore(), edits = eds.sharedEditsStore();
     const work = w.createWorkService({
+      edits: { get: () => edits.all(), subscribe: (fn) => edits.subscribe(fn) },
       enrich: { get: () => enrich.all(), subscribe: (fn) => enrich.subscribe(fn) },
       facts: { get: () => pipe.facts.current(), subscribe: (fn) => pipe.facts.subscribe(fn) },
       places: { get: () => pipe.pipeline.places(), subscribe: (fn) => pipe.pipeline.subscribe(fn) },
