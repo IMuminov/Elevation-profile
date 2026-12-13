@@ -226,5 +226,5 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Service worker: `clientsClaim`, basemap tiles `CacheFirst`, style/TileJSON `NetworkFirst` (`BASEMAP_TILE_URL`, `BASEMAP_META_URL`, unit `tests/unit/map/caching.test.ts`). Third and later opens: 2 small requests instead of ~4.5 MB of basemap tiles
 
 ## Weeks and trips (2026-12-12, owner request; outside the numbered phases)
-- [x] Weeks Part 0: both repositories read; findings, the week ⊃ trip model (a trip = one load from the first movement towards its pickup to the first movement towards the next load; fuel from the fill-ups around it; weeks hold whole trips), screen designs, owner decisions and a 12-part plan in `docs/WEEKS_TRIPS_PLAN.md`. No app code changed
-- [ ] Weeks Parts 1–12: see the status table in `docs/WEEKS_TRIPS_PLAN.md` §11
+- [x] Weeks Part 0: both repositories read; findings, the model, screen designs, owner decisions and a plan in `docs/WEEKS_TRIPS_PLAN.md`. Revised 2026-12-13 to the owner's second set of rules: a trip = one load from arriving at its shipper to leaving its receiver; everything between loads (deadhead, waiting, idle, its fuel) is a business expense of the week; pickup and delivery times from the bot's buttons, else the Trip Logger, else the load's own times; no DEF; a place to add a cost; the map cut down to two looks (Part 1). 13 parts. No app code changed
+- [ ] Weeks Parts 1–13: see the status table in `docs/WEEKS_TRIPS_PLAN.md` §11
