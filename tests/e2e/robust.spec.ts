@@ -50,7 +50,10 @@ test('routing 500 shows a toast, UI stays usable and Route retries', async ({ pa
   await open(page);
   await setRoute(page);
   await expect(page.locator('.toast-error').first()).toBeVisible({ timeout: 20_000 });
-  await page.locator('.rp-actions').getByRole('button', { name: 'Route', exact: true }).click();
+  // the planner says so under the stops and offers Try again
+  await expect(page.locator('.rp-failed')).toContainText('No route found');
+  await page.locator('.rp-failed').getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('.rp-failed')).toBeHidden();
   await waitForProfile(page);
 });
 
@@ -114,7 +117,7 @@ test('geolocation denied gives a clear message and the app keeps working', async
   await setRoute(page);
   await waitForProfile(page);
   await showMode(page, 'live');
-  await page.getByRole('button', { name: 'Start live (GPS)' }).click();
+  await page.locator('.live-controls').getByRole('button', { name: 'Start driving' }).click();
   const safety = page.getByRole('button', { name: 'I understand' });
   if (await safety.isVisible().catch(() => false)) await safety.click();
   await expect(page.locator('.toast-error', { hasText: /location/i })).toBeVisible({ timeout: 15_000 });

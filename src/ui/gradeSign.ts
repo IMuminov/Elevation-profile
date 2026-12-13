@@ -45,7 +45,7 @@ export function gradeView(s: SignState): GradeView | null {
 const WHY_TEXT: Record<Extract<GradeView, { kind: 'unknown' }>['why'], string> = {
   'no GPS': 'waiting for GPS', 'off route': 'off the route', 'no elevation': 'no elevation',
 };
-const KEYS = ['liveMode', 'progress', 'speedMps', 'units', 'lookahead', 'mapMode', 'elevationExpanded'] as const;
+const KEYS = ['liveMode', 'progress', 'speedMps', 'units', 'lookahead', 'mapMode'] as const;
 
 export interface SignOptions {
   /** Checked on every update: true hides this sign (the map's yields to the graph's when both are on screen). */

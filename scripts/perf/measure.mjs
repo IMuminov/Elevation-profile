@@ -93,7 +93,7 @@ async function once(browser, scenario) {
   const typedAt = await page.evaluate(() => performance.now());
   await pick(page, 0, 'Youngstown');
   await pick(page, 1, 'Jersey City');
-  await page.getByRole('button', { name: 'Route', exact: true }).click();
+  // the route is asked for as soon as both ends are set (there is no Route button)
   const submittedAt = await page.evaluate(() => performance.now());
   await page.waitForFunction(() => window.__perf?.route && window.__perf?.profile && window.__perf?.map, null, {
     timeout: 90_000,

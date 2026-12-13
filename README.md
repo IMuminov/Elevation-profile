@@ -51,12 +51,15 @@ Links from before the pages were regrouped still work (in any letter case): `?ta
 
 ## How to use
 
-Routes, the profile and live GPS are on the **Map** page.
+Routes, the profile and live GPS are on the **Map** page. Under the planner card, four views — **Route · Elevation ·
+Tolls · Live** — choose what the page shows; the same switch is there on every screen size (on a phone it stays at the
+top of the full-screen graph). Elevation puts the chart in the main area; the other three show the map with their panel.
 
-1. **Search** a start and destination (or tap the 🗺 button, then the map; or type `lat, lng`). Pick an alternative route.
+1. **Search** a start and destination (or tap the 🗺 button, then the map; or type `lat, lng`). The route is found as
+   soon as both are set; pick an alternative in the Route view.
 2. **Truck routing:** Valhalla works without a key. Under the route panel's Settings button (the gear on the Map), enter the loaded combination dimensions and gross weight. Defaults assume a 53-foot dry van, 65 feet overall, 13 ft 6 in high, 8 ft 6 in wide, and 80,000 lb.
-3. **Profile:** open the Map's *Elevation* view; hover/drag the chart to move the map marker; use the window buttons to zoom to the next 10/50/100 miles.
-4. **Live mode:** "Start live (GPS)" (HTTPS or localhost only) or "Simulate" to preview the look-ahead. Don't use the app
+3. **Profile:** open the *Elevation* view (or the chart's Expand button; *Show map* goes back); hover/drag the chart to move the map marker; use the window buttons to zoom to the next 10/50/100 miles.
+4. **Live mode:** "Start driving" in the planner or the Live view (HTTPS or localhost only), or "Simulate" to preview the look-ahead. Don't use the app
    while driving — have a passenger operate it.
 5. **Share / GPX:** "Share" copies a link that restores the route; "Import GPX" / "Export GPX" in the route panel.
 

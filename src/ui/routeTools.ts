@@ -52,8 +52,9 @@ export function createRouteTools(store: Store): HTMLElement {
     file.value = '';
     if (f) void import('../io/importGpx').then((m) => m.importGpxFile(store, f));
   });
+  // icon over its name: what each button does is read, not guessed
   const btn = (name: IconName, text: string, onclick: () => void) =>
-    h('button', { type: 'button', class: 'rp-chip rp-tool', 'aria-label': text, title: text, onclick }, icon(name, 20));
+    h('button', { type: 'button', class: 'rp-chip rp-tool', title: text, onclick }, icon(name, 20), h('span', { class: 'rp-tool-text' }, text));
   const hasRoute = () => store.get().routes.length > 0;
   const shareBtn = btn('share', 'Share', () => void share(store));
   const exportBtn = btn('download', 'Export GPX', () => exportGpx(store));
@@ -68,9 +69,10 @@ export function createRouteTools(store: Store): HTMLElement {
       routeSource: { kind: 'user' },
     });
   });
+  // with no route only Import applies: the others are left out rather than shown greyed
   const sync = () => {
     const has = hasRoute();
-    shareBtn.disabled = exportBtn.disabled = clearBtn.disabled = !has;
+    shareBtn.hidden = exportBtn.hidden = clearBtn.hidden = !has;
   };
   store.subscribe(['routes'], sync);
   sync();

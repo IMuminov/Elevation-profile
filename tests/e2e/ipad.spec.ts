@@ -102,8 +102,7 @@ test('planner works while the basemap style is delayed 8 s: one routing request,
   const m = await mockAll(page, 8000);
   await page.goto('/?map&debug');
   await pick(page, 0, 'Youngstown');
-  await pick(page, 1, 'Jersey City');
-  await page.locator('.rp-actions').getByRole('button', { name: 'Route', exact: true }).click();
+  await pick(page, 1, 'Jersey City'); // the route is asked for as soon as both ends are set: no Route button
   // everything above happened while the basemap style was still held back
   expect(m.styleServed).toBe(false);
   // release it now: the app gives up on a style that takes longer than STYLE_TIMEOUT_MS (20 s) and offers a retry
@@ -214,8 +213,9 @@ test('expand elevation while driving: stats keep updating, camera and chart wind
   const cam0 = await camera();
   const span = () => page.evaluate(() => window.__chart!.u!.scales.x!.max! - window.__chart!.u!.scales.x!.min!);
   const expand = page.getByRole('button', { name: 'Expand elevation' });
-  if (await expand.isVisible()) await expand.click(); // the elevation opens expanded by default
-  const restore = page.getByRole('button', { name: 'Restore map' });
+  await expand.click(); // = the Elevation view
+  await expect(page.locator('.map-menu [data-mode="elevation"]')).toHaveAttribute('aria-pressed', 'true');
+  const restore = page.getByRole('button', { name: 'Show map' });
   await expect(restore).toBeVisible();
   await expect(restore).toHaveAttribute('aria-pressed', 'true');
   const chart = (await page.locator('.pp-chart').boundingBox())!;
@@ -423,8 +423,7 @@ test('Split View: the floating sidebar leaves the chart and its drive controls r
   await mockAll(page);
   await page.goto('/?map&debug');
   await setRoute(page);
-  await page.getByRole('button', { name: 'Restore map' }).click(); // the chart opens expanded; this checks the side-by-side layout
-  await expect(page.locator('#app')).toHaveClass(/side-overlay/);
+  await expect(page.locator('#app')).toHaveClass(/side-overlay/); // the Route view: map and chart side by side
   await expect(page.locator('.side-panel')).toBeVisible();
   const side = (await page.locator('.side-panel').boundingBox())!;
   const chart = (await page.locator('.profile-panel').boundingBox())!;
@@ -458,8 +457,8 @@ test('expanded elevation: swipe left/right on the chart pans the range; hold-and
 
   await page.getByRole('button', { name: /^Show 30 mi$/ }).click();
   const expandBtn = page.getByRole('button', { name: 'Expand elevation' });
-  if (await expandBtn.isVisible()) await expandBtn.click(); // already expanded by default
-  await expect(page.getByRole('button', { name: 'Restore map' })).toBeVisible();
+  if (await expandBtn.isVisible()) await expandBtn.click();
+  await expect(page.getByRole('button', { name: 'Show map' })).toBeVisible();
   // let the expanded chart finish resizing before measuring it
   const overBox = () => page.locator('.pp-chart .u-over').boundingBox();
   let box = (await overBox())!;
@@ -496,7 +495,7 @@ test('expanded elevation: swipe left/right on the chart pans the range; hold-and
   expect(Math.abs(s3 - s2)).toBeLessThan(1);
 
   // restored: a swipe scrubs as before and does not pan
-  await page.getByRole('button', { name: 'Restore map' }).click();
+  await page.getByRole('button', { name: 'Show map' }).click();
   const small = (await page.locator('.pp-chart .u-over').boundingBox())!;
   await swipe(small.x + small.width * 0.7, small.x + small.width * 0.3, small.y + small.height / 2);
   const [s4] = await win();

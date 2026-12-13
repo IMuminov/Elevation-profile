@@ -60,8 +60,6 @@ export interface AppState {
   liveMode: 'off' | 'gps' | 'sim';
   followMode: boolean;
   lookaheadMeters: number;
-  /** Layout state: the elevation chart fills the map workspace (camera, chart window and live follow are kept). */
-  elevationExpanded: boolean;
   /** Who set the waypoints: the user, or the app from a load (so it never replaces a route the user made). */
   routeSource: { kind: 'user' } | { kind: 'load'; loadId: string };
   /** Automatic reroute while driving (src/live/autoReroute.ts): a new route is being asked for, or the last try failed. */
@@ -132,7 +130,6 @@ export function defaultState(): AppState {
     liveMode: 'off',
     followMode: false,
     lookaheadMeters: 16093,
-    elevationExpanded: true, // the elevation is the point of the app: open with the chart full screen
   };
 }
 

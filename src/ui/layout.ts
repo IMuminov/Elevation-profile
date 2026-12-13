@@ -11,13 +11,14 @@ import { pickPillText, pillCandidates } from './pillLabel';
 import type { ProfilePanelHandle } from './profilePanel';
 import { setRoutePanelCollapsed, setRoutePanelCollapseOverride } from './routePanel';
 import { mountSplitter } from './splitter';
+import { NEEDS_ROUTE, planRoute } from './modeBox';
 
 export interface LayoutDeps {
   uiRoot: HTMLElement;
   routePanel: HTMLElement;
   profile: ProfilePanelHandle;
   strip: HTMLElement;
-  /** Route · Elevation · Tolls · Live, shown under the stops card. */
+  /** Route · Elevation · Tolls · Live, shown under the stops card (and alone at the top over the phone's graph). */
   menu: HTMLElement;
   /** "Live load's route, loaded for you", above the stops card. */
   banner: HTMLElement;
@@ -47,11 +48,12 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
  * Two arrangements, chosen by the shared compact decision (src/ui/compact.ts; iPad landscape, portrait and Split View
  * stay workspace, phones in either orientation are phone):
  *
- * - workspace (≥ WORKSPACE_MIN_WIDTH): sidebar | map over a docked elevation chart, persistent stats strip
- *   below. Below SIDEBAR_DOCK_MIN_WIDTH (narrow Split View) the sidebar floats over the map.
- * - phone: two pages. Map: top route card and a bottom sheet with the panel of the current mode (Route · Tolls · Live),
- *   no chart and no stats strip. Elevation (the shell's tab): the chart takes the whole app rectangle ("graph focus"):
- *   no sheet, strip, overview, legends or map.
+ * - workspace (≥ WORKSPACE_MIN_WIDTH): sidebar (planner, view menu, the view's panel) | map beside the elevation
+ *   chart, persistent stats strip below. The Elevation view puts the chart over the map. Below SIDEBAR_DOCK_MIN_WIDTH
+ *   (narrow Split View) the sidebar floats over the map.
+ * - phone: Route · Tolls · Live: top route card, the view chips, and a bottom sheet with the view's panel; no chart and
+ *   no stats strip. Elevation: the chart takes the whole app rectangle ("graph focus") under the same view chips: no
+ *   planner, sheet, strip, overview, legends or map.
  *
  * Panels are re-parented, never re-created, so text, selections, scroll position and the chart survive every
  * rotation, resize, theme switch and sidebar toggle. The map is resized only when its box changes.
@@ -80,7 +82,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
   );
   uiRoot.append(offline);
 
-  // Graph focus without a route: one clear way forward (the route is planned on the Map page).
+  // Graph focus without a route: the same words and the same way forward as the other views' empty state (modeBox.ts).
   const gfEmpty = h(
     'div',
     { class: 'gf-empty', hidden: true },
@@ -88,11 +90,8 @@ export function mountLayout(deps: LayoutDeps): Layout {
       'div',
       { class: 'gf-empty-body' },
       icon('mountain', 40),
-      h('p', null, 'No route yet'),
-      h('button', { type: 'button', class: 'pp-btn primary gf-plan', onclick: () => {
-        store.set({ mapMode: 'route' });
-        window.dispatchEvent(new CustomEvent('ep:go', { detail: 'map' }));
-      } }, icon('route', 18), 'Plan route on the map'),
+      h('p', null, NEEDS_ROUTE.elevation),
+      h('button', { type: 'button', class: 'pp-btn primary gf-plan', onclick: () => planRoute(store) }, icon('route', 18), 'Plan a route'),
     ),
   );
   uiRoot.append(gfEmpty);
@@ -274,10 +273,8 @@ export function mountLayout(deps: LayoutDeps): Layout {
     profile.setGraphFocus(graphFocus);
     if (!changed) return;
     sheet.enable(mode === 'phone' && !graphFocus);
-    if (graphFocus) {
-      // the planner must not be open behind the chart, and it never takes focus
-      setRoutePanelCollapsed(true);
-    } else {
+    // the planner is out of view (display: none) behind the chart and keeps its own open/closed state for the return
+    if (!graphFocus) {
       setFullscreen(false);
       // the map is back: one valid resize, then padding for the sheet
       requestAnimationFrame(() => {
@@ -343,12 +340,14 @@ export function mountLayout(deps: LayoutDeps): Layout {
     }
     wasLive = live;
   });
-  // Expanded elevation is a tablet layout state (phones show the graph full screen instead).
-  app.classList.toggle('elev-expanded', store.get().elevationExpanded);
-  store.subscribe(['elevationExpanded'], (s) => {
-    app.classList.toggle('elev-expanded', s.elevationExpanded);
+  // The Elevation view on a wide screen: the chart covers the map (phones show it full screen instead, graph focus).
+  // The same view as the menu's, so there is one way in and one way out at every size.
+  const syncExpanded = () => {
+    app.classList.toggle('elev-expanded', store.get().mapMode === 'elevation');
     schedule();
-  });
+  };
+  syncExpanded();
+  store.subscribe(['mapMode'], syncExpanded);
 
   const setOnline = () => {
     store.set({ online: navigator.onLine });

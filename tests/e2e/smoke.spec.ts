@@ -9,6 +9,6 @@ test('app shell loads without console errors', async ({ page }) => {
   await page.goto('/?map');
   await expect(page).toHaveTitle('US Elevation Profile');
   await expect(page.locator('#map')).toBeAttached();
-  await expect(page.getByText('US Elevation Profile').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Plan a route' })).toBeVisible();
   expect(errors).toEqual([]);
 });

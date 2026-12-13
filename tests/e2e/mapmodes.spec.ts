@@ -103,9 +103,10 @@ test('opening the Map during a live load puts that load\'s route on it, with the
   await expect.poll(() => page.evaluate(() => window.__store!.get().waypoints.length), { timeout: 20_000 }).toBe(2);
   expect(await page.evaluate(() => window.__store!.get().routeSource)).toEqual({ kind: 'load', loadId: 'L1' });
   // a phone starts live navigation in the Elevation view, which covers the map: wait for it, then go back to the map
+  // with the view chips that stay over the graph
   if (await page.evaluate(() => matchMedia('(max-width: 600px)').matches)) {
     await expect(page.locator('#app')).toHaveClass(/graph-focus/, { timeout: 30_000 });
-    await page.getByRole('button', { name: 'Back to the map' }).click();
+    await page.locator('.map-menu [data-mode="route"]').click();
     await expect(page.locator('#app')).not.toHaveClass(/graph-focus/);
   }
   const banner = page.locator('.live-load-banner');
@@ -127,12 +128,12 @@ test('reload during a live load: its route replaces the restored one and live na
   const wps = await page.evaluate(() => window.__store!.get().waypoints.map((w) => w.lngLat));
   expect(wps).toHaveLength(2);
   expect(wps[1]![0]).not.toBeCloseTo(-80, 1);
-  // a phone shows the Map's Elevation mode (the chart, full screen); a wider screen expands the docked chart
+  // a phone shows the Map's Elevation view (the chart, full screen); a wider screen the Live view (map and chart)
   if (await page.evaluate(() => matchMedia('(max-width: 600px)').matches)) {
     await expect(page.locator('#app')).toHaveAttribute('data-tab', 'map');
     await expect(page.locator('#app')).toHaveClass(/graph-focus/);
   }
-  else expect(await page.evaluate(() => window.__store!.get().elevationExpanded)).toBe(true);
+  else expect(await page.evaluate(() => window.__store!.get().mapMode)).toBe('live');
 });
 
 test('a route the user makes after start is not replaced by the live load', async ({ page }) => {

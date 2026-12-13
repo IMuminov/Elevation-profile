@@ -21,7 +21,7 @@ Run on: iPhone Safari, Android Chrome, desktop Chrome and Firefox. Use the live 
 - [ ] Keyboard: focus chart, ←/→ moves cursor (Shift = 10×), Enter flies the map there.
 
 ## Live mode
-- [ ] Start live (GPS): permission prompt, safety notice, snaps to route, "What's ahead" cards update.
+- [ ] Start driving (planner or Live view): permission prompt, safety notice, snaps to route, "What's ahead" cards update.
 - [ ] Denied permission → clear toast, app still usable.
 - [ ] Simulator at 60× drives along the route; off-route banner appears when position is > threshold away.
 - [ ] Wake lock keeps the screen on while live; steep alert (if enabled) vibrates/beeps once per section.

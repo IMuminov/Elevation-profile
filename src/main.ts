@@ -34,7 +34,7 @@ import { createAheadPanel } from './ui/aheadPanel';
 import { h, qs } from './ui/dom';
 import { mountLayout } from './ui/layout';
 import { createLiveLoadBanner } from './ui/liveLoadBanner';
-import { createMapMenu } from './ui/mapMenu';
+import { createMapMenu, mapViewToReturnTo } from './ui/mapMenu';
 import { createModeBox } from './ui/modeBox';
 import { createRouteSummary } from './ui/routeSummary';
 import { createLiveControls } from './ui/liveControls';
@@ -197,7 +197,7 @@ const routePanel = mountRoutePanel(uiRoot, {
   store,
   getMap: () => mapRef,
   openSettings,
-  reroute: () => routing.reroute(),
+  retry: () => routing.reroute(),
 });
 const profilePanel = mountProfilePanel(uiRoot, {
   store,
@@ -246,14 +246,15 @@ const shell = mountShell({
   },
   onMapShown: () => { requestAnimationFrame(() => mapRef?.resize()); autoLiveRoute(); },
   // a phone showing the graph over the map: the Map item brings the map back
-  onReselect: (t) => { if (t === 'map' && isCompact() && store.get().mapMode === 'elevation') store.set({ mapMode: store.get().liveMode !== 'off' ? 'live' : 'route' }); },
+  onReselect: (t) => { if (t === 'map' && isCompact() && store.get().mapMode === 'elevation') store.set({ mapMode: mapViewToReturnTo(store) }); },
 });
 window.addEventListener('ep:go', (e) => {
   const t = (e as CustomEvent<unknown>).detail;
   const tab = typeof t === 'string' ? resolvePage(t) : null;
   if (tab) shell.go(tab);
 });
-// The planner's Start button on a phone: driving shows the elevation graph, full screen over the map.
+// The planner's Start driving on a phone: driving shows the elevation graph, full screen over the map (a wider screen
+// shows the Live view, map and chart side by side: src/ui/layout.ts).
 window.addEventListener('ep:start-nav', (e) => {
   const d = (e as CustomEvent<unknown>).detail;
   const show = !(typeof d === 'object' && d !== null && 'showElevation' in d && d.showElevation === false);

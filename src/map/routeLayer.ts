@@ -85,8 +85,20 @@ export function mountRouteLayer(map: MlMap, store: Store): void {
     lastRoutes = s.routes;
     lastActive = active ?? null;
     // never yank the camera away from a live drive
-    if (fresh && active && s.liveMode === 'off') fitRoute(map, active);
+    if (fresh && active && s.liveMode === 'off') {
+      fitRoute(map, active);
+      fitted = true;
+    }
   };
+  // The map's box changes after a fit when the chart opens beside it or the sidebar moves: the route is fitted again,
+  // unless the user has moved the map since (their camera is theirs).
+  let fitted = false;
+  map.on('movestart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent) fitted = false; });
+  map.on('resize', () => {
+    const s = store.get();
+    const active = s.routes[s.activeRouteIndex];
+    if (fitted && active && s.liveMode === 'off') fitRoute(map, active);
+  });
   store.subscribe(['routes', 'activeRouteIndex'], update);
   update();
   window.addEventListener('ep:theme', () => applyRoutePaint(map));
