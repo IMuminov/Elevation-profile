@@ -2,6 +2,8 @@
 import type { Load, Stop as LoadStop } from '../../../src/loads/api';
 import type { Stop } from '../../../src/trip/types';
 import fixture from '../../fixtures/work/loads.json';
+import statement from '../../fixtures/work/statement.json';
+import { parseSettlements } from '../../../src/money/settlement';
 
 export const Z = (iso: string): number => Date.parse(iso);
 
@@ -29,4 +31,5 @@ export const FIXTURE = {
   now: Z(fixture.now),
   loads: fixture.loads as unknown as Load[],
   stops: fixture.stops as unknown as Stop[],
+  settlements: parseSettlements(statement.settlements),
 };

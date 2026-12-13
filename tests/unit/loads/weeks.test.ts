@@ -25,24 +25,28 @@ describe('mondayOf', () => {
   });
 });
 
-describe('weekKeyOf (PLAN §2.1)', () => {
-  it('Sat→Mon and Sun→Mon count in the previous week', () => {
+describe('weekKeyOf (docs/WEEKS_TRIPS_PLAN.md §3.3: the pickup date\'s week)', () => {
+  it('Sat→Mon, Sun→Mon and Sat→Tue count in the pickup week', () => {
     expect(weekKeyOf(mk('a', '12-05-2026', '12-07-2026'))).toBe(LAST);
     expect(weekKeyOf(mk('b', '12-06-2026', '12-07-2026'))).toBe(LAST);
+    expect(weekKeyOf(mk('c', '12-05-2026', '12-08-2026'))).toBe(LAST);
   });
-  it('Sat→Tue, Mon→Mon, Mon→Tue and Fri→Sun count in the delivery week', () => {
-    expect(weekKeyOf(mk('a', '12-05-2026', '12-08-2026'))).toBe(THIS);
-    expect(weekKeyOf(mk('b', '12-07-2026', '12-07-2026'))).toBe(THIS);
-    expect(weekKeyOf(mk('c', '12-07-2026', '12-08-2026'))).toBe(THIS);
-    expect(weekKeyOf(mk('d', '12-11-2026', '12-13-2026'))).toBe(THIS);
+  it('Mon→Mon, Mon→Tue and Fri→Sun count in their own week', () => {
+    expect(weekKeyOf(mk('a', '12-07-2026', '12-07-2026'))).toBe(THIS);
+    expect(weekKeyOf(mk('b', '12-07-2026', '12-08-2026'))).toBe(THIS);
+    expect(weekKeyOf(mk('c', '12-11-2026', '12-13-2026'))).toBe(THIS);
   });
-  it('a Monday delivery with no pickup date stays in its own week', () => {
+  it('no pickup date: the delivery date\'s week', () => {
     expect(weekKeyOf(mk('a', null, '12-07-2026'))).toBe(THIS);
+    expect(weekKeyOf(mk('b', 'asap', '12-06-2026'))).toBe(LAST);
   });
-  it('falls back to the pickup date, then to none', () => {
+  it('falls back to none', () => {
     expect(weekKeyOf(mk('a', '12-09-2026', null))).toBe(THIS);
     expect(weekKeyOf(mk('b', 'asap', 'tbd'))).toBeNull();
     expect(weekKeyOf(mk('c', null, null))).toBeNull();
+  });
+  it('a settled load counts in its pay week', () => {
+    expect(weekKeyOf({ ...mk('a', '12-06-2026', '12-07-2026'), settledWeek: THIS })).toBe(THIS);
   });
 });
 

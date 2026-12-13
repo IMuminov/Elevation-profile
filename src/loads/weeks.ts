@@ -3,7 +3,8 @@ import type { Load } from './api';
 import { defaultCosts } from '../money/costs';
 import { ledgerInputs, weekMoney, type LedgerInputs } from '../money/ledger';
 import { isLive } from './live';
-import { parseStopWhen, stopInstant } from './time';
+import { stopInstant } from './time';
+import { weekOf } from '../work/weekOf';
 
 const DAY = 86_400_000;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -24,19 +25,10 @@ export function localDate(now: number): string {
 export const todayKey = (now: number): string => mondayOf(localDate(now));
 
 /**
- * The week a load counts in, keyed by its Monday: its delivery date's week; but a Monday delivery of a load picked up
- * before that Monday counts in the week before. No delivery date: the pickup date's week. Neither: null.
+ * The week a load counts in, keyed by its Monday (docs/WEEKS_TRIPS_PLAN.md §3.3, `src/work/weekOf.ts`): the pay week of
+ * the statement that lists it; else its pickup date's week; else its delivery date's week. Neither date: null.
  */
-export function weekKeyOf(load: Load): string | null {
-  if (load.settledWeek) return load.settledWeek; // a settled load counts in its pay week (src/money/settled.ts)
-  const del = parseStopWhen(load.delivery?.when)?.date;
-  const pick = parseStopWhen(load.pickup?.when)?.date;
-  if (del) {
-    const monday = mondayOf(del);
-    return del === monday && pick !== undefined && pick < del ? dateOf(dayNumber(monday) - 7) : monday;
-  }
-  return pick ? mondayOf(pick) : null;
-}
+export const weekKeyOf = (load: Load): string | null => weekOf(load)?.key ?? null;
 
 export interface FuelCost { costUsd: number | null; gallons?: number }
 export type FuelLookup = ReadonlyMap<string, FuelCost>;

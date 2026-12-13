@@ -62,14 +62,14 @@ describe('reconcile', () => {
   it('lists where the typed figures differ from the statement', () => {
     const typed = [
       load('a', 'a1', 1000, '2026-01-07', '2026-01-06'), // load numbers match case-insensitively
-      load('b', 'B2', 950, '2026-01-13', '2026-01-11'), // delivered the next Tuesday; typed rate differs
+      load('b', 'B2', 950, '2026-01-13', '2026-01-11'), // picked up Sunday, delivered the next Tuesday: its pickup week; typed rate differs
       load('c', 'C3', 500, '2026-01-09', '2026-01-08'), // not on the statement
     ];
     const loads = applySettledLoads(typed, [s]);
     const fills = applySettledFuel([fill('f1', '2026-01-07T10:00', 50.4, 190)], [s]);
     const r = reconcile(s, loads, fills, { ...defaultCosts(), tolls: { a: 6 } }, [loads[0]!, loads[1]!, loads[2]!]);
-    expect(r.loads.map((c) => [c.load?.id, c.grossDiffUsd, c.sameWeek, c.tollsUsd])).toEqual([['a', 0, true, 6], ['b', -50, false, 10]]);
-    expect(r.loads[1]!.appWeek).toBe('2026-01-12');
+    expect(r.loads.map((c) => [c.load?.id, c.grossDiffUsd, c.sameWeek, c.tollsUsd])).toEqual([['a', 0, true, 6], ['b', -50, true, 10]]);
+    expect(r.loads[1]!.appWeek).toBe('2026-01-05');
     expect(r.extra.map((l) => l.id)).toEqual(['c']);
     expect(r.fuel).toMatchObject({ billedUsd: 200, missing: [], priceDiffs: [{ date: '2026-01-07', billedUsd: 200, appUsd: 190 }] });
     expect([r.tollsUsd, r.appTollsUsd]).toEqual([16, 6]);

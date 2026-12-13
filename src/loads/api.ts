@@ -18,6 +18,8 @@ export interface Load {
   settlementId?: string; typedRate?: number | null; settledWeek?: string;
   /** Picked up / Delivered tapped in the bot (Weeks Part 11), the same format as `addedAt`. Missing on older loads. */
   pickedUpAt?: string; deliveredAt?: string;
+  /** A scale ticket's gross pounds (⚖️ Weight in the bot), when the bot carries one (Weeks Part 3, §4.5). */
+  scaleLbs?: number;
 }
 
 /** kind 'login': log in with Telegram (again); 'other': show the message. */

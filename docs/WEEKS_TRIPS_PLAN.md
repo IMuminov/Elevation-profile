@@ -839,7 +839,7 @@ Everything in the list below goes.
 | 0 | Findings, model and plan (this file) | ✔ 2026-12-12, revised 2026-12-13 |
 | 1 | The map made simple and fast | ✔ 2026-12-13 |
 | 2 | Types, the four moments, trips and gaps | ✔ 2026-12-13 |
-| 3 | Weeks, miles, the basic work model | |
+| 3 | Weeks, miles, the basic work model | ✔ 2026-12-13 |
 | 4 | Fuel and idle allocation | |
 | 5 | Money on trips, between loads and weeks | |
 | 6 | The Weeks page | |
@@ -869,6 +869,11 @@ Everything in the list below goes.
   the open one, pieces cut at Monday 00:00 Eastern), `clock.ts`; `WORK` in config; `Load.pickedUpAt/deliveredAt`.
   Fixture of nine made-up loads; tests per moment and source, §3.2 both ways, I1 on the fixture. Deviations in
   `docs/DECISIONS.md`.
+- 2026-12-13 — Part 3. `src/work/`: `weekOf.ts` (§3.3 rules 1–3; `weekKeyOf` in `loads/weeks.ts` calls it, so every page
+  now files a load by its pickup week: two old unit tests of the delivery-week rule rewritten), `miles.ts` (§4.1 loaded and
+  empty miles with source and coverage, `splitMiles` over gap pieces, `crossCheck`, `gpsFromSteps`), `weight.ts` (§4.5),
+  `statement.ts` (the statement line of a load), `model.ts` (`buildWork`). A made-up statement added to the fixture.
+  `Load.scaleLbs`; `Week.money` null until Part 5. Deviations in `docs/DECISIONS.md`.
 
 ---
 
