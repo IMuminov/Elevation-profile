@@ -40,8 +40,7 @@ function loadCheckRow(c: LoadCheck, today: string): HTMLElement {
     if (c.grossDiffUsd === null) bits.push('no rate was typed');
     else if (c.grossDiffUsd !== 0) bits.push(`typed ${usdWhole(s.grossUsd + c.grossDiffUsd)} (${diff(c.grossDiffUsd)})`);
     if (!c.sameWeek && c.appWeek) bits.push(`moved here from ${weekLabel(c.appWeek, today).range || weekLabel(c.appWeek, today).name}`);
-    const dh = c.load.miles.deadhead;
-    if (s.emptyMiles > 0 || (dh ?? 0) > 0) bits.push(`empty ${Math.round(s.emptyMiles)} mi${dh != null ? ` (app ${Math.round(dh)})` : ''}`);
+    // the statement's empty miles are not compared: the owner, 2026-12-13, "not accurate"; the app never uses them
   }
   const ok = c.load !== null && c.grossDiffUsd === 0 && c.sameWeek;
   return row({

@@ -33,6 +33,16 @@ export function sortTrips(trips: readonly Trip[], by: TripSort): Trip[] {
   return list.slice(0, WORK.ui.tripsListMax);
 }
 
+/**
+ * The trip a side swipe turns to from trip `id`: step 1 (right to left) the next, newer one; step -1 (left to right)
+ * the previous, older one. Null at either end, or when `id` is not a trip.
+ */
+export function neighborTrip(trips: readonly Trip[], id: string, step: -1 | 1): Trip | null {
+  const list = sortTrips(trips, 'newest');
+  const i = list.findIndex((t) => t.id === id);
+  return i < 0 ? null : list[i - step] ?? null;
+}
+
 /** Trips under their week (newest week first), for the Newest sort. */
 export function groupTrips(trips: readonly Trip[]): { key: string; trips: Trip[] }[] {
   const by = new Map<string, Trip[]>();

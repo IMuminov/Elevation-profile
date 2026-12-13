@@ -1447,6 +1447,26 @@ Each line says what deviates from the plan, or from the earlier parts' logged de
 | Audit: a matched pickup or delivery shows the stop it was matched to (else the nearest), with its length. | The third run showed the nearest stop next to a match made with another one. |
 | `trips.spec.ts` mocks `api.zippopotam.us` (down). | Its "geocoder down" case reached the real ZIP service; with the wider ZIP radius the real answer matched the stop the test says is not matched. |
 
+## 2026-12-13 — Weeks Part 13: miles by truck routing; the statement's miles never (owner)
+
+| What | Why |
+|---|---|
+| Loaded miles: the truck route pickup → delivery (`FuelRecord.loadedMiles`, the fuel job's route from the app's router: the built-in truck router or OpenRouteService `driving-hgv`), not an estimate; then the GPS of the loaded phase (≥ 90 % covered); then the load board's, now an estimate (≈). Empty miles: the GPS of the gap, then the next load's board deadhead (≈). The statement's `emptyMiles` is not read anywhere; the settlement row no longer prints it against the app's. The source is shown as "the truck route"; the GPS warning says "against the truck route's … mi". | Owner, 2026-12-13: "ignore the empty miles and even loaded miles in the carrier statement … the primary measure should be from pickup to delivery, miles based on truck routing … the statement miles, just 100 % ignore it. They're not accurate." This replaces §4.1's order (load board first, statement empty miles first). |
+| The carrier's truck mileage charge is kept as printed and still gives the week's "carrier truck miles" (charge ÷ rate) in the cross-check. | Owner: he does not know how they count it but thinks the 9-cent charge is correct. It is a cost, not the statement's listed miles. |
+
+## 2026-12-13 — Weeks Part 13: the owner corrects the miles rule
+
+| What | Why |
+|---|---|
+| **Replaces the row above.** Loaded miles: the load's own (`miles.loaded`, or `total − deadhead`) → the planned truck route → the GPS (≥ 90 % covered). Empty miles: the next load's deadhead → the GPS. None of them an estimate. The **weekly statement's** loaded and empty miles are still never used, and the settlement row still does not print them. The GPS stays the cross-check (a warning above 5 %). | Owner: "When I said ignore the miles from carrier, I meant the weekly statement only … for the loads that are sent to the Telegram bot, the mile is accurate. From zip code to zip code … And the deadhead as well. You can count on them." |
+
+## 2026-12-13 — Weeks: side swipes, and room under the bar on the Trip screen
+
+| What | Why |
+|---|---|
+| Week view: a one-finger side swipe turns the week, as the stepper does (left to right: the older week; right to left: the newer one). Trip screen: the same swipe turns to the previous (older) or next (newer) trip in place: its title, address and content follow (`neighborTrip`, newest-first order of all trips). Touch only; a start within the left edge stays the stack's back swipe; a start on a sideways-scrolling row, a text field or the trip chart's cursor (`data-no-swipe`) is theirs. A clearly sideways move is kept from the browser's own swipe navigation. Thresholds `NATIVE.pageSwipe*` in `config.ts`; pure rule `pageSwipeStep`; `src/ui/pageSwipe.ts`. At either end nothing turns; a screen reader is told. | Owner: swipe between weeks and between trips "just like you would on normal screens". |
+| The Trip screen's header (route, load number, chips) gets 16 px above it. | Owner: the route title sat too close to the bar's line. |
+
 ## 2026-12-13 — The Map page made consistent: one view switch, one planner
 
 The owner: "inconsistent switching from map to elevation, and also the route planning section. Make it intuitive, easy to

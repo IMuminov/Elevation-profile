@@ -97,7 +97,14 @@ And T6's GPS went back to +16 % once its delivery came from a matched stop; with
 | — | The audit showed the nearest stop even when another one was matched | | It shows the matched stop and every stop's length |
 | — | The trips e2e "geocoder down" reached the real ZIP service | `api.zippopotam.us` not mocked | Mocked down with the rest |
 
-## 7. Next
+## 7. The owner on miles (2026-12-13)
+
+The weekly statement's loaded and empty miles are not accurate: the app no longer uses them. The loads' own miles and
+deadhead (sent to the bot, zip to zip) are accurate and come first, then the truck route, then the GPS. The 9-cent
+truck mileage charge is taken as correct. So F6 changes meaning: the settled week's "empty share 1 %" came from the
+statement's empty miles; the next run shows the week on the loads' deadhead, against the carrier's charged miles.
+
+## 8. Next
 
 Run the audit again once this is live (the addresses are looked up again in the background: let the pipeline finish,
 the chip on Weeks, before copying). Check F4 in the new section (found by *street*, nearest stop under 3 km), F5 and F6.

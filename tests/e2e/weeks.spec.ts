@@ -134,7 +134,7 @@ for (const vp of VIEWPORTS) {
       await expect(trip.locator('.wk-trip-hero .ns-hero-sub')).toHaveText(`from ${gross.replace(' gross', '')} gross`);
       const took = await trip.locator('.ns-tile', { hasText: 'Took' }).locator('.ns-tile-v').innerText();
       expect(line2).toContain(took);
-      expect(line2).toContain('780 mi');
+      expect(line2).toContain('780 mi'); // the load's miles, before the truck route's 724 (owner, 2026-12-13)
       await expect(trip.locator('.viz-wf-row[data-id="net"]').first().locator('.viz-wf-amt')).toHaveText(earned.replace('≈ ', ''));
       await expect(trip.locator('.ns-row', { hasText: 'Loaded miles' })).toContainText('780 mi · the load');
       await expect.poll(() => page.evaluate(() => location.search)).toContain('trip=W3');
@@ -327,6 +327,43 @@ test.describe('addresses', () => {
     await page.reload();
     await expect(weeks(page).locator('.wk-trip[data-trip="W3"]')).toBeVisible();
     // Back closes it and leaves Weeks on the week
+    await weeks(page).getByRole('button', { name: 'Weeks', exact: true }).click();
+    await expect(hero(page)).toBeVisible();
+  });
+});
+
+// a one-finger side swipe, as a phone sends it (touch events through the browser's own input)
+async function swipe(page: Page, fromX: number, toX: number, y = 500) {
+  const cdp = await page.context().newCDPSession(page);
+  const at = (x: number) => [{ x, y, id: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(fromX) });
+  for (let k = 1; k <= 6; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(fromX + ((toX - fromX) * k) / 6) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
+test.describe('side swipes turn the week and the trip', () => {
+  test.skip(({ isMobile }) => isMobile, 'once');
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test('left to right: the previous week or trip; right to left: the next one', async ({ page }) => {
+    await boot(page);
+    await expect(stepLabel(page)).toHaveText('This week');
+    await swipe(page, 80, 320);
+    await expect(stepLabel(page)).toHaveText('Last week');
+    await swipe(page, 320, 80);
+    await expect(stepLabel(page)).toHaveText('This week');
+    // a trip: W3 (Dec 2) → W1 (Dec 8) → W2 (Dec 11), its title and address follow
+    await page.goto('/?tab=weeks&trip=W3');
+    await expect(weeks(page).locator('.wk-trip[data-trip="W3"]')).toBeVisible();
+    await swipe(page, 320, 80);
+    await expect(weeks(page).locator('.wk-trip[data-trip="W1"]')).toBeVisible();
+    await expect(weeks(page).locator('.ns-layer-title').last()).toHaveText('Jersey City, NJ → Oak Creek, WI');
+    expect(new URL(page.url()).searchParams.get('trip')).toBe('W1');
+    await swipe(page, 80, 320);
+    await expect(weeks(page).locator('.wk-trip[data-trip="W3"]')).toBeVisible();
+    // the oldest trip has none before it; the back button still goes to Weeks
+    await swipe(page, 80, 320);
+    await expect(weeks(page).locator('.wk-trip[data-trip="W3"]')).toBeVisible();
     await weeks(page).getByRole('button', { name: 'Weeks', exact: true }).click();
     await expect(hero(page)).toBeVisible();
   });
