@@ -1,4 +1,6 @@
-// The Route mode card: distance and time, the tolls line, the alternatives, and Share / GPX. Moved out of routePanel.ts.
+// The Route view's card: distance and time, the tolls line, the alternatives, and Share / GPX. Every state says what to
+// do next: no route yet (enter both ends, or open a GPX), finding one, or the route itself. A failed search is told in the
+// planner, beside the stops it was for (src/ui/routePanel.ts).
 import type { Store } from '../state/store';
 import { rankCandidates } from '../tolls/rank';
 import type { TollStore } from '../tolls/state';
@@ -7,20 +9,22 @@ import { h } from './dom';
 import { createRouteTools } from './routeTools';
 import { tollText } from './tollPanel';
 
+export const NO_ROUTE_TEXT = 'Enter a start and a destination above. The route is found as soon as both are set.';
+
 export function createRouteSummary(store: Store, tolls: TollStore): HTMLElement {
   const big = h('p', { class: 'rs-big' });
   const sub = h('p', { class: 'rs-sub' });
   const list = h('div', { class: 'rp-summary', 'aria-live': 'polite' });
-  const empty = h('p', { class: 'rp-empty' }, 'Choose a start and destination to see the elevation profile.');
+  const empty = h('p', { class: 'rp-empty' }, NO_ROUTE_TEXT);
   const root = h('section', { class: 'route-summary', 'aria-label': 'Route' },
-    h('h2', { class: 'mode-caption sr-only' }, 'Route'), big, sub, list, createRouteTools(store), empty);
+    h('h2', { class: 'mode-caption sr-only' }, 'Route'), big, sub, list, empty, createRouteTools(store));
 
   const render = () => {
     const s = store.get();
     const t = tolls.get();
     const active = s.routes[s.activeRouteIndex];
     const ready = s.routeStatus === 'ready' && !!active;
-    empty.hidden = !!(s.slots.start && s.slots.end);
+    empty.hidden = !!(s.slots.start && s.slots.end) || s.routes.length > 0;
     big.hidden = sub.hidden = !ready;
     if (ready) {
       big.replaceChildren(h('strong', null, formatDistance(active.distance, s.units)), active.duration > 0 ? ` ${formatDuration(active.duration)}` : '');
@@ -31,12 +35,15 @@ export function createRouteSummary(store: Store, tolls: TollStore): HTMLElement 
     if (s.routeStatus === 'loading') list.append(h('div', { class: 'rp-loading' }, 'Finding route…'));
     if (s.routeStatus === 'ready' || (s.routeStatus === 'loading' && s.routes.length)) {
       // alternatives only: a single route is already the big line above
-      if (s.routes.length > 1 || s.routeStatus === 'loading') s.routes.forEach((r, i) => {
-        const note = [r.provider === 'gpx' ? 'GPX' : '', r.summary ?? ''].filter(Boolean).join(' · ');
-        list.append(h('button', { type: 'button', class: 'rp-route', 'aria-pressed': String(i === s.activeRouteIndex), onclick: () => store.set({ activeRouteIndex: i }) },
-          h('strong', null, `${formatDistance(r.distance, s.units)} · ${r.duration > 0 ? formatDuration(r.duration) : '—'}`),
-          note ? h('span', null, note) : null));
-      });
+      if (s.routes.length > 1 || s.routeStatus === 'loading') {
+        if (s.routes.length > 1) list.append(h('p', { class: 'rs-alt-title' }, 'Choose a route'));
+        s.routes.forEach((r, i) => {
+          const note = [r.provider === 'gpx' ? 'GPX' : '', r.summary ?? ''].filter(Boolean).join(' · ');
+          list.append(h('button', { type: 'button', class: 'rp-route', 'aria-pressed': String(i === s.activeRouteIndex), onclick: () => store.set({ activeRouteIndex: i }) },
+            h('strong', null, `${formatDistance(r.distance, s.units)} · ${r.duration > 0 ? formatDuration(r.duration) : '—'}`),
+            note ? h('span', null, note) : null));
+        });
+      }
     }
   };
   store.subscribe(['routes', 'routeStatus', 'activeRouteIndex', 'units', 'slots'], render);

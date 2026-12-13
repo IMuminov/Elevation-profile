@@ -31,7 +31,7 @@ export function createAheadPanel(store: Store, opts: AheadPanelOptions): AheadPa
     const prog = s.progress;
     if (s.liveMode === 'off' || !la || !prog || !s.profile) {
       cards.replaceChildren(
-        h('div', { class: 'ahead-wait' }, s.liveMode === 'off' ? 'Start live GPS or Simulate to see what is ahead.' : 'Waiting for position…'),
+        h('div', { class: 'ahead-wait' }, s.liveMode === 'off' ? 'Start driving or Simulate to see what is ahead.' : 'Waiting for position…'),
       );
       banner.hidden = true;
       return;

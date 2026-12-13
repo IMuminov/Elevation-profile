@@ -59,11 +59,12 @@ export function createLiveControls(store: Store, live: LiveController): HTMLElem
     else fn();
   };
 
+  // the same action, the same words as the planner's button: both start live GPS through ep:start-nav
   const startBtn = h(
     'button',
-    { type: 'button', class: 'pp-btn primary', onclick: () => withSafety(() => live.startGps()) },
+    { type: 'button', class: 'pp-btn primary', title: 'Start live navigation along this route', onclick: () => window.dispatchEvent(new Event('ep:start-nav')) },
     icon('play'),
-    ' Start live (GPS)',
+    ' Start driving',
   );
   const simBtn = h(
     'button',
@@ -71,14 +72,12 @@ export function createLiveControls(store: Store, live: LiveController): HTMLElem
     icon('truck'),
     ' Simulate',
   );
-  // The planner's Start button: begin live GPS and show the elevation full screen.
+  // The planner's Start driving / Stop button (src/ui/routePanel.ts). Which view shows is the layout's choice.
   window.addEventListener('ep:start-nav', () => {
     if (store.get().profile === null || store.get().liveMode !== 'off') return;
-    withSafety(() => {
-      store.set({ elevationExpanded: true });
-      live.startGps();
-    });
+    withSafety(() => live.startGps());
   });
+  window.addEventListener('ep:stop-nav', () => live.stop());
   const stopBtn = h(
     'button',
     { type: 'button', class: 'pp-btn', onclick: () => live.stop() },
@@ -104,6 +103,7 @@ export function createLiveControls(store: Store, live: LiveController): HTMLElem
   );
 
   const chips = h('div', { class: 'live-chips', role: 'group', 'aria-label': 'Look-ahead distance' });
+  const chipsRow = h('div', { class: 'live-ahead-row' }, h('span', { class: 'live-ahead-label', 'aria-hidden': 'true' }, 'Look ahead'), chips);
   const badge = h('span', { class: 'live-badge', 'aria-live': 'off' });
 
   const render = () => {
@@ -153,5 +153,5 @@ export function createLiveControls(store: Store, live: LiveController): HTMLElem
   setInterval(updateBadge, 1000);
   store.subscribe(['liveMode', 'profile', 'units', 'lookaheadMeters', 'position'], render);
   render();
-  return h('div', { class: 'live-controls' }, startBtn, simBtn, stopBtn, simBox, badge, chips);
+  return h('div', { class: 'live-controls' }, startBtn, simBtn, stopBtn, simBox, badge, chipsRow);
 }

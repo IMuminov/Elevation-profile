@@ -48,3 +48,31 @@
 .live-load-banner[hidden] { display: none; }
 .llb-text { flex: 1; min-width: 0; font-size: 14px; }
 .llb-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-weight: 650; color: var(--c-primary); }
+
+/* every view: a card's content, or — with no route yet — one line and the way forward (src/ui/modeBox.ts) */
+.mode-content { display: contents; }
+.mode-content[hidden], .mode-empty[hidden] { display: none; }
+.mode-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.mode-empty p, .route-summary .rp-empty { margin: 0; font-size: 14px; line-height: 1.4; color: var(--c-muted); }
+.mode-empty .rp-btn { padding: 0 16px; }
+
+/* the planner: a failed search says so under the stops and offers Try again */
+.rp-failed { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--c-bad); }
+.rp-failed[hidden] { display: none; }
+.rp-failed .rp-btn { margin-left: auto; color: var(--c-fg); }
+/* Route card: the alternatives have a heading */
+.rs-alt-title { margin: 4px 0 0; font-size: 12px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--c-muted); }
+
+/* Share · Open GPX · Save GPX · Clear: an icon over its word, equal columns */
+.rp-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.rp-tools .rp-tool { width: auto; min-height: 52px; flex-direction: column; gap: 3px; padding: 4px 2px; border-radius: var(--radius-sm); }
+.rp-tools .rp-tool[hidden] { display: none; }
+.rp-tool-text { font-size: 12px; font-weight: 600; line-height: 1.1; white-space: nowrap; }
+/* the planner's Start driving / Stop: the one wide button of the row */
+.rp-actions .rp-start { margin-left: auto; padding: 0 18px; }
+
+/* Live card: the look-ahead chips on their own row, named */
+.live-ahead-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; }
+.live-ahead-row .pp-btn.chip { white-space: nowrap; }
+.live-ahead-label { font-size: 13px; font-weight: 600; color: var(--c-muted); white-space: nowrap; }
+.live-ahead-row .live-chips { margin-left: auto; }

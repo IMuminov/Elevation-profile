@@ -167,17 +167,11 @@ export async function openDataItem(page: Page, item: 'Fill-ups' | 'Recorded days
 
 /**
  * Switch the Map page's view: Route · Elevation · Tolls · Live (the chips under the stops card, or the rail's segmented
- * control). On a phone Elevation is the graph over the whole page, which hides the chips: its corner "Back to the map"
- * button leaves it first.
+ * control). The same chips stay at the top over a phone's full-screen graph, so the way out of Elevation is the way in.
  */
 export async function showMode(page: Page, mode: 'route' | 'elevation' | 'tolls' | 'live'): Promise<void> {
   const link = page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map', exact: true });
   if ((await link.getAttribute('aria-current')) !== 'page') await goTab(page, 'map');
-  const graph = await page.evaluate(() => document.getElementById('app')?.classList.contains('graph-focus') ?? false);
-  if (graph) {
-    if (mode === 'elevation') return;
-    await page.getByRole('button', { name: 'Back to the map' }).click();
-  }
   const b = page.locator(`.map-menu [data-mode="${mode}"]`);
   if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click();
 }

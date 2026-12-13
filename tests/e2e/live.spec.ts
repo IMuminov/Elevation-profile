@@ -82,7 +82,7 @@ test('GPS: snaps to the route; off it, a new route is found from here while the 
   });
   await setup(page);
   await showMode(page, 'live');
-  await page.getByRole('button', { name: 'Start live (GPS)' }).click();
+  await page.locator('.live-controls').getByRole('button', { name: 'Start driving' }).click();
   await expect
     .poll(() => page.evaluate(() => window.__store!.get().progress !== null), { timeout: 20_000 })
     .toBe(true);

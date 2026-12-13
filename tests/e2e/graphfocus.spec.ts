@@ -98,9 +98,13 @@ test('three y labels, rotation keeps the view, Route is one tap away and the map
   await page.evaluate(() => window.__store!.set({ units: 'metric' }));
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => (window.__chart as unknown as { u: { axes: Array<{ _splits?: number[] }> } }).u.axes[1]!._splits!.length)).toBe(3);
-  // the map is one tap away (the corner button; no strip on a phone) and returns at its correct size
+  // the map is one tap away (the Route chip, still at the top over the graph; no strip on a phone) and returns at its
+  // correct size
   await expect(page).toHaveURL(/tab=map/); // the old ?tab=elevation address was rewritten
-  await page.getByRole('button', { name: 'Back to the map' }).click();
+  const route = page.locator('.map-menu [data-mode="route"]');
+  await expect(route).toBeVisible();
+  expect((await route.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await route.click();
   await expect(page.locator('#map')).toBeVisible();
   await expect(page.locator('#app')).not.toHaveClass(/graph-focus/);
   await expect(page.locator('.stats-strip .strip-cells')).toBeHidden();
@@ -121,18 +125,21 @@ test('three y labels, rotation keeps the view, Route is one tap away and the map
   await page.context().close();
 });
 
-test('no route: one Plan route action that opens the Map; hidden controls are not focusable', async ({ browser }) => {
+test('no route: one Plan a route action that opens the planner; hidden controls are not focusable', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, baseURL: 'http://localhost:4173', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await mockMapNetwork(page);
   await page.goto('/?debug&tab=elevation');
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
-  const plan = page.getByRole('button', { name: 'Plan route on the map' });
+  const plan = page.getByRole('button', { name: 'Plan a route' });
   await expect(plan).toBeVisible();
+  await expect(page.locator('.map-menu [data-mode="elevation"]')).toBeVisible(); // the view chips stay over the graph
   await plan.click();
   await expect(page).toHaveURL(/tab=map/);
   await expect(page.locator('.map-menu [data-mode="route"]')).toHaveAttribute('aria-pressed', 'true');
+  // the planner is open with its Start field focused
+  await expect(page.getByRole('combobox', { name: 'Start' })).toBeFocused();
   await page.locator('.map-menu [data-mode="elevation"]').click();
   await expect(page.locator('#app')).toHaveClass(/graph-focus/);
   // nothing hidden can take focus: tab through and make sure we only land on visible controls
@@ -187,10 +194,11 @@ test('full screen button on the phone Elevation view hides the page bar and give
   await exit.click();
   await expect(nav).toBeVisible();
   await expect.poll(async () => (await page.locator('.pp-chart').boundingBox())!.height).toBeLessThan(before + 5);
-  // going back to the map ends it, and the map has no such button
+  // full screen is the graph alone (no view chips either); going back to the map ends it, and the map has no such button
   await full.click();
   await expect(nav).toBeHidden();
-  await page.getByRole('button', { name: 'Back to the map' }).click();
+  await expect(page.locator('.map-menu')).toBeHidden();
+  await page.evaluate(() => window.__store!.set({ mapMode: 'route' })); // as the Map item, or driving's own switch, do
   await expect(nav).toBeVisible();
   await expect(page.locator('#map')).toBeVisible();
   await expect(page.locator('.pp-full')).toBeHidden();

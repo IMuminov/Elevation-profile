@@ -19,6 +19,7 @@ import { createCityLabel } from './cityLabel';
 import { createFullscreenButton } from './fullscreen';
 import { createGradeSign } from './gradeSign';
 import { icon } from './icons';
+import { chooseMapMode, mapViewToReturnTo } from './mapMenu';
 
 export interface ProfilePanelDeps {
   store: Store;
@@ -70,9 +71,10 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     { type: 'button', class: 'pp-collapse', 'aria-expanded': 'true', 'aria-label': 'Collapse profile' },
     '▾',
   );
-  // Expand/Restore stays visible; range presets and zoom live in one small menu, separate from it.
+  // The same switch as the view menu's Elevation (src/ui/mapMenu.ts): the chart over the map, or the map back in the
+  // view it was left in. Range presets and zoom live in one small menu, separate from it.
   const expand = h('button', { type: 'button', class: 'pp-btn pp-icon pp-expand', 'aria-pressed': 'false', 'aria-label': 'Expand elevation', title: 'Expand elevation' }, icon('expand', 20));
-  expand.addEventListener('click', () => store.set({ elevationExpanded: !store.get().elevationExpanded }));
+  expand.addEventListener('click', () => chooseMapMode(store, store.get().mapMode === 'elevation' ? mapViewToReturnTo(store) : 'elevation'));
   const controls = h('div', { class: 'pp-controls pp-menu-list', role: 'group', 'aria-label': 'Chart range' });
   const menu = h(
     'details',
@@ -83,12 +85,6 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   document.addEventListener('pointerdown', (e) => {
     if (menu.open && !menu.contains(e.target as Node)) menu.open = false;
   });
-  // Phone, Elevation view: the chart covers the map and its view chips, so this button (it floats over the top left of
-  // the plot, clear of the axis labels and the corner controls) is the way back.
-  const toMap = h('button', {
-    type: 'button', class: 'pp-btn pp-icon pp-tomap', 'aria-label': 'Back to the map', title: 'Back to the map',
-    onclick: () => store.set({ mapMode: store.get().liveMode !== 'off' ? 'live' : 'route' }),
-  }, icon('foldedMap', 20));
   const spanBar = h('div', { class: 'pp-spans', role: 'group', 'aria-label': 'Chart span' });
   const header = h(
     'div',
@@ -116,7 +112,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     icon('locate', 20),
     h('span', { class: 'pp-back-text', 'aria-hidden': 'true' }, 'Now'),
   );
-  const chartWrap = h('div', { class: 'pp-chart-wrap' }, chartEl, toMap, back, createGradeSign(store, 'chart'));
+  const chartWrap = h('div', { class: 'pp-chart-wrap' }, chartEl, back, createGradeSign(store, 'chart'));
   const legend = h(
     'div',
     { class: 'pp-legend', 'aria-label': 'Grade colours' },
@@ -451,23 +447,28 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     }
   });
   let graphFocus = false;
-  const syncExpanded = (s: { elevationExpanded: boolean }): void => {
-    const label = s.elevationExpanded ? 'Restore map' : 'Expand elevation';
-    expand.replaceChildren(icon(s.elevationExpanded ? 'shrink' : 'expand', 20));
+  // Elevation view = the chart fills the main area (src/ui/layout.ts); the button and class follow the view
+  let wasExpanded: boolean | null = null;
+  const syncExpanded = (s: { mapMode: string }): void => {
+    const on = s.mapMode === 'elevation';
+    if (on === wasExpanded) return;
+    wasExpanded = on;
+    const label = on ? 'Show map' : 'Expand elevation';
+    expand.replaceChildren(icon(on ? 'shrink' : 'expand', 20));
     expand.setAttribute('aria-label', label);
     expand.title = label;
-    expand.setAttribute('aria-pressed', String(s.elevationExpanded));
-    root.classList.toggle('expanded', s.elevationExpanded);
-    chart.setSwipeMode(s.elevationExpanded || graphFocus);
+    expand.setAttribute('aria-pressed', String(on));
+    root.classList.toggle('expanded', on);
+    chart.setSwipeMode(on || graphFocus);
   };
-  syncExpanded(store.get()); // the chart opens expanded by default: the button and class must say so from the start
-  store.subscribe(['elevationExpanded'], (s) => { syncExpanded(s); measure(); });
+  syncExpanded(store.get());
+  store.subscribe(['mapMode'], (s) => { const was = wasExpanded; syncExpanded(s); if (was !== wasExpanded) measure(); });
   render();
   return {
     setGraphFocus(on) {
       graphFocus = on;
       chart.setCompact(on);
-      chart.setSwipeMode(store.get().elevationExpanded || on);
+      chart.setSwipeMode(store.get().mapMode === 'elevation' || on);
       root.classList.toggle('graph-focus', on);
     },
     root,

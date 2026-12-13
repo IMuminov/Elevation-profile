@@ -22,11 +22,13 @@ export interface RoutePanelDeps {
   /** The map may not exist yet (planner renders before the map loads). */
   getMap(): MlMap | null;
   openSettings(): void;
-  /** Opens the Truck fuel page (loaded on demand). */
-  reroute(): void;
+  /** Ask for the route again after a failed search. */
+  retry(): void;
 }
 
 const COLLAPSE_KEY = 'ep:routepanel:collapsed';
+/** The card's title until both ends of the route are set. */
+const PLAN_TITLE = 'Plan a route';
 let root_collapse: (c: boolean) => void = () => {};
 /** When set (workspace layout), the collapse button hands the sidebar to the layout instead. */
 let collapseOverride: (() => void) | null = null;
@@ -36,6 +38,11 @@ export function setRoutePanelCollapsed(c: boolean): void {
 }
 export function setRoutePanelCollapseOverride(fn: (() => void) | null): void {
   collapseOverride = fn;
+}
+let root_focus: () => void = () => {};
+/** "Plan a route" from a view that has none: the planner opens with its first empty field focused. */
+export function focusPlanner(): void {
+  root_focus();
 }
 
 export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTMLElement {
@@ -136,12 +143,17 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     syncValues(slots);
     addStop.disabled = slots.via.length >= MAX_VIA;
     const short = (l?: string) => (l ? (l.split(',')[0] ?? l) : '…');
-    titleEl.textContent =
-      slots.start && slots.end
-        ? `${short(slots.start.label)} → ${short(slots.end.label)}`
-        : 'US Elevation Profile';
-    routeBtn.disabled = !(slots.start && slots.end);
-    startBtn.disabled = !store.get().profile;
+    titleEl.textContent = slots.start && slots.end ? `${short(slots.start.label)} → ${short(slots.end.label)}` : PLAN_TITLE;
+    renderStart();
+  };
+  // Start driving (live GPS) once the route's elevation is there; while driving the same button stops it.
+  const renderStart = () => {
+    const s = store.get();
+    const driving = s.liveMode !== 'off';
+    startBtn.classList.toggle('primary', !driving);
+    startBtn.replaceChildren(icon(driving ? 'stop' : 'play'), driving ? 'Stop' : 'Start driving');
+    startBtn.title = driving ? 'Stop live navigation' : s.profile ? 'Start live navigation along this route' : 'Plan a route first';
+    startBtn.disabled = !driving && !s.profile;
   };
 
   const addStop = h(
@@ -166,22 +178,17 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     },
     icon('swap', 20),
   );
-  const routeBtn = h(
-    'button',
-    { type: 'button', class: 'rp-btn primary rp-go', onclick: () => deps.reroute() },
-    'Route',
-  );
-  const startBtn = h(
-    'button',
-    {
-      type: 'button',
-      class: 'rp-btn primary rp-start',
-      title: 'Start live navigation and open the full-screen elevation',
-      onclick: () => window.dispatchEvent(new Event('ep:start-nav')),
-    },
-    icon('play'),
-    'Start',
-  );
+  // No "Route" button: the route is found as soon as both ends are set (src/routing/controller.ts). A failed search says
+  // so here, under the stops it was for, with Try again (the planner opens on a failure: src/ui/layout.ts).
+  const failed = h('div', { class: 'rp-failed', role: 'alert', hidden: true },
+    h('span', null, 'No route found between these places.'),
+    h('button', { type: 'button', class: 'rp-btn', onclick: () => deps.retry() }, icon('refresh', 18), 'Try again'));
+  const renderFailed = () => { failed.hidden = store.get().routeStatus !== 'error'; };
+  const startBtn = h('button', {
+    type: 'button',
+    class: 'rp-btn primary rp-start',
+    onclick: () => window.dispatchEvent(new Event(store.get().liveMode !== 'off' ? 'ep:stop-nav' : 'ep:start-nav')),
+  });
   const settingsBtn = h(
     'button',
     {
@@ -194,7 +201,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     icon('settings'),
   );
 
-  const titleEl = h('span', null, 'US Elevation Profile');
+  const titleEl = h('span', null, PLAN_TITLE);
   const collapseBtn = h(
     'button',
     {
@@ -225,6 +232,12 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
   };
   collapseBtn.addEventListener('click', toggleByUser);
   root_collapse = setCollapsed;
+  root_focus = () => {
+    setCollapsed(false);
+    const sl = store.get().slots;
+    const box = !sl.start ? startBox : !sl.end ? endBox : startBox;
+    window.setTimeout(() => box.input.focus(), 0);
+  };
 
   const root = h(
     'section',
@@ -238,7 +251,8 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
       collapseBtn,
     ),
     boxesEl,
-    h('div', { class: 'rp-actions' }, addStop, swap, routeBtn, startBtn),
+    failed,
+    h('div', { class: 'rp-actions' }, addStop, swap, startBtn),
   );
   parent.append(root);
   try {
@@ -248,6 +262,9 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
   }
   renderSlots();
   store.subscribe(['slots', 'profile'], renderSlots);
+  store.subscribe(['liveMode'], renderStart);
+  store.subscribe(['routeStatus'], renderFailed);
+  renderFailed();
 
   window.addEventListener('ep:set-waypoint', (e) => {
     const { role, lngLat } = (e as CustomEvent<SetWaypointDetail>).detail;

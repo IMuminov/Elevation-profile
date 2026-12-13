@@ -16,7 +16,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 1180, height: 820 }]) 
   test(`one button flips Map ⇄ Satellite, kept between visits (${size.width}×${size.height})`, async ({ page }) => {
     await page.setViewportSize(size);
     await open(page);
-    if (size.width > 600) await page.evaluate(() => window.__store!.set({ elevationExpanded: false }));
+    if (size.width > 600) await page.evaluate(() => window.__store!.set({ mapMode: 'route' }));
     else await page.evaluate(() => window.__store!.set({ mapMode: 'route' }));
     // nothing else to set: no options panel, no theme button on the map
     await expect(page.getByRole('button', { name: 'Terrain options' })).toHaveCount(0);
@@ -44,7 +44,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 1180, height: 820 }]) 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-map-ready', '1', { timeout: 15_000 });
     await expect.poll(() => vis(page, 'imagery-satellite')).toBe('visible');
-    if (size.width > 600) await page.evaluate(() => window.__store!.set({ elevationExpanded: false }));
+    if (size.width > 600) await page.evaluate(() => window.__store!.set({ mapMode: 'route' }));
     else await page.evaluate(() => window.__store!.set({ mapMode: 'route' }));
     await page.locator('.terrain-ctrl .map-look').click();
     await expect.poll(() => vis(page, 'elevation-tint')).toBe('visible');

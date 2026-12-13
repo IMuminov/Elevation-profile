@@ -82,7 +82,7 @@ test.describe('grade sign', () => {
     test.slow();
     await page.setViewportSize({ width: 1180, height: 820 });
     await drive(page);
-    await page.evaluate(() => window.__store!.set({ elevationExpanded: false })); // map and graph side by side
+    await page.evaluate(() => window.__store!.set({ mapMode: 'route' })); // map and graph side by side
     const chartSign = page.locator('.gs-chart');
     const mapSign = page.locator('.gs-map');
     await expect(chartSign).toHaveAttribute('data-state', 'grade', { timeout: 15_000 });

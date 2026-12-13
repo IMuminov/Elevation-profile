@@ -535,3 +535,9 @@
   left: calc(var(--side-eff) + (100% - var(--side-eff) - var(--map-right)) / 2);
   top: calc(var(--safe-t) + 10px);
 }
+
+/* Narrow Split View (the sidebar floats): the Elevation view's chart starts right of the floating sidebar, so the view
+   menu stays in sight and the way out of Elevation is the way in (src/ui/mapMenu.ts). */
+.workspace.side-overlay.elev-expanded:not(.side-closed) .profile-panel.dock {
+  left: calc(8px + min(var(--side-w), 100% - var(--map-right) - 16px) + 8px); /* the floating sidebar: 8px in, its width, a gap */
+}

@@ -42,7 +42,7 @@ h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
 :root:not([data-nav]) .nav-shell { display: none; }
 
 /* things that are fixed to the window sit above the bar */
-.profile-panel.sheet { bottom: var(--nav-b); }
+.profile-panel.sheet { bottom: var(--nav-b); left: var(--nav-l); }
 #app:not(.workspace) .profile-panel.sheet { bottom: calc(var(--strip-h) + var(--nav-b)); }
 .toasts { bottom: calc(16px + var(--nav-b)); }
 
