@@ -100,6 +100,7 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | Chicago Skyway | 75 | verified | 2026 and 2027 (from 2027-01-01) tables from the Skyway's toll page: 2–6 axles and "7 or more", peak 4 am–8 pm / off-peak 8 pm–4 am | both (one plaza, one gantry per carriageway) |
 | Illinois Tollway (Jane Addams I-90, Reagan I-88, Veterans I-355, Tri-State I-294/I-94/I-80, IL 390) | 72–74, 76, 77 | verified | 2026 truck rates by plaza and the schedule from 2027-01-01 (approved 2026-08-19): small / medium / large (5+ axles), daytime 6 am–10 pm and overnight, I-PASS / E-ZPass, Pay By Plate, Invoice | per plaza: only the directions with a gantry; ramp plazas only when the route uses the ramp. Not placed: 7A, 12A, 303, 304. Unpriced: 3, 6 |
 | Indiana Toll Road | 78 | verified | 2027 (from 2027-01-01; also used for earlier dates as an estimate): Class 2–7 = 2–7+ axles; ETC (E-ZPass) and cash; Illinois line ↔ Ohio line published, every other pair estimated by miles; manual source | both directions |
+| Kansas Turnpike (21 plazas, 17 Southern Terminal … 217 Eastern Terminal) | 83 | verified | fares effective 2022-02-01 from the KTA cash rate chart (manual source, saved by the owner): Class 2–9 = 2–9 axles, every plaza pair; **cash only** (transponder "up to 25% / 35% less" is not priced: shown as "Rate unavailable") | both directions |
 | West Virginia Turnpike (Ghent, Pax, Chelyan plazas) | 288 | verified | 2026 (PDF created 2026-04-10, no printed effective date): classes 5–9 = 2–6+ axles; cash, WV E-ZPass commercial, non-WV E-ZPass; plate pays the cash rate; North Beckley (Route 19) side toll not priced | both directions, each plaza |
 | Port Authority of NY & NJ: George Washington (upper level), Goethals, Bayonne, Outerbridge, Lincoln Tunnel | 122, 123, 125, 126, 127 | verified | 2026 (from 2026-01-04): 2–5 axles, 6 axles + additional axles; NY/NJ E-ZPass off-peak / peak / weekday overnight for trucks, Tolls by Mail for every other issuer, plate and cash | New York-bound only; the NJ-bound approach is "No charge" |
 | MTA Bridges and Tunnels: RFK (Triborough) | 161 | verified | as the other major MTA crossings | one charge per trip: one point per span, toward Randalls Island |
@@ -140,7 +141,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 308 rows (298 FHWA T-1, 10
 | T1-F | 9 | 7 | 1 | 1 |  |  |
 | T1-F2 | 3 | 3 |  |  |  |  |
 | T1-F3 | 1 | 1 |  |  |  |  |
-| T1-G | 17 | 1 | 16 |  |  |  |
+| T1-G | 17 | 2 | 15 |  |  |  |
 | T1-H | 11 |  | 11 |  |  |  |
 | PROHIB | 23 |  | 23 |  |  |  |
 | T2-A | 12 |  | 12 |  |  |  |
@@ -151,7 +152,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 308 rows (298 FHWA T-1, 10
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **308** | **85** | **142** | **2** | **34** | **45** |
+| **All** | **308** | **86** | **141** | **2** | **34** | **45** |
 
 Facilities with a status other than pending:
 
@@ -161,6 +162,7 @@ Facilities with a status other than pending:
 - `illinois-tollway` (verified): FHWA/addition rows 72, 73, 74, 76, 77
 - `chicago-skyway` (verified): FHWA/addition rows 75
 - `indiana-toll-road` (verified): FHWA/addition rows 78
+- `kansas-turnpike` (verified): FHWA/addition rows 83
 - `maine-turnpike` (verified): FHWA/addition rows 90
 - `mdta-nice-middleton-bridge` (verified): FHWA/addition rows 91
 - `mdta-baltimore-harbor-tunnel` (trucks-prohibited): FHWA/addition rows 92

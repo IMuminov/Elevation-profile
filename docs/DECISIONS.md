@@ -1778,3 +1778,16 @@ Safari engine reportedly does so by default since Safari 26 (not confirmed on th
   that uses it keeps its toll stretch unidentified ("Rate unavailable"), never $0.
 - **Left in T1-G:** Kansas Turnpike (83; `ksturnpike.com` answers scripts with 403 → manual source), Oklahoma Turnpike Authority (197–206; the PikePass
   site is a script-rendered page and the rate documents were not found at a plain URL), PA secondary roads (214–217, 311; see the handoff note).
+
+## 2026-12-14 — Tolls T1-G (lead, part 2 of 3): Kansas Turnpike (FHWA 83)
+
+- **Source:** the KTA "Toll Schedule … Cash Rate Chart" PDF, "Fares effective February 1, 2022", saved by the owner (ksturnpike.com answers scripts
+  with 403). Manual source: `.cache/tolls/kansas/cash-rate-chart.pdf`; without it the build reports MANUAL and keeps the last data.
+- **Parsing:** `pdftotext -bbox`; each class block is a triangle (20 rows of 1…20 fares = 210 pairs); the build fails if a block has another shape.
+  Fixtures were read from the rendered chart (5 axles: 217↔17 $43.00, 212↔217 $4.00, 19↔17 $3.25; 6 axles 217↔17 $58.25). 53A/53B and 182/183 share one
+  row each, so they are one node (`53`, `182`).
+- **Cash only.** The chart says a compatible transponder saves "up to 25%" (Class 5–9) and "up to 35%" (Class 2–4) without giving the rate, which
+  is not within the 5–10% estimate rule (§1.1): the K-TAG/transponder and plate columns stay unpriced. A transponder price list would fix this.
+- **Currency:** a 2022 chart; a later increase would not be seen until the owner saves a newer one (the effective date is read from the file).
+- **Positions:** OSM motorway_junction nodes by exit number, kept only where they lie on the turnpike (exit numbers 17/19/33 also exist on I-135 in Wichita
+  and were discarded); the terminals use the "Kansas Turnpike Toll Zone 17/217" toll booth nodes (Overpass, 2026-12-14).

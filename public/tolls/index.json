@@ -52,14 +52,27 @@
     "IL",
     "IN"
    ]
+  },
+  {
+   "id": "plains",
+   "file": "plains.2026-12-14.json",
+   "bbox": [
+    -97.440283,
+    37.138967,
+    -94.907581,
+    39.170745
+   ],
+   "states": [
+    "KS"
+   ]
   }
  ],
  "coverage": {
-  "verified": 85,
+  "verified": 86,
   "total": 308,
   "byStatus": {
-   "verified": 85,
-   "pending": 142,
+   "verified": 86,
+   "pending": 141,
    "trucks-prohibited": 2,
    "local": 34,
    "out-of-scope": 45
@@ -267,6 +280,12 @@
    "region": "midatlantic",
    "facilities": [
     "wv-turnpike"
+   ]
+  },
+  "kansas": {
+   "region": "plains",
+   "facilities": [
+    "kansas-turnpike"
    ]
   }
  }

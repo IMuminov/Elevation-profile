@@ -179,16 +179,21 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
-**T1-G in progress (2026-12-14, lead).** Done: **West Virginia Turnpike (288)** (`ops/wv-turnpike.mjs`, DECISIONS "Tolls T1-G"). Left:
+**T1-G in progress (2026-12-14, lead).** Done: **West Virginia (288)** and **Kansas (83, cash only)** (DECISIONS "Tolls T1-G"). Left:
+- **Oklahoma (197–206), the owner's file:** `148e6541-2024_ACFR_Toll_Schedules_ONLY.pdf` (OTA annual financial report, Schedule 6 "Toll Rates by Turnpike, Class and Type",
+  23 pages; it is NOT in git, so the owner must re-attach or save it as `.cache/tolls/oklahoma/acfr-toll-schedules.pdf`). Rates in force: the column "2023 - 2019"
+  (PPS = PikePass, CASH; for H.E. Bailey "2023 - 2022" uses PPS and PLT = plate; Turner: 5 plazas+Heyburn "not open"; every turnpike is a begin→end grid by named plaza).
+  Table of contents: Turner (p.4), Will Rogers/H.E. Bailey (6), Indian Nation/Muskogee/Cimarron/SW Kilpatrick (8), Kilpatrick (10), Cherokee/Chickasaw/Kickapoo/Gilcrease (14), Creek (16).
+  Hard parts: wrapped plaza labels, "LOCATION NOT OPEN TO TRAFFIC" rows, several turnpikes per page, the plate rate replacing cash on newer turnpikes. Find a current official rate
+  page too (the report ends 2024; PikePass site is script-rendered). Model each as `ticket` between named plazas (or `point` where charged per plaza).
 - **PA secondary roads (214–217, 311), extend `ops/pennsylvania.mjs`:** the 2026 E-ZPass PDF (`.cache/tolls/...2026_e_zpass...`, last pages 55–58, effective
   2026-01-04, Mon/Fayette new section effective 2026-11-20) prints **per-gantry** tolls, not a pair grid: Beaver Valley 376 (class 1–5 = 2–6+ axles: mainline
   W18 and E30, ramps 17/20/29 charged by direction), Southern Beltway 576 (open road, columns 2L…7H: 5H = $6.78 at S3, S7, S14; confirm S-points' charged
   direction and ramp tolls), Amos K. Hutchinson Bypass 66 (Exits 4, 6, 8, 9 and mainline M66 $15.90), Mon/Fayette 43 (Mon-Fayette and Monvalley: M4…M55 gantries
   with entry/exit direction rules). Positions: the calculator's `serverData.tollInterchanges` (roads `[43] [66] [376] [576]`). Model as `point` facilities with
   one point per gantry and carriageway; read the 2027 PDFs too. FHWA 311 = Findlay Connector = part of 576.
-- **Kansas (83):** `ksturnpike.com` blocks scripts (403) → manual source (plan §6.3); tell the owner the exact rate-chart URL/file to save in `.cache/tolls/kansas/`.
-- **Oklahoma (197–206):** find the official rate sheets (PikePass/OTA); the site is script-rendered, so identify the PDF URLs or make it a manual source.
-- Row stays ◐. Next worker session: the three bullets above, one operator at a time.
+- **Kansas, optional:** a transponder (K-TAG) rate list would price the transponder column; save it as a second manual file and extend `ops/kansas.mjs`.
+- Row stays ◐.
 
 **T1-F3 done (2026-12-14).** ICC (99) priced as estimates by miles (DECISIONS "Tolls T1-F3"). Lead.
 - **Owner:** nothing. If the owner ever reads exact pair tolls from driveezmd.com, put them in `ops/mdta-icc.mjs` and drop the pair from `estimated`.
