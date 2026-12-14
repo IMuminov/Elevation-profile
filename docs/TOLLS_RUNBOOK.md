@@ -79,7 +79,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 5d | T1-D4 | RFK / Triborough Bridge (FHWA 161): find the official toll plaza layout (which movements between the Bronx, Manhattan and Queens spans are charged, and where), then price it | Worker | ☑ | 1 verified: one point per span toward Randalls Island (one charge per trip) |
 | 5c | T1-D3 | Garden State Parkway, NJ 495, Atlantic City Expressway | **Lead** | ☑ | 3 verified: GSP 154 (south of 105; north `trucks-prohibited`), NJ 495 153 (Turnpike ticket), ACE 155 (trip-based ticket from SJTA's calculator); congestion pricing split to T1-D5 |
 | 5e | T1-D5 | NYC congestion relief zone (X-1): area-charge rule in the matcher, then price it | **Lead** | ☑ | 1 verified (X-1): facility kind `zone` (MTA geofence, each entry, tunnel crossing credits); phases 2–3 as estimates until their day is announced |
-| 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☐ | |
+| 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ◐ | |
 | 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☐ | |
 | 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ☐ | |
 | 9 | T1-G | Kansas, Oklahoma, WV Turnpike, PA secondary roads | Worker | ☐ | |
