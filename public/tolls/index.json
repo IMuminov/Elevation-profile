@@ -34,10 +34,10 @@
    "id": "midwest",
    "file": "midwest.2026-12-14.json",
    "bbox": [
-    -87.66599,
+    -89.527084,
     40.824152,
     -80.456831,
-    41.83499
+    42.545102
    ],
    "states": [
     "OH",
@@ -46,11 +46,11 @@
   }
  ],
  "coverage": {
-  "verified": 26,
+  "verified": 31,
   "total": 306,
   "byStatus": {
-   "verified": 26,
-   "pending": 201,
+   "verified": 31,
+   "pending": 196,
    "trucks-prohibited": 0,
    "local": 34,
    "out-of-scope": 45
@@ -106,6 +106,12 @@
    "region": "midwest",
    "facilities": [
     "chicago-skyway"
+   ]
+  },
+  "illinois": {
+   "region": "midwest",
+   "facilities": [
+    "illinois-tollway"
    ]
   },
   "indiana": {

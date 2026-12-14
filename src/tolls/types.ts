@@ -26,6 +26,8 @@ export interface ChargePoint {
   at: LngLat;
   /** compass bearing of the charged direction of travel */
   bearing: number;
+  /** a route is charged when it passes this close (m); default TOLL_POINT_TOL_M. Small for ramp gantries near a mainline. */
+  radiusM?: number;
 }
 
 /** A time-of-entry column: applies when the entry time falls in one of its bands ("HH:MM", end exclusive). */
