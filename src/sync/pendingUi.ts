@@ -27,6 +27,7 @@ function changesList(outbox: Outbox, loads: () => readonly Load[], close: () => 
       c.state === 'refused'
         ? h('div', { class: 'sync-actions' },
           h('button', { type: 'button', class: 'ns-btn', onclick: () => void outbox.retry(c.id) }, 'Try again'),
+          c.kind === 'load.text' ? h('button', { type: 'button', class: 'ns-btn', onclick: () => { close(); void editLoadText(c, outbox); } }, 'Edit') : null,
           h('button', { type: 'button', class: 'ns-btn', onclick: () => void outbox.discard(c.id) }, 'Discard'))
         : null)));
   };
@@ -59,4 +60,12 @@ export function createSyncStrip(outbox: Outbox, svc: Pick<LoadsService, 'status'
   svc.subscribe(paint);
   paint();
   return el;
+}
+
+/** A refused load text goes back into the Add a load sheet, to be corrected and sent again. */
+async function editLoadText(c: Change, outbox: Outbox): Promise<void> {
+  const b = typeof c.body === 'object' && c.body !== null ? (c.body as { text?: unknown; rate?: unknown }) : {};
+  await outbox.discard(c.id);
+  const m = await import('../entry/loadSheet');
+  m.openLoadSheet({ text: typeof b.text === 'string' ? b.text : '', rate: typeof b.rate === 'number' ? b.rate : null, outbox });
 }

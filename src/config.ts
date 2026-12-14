@@ -987,4 +987,8 @@ export const SYNC = {
 export const ENTRY = {
   fuel: { maxGallons: 500, minPrice: 0.5, maxPrice: 20, maxTripMiles: 3000, maxEngineMinutes: 999 * 60 + 59, futureSlackMs: 24 * 3_600_000, geoTimeoutMs: 10_000 },
   weight: { maxLbs: 150_000, emptyTruckLbs: SYNC.emptyTruckLbs },
+  /** The bot's validRate (src/bot.js): at least this much and less than that. */
+  rate: { min: 50, max: 100_000 },
+  /** MAX_TEXT of the bot's src/apply.js: a longer load text is refused. */
+  loadTextMax: 8000,
 } as const;

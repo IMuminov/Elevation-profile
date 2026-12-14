@@ -19,7 +19,8 @@ export interface OutboxDeps {
 }
 
 export interface Outbox {
-  add(kind: ChangeKind, path: string, body: unknown): Promise<void>;
+  /** Saves the change on the device and starts sending it; answers its id. */
+  add(kind: ChangeKind, path: string, body: unknown): Promise<string>;
   changes(): Change[];
   subscribe(fn: () => void): () => void;
   /** Sends what waits. `force` skips the wait between tries (the connection just came back, or the app came to the front). */
@@ -75,10 +76,12 @@ export function createOutbox(d: OutboxDeps): Outbox {
     async add(kind, path, body) {
       await load();
       const before = q;
-      q = compact(enqueue(q, { id: uuid(), kind, path, body, createdAt: d.now(), tries: 0, state: 'waiting' }));
+      const id = uuid();
+      q = compact(enqueue(q, { id, kind, path, body, createdAt: d.now(), tries: 0, state: 'waiting' }));
       await persist(before);
       emit();
       void self.flush();
+      return id;
     },
     changes: () => q,
     subscribe(fn) { subs.add(fn); return () => { subs.delete(fn); }; },
