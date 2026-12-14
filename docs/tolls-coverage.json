@@ -386,8 +386,8 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "deldot-i95-newark",
+  "status": "verified"
  },
  {
   "id": 29,
@@ -397,10 +397,10 @@
   "table": "TABLE T-1, PART 4",
   "miles": 44.82,
   "tier": "1",
-  "part": "T1-F",
+  "part": "T1-F2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "deldot-sr1",
+  "status": "verified"
  },
  {
   "id": 27,
@@ -412,8 +412,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drba-delaware-memorial-bridge",
+  "status": "verified"
  },
  {
   "id": 30,
@@ -1140,8 +1140,8 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mdta-nice-middleton-bridge",
+  "status": "verified"
  },
  {
   "id": 92,
@@ -1153,8 +1153,9 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mdta-baltimore-harbor-tunnel",
+  "status": "trucks-prohibited",
+  "note": "Vehicles over 96 in wide and all double trailers are banned (MDTA), so a standard 102-inch tractor-trailer may not use it: trucks-prohibited (Part T1-F)."
  },
  {
   "id": 93,
@@ -1166,8 +1167,8 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mdta-fort-mchenry-tunnel",
+  "status": "verified"
  },
  {
   "id": 94,
@@ -1179,8 +1180,8 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mdta-jfk-highway",
+  "status": "verified"
  },
  {
   "id": 95,
@@ -1192,8 +1193,8 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mdta-hatem-bridge",
+  "status": "verified"
  },
  {
   "id": 96,
@@ -1205,8 +1206,8 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mdta-bay-bridge",
+  "status": "verified"
  },
  {
   "id": 97,
@@ -1219,7 +1220,8 @@
   "part": "T1-F",
   "planned": "pending",
   "facility": null,
-  "status": "pending"
+  "status": "pending",
+  "note": "Collapsed 2024-03-26 after a ship strike; MDTA is rebuilding it (reopening expected about 2028). The MDTA rate table still lists it with the harbor crossings ($24 for 5 axles, E-ZPass). Deferred in Part T1-F: add a point once the new bridge opens."
  },
  {
   "id": 98,
@@ -1229,10 +1231,10 @@
   "table": "TABLE T-1, PART 3",
   "miles": 9.63,
   "tier": "1",
-  "part": "T1-F",
+  "part": "T1-F2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mdta-i95-etl-so",
+  "status": "verified"
  },
  {
   "id": 99,
@@ -1242,10 +1244,10 @@
   "table": "TABLE T-1, PART 4",
   "miles": 18,
   "tier": "1",
-  "part": "T1-F",
+  "part": "T1-F3",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mdta-icc",
+  "status": "verified"
  },
  {
   "id": 100,
@@ -1767,8 +1769,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drjtbc-i-78",
+  "status": "verified"
  },
  {
   "id": 129,
@@ -1780,8 +1782,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drjtbc-delaware-water-gap",
+  "status": "verified"
  },
  {
   "id": 130,
@@ -1793,8 +1795,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drpa-ben-franklin",
+  "status": "verified"
  },
  {
   "id": 131,
@@ -1806,8 +1808,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drpa-walt-whitman",
+  "status": "verified"
  },
  {
   "id": 132,
@@ -1845,8 +1847,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "bcbc-tacony-palmyra",
+  "status": "verified"
  },
  {
   "id": 135,
@@ -1858,8 +1860,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "bcbc-burlington-bristol",
+  "status": "verified"
  },
  {
   "id": 136,
@@ -1871,8 +1873,9 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drjtbc-trenton-morrisville",
+  "status": "verified",
+  "note": "Trenton-Morrisville (Route 1) Toll Bridge. The Scudder Falls (I-295) Toll Bridge upstream (tolled since 2019-07-14, same operator) is missing from FHWA: addition X-9."
  },
  {
   "id": 137,
@@ -1884,8 +1887,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drjtbc-easton-phillipsburg",
+  "status": "verified"
  },
  {
   "id": 138,
@@ -1897,8 +1900,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drjtbc-portland-columbia",
+  "status": "verified"
  },
  {
   "id": 139,
@@ -1910,8 +1913,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drjtbc-milford-montague",
+  "status": "verified"
  },
  {
   "id": 140,
@@ -1923,8 +1926,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drjtbc-new-hope-lambertville",
+  "status": "verified"
  },
  {
   "id": 141,
@@ -1936,8 +1939,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drpa-betsy-ross",
+  "status": "verified"
  },
  {
   "id": 142,
@@ -1949,8 +1952,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drpa-commodore-barry",
+  "status": "verified"
  },
  {
   "id": 157,
@@ -3697,8 +3700,8 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "cbbt",
+  "status": "verified"
  },
  {
   "id": 275,
@@ -3853,8 +3856,8 @@
   "tier": "1",
   "part": "T1-G",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "wv-turnpike",
+  "status": "verified"
  },
  {
   "id": 195,
@@ -3993,5 +3996,33 @@
   "facility": null,
   "status": "pending",
   "source": "https://www.codot.gov/programs/expresslanes"
+ },
+ {
+  "id": "X-9",
+  "state": "New Jersey - Pennsylvania",
+  "name": "Scudder Falls (I-295) Toll Bridge",
+  "authority": "Delaware River Joint Toll Bridge Commission",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "1",
+  "part": "T1-E",
+  "planned": "pending",
+  "facility": "drjtbc-scudder-falls",
+  "status": "verified",
+  "source": "https://www.drjtbc.org/bridges/scudder-falls/"
+ },
+ {
+  "id": "X-10",
+  "state": "Delaware",
+  "name": "US 301 toll road (Maryland line to SR 1)",
+  "authority": "Delaware Department of Transportation",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "1",
+  "part": "T1-F2",
+  "planned": "pending",
+  "facility": "deldot-us301",
+  "status": "verified",
+  "source": "https://deldot.gov/public.ejs?command=PublicTollRateUS301"
  }
 ]

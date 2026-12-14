@@ -226,9 +226,17 @@ export function matchTolls(input: MatchInput): RouteTolls {
       // a flagged approach that stops short of (or passes beside) the collection point is not charged
       for (let i = loose.length - 1; i >= 0; i--) {
         const l = loose[i]!;
-        const end = coords[indexAt(cum, l.to)]!;
-        const start = coords[indexAt(cum, l.from)]!;
-        if (Math.min(haversine(end, p.at), haversine(start, p.at)) <= TOLL_AREA_TOL_M) {
+        const i0 = indexAt(cum, l.from);
+        const i1 = indexAt(cum, l.to);
+        const nearEnd = Math.min(haversine(coords[i1]!, p.at), haversine(coords[i0]!, p.at)) <= TOLL_AREA_TOL_M;
+        // or it drives past the point the other way (a one-way toll's free direction, flagged over a long stretch)
+        // (heading against the charged direction: a road passing under the point does not count)
+        const near = i1 > i0 ? nearestPointOnPolyline(coords, p.at, i0, i1) : null;
+        const passes =
+          near !== null &&
+          near.offset <= (p.radiusM ?? TOLL_POINT_TOL_M) &&
+          angleDiff(bearing(coords[near.index]!, coords[Math.min(near.index + 1, coords.length - 1)]!), p.bearing) >= 180 - TOLL_POINT_BEARING_DEG;
+        if (nearEnd || passes) {
           charges.push({
             kind: 'no-charge',
             facility: f,
