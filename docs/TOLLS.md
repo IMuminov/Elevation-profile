@@ -90,6 +90,7 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | Illinois Tollway (Jane Addams I-90, Reagan I-88, Veterans I-355, Tri-State I-294/I-94/I-80, IL 390) | 72–74, 76, 77 | verified | 2026 truck rates by plaza and the schedule from 2027-01-01 (approved 2026-08-19): small / medium / large (5+ axles), daytime 6 am–10 pm and overnight, I-PASS / E-ZPass, Pay By Plate, Invoice | per plaza: only the directions with a gantry; ramp plazas only when the route uses the ramp. Not placed: 7A, 12A, 303, 304. Unpriced: 3, 6 |
 | Indiana Toll Road | 78 | pending | manual source: the owner saves the official rate page (see Known limitations) | — |
 | Port Authority of NY & NJ: George Washington (upper level), Goethals, Bayonne, Outerbridge, Lincoln Tunnel | 122, 123, 125, 126, 127 | verified | 2026 (from 2026-01-04): 2–5 axles, 6 axles + additional axles; NY/NJ E-ZPass off-peak / peak / weekday overnight for trucks, Tolls by Mail for every other issuer, plate and cash | New York-bound only; the NJ-bound approach is "No charge" |
+| MTA Bridges and Tunnels: Bronx-Whitestone, Throgs Neck, Verrazzano-Narrows, Queens Midtown Tunnel, Hugh L. Carey Tunnel, Marine Parkway, Cross Bay | 162, 163, 164, 165, 166, 176, 177 | verified | 2026 (from 2026-01-04): 2–5 axles, 6+ axles one flat charge; NY (NYCSC) E-ZPass, Tolls by Mail for every other issuer, plate and cash | both directions (one charge point per carriageway) |
 | Holland Tunnel | 124 | trucks-prohibited | no tractor-trailers or trucks with 4+ axles (Port Authority Truckers' Guide) | — |
 | other facilities | — | pending | not loaded | — |
 
@@ -104,7 +105,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T1-A | 15 | 15 |  |  |  |  |
 | T1-B | 7 | 6 | 1 |  |  |  |
 | T1-C | 9 |  | 9 |  |  |  |
-| T1-D | 18 | 5 | 12 | 1 |  |  |
+| T1-D | 18 | 12 | 5 | 1 |  |  |
 | T1-E | 14 |  | 14 |  |  |  |
 | T1-F | 12 |  | 12 |  |  |  |
 | T1-G | 17 |  | 17 |  |  |  |
@@ -118,7 +119,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **306** | **36** | **190** | **1** | **34** | **45** |
+| **All** | **306** | **43** | **183** | **1** | **34** | **45** |
 
 Facilities with a status other than pending:
 
@@ -135,11 +136,18 @@ Facilities with a status other than pending:
 - `ny-thruway-grand-island` (verified): FHWA/addition rows 157, 158, 185
 - `ny-mario-cuomo-bridge` (verified): FHWA/addition rows 159
 - `nysba-newburgh-beacon` (verified): FHWA/addition rows 160
+- `mta-bronx-whitestone-bridge` (verified): FHWA/addition rows 162
+- `mta-throgs-neck-bridge` (verified): FHWA/addition rows 163
+- `mta-verrazzano-narrows-bridge` (verified): FHWA/addition rows 164
+- `mta-queens-midtown-tunnel` (verified): FHWA/addition rows 165
+- `mta-hugh-l-carey-tunnel` (verified): FHWA/addition rows 166
 - `ny-thruway` (verified): FHWA/addition rows 169, 183, 184, 187, 188
 - `nysba-kingston-rhinecliff` (verified): FHWA/addition rows 170
 - `nysba-rip-van-winkle` (verified): FHWA/addition rows 171
 - `nysba-mid-hudson` (verified): FHWA/addition rows 172
 - `nysba-bear-mountain` (verified): FHWA/addition rows 173
+- `mta-marine-parkway-bridge` (verified): FHWA/addition rows 176
+- `mta-cross-bay-bridge` (verified): FHWA/addition rows 177
 - `ny-thruway-new-rochelle` (verified): FHWA/addition rows 186
 - `ohio-turnpike` (verified): FHWA/addition rows 196
 <!-- coverage:end -->
@@ -221,7 +229,7 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Port Authority bridges and the Lincoln Tunnel, the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Port Authority bridges and the Lincoln Tunnel, seven MTA crossings (all but RFK/Triborough), the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".

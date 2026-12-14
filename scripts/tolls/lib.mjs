@@ -21,6 +21,10 @@ export class ManualSourceMissing extends Error {
   }
 }
 
+/** Hosts that answer a browser-like User-Agent with 403 but serve a plain client (MTA, T1-D2). */
+const PLAIN_AGENT_HOSTS = ['www.mta.info'];
+const agentFor = (url) => (PLAIN_AGENT_HOSTS.includes(new URL(url).hostname) ? 'curl/8.5.0' : 'Mozilla/5.0 (toll tariff build)');
+
 /**
  * Download context handed to every adapter's build(). `refresh` re-downloads; otherwise cached copies are reused.
  * `manual(op, name, url)` reads a hand-downloaded file from .cache/tolls/<op>/<name> and never downloads it.
@@ -31,7 +35,7 @@ export function createContext({ refresh = false, today, cache = CACHE } = {}) {
   const download = (url) => {
     const file = `${cache}/${slug(url)}`;
     if (refresh ? !downloads.has(url) : !existsSync(file)) {
-      execFileSync('curl', ['-sSfL', '--retry', '3', '-A', 'Mozilla/5.0 (toll tariff build)', '-o', file, url]);
+      execFileSync('curl', ['-sSfL', '--retry', '3', '-A', agentFor(url), '-o', file, url]);
     }
     downloads.add(url);
     return file;

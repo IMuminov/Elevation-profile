@@ -69,7 +69,8 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 4 | T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | Worker | ☑ | 6 rows verified (Illinois 72–74, 76, 77; Skyway 75); Indiana 78 deferred to T1-B2 (site blocks scripts); Illinois: 80+ plazas, 4 not placed, 2 unpriced (see DECISIONS) |
 | 4b | T1-B2 | Indiana Toll Road parser (needs the owner's download first) | Worker | ⏸ | Blocked: the owner must save the official rate page (see notes) |
 | 5 | T1-D | NYC crossings, Garden State Parkway, Atlantic City Expressway, NYC congestion pricing | Worker | ☑ | Port Authority done: 5 verified (GWB upper, Goethals, Bayonne, Outerbridge, Lincoln), Holland trucks-prohibited; MTA (8 rows), GSP, NJ 495, ACE and congestion pricing deferred to T1-D2/T1-D3 (see DECISIONS) |
-| 5b | T1-D2 | MTA bridges and tunnels (FHWA 161–166, 176, 177): find the official charged direction of each crossing, then price them | Worker | ⏸ | Blocked: official charged direction of each MTA crossing not yet confirmed (see notes) |
+| 5b | T1-D2 | MTA bridges and tunnels (FHWA 161–166, 176, 177): find the official charged direction of each crossing, then price them | Worker | ☑ | 7 verified (162–166, 176, 177: both directions, NYCSC E-ZPass vs Tolls by Mail); RFK/Triborough 161 deferred to T1-D4 (see DECISIONS) |
+| 5d | T1-D4 | RFK / Triborough Bridge (FHWA 161): find the official toll plaza layout (which movements between the Bronx, Manhattan and Queens spans are charged, and where), then price it | Worker | ☐ | |
 | 5c | T1-D3 | Garden State Parkway, NJ 495, Atlantic City Expressway, NYC congestion pricing (X-1) | **Lead** | ⏸ | Blocked: NJTA site blocks scripts (owner download), ACE schedule is a picture, congestion pricing needs an area rule in `match.ts` (see notes) |
 | 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☐ | |
 | 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☐ | |
@@ -168,18 +169,11 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
-**T1-D2 (MTA) blocked on the charged direction (2026-12-14); no code written.** Lead session. Checked: the MTA crossing pages
-(`/agency/bridges-and-tunnels/<crossing>`), `/fares-tolls/tolls`, `/fares-tolls/tolls/vehicle-types/trucks` (rates table only,
-no direction), `new.mta.info` toll pages: none states where the toll is collected. `e-zpassny.com` answers scripts with a
-212-byte stub; `www.mta.info/press-release/...` answers 403 from here. Only a web-search summary (not an official page that
-was read) says MTA now tolls **both directions** at every crossing, with the Verrazzano switching from westbound-only to
-split tolling on 2020-12-01. That summary also says the Verrazzano round trip is unchanged, which would mean each direction
-is half the printed rate: **unverified; do not use it.** To unblock, the owner (or a session that can reach it) saves, from a
-normal browser, the MTA press release "Verrazzano-Narrows Bridge split tolling to take effect at midnight, Dec. 1"
-(`https://www.mta.info/press-release/verrazzano-narrows-bridge-split-tolling-to-take-effect-at-midnight-dec-1`) and the
-Bridges and Tunnels toll-change items (`https://www.mta.info/document/186876`) into `.cache/tolls/mta/`, and checks whether the
-trucks-page rate is per crossing or a round-trip figure for the Verrazzano. Everything else is ready: rates and class
-mapping are in the T1-D note below, positions come from OSM as in `ops/port-authority.mjs`.
+**T1-D2 done (2026-12-14).** Lead session; details in `docs/DECISIONS.md` "Tolls T1-D2". Left: **T1-D4, RFK/Triborough (161)**: three spans meet
+on Randalls Island and a trip pays once, so the matcher needs the real plaza layout (look for MTA's RFK page, the Toll Payer
+Advocate or E-ZPass NY plaza maps; OSM carriageways of the spans are in `.cache/tolls/mta/ways.json` if it still exists, else
+re-query Overpass for `name~"Kennedy|Triborough"`). Rates are in `ops/mta.mjs` (major group). Extend that adapter, don't write a new one.
+Also: the lead changed `match.ts` (a facility with a point per carriageway no longer emits "No charge" for the point not crossed).
 
 **T1-D done (2026-12-14); MTA, NJTA and ACE left as T1-D2 / T1-D3.** Lead session; details in `docs/DECISIONS.md` "Tolls T1-D".
 - **Types/tariff change:** `TimedColumn.byDay` (bands by weekday), used by the Port Authority's Sun–Thu truck overnight rate.

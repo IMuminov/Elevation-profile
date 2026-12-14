@@ -2029,8 +2029,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mta-bronx-whitestone-bridge",
+  "status": "verified"
  },
  {
   "id": 163,
@@ -2042,8 +2042,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mta-throgs-neck-bridge",
+  "status": "verified"
  },
  {
   "id": 164,
@@ -2055,8 +2055,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mta-verrazzano-narrows-bridge",
+  "status": "verified"
  },
  {
   "id": 165,
@@ -2068,8 +2068,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mta-queens-midtown-tunnel",
+  "status": "verified"
  },
  {
   "id": 166,
@@ -2081,8 +2081,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "mta-hugh-l-carey-tunnel",
+  "status": "verified",
   "note": "Renamed the Hugh L. Carey Tunnel (2012)."
  },
  {
@@ -2186,8 +2186,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mta-marine-parkway-bridge",
+  "status": "verified"
  },
  {
   "id": 177,
@@ -2199,8 +2199,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mta-cross-bay-bridge",
+  "status": "verified"
  },
  {
   "id": 183,
