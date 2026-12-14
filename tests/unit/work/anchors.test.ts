@@ -144,9 +144,14 @@ describe('Parked at the shipper before the appointment (owner, 2026-12-14)', () 
     expect(a.pickup.arrive).toEqual({ ts: PARKED.startTs, src: 'gps' });
     expect(a.pickup.depart).toEqual({ ts: Z('2026-12-14T09:00:00Z'), src: 'board' });
   });
-  it('a stop the truck left hours before the appointment is not the departure loaded (it moved from where it waited)', () => {
+  it('drop and hook: a shipper stop left hours before the appointment is a drop visit, not the trip', () => {
     const a = anchorsOf(P, [PARKED], null, { recordedUntil: Z('2026-12-14T02:30:00Z') });
+    expect(a.drop).toEqual({ startTs: PARKED.startTs, endTs: PARKED.endTs });
+    expect(a.pickup.arrive).toEqual({ ts: Z('2026-12-14T09:00:00Z'), src: 'board' });
     expect(a.pickup.depart?.src).toBe('board');
+  });
+  it('waiting at the shipper overnight is no drop visit', () => {
+    expect(anchorsOf(P, [PARKED], null, { recordedUntil: PARKED.endTs }).drop).toBeNull();
   });
   it('a stop left near the appointment is the departure', () => {
     const atDock = stop('pickup', '2026-12-14T00:46:00Z', '2026-12-14T09:10:00Z', 'A');
@@ -158,7 +163,7 @@ describe('Parked at the shipper before the appointment (owner, 2026-12-14)', () 
   });
 });
 
-describe('the work model: parked at the shipper the evening before', () => {
+describe('the work model: at the shipper the evening before', () => {
   it('the trip is "At shipper", not "Loaded", until the truck leaves near the appointment', async () => {
     const { buildWork } = await import('../../../src/work/model');
     const L2 = load('A', '12-14-2026 04:00', '12-15-2026 17:10');
@@ -167,5 +172,32 @@ describe('the work model: parked at the shipper the evening before', () => {
     const m = buildWork({ loads: [L2], fillups: [], settlements: [], costs: null, estimates: {}, edits: {}, facts: [], enrich: {}, stops: [parked], recordedUntil: parked.endTs, now });
     expect(m.current?.status).toBe('at-pickup');
     expect(m.current?.phases.find((p) => p.kind === 'loaded')?.startTs).toBe(Z('2026-12-14T09:00:00Z'));
+  });
+});
+
+describe('the work model: drop and hook (owner, 2026-12-14)', () => {
+  const L3 = load('A', '12-14-2026 04:00', '12-15-2026 17:10');
+  // Sun 19:46 ET at the shipper 25 min (empty trailer dropped), then a truck stop; back at 03:50 ET, gone loaded 04:35 ET
+  const dropped = stop('pickup', '2026-12-14T00:46:00Z', '2026-12-14T01:11:00Z', 'A');
+  const build = async (stops: ReturnType<typeof stop>[], recordedUntil: number, now: number) =>
+    (await import('../../../src/work/model')).buildWork({ loads: [L3], fillups: [], settlements: [], costs: null, estimates: {}, edits: {}, facts: [], enrich: {}, stops, recordedUntil, now });
+  it('resting at the truck stop: no trip under way, the load is next with the drop on it', async () => {
+    const now = Z('2026-12-14T03:00:00Z');
+    const m = await build([dropped, stop('rest', '2026-12-14T01:30:00Z', '2026-12-14T02:55:00Z')], Z('2026-12-14T02:55:00Z'), now);
+    expect(m.current).toBeNull();
+    const t = m.trips[0]!;
+    expect(t.status).toBe('booked');
+    expect(t.drop).toEqual({ startTs: dropped.startTs, endTs: dropped.endTs });
+    const { liveCardModel } = await import('../../../src/today/liveCard');
+    expect(liveCardModel(m, now, null)?.sub).toContain('Trailer dropped at the shipper Sun 7:46 PM');
+    expect(t.notes.map((n) => n.text).join(' ')).toContain('Trailer dropped at the shipper');
+  });
+  it('back for the loaded trailer: the trip runs from the return', async () => {
+    const hook = stop('pickup', '2026-12-14T08:50:00Z', '2026-12-14T09:35:00Z', 'A');
+    const m = await build([{ ...dropped, kind: 'unknown' as const, loadId: undefined }, hook], Z('2026-12-14T11:00:00Z'), Z('2026-12-14T11:00:00Z'));
+    const t = m.trips[0]!;
+    expect(t.status).toBe('loaded');
+    expect(t.startTs).toBe(hook.startTs);
+    expect(t.pickup.depart).toEqual({ ts: hook.endTs, src: 'gps' });
   });
 });

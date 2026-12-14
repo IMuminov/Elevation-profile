@@ -53,13 +53,17 @@ const gapTo = (ts: number, from: number, to: number): number => (ts < from ? fro
 
 /**
  * The stop that served a place. First pass: stops of at least `loadMinDwellMin` within `loadNearH` of the appointment
- * window and within the radius its precision allows (`loadNearRadiusM`), nearest in time, then in distance. Else the
- * old rule: within `loadRadiusM` of the place and `loadSlackH` of the window (a long wait, a late truck).
+ * window and within the radius its precision allows (`loadNearRadiusM`); a stop right at a street address
+ * (`loadAtAddressM`) first, then nearest in time, then in distance. Else the old rule: within `loadRadiusM` of the place
+ * and `loadSlackH` of the window (a long wait, a late truck), at the address first.
  */
 function pick(stops: Stop[], used: Set<number>, p: LoadPlace): number {
   if (!p.at) return -1;
   const timed = p.fromTs !== null && p.toTs !== null;
   const L = TRIP.link;
+  // a stop right at a street address is the place itself, before a truck stop or parking down the road nearer in time
+  // (drop and hook: the empty trailer dropped in the evening, the night at a truck stop, a short hook in the morning)
+  const atAddress = (d: number): boolean => (p.precision ?? 'street') === 'street' && d <= L.loadAtAddressM;
   const free = stops.map((s, i) => ({ s, i, d: haversine(p.at!, [s.lng, s.lat]) })).filter((x) => !used.has(x.i) && x.s.kind !== 'fuel');
   if (timed) {
     const near = L.loadNearH * 3_600_000;
@@ -68,7 +72,7 @@ function pick(stops: Stop[], used: Set<number>, p: LoadPlace): number {
       .filter((x) => x.d <= radius && x.s.endTs - x.s.startTs >= L.loadMinDwellMin * 60_000)
       .map((x) => ({ ...x, gap: x.s.endTs >= p.fromTs! && x.s.startTs <= p.toTs! ? 0 : Math.min(gapTo(x.s.startTs, p.fromTs!, p.toTs!), gapTo(x.s.endTs, p.fromTs!, p.toTs!)) }))
       .filter((x) => x.gap <= near)
-      .sort((a, b) => a.gap - b.gap || a.d - b.d)[0];
+      .sort((a, b) => Number(!atAddress(a.d)) - Number(!atAddress(b.d)) || a.gap - b.gap || a.d - b.d)[0];
     if (first) return first.i;
   }
   const slack = L.loadSlackH * 3_600_000;
@@ -80,7 +84,7 @@ function pick(stops: Stop[], used: Set<number>, p: LoadPlace): number {
       const gap = Math.min(gapTo(s.startTs, p.fromTs!, p.toTs!), gapTo(s.endTs, p.fromTs!, p.toTs!));
       const inside = s.endTs >= p.fromTs! && s.startTs <= p.toTs!;
       if (!inside && gap > slack) continue;
-      score = gap + d;
+      score = (atAddress(d) ? 0 : slack) + gap + d;
     } else score = -(s.endTs - s.startTs) + d; // no appointment: the longest stop there
     if (score < bestScore) { bestScore = score; best = i; }
   }
