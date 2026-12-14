@@ -958,8 +958,8 @@
   "tier": "1",
   "part": "T1-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "illinois-tollway",
+  "status": "verified"
  },
  {
   "id": 73,
@@ -971,8 +971,8 @@
   "tier": "1",
   "part": "T1-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "illinois-tollway",
+  "status": "verified"
  },
  {
   "id": 74,
@@ -984,8 +984,8 @@
   "tier": "1",
   "part": "T1-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "illinois-tollway",
+  "status": "verified"
  },
  {
   "id": 75,
@@ -997,8 +997,8 @@
   "tier": "1",
   "part": "T1-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "chicago-skyway",
+  "status": "verified"
  },
  {
   "id": 76,
@@ -1010,8 +1010,8 @@
   "tier": "1",
   "part": "T1-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "illinois-tollway",
+  "status": "verified"
  },
  {
   "id": 77,
@@ -1023,8 +1023,8 @@
   "tier": "1",
   "part": "T1-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "illinois-tollway",
+  "status": "verified"
  },
  {
   "id": 304,
@@ -2002,8 +2002,8 @@
   "tier": "1",
   "part": "T1-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "nysba-newburgh-beacon",
+  "status": "verified"
  },
  {
   "id": 161,
@@ -2108,8 +2108,8 @@
   "tier": "1",
   "part": "T1-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "nysba-kingston-rhinecliff",
+  "status": "verified"
  },
  {
   "id": 171,
@@ -2121,8 +2121,8 @@
   "tier": "1",
   "part": "T1-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "nysba-rip-van-winkle",
+  "status": "verified"
  },
  {
   "id": 172,
@@ -2134,8 +2134,8 @@
   "tier": "1",
   "part": "T1-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "nysba-mid-hudson",
+  "status": "verified"
  },
  {
   "id": 173,
@@ -2147,8 +2147,8 @@
   "tier": "1",
   "part": "T1-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "nysba-bear-mountain",
+  "status": "verified"
  },
  {
   "id": 174,

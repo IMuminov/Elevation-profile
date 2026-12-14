@@ -1,4 +1,11 @@
 {
+ "chicago-skyway": {
+  "https://www.chicagoskyway.org/toll-information/": "836fa9503cbce294e4944f419eea09dbb59ce061f2c9b383135351048049b8b3"
+ },
+ "illinois": {
+  "https://agency.illinoistollway.com/documents/d/guest/2026tollrateincrease-multipage_1125": "bf983c4ae74cbce192380b88aecb00e329c7bad85d648026199bf8fc4462b524",
+  "https://agency.illinoistollway.com/documents/d/guest/2026-06_proposedrates": "fd397b4ccd63e88a83201b4811e27645ce77f0c3f0683f688e41010a676719d1"
+ },
  "new-jersey": {
   "https://www.njta.gov/wp-json/njta/v1/partials?slug=map/mode/toll-calculator": "6557797f235e1f7261e4f1e947f960aa97d3c27f932bf23d91c7619451f294e4",
   "https://www.njta.gov/document/2026-turnpike-class-2-2-axle-trucks/": "473da88364bca0f391b4bff8332cd937e4868f1d66bd3f8075bb61ee96a6988d",
@@ -18,6 +25,7 @@
   "https://thruway.ny.gov/sites/default/files/2025-07/2027-ny-e-zpass-cpm.pdf": "6b3a50715f87644dd7f18ceedfc7faf8f6c76cfc8bf0ea9d6e6317dfa646f9bb",
   "https://thruway.ny.gov/sites/default/files/2025-07/2027-non-ny-tbm-cpm.pdf": "466d8a3b6e39ffd84305e660c9518805cd1c171f2abe7e80d6818b6415be4c5b"
  },
+ "nysba": {},
  "ohio": {
   "https://www.ohioturnpike.org/js/rate_calculator_2026_combined.js": "0fa78d08e450b4a38c74073778869dee5c2053173eb366dfb3d64e95fc266531",
   "https://www.ohioturnpike.org/docs/default-source/schedule-of-tolls/new-toll-system/2026-schedule-of-tolls---new-toll-system.pdf?sfvrsn=fc30f2c4_2": "10527ba0996c423abe71057b1457c46331ac4fae7c10633620d54494a6a9b3d2",
