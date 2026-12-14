@@ -47,11 +47,11 @@
   }
  ],
  "coverage": {
-  "verified": 48,
+  "verified": 49,
   "total": 306,
   "byStatus": {
-   "verified": 48,
-   "pending": 178,
+   "verified": 49,
+   "pending": 177,
    "trucks-prohibited": 1,
    "local": 34,
    "out-of-scope": 45
@@ -111,6 +111,12 @@
     "mta-hugh-l-carey-tunnel",
     "mta-marine-parkway-bridge",
     "mta-cross-bay-bridge"
+   ]
+  },
+  "congestion-relief-zone": {
+   "region": "northeast",
+   "facilities": [
+    "nyc-congestion-relief-zone"
    ]
   },
   "ny-thruway": {

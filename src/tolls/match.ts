@@ -12,8 +12,9 @@ import { bearing, cumulativeDistances, haversine } from '../util/geo';
 import { nearestPointOnPolyline } from '../util/polyline';
 import { quote, type RateQuote } from './tariff';
 import type { ChargePoint, Facility, TollNode, TollOptions } from './types';
+import { indexAt, matchZones, traceZone } from './zone';
 
-export type ChargeKind = 'ticket' | 'point' | 'unidentified' | 'no-charge';
+export type ChargeKind = 'ticket' | 'point' | 'zone' | 'unidentified' | 'no-charge';
 
 export interface Charge {
   kind: ChargeKind;
@@ -192,6 +193,8 @@ export function matchTolls(input: MatchInput): RouteTolls {
     const dir = bearing(coords[n.index]!, coords[Math.min(n.index + 1, coords.length - 1)]!);
     return n.offset <= (p.radiusM ?? TOLL_POINT_TOL_M) && angleDiff(dir, p.bearing) <= TOLL_POINT_BEARING_DEG;
   };
+  // area charges first: flagged streets inside the zone are explained by it, not by a nearby bridge or tunnel
+  matchZones(facilities, coords, cum, options, timeAt, crossesPoint, loose, charges);
   for (const f of facilities) {
     if (f.kind !== 'point') continue;
     // a facility charged in both directions has one point per carriageway: the one the route does not cross is not a "no charge"
@@ -265,7 +268,7 @@ export function matchTolls(input: MatchInput): RouteTolls {
   return { charges, known, knownMax, ranged, prohibited, complete: unpriced === 0, unpriced, estimated };
 }
 
-interface Loose {
+export interface Loose {
   from: number;
   to: number;
   names: string[];
@@ -306,16 +309,6 @@ function releaseRamps(run: TollRun, mine: Visit[], coords: LngLat[], cum: Float6
   }
 }
 
-function indexAt(cum: Float64Array, d: number): number {
-  let lo = 0;
-  let hi = cum.length - 1;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (cum[mid]! <= d) lo = mid;
-    else hi = mid - 1;
-  }
-  return lo;
-}
 
 /**
  * A route the router calls toll-free is checked against the loaded tariffs: it is "verified" free only if it
@@ -325,7 +318,10 @@ export function checkTollFree(coords: LngLat[], facilities: Facility[]): { free:
   const suspect: string[] = [];
   for (const f of facilities) {
     if (f.status === 'out-of-scope') continue;
-    if (f.kind === 'ticket') {
+    if (f.kind === 'zone') {
+      const cum = cumulativeDistances(coords);
+      if (f.zone && traceZone(coords, cum, f.zone.polygons).visits.length) suspect.push(f.name);
+    } else if (f.kind === 'ticket') {
       let n = 0;
       for (const node of f.nodes ?? []) {
         if (node.at.some((at) => nearestPointOnPolyline(coords, at).offset <= TOLL_POINT_TOL_M)) n++;

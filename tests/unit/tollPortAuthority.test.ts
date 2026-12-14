@@ -123,8 +123,11 @@ describe.each([
   const p = f.points![0]!;
   it('is charged New York-bound only', () => {
     const toNy = matchTolls({ ...flagged(through(p.at, p.bearing), [name, ...roads]), options: at(TUE_NOON) });
-    expect(toNy.charges.map((c) => [c.kind, c.facility?.id, c.quote?.amount])).toEqual([['point', id, 108.35]]);
-    expect(toNy).toMatchObject({ known: 108.35, complete: true });
+    // the Lincoln Tunnel line runs on into Manhattan: its zone entry is tested in tollCongestionZone.test.ts
+    const crossing = toNy.charges.filter((c) => c.kind !== 'zone');
+    expect(crossing.map((c) => [c.kind, c.facility?.id, c.quote?.amount])).toEqual([['point', id, 108.35]]);
+    expect(toNy.complete).toBe(true);
+    expect(toNy.known - toNy.charges.filter((c) => c.kind === 'zone').reduce((t, c) => t + c.quote!.amount!, 0)).toBeCloseTo(108.35, 6);
     const toNj = matchTolls({ ...flagged(through(p.at, (p.bearing + 180) % 360), [name, ...roads]), options: at(TUE_NOON) });
     expect(toNj.known).toBe(0);
     expect(toNj.charges.every((c) => c.kind === 'no-charge')).toBe(true);

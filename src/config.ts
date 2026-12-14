@@ -306,6 +306,14 @@ export const TOLL_POINT_TOL_M = 250;
 export const TOLL_POINT_BEARING_DEG = 60;
 /** A flagged approach this close to a charge point it does not cross is explained by it (no charge). */
 export const TOLL_AREA_TOL_M = 3000;
+/** Area charges (NYC congestion relief zone): the route is sampled at least this often (m)… */
+export const TOLL_ZONE_STEP_M = 10;
+/** …a sample outside the zone's polygons but this close to one is on an excluded roadway between them (FDR Drive, West Side Highway)… */
+export const TOLL_ZONE_EDGE_M = 150;
+/** …a stretch inside a polygon shorter than this is a geometry offset of an excluded roadway, not a use of local streets… */
+export const TOLL_ZONE_MIN_INSIDE_M = 60;
+/** …and a crossing-credit tunnel counts when crossed this close (along the route) before the entry or after the exit. */
+export const TOLL_ZONE_CREDIT_M = 3000;
 /** Long trips also get a toll-avoiding candidate (one extra, rate-limited request). */
 export const TOLL_AVOID_MIN_M = 80_000;
 /** The public truck router rejects one request longer than 1500 km; long trips are split into legs of at most this. */

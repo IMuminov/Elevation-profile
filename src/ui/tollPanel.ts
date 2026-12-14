@@ -53,7 +53,9 @@ function chargeRow(c: Charge, axles: number): HTMLElement {
       ? `${c.entry!.name} (${c.entry!.id}) → ${c.exit!.name} (${c.exit!.id})`
       : c.point
         ? c.point.name
-        : c.names.join(' / ') || 'Unnamed road';
+        : c.kind === 'zone'
+          ? 'On entering the zone from outside (each entry)'
+          : c.names.join(' / ') || 'Unnamed road';
   const amount =
     c.kind === 'no-charge'
       ? 'No charge'
@@ -79,7 +81,7 @@ function chargeRow(c: Charge, axles: number): HTMLElement {
     h(
       'dl',
       null,
-      h('dt', null, c.kind === 'ticket' ? 'Entry → exit' : 'Location'),
+      h('dt', null, c.kind === 'ticket' ? 'Entry → exit' : c.kind === 'zone' ? 'Charged' : 'Location'),
       h('dd', null, where),
       h('dt', null, 'Direction'),
       h('dd', null, c.direction),
