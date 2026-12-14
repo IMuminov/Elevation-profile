@@ -11,10 +11,12 @@
 // ops/ohio.mjs).
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { CACHE, r6 } from './lib.mjs';
 
 export const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+/** Tried in order: the main host resets scripted connections from some networks (T1-A, T1-B); the mail.ru mirror served them. */
+export const OVERPASS_URLS = [OVERPASS_URL, 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 export const OVERPASS_GAP_MS = 5000;
 let last = 0;
 
@@ -52,7 +54,20 @@ export function osmNodes(ctx, bbox, opts = {}) {
   if (ctx.refresh || !existsSync(file)) {
     const wait = last + OVERPASS_GAP_MS - Date.now();
     if (wait > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, wait);
-    execFileSync('curl', ['-sSf', '--retry', '2', '-A', 'toll tariff build', '--data-urlencode', `data=${q}`, '-o', file, OVERPASS_URL]);
+    let failure;
+    for (const url of OVERPASS_URLS) {
+      try {
+        execFileSync('curl', ['-sSf', '--retry', '2', '-m', '180', '-A', 'toll tariff build', '--data-urlencode', `data=${q}`, '-o', file, url]);
+        JSON.parse(readFileSync(file, 'utf8')); // an error page is not a reply
+        failure = undefined;
+        break;
+      } catch (e) {
+        failure = e;
+        last = Date.now();
+        rmSync(file, { force: true });
+      }
+    }
+    if (failure) throw failure;
     last = Date.now();
   }
   return parseOverpass(JSON.parse(readFileSync(file, 'utf8')), opts);

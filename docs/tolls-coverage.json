@@ -958,8 +958,8 @@
   "tier": "1",
   "part": "T1-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "illinois-tollway",
+  "status": "verified"
  },
  {
   "id": 73,
@@ -971,8 +971,8 @@
   "tier": "1",
   "part": "T1-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "illinois-tollway",
+  "status": "verified"
  },
  {
   "id": 74,
@@ -984,8 +984,8 @@
   "tier": "1",
   "part": "T1-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "illinois-tollway",
+  "status": "verified"
  },
  {
   "id": 75,
@@ -1010,8 +1010,8 @@
   "tier": "1",
   "part": "T1-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "illinois-tollway",
+  "status": "verified"
  },
  {
   "id": 77,
@@ -1023,8 +1023,8 @@
   "tier": "1",
   "part": "T1-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "illinois-tollway",
+  "status": "verified"
  },
  {
   "id": 304,
