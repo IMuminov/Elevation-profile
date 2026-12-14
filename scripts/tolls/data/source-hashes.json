@@ -1,4 +1,7 @@
 {
+ "chicago-skyway": {
+  "https://www.chicagoskyway.org/toll-information/": "836fa9503cbce294e4944f419eea09dbb59ce061f2c9b383135351048049b8b3"
+ },
  "new-jersey": {
   "https://www.njta.gov/wp-json/njta/v1/partials?slug=map/mode/toll-calculator": "6557797f235e1f7261e4f1e947f960aa97d3c27f932bf23d91c7619451f294e4",
   "https://www.njta.gov/document/2026-turnpike-class-2-2-axle-trucks/": "473da88364bca0f391b4bff8332cd937e4868f1d66bd3f8075bb61ee96a6988d",

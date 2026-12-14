@@ -997,8 +997,8 @@
   "tier": "1",
   "part": "T1-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "chicago-skyway",
+  "status": "verified"
  },
  {
   "id": 76,
