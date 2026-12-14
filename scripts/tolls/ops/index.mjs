@@ -12,5 +12,8 @@ import mta from './mta.mjs';
 import congestionReliefZone from './congestion-relief-zone.mjs';
 import gardenStateParkway from './garden-state-parkway.mjs';
 import atlanticCityExpressway from './atlantic-city-expressway.mjs';
+import maineTurnpike from './maine-turnpike.mjs';
+import massdotBoston from './massdot-boston.mjs';
+import ritba from './ritba.mjs';
 
-export const ADAPTERS = [ohio, pennsylvania, newJersey, gardenStateParkway, atlanticCityExpressway, portAuthority, mta, congestionReliefZone, nyThruway, nysba, chicagoSkyway, illinois, indiana];
+export const ADAPTERS = [ohio, pennsylvania, newJersey, gardenStateParkway, atlanticCityExpressway, portAuthority, mta, congestionReliefZone, nyThruway, nysba, massdotBoston, ritba, maineTurnpike, chicagoSkyway, illinois, indiana];

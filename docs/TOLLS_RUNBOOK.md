@@ -79,7 +79,8 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 5d | T1-D4 | RFK / Triborough Bridge (FHWA 161): find the official toll plaza layout (which movements between the Bronx, Manhattan and Queens spans are charged, and where), then price it | Worker | ☑ | 1 verified: one point per span toward Randalls Island (one charge per trip) |
 | 5c | T1-D3 | Garden State Parkway, NJ 495, Atlantic City Expressway | **Lead** | ☑ | 3 verified: GSP 154 (south of 105; north `trucks-prohibited`), NJ 495 153 (Turnpike ticket), ACE 155 (trip-based ticket from SJTA's calculator); congestion pricing split to T1-D5 |
 | 5e | T1-D5 | NYC congestion relief zone (X-1): area-charge rule in the matcher, then price it | **Lead** | ☑ | 1 verified (X-1): facility kind `zone` (MTA geofence, each entry, tunnel crossing credits); phases 2–3 as estimates until their day is announced |
-| 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ◐ | |
+| 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☑ | 5 verified (Maine 90, Ted Williams 100, Sumner/Callahan 101, Tobin 102, Newport Pell 218); Mass Pike 103 and NH 117/118/120 deferred to T1-C2 (sites refuse scripts) |
+| 6b | T1-C2 | Mass Pike gantry rates and NH turnpikes (needs the owner's downloads first) | Worker | ⏸ | Blocked: mass.gov, dot.nh.gov refuse scripts; see handoff notes |
 | 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☐ | |
 | 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ☐ | |
 | 9 | T1-G | Kansas, Oklahoma, WV Turnpike, PA secondary roads | Worker | ☐ | |
@@ -175,6 +176,18 @@ leave it `local` with a reason.
 ## Handoff notes
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+**T1-C done (2026-12-14); T1-C2 waits for the owner.** Details in DECISIONS "Tolls T1-C".
+- **Owner, to unblock T1-C2:** in a normal browser save (1) NHDOT's current turnpike toll rate schedule PDF (dot.nh.gov →
+  Turnpikes → toll rates; older copies live under `mm.nh.gov/files/uploads/dot/remote-docs/`) to
+  `.cache/tolls/nh-turnpikes/rates.pdf`, and the 2027 schedule if posted (RSA 237:9 sets one from 2027-01-01); (2) MassDOT's
+  Massachusetts Turnpike toll rates by gantry and vehicle class (mass.gov EZDriveMA toll rates, or the 700 CMR 7 rate table) to
+  `.cache/tolls/massdot-pike/rates.pdf`. Then start a worker session for T1-C2.
+- **T1-C2 worker:** NH = barrier/ramp plazas (`point`s, like `ops/garden-state-parkway.mjs`); Mass Pike = 13 gantries per
+  direction (`point`s; zone ids and mileposts on `https://www.ezdrivema.com/About-EZDriveMA/TollZoneLocations`), commercial
+  classes by axle, E-ZPass vs Pay By Plate. Check: 5-axle E-ZPass West Stockbridge (exit 3) ↔ Logan (137) = $26.95 on the
+  EZDriveMA calculator (includes the Ted Williams Tunnel, already priced by `ops/massdot-boston.mjs`: do not count it twice).
+- **QA to do:** the public truck router avoids the Maine Turnpike south of Wells (see DECISIONS T1-C).
 
 **T1-D5 done (2026-12-14).** NYC congestion relief zone verified (DECISIONS "Tolls T1-D5"): new facility kind `zone` in
 `types.ts` / `src/tolls/zone.ts`, adapter `ops/congestion-relief-zone.mjs`. A future area charge copies that adapter.

@@ -1127,8 +1127,8 @@
   "tier": "1",
   "part": "T1-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "maine-turnpike",
+  "status": "verified"
  },
  {
   "id": 91,
@@ -1257,8 +1257,8 @@
   "tier": "1",
   "part": "T1-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "massdot-ted-williams-tunnel",
+  "status": "verified"
  },
  {
   "id": 101,
@@ -1270,8 +1270,8 @@
   "tier": "1",
   "part": "T1-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "massdot-sumner-callahan-tunnels",
+  "status": "verified"
  },
  {
   "id": 102,
@@ -1283,8 +1283,8 @@
   "tier": "1",
   "part": "T1-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "massdot-tobin-bridge",
+  "status": "verified"
  },
  {
   "id": 103,
@@ -2838,8 +2838,8 @@
   "tier": "1",
   "part": "T1-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ritba-newport-pell-bridge",
+  "status": "verified"
  },
  {
   "id": 219,
