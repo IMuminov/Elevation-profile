@@ -65,7 +65,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 |---|---|---|---|---|---|
 | 1 | 0 | New Jersey 2027 rates (**before 2027-01-01**) | Worker | ⏸ | Blocked: NJTA has not published the 2027 class schedules yet |
 | 2 | 1 | Framework: adapters, statuses, inventory, CI refresh | **Lead** | ☑ | 4 adapters (OH, PA, NJ, PANYNJ), output unchanged; 8 inventory additions; workflows not yet dispatched |
-| 3 | T1-A | NY Thruway and NY bridges | Worker | ⏸ | Thruway: 10 rows verified (157, 158, 169, 183–188); 159 Mario Cuomo Bridge + Spring Valley pending (NEEDS LEAD); NYSBA 160, 170–173 not started. Later parts may go ahead |
+| 3 | T1-A | NY Thruway and NY bridges | Worker | ◐ | Thruway: 10 rows verified (157, 158, 169, 183–188); 159 Mario Cuomo Bridge + Spring Valley pending (NEEDS LEAD); NYSBA 160, 170–173 not started. Later parts may go ahead |
 | 4 | T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | Worker | ☐ | |
 | 5 | T1-D | NYC crossings, Garden State Parkway, Atlantic City Expressway, NYC congestion pricing | Worker | ☐ | |
 | 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☐ | |
