@@ -27,14 +27,15 @@ const CLASSES = {
   scheme: 'axles',
   classes: [2, 3, 4, 5, 6].map((n) => ({ id: String(n), axles: [n] })).concat([{ id: '7', axles: [7], note: '6 axles plus one extra axle' }]),
 };
-const CLASS_OF = axleMap(CLASSES);
+axleMap(CLASSES); // throws if the scheme is ambiguous
 
 /**
  * Pure: the page's commercial table → { axleRows: { 2: [ezpassCents, mailCents], … 6 }, extra: [ezpass, mail] }.
+ * Script blocks are dropped first: the page embeds an old (2020) copy of the table in a JSON blob.
  * Rows look like `<td><p> 5 axles </p></td><td><p> $15.25 </p></td><td><p> $20.00 </p></td>`.
  */
 export function parseRates(html) {
-  const text = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#36;/g, '$').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+  const text = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#36;/g, '$').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
   const money = (s) => Math.round(Number(s) * 100);
   const axleRows = {};
   for (const m of text.matchAll(/\b([2-6]) axles \$([\d.]+) \$([\d.]+)/g)) axleRows[m[1]] = [money(m[2]), money(m[3])];

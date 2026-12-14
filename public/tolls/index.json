@@ -45,11 +45,11 @@
   }
  ],
  "coverage": {
-  "verified": 20,
+  "verified": 25,
   "total": 306,
   "byStatus": {
-   "verified": 20,
-   "pending": 207,
+   "verified": 25,
+   "pending": 202,
    "trucks-prohibited": 0,
    "local": 34,
    "out-of-scope": 45
@@ -89,6 +89,16 @@
     "ny-thruway-grand-island",
     "ny-mario-cuomo-bridge",
     "ny-thruway-spring-valley"
+   ]
+  },
+  "nysba": {
+   "region": "northeast",
+   "facilities": [
+    "nysba-bear-mountain",
+    "nysba-newburgh-beacon",
+    "nysba-mid-hudson",
+    "nysba-kingston-rhinecliff",
+    "nysba-rip-van-winkle"
    ]
   }
  }

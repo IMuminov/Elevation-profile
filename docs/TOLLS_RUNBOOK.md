@@ -65,7 +65,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 |---|---|---|---|---|---|
 | 1 | 0 | New Jersey 2027 rates (**before 2027-01-01**) | Worker | ⏸ | Blocked: NJTA has not published the 2027 class schedules yet |
 | 2 | 1 | Framework: adapters, statuses, inventory, CI refresh | **Lead** | ☑ | 4 adapters (OH, PA, NJ, PANYNJ), output unchanged; 8 inventory additions; workflows not yet dispatched |
-| 3 | T1-A | NY Thruway and NY bridges | Worker | ◐ | Thruway + Mario Cuomo Bridge: 11 rows verified (157–159, 169, 183–188), Spring Valley priced; NEEDS LEAD items done. Left: NYSBA 160, 170–173 (worker) |
+| 3 | T1-A | NY Thruway and NY bridges | Worker | ☑ | 15 rows verified: Thruway (11 rows) + 5 NYSBA bridges (160, 170–173); 2027 NY E-ZPass shoulder columns still unpriced (see notes) |
 | 4 | T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | Worker | ☐ | |
 | 5 | T1-D | NYC crossings, Garden State Parkway, Atlantic City Expressway, NYC congestion pricing | Worker | ☐ | |
 | 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☐ | |
@@ -165,26 +165,12 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
-**T1-A (2026-12-14, lead): the two NEEDS LEAD items are done; only the NY State Bridge Authority is left (worker).**
-- **Done (lead):** `PayRule.issuers` (issuer-specific columns with optional time-of-entry `steps`; see `docs/TOLLS.md`
-  step 4 and `docs/DECISIONS.md`). Mario Cuomo Bridge (159) and Spring Valley are `verified` with the NY E-ZPass
-  incentive steps (`incentivePricing` in `ops/ny-thruway.mjs`), 10 new official fixtures. Flagged ramps: a tolled
-  maneuver starting at a signed exit off a matched ticket road is released as "No charge" (`TollRun.ramps`,
-  `releaseRamps` in `match.ts`); the Bronx → Syracuse route is now complete ($39.66 non-NY).
-- **When the 2027 incentive chart appears** (probably `.../2026-12/2027-incentive-tolls-charts.pdf` on
-  `https://thruway.ny.gov/travelers/toll-schedules`): add it as a second chart in `incentivePricing` so the 2027
-  shoulder columns get prices (today they are `-1`).
-- **Still to do (worker): NY State Bridge Authority** (FHWA 160 Newburgh-Beacon, 170 Kingston-Rhinecliff, 171 Rip Van
-  Winkle, 172 Mid-Hudson, 173 Bear Mountain). New adapter `ops/nysba.mjs`, region `northeast`. Truck rates:
-  `https://www.nysba.ny.gov/toll-rates-commercial-vehicles` (the main page lists E-ZPass and Tolls by Mail per class,
-  "as of May 1, 2023"; check for a newer schedule). Confirm the charged direction of each bridge on the NYSBA site, and
-  find official bridge positions (no NYSBA feed seen; the Thruway adapter's Valhalla `/locate` heading approach works
-  for bearings). If rates differ by E-ZPass issuer or time of day, use `payments.ezpass.issuers` (as the Thruway does);
-  no lead needed.
-- **Thruway reference:** `scripts/tolls/ops/ny-thruway.mjs` (+ `ny-thruway-fares.mjs`); route checks in
-  `tests/unit/tollNyThruway.test.ts`. The calculator can be scripted (ASP.NET form at
-  `https://tollcalculator.thruway.ny.gov/index.aspx`; class 5H = "over 7'6\"", axle option value 7). The northeast
-  region file is 790 KiB (161 KiB gzipped), most of it the 78×78 Thruway pair table.
+**T1-A done (2026-12-14).** Left for later: when the 2027 incentive chart appears (probably
+`.../2026-12/2027-incentive-tolls-charts.pdf` on `https://thruway.ny.gov/travelers/toll-schedules`), add it as a second
+chart in `incentivePricing` in `ops/ny-thruway.mjs` so the 2027 NY E-ZPass shoulder columns get prices (today `-1`).
+NYSBA (`ops/nysba.mjs`): the rate page is undated, so a changed schedule shows up as failing fixtures; add the new
+version's `from` date to `SRC.versions` then. Reference for route checks: `tests/unit/tollNyThruway.test.ts`,
+`tests/unit/tollNysba.test.ts`.
 
 **Part 1 done (2026-12-14). Notes for every tier part:**
 - **Adapter API and how to write one:** `docs/TOLLS.md` "Writing an adapter". Template: `scripts/tolls/ops/ohio.mjs`
