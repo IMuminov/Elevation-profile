@@ -21,7 +21,7 @@
    "file": "midatlantic.2026-12-14.json",
    "bbox": [
     -80.594617,
-    39.5856,
+    38.907,
     -73.936,
     41.581246
    ],
@@ -47,11 +47,11 @@
   }
  ],
  "coverage": {
-  "verified": 45,
+  "verified": 48,
   "total": 306,
   "byStatus": {
-   "verified": 45,
-   "pending": 181,
+   "verified": 48,
+   "pending": 178,
    "trucks-prohibited": 1,
    "local": 34,
    "out-of-scope": 45
@@ -74,6 +74,19 @@
    "region": "midatlantic",
    "facilities": [
     "nj-turnpike"
+   ]
+  },
+  "garden-state-parkway": {
+   "region": "midatlantic",
+   "facilities": [
+    "gsp",
+    "gsp-north"
+   ]
+  },
+  "atlantic-city-expressway": {
+   "region": "midatlantic",
+   "facilities": [
+    "atlantic-city-expressway"
    ]
   },
   "port-authority": {

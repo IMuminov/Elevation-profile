@@ -1,4 +1,5 @@
-// New Jersey Turnpike (FHWA 150–152), incl. the Newark Bay and Pearl Harbor Memorial extensions.
+// New Jersey Turnpike (FHWA 150–152), incl. the Newark Bay and Pearl Harbor Memorial extensions, and NJ 495 (FHWA 153:
+// the NJTA's 0.78-mile Route 495 link at interchange 16E/17 has no plaza of its own; the Turnpike ticket covers it).
 // Interchanges from the official NJTA toll calculator; rates parsed (by word position) from the official class PDFs.
 // A new year: add its class PDFs as a version in SRC.versions (from/to in America/New_York) and fixtures below.
 import { axleMap } from '../classes.mjs';
@@ -133,7 +134,7 @@ function build(ctx) {
       name: 'New Jersey Turnpike',
       operator: SRC.operator,
       states: ['NJ'],
-      fhwaIds: [150, 151, 152],
+      fhwaIds: [150, 151, 152, 153],
       kind: 'ticket',
       status: 'verified',
       roads: ['New Jersey Turnpike', 'Turnpike', 'Newark Bay Extension', 'I 95', 'I 78'],
@@ -166,7 +167,7 @@ export default {
   id: 'new-jersey',
   operator: SRC.operator,
   region: 'midatlantic',
-  fhwaIds: [150, 151, 152],
+  fhwaIds: [150, 151, 152, 153],
   sources: [SRC.interchanges, ...SRC.versions.flatMap((v) => Object.values(v.classes))],
   versions: () => SRC.versions.map((v) => v.id),
   classes: CLASSES,

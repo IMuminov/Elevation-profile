@@ -18,7 +18,9 @@ Rates come only from official published tariffs. A charge that cannot be priced 
    - *Ticket roads* (turnpikes). A charge runs from the interchange nearest the start of the run to the signed exit,
      or else to the interchange nearest its end. Interchanges merely passed are ignored. A ticket split over
      several runs less than 8 km apart counts once. A single interchange hit counts only if the street names
-     match the facility.
+     match the facility. An exit sign on a tolled maneuver that stays on the same road (same street name as
+     the tolled maneuver before it) is a fork, not an exit: the router signs "exit 41" where the Atlantic City Expressway
+     mainline splits.
    - *Charge points* (bridges, tunnels, gantries). These are charged only when the route crosses the point within
      250 m (or the point's own `radiusM`, small for ramp gantries) and within ±60° of the charged direction. Driving under the point, on a parallel road or the other way
      costs nothing. A flagged approach that stops short of the point is listed as "No charge".
@@ -82,7 +84,7 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | --- | --- | --- | --- | --- |
 | Ohio Turnpike | 196 | verified | 2026 (official calculator logic), 2027 and 2028 (parsed from the official schedule-of-tolls PDFs): classes 2–7 (axles), cash, E-ZPass, V-Toll, plate | both; barrier tolls at Westgate (4) and Eastgate (239) plus the ticket between 49 and 211 |
 | Pennsylvania Turnpike (mainline, Western, Eastern, NE and Delaware River extensions) | 208–212, 132 | verified | 2026 (from 2026-01-04) and 2027 (from 2027-01-03 12:00) schedules, high-profile 2H–7H, E-ZPass and Toll By Plate | directional pairs, e.g. Delaware River Bridge 43 → 2 $248.60, 2 → 43 $249.81 (5H E-ZPass) |
-| New Jersey Turnpike (incl. Newark Bay and Pearl Harbor Memorial extensions) | 150–152 | verified | 2026 classes 2–6 (7 axles pay class 6): peak E-ZPass, NJ E-ZPass off-peak, cash/mail | both; time bands by time of entry (America/New_York) |
+| New Jersey Turnpike (incl. Newark Bay and Pearl Harbor Memorial extensions; NJ 495 link, no plaza of its own) | 150–153 | verified | 2026 classes 2–6 (7 axles pay class 6): peak E-ZPass, NJ E-ZPass off-peak, cash/mail | both; time bands by time of entry (America/New_York) |
 | NY Thruway (mainline, Berkshire, Niagara, New England; Yonkers, New Rochelle, Grand Island, Harriman, Spring Valley gantries) | 157, 158, 169, 183–188 | verified | 2024 tables to 2027-01-01, 2027 tables after: 2H–7H, NY E-ZPass and non-NY E-ZPass / Tolls by Mail | ticket by entry/exit; gantries one direction each (Spring Valley northbound) |
 | Governor Mario M. Cuomo Bridge | 159 | verified | 2026 and 2027: NY E-ZPass off-peak / shoulder / peak by weekday time of entry, non-NY E-ZPass / Tolls by Mail | southbound only (round trip) |
 | NY State Bridge Authority: Newburgh-Beacon, Bear Mountain, Mid-Hudson, Kingston-Rhinecliff, Rip Van Winkle | 160, 170–173 | verified | one commercial schedule for all five spans (page undated; dated 2023-05-01): 2–6 axles, E-ZPass (any issuer) and Tolls by Mail; 7 axles = 6 + extra axle | eastbound only (NYSBA toll history); position = span midpoint (OSM) |
@@ -92,6 +94,9 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | Port Authority of NY & NJ: George Washington (upper level), Goethals, Bayonne, Outerbridge, Lincoln Tunnel | 122, 123, 125, 126, 127 | verified | 2026 (from 2026-01-04): 2–5 axles, 6 axles + additional axles; NY/NJ E-ZPass off-peak / peak / weekday overnight for trucks, Tolls by Mail for every other issuer, plate and cash | New York-bound only; the NJ-bound approach is "No charge" |
 | MTA Bridges and Tunnels: RFK (Triborough) | 161 | verified | as the other major MTA crossings | one charge per trip: one point per span, toward Randalls Island |
 | MTA Bridges and Tunnels: Bronx-Whitestone, Throgs Neck, Verrazzano-Narrows, Queens Midtown Tunnel, Hugh L. Carey Tunnel, Marine Parkway, Cross Bay | 162, 163, 164, 165, 166, 176, 177 | verified | 2026 (from 2026-01-04): 2–5 axles, 6+ axles one flat charge; NY (NYCSC) E-ZPass, Tolls by Mail for every other issuer, plate and cash | both directions (one charge point per carriageway) |
+| Garden State Parkway (south of Interchange 105) | 154 | verified | 2026 classes 2–6 (7 axles pay class 6): E-ZPass, NJ E-ZPass truck off-peak, cash / Toll By Mail; barrier plazas and tolled ramps | barriers one direction each (Toms River both, half rate); ramps the listed movements (NE, SX …); positions from OSM booths |
+| Garden State Parkway north of Interchange 105 | — | trucks-prohibited | heavy trucks (10,000 lb+) banned (NJTA schedule footnote) | five barrier plazas, both directions |
+| Atlantic City Expressway | 155 | verified | 2026 (all-electronic from 2026-01-04), from SJTA's calculator data: Class 17 (2-axle dual), 3, 4, 5 (5+ axles); E-ZPass, Toll By Plate | ticket by first and last gantry (entry/exit), both directions |
 | Holland Tunnel | 124 | trucks-prohibited | no tractor-trailers or trucks with 4+ axles (Port Authority Truckers' Guide) | — |
 | other facilities | — | pending | not loaded | — |
 
@@ -106,7 +111,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T1-A | 15 | 15 |  |  |  |  |
 | T1-B | 7 | 7 |  |  |  |  |
 | T1-C | 9 |  | 9 |  |  |  |
-| T1-D | 18 | 13 | 4 | 1 |  |  |
+| T1-D | 18 | 16 | 1 | 1 |  |  |
 | T1-E | 14 |  | 14 |  |  |  |
 | T1-F | 12 |  | 12 |  |  |  |
 | T1-G | 17 |  | 17 |  |  |  |
@@ -120,14 +125,16 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **306** | **45** | **181** | **1** | **34** | **45** |
+| **All** | **306** | **48** | **178** | **1** | **34** | **45** |
 
 Facilities with a status other than pending:
 
 - `illinois-tollway` (verified): FHWA/addition rows 72, 73, 74, 76, 77
 - `chicago-skyway` (verified): FHWA/addition rows 75
 - `indiana-toll-road` (verified): FHWA/addition rows 78
-- `nj-turnpike` (verified): FHWA/addition rows 150, 151, 152
+- `nj-turnpike` (verified): FHWA/addition rows 150, 151, 152, 153
+- `gsp` (verified): FHWA/addition rows 154
+- `atlantic-city-expressway` (verified): FHWA/addition rows 155
 - `pa-george-washington-bridge` (verified): FHWA/addition rows 122
 - `pa-goethals-bridge` (verified): FHWA/addition rows 123
 - `holland-tunnel` (trucks-prohibited): FHWA/addition rows 124
@@ -232,7 +239,7 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Port Authority bridges and the Lincoln Tunnel, seven MTA crossings (all but RFK/Triborough), the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, seven MTA crossings (all but RFK/Triborough), the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".
@@ -279,8 +286,12 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
   read) is not modelled. The public truck router sends a 13 ft 6 in truck through the Lincoln Tunnel and the Verrazzano,
   not over the Goethals, Bayonne, Outerbridge or George Washington bridges; the Lincoln Tunnel's 13 ft limit gives the
   default truck a height warning. Holland Tunnel: trucks with 4+ axles are prohibited.
-- **Not covered yet (T1-D2/T1-D3):** MTA bridges and tunnels (charged direction not published), Garden State Parkway,
-  NJ 495, Atlantic City Expressway and the NYC congestion relief zone (see DECISIONS "Tolls T1-D").
+- **Not covered yet (T1-D5):** the NYC congestion relief zone (an area charge; needs a zone rule in the matcher, see DECISIONS "Tolls T1-D3").
+- **Garden State Parkway:** priced only south of Interchange 105; north of it a truck gets "Trucks not allowed" at the five barrier
+  plazas (a trip between two northern ramps that passes no barrier is not detected). Ramp booths come from OpenStreetMap and
+  match within 30 m. Other E-ZPass issuers are assumed to pay the E-ZPass sheet (as on the Turnpike); 7 axles pay class 6.
+- **Atlantic City Expressway:** the ACX frequent-user plan is not modelled; exit 7 uses the Parkway-north figures (Atlantic City → 7S
+  by plate differs and is marked as an estimate).
 - NJ rule not modelled: leaving at 18W and 19W within 20 minutes charges only the 18W toll. Both are listed
   separately.
 - Entry times are estimated from the route's average speed, so a trip near a time-band boundary may get the other
