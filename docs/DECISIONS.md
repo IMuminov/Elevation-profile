@@ -1535,6 +1535,13 @@ Safari engine reportedly does so by default since Safari 26 (not confirmed on th
 | The refresh/watch workflows could not be dispatched from the session (the GitHub proxy refuses Actions API calls). The refresh was run locally exactly as the workflow runs it (`--refresh` from an empty download cache: no output change). | Plan acceptance "workflow passes on manual dispatch" is left for the owner. |
 | `tsconfig.json` sets `allowJs` so unit tests can import the build modules (`scripts/tolls/*.mjs`); they are not type-checked (`checkJs` off). | Tests for class mapping, fixtures, inventory and OSM parsing. |
 
+## 2026-12-14 — Route fuel on the Map
+| What | Why |
+|---|---|
+| The fallback MPG is the existing planning MPG (`planningFuel`: the newest `FILLUPS.planningIntervals` = 10 clean fill-up intervals), not a new "last 7 fill-ups" figure. | The owner asked for "the average MPG the system already calculates" and was unsure of the count; one MPG everywhere (tolls, deadhead, charts). The "7" is the diesel price's 7-day window. |
+| The model figure adds idle gallons per mile (engine hours), like a load's saved estimate; the fallback MPG already includes idle. | The simulation is driving only; the Map number should match what the load gets saved with. |
+| The truck code (worker, simulation) now loads once a route is on the map, not only on Today → Fuel now. | The forecast is needed for the Route card; it is fetched after the route, not on page start. |
+
 ## 2026-12-14 — Tolls T1-A: NY Thruway
 
 | What | Why |
