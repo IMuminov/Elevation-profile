@@ -28,11 +28,34 @@ export interface ChargePoint {
   bearing: number;
 }
 
+/** A time-of-entry column: applies when the entry time falls in one of its bands ("HH:MM", end exclusive). */
+export interface TimedColumn {
+  key: string;
+  label: string;
+  weekdays: Array<[string, string]>;
+  /** Sat/Sun bands; absent = none */
+  weekends?: Array<[string, string]>;
+}
+
+/**
+ * Columns for transponders issued by the listed agencies (e.g. NY E-ZPass at the Mario Cuomo Bridge): `key` by
+ * default, or the first `steps` column whose bands contain the entry time (wall clock in `zone`).
+ */
+export interface IssuerRule {
+  agencies: string[];
+  key: string;
+  label: string;
+  zone?: string;
+  steps?: TimedColumn[];
+}
+
 export interface PayRule {
   key: string;
   label: string;
   /** off-peak column, for transponders issued by the listed agencies ('*' = any), outside the peak time bands */
   offPeak?: { key: string; agencies: string[]; label: string };
+  /** issuer-specific columns; the first rule listing the driver's agency wins over `key`/`offPeak` */
+  issuers?: IssuerRule[];
 }
 
 /** fixed: one rate per pair; time-of-day: columns chosen by the facility's time bands; dynamic: a published min–max. */

@@ -110,7 +110,8 @@ export function matchTolls(input: MatchInput): RouteTolls {
   const cum = cumulativeDistances(coords);
   const total = cum[cum.length - 1] || 1;
   const visits: Visit[] = [];
-  const loose: Array<{ from: number; to: number; names: string[] }> = [];
+  const loose: Loose[] = [];
+  const released: Charge[] = [];
 
   for (const run of runs) {
     const lo = Math.max(0, run.from);
@@ -131,7 +132,9 @@ export function matchTolls(input: MatchInput): RouteTolls {
       const closest = (pt: LngLat) =>
         hits.reduce((best, h) => (minDist(h.node, pt) < minDist(best.node, pt) ? h : best));
       const entry = closest(startPt);
-      const signed = run.exit ? hits.find((h) => normExit(h.node.id) === normExit(run.exit!)) : undefined;
+      const signedAt = (ex: string) => hits.find((h) => normExit(h.node.id) === normExit(ex) && h.along >= entry.along);
+      // the exit signed where the run ends, else one taken inside the run (a flagged ramp maneuver)
+      const signed = (run.exit ? signedAt(run.exit) : undefined) ?? (run.ramps ?? []).map((r) => signedAt(r.exit)).find(Boolean);
       const exit = signed ?? closest(endPt);
       mine.push({ f, entry, exit, names: run.names, runFrom: a, runTo: b });
     }
@@ -149,6 +152,7 @@ export function matchTolls(input: MatchInput): RouteTolls {
       cursor = Math.max(cursor, e0 + TOLL_NODE_TOL_M);
     }
     if (b > cursor) piece(cursor, b);
+    releaseRamps(run, mine, coords, cum, loose, released);
   }
 
   // one ticket per continuous use of a facility, even when the router splits it
@@ -228,6 +232,7 @@ export function matchTolls(input: MatchInput): RouteTolls {
     }
   }
 
+  charges.push(...released);
   for (const l of loose) {
     charges.push({
       kind: 'unidentified',
@@ -248,6 +253,47 @@ export function matchTolls(input: MatchInput): RouteTolls {
   const unpriced = priced.filter((c) => c.quote?.amount == null).length;
   const prohibited = [...new Set(priced.filter((c) => c.quote?.status === 'prohibited').map((c) => c.facility!.name))];
   return { charges, known, knownMax, ranged, prohibited, complete: unpriced === 0, unpriced };
+}
+
+interface Loose {
+  from: number;
+  to: number;
+  names: string[];
+}
+
+/**
+ * A flagged maneuver that starts by taking a signed exit where the route leaves a matched ticket road is flagged
+ * because of its ramp: beyond the ramp (TOLL_RAMP_MAX_M) it is listed as "No charge" instead of unidentified.
+ */
+function releaseRamps(run: TollRun, mine: Visit[], coords: LngLat[], cum: Float64Array, loose: Loose[], out: Charge[]): void {
+  for (const r of run.ramps ?? []) {
+    const v = mine.find((x) => normExit(x.exit.node.id) === normExit(r.exit) && x.exit.node.id !== x.entry.node.id);
+    if (!v) continue;
+    const from = cum[Math.max(0, r.from)]! + TOLL_RAMP_MAX_M;
+    const to = cum[Math.min(cum.length - 1, r.to)]!;
+    if (to <= from) continue;
+    for (let i = loose.length - 1; i >= 0; i--) {
+      const l = loose[i]!;
+      const s = Math.max(l.from, from);
+      const e = Math.min(l.to, to);
+      if (e <= s) continue;
+      const keep = [
+        { ...l, to: s },
+        { ...l, from: e },
+      ].filter((p) => p.to - p.from > TOLL_UNCOVERED_MIN_M);
+      loose.splice(i, 1, ...keep);
+      out.push({
+        kind: 'no-charge',
+        facility: null,
+        direction: compass(bearing(coords[indexAt(cum, s)]!, coords[indexAt(cum, e)]!)),
+        from: s,
+        to: e,
+        quote: null,
+        names: l.names,
+        note: `The router marks this stretch as tolled because it starts on the exit ${v.exit.node.id} ramp, where the route leaves the ${v.f.name}; no toll facility on record is crossed`,
+      });
+    }
+  }
 }
 
 function indexAt(cum: Float64Array, d: number): number {

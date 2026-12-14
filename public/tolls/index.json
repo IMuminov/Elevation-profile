@@ -45,11 +45,11 @@
   }
  ],
  "coverage": {
-  "verified": 19,
+  "verified": 20,
   "total": 306,
   "byStatus": {
-   "verified": 19,
-   "pending": 208,
+   "verified": 20,
+   "pending": 207,
    "trucks-prohibited": 0,
    "local": 34,
    "out-of-scope": 45

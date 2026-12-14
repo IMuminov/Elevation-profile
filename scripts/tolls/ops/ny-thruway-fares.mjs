@@ -93,3 +93,59 @@ export function trip(a, b, pos, fares, chart) {
   if ((a === '16' && pos[b] < pos['16']) || (b === '16' && pos[a] < pos['16'])) total += chart.harriman;
   return total;
 }
+
+/** "3:14PM" → minutes after midnight. */
+const clock = (s) => {
+  const m = s.match(/^(\d{1,2}):(\d\d)([AP])M$/);
+  if (!m) throw new Error(`bad time ${s}`);
+  return ((Number(m[1]) % 12) + (m[3] === 'P' ? 12 : 0)) * 60 + Number(m[2]);
+};
+const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+
+/**
+ * Incentive pricing chart (NY E-ZPass, weekdays): the table under the heading matching `title` →
+ * `{ bands: [[from, to]] per column ("HH:MM", end exclusive), rows: { [class]: cents[] } }`.
+ * Weekends pay the first (midnight) column, which the chart's note states; checked here.
+ */
+export function parseIncentive(ctx, url, title) {
+  const text = ctx.pdfPages(url).join('\n');
+  const start = text.search(title);
+  if (start < 0) throw new Error(`${url}: no table ${title}`);
+  const rest = text.slice(start);
+  const end = rest.slice(1).search(/\n.*\((?:NORTH|SOUTH)BO\w*ND ONLY\)/); // the chart spells it "SOUTHBOUOND"
+  const block = end < 0 ? rest : rest.slice(0, end + 1);
+  const lines = block.split('\n');
+  const hi = lines.findIndex((l) => (l.match(/\d{1,2}:\d\d[AP]M-/g) ?? []).length >= 3);
+  if (hi < 0) throw new Error(`${url} ${title}: no time header`);
+  const starts = lines[hi].match(/\d{1,2}:\d\d[AP]M(?=-)/g).map(clock);
+  const endsLine = lines.slice(hi + 1).find((l) => (l.match(/\d{1,2}:\d\d[AP]M/g) ?? []).length === starts.length);
+  if (!endsLine) throw new Error(`${url} ${title}: no time header end line`);
+  const ends = endsLine.match(/\d{1,2}:\d\d[AP]M/g).map((s) => clock(s) + 1);
+  const bands = starts.map((a, i) => {
+    if (i > 0 && a !== ends[i - 1]) throw new Error(`${url} ${title}: gap before ${hhmm(a)}`);
+    return [hhmm(a), hhmm(ends[i])];
+  });
+  if (bands[0][0] !== '00:00' || bands.at(-1)[1] !== '24:00') throw new Error(`${url} ${title}: bands do not cover the day`);
+  if (!/On weekends,? E-ZPass customers[^.]*charged the 12:00AM \(Midnight\)/.test(block.replace(/\s+/g, ' '))) {
+    throw new Error(`${url} ${title}: weekend rule changed`);
+  }
+  const rows = {};
+  for (const m of block.matchAll(/^\s*(\d[LH])\s+((?:\$[\d.]+\s*)+)$/gm)) rows[m[1]] = m[2].trim().split(/\s+/).map(cents);
+  for (const c of ['2H', '3H', '4H', '5H', '6H', '7H']) {
+    if (rows[c]?.length !== bands.length) throw new Error(`${url} ${title}: class ${c} has ${rows[c]?.length} of ${bands.length} columns`);
+  }
+  return { bands, rows };
+}
+
+/** Mario Cuomo Bridge chart: the table whose title matches → `{ [class]: { peak, offPeak, nonny } }` (cents). */
+export function parseGmmcb(ctx, url, title) {
+  const text = ctx.pdfPages(url).join('\n');
+  const block = text.split(/\n(?=\S.*(?:Toll Rates|Rates) \d{1,2}\/\d{1,2}\/\d\d)/).find((b) => title.test(b.split('\n')[0]));
+  if (!block) throw new Error(`${url}: no table ${title}`);
+  const rows = {};
+  for (const m of block.matchAll(/^\s*(\d[LH])\s+\$([\d.]+)\s+\$([\d.]+)\s+\$([\d.]+)\s*$/gm)) {
+    rows[m[1]] = { peak: cents(m[2]), offPeak: cents(m[3]), nonny: cents(m[4]) };
+  }
+  for (const c of ['2H', '3H', '4H', '5H', '6H', '7H']) if (!rows[c]) throw new Error(`${url} ${title}: no class ${c}`);
+  return rows;
+}
