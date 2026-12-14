@@ -24,6 +24,14 @@ Rates come only from official published tariffs. A charge that cannot be priced 
    - *Charge points* (bridges, tunnels, gantries). These are charged only when the route crosses the point within
      250 m (or the point's own `radiusM`, small for ramp gantries) and within ±60° of the charged direction. Driving under the point, on a parallel road or the other way
      costs nothing. A flagged approach that stops short of the point is listed as "No charge".
+   - *Zones* (the NYC congestion relief zone). Charged each time the route enters one of the zone's polygons from
+     outside the zone (sampled every 10 m). The gaps between the official polygons are the excluded roadways (FDR
+     Drive, West Side Highway): driving on them, or across them from one polygon to another, is not an entry, and a
+     route that starts inside is charged only after it leaves and comes back. A stretch inside a polygon shorter than
+     60 m is a geometry offset, not an entry. A crossing credit is subtracted when a listed tunnel charge point is
+     crossed within 3 km before the route reaches the zone area (or within 3 km after it leaves); the largest one
+     applies. Streets the router flags inside the zone belong to the entry's charge (or are "No charge" when the route
+     started inside).
    - *Unidentified.* A flagged stretch longer than 1 km that matches no facility on record is listed with
      "Rate unavailable".
    - *Flagged ramps.* The router flags whole maneuvers, so a free road reached from a tolled exit ramp can arrive
@@ -97,6 +105,7 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | Garden State Parkway (south of Interchange 105) | 154 | verified | 2026 classes 2–6 (7 axles pay class 6): E-ZPass, NJ E-ZPass truck off-peak, cash / Toll By Mail; barrier plazas and tolled ramps | barriers one direction each (Toms River both, half rate); ramps the listed movements (NE, SX …); positions from OSM booths |
 | Garden State Parkway north of Interchange 105 | — | trucks-prohibited | heavy trucks (10,000 lb+) banned (NJTA schedule footnote) | five barrier plazas, both directions |
 | Atlantic City Expressway | 155 | verified | 2026 (all-electronic from 2026-01-04), from SJTA's calculator data: Class 17 (2-axle dual), 3, 4, 5 (5+ axles); E-ZPass, Toll By Plate | ticket by first and last gantry (entry/exit), both directions |
+| NYC Congestion Relief Zone (Manhattan south of and including 60th Street) | X-1 | verified | TBTA CBD charges, phase 1 (from 2025-01-05), phases 2 (2028) and 3 (2031) as estimates until their day is announced: single-unit (2 axles) and multi-unit trucks (3+), E-ZPass peak / overnight, Tolls by Mail peak / overnight; peak crossing credits with E-ZPass | each entry from outside (no daily cap for trucks); official MTA geofence, FDR Drive and West Side Highway excluded |
 | Holland Tunnel | 124 | trucks-prohibited | no tractor-trailers or trucks with 4+ axles (Port Authority Truckers' Guide) | — |
 | other facilities | — | pending | not loaded | — |
 
@@ -111,7 +120,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T1-A | 15 | 15 |  |  |  |  |
 | T1-B | 7 | 7 |  |  |  |  |
 | T1-C | 9 |  | 9 |  |  |  |
-| T1-D | 18 | 16 | 1 | 1 |  |  |
+| T1-D | 18 | 17 |  | 1 |  |  |
 | T1-E | 14 |  | 14 |  |  |  |
 | T1-F | 12 |  | 12 |  |  |  |
 | T1-G | 17 |  | 17 |  |  |  |
@@ -125,7 +134,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **306** | **48** | **178** | **1** | **34** | **45** |
+| **All** | **306** | **49** | **177** | **1** | **34** | **45** |
 
 Facilities with a status other than pending:
 
@@ -160,6 +169,7 @@ Facilities with a status other than pending:
 - `mta-cross-bay-bridge` (verified): FHWA/addition rows 177
 - `ny-thruway-new-rochelle` (verified): FHWA/addition rows 186
 - `ohio-turnpike` (verified): FHWA/addition rows 196
+- `nyc-congestion-relief-zone` (verified): FHWA/addition rows X-1
 <!-- coverage:end -->
 
 Values checked against the official calculators or schedules (fixture tests in `tests/unit/tollTariff.test.ts` and
@@ -173,6 +183,9 @@ Values checked against the official calculators or schedules (fixture tests in `
 - NYSBA 5 axles: E-ZPass $15.25, Tolls by Mail $20.00 (`tests/unit/tollNysba.test.ts`, Newburgh → Beacon route).
 - Chicago Skyway 5 axles: 2026 $47.20 peak / $33.80 off-peak; 2027 $49.50 / $35.40 (`tests/unit/tollSkyway.test.ts`).
 - Illinois Tollway, large class (5+ axles), I-PASS: 2026 South Beloit $10.60 daytime / $7.95 overnight, Plum Grove Road (IL 390) Pay Online $6.15; 2027 Aurora Mainline $11.00, York Mainline Pay By Plate overnight $12.40, Invoice daytime $22.00. Route sums (`tests/unit/tollIllinois.test.ts`): Rockford → O'Hare $39.55 (2026) / $51.30 (2027); I-80 → Wisconsin line over the Tri-State $51.85 (2026) / $67.40 (2027).
+- NYC Congestion Relief Zone, multi-unit truck (CBD charges, phase 1): E-ZPass peak $21.60, overnight $5.40, Tolls by
+  Mail $32.40; recorded Secaucus → West 34th Street (entry across 60th Street) $21.60, Fort Lee → Lincoln Tunnel → Midtown
+  $21.60 − $12.00 credit = $9.60 (`tests/unit/tollCongestionZone.test.ts`).
 - Port Authority 5 axles (Truckers' Guide, rates from 2026-01-04): NY/NJ E-ZPass off-peak $108.35, peak $113.35, weekday
   overnight $100.85; Tolls by Mail $128.35; 6 axles off-peak $130.02 (`tests/unit/tollPortAuthority.test.ts`).
 - NY Thruway 23 → 53, 5H: NY E-ZPass $66.38, non-NY $116.20; Mario Cuomo Bridge 5H 2026: NY E-ZPass peak $70.32,
@@ -228,7 +241,7 @@ One file per operator in `scripts/tolls/ops/<operator>.mjs`, listed in `scripts/
 | `sources` | every official URL read (hashed for the monthly watch); `volatile`: pages that change on every download |
 | `versions()` | version ids, for the report |
 | `classes` | `{ scheme, classes: [{ id, axles: [..], high?, weightLb?: [min, max] }] }`: `scripts/tolls/classes.mjs` maps it onto axles 2–7 (`axleMap`); a 5-axle tractor-trailer must match exactly one class |
-| `build(ctx)` | returns facilities (shape: `src/tolls/types.ts`, rates as `{ [entry]: { [exit]: { [payKey]: cents[6] } } }` for axles 2–7; a point's exit is `'*'`). `ctx.text(url)`, `ctx.pdfPages(url)`, `ctx.pdfBbox(url)` download and cache; `ctx.manual(op, name, url)` returns a hand-downloaded file's path; `ctx.log()` adds to the report line; `ctx.today` |
+| `build(ctx)` | returns facilities (shape: `src/tolls/types.ts`, rates as `{ [entry]: { [exit]: { [payKey]: cents[6] } } }` for axles 2–7; a point's exit is `'*'`; a `zone` facility has `zone: { polygons, credits }`, its charge in `rates.entry['*']` and each credit in `rates[credit.id]['*']`, see `ops/congestion-relief-zone.mjs`). `ctx.text(url)`, `ctx.pdfPages(url)`, `ctx.pdfBbox(url)` download and cache; `ctx.manual(op, name, url)` returns a hand-downloaded file's path; `ctx.log()` adds to the report line; `ctx.today` |
 | `fixtures` | 2–3 official examples `{ facility, entry, exit, axles, pay, at, cents, source }` (`pay` = rate column, `at` = time of entry). Checked on every build and by `tests/unit/tollFramework.test.ts` |
 
 Geometry: `scripts/tolls/osm.mjs` (`osmNodes(ctx, bbox)`) returns OSM `motorway_junction` nodes with exit numbers and
@@ -239,7 +252,7 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, seven MTA crossings (all but RFK/Triborough), the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".
@@ -286,7 +299,12 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
   read) is not modelled. The public truck router sends a 13 ft 6 in truck through the Lincoln Tunnel and the Verrazzano,
   not over the Goethals, Bayonne, Outerbridge or George Washington bridges; the Lincoln Tunnel's 13 ft limit gives the
   default truck a height warning. Holland Tunnel: trucks with 4+ axles are prohibited.
-- **Not covered yet (T1-D5):** the NYC congestion relief zone (an area charge; needs a zone rule in the matcher, see DECISIONS "Tolls T1-D3").
+- **NYC Congestion Relief Zone:** the entry is judged from the route's geometry against the MTA geofence, so a route that
+  only touches a polygon for less than 60 m (an excluded roadway drawn slightly off) is not charged, and South Street under
+  the elevated FDR Drive may read as the excluded FDR. One crossing credit per entry (the largest); the credit is counted
+  when the tunnel is crossed within 3 km of reaching the zone area. Gridlock Alert Days (up to 25% more) and exemptions are
+  not modelled. Phase 2 and 3 rates are used from January 1, 2028 and 2031 as estimates (the day is not announced).
+  The MTA is collecting the toll "until further notice" while the federal challenge is in court.
 - **Garden State Parkway:** priced only south of Interchange 105; north of it a truck gets "Trucks not allowed" at the five barrier
   plazas (a trip between two northern ramps that passes no barrier is not detected). Ramp booths come from OpenStreetMap and
   match within 30 m. Other E-ZPass issuers are assumed to pay the E-ZPass sheet (as on the Turnpike); 7 axles pay class 6.

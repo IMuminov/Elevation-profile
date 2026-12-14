@@ -78,7 +78,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 5b | T1-D2 | MTA bridges and tunnels (FHWA 161–166, 176, 177): find the official charged direction of each crossing, then price them | Worker | ☑ | 7 verified (162–166, 176, 177: both directions, NYCSC E-ZPass vs Tolls by Mail); RFK/Triborough 161 deferred to T1-D4 (see DECISIONS) |
 | 5d | T1-D4 | RFK / Triborough Bridge (FHWA 161): find the official toll plaza layout (which movements between the Bronx, Manhattan and Queens spans are charged, and where), then price it | Worker | ☑ | 1 verified: one point per span toward Randalls Island (one charge per trip) |
 | 5c | T1-D3 | Garden State Parkway, NJ 495, Atlantic City Expressway | **Lead** | ☑ | 3 verified: GSP 154 (south of 105; north `trucks-prohibited`), NJ 495 153 (Turnpike ticket), ACE 155 (trip-based ticket from SJTA's calculator); congestion pricing split to T1-D5 |
-| 5e | T1-D5 | NYC congestion relief zone (X-1): area-charge rule in the matcher, then price it | **Lead** | ◐ | |
+| 5e | T1-D5 | NYC congestion relief zone (X-1): area-charge rule in the matcher, then price it | **Lead** | ☑ | 1 verified (X-1): facility kind `zone` (MTA geofence, each entry, tunnel crossing credits); phases 2–3 as estimates until their day is announced |
 | 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☐ | |
 | 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☐ | |
 | 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ☐ | |
@@ -176,16 +176,14 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
+**T1-D5 done (2026-12-14).** NYC congestion relief zone verified (DECISIONS "Tolls T1-D5"): new facility kind `zone` in
+`types.ts` / `src/tolls/zone.ts`, adapter `ops/congestion-relief-zone.mjs`. A future area charge copies that adapter.
+- **QA to do:** the recorded Secaucus → Midtown route (`tests/fixtures/valhalla-crz.json`) has an *unidentified* stretch on NJ 495
+  and the NJ Turnpike Eastern Spur northbound (from 16E, about 4 km): the Turnpike ticket is not matched there. Check it in QA.
+
 **T1-D3 done (2026-12-14).** GSP, NJ 495 and ACE verified (DECISIONS "Tolls T1-D3"). `njta.gov` answers scripts again, so
 Part 0 can run as soon as NJTA posts the 2027 Turnpike class PDFs (none yet on 2026-12-14). Lead also changed
 `src/routing/trip.ts` (exit signs on a maneuver that stays on the same road are ignored).
-- **T1-D5 (lead), congestion relief zone X-1:** MTA pages `https://www.mta.info/fares-tolls/tolls/congestion-relief-zone`
-  (rates, peak 5 am–9 pm weekdays, 9 am–9 pm weekends; trucks: large trucks $21.60 peak / $5.40 overnight with E-ZPass
-  as of T1-D, verify; crossing credit after the Lincoln, Holland, Queens Midtown and Hugh L. Carey tunnels in peak; once a
-  day; FDR Drive and West Side Highway / Route 9A excluded). Design: facility `kind: 'zone'` with a polygon (official
-  boundary: 60th Street and south, excluding the FDR / West Side Highway and the Battery Park Underpass), charged where
-  the route first enters it; the credit applies when the entry follows one of those tunnels' charge points. Changes in
-  `types.ts`, `match.ts`, `tariff.ts`, the toll list UI and `build.mjs` (zone facilities in region files), with tests.
 
 **T1-D2 and T1-D4 done (2026-12-14).** MTA: all 8 crossings (RFK as one point per span toward Randalls Island). The
 lead changed `match.ts` (a facility with a point per carriageway no longer emits "No charge" for the point not crossed).

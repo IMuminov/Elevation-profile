@@ -80,6 +80,29 @@ export interface Restrictions {
   hazmat?: string;
 }
 
+/**
+ * A crossing credit of an area charge: entering the zone just after crossing one of `entry` (charge-point ids, in
+ * their charged direction), or leaving it just before crossing one of `exit`, reduces the entry charge by the rate in
+ * `rates[id]['*']` (same columns as the charge; 0 where no credit is given).
+ */
+export interface ZoneCredit {
+  id: string;
+  label: string;
+  entry: string[];
+  exit: string[];
+}
+
+/**
+ * An area charge (kind 'zone'): charged each time the route enters one of `polygons` from outside the zone. Gaps
+ * between the polygons are excluded roadways: using them does not enter the zone, and driving between two polygons
+ * across them is not an entry. The charge is `rates['entry']['*']`.
+ */
+export interface ZoneRule {
+  /** outer rings [lng, lat] (first point repeated or not) */
+  polygons: LngLat[][];
+  credits?: ZoneCredit[];
+}
+
 export interface RateVersion {
   id: string;
   /** ISO date-time the rates take effect; `to` exclusive, null = open-ended */
@@ -115,7 +138,7 @@ export interface Facility {
   fhwaIds: number[];
   /** inventory additions not in FHWA T-1 (X-1, X-2, …; docs/tolls-coverage.json) */
   extraIds?: string[];
-  kind: 'ticket' | 'point';
+  kind: 'ticket' | 'point' | 'zone';
   status: FacilityStatus;
   roads: string[];
   vehicleClass?: { scheme: string; note: string };
@@ -131,6 +154,8 @@ export interface Facility {
   };
   nodes?: TollNode[];
   points?: ChargePoint[];
+  /** kind 'zone' only */
+  zone?: ZoneRule;
   notes: string[];
   sources: SourceRef[];
   verified: string;

@@ -6,6 +6,10 @@
  "chicago-skyway": {
   "https://www.chicagoskyway.org/toll-information/": "836fa9503cbce294e4944f419eea09dbb59ce061f2c9b383135351048049b8b3"
  },
+ "congestion-relief-zone": {
+  "https://www.mta.info/document/138931": "27094ab502c584bfbb79a6341a10dedb68dbf883d253073b5458ac051bc9f4c7",
+  "https://data.ny.gov/resource/srxy-5nxn.json": "6a76700e493e8369b21530a5a50171531c76589e0d224daec20d6090df4b3f05"
+ },
  "garden-state-parkway": {
   "https://www.njta.gov/toll-schedules-garden-state-parkway/": "804ee6a726e737a8f297fe221c254d10b6e5355b47787adbca04bab59bcedce4",
   "https://www.njta.gov/document/2026-parkway-cash-rates/": "bcac55781a6cad1d9e6d52dd49cfeba22a2568d7b68a1cbf7876216013171c40",

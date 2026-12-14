@@ -3892,8 +3892,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "nyc-congestion-relief-zone",
+  "status": "verified",
   "source": "https://congestionreliefzone.mta.info/"
  },
  {
