@@ -289,6 +289,13 @@ describe('tollRunsOf', () => {
     ]);
   });
 
+  it('records a tolled maneuver that takes a signed exit off the tolled road before it as a ramp', () => {
+    const runs = tollRunsOf([man(0, 5, true, ['Thruway']), man(5, 50, true, ['Ramp'], '16'), man(50, 60, false)], 0);
+    expect(runs).toEqual([{ from: 0, to: 50, names: ['Thruway', 'Ramp'], ramps: [{ from: 5, to: 50, exit: '16' }], exit: '16' }]);
+    // an exit sign on the first maneuver of a run is where the route gets on, not a ramp off a tolled road
+    expect(tollRunsOf([man(0, 5, false), man(5, 9, true, ['A'], '3')], 0)[0]!.ramps).toBeUndefined();
+  });
+
   it('parseTrip leaves tollRuns undefined when the provider sends no maneuvers', () => {
     const d = JSON.parse(readFileSync('tests/fixtures/valhalla-trip.json', 'utf8')) as { trip: TruckTrip };
     const trip = { ...d.trip, legs: d.trip.legs.map((l) => ({ ...l, maneuvers: undefined })) };

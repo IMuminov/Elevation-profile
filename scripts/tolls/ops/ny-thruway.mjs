@@ -9,7 +9,7 @@
 // New fare year: add its two fare-table PDFs and the gantry chart's column group to SRC.versions, plus fixtures.
 import { axleMap } from '../classes.mjs';
 import { AXLES, r6 } from '../lib.mjs';
-import { GANTRIES, parseChart, parseFares, SEGMENTS, trip } from './ny-thruway-fares.mjs';
+import { GANTRIES, parseChart, parseFares, parseGmmcb, parseIncentive, SEGMENTS, trip } from './ny-thruway-fares.mjs';
 
 const SITE = 'https://thruway.ny.gov/sites/default/files';
 const SRC = {
@@ -19,6 +19,9 @@ const SRC = {
   interchanges: 'https://webdataapi.thruway.ny.gov/api/data/interchanges/xml',
   gantries: 'https://webdataapi.thruway.ny.gov/api/data/gantrylocations/xml',
   gantryChart: `${SITE}/2025-07/gantry-rate-toll-charts.pdf`,
+  gmmcbChart: `${SITE}/2025-07/gmmcb-toll-charts.pdf`,
+  /** NY E-ZPass time-of-day steps ("incentive pricing") at the Mario Cuomo Bridge and Spring Valley, 2026 rates */
+  incentive2026: `${SITE}/2025-12/2026-incentive-tolls-charts.pdf`,
   /** Valhalla, used once at build time to read the heading of the road under each charge point. */
   locate: 'https://valhalla1.openstreetmap.de/locate',
   versions: [
@@ -89,16 +92,49 @@ function gantry(ctx, prefix) {
   return { ...g, at: [r6(+g.longitude), r6(+g.latitude)] };
 }
 
-const PAYMENTS = {
-  ezpass: { key: 'nonny', label: 'E-ZPass (non-NY)', offPeak: { key: 'ny', agencies: ['NY'], label: 'NY E-ZPass' } },
-  plate: { key: 'nonny', label: 'Tolls by Mail' },
-  cash: { key: 'nonny', label: 'Tolls by Mail (cashless: no cash lanes)' },
-};
-// The NY E-ZPass rate is an issuer discount, not a time-of-day one: it is carried by `offPeak` (agency NY) with time
-// bands that are never peak, so it applies at all hours (docs/DECISIONS.md, 2026-12-14).
-const TIME_BANDS = { zone: 'America/New_York', peak: { weekdays: [], weekendAllDay: false }, basis: 'NY E-ZPass discount applies at all hours' };
+const ZONE = 'America/New_York';
+const PLATE = { plate: { key: 'nonny', label: 'Tolls by Mail' }, cash: { key: 'nonny', label: 'Tolls by Mail (cashless: no cash lanes)' } };
+// The NY E-ZPass rate is an issuer discount: a transponder issued in New York pays the `ny` column at all hours.
+const PAYMENTS = { ezpass: { key: 'nonny', label: 'E-ZPass (non-NY)', issuers: [{ agencies: ['NY'], key: 'ny', label: 'NY E-ZPass' }] }, ...PLATE };
 const CLASS_NOTE = { scheme: 'axles-height', note: 'Classes 2H–7H: vehicles over 7 ft 6 in with 2–7+ axles (5-axle tractor-trailer = 5H)' };
-const COMMON = { operator: SRC.operator, states: ['NY'], vehicleClass: CLASS_NOTE, payments: PAYMENTS, accepts: ['e-zpass'], timeBands: TIME_BANDS };
+const COMMON = { operator: SRC.operator, states: ['NY'], vehicleClass: CLASS_NOTE, payments: PAYMENTS, accepts: ['e-zpass'] };
+const TRUCKS = ['2H', '3H', '4H', '5H', '6H', '7H'];
+
+/**
+ * Mario Cuomo Bridge and Spring Valley: NY E-ZPass pays by time of entry on weekdays (off-peak, 15-minute shoulder
+ * steps, peak; weekends off-peak all day), everyone else one rate. From the 2026 incentive-pricing chart (steps) and
+ * the per-year peak / off-peak / non-NY tables. Columns: `ny` (off-peak), `ny-peak`, `ny-HHMM` (shoulder from HH:MM),
+ * `nonny`. A year with no published incentive chart has peak and off-peak only; its shoulder steps stay unpriced.
+ * `years`: [{ id, from, to, rows: { [class]: { peak, offPeak, nonny } }, sources }]; the first year matches the chart.
+ */
+function incentivePricing(ctx, title, years) {
+  const { bands, rows } = parseIncentive(ctx, SRC.incentive2026, title);
+  const last = bands.length - 1;
+  const peakIdx = rows['5H'].indexOf(Math.max(...rows['5H']));
+  const keyOf = (i) => (i === 0 || i === last ? 'ny' : i === peakIdx ? 'ny-peak' : `ny-${bands[i][0].replace(':', '')}`);
+  for (const c of TRUCKS) {
+    const r = rows[c], y = years[0].rows[c];
+    if (r[0] !== r[last] || r[0] !== y.offPeak || r[peakIdx] !== y.peak) {
+      throw new Error(`${title}: incentive chart class ${c} (${r[0]}/${r[peakIdx]}) does not match the ${years[0].id} table (${y.offPeak}/${y.peak})`);
+    }
+  }
+  const steps = bands
+    .map((b, i) => ({ i, b }))
+    .filter(({ i }) => keyOf(i) !== 'ny')
+    .map(({ i, b }) => ({ key: keyOf(i), label: i === peakIdx ? 'NY E-ZPass peak' : `NY E-ZPass shoulder (${b[0]}–${b[1]})`, weekdays: [b] }));
+  const payments = {
+    ezpass: { key: 'nonny', label: 'E-ZPass (non-NY)', issuers: [{ agencies: ['NY'], key: 'ny', label: 'NY E-ZPass off-peak', zone: ZONE, steps }] },
+    ...PLATE,
+  };
+  const versions = (pid) =>
+    years.map((y, yi) => {
+      const col = (ax, i) => (yi === 0 ? rows[CLASS_OF[ax]][i] : keyOf(i) === 'ny' ? y.rows[CLASS_OF[ax]].offPeak : i === peakIdx ? y.rows[CLASS_OF[ax]].peak : null);
+      const r = { nonny: AXLES.map((ax) => y.rows[CLASS_OF[ax]].nonny) };
+      bands.forEach((_, i) => (r[keyOf(i)] ??= AXLES.map((ax) => col(ax, i))));
+      return { id: y.id, from: y.from, to: y.to, sources: y.sources, rates: { [pid]: { '*': r } } };
+    });
+  return { payments, versions };
+}
 
 function build(ctx) {
   const { nodes, pos } = interchanges(ctx);
@@ -141,6 +177,24 @@ function build(ctx) {
   const springValley = gantry(ctx, 'Spring Valley Highway Gantry');
   const feedNote = (...gs) => `Charged direction from the official gantry feed: ${gs.map((g) => `${g.name}: ${g.description}`).join('; ')}.`;
   const verified = ctx.today;
+  const year = (id, from, to, rows, sources) => ({ id, from, to, rows, sources });
+  const Y2026 = ['2026-01-01T00:00:00-05:00', '2027-01-01T00:00:00-05:00'];
+  const Y2027 = ['2027-01-01T00:00:00-05:00', null];
+  const incentiveSrc = { title: 'NYS Thruway 2026 incentive pricing toll schedules', url: SRC.incentive2026 };
+  const gmmcbSrc = { title: 'NYS Thruway Mario Cuomo Bridge toll chart', url: SRC.gmmcbChart };
+  const chartSrc = { title: 'NYS Thruway fixed toll gantry fare tables', url: SRC.gantryChart };
+  const gmmcbPricing = incentivePricing(ctx, /MARIO M\.? CUOMO BRIDGE/, [
+    year('2026', ...Y2026, parseGmmcb(ctx, SRC.gmmcbChart, /^Current Toll Rates 1\/1\/26/), [gmmcbSrc, incentiveSrc]),
+    year('2027', ...Y2027, parseGmmcb(ctx, SRC.gmmcbChart, /^Toll Rates 1\/1\/27/), [gmmcbSrc]),
+  ]);
+  const svRows = (chart) => {
+    const [ny, nonny] = ['ny', 'nonny'].map((g) => parseChart(ctx, SRC.gantryChart, chart, g));
+    return Object.fromEntries(TRUCKS.map((c) => [c, { peak: ny[c].springValleyPeak, offPeak: ny[c].springValleyOffPeak, nonny: nonny[c].springValleyPeak }]));
+  };
+  const springValleyPricing = incentivePricing(ctx, /SPRING VALLEY TOLL BARRIER/, [
+    year('2026', ...Y2026, svRows(SRC.versions[0].chart), [chartSrc, incentiveSrc]),
+    year('2027', ...Y2027, svRows(SRC.versions[1].chart), [chartSrc]),
+  ]);
   return [
     {
       id: 'ny-thruway',
@@ -211,35 +265,45 @@ function build(ctx) {
       id: 'ny-mario-cuomo-bridge',
       name: 'Governor Mario M. Cuomo Bridge',
       ...COMMON,
+      payments: gmmcbPricing.payments,
       fhwaIds: [159],
       kind: 'point',
-      status: 'pending',
+      status: 'verified',
       roads: ['New York State Thruway', 'I 87', 'I 287'],
       points: [point('gmmcb-s', 'Mario Cuomo Bridge gantry (southbound, i.e. eastbound over the Hudson)', gmmcb, 100, 'Thruway')],
       notes: [
         feedNote(gmmcb),
-        'Not priced yet: NY E-ZPass pays separate peak and off-peak truck rates and other payers a third rate, which the tariff format cannot express (see docs/TOLLS_RUNBOOK.md, NEEDS LEAD).',
+        'Round-trip toll collected southbound only. NY E-ZPass: peak weekdays 7:00–9:00, 15-minute shoulder steps 6:15–7:00 and 9:00–9:45, off-peak otherwise and all weekend (incentive pricing schedule). Non-NY E-ZPass and Tolls by Mail: one rate at all times (Mario Cuomo Bridge toll chart).',
+        'Holidays are not modelled (the schedule names none). The NY E-ZPass Special Commercial Discount (qualified non-tandem 5–7 axle vehicles, by enrollment) is not applied.',
       ],
-      sources: [{ title: 'NYS Thruway Mario Cuomo Bridge toll chart', url: `${SITE}/2025-07/gmmcb-toll-charts.pdf` }],
+      sources: [
+        { title: 'NYS Thruway Mario Cuomo Bridge toll chart', url: SRC.gmmcbChart },
+        { title: 'NYS Thruway 2026 incentive pricing toll schedules', url: SRC.incentive2026 },
+      ],
       verified,
-      versions: [],
+      versions: gmmcbPricing.versions('gmmcb-s'),
     },
     {
       id: 'ny-thruway-spring-valley',
       name: 'Spring Valley commercial toll gantry (NYS Thruway)',
       ...COMMON,
+      payments: springValleyPricing.payments,
       fhwaIds: [],
       kind: 'point',
-      status: 'pending',
+      status: 'verified',
       roads: ['New York State Thruway', 'I 87', 'I 287'],
       points: [point('spring-valley-n', 'Spring Valley gantry (northbound, commercial vehicles)', springValley, 290, 'Thruway')],
       notes: [
         feedNote(springValley),
-        'Not priced yet: NY E-ZPass pays separate peak and off-peak truck rates and other payers a third rate, which the tariff format cannot express (see docs/TOLLS_RUNBOOK.md, NEEDS LEAD).',
+        'Round-trip toll collected northbound only, from classes 3L–7H. NY E-ZPass: peak weekdays 16:00–18:00, 15-minute shoulder steps 15:15–16:00 and 18:00–18:45, off-peak otherwise and all weekend (incentive pricing schedule). Non-NY E-ZPass and Tolls by Mail: one rate at all times (fixed toll gantry chart).',
+        'Holidays are not modelled (the schedule names none). The NY E-ZPass Special Commercial Discount is not applied.',
       ],
-      sources: [{ title: 'NYS Thruway fixed toll gantry fare tables', url: SRC.gantryChart }],
+      sources: [
+        { title: 'NYS Thruway fixed toll gantry fare tables', url: SRC.gantryChart },
+        { title: 'NYS Thruway 2026 incentive pricing toll schedules', url: SRC.incentive2026 },
+      ],
       verified,
-      versions: [],
+      versions: springValleyPricing.versions('spring-valley-n'),
     },
   ];
 }
@@ -249,7 +313,7 @@ export default {
   operator: SRC.operator,
   region: 'northeast',
   fhwaIds: [157, 158, 159, 169, 183, 184, 185, 186, 187, 188],
-  sources: [SRC.interchanges, SRC.gantries, SRC.gantryChart, ...SRC.versions.flatMap((v) => [v.ny, v.nonny])],
+  sources: [SRC.interchanges, SRC.gantries, SRC.gantryChart, SRC.gmmcbChart, SRC.incentive2026, ...SRC.versions.flatMap((v) => [v.ny, v.nonny])],
   versions: () => SRC.versions.map((v) => v.id),
   classes: CLASSES,
   build,
@@ -275,5 +339,17 @@ export default {
     { facility: 'ny-thruway', entry: '17', exit: '23', axles: 5, pay: 'ny', at: '2027-02-01T10:00:00-05:00', cents: 2049, source: 'NYS Thruway 2027 fare tables, class 5H NY E-ZPass, 17 → 23' },
     { facility: 'ny-thruway', entry: '17', exit: '23', axles: 5, pay: 'nonny', at: '2027-02-01T10:00:00-05:00', cents: 3585, source: 'NYS Thruway 2027 fare tables, class 5H non-NY E-ZPass / Tolls by Mail, 17 → 23' },
     { facility: 'ny-thruway-yonkers', entry: 'yonkers-n', exit: '*', axles: 5, pay: 'nonny', at: '2027-02-01T10:00:00-05:00', cents: 779, source: 'NYS Thruway fixed toll gantry fare tables, proposed rates 1/1/27, Yonkers, 5H, non-NY E-ZPass / Tolls by Mail' },
+    // Mario Cuomo Bridge toll chart (gmmcb-toll-charts.pdf) and 2026 incentive pricing chart, class 5H
+    { facility: 'ny-mario-cuomo-bridge', entry: 'gmmcb-s', exit: '*', axles: 5, pay: 'nonny', at: '2026-12-15T08:00:00-05:00', cents: 12306, source: 'NYS Thruway Mario Cuomo Bridge toll chart, current rates 1/1/26, 5H, non-NY E-ZPass / Tolls by Mail' },
+    { facility: 'ny-mario-cuomo-bridge', entry: 'gmmcb-s', exit: '*', axles: 5, pay: 'ny-peak', at: '2026-12-15T08:00:00-05:00', cents: 7032, source: 'NYS Thruway Mario Cuomo Bridge toll chart, current rates 1/1/26, 5H, NY E-ZPass peak' },
+    { facility: 'ny-mario-cuomo-bridge', entry: 'gmmcb-s', exit: '*', axles: 5, pay: 'ny', at: '2026-12-15T12:00:00-05:00', cents: 3516, source: 'NYS Thruway Mario Cuomo Bridge toll chart, current rates 1/1/26, 5H, NY E-ZPass off-peak' },
+    { facility: 'ny-mario-cuomo-bridge', entry: 'gmmcb-s', exit: '*', axles: 5, pay: 'ny-0615', at: '2026-12-15T06:20:00-05:00', cents: 4395, source: 'NYS Thruway 2026 incentive pricing toll schedules, Mario Cuomo Bridge, 5H, 6:15AM–6:29AM' },
+    { facility: 'ny-mario-cuomo-bridge', entry: 'gmmcb-s', exit: '*', axles: 5, pay: 'ny-peak', at: '2027-02-01T08:00:00-05:00', cents: 7517, source: 'NYS Thruway Mario Cuomo Bridge toll chart, toll rates 1/1/27, 5H, NY E-ZPass peak' },
+    { facility: 'ny-mario-cuomo-bridge', entry: 'gmmcb-s', exit: '*', axles: 5, pay: 'nonny', at: '2027-02-01T08:00:00-05:00', cents: 13155, source: 'NYS Thruway Mario Cuomo Bridge toll chart, toll rates 1/1/27, 5H, non-NY E-ZPass / Tolls by Mail' },
+    // Spring Valley: fixed toll gantry fare tables and 2026 incentive pricing chart, class 5H
+    { facility: 'ny-thruway-spring-valley', entry: 'spring-valley-n', exit: '*', axles: 5, pay: 'nonny', at: '2026-12-15T17:00:00-05:00', cents: 2482, source: 'NYS Thruway fixed toll gantry fare tables, current rates, Spring Valley, 5H, non-NY E-ZPass / Tolls by Mail' },
+    { facility: 'ny-thruway-spring-valley', entry: 'spring-valley-n', exit: '*', axles: 5, pay: 'ny-peak', at: '2026-12-15T17:00:00-05:00', cents: 1418, source: 'NYS Thruway fixed toll gantry fare tables, current rates, Spring Valley peak, 5H, NY E-ZPass' },
+    { facility: 'ny-thruway-spring-valley', entry: 'spring-valley-n', exit: '*', axles: 5, pay: 'ny-1515', at: '2026-12-15T15:20:00-05:00', cents: 885, source: 'NYS Thruway 2026 incentive pricing toll schedules, Spring Valley, 5H, 3:15PM–3:29PM' },
+    { facility: 'ny-thruway-spring-valley', entry: 'spring-valley-n', exit: '*', axles: 5, pay: 'ny', at: '2027-02-01T10:00:00-05:00', cents: 745, source: 'NYS Thruway fixed toll gantry fare tables, proposed rates 1/1/27, Spring Valley off-peak, 5H, NY E-ZPass' },
   ],
 };

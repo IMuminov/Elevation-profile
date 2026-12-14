@@ -65,7 +65,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 |---|---|---|---|---|---|
 | 1 | 0 | New Jersey 2027 rates (**before 2027-01-01**) | Worker | ⏸ | Blocked: NJTA has not published the 2027 class schedules yet |
 | 2 | 1 | Framework: adapters, statuses, inventory, CI refresh | **Lead** | ☑ | 4 adapters (OH, PA, NJ, PANYNJ), output unchanged; 8 inventory additions; workflows not yet dispatched |
-| 3 | T1-A | NY Thruway and NY bridges | Worker | ◐ | Thruway: 10 rows verified (157, 158, 169, 183–188); 159 Mario Cuomo Bridge + Spring Valley pending (NEEDS LEAD); NYSBA 160, 170–173 not started. Later parts may go ahead |
+| 3 | T1-A | NY Thruway and NY bridges | Worker | ◐ | Thruway + Mario Cuomo Bridge: 11 rows verified (157–159, 169, 183–188), Spring Valley priced; NEEDS LEAD items done. Left: NYSBA 160, 170–173 (worker) |
 | 4 | T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | Worker | ☐ | |
 | 5 | T1-D | NYC crossings, Garden State Parkway, Atlantic City Expressway, NYC congestion pricing | Worker | ☐ | |
 | 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☐ | |
@@ -165,31 +165,26 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
-**T1-A (2026-12-14): Thruway done; ⏸ for two items. Later parts may go ahead.**
-- **NEEDS LEAD: a third rate column in a pay rule.** The Mario Cuomo Bridge (charged southbound) and the Spring Valley
-  commercial gantry (charged northbound) charge trucks three rates: NY E-ZPass peak, NY E-ZPass off-peak, and non-NY
-  E-ZPass / Tolls by Mail. A `PayRule` holds two (`key` and `offPeak`). Both are in
-  `scripts/tolls/ops/ny-thruway.mjs` as `pending` charge points (positions and directions verified). To price them,
-  `types.ts`/`tariff.ts` need e.g. an agency rule that carries its own peak/off-peak pair. Rates: GMMCB
-  `https://thruway.ny.gov/sites/default/files/2025-07/gmmcb-toll-charts.pdf` (2026 and 2027 tables; 5H 2026: NY peak
-  $70.32, NY off-peak $35.16, non-NY $123.06), Spring Valley in `gantry-rate-toll-charts.pdf` (5H current: $14.18 /
-  $7.09 / $24.82). The peak hours are not in either PDF: find them on thruway.ny.gov (incentive pricing pages:
-  `2026-incentive-tolls-charts.pdf`).
-- **NEEDS LEAD (router/matcher): maneuver-level toll flags.** Valhalla marks a whole maneuver as tolled; after Thruway
-  exit 16 the 220 km NY 17 maneuver becomes an "unidentified" toll stretch
-  (`tests/fixtures/valhalla-bronx-syracuse.json`, `tests/unit/tollNyThruway.test.ts`). Probably needs edge-level toll
-  data or trimming flagged runs at the ramp.
+**T1-A (2026-12-14, lead): the two NEEDS LEAD items are done; only the NY State Bridge Authority is left (worker).**
+- **Done (lead):** `PayRule.issuers` (issuer-specific columns with optional time-of-entry `steps`; see `docs/TOLLS.md`
+  step 4 and `docs/DECISIONS.md`). Mario Cuomo Bridge (159) and Spring Valley are `verified` with the NY E-ZPass
+  incentive steps (`incentivePricing` in `ops/ny-thruway.mjs`), 10 new official fixtures. Flagged ramps: a tolled
+  maneuver starting at a signed exit off a matched ticket road is released as "No charge" (`TollRun.ramps`,
+  `releaseRamps` in `match.ts`); the Bronx → Syracuse route is now complete ($39.66 non-NY).
+- **When the 2027 incentive chart appears** (probably `.../2026-12/2027-incentive-tolls-charts.pdf` on
+  `https://thruway.ny.gov/travelers/toll-schedules`): add it as a second chart in `incentivePricing` so the 2027
+  shoulder columns get prices (today they are `-1`).
 - **Still to do (worker): NY State Bridge Authority** (FHWA 160 Newburgh-Beacon, 170 Kingston-Rhinecliff, 171 Rip Van
   Winkle, 172 Mid-Hudson, 173 Bear Mountain). New adapter `ops/nysba.mjs`, region `northeast`. Truck rates:
   `https://www.nysba.ny.gov/toll-rates-commercial-vehicles` (the main page lists E-ZPass and Tolls by Mail per class,
   "as of May 1, 2023"; check for a newer schedule). Confirm the charged direction of each bridge on the NYSBA site, and
   find official bridge positions (no NYSBA feed seen; the Thruway adapter's Valhalla `/locate` heading approach works
-  for bearings). Do the NYSBA rates differ by E-ZPass issuer? If they need three columns, same NEEDS LEAD as above.
-- **Done:** `scripts/tolls/ops/ny-thruway.mjs` (+ `ny-thruway-fares.mjs`): 2024 and 2027 versions, 18 official
-  fixtures (calculator 2026-12-14 and the 2027 tables); route checks in `tests/unit/tollNyThruway.test.ts`. The
-  calculator can be scripted (ASP.NET form at `https://tollcalculator.thruway.ny.gov/index.aspx`; class 5H = "over
-  7'6\"", axle option value 7). The northeast region file is 786 KiB (161 KiB gzipped), most of it the 78×78
-  Thruway pair table.
+  for bearings). If rates differ by E-ZPass issuer or time of day, use `payments.ezpass.issuers` (as the Thruway does);
+  no lead needed.
+- **Thruway reference:** `scripts/tolls/ops/ny-thruway.mjs` (+ `ny-thruway-fares.mjs`); route checks in
+  `tests/unit/tollNyThruway.test.ts`. The calculator can be scripted (ASP.NET form at
+  `https://tollcalculator.thruway.ny.gov/index.aspx`; class 5H = "over 7'6\"", axle option value 7). The northeast
+  region file is 790 KiB (161 KiB gzipped), most of it the 78×78 Thruway pair table.
 
 **Part 1 done (2026-12-14). Notes for every tier part:**
 - **Adapter API and how to write one:** `docs/TOLLS.md` "Writing an adapter". Template: `scripts/tolls/ops/ohio.mjs`
