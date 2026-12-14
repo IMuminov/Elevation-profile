@@ -251,3 +251,4 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 
 ## Android app: bridge client
 - [x] `src/native/` (protocol, bridge, saveFile): the page talks to the Android app when it runs inside it (`window.ElevationNative`), and does nothing different in a browser. Export GPX saves through the app (`file.save`); the keep-screen-on request goes to the app when it supports it; Settings → "This phone" (recorder state, app version) appears only in the app. Unit `tests/unit/native/`; e2e `native.spec.ts` (a made-up app)
+- [x] Android app: log in with a code — the Weeks login has a "Code from the bot" form (first inside the app) next to Telegram's button; `src/loads/code.ts`, `claimDevice` in `src/loads/api.ts`, auth kind `dev`; Settings → Account says how the device is logged in. Unit `tests/unit/loads/code.test.ts`; e2e `code-login.spec.ts`
