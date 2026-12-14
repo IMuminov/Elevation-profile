@@ -6,7 +6,7 @@ const BOT = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 const LOAD = { id: 'LD-made-up-1', loadNo: 'MADE-1', broker: 'Made-up Freight', pickup: { when: '12-14-2026', address: 'Springfield, XX', zip: null, city: 'Springfield', state: 'XX' }, delivery: { when: '12-15-2026', address: 'Shelbyville, XX', zip: null, city: 'Shelbyville', state: 'XX' }, miles: { deadhead: 0, loaded: 300, total: 300 }, rate: 1500, weight: null, equipment: null, commodity: null };
 
-test.beforeEach((_fixtures, info) => { test.skip(info.project.name !== 'mobile-chromium', 'phone forms: checked on the phone project'); });
+test.skip(({ isMobile }) => !isMobile, 'phone forms: checked on the phone project');
 
 const FILL = { id: 'F-made-up-0001', gallons: 90, pricePerGal: 3.4, totalUsd: 306, odometer: null, engineMinutes: null, when: new Date(Date.now() - 600_000).toISOString(), whenIsNow: false, location: { lat: 40, lng: -90, label: 'Made-up Truck Stop' }, addedAt: '2026-12-12T15:00:00.000Z' };
 
