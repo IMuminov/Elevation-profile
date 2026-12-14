@@ -38,5 +38,8 @@
   "https://files.paturnpike.com/production/docs/default-source/resources/tolls/toll-schedule-2027/2027-e-zpass.pdf?sfvrsn=76a5f4fc_4": "9234a2594b5e7ff0c4d44284370488ef073d28673272ff4de420c6b7bb726e43",
   "https://files.paturnpike.com/production/docs/default-source/resources/tolls/toll-schedule-2027/2027-toll-by-plate.pdf?sfvrsn=78ef8e68_4": "5dca22e662ce3ff1eb0f79fe83f43d17b9976ad9a7ebd78138d21f0cf5c7315f"
  },
- "port-authority": {}
+ "port-authority": {
+  "https://www.panynj.gov/bridges-tunnels/en/tolls/july-2026-tolls.model.json": "fe2f5d7927c3d3c93a6ecd5d498c96d087a37f2bd7d5e85e9cd4979fa0ca092e",
+  "https://www.panynj.gov/content/dam/bridges-tunnels/truckers-guides/Truckers%20Guide_Eng_Apr%202026.pdf": "c39397a26dca90642f14108c70e95e5d41d5efd54edb2ee722e79a334a22f298"
+ }
 }

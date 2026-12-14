@@ -7,7 +7,7 @@
    "file": "northeast.2026-12-14.json",
    "bbox": [
     -79.84435,
-    40.6279,
+    40.42441,
     -73.32707,
     43.22388
    ],
@@ -46,12 +46,12 @@
   }
  ],
  "coverage": {
-  "verified": 31,
+  "verified": 36,
   "total": 306,
   "byStatus": {
-   "verified": 31,
-   "pending": 196,
-   "trucks-prohibited": 0,
+   "verified": 36,
+   "pending": 190,
+   "trucks-prohibited": 1,
    "local": 34,
    "out-of-scope": 45
   }
@@ -78,6 +78,11 @@
   "port-authority": {
    "region": "northeast",
    "facilities": [
+    "pa-george-washington-bridge",
+    "pa-goethals-bridge",
+    "pa-bayonne-bridge",
+    "pa-outerbridge-crossing",
+    "pa-lincoln-tunnel",
     "holland-tunnel"
    ]
   },

@@ -37,6 +37,8 @@ export interface TimedColumn {
   weekdays: Array<[string, string]>;
   /** Sat/Sun bands; absent = none */
   weekends?: Array<[string, string]>;
+  /** bands by weekday (0 = Sunday … 6 = Saturday); a weekday listed here uses these bands instead of `weekdays`/`weekends` (e.g. "Sunday–Thursday nights") */
+  byDay?: Partial<Record<number, Array<[string, string]>>>;
 }
 
 /**

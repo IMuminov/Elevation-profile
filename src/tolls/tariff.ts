@@ -52,7 +52,7 @@ export function isPeak(f: Facility, t: number): boolean {
 export function issuerColumn(rule: IssuerRule, t: number): { key: string; label: string } {
   if (rule.steps?.length && rule.zone) {
     const { weekday, minutes } = zoned(t, rule.zone);
-    const step = rule.steps.find((s) => inBands(minutes, (isWeekend(weekday) ? s.weekends : s.weekdays) ?? []));
+    const step = rule.steps.find((s) => inBands(minutes, s.byDay?.[weekday] ?? (isWeekend(weekday) ? s.weekends : s.weekdays) ?? []));
     if (step) return { key: step.key, label: step.label };
   }
   return { key: rule.key, label: rule.label };

@@ -68,7 +68,9 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 3 | T1-A | NY Thruway and NY bridges | Worker | ☑ | 15 rows verified: Thruway (11 rows) + 5 NYSBA bridges (160, 170–173); 2027 NY E-ZPass shoulder columns still unpriced (see notes) |
 | 4 | T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | Worker | ☑ | 6 rows verified (Illinois 72–74, 76, 77; Skyway 75); Indiana 78 deferred to T1-B2 (site blocks scripts); Illinois: 80+ plazas, 4 not placed, 2 unpriced (see DECISIONS) |
 | 4b | T1-B2 | Indiana Toll Road parser (needs the owner's download first) | Worker | ⏸ | Blocked: the owner must save the official rate page (see notes) |
-| 5 | T1-D | NYC crossings, Garden State Parkway, Atlantic City Expressway, NYC congestion pricing | Worker | ◐ | |
+| 5 | T1-D | NYC crossings, Garden State Parkway, Atlantic City Expressway, NYC congestion pricing | Worker | ☑ | Port Authority done: 5 verified (GWB upper, Goethals, Bayonne, Outerbridge, Lincoln), Holland trucks-prohibited; MTA (8 rows), GSP, NJ 495, ACE and congestion pricing deferred to T1-D2/T1-D3 (see DECISIONS) |
+| 5b | T1-D2 | MTA bridges and tunnels (FHWA 161–166, 176, 177): find the official charged direction of each crossing, then price them | Worker | ☐ | |
+| 5c | T1-D3 | Garden State Parkway, NJ 495, Atlantic City Expressway, NYC congestion pricing (X-1) | **Lead** | ⏸ | Blocked: NJTA site blocks scripts (owner download), ACE schedule is a picture, congestion pricing needs an area rule in `match.ts` (see notes) |
 | 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☐ | |
 | 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☐ | |
 | 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ☐ | |
@@ -165,6 +167,25 @@ leave it `local` with a reason.
 ## Handoff notes
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+**T1-D done (2026-12-14); MTA, NJTA and ACE left as T1-D2 / T1-D3.** Lead session; details in `docs/DECISIONS.md` "Tolls T1-D".
+- **Types/tariff change:** `TimedColumn.byDay` (bands by weekday), used by the Port Authority's Sun–Thu truck overnight rate.
+- **T1-D2 (MTA), next worker part:** rates are in hand (`https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks`, plain
+  `curl` works; browser User-Agents get 403; 5 axles NYCSC E-ZPass $36.84 / Tolls by Mail and non-NYCSC E-ZPass $65.10 at
+  RFK, Bronx-Whitestone, Throgs Neck, Verrazzano, Queens Midtown, Carey; $18.43 / $32.55 at Cross Bay, Marine Parkway; Mid-Tier
+  not modelled; effective 2026-01-04). Missing: the **official charged direction of each crossing** (look for the MTA toll
+  history / Toll Payer Advocate pages or the E-ZPass NY site; do not guess). Positions: OSM bridge/tunnel ways as for the
+  Port Authority (`ops/port-authority.mjs`; Overpass mirror `maps.mail.ru` works with small bounding boxes, retry on 504).
+  Heights/limits: Queens Midtown and Carey 12 ft 1 in, hazmat banned there (MTA trucks page). The Verrazzano goes to the 6+ axle
+  class "6 Axles or Greater" (no per-axle add-on is printed).
+- **T1-D3 (lead):** (1) NJTA GSP/NJ 495: `njta.gov` answers scripts with Cloudflare 403; per plan §6.3 make it a manual source
+  (owner saves the GSP toll schedule PDFs); the Port Authority page says no trucks on the GSP, NJTA's own rule (over 10,000 lb
+  north of exit 105) must be confirmed there. (2) ACE: SJTA's schedule is a PNG
+  (`https://irp.cdn-website.com/fbd4c0ac/dms3rep/multi/2026+Toll+Rates+website.png`, transparent background, render it on white
+  and read it at 2× before transcribing); also find the class definitions. (3) Congestion relief zone: an area rule in `match.ts`
+  (polygon entry, crossing credit at the four tunnels), then inventory row X-1.
+- **QA to do:** the public router avoids the Goethals, Bayonne, Outerbridge and GWB for a 13 ft 6 in truck (it routes Lincoln Tunnel
+  or the Thruway), see DECISIONS; Part 0 and the NJ 2027 rates also need `njta.gov`, which is blocked from here today.
 
 **T1-B done (2026-12-14); Indiana left as T1-B2.** The lead session also added `ChargePoint.radiusM` to the matcher
 (a point's own matching radius; default 250 m): Illinois ramp gantries need 12–30 m or every truck passing an interchange
