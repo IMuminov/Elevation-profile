@@ -12,6 +12,7 @@ const AGENCIES: Array<[string, string]> = [
   ['PA', 'Pennsylvania'],
   ['OH', 'Ohio'],
   ['NY', 'New York'],
+  ['NH', 'New Hampshire'],
 ];
 
 const pad = (n: number) => String(n).padStart(2, '0');

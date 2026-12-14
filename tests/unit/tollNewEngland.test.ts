@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { allRates, chartLinks, parseChart } from '../../scripts/tolls/ops/maine-turnpike.mjs';
 import { parseRates } from '../../scripts/tolls/ops/massdot-boston.mjs';
+import { parseReference } from '../../scripts/tolls/ops/massdot-pike.mjs';
+import { parseSchedule } from '../../scripts/tolls/ops/nh-turnpikes.mjs';
 import { parsePerAxle } from '../../scripts/tolls/ops/ritba.mjs';
 import { parseTrip, type TruckTrip } from '../../src/routing/trip';
 import { matchTolls } from '../../src/tolls/match';
@@ -147,5 +149,70 @@ describe('Maine Turnpike (synthetic run along the interchanges)', () => {
     const coords = [...path([...north, '103']), node('103')];
     const m = matchTolls({ coords, runs: [{ from: 0, to: coords.length - 1, names: ['Maine Turnpike'] }], facilities, options: base, duration: 3600 });
     expect(m.charges.map((c) => [c.entry?.id, c.exit?.id, c.quote?.amount, c.quote?.status])).toEqual([['7', '103', 26.8, 'estimated']]);
+  });
+});
+
+// ---- T1-C2: Massachusetts Turnpike gantries and the NH turnpikes (manual sources saved by the owner) ----
+describe('Mass Pike five-axle reference', () => {
+  const rows: Array<[string, string, string, string]> = [
+    ['Lee', '3 and 10', '1.00', '1.30'], ['Blandford', '10 and 41', '3.85', '4.15'], ['Westfield', '41 and 45', '1.15', '1.45'],
+    ['Ludlow', '54 and 63', '1.75', '2.05'], ['Warren', '63 and 78', '2.00', '2.30'], ['Charlton', '78 and 90', '1.95', '2.25'],
+    ['Hopkinton', '96 and 106', '1.65', '1.95'], ['Southborough', '106 and 111', '0.65', '0.95'], ['Framingham', '111 and 117', '0.70', '1.00'],
+    ['Weston', '117 and 123', '0.85', '1.15'], ['Newtonville', '125 and 127', '1.85', '2.15'], ['Brighton', '127 and 131', '3.30', '3.60'],
+    ['Allston', '131 and 133', '1.85', '2.15'], ['Ted Williams Tunnel', '135 and 137', '4.40', '4.70'],
+  ];
+  const text = (r = rows, total = '26.95') =>
+    `  New York line to Logan through the Ted Williams Tunnel        3 - 137     $${total}    $31.15\n\fI-90 toll by gantry\n` +
+    r.map(([n, b, e, p]) => `  ${n.padEnd(40)}${b.padEnd(16)}$${e}       $${p}`).join('\n') +
+    '\nBilling\n';
+  it('reads every gantry and checks the sum against the 3 - 137 trip', () => {
+    const p = parseReference(text()) as { gantries: Record<string, { ezpass: number; plate: number }> };
+    expect(p.gantries.Brighton).toEqual({ ezpass: 330, plate: 360 });
+    expect(() => parseReference(text(rows, '26.90'))).toThrow(/add up/);
+    expect(() => parseReference(text(rows.slice(1)))).toThrow(/gantries changed/);
+  });
+});
+
+describe('NH toll rate schedule', () => {
+  const twelve = (v: number) => Array.from({ length: 12 }, (_, i) => (v + i * 0.5).toFixed(2)).join('  ');
+  const names = ['Hooksett Main', 'Hooksett Ramp', 'Bedford Main', 'Merrimack Industrial', 'Hampton Main', 'Hampton Side', 'Dover Toll', 'Rochester Toll'];
+  const doc =
+    'EFFECTIVE January 1, 2020\n' +
+    names.map((n) => `  ${n}   Cash Fare   ${twelve(1)}\n  I-93   E-ZPass Fare   ${twelve(0.7)}\n`).join('') +
+    'Note: E-ZPass fare is for NH E-ZPass account holders only.';
+  it('reads 12 classes of cash and E-ZPass fares per plaza', () => {
+    const s = parseSchedule(doc) as { effective: string; plazas: Record<string, { cash: Record<string, number>; ezpass: Record<string, number> }> };
+    expect(s.effective).toBe('January 1, 2020');
+    expect(s.plazas['Hampton Main']!.cash['8']).toBe(450);
+    expect(s.plazas['Dover Toll']!.ezpass['12']).toBe(620);
+    expect(() => parseSchedule(doc.replace('Rochester Toll', 'Rochester'))).toThrow(/no Rochester Toll/);
+  });
+});
+
+// Recorded 2026-12-14 (13 ft 6 in, 80,000 lb): Sturbridge (I-84) → Weston on I-90, and its alternate joining at exit 90;
+// Seabrook → Portsmouth on I-95 through the Hampton plaza.
+const rec2 = JSON.parse(readFileSync('tests/fixtures/valhalla-ma-nh.json', 'utf8')) as Record<string, { trip: TruckTrip }>;
+const r2 = (k: string) => parseTrip(rec2[k]!.trip) as Route;
+describe('Mass Pike and NH (recorded truck routes)', () => {
+  it('Sturbridge → Weston passes five gantries: $5.80 E-ZPass, $7.30 by plate (reference: 78 → 123)', () => {
+    expect(match(r2('pike')).charges.map((c) => [c.facility?.id, c.point?.id])).toEqual(
+      ['083', '104', '109', '113', '120'].map((z) => ['massdot-turnpike', `ma-pike-${z}`]),
+    );
+    expect(match(r2('pike')).known).toBeCloseTo(5.8, 6);
+    expect(match(r2('pike'), { ...base, payment: 'plate' }).known).toBeCloseTo(7.3, 6);
+    expect(match(r2('pike-alt')).known).toBeCloseTo(3.85, 6); // 90 → 123
+  });
+  it('other axle counts are not in the reference: rate unavailable', () => {
+    expect(match(r2('pike'), { ...base, axles: 6 })).toMatchObject({ complete: false });
+  });
+  it('Hampton northbound: NH E-ZPass $4.95, any other payment the cash fare $5.50', () => {
+    expect(summary(r2('hampton'), { ...base, agency: 'NH' })).toEqual([['point', 'nh-blue-star-turnpike', 4.95]]);
+    expect(match(r2('hampton')).known).toBe(5.5);
+    expect(match(r2('hampton'), { ...base, payment: 'plate' }).known).toBe(5.5);
+  });
+  it('from 2027-01-01 (new NH law, schedule not loaded) the Hampton toll is unavailable, not estimated', () => {
+    const m = match(r2('hampton'), { ...base, departure: Date.parse('2027-01-05T12:00:00-05:00') });
+    expect(m.charges.map((c) => [c.facility?.id, c.quote?.amount])).toEqual([['nh-blue-star-turnpike', null]]);
+    expect(m.complete).toBe(false);
   });
 });

@@ -15,6 +15,7 @@
     "NJ",
     "NY",
     "MA",
+    "NH",
     "RI",
     "ME"
    ]
@@ -50,11 +51,11 @@
   }
  ],
  "coverage": {
-  "verified": 54,
+  "verified": 58,
   "total": 306,
   "byStatus": {
-   "verified": 54,
-   "pending": 172,
+   "verified": 58,
+   "pending": 168,
    "trucks-prohibited": 1,
    "local": 34,
    "out-of-scope": 45
@@ -149,6 +150,20 @@
     "massdot-ted-williams-tunnel",
     "massdot-sumner-callahan-tunnels",
     "massdot-tobin-bridge"
+   ]
+  },
+  "massdot-pike": {
+   "region": "northeast",
+   "facilities": [
+    "massdot-turnpike"
+   ]
+  },
+  "nh-turnpikes": {
+   "region": "northeast",
+   "facilities": [
+    "nh-blue-star-turnpike",
+    "nh-everett-turnpike",
+    "nh-spaulding-turnpike"
    ]
   },
   "ritba": {
