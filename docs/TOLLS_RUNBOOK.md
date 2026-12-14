@@ -66,7 +66,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 1 | 0 | New Jersey 2027 rates (**before 2027-01-01**) | Worker | ⏸ | Blocked: NJTA has not published the 2027 class schedules yet |
 | 2 | 1 | Framework: adapters, statuses, inventory, CI refresh | **Lead** | ☑ | 4 adapters (OH, PA, NJ, PANYNJ), output unchanged; 8 inventory additions; workflows not yet dispatched |
 | 3 | T1-A | NY Thruway and NY bridges | Worker | ☑ | 15 rows verified: Thruway (11 rows) + 5 NYSBA bridges (160, 170–173); 2027 NY E-ZPass shoulder columns still unpriced (see notes) |
-| 4 | T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | Worker | ☐ | |
+| 4 | T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | Worker | ◐ | |
 | 5 | T1-D | NYC crossings, Garden State Parkway, Atlantic City Expressway, NYC congestion pricing | Worker | ☐ | |
 | 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☐ | |
 | 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☐ | |
