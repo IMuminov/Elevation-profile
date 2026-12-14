@@ -1687,8 +1687,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "pa-george-washington-bridge",
+  "status": "verified"
  },
  {
   "id": 123,
@@ -1700,8 +1700,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "pa-goethals-bridge",
+  "status": "verified",
   "note": "Replaced by a new Goethals Bridge on the same crossing (opened 2017-2018); same operator."
  },
  {
@@ -1715,7 +1715,7 @@
   "part": "T1-D",
   "planned": "pending",
   "facility": "holland-tunnel",
-  "status": "pending"
+  "status": "trucks-prohibited"
  },
  {
   "id": 125,
@@ -1727,8 +1727,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "pa-bayonne-bridge",
+  "status": "verified",
   "note": "Bayonne Bridge roadway raised (2017-2019); same crossing and operator."
  },
  {
@@ -1741,8 +1741,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "pa-outerbridge-crossing",
+  "status": "verified"
  },
  {
   "id": 127,
@@ -1754,8 +1754,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "pa-lincoln-tunnel",
+  "status": "verified"
  },
  {
   "id": 128,

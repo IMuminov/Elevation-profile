@@ -6,6 +6,8 @@ import { allFacilities } from './tollData';
 // The generated regional files, built from the official tariffs by scripts/tolls/build.mjs.
 const region = { facilities: allFacilities() };
 const fac = (id: string) => region.facilities.find((f) => f.id === id)!;
+/** A known facility whose tariff is not verified yet (no real facility is both pending and in the data for long). */
+const pendingFac = (): Facility => ({ ...fac('pa-lincoln-tunnel'), id: 'test-pending', status: 'pending', restrictions: undefined, versions: [] });
 
 const WED_PEAK = Date.parse('2026-12-09T08:00:00-05:00');
 const WED_OFF = Date.parse('2026-12-09T10:00:00-05:00');
@@ -90,7 +92,7 @@ describe('quote never prices missing data as $0', () => {
     });
   });
   it('pending facility', () => {
-    expect(quote(fac('holland-tunnel'), 'nj-portal', '*', opts(), WED_OFF)).toMatchObject({
+    expect(quote(pendingFac(), 'pa-lincoln-tunnel-ny', '*', opts(), WED_OFF)).toMatchObject({
       amount: null,
       status: 'pending',
     });
@@ -126,14 +128,14 @@ describe('time bands', () => {
 });
 
 describe('facility statuses', () => {
-  const pending = () => fac('holland-tunnel');
+  const pending = pendingFac;
   it('trucks-prohibited: a warning, never a price', () => {
     const f: Facility = { ...pending(), status: 'trucks-prohibited' };
-    expect(quote(f, 'nj-portal', '*', opts(), WED_OFF)).toMatchObject({ amount: null, status: 'prohibited' });
+    expect(quote(f, 'pa-lincoln-tunnel-ny', '*', opts(), WED_OFF)).toMatchObject({ amount: null, status: 'prohibited' });
     expect(restrictionWarnings(f)).toEqual(['Trucks are not allowed on this facility']);
   });
   it('local: "Local toll, rate not tracked"', () => {
-    expect(quote({ ...pending(), status: 'local' }, 'nj-portal', '*', opts(), WED_OFF)).toMatchObject({
+    expect(quote({ ...pending(), status: 'local' }, 'pa-lincoln-tunnel-ny', '*', opts(), WED_OFF)).toMatchObject({
       amount: null,
       status: 'local',
       reason: 'Local toll, rate not tracked',
@@ -200,6 +202,49 @@ describe('issuer columns with time-of-entry steps', () => {
   });
   it('a refused transponder pays the plate rate whatever its issuer', () => {
     expect(col('NY', '2026-12-15T08:00:00-05:00', 'sunpass')).toBe('mail');
+  });
+});
+
+describe('issuer step bands by weekday (Sunday–Thursday nights)', () => {
+  const night: Array<[string, string]> = [['22:00', '24:00']];
+  const f: Facility = {
+    ...fac('nj-turnpike'),
+    accepts: ['e-zpass'],
+    timeBands: undefined,
+    payments: {
+      ezpass: {
+        key: 'off',
+        label: 'Off-peak',
+        issuers: [
+          {
+            agencies: ['NJ'],
+            key: 'off',
+            label: 'Off-peak',
+            zone: 'America/New_York',
+            // "Sundays–Thursdays 10 pm until 6 am the next morning" = Sun–Thu 22:00–24:00 and Mon–Fri 00:00–06:00
+            steps: [
+              {
+                key: 'night',
+                label: 'Overnight',
+                weekdays: [],
+                byDay: { 0: night, 1: [['00:00', '06:00'], ...night], 2: [['00:00', '06:00'], ...night], 3: [['00:00', '06:00'], ...night], 4: [['00:00', '06:00'], ...night], 5: [['00:00', '06:00']] },
+              },
+            ],
+          },
+        ],
+      },
+      plate: { key: 'mail', label: 'Mail' },
+      cash: { key: 'mail', label: 'Mail' },
+    },
+  };
+  const col = (iso: string) => payColumn(f, { payment: 'ezpass', agency: 'NJ' }, Date.parse(iso))!.key;
+  it('applies on the listed days only', () => {
+    expect(col('2026-12-13T23:00:00-05:00')).toBe('night'); // Sunday night
+    expect(col('2026-12-17T23:00:00-05:00')).toBe('night'); // Thursday night
+    expect(col('2026-12-18T05:59:00-05:00')).toBe('night'); // Friday early morning (after Thursday night)
+    expect(col('2026-12-18T23:00:00-05:00')).toBe('off'); // Friday night
+    expect(col('2026-12-19T03:00:00-05:00')).toBe('off'); // Saturday early morning
+    expect(col('2026-12-14T06:00:00-05:00')).toBe('off'); // end exclusive
   });
 });
 

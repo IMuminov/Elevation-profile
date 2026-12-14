@@ -89,7 +89,8 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | Chicago Skyway | 75 | verified | 2026 and 2027 (from 2027-01-01) tables from the Skyway's toll page: 2–6 axles and "7 or more", peak 4 am–8 pm / off-peak 8 pm–4 am | both (one plaza, one gantry per carriageway) |
 | Illinois Tollway (Jane Addams I-90, Reagan I-88, Veterans I-355, Tri-State I-294/I-94/I-80, IL 390) | 72–74, 76, 77 | verified | 2026 truck rates by plaza and the schedule from 2027-01-01 (approved 2026-08-19): small / medium / large (5+ axles), daytime 6 am–10 pm and overnight, I-PASS / E-ZPass, Pay By Plate, Invoice | per plaza: only the directions with a gantry; ramp plazas only when the route uses the ramp. Not placed: 7A, 12A, 303, 304. Unpriced: 3, 6 |
 | Indiana Toll Road | 78 | pending | manual source: the owner saves the official rate page (see Known limitations) | — |
-| Holland Tunnel | 124 | pending | not verified | New York-bound only; the NJ-bound approach is recognised as "No charge" |
+| Port Authority of NY & NJ: George Washington (upper level), Goethals, Bayonne, Outerbridge, Lincoln Tunnel | 122, 123, 125, 126, 127 | verified | 2026 (from 2026-01-04): 2–5 axles, 6 axles + additional axles; NY/NJ E-ZPass off-peak / peak / weekday overnight for trucks, Tolls by Mail for every other issuer, plate and cash | New York-bound only; the NJ-bound approach is "No charge" |
+| Holland Tunnel | 124 | trucks-prohibited | no tractor-trailers or trucks with 4+ axles (Port Authority Truckers' Guide) | — |
 | other facilities | — | pending | not loaded | — |
 
 ### Coverage by part
@@ -103,7 +104,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T1-A | 15 | 15 |  |  |  |  |
 | T1-B | 7 | 6 | 1 |  |  |  |
 | T1-C | 9 |  | 9 |  |  |  |
-| T1-D | 18 |  | 18 |  |  |  |
+| T1-D | 18 | 5 | 12 | 1 |  |  |
 | T1-E | 14 |  | 14 |  |  |  |
 | T1-F | 12 |  | 12 |  |  |  |
 | T1-G | 17 |  | 17 |  |  |  |
@@ -117,13 +118,19 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **306** | **31** | **196** | **0** | **34** | **45** |
+| **All** | **306** | **36** | **190** | **1** | **34** | **45** |
 
 Facilities with a status other than pending:
 
 - `illinois-tollway` (verified): FHWA/addition rows 72, 73, 74, 76, 77
 - `chicago-skyway` (verified): FHWA/addition rows 75
 - `nj-turnpike` (verified): FHWA/addition rows 150, 151, 152
+- `pa-george-washington-bridge` (verified): FHWA/addition rows 122
+- `pa-goethals-bridge` (verified): FHWA/addition rows 123
+- `holland-tunnel` (trucks-prohibited): FHWA/addition rows 124
+- `pa-bayonne-bridge` (verified): FHWA/addition rows 125
+- `pa-outerbridge-crossing` (verified): FHWA/addition rows 126
+- `pa-lincoln-tunnel` (verified): FHWA/addition rows 127
 - `pa-turnpike` (verified): FHWA/addition rows 132, 208, 209, 210, 211, 212
 - `ny-thruway-grand-island` (verified): FHWA/addition rows 157, 158, 185
 - `ny-mario-cuomo-bridge` (verified): FHWA/addition rows 159
@@ -148,6 +155,8 @@ Values checked against the official calculators or schedules (fixture tests in `
 - NYSBA 5 axles: E-ZPass $15.25, Tolls by Mail $20.00 (`tests/unit/tollNysba.test.ts`, Newburgh → Beacon route).
 - Chicago Skyway 5 axles: 2026 $47.20 peak / $33.80 off-peak; 2027 $49.50 / $35.40 (`tests/unit/tollSkyway.test.ts`).
 - Illinois Tollway, large class (5+ axles), I-PASS: 2026 South Beloit $10.60 daytime / $7.95 overnight, Plum Grove Road (IL 390) Pay Online $6.15; 2027 Aurora Mainline $11.00, York Mainline Pay By Plate overnight $12.40, Invoice daytime $22.00. Route sums (`tests/unit/tollIllinois.test.ts`): Rockford → O'Hare $39.55 (2026) / $51.30 (2027); I-80 → Wisconsin line over the Tri-State $51.85 (2026) / $67.40 (2027).
+- Port Authority 5 axles (Truckers' Guide, rates from 2026-01-04): NY/NJ E-ZPass off-peak $108.35, peak $113.35, weekday
+  overnight $100.85; Tolls by Mail $128.35; 6 axles off-peak $130.02 (`tests/unit/tollPortAuthority.test.ts`).
 - NY Thruway 23 → 53, 5H: NY E-ZPass $66.38, non-NY $116.20; Mario Cuomo Bridge 5H 2026: NY E-ZPass peak $70.32,
   off-peak $35.16, 6:15–6:29 $43.95, non-NY $123.06; Spring Valley 5H: NY E-ZPass peak $14.18, non-NY $24.82
   (`tests/unit/tollNyThruway.test.ts`).
@@ -212,7 +221,7 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Port Authority bridges and the Lincoln Tunnel, the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".
@@ -249,6 +258,12 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
   tagging issue.
 - Ohio interchange positions come from official mileposts placed along a centreline traced once with Valhalla.
   The error is about 0.5 mi. Matching uses a 2 km tolerance.
+- **Port Authority:** only NY/NJ E-ZPass gets the E-ZPass rates (other issuers pay Tolls by Mail); the Mid-Tier rate (tag not
+  read) is not modelled. The public truck router sends a 13 ft 6 in truck through the Lincoln Tunnel and the Verrazzano,
+  not over the Goethals, Bayonne, Outerbridge or George Washington bridges; the Lincoln Tunnel's 13 ft limit gives the
+  default truck a height warning. Holland Tunnel: trucks with 4+ axles are prohibited.
+- **Not covered yet (T1-D2/T1-D3):** MTA bridges and tunnels (charged direction not published), Garden State Parkway,
+  NJ 495, Atlantic City Expressway and the NYC congestion relief zone (see DECISIONS "Tolls T1-D").
 - NJ rule not modelled: leaving at 18W and 19W within 20 minutes charges only the 18W toll. Both are listed
   separately.
 - Entry times are estimated from the route's average speed, so a trip near a time-band boundary may get the other
