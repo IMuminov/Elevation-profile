@@ -32,6 +32,9 @@
 .rs-big { font-size: 14px; color: var(--c-muted); }
 .rs-big strong { font-size: 30px; line-height: 1.1; color: var(--c-fg); font-variant-numeric: tabular-nums; }
 .rs-sub { font-size: 14px; }
+.rs-fuel { font-size: 16px; margin: 4px 0 0; display: flex; flex-direction: column; gap: 2px; }
+.rs-fuel-text { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rs-fuel .rs-note { font-size: 13px; color: var(--c-muted); }
 .route-summary .rp-empty[hidden], .route-summary [hidden] { display: none; }
 
 /* Elevation card (tiles + steep sections), Live card (controls + 2 × 2 cards) */

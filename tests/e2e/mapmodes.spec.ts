@@ -26,6 +26,9 @@ test('phone: the sheet shows only the panel of the current mode', async ({ page 
   await expect(page.locator('.route-summary')).toBeVisible();
   await expect(page.locator('.rs-big')).toContainText('870 mi');
   await expect(page.locator('.rs-sub')).toContainText(/Tolls|Pricing|unavailable/);
+  // the fuel line: the truck model once its forecast is ready (no fill-ups here: assumed MPG until then, no price)
+  await expect(page.locator('.rs-fuel-text')).toHaveText(/^Fuel: [\d,]+ gal$/);
+  await expect(page.locator('.rs-fuel .rs-note')).toContainText(/Truck model at \d+ mph|mpg assumed/);
   await expect(page.getByRole('button', { name: 'Share' })).toBeVisible();
   await expect(page.locator('.pp-chart-wrap')).toBeHidden();
 

@@ -37,6 +37,7 @@ import { createLiveLoadBanner } from './ui/liveLoadBanner';
 import { createMapMenu, mapViewToReturnTo } from './ui/mapMenu';
 import { createModeBox } from './ui/modeBox';
 import { createRouteSummary } from './ui/routeSummary';
+import { createRouteFuelSource } from './fuel/routeFuelSource';
 import { createLiveControls } from './ui/liveControls';
 import { mountProfilePanel } from './ui/profilePanel';
 import { mountRoutePanel } from './ui/routePanel';
@@ -209,8 +210,16 @@ const ahead = createAheadPanel(store, { rerouteNow: () => autoReroute.now() });
 const strip = createStatsStrip(store, ahead);
 // the Map page's four panels (Route · Elevation · Tolls · Live): built once, shown by `store.mapMode`
 const menu = createMapMenu(store);
+// the Route card's fuel line: the fill-ups' MPG at once, the truck model's forecast once its chunk is loaded (it is
+// loaded as soon as a route is on the map)
+const routeFuel = createRouteFuelSource();
+const wantTruck = (s: { routes: unknown[] }): void => {
+  if (s.routes.length) void ensureTruck().then((t) => routeFuel.attachForecast(t.forecast)).catch(() => undefined);
+};
+store.subscribe(['routes'], wantTruck);
+wantTruck(store.get());
 const modeBox = createModeBox(store, {
-  route: [createRouteSummary(store, tolls)],
+  route: [createRouteSummary(store, tolls, routeFuel)],
   elevation: [profilePanel.parts.tiles, profilePanel.parts.steepDetails],
   tolls: [createTollPanel(store, tolls)],
   live: [createLiveControls(store, live), ahead.cards],
