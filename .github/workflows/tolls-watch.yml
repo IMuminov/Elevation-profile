@@ -1,0 +1,32 @@
+# Monthly check of the official toll sources (docs/TOLLS_NATIONWIDE_PLAN.md §2): downloads each source and compares
+# its SHA-256 with scripts/tolls/data/source-hashes.json. Nothing is parsed or changed; a difference opens (or
+# updates) one issue so the owner can run "Tolls refresh" by hand. No secrets.
+name: Tolls watch
+on:
+  schedule:
+    - cron: '41 8 15 * *' # 15th of every month
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compare source hashes
+        id: watch
+        run: node scripts/tolls/watch.mjs | tee "$RUNNER_TEMP/out.txt" && grep '^changed=' "$RUNNER_TEMP/out.txt" >> "$GITHUB_OUTPUT"
+      - name: Open or update the issue
+        if: steps.watch.outputs.changed != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title='Toll sources changed'
+          n=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body-file .cache/tolls/watch.md
+          else gh issue create --title "$title" --body-file .cache/tolls/watch.md; fi
