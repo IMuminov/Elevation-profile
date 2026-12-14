@@ -20,9 +20,11 @@
   "https://data.ny.gov/resource/srxy-5nxn.json": "6a76700e493e8369b21530a5a50171531c76589e0d224daec20d6090df4b3f05"
  },
  "deldot": {
-  "https://deldot.gov/public.ejs?command=PublicTollRateI95": "875b5458859e078b1d68134d52f2e2e2e4f62b39eae057ebaa33f22d43f50e7f",
+  "https://deldot.gov/public.ejs?command=PublicTollRateI95": "ea8dd496d119b7a1977824813f72e155528f94110401c4a60a7de6d31242e7f0",
   "https://deldot.gov/Publications/pdfs/DelDOTTollFeeScheduleTollandFeeIncreases.pdf": "e07167b9e0b65f34240bbe4d3571bec52714345c068878ad5310ac9b7430c9b2",
-  "https://dmv.de.gov/About/tollServices/": "177fdd36ebd6be7e4427210541217616eeac46b5ff43a41315eb89652796354d"
+  "https://dmv.de.gov/About/tollServices/": "177fdd36ebd6be7e4427210541217616eeac46b5ff43a41315eb89652796354d",
+  "https://deldot.gov/public.ejs?command=PublicTollRateGrid&vehicle=5&payment=3&direction=1&timePeriod=WKDAY": "a93d94fe166b7faf3554b18f165cda65c9207d41552c5b56e31d3992edc36ea3",
+  "https://deldot.gov/public.ejs?command=PublicTollRateUS301&entry=121&exit=128&vehicle=5": "4063465a4df3cec91fdf483bff787ac422c967953d2cef07a9078739dd4d9c2e"
  },
  "drba": {
   "https://www.delawarememorialbridge.com/toll-rates": "b7cbcf71ea195a5bf0ee31619173e5091185d48ea0964d8e50eae1fee271e424",
@@ -67,13 +69,13 @@
  },
  "massdot-pike": {},
  "mdta": {
-  "https://mdta.maryland.gov/TollRatesTables": "3572fb27ff007b2fa90738c914b9a6fef8bcf90c17f5bd9597817636e5073594",
-  "https://mdta.maryland.gov/Toll_Rates/Bay_Bridge_Rates.html": "a3da2a24300354f7266212e8df672de60b915e991e1fcf4408763f1d11ac134d",
-  "https://mdta.maryland.gov/Toll_Rates/nice_rates.html": "94740c3bfb6c32fd41b8fbcececd70820d75da051a2c1545cdb5b83536cb03b2",
-  "https://mdta.maryland.gov/Toll_Facilities/JFK.html": "649ce0c2ed59860de58857319ecd1c05a756de9cf707484ebf9e2eb3f6d7cad8",
-  "https://mdta.maryland.gov/Toll_Facilities/TJH.html": "40df4a53e96a349d5d98273149e8b2a863911db4fbb7b1b4964f9c4f402c7200",
-  "https://mdta.maryland.gov/Toll_Facilities/FMT.html": "60abf6545fdc96c30eae24173b962f47c0fb9f0d5f32c7aa148c765cfdff1eeb",
-  "https://mdta.maryland.gov/Toll_Facilities/BHT.html": "cc6ce29bb8f43f0b8c011ca0106e9141881d3261ed1d2a788b35295339b8cd4b"
+  "https://mdta.maryland.gov/TollRatesTables": "95314610bb02d81273773ea355afc2976518d94f3223632c6c3bec4fd44ccc07",
+  "https://mdta.maryland.gov/Toll_Rates/Bay_Bridge_Rates.html": "04debae06d6f810e86f5c651b7b89249e81701ab5f5a11880ba1e9a3c2c2ad8c",
+  "https://mdta.maryland.gov/Toll_Rates/nice_rates.html": "557e7742d6c84218106f5be1878412dfd6f59e17b54b92514fea18db36745a67",
+  "https://mdta.maryland.gov/Toll_Facilities/JFK.html": "5a159e9b89f8ef9f380fb716c4364f099fb9f72355d88d118b37166d29c343cf",
+  "https://mdta.maryland.gov/Toll_Facilities/TJH.html": "eaefacfa68067459e6fcf74af0cbe2fcd95c07bdec7059d0d96d89074f3abe4c",
+  "https://mdta.maryland.gov/Toll_Facilities/FMT.html": "ad8baf0db3d092975e80625b3c143e598a31801d927098f8879b2f53bac0daaa",
+  "https://mdta.maryland.gov/Toll_Facilities/BHT.html": "2c9c889b0f0fd2e3d3fd70e7031d56332eaadb0a7d3325388460207968639df4"
  },
  "mta": {
   "https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks": "f81025b7f516ba8e7932e96faa74c7b6bee79239a35bebf3eb8c95bfb7d2de63",

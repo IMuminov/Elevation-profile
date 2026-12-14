@@ -1,5 +1,5 @@
-// Delaware Department of Transportation (Part T1-F): I-95 Newark Toll Plaza on the Delaware Turnpike (FHWA 28).
-// SR 1 (FHWA 29, a published entry × exit grid) and US 301 are left to Part T1-F2 (see DECISIONS "Tolls T1-F").
+// Delaware Department of Transportation: I-95 Newark Toll Plaza on the Delaware Turnpike (FHWA 28, Part T1-F), and
+// (Part T1-F2) SR 1 (FHWA 29) and the US 301 toll road (X-10) from the entry × exit pages in ./deldot-roads.mjs.
 //
 // Sources (official, read 2026-12-14):
 //  - DelDOT toll calculator, I-95 page: "I-95 Newark Toll Plaza  Cash  E-ZPass  …  5 Axle (includes trailer) $10.00
@@ -13,12 +13,16 @@
 import { axleMap } from '../classes.mjs';
 import { AXLES } from '../lib.mjs';
 import { htmlText, money } from './delaware-bridges.mjs';
+import { sr1Facility, us301Facility } from './deldot-roads.mjs';
+import { gridUrl, us301Url } from './deldot-grid.mjs';
 
 const SRC = {
   operator: 'Delaware Department of Transportation',
   i95: 'https://deldot.gov/public.ejs?command=PublicTollRateI95',
   increases: 'https://deldot.gov/Publications/pdfs/DelDOTTollFeeScheduleTollandFeeIncreases.pdf',
   plazas: 'https://dmv.de.gov/About/tollServices/',
+  sr1Grid: gridUrl({ vehicle: 5, payment: 3, direction: 1, period: 'WKDAY' }),
+  us301: us301Url({ entry: 121, exit: 128, vehicle: 5 }),
   versions: [{ id: '2025', from: '2025-08-15T00:00:00-04:00', to: null }],
 };
 
@@ -54,7 +58,15 @@ function build(ctx) {
     { title: 'Delaware DMV toll services (plaza location, both directions)', url: SRC.plazas },
   ];
   const points = POINTS.map(([s, label, lng, lat, bearing]) => ({ id: `${ID}-${s}`, name: `I-95 Newark Toll Plaza (${label})`, at: [lng, lat], bearing }));
+  const get = (url) => ctx.text(url);
+  const roadSources = [
+    { title: 'DelDOT toll calculator: SR 1 grid (every axle class, payment, direction, weekday and weekend)', url: SRC.sr1Grid },
+    { title: 'DelDOT toll calculator: US 301', url: SRC.us301 },
+    { title: 'DelDOT 2025 Fee and Toll Increases (from August 15, 2025)', url: SRC.increases },
+  ];
   return [
+    sr1Facility(ctx, get, roadSources),
+    us301Facility(ctx, get, roadSources),
     {
       id: ID,
       name: 'Delaware Turnpike (I-95), Newark Toll Plaza',
@@ -87,8 +99,8 @@ export default {
   id: 'deldot',
   operator: SRC.operator,
   region: 'midatlantic',
-  fhwaIds: [28],
-  sources: [SRC.i95, SRC.increases, SRC.plazas],
+  fhwaIds: [28, 29],
+  sources: [SRC.i95, SRC.increases, SRC.plazas, SRC.sr1Grid, SRC.us301],
   versions: () => SRC.versions.map((v) => v.id),
   classes: CLASSES,
   build,
@@ -96,5 +108,16 @@ export default {
     // DelDOT I-95 calculator page and "2025 Fee and Toll Increases" (beginning August 15, 2025), read 2026-12-14
     { facility: ID, entry: `${ID}-nb`, exit: '*', axles: 5, pay: 'ezpass', at: '2026-12-14T10:00:00-05:00', cents: 1000, source: '5 Axle (includes trailer), E-ZPass: $10.00' },
     { facility: ID, entry: `${ID}-sb`, exit: '*', axles: 6, pay: 'cash', at: '2026-12-14T10:00:00-05:00', cents: 1200, source: '6 Axle (includes trailer), cash: $12.00' },
+    // DelDOT "2025 Fee and Toll Increases" (beginning August 15, 2025) and the SR 1 grid / US 301 calculator, read 2026-12-14
+    { facility: 'deldot-sr1', entry: '93', exit: '104', axles: 5, pay: 'ezpass-wd', at: '2026-12-14T10:00:00-05:00', cents: 550, source: 'SR-1 weekday, 5 axle, DE E-ZPass account holder: $5.50' },
+    { facility: 'deldot-sr1', entry: '93', exit: '104', axles: 5, pay: 'cash-wd', at: '2026-12-14T10:00:00-05:00', cents: 650, source: 'SR-1 weekday, 5 axle, cash and non-DE E-ZPass: $6.50' },
+    { facility: 'deldot-sr1', entry: '93', exit: '104', axles: 5, pay: 'cash-we', at: '2026-12-14T10:00:00-05:00', cents: 1000, source: 'SR-1 weekend, 5 axle, cash and non-DE E-ZPass: $10.00' },
+    { facility: 'deldot-sr1', entry: '93', exit: '104', axles: 5, pay: 'ezpass-we', at: '2026-12-14T10:00:00-05:00', cents: 800, source: 'SR-1 weekend, 5 axle, DE E-ZPass account holder: $8.00' },
+    { facility: 'deldot-sr1', entry: '104', exit: '114', axles: 5, pay: 'ezpass-wd', at: '2026-12-14T10:00:00-05:00', cents: 375, source: 'SR-1 ramp tolls: Scarborough Road ramp, 5 axles × $.75 = $3.75' },
+    { facility: 'deldot-sr1', entry: '114', exit: '136', axles: 5, pay: 'ezpass-wd', at: '2026-12-14T10:00:00-05:00', cents: 250, source: 'SR-1 ramp tolls: South Smyrna ramp, 5 axles × $.50 = $2.50' },
+    { facility: 'deldot-us301', entry: 'Stateline', exit: 'SR 1', axles: 5, pay: 'ezpass', at: '2026-12-14T10:00:00-05:00', cents: 1200, source: 'US301 northbound, DE/MD line to any exit, 5 axle, E-Z Pass: $12.00' },
+    { facility: 'deldot-us301', entry: 'Stateline', exit: 'SR 1', axles: 5, pay: 'video', at: '2026-12-14T10:00:00-05:00', cents: 1440, source: 'US301 northbound, DE/MD line to any exit, 5 axle, Video: $14.40' },
+    { facility: 'deldot-us301', entry: '2', exit: '9', axles: 5, pay: 'ezpass', at: '2026-12-14T10:00:00-05:00', cents: 1100, source: 'US301 northbound, Levels Road to any exit, 5 axle, E-Z Pass: $11.00' },
+    { facility: 'deldot-us301', entry: 'SR 1', exit: '9', axles: 5, pay: 'ezpass', at: '2026-12-14T10:00:00-05:00', cents: 1100, source: 'US301 southbound, SR1 to Jamison Corner Road, 5 axle, E-Z Pass: $11.00' },
   ],
 };
