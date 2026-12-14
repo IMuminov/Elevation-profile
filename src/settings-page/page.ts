@@ -9,6 +9,7 @@ import { createSettingsPanel } from '../truck/ui/settingsPanel';
 import { createTitledPage } from '../ui/titledPage';
 import { createAccountGroup } from './accountGroup';
 import { createAppearanceGroup } from './appearanceGroup';
+import { createBackupGroup } from './backupGroup';
 import { demo } from './demo';
 import { createNativeGroup } from './nativeGroup';
 import { createRecorderGroup } from './recorderGroup';
@@ -33,7 +34,7 @@ export function mountSettingsPage(app: HTMLElement, deps: SettingsPageDeps): { o
   const account = createAccountGroup(deps.showMoney);
   const phone = createNativeGroup();
   if (phone) page.content.append(phone.el);
-  page.content.append(truck.el, truck.holder, recorder.el, createAppearanceGroup(), account.el);
+  page.content.append(truck.el, truck.holder, recorder.el, createAppearanceGroup(), account.el, createBackupGroup());
   if (/[?&]debug\b/.test(location.search)) page.content.append(demo(page.stack));
   app.append(page.el);
   return {

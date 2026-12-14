@@ -1720,3 +1720,9 @@ Safari engine reportedly does so by default since Safari 26 (not confirmed on th
 |---|---|
 | The native Android app lives in the private repository `elevation-android`, not here. This repo holds only the page's side of the bridge (`src/native/`), which is inert in a browser. | The app carries signing and update logic that must not be public. |
 | The bridge settings are in `NATIVE_APP` in `src/config.ts` (the name `NATIVE` was already the UI kit's). | One config, no name clash. |
+
+## Settings backup file (2026-12-14)
+| What | Why |
+|---|---|
+| The file holds localStorage keys that start with `ep:`, minus `DEVICE_BACKUP.excludedKeys` (the login, caches, copies of the bot's data, one-time flags). IndexedDB (recorded days, day facts, weather) is not in it. | The bot keeps loads, fill-ups, corrections and day facts, and the days are re-read from it; the file only has to carry what lives on one device. |
+| The file does contain the OpenRouteService key if the owner typed one (it is part of `ep:settings:v1`). | It is the owner's own setting and the file stays on their devices; only the login is never exported. |

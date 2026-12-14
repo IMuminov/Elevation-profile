@@ -936,3 +936,34 @@ export const NATIVE_APP = {
   /** Where the app says files are saved (shown in the toast). */
   downloadsFolder: 'Downloads/Elevation',
 } as const;
+/**
+ * The settings backup file (Settings → Backup, src/state/deviceBackup.ts). Everything the site keeps in localStorage
+ * under `ep:` is a setting or something the owner typed, EXCEPT what is listed here. IndexedDB (recorded days, day
+ * facts, weather) is never in the file: it is re-read from the bot.
+ */
+export const DEVICE_BACKUP = {
+  format: 'elevation-device-backup',
+  version: 1,
+  fileMaxBytes: 5 * 1024 * 1024,
+  maxItems: 2000,
+  /** Keys that do not start with `ep:` but belong in the file (none today: checked with grep of every localStorage use). */
+  extraKeys: [] as readonly string[],
+  /** Never exported: the exact keys, each with its reason. */
+  excludedKeys: [
+    LOADS.authStorageKey, // the login: never leaves the device in a file
+    FX.storageKey, // the dollar → so'm rate: fetched again
+    'ep:fillups:v1', // a copy of the bot's fill-ups: read again from the bot
+    'ep:fuel:v1', // saved fuel estimates: the bot keeps them
+    'ep:last-route:v1', // the last route on the map: not a setting
+    'ep:run-mph:v1', // a number worked out from recorded days
+    'ep:trip-calibration-tried', // which intervals were already tried: worked out again
+    'ep:work:edits:v1', // corrections: the bot keeps them
+    'ep:work:enrich:v1', // fuel and weather per trip: worked out again
+    'ep:work:sync:v1', // what the bot's copy was when last in step: wrong on another device
+    'ep:work:places:v1', // the load addresses already looked up: a cache
+    'ep:work:places:v2', // the load addresses already looked up: a cache
+    'ep:mileage-open', // whether a list is open: a one-time view flag
+    'ep:mapmode:chosen', // one-time flag
+    'ep:safety-ack', // one-time flag: the driving warning is acknowledged again on the new device
+  ] as readonly string[],
+} as const;
