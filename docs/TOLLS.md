@@ -138,7 +138,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 308 rows (298 FHWA T-1, 10
 | T1-E | 15 | 15 |  |  |  |  |
 | T1-F | 9 | 7 | 1 | 1 |  |  |
 | T1-F2 | 3 | 3 |  |  |  |  |
-| T1-F3 | 1 |  | 1 |  |  |  |
+| T1-F3 | 1 | 1 |  |  |  |  |
 | T1-G | 17 |  | 17 |  |  |  |
 | T1-H | 11 |  | 11 |  |  |  |
 | PROHIB | 23 |  | 23 |  |  |  |
@@ -150,7 +150,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 308 rows (298 FHWA T-1, 10
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **308** | **83** | **144** | **2** | **34** | **45** |
+| **All** | **308** | **84** | **143** | **2** | **34** | **45** |
 
 Facilities with a status other than pending:
 
@@ -168,6 +168,7 @@ Facilities with a status other than pending:
 - `mdta-hatem-bridge` (verified): FHWA/addition rows 95
 - `mdta-bay-bridge` (verified): FHWA/addition rows 96
 - `mdta-i95-etl-so` (verified): FHWA/addition rows 98
+- `mdta-icc` (verified): FHWA/addition rows 99
 - `massdot-ted-williams-tunnel` (verified): FHWA/addition rows 100
 - `massdot-sumner-callahan-tunnels` (verified): FHWA/addition rows 101
 - `massdot-tobin-bridge` (verified): FHWA/addition rows 102
@@ -314,14 +315,15 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA), the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".
 - **Estimates.** Where the official material does not give a figure but lets one be derived (owner's rule, plan §1.1),
   the charge shows "≈ $X (estimate)" and the route total "≈ $X"; the charge's note says how it was derived. Today:
   a date with no schedule in force uses the nearest published one (e.g. NJ 2026 rates after 2027-01-01, Indiana 2027
-  rates before it); Indiana partial trips; the 2027 Thruway shoulder steps.
+  rates before it); Indiana partial trips; the 2027 Thruway shoulder steps; every Maryland ICC (MD 200) trip
+  (per-mile rates × miles along MD 200; `ops/mdta-icc.mjs`).
 - **NY Thruway:** the NY E-ZPass discount needs "E-ZPass issued by: New York". At the Mario Cuomo Bridge and Spring
   Valley the 2027 NY E-ZPass shoulder steps (15-minute bands around the peak) are not published yet: they are
   estimated at their 2026 position between the 2027 off-peak and peak rates. Holidays and the Special Commercial Discount are

@@ -84,7 +84,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☑ | 15 verified (DRJTBC 8 incl. Scudder Falls X-9, DRPA 4, BCBC 2, Delaware Memorial 27 with its 2027-02-01 phase II), 0 prohibited (no T1-E bridge bans 80,000 lb), 0 deferred |
 | 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ☑ | 7 verified (MDTA 91, 93–96; DelDOT I-95 28; CBBT 274), 1 prohibited (Baltimore Harbor Tunnel 92), Key Bridge 97 deferred (collapsed); SR 1, ETL, ICC and US 301 split to T1-F2 |
 | 8b | T1-F2 | Delaware SR 1 (29) and US 301 (X-10) entry × exit grids; MDTA I-95 Express Toll Lanes (98) and ICC / MD 200 (99) | Worker | ☑ | 4 verified: SR 1 (29) and US 301 (X-10) from DelDOT's entry × exit pages, I-95 ETL (98) from MDTA's tables as two directional ticket facilities; ICC (99) split to T1-F3 |
-| 8c | T1-F3 | MDTA ICC / MD 200 (FHWA 99): per-mile gantry tolls as estimates | Worker | ◐ | |
+| 8c | T1-F3 | MDTA ICC / MD 200 (FHWA 99): per-mile gantry tolls as estimates | Worker | ☑ | 1 estimated (ICC 99): per-mile rates × OSM road miles, 10 interchanges, 2-axle example fixtures exact; 5 axles = 6 × the 2-axle rate (2015 notice) |
 | 9 | T1-G | Kansas, Oklahoma, WV Turnpike, PA secondary roads | Worker | ☐ | |
 | 10 | T1-H | Florida's Turnpike | Worker | ☐ | |
 | 11 | PROHIB | Express lanes: confirm truck bans | Worker | ☐ | |
@@ -132,7 +132,6 @@ Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ don
 - **T1-E**: Check the weight limit of every bridge. A bridge a 5-axle 80,000 lb truck can't use becomes
   `trucks-prohibited`, not priced.
 - **T1-F**: MDTA publishes one rate table, so use one adapter for all 9 MDTA rows.
-- **T1-F3**: Read the handoff note "T1-F2 done" below. Put the ICC in `ops/mdta.mjs` (helper module like `ops/mdta-etl.mjs`).
 - **T1-G**: Extend the existing Pennsylvania adapter for the PA secondary roads; don't write a new one.
 - **T1-H**: Record Florida's real indexing effective dates; don't assume Jan 1.
 - **PROHIB**: For each listed facility, cite the official eligibility rule for a 5-axle tractor-trailer.
@@ -180,15 +179,11 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
-**T1-F2 done (2026-12-14); ICC left as T1-F3.** Details in DECISIONS "Tolls T1-F2". Lead.
-- **ICC (99), next worker part:** only per-mile rates are published. The current 2-axle low-end rates are on
-  `https://mdta.maryland.gov/ICC/Toll_Rates.html` ($0.22 peak / $0.17 off-peak / $0.07 overnight per mile; "Currently, toll rates are
-  set at the lowest end of the ranges"; example I-370 to US 1: $3.86 / $2.98 / $1.23 for 2 axles; pricing periods on that page; round up
-  to the cent; minimum toll = 2 miles × the rate or $0.40). The 2015 PDF `https://mdta.maryland.gov/sites/default/files/Files/MD_Toll_Rates_Effective_July_1.pdf`
-  gives 5 axles = 6 × the 2-axle per-mile rate ($1.32 / $1.02 / $0.42): use that multiplier with today's 2-axle rates (estimate, say so).
-  The calculator (driveezmd.com) is behind reCAPTCHA: do not script it. Needs interchange positions and along-road distances of MD 200
-  (OSM ways `ref ~ "MD 200"`, bbox [-77.20, 38.95, -76.80, 39.12]; the junction refs there mix in other roads: filter by distance to the way).
-  Ticket facility `kind: 'ticket'`, pair toll = max(miles, 2) × rate rounded up; time bands as ETL (`ops/mdta-etl.mjs`, issuer `steps`).
+**T1-F3 done (2026-12-14).** ICC (99) priced as estimates by miles (DECISIONS "Tolls T1-F3"). Lead.
+- **Owner:** nothing. If the owner ever reads exact pair tolls from driveezmd.com, put them in `ops/mdta-icc.mjs` and drop the pair from `estimated`.
+- **QA to do:** the ICC has no recorded route fixture (the public router was not asked for a truck trip on MD 200); a QA route such as Gaithersburg → Laurel would test the node matching (node tolerance is 2 km) and the unidentified-stretch handling. The 5-axle multiplier (6×) comes from the 2015 notice.
+
+**T1-F2 done (2026-12-14).** Details in DECISIONS "Tolls T1-F2". Lead.
 - **QA to do:** (1) the public router does not send trucks onto the I-95 ETL (routes Baltimore ↔ Aberdeen only flag the Fort McHenry
   Tunnel), so the ETL is untested on a real route; (2) US 301 in Maryland (Centreville to the state line, 43 km) is flagged as tolled
   and stays "unidentified" next to the priced Delaware toll road (`tests/fixtures/valhalla-t1f2.json`); (3) I-95 near Christiana

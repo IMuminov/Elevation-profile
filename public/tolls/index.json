@@ -54,11 +54,11 @@
   }
  ],
  "coverage": {
-  "verified": 83,
+  "verified": 84,
   "total": 308,
   "byStatus": {
-   "verified": 83,
-   "pending": 144,
+   "verified": 84,
+   "pending": 143,
    "trucks-prohibited": 2,
    "local": 34,
    "out-of-scope": 45
@@ -149,7 +149,8 @@
     "mdta-nice-middleton-bridge",
     "mdta-baltimore-harbor-tunnel",
     "mdta-i95-etl-no",
-    "mdta-i95-etl-so"
+    "mdta-i95-etl-so",
+    "mdta-icc"
    ]
   },
   "cbbt": {

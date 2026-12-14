@@ -1,7 +1,8 @@
 // Maryland Transportation Authority (Part T1-F): one published rate table for its bridges and tunnels.
 //   Verified: Nice/Middleton Bridge (FHWA 91), Fort McHenry Tunnel (93), JFK Memorial Highway / I-95 (94), Hatem Bridge
 //   (95), Bay Bridge (96). Trucks prohibited: Baltimore Harbor Tunnel (92). Not built here (see DECISIONS "Tolls T1-F"):
-//   Francis Scott Key Bridge (97, collapsed 2024-03-26, being rebuilt), I-95 Express Toll Lanes (98) and the ICC (99).
+//   Francis Scott Key Bridge (97, collapsed 2024-03-26, being rebuilt). I-95 Express Toll Lanes (98) and the ICC (99, estimates
+//   by miles) live in ops/mdta-etl.mjs and ops/mdta-icc.mjs.
 //
 // Sources (official, read 2026-12-14):
 //  - "Toll Rates Tables" (mdta.maryland.gov/TollRatesTables): "MARYLAND TOLL RATES Effective April 29, 2021", one table
@@ -20,6 +21,7 @@
 import { axleMap } from '../classes.mjs';
 import { AXLES } from '../lib.mjs';
 import { htmlText, money } from './delaware-bridges.mjs';
+import { iccFacility } from './mdta-icc.mjs';
 import { etlFacilities, parseEtl } from './mdta-etl.mjs';
 
 const SRC = {
@@ -31,6 +33,8 @@ const SRC = {
   hatem: 'https://mdta.maryland.gov/Toll_Facilities/TJH.html',
   fmt: 'https://mdta.maryland.gov/Toll_Facilities/FMT.html',
   bht: 'https://mdta.maryland.gov/Toll_Facilities/BHT.html',
+  icc: 'https://mdta.maryland.gov/ICC/Toll_Rates.html',
+  notice2015: 'https://mdta.maryland.gov/sites/default/files/Files/MD_Toll_Rates_Effective_July_1.pdf',
   versions: [{ id: '2021', from: '2021-04-29T00:00:00-04:00', to: null }],
 };
 
@@ -164,6 +168,12 @@ function build(ctx) {
     versions: [],
   });
   out.push(...etlFacilities(parseEtl(page), { today: ctx.today, from: '2024-12-01T00:00:00-05:00', operator: SRC.operator, sources: common }));
+  const iccSources = [
+    ...common,
+    src('MDTA ICC toll rates: per-mile rates, pricing periods, minimum toll', SRC.icc),
+    src('MDTA "A New Direction for Maryland" (July 1, 2015): ICC per-mile rates by axle count', SRC.notice2015),
+  ];
+  out.push(iccFacility({ today: ctx.today, from: '2026-01-01T00:00:00-05:00', sources: iccSources, operator: SRC.operator }));
   return out;
 }
 
@@ -172,8 +182,8 @@ export default {
   id: 'mdta',
   operator: SRC.operator,
   region: 'midatlantic',
-  fhwaIds: [91, 92, 93, 94, 95, 96, 98],
-  sources: [SRC.tables, SRC.bay, SRC.nice, SRC.jfk, SRC.hatem, SRC.fmt, SRC.bht],
+  fhwaIds: [91, 92, 93, 94, 95, 96, 98, 99],
+  sources: [SRC.tables, SRC.bay, SRC.nice, SRC.jfk, SRC.hatem, SRC.fmt, SRC.bht, SRC.icc],
   versions: () => SRC.versions.map((v) => v.id),
   classes: CLASSES,
   build,
@@ -187,5 +197,9 @@ export default {
     { facility: 'mdta-i95-etl-no', entry: '67', exit: '74', axles: 5, pay: 'ez-off', at: '2026-12-14T10:00:00-05:00', cents: 734, source: 'MD 43 to MD 152 northbound, 5 axle, E-ZPass Off-Peak: $7.34' },
     { facility: 'mdta-i95-etl-no', entry: 'I-95/I-895', exit: '74', axles: 5, pay: 'video-night', at: '2026-12-14T23:00:00-05:00', cents: 863, source: 'I95/I895 to MD 152 northbound, 5 axle, Video Toll Overnight: $8.63' },
     { facility: 'mdta-i95-etl-so', entry: '67', exit: 'I-95/I-895', axles: 5, pay: 'ez-night', at: '2026-12-14T23:00:00-05:00', cents: 294, source: 'MD 43 to I95/I895 southbound, 5 axle, E-ZPass Overnight: $2.94' },
+    // MDTA ICC toll rates page (read 2026-12-14): I-370 to US 1, 2 axles with E-ZPass
+    { facility: 'mdta-icc', entry: '2', exit: 'US 1', axles: 2, pay: 'ez-peak', at: '2026-12-14T07:00:00-05:00', cents: 386, source: 'ICC page: I-370 to US 1, 2 axles, Peak: $3.86' },
+    { facility: 'mdta-icc', entry: 'US 1', exit: '2', axles: 2, pay: 'ez-off', at: '2026-12-14T10:00:00-05:00', cents: 298, source: 'ICC page: I-370 to US 1, 2 axles, Off-Peak: $2.98' },
+    { facility: 'mdta-icc', entry: '2', exit: 'US 1', axles: 2, pay: 'ez-night', at: '2026-12-14T23:30:00-05:00', cents: 123, source: 'ICC page: I-370 to US 1, 2 axles, Overnight: $1.23' },
   ],
 };

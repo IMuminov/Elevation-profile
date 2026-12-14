@@ -69,13 +69,14 @@
  },
  "massdot-pike": {},
  "mdta": {
-  "https://mdta.maryland.gov/TollRatesTables": "95314610bb02d81273773ea355afc2976518d94f3223632c6c3bec4fd44ccc07",
-  "https://mdta.maryland.gov/Toll_Rates/Bay_Bridge_Rates.html": "04debae06d6f810e86f5c651b7b89249e81701ab5f5a11880ba1e9a3c2c2ad8c",
-  "https://mdta.maryland.gov/Toll_Rates/nice_rates.html": "557e7742d6c84218106f5be1878412dfd6f59e17b54b92514fea18db36745a67",
-  "https://mdta.maryland.gov/Toll_Facilities/JFK.html": "5a159e9b89f8ef9f380fb716c4364f099fb9f72355d88d118b37166d29c343cf",
-  "https://mdta.maryland.gov/Toll_Facilities/TJH.html": "eaefacfa68067459e6fcf74af0cbe2fcd95c07bdec7059d0d96d89074f3abe4c",
-  "https://mdta.maryland.gov/Toll_Facilities/FMT.html": "ad8baf0db3d092975e80625b3c143e598a31801d927098f8879b2f53bac0daaa",
-  "https://mdta.maryland.gov/Toll_Facilities/BHT.html": "2c9c889b0f0fd2e3d3fd70e7031d56332eaadb0a7d3325388460207968639df4"
+  "https://mdta.maryland.gov/TollRatesTables": "83ec302369cae34fdc090300e49d7c82d8353107e3a2c2bb2bb5e1463101d61c",
+  "https://mdta.maryland.gov/Toll_Rates/Bay_Bridge_Rates.html": "bf434cb89bb26bfe7a90e4c8d50816eb779fde2b7f795679d837e72ac464490a",
+  "https://mdta.maryland.gov/Toll_Rates/nice_rates.html": "19c17557e423f93bff3cdcaf19b3fd3a946e4af843dc3d0f39a80934ec5a5c02",
+  "https://mdta.maryland.gov/Toll_Facilities/JFK.html": "b97c565e9c7eb6fdf99c4d9e48a530146d2be81f84ceb3c4a6fcb0cd1cb849e7",
+  "https://mdta.maryland.gov/Toll_Facilities/TJH.html": "940be87b895c50e8fb2efcc05894870f6001c88865abff13a2a8d60929610387",
+  "https://mdta.maryland.gov/Toll_Facilities/FMT.html": "9ccbb5e06c0cd1f851f3804773dce55104966fe6997f5e215ed01158dc77e089",
+  "https://mdta.maryland.gov/Toll_Facilities/BHT.html": "4845b6f7ffdb19f1d38b95d7876bf5504d35f65afb38b14230d42de55a60525b",
+  "https://mdta.maryland.gov/ICC/Toll_Rates.html": "7c14d4ffd0bc9f21bbf30ce5a4a5528e791d49c0c4cea7cf7510e5f572bb0516"
  },
  "mta": {
   "https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks": "f81025b7f516ba8e7932e96faa74c7b6bee79239a35bebf3eb8c95bfb7d2de63",
