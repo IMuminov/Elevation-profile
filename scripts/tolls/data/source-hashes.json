@@ -123,5 +123,10 @@
   "https://www.ritba.org/wp-content/uploads/2024/10/FY2024-Audit.pdf": "a833c8574a16e2dcb7c7881097d34a473ab86127d093b2c68b74a16997bc8bba",
   "https://www.ritba.org/wp-content/uploads/2021/10/RFP-21-08-Toll-Collection-System-Upgrade.pdf": "69b2bf998e6e3f1865a3c12d8136d740ecf1c8c97508c752d23141b0b17c7268",
   "https://www.ritba.org/wp-content/uploads/2026/07/Official-Statement-RITBA-Taxable-Refunding-Toll-Revenue-Bonds-Series-2019-1.pdf": "8d0aa7718fa82eb6da080e95fba3db3eb1fa4ddf4af8dab35470e343d977cc74"
+ },
+ "wv-turnpike": {
+  "https://turnpike.wv.gov/media/156/download?inline": "78f03f2987beb71b868cbbd054f0d4676a01c05e2a6f14682f61ab61e467b009",
+  "https://turnpike.wv.gov/media/170/download?inline": "4024609a9aac6759c37404530b493e619bee549ef8945297c3434726e4215f67",
+  "https://turnpike.wv.gov/toll-rates": "bf25b985f0361b4aa3fe8b8d364d9718cd66905472d23453377c2a3fa6a8d31a"
  }
 }

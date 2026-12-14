@@ -1765,3 +1765,17 @@ Safari engine reportedly does so by default since Safari 26 (not confirmed on th
 | **Calibration:** the chained ways give 15.03 mi from the start of the chain (near Needwood) to US 1. MDTA's own example (I-370 to US 1, 2 axles E-ZPass $3.86 / $2.98 / $1.23) is only consistent with 17.52 miles (the three figures allow 17.518–17.529), so the I-370 end is placed 17.52 miles before US 1 and the chain's start 2.49 miles after it. The three example figures are fixtures and match exactly. | An independent check on the geometry: the other distances (and so all pairs east of Shady Grove) come from the chain; only the two west nodes (2 and 3) are about 0.4 mi uncertain. |
 | **Not modelled:** federal holidays (the ICC plan says the peak period excludes them), MDTA's right to move the pricing periods by up to 60 minutes, the E-ZPass Maryland commuter and discount plans. | Not published as figures a truck pays. |
 
+
+## 2026-12-14 — Tolls T1-G (lead, part 1 of 3): West Virginia Turnpike (FHWA 288)
+
+- **Source:** the WV Parkways Authority "Toll Rates" PDF (`turnpike.wv.gov/media/156/download?inline`, linked from `/toll-rates`; plain
+  `curl` works). The PDF has no printed effective date (created 2026-04-10), so version `2026` starts on that date.
+- **Columns:** the first group (Cash, WV E-ZPass commercial, non-WV E-ZPass) is the three mainline plazas; the second group (Pay-by-Plate,
+  WV E-ZPass, non-WV E-ZPass) is the North Beckley side toll, as the "Vehicle Reference Code and Price Guide" PDF headers show. A 5-axle truck
+  (class 8) pays $15.00 cash, $12.00 WV E-ZPass commercial, $13.00 any other E-ZPass at each mainline plaza. No plate rate is published
+  for the mainline, so plate payers are priced at cash.
+- **Points:** OSM `barrier=toll_booth` nodes "Toll Plaza A/B/C" (Overpass, 2026-12-14), one per carriageway, both directions charged.
+- **Deferred:** the North Beckley side toll (Route 19, Exit 48): its position and charged direction are not in the official material I read; a route
+  that uses it keeps its toll stretch unidentified ("Rate unavailable"), never $0.
+- **Left in T1-G:** Kansas Turnpike (83; `ksturnpike.com` answers scripts with 403 → manual source), Oklahoma Turnpike Authority (197–206; the PikePass
+  site is a script-rendered page and the rate documents were not found at a plain URL), PA secondary roads (214–217, 311; see the handoff note).
