@@ -47,7 +47,8 @@ Rates come only from official published tariffs. A charge that cannot be priced 
    entry time is the departure time plus the share of the route's duration up to that point. The payment column
    depends on the payment method, "My transponder", the issuing agency and the time bands, for example NJ E-ZPass
    off-peak. Issuer rules (`payments.ezpass.issuers`) give transponders from one agency their own columns, optionally
-   by time of entry: NY E-ZPass at the Mario Cuomo Bridge pays off-peak, 15-minute shoulder or peak rates. Paying by transponder where the facility does not accept yours (`accepts`) bills the plate rate. An
+   by time of entry: NY E-ZPass at the Mario Cuomo Bridge pays off-peak, 15-minute shoulder or peak rates (`'*'` = any
+   issuer, listed last). Peak bands can be set per weekday (`timeBands.peak.byDay`, e.g. Friday from 19:00). Paying by transponder where the facility does not accept yours (`accepts`) bills the plate rate. An
    expired or missing version, a pending facility or a missing interchange pair gives `amount: null`.
    A version's `pricing` is `fixed` (default), `time-of-day` (columns by time band) or `dynamic`: then `rates` holds
    the published minimum and `ratesMax` the maximum, the charge shows "≈ $min–$max (price varies)" and the route
@@ -83,7 +84,7 @@ A failure leaves the standard routes in place.
 
 The inventory is FHWA *Toll Facilities in the United States*, Table T-1: 298 facilities (snapshot in
 `scripts/tolls/data/fhwa-t1.json`), plus facilities FHWA lacks (`X-1`… in `scripts/tolls/data/inventory-extra.json`:
-NYC congestion pricing, Elizabeth River Tunnels, RiverLink, SR 99 tunnel and four express-lane systems). Notes on
+NYC congestion pricing, Elizabeth River Tunnels, RiverLink, SR 99 tunnel, four express-lane systems and the Scudder Falls Toll Bridge). Notes on
 renamed or replaced FHWA rows are in the same file. `docs/tolls-coverage.json` has one row per facility with its
 tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: `verified`, `pending`,
 `trucks-prohibited`, `local`, `out-of-scope`.
@@ -99,6 +100,7 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | Chicago Skyway | 75 | verified | 2026 and 2027 (from 2027-01-01) tables from the Skyway's toll page: 2–6 axles and "7 or more", peak 4 am–8 pm / off-peak 8 pm–4 am | both (one plaza, one gantry per carriageway) |
 | Illinois Tollway (Jane Addams I-90, Reagan I-88, Veterans I-355, Tri-State I-294/I-94/I-80, IL 390) | 72–74, 76, 77 | verified | 2026 truck rates by plaza and the schedule from 2027-01-01 (approved 2026-08-19): small / medium / large (5+ axles), daytime 6 am–10 pm and overnight, I-PASS / E-ZPass, Pay By Plate, Invoice | per plaza: only the directions with a gantry; ramp plazas only when the route uses the ramp. Not placed: 7A, 12A, 303, 304. Unpriced: 3, 6 |
 | Indiana Toll Road | 78 | verified | 2027 (from 2027-01-01; also used for earlier dates as an estimate): Class 2–7 = 2–7+ axles; ETC (E-ZPass) and cash; Illinois line ↔ Ohio line published, every other pair estimated by miles; manual source | both directions |
+| West Virginia Turnpike (Ghent, Pax, Chelyan plazas) | 288 | verified | 2026 (PDF created 2026-04-10, no printed effective date): classes 5–9 = 2–6+ axles; cash, WV E-ZPass commercial, non-WV E-ZPass; plate pays the cash rate; North Beckley (Route 19) side toll not priced | both directions, each plaza |
 | Port Authority of NY & NJ: George Washington (upper level), Goethals, Bayonne, Outerbridge, Lincoln Tunnel | 122, 123, 125, 126, 127 | verified | 2026 (from 2026-01-04): 2–5 axles, 6 axles + additional axles; NY/NJ E-ZPass off-peak / peak / weekday overnight for trucks, Tolls by Mail for every other issuer, plate and cash | New York-bound only; the NJ-bound approach is "No charge" |
 | MTA Bridges and Tunnels: RFK (Triborough) | 161 | verified | as the other major MTA crossings | one charge per trip: one point per span, toward Randalls Island |
 | MTA Bridges and Tunnels: Bronx-Whitestone, Throgs Neck, Verrazzano-Narrows, Queens Midtown Tunnel, Hugh L. Carey Tunnel, Marine Parkway, Cross Bay | 162, 163, 164, 165, 166, 176, 177 | verified | 2026 (from 2026-01-04): 2–5 axles, 6+ axles one flat charge; NY (NYCSC) E-ZPass, Tolls by Mail for every other issuer, plate and cash | both directions (one charge point per carriageway) |
@@ -111,13 +113,21 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | Maine Turnpike | 90 | verified | toll rate charts effective 2021-11-01: Class 2 (2-axle six-tire) – Class 6 (6+ axles); E-ZPass (any issuer), cash (also plate) | ticket by entrance/exit, both directions; trips past exit 103 = the 102 fare (estimate) |
 | Massachusetts Turnpike (13 gantries west of the Ted Williams Tunnel) | 103 | verified | owner-saved five-axle reference built from the EZDriveMA calculator (2026-12-14): 5 axles only, E-ZPass and Pay By Plate | gantry `point`s, both directions |
 | NH Blue Star, Everett and Spaulding turnpikes (Hampton, Hooksett, Bedford, Dover, Rochester) | 117, 118, 120 | verified | NHDOT schedule effective 2020-01-01 (owner-saved), to 2027-01-01; 2027 schedule not yet loaded (rate unavailable) | barrier `point`s; Hampton side ramp booths; NH E-ZPass vs cash |
+| Delaware River Joint Toll Bridge Commission: Trenton-Morrisville, Scudder Falls (I-295), New Hope-Lambertville, I-78, Easton-Phillipsburg, Portland-Columbia, Delaware Water Gap, Milford-Montague | 128, 129, 136–140, X-9 | verified | 2026 (from 2026-01-01): $6.50 per axle E-ZPass (any issuer), $8.00 TOLL BY PLATE; cashless | Pennsylvania-bound only |
+| Delaware River Port Authority: Ben Franklin, Walt Whitman, Betsy Ross, Commodore Barry | 130, 131, 141, 142 | verified | from 2024-09-01: trucks $18.00 + $9.00 per additional axle, cash and E-ZPass alike | westbound (to Pennsylvania) only |
+| Burlington County Bridge Commission: Tacony-Palmyra, Burlington-Bristol | 134, 135 | verified | undated table (read 2026-12-14): 2–6-axle trucks, +$6.00 per additional axle, cash and E-ZPass alike | Pennsylvania-bound only |
+| Delaware Memorial Bridge | 27 | verified | phase I from 2025-04-01 and phase II from 2027-02-01: 2–6 axles, per-axle rate over six; E-ZPass, cash (video tolls at cash) | southbound (to Delaware) only |
+| Maryland Transportation Authority: Fort McHenry Tunnel, JFK Memorial Highway (I-95), Hatem, Bay and Nice/Middleton bridges | 93, 94, 95, 96, 91 | verified | one table effective 2021-04-29: 2–5 axles and 6+ (7 axles pay 6+); E-ZPass Maryland, other E-ZPass, Pay-By-Plate (stored), Video Toll (1.5 × base, ≤ +$15) | Fort McHenry both; JFK northbound, Hatem and Bay Bridge eastbound, Nice southbound |
+| Baltimore Harbor Tunnel | 92 | trucks-prohibited | over 96 in wide and all doubles banned (MDTA): a 102-in trailer may not use it | — |
+| Delaware Turnpike (I-95), Newark Toll Plaza | 28 | verified | from 2025-08-15: 2–6 axles, cash = E-ZPass (any issuer) | both |
+| Chesapeake Bay Bridge-Tunnel | 274 | verified | from 2024-01-01: Classes 9–13 (2–6 axles), all payment types alike | both (each one-way crossing) |
 | Holland Tunnel | 124 | trucks-prohibited | no tractor-trailers or trucks with 4+ axles (Port Authority Truckers' Guide) | — |
 | other facilities | — | pending | not loaded | — |
 
 ### Coverage by part
 
 <!-- coverage:start (generated by scripts/tolls/build.mjs; do not edit) -->
-Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 additions).
+Generated 2026-12-14 from `docs/tolls-coverage.json`: 308 rows (298 FHWA T-1, 10 additions).
 
 | Part | Rows | verified | pending | trucks-prohibited | local | out-of-scope |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -126,9 +136,11 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T1-B | 7 | 7 |  |  |  |  |
 | T1-C | 9 | 9 |  |  |  |  |
 | T1-D | 18 | 17 |  | 1 |  |  |
-| T1-E | 14 |  | 14 |  |  |  |
-| T1-F | 12 |  | 12 |  |  |  |
-| T1-G | 17 |  | 17 |  |  |  |
+| T1-E | 15 | 15 |  |  |  |  |
+| T1-F | 9 | 7 | 1 | 1 |  |  |
+| T1-F2 | 3 | 3 |  |  |  |  |
+| T1-F3 | 1 | 1 |  |  |  |  |
+| T1-G | 17 | 1 | 16 |  |  |  |
 | T1-H | 11 |  | 11 |  |  |  |
 | PROHIB | 23 |  | 23 |  |  |  |
 | T2-A | 12 |  | 12 |  |  |  |
@@ -139,14 +151,25 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **306** | **58** | **168** | **1** | **34** | **45** |
+| **All** | **308** | **85** | **142** | **2** | **34** | **45** |
 
 Facilities with a status other than pending:
 
+- `deldot-i95-newark` (verified): FHWA/addition rows 28
+- `deldot-sr1` (verified): FHWA/addition rows 29
+- `drba-delaware-memorial-bridge` (verified): FHWA/addition rows 27
 - `illinois-tollway` (verified): FHWA/addition rows 72, 73, 74, 76, 77
 - `chicago-skyway` (verified): FHWA/addition rows 75
 - `indiana-toll-road` (verified): FHWA/addition rows 78
 - `maine-turnpike` (verified): FHWA/addition rows 90
+- `mdta-nice-middleton-bridge` (verified): FHWA/addition rows 91
+- `mdta-baltimore-harbor-tunnel` (trucks-prohibited): FHWA/addition rows 92
+- `mdta-fort-mchenry-tunnel` (verified): FHWA/addition rows 93
+- `mdta-jfk-highway` (verified): FHWA/addition rows 94
+- `mdta-hatem-bridge` (verified): FHWA/addition rows 95
+- `mdta-bay-bridge` (verified): FHWA/addition rows 96
+- `mdta-i95-etl-so` (verified): FHWA/addition rows 98
+- `mdta-icc` (verified): FHWA/addition rows 99
 - `massdot-ted-williams-tunnel` (verified): FHWA/addition rows 100
 - `massdot-sumner-callahan-tunnels` (verified): FHWA/addition rows 101
 - `massdot-tobin-bridge` (verified): FHWA/addition rows 102
@@ -163,7 +186,20 @@ Facilities with a status other than pending:
 - `pa-bayonne-bridge` (verified): FHWA/addition rows 125
 - `pa-outerbridge-crossing` (verified): FHWA/addition rows 126
 - `pa-lincoln-tunnel` (verified): FHWA/addition rows 127
+- `drjtbc-i-78` (verified): FHWA/addition rows 128
+- `drjtbc-delaware-water-gap` (verified): FHWA/addition rows 129
+- `drpa-ben-franklin` (verified): FHWA/addition rows 130
+- `drpa-walt-whitman` (verified): FHWA/addition rows 131
 - `pa-turnpike` (verified): FHWA/addition rows 132, 208, 209, 210, 211, 212
+- `bcbc-tacony-palmyra` (verified): FHWA/addition rows 134
+- `bcbc-burlington-bristol` (verified): FHWA/addition rows 135
+- `drjtbc-trenton-morrisville` (verified): FHWA/addition rows 136
+- `drjtbc-easton-phillipsburg` (verified): FHWA/addition rows 137
+- `drjtbc-portland-columbia` (verified): FHWA/addition rows 138
+- `drjtbc-milford-montague` (verified): FHWA/addition rows 139
+- `drjtbc-new-hope-lambertville` (verified): FHWA/addition rows 140
+- `drpa-betsy-ross` (verified): FHWA/addition rows 141
+- `drpa-commodore-barry` (verified): FHWA/addition rows 142
 - `ny-thruway-grand-island` (verified): FHWA/addition rows 157, 158, 185
 - `ny-mario-cuomo-bridge` (verified): FHWA/addition rows 159
 - `nysba-newburgh-beacon` (verified): FHWA/addition rows 160
@@ -183,7 +219,11 @@ Facilities with a status other than pending:
 - `ny-thruway-new-rochelle` (verified): FHWA/addition rows 186
 - `ohio-turnpike` (verified): FHWA/addition rows 196
 - `ritba-newport-pell-bridge` (verified): FHWA/addition rows 218
+- `cbbt` (verified): FHWA/addition rows 274
+- `wv-turnpike` (verified): FHWA/addition rows 288
 - `nyc-congestion-relief-zone` (verified): FHWA/addition rows X-1
+- `drjtbc-scudder-falls` (verified): FHWA/addition rows X-9
+- `deldot-us301` (verified): FHWA/addition rows X-10
 <!-- coverage:end -->
 
 Values checked against the official calculators or schedules (fixture tests in `tests/unit/tollTariff.test.ts` and
@@ -205,6 +245,12 @@ Values checked against the official calculators or schedules (fixture tests in `
   Newport Pell Bridge $10.00 E-ZPass, $15.00 by mail (recorded routes over the Pell, the Ted Williams Tunnel and the Tobin).
   Mass Pike Sturbridge → Weston (gantries 083–120) E-ZPass $5.80, Pay By Plate $7.30 (reference rows sum to the 3 → 137 trip
   $26.95); NH Hampton northbound NH E-ZPass $4.95, cash and other payments $5.50 (class 8).
+- Delaware River crossings, 5 axles (`tests/unit/tollDelawareRiver.test.ts`, recorded routes both ways): DRJTBC I-78 westbound
+  E-ZPass $32.50, plate $40.00; DRPA Walt Whitman westbound $45.00; Burlington-Bristol to Pennsylvania $30.00; Delaware Memorial
+  southbound E-ZPass $35.00, cash $40.00, from 2027-02-01 $45.00. The other direction of each is free.
+- T1-F, 5 axles (`tests/unit/tollMaryland.test.ts`, recorded routes): Fort McHenry Tunnel E-ZPass $24.00 each way, video $36.00; Bay Bridge
+  eastbound $24.00; JFK Highway northbound $48.00, video $63.00; Nice/Middleton southbound $36.00; Hatem eastbound $48.00; CBBT $48.00
+  each way; I-95 Newark $10.00 each way. The reverse directions of the one-way tolls are free.
 - Port Authority 5 axles (Truckers' Guide, rates from 2026-01-04): NY/NJ E-ZPass off-peak $108.35, peak $113.35, weekday
   overnight $100.85; Tolls by Mail $128.35; 6 axles off-peak $130.02 (`tests/unit/tollPortAuthority.test.ts`).
 - NY Thruway 23 → 53, 5H: NY E-ZPass $66.38, non-NY $116.20; Mario Cuomo Bridge 5H 2026: NY E-ZPass peak $70.32,
@@ -271,14 +317,15 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".
 - **Estimates.** Where the official material does not give a figure but lets one be derived (owner's rule, plan §1.1),
   the charge shows "≈ $X (estimate)" and the route total "≈ $X"; the charge's note says how it was derived. Today:
   a date with no schedule in force uses the nearest published one (e.g. NJ 2026 rates after 2027-01-01, Indiana 2027
-  rates before it); Indiana partial trips; the 2027 Thruway shoulder steps.
+  rates before it); Indiana partial trips; the 2027 Thruway shoulder steps; every Maryland ICC (MD 200) trip
+  (per-mile rates × miles along MD 200; `ops/mdta-icc.mjs`).
 - **NY Thruway:** the NY E-ZPass discount needs "E-ZPass issued by: New York". At the Mario Cuomo Bridge and Spring
   Valley the 2027 NY E-ZPass shoulder steps (15-minute bands around the peak) are not published yet: they are
   estimated at their 2026 position between the 2027 off-peak and peak rates. Holidays and the Special Commercial Discount are
@@ -340,6 +387,21 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
   match within 30 m. Other E-ZPass issuers are assumed to pay the E-ZPass sheet (as on the Turnpike); 7 axles pay class 6.
 - **Atlantic City Expressway:** the ACX frequent-user plan is not modelled; exit 7 uses the Parkway-north figures (Atlantic City → 7S
   by plate differs and is marked as an estimate).
+- **Delaware River crossings (T1-E):** all one-way tolls, placed at the midpoint of the charged span (not at the plaza). BCBC prints
+  no effective date (dated from 2026-12-14). DRPA's truck row is read as $9.00 per axle ("$18.00, each additional axle +$9.00").
+  Delaware Memorial: over-width loads (special rate, lane 13) are not modelled; the DE/NJ E-ZPass discount is for cars only.
+  DRJTBC's former (pre-2026) rates are not loaded, so earlier trips get the 2026 rates as the nearest version.
+- **Maryland, Delaware, CBBT (T1-F):** MDTA's table is dated 2021-04-29 and no new schedule is approved (an increase is planned
+  for FY2028). The *plate* payment is billed as a Video Toll; Pay-By-Plate (registered plates, E-ZPass Maryland rate) is stored
+  but not selectable. The Key Bridge (collapsed 2024) is not on the map; the ICC (MD 200) is still "Rate unavailable" (Part T1-F3). The Baltimore Harbor Tunnel is "Trucks not allowed" (over
+  96 in wide). The public truck router refuses the CBBT for a 13 ft 6 in truck (OSM tunnel height tags) and detours by the Bay
+  Bridge. The CBBT and I-95 Newark publish no rate for 7 axles.
+- **Delaware SR 1, US 301, I-95 Express Toll Lanes (T1-F2):** SR 1 and US 301 are entry × exit tables read from DelDOT's calculator pages
+  (rates from 2025-08-15; only a Delaware E-ZPass account gets SR 1's E-ZPass rate, other issuers pay cash; no plate/video rate on SR 1;
+  the weekend rate is Friday 7 pm to Sunday 11 pm). A trip the grid shows blank crosses no plaza or ramp toll and is priced $0. The ETL
+  rate page is undated (treated as in force from 2024-12-01); every E-ZPass pays the E-ZPass rate; plate and cash pay the Video Toll.
+  The public router does not route trucks onto the ETL, so it is priced only if a route flags it. US 301 in Maryland (north of
+  Centreville) is flagged as tolled by the router and stays "unidentified".
 - NJ rule not modelled: leaving at 18W and 19W within 20 minutes charges only the 18W toll. Both are listed
   separately.
 - Entry times are estimated from the route's average speed, so a trip near a time-band boundary may get the other

@@ -177,6 +177,50 @@ describe('payment column selection', () => {
     expect(payColumn(f, o, Date.parse('2026-12-12T12:00:00-06:00'))!.key).toBe('day'); // Saturday daytime
     expect(payColumn(f, o, Date.parse('2026-12-12T03:00:00-06:00'))!.key).toBe('night');
   });
+  it('peak bands by weekday: a weekend rate from Friday 7 pm to Sunday 11 pm (DelDOT SR 1)', () => {
+    const f: Facility = {
+      ...fac('nj-turnpike'),
+      payments: {
+        ezpass: { key: 'weekend', label: 'Weekend', offPeak: { key: 'weekday', agencies: ['*'], label: 'Weekday' } },
+        plate: { key: 'weekend', label: 'Weekend' },
+        cash: { key: 'weekend', label: 'Weekend' },
+      },
+      timeBands: {
+        zone: 'America/New_York',
+        peak: { weekdays: [], weekendAllDay: true, byDay: { 5: [['19:00', '24:00']], 0: [['00:00', '23:00']] } },
+        basis: 'time of entry',
+      },
+    };
+    const o = { payment: 'ezpass' as const, agency: 'other' };
+    const at = (s: string) => payColumn(f, o, Date.parse(s))!.key;
+    expect(at('2026-12-11T18:59:00-05:00')).toBe('weekday'); // Friday
+    expect(at('2026-12-11T19:00:00-05:00')).toBe('weekend');
+    expect(at('2026-12-12T03:00:00-05:00')).toBe('weekend'); // Saturday (weekendAllDay)
+    expect(at('2026-12-13T22:59:00-05:00')).toBe('weekend'); // Sunday
+    expect(at('2026-12-13T23:00:00-05:00')).toBe('weekday');
+    expect(at('2026-12-14T12:00:00-05:00')).toBe('weekday'); // Monday
+  });
+  it('an issuer rule for any agency ("*"), after the agency-specific ones', () => {
+    const f: Facility = {
+      ...fac('nj-turnpike'),
+      payments: {
+        ezpass: {
+          key: 'x',
+          label: 'x',
+          issuers: [
+            { agencies: ['MD'], key: 'md', label: 'E-ZPass Maryland' },
+            { agencies: ['*'], key: 'peak', label: 'Peak', zone: 'America/New_York', steps: [{ key: 'night', label: 'Overnight', weekdays: [['00:00', '05:00']], weekends: [['00:00', '05:00']] }] },
+          ],
+        },
+        plate: { key: 'x', label: 'x' },
+        cash: { key: 'x', label: 'x' },
+      },
+    };
+    const noon = Date.parse('2026-12-09T12:00:00-05:00');
+    expect(payColumn(f, { payment: 'ezpass', agency: 'MD' }, noon)!.key).toBe('md');
+    expect(payColumn(f, { payment: 'ezpass', agency: 'PA' }, noon)!.key).toBe('peak');
+    expect(payColumn(f, { payment: 'ezpass', agency: 'other' }, Date.parse('2026-12-09T02:00:00-05:00'))!.key).toBe('night');
+  });
 });
 
 describe('issuer columns with time-of-entry steps', () => {

@@ -81,9 +81,11 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 5e | T1-D5 | NYC congestion relief zone (X-1): area-charge rule in the matcher, then price it | **Lead** | ☑ | 1 verified (X-1): facility kind `zone` (MTA geofence, each entry, tunnel crossing credits); phases 2–3 as estimates until their day is announced |
 | 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☑ | 5 verified (Maine 90, Ted Williams 100, Sumner/Callahan 101, Tobin 102, Newport Pell 218); Mass Pike 103 and NH 117/118/120 deferred to T1-C2 (sites refuse scripts) |
 | 6b | T1-C2 | Mass Pike gantry rates and NH turnpikes (needs the owner's downloads first) | Worker | ☑ | 4 verified from owner-saved files (Mass Pike 103, 5 axles only; NH 117, 118, 120 at the 2020 schedule); NH 2027 rates unavailable until the schedule is saved |
-| 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☐ | |
-| 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ☐ | |
-| 9 | T1-G | Kansas, Oklahoma, WV Turnpike, PA secondary roads | Worker | ☐ | |
+| 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☑ | 15 verified (DRJTBC 8 incl. Scudder Falls X-9, DRPA 4, BCBC 2, Delaware Memorial 27 with its 2027-02-01 phase II), 0 prohibited (no T1-E bridge bans 80,000 lb), 0 deferred |
+| 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ☑ | 7 verified (MDTA 91, 93–96; DelDOT I-95 28; CBBT 274), 1 prohibited (Baltimore Harbor Tunnel 92), Key Bridge 97 deferred (collapsed); SR 1, ETL, ICC and US 301 split to T1-F2 |
+| 8b | T1-F2 | Delaware SR 1 (29) and US 301 (X-10) entry × exit grids; MDTA I-95 Express Toll Lanes (98) and ICC / MD 200 (99) | Worker | ☑ | 4 verified: SR 1 (29) and US 301 (X-10) from DelDOT's entry × exit pages, I-95 ETL (98) from MDTA's tables as two directional ticket facilities; ICC (99) split to T1-F3 |
+| 8c | T1-F3 | MDTA ICC / MD 200 (FHWA 99): per-mile gantry tolls as estimates | Worker | ☑ | 1 estimated (ICC 99): per-mile rates × OSM road miles, 10 interchanges, 2-axle example fixtures exact; 5 axles = 6 × the 2-axle rate (2015 notice) |
+| 9 | T1-G | Kansas, Oklahoma, WV Turnpike, PA secondary roads | Worker | ◐ | |
 | 10 | T1-H | Florida's Turnpike | Worker | ☐ | |
 | 11 | PROHIB | Express lanes: confirm truck bans | Worker | ☐ | |
 | 12 | QA | Nationwide corridor check | **Lead** | ☐ | |
@@ -177,6 +179,35 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
+**T1-G in progress (2026-12-14, lead).** Done: **West Virginia Turnpike (288)** (`ops/wv-turnpike.mjs`, DECISIONS "Tolls T1-G"). Left:
+- **PA secondary roads (214–217, 311), extend `ops/pennsylvania.mjs`:** the 2026 E-ZPass PDF (`.cache/tolls/...2026_e_zpass...`, last pages 55–58, effective
+  2026-01-04, Mon/Fayette new section effective 2026-11-20) prints **per-gantry** tolls, not a pair grid: Beaver Valley 376 (class 1–5 = 2–6+ axles: mainline
+  W18 and E30, ramps 17/20/29 charged by direction), Southern Beltway 576 (open road, columns 2L…7H: 5H = $6.78 at S3, S7, S14; confirm S-points' charged
+  direction and ramp tolls), Amos K. Hutchinson Bypass 66 (Exits 4, 6, 8, 9 and mainline M66 $15.90), Mon/Fayette 43 (Mon-Fayette and Monvalley: M4…M55 gantries
+  with entry/exit direction rules). Positions: the calculator's `serverData.tollInterchanges` (roads `[43] [66] [376] [576]`). Model as `point` facilities with
+  one point per gantry and carriageway; read the 2027 PDFs too. FHWA 311 = Findlay Connector = part of 576.
+- **Kansas (83):** `ksturnpike.com` blocks scripts (403) → manual source (plan §6.3); tell the owner the exact rate-chart URL/file to save in `.cache/tolls/kansas/`.
+- **Oklahoma (197–206):** find the official rate sheets (PikePass/OTA); the site is script-rendered, so identify the PDF URLs or make it a manual source.
+- Row stays ◐. Next worker session: the three bullets above, one operator at a time.
+
+**T1-F3 done (2026-12-14).** ICC (99) priced as estimates by miles (DECISIONS "Tolls T1-F3"). Lead.
+- **Owner:** nothing. If the owner ever reads exact pair tolls from driveezmd.com, put them in `ops/mdta-icc.mjs` and drop the pair from `estimated`.
+- **QA to do:** the ICC has no recorded route fixture (the public router was not asked for a truck trip on MD 200); a QA route such as Gaithersburg → Laurel would test the node matching (node tolerance is 2 km) and the unidentified-stretch handling. The 5-axle multiplier (6×) comes from the 2015 notice.
+
+**T1-F2 done (2026-12-14).** Details in DECISIONS "Tolls T1-F2". Lead.
+- **QA to do:** (1) the public router does not send trucks onto the I-95 ETL (routes Baltimore ↔ Aberdeen only flag the Fort McHenry
+  Tunnel), so the ETL is untested on a real route; (2) US 301 in Maryland (Centreville to the state line, 43 km) is flagged as tolled
+  and stays "unidentified" next to the priced Delaware toll road (`tests/fixtures/valhalla-t1f2.json`); (3) I-95 near Christiana
+  also touches SR 1's north end and shows a $0 SR 1 ticket (`tollMaryland.test.ts`); (4) the CBBT height refusal (see DECISIONS T1-F).
+- **Owner:** nothing. Maryland's 2027 increase (from 2027-07-01 at the earliest) and DelDOT's next schedule are caught by the refresh
+  (MDTA's date check fails loudly; DelDOT pages are parsed and the new `from` date must be added to `SRC` / `FROM`).
+
+**T1-E done (2026-12-14).** Details in DECISIONS "Tolls T1-E". All one-way tolls; positions at the charged span's midpoint.
+- **Overpass:** `overpass-api.de` now answers this network with "permanently banned"; `osm.mjs` treats a reply without
+  `elements` as a failure and falls through to the `maps.mail.ru` mirror (504s often: retry, small bounding boxes).
+- **QA to do:** BCBC's table is undated (dated 2026-12-14); DRJTBC plans open-road tolling at five former cash bridges
+  (positions are span midpoints, so they should not move).
+
 **T1-C2 done (2026-12-14).** Details in DECISIONS "Tolls T1-C2".
 - **Owner, before 2027-01-01:** NH's new toll law takes effect then. When NHDOT posts the 2027 schedule, save it to
   `.cache/tolls/nh-turnpikes/rates-2027.pdf` (same layout as the 2020 one) and start a worker session to add it as version
@@ -248,7 +279,8 @@ version's `from` date to `SRC.versions` then. Reference for route checks: `tests
 - **Facilities missing from FHWA:** add to `scripts/tolls/data/inventory-extra.json` (`X-9`, …) and put the id in the
   facility's `extraIds`.
 - **Payment:** set `accepts` (e.g. `['e-zpass']`, `['sunpass', 'e-zpass']`) and `payments` (ezpass/plate/cash → rate
-  column). Time bands: `timeBands` with `offPeak.agencies: ['*']` for any transponder, `peak.weekends` for weekend bands.
+  column). Time bands: `timeBands` with `offPeak.agencies: ['*']` for any transponder, `peak.weekends` for weekend bands, `peak.byDay` for bands on one weekday (Friday 19:00 on); issuer rules accept
+  `agencies: ['*']` (any issuer, list it last) for three or more time-of-day columns.
   Dynamic lanes: version `pricing: 'dynamic'` with `rates` = published minimum and `ratesMax` = maximum.
 - **Restrictions:** `restrictions: { maxWeightLb, maxHeightIn, hazmat, trucksProhibited }` (plan §5.3).
 - **Blocked sites:** read the file with `ctx.manual('<op>', '<name>', url)`; the report then says `MANUAL …`.
