@@ -45,9 +45,10 @@ const at = (extra: Partial<TollOptions> = {}): TollOptions => ({ axles: 5, payme
 const IDS = ['mta-bronx-whitestone-bridge', 'mta-throgs-neck-bridge', 'mta-verrazzano-narrows-bridge', 'mta-queens-midtown-tunnel', 'mta-hugh-l-carey-tunnel', 'mta-marine-parkway-bridge', 'mta-cross-bay-bridge'];
 
 describe('MTA tariff (5 axles)', () => {
-  it('covers FHWA 162–166, 176 and 177 (not RFK/Triborough 161) as verified facilities', () => {
-    expect(IDS.map((id) => byId(id).status)).toEqual(IDS.map(() => 'verified'));
-    expect(IDS.flatMap((id) => byId(id).fhwaIds).sort()).toEqual([162, 163, 164, 165, 166, 176, 177]);
+  it('covers FHWA 161–166, 176 and 177 as verified facilities', () => {
+    const all = ['mta-rfk-bridge', ...IDS];
+    expect(all.map((id) => byId(id).status)).toEqual(all.map(() => 'verified'));
+    expect(all.flatMap((id) => byId(id).fhwaIds).sort()).toEqual([161, 162, 163, 164, 165, 166, 176, 177]);
   });
   it('NY (NYCSC) E-ZPass pays the E-ZPass rate; every other issuer, plate and cash pay Tolls by Mail', () => {
     const v = byId('mta-verrazzano-narrows-bridge');
@@ -67,7 +68,7 @@ describe('MTA tariff (5 axles)', () => {
   it('the schedule starts on 2026-01-04 and is open-ended', () => {
     const f = byId('mta-throgs-neck-bridge');
     const p = (iso: string) => quote(f, 'mta-throgs-neck-bridge-0', '*', at(), Date.parse(iso));
-    expect(p('2026-01-03T12:00:00-05:00').status).toBe('expired');
+    expect(p('2026-01-03T12:00:00-05:00')).toMatchObject({ status: 'estimated', amount: 36.84 }); // before: nearest version
     expect(p('2026-01-04T12:00:00-05:00').status).toBe('verified');
     expect(p('2031-01-01T12:00:00-05:00').status).toBe('verified');
   });
@@ -107,5 +108,23 @@ describe.each(IDS)('%s', (id) => {
     const m = matchTolls({ coords, runs: [{ from: 0, to: coords.length - 1, names: f.roads ?? [] }], facilities, options: at(), duration: 600 });
     const mine = m.charges.filter((c) => c.facility?.id === id);
     expect(mine.map((c) => [c.kind, c.quote?.amount])).toEqual([['point', expected]]);
+  });
+});
+
+// RFK: one point per span, heading toward Randalls Island; a trip between any two spans is charged once.
+describe('RFK / Triborough Bridge', () => {
+  const rfk = byId('mta-rfk-bridge');
+  const span = (i: number) => rfk.points![i]!; // 0 Manhattan, 1 Bronx, 2 Queens
+  const trip = (from: number, to: number): LngLat[] => [
+    ...through(span(from).at, span(from).bearing, 0.5), // onto the island over the origin span
+    ...through(span(to).at, (span(to).bearing + 180) % 360, 0.5), // off it over the destination span
+  ];
+  it.each([
+    [0, 1], [1, 0], [0, 2], [2, 0], [1, 2], [2, 1],
+  ])('span %i → span %i: one charge of $36.84 (5 axles, NY E-ZPass)', (a, b) => {
+    const coords = trip(a, b);
+    const m = matchTolls({ coords, runs: [{ from: 0, to: coords.length - 1, names: rfk.roads }], facilities, options: at(), duration: 600 });
+    const mine = m.charges.filter((c) => c.facility?.id === 'mta-rfk-bridge');
+    expect(mine.map((c) => [c.kind, c.quote?.amount])).toEqual([['point', 36.84]]);
   });
 });

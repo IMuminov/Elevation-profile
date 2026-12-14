@@ -45,6 +45,8 @@ export interface RouteTolls {
   complete: boolean;
   /** charges with no verified amount */
   unpriced: number;
+  /** priced charges whose amount is an estimate (status 'estimated'); absent = none */
+  estimated?: number;
 }
 
 export interface MatchInput {
@@ -259,7 +261,8 @@ export function matchTolls(input: MatchInput): RouteTolls {
   const ranged = priced.filter((c) => c.quote?.max != null).length;
   const unpriced = priced.filter((c) => c.quote?.amount == null).length;
   const prohibited = [...new Set(priced.filter((c) => c.quote?.status === 'prohibited').map((c) => c.facility!.name))];
-  return { charges, known, knownMax, ranged, prohibited, complete: unpriced === 0, unpriced };
+  const estimated = priced.filter((c) => c.quote?.status === 'estimated').length;
+  return { charges, known, knownMax, ranged, prohibited, complete: unpriced === 0, unpriced, estimated };
 }
 
 interface Loose {

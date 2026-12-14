@@ -7,11 +7,12 @@
 // What the page publishes (the "Public Notice: Toll Rates" saved 2026-12-14): for Class 2–7, Cash and ETC (E-ZPass),
 // three totals only: "Westpoint" (the full western barrier segment), "Portage – Eastpoint" (the full ticket segment)
 // and "Through" (= the two added). "If a shorter trip is travelled within a given segment prices may vary": partial
-// trips are NOT published (only the operator's interactive calculator has them). So only the full-length trip,
-// Illinois state line ↔ Ohio state line, is priced; every other entry/exit pair stays "Rate unavailable".
+// trips are NOT published (only the operator's interactive calculator has them). So the full-length trip, Illinois state
+// line ↔ Ohio state line, is the published Through; every other entry/exit pair is an ESTIMATE pro-rated by mileposts
+// from the segment totals (estimateCents; the owner accepts about 5–10% error, 2026-12-14) and quoted as "estimated".
 // Classes (135 IAC 2-5-1, Indiana Finance Authority): Class N = N axles for 2–6; Class 7 = 7 or more axles and all LCVs.
 // Effective date: the page says "effective January 1, 2027. Subject to change until January 1, 2027." There is no
-// published current (2026) table on the page, so trips before 2027-01-01 show "No verified rates for this date".
+// published current (2026) table on the page, so trips before 2027-01-01 get the 2027 rates as an estimate.
 // A new notice: save the page again; the effective date is read from it and becomes the version id/from.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -118,11 +119,53 @@ export const NODES = [
   { id: OH[0], name: OH[1], road: ROAD, at: OH[2] },
 ];
 
-/** Pure: parsed page → rates for the one published pair, both directions: { cash: cents × axles 2..7, etc: … }. */
-export function throughRates({ classes }) {
-  const cols = () => Object.fromEntries(['cash', 'etc'].map((col) => [col, AXLES.map((a) => classes[a][col].through)]));
-  return { IL: { OH: cols() }, OH: { IL: cols() } };
+/** Milepost of a node: exit numbers are mileposts (14A/14B = 14); the state lines are the ends. */
+export const mpOf = (id) => (id === 'IL' ? 0 : id === 'OH' ? 157 : Number.parseInt(id, 10));
+/** The Westpoint mainline barrier sits between exit 0 and exit 3; the Portage barrier at milepost 24; Eastpoint at 153. */
+const PORTAGE_MP = 24;
+const EASTPOINT_MP = 153;
+const passesWestpoint = (a, b) => {
+  const [w, e] = mpOf(a) <= mpOf(b) ? [a, b] : [b, a];
+  return (w === 'IL' || w === '0') && mpOf(e) >= 3;
+};
+
+/**
+ * Pure: cents for one trip a → b (either direction) from the published full-segment totals { westpoint, portage }:
+ * - western barrier section: the full Westpoint toll when the trip passes the Westpoint barrier, else the Westpoint toll
+ *   pro-rated by the miles driven in the section (milepost 0–24), standing in for the unpublished ramp tolls;
+ * - ticket section (Portage, milepost 24 → Eastpoint, 153): the Portage–Eastpoint toll pro-rated by the miles driven in it.
+ * IL → OH gives exactly Westpoint + Portage–Eastpoint = Through.
+ */
+export function estimateCents(seg, a, b) {
+  const lo = Math.min(mpOf(a), mpOf(b));
+  const hi = Math.max(mpOf(a), mpOf(b));
+  const west = passesWestpoint(a, b) ? seg.westpoint : lo < PORTAGE_MP ? (seg.westpoint * Math.max(1, Math.min(hi, PORTAGE_MP) - lo)) / PORTAGE_MP : 0;
+  const east = (seg.portage * Math.max(0, Math.min(hi, EASTPOINT_MP) - Math.max(lo, PORTAGE_MP))) / (EASTPOINT_MP - PORTAGE_MP);
+  return Math.round(west + east);
 }
+
+/**
+ * Pure: parsed page → { rates, estimated } for every pair of nodes, both directions: { cash: cents × axles 2..7, etc: … }.
+ * IL ↔ OH is the published Through; every other pair is an estimate (listed in `estimated`).
+ */
+export function allRates({ classes }, ids = NODES.map((n) => n.id)) {
+  const rates = {};
+  const estimated = {};
+  for (const a of ids) {
+    for (const b of ids) {
+      if (a === b) continue;
+      const published = (a === 'IL' && b === 'OH') || (a === 'OH' && b === 'IL');
+      (rates[a] ??= {})[b] = Object.fromEntries(
+        ['cash', 'etc'].map((col) => [col, AXLES.map((x) => (published ? classes[x][col].through : estimateCents(classes[x][col], a, b)))]),
+      );
+      if (!published) (estimated[a] ??= []).push(b);
+    }
+  }
+  return { rates, estimated };
+}
+
+const ESTIMATE_NOTE =
+  'Estimate: the operator publishes only full-length segment prices; this trip is pro-rated by miles (within about 10%)';
 
 function build(ctx) {
   const page = parseRates(pageText(ctx));
@@ -150,14 +193,14 @@ function build(ctx) {
       accepts: ['e-zpass'],
       nodes: NODES,
       notes: [
-        'Only the full-length trip (Illinois line ↔ Ohio line) is published ("Through"); every partial trip shows "Rate unavailable".',
+        'Only the full-length trip (Illinois line ↔ Ohio line) is published ("Through"); every partial trip is an estimate, pro-rated by miles from the published segment totals.',
         'Westpoint (western barrier segment) and Portage–Eastpoint (ticket segment) are published for their full length only; a shorter trip "may vary".',
         'Trucks 13 ft 6 in – 14 ft 6 in high or 8 ft 6 in – 12 ft wide pay the Class 7 toll (operator, commercial drivers page); not modelled.',
         'The notice says "subject to change until January 1, 2027".',
       ],
       sources,
       verified: ctx.today,
-      versions: [{ id: page.effective.slice(0, 4), from, to: null, sources, rates: throughRates(page) }],
+      versions: [{ id: page.effective.slice(0, 4), from, to: null, sources, ...allRates(page), estimateNote: ESTIMATE_NOTE }],
     },
   ];
 }

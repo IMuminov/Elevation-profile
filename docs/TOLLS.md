@@ -88,8 +88,9 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | NY State Bridge Authority: Newburgh-Beacon, Bear Mountain, Mid-Hudson, Kingston-Rhinecliff, Rip Van Winkle | 160, 170–173 | verified | one commercial schedule for all five spans (page undated; dated 2023-05-01): 2–6 axles, E-ZPass (any issuer) and Tolls by Mail; 7 axles = 6 + extra axle | eastbound only (NYSBA toll history); position = span midpoint (OSM) |
 | Chicago Skyway | 75 | verified | 2026 and 2027 (from 2027-01-01) tables from the Skyway's toll page: 2–6 axles and "7 or more", peak 4 am–8 pm / off-peak 8 pm–4 am | both (one plaza, one gantry per carriageway) |
 | Illinois Tollway (Jane Addams I-90, Reagan I-88, Veterans I-355, Tri-State I-294/I-94/I-80, IL 390) | 72–74, 76, 77 | verified | 2026 truck rates by plaza and the schedule from 2027-01-01 (approved 2026-08-19): small / medium / large (5+ axles), daytime 6 am–10 pm and overnight, I-PASS / E-ZPass, Pay By Plate, Invoice | per plaza: only the directions with a gantry; ramp plazas only when the route uses the ramp. Not placed: 7A, 12A, 303, 304. Unpriced: 3, 6 |
-| Indiana Toll Road | 78 | verified | 2027 (from 2027-01-01): Class 2–7 = 2–7+ axles; ETC (E-ZPass) and cash, full length only (Illinois line ↔ Ohio line); partial trips "Rate unavailable"; manual source | both directions |
+| Indiana Toll Road | 78 | verified | 2027 (from 2027-01-01; also used for earlier dates as an estimate): Class 2–7 = 2–7+ axles; ETC (E-ZPass) and cash; Illinois line ↔ Ohio line published, every other pair estimated by miles; manual source | both directions |
 | Port Authority of NY & NJ: George Washington (upper level), Goethals, Bayonne, Outerbridge, Lincoln Tunnel | 122, 123, 125, 126, 127 | verified | 2026 (from 2026-01-04): 2–5 axles, 6 axles + additional axles; NY/NJ E-ZPass off-peak / peak / weekday overnight for trucks, Tolls by Mail for every other issuer, plate and cash | New York-bound only; the NJ-bound approach is "No charge" |
+| MTA Bridges and Tunnels: RFK (Triborough) | 161 | verified | as the other major MTA crossings | one charge per trip: one point per span, toward Randalls Island |
 | MTA Bridges and Tunnels: Bronx-Whitestone, Throgs Neck, Verrazzano-Narrows, Queens Midtown Tunnel, Hugh L. Carey Tunnel, Marine Parkway, Cross Bay | 162, 163, 164, 165, 166, 176, 177 | verified | 2026 (from 2026-01-04): 2–5 axles, 6+ axles one flat charge; NY (NYCSC) E-ZPass, Tolls by Mail for every other issuer, plate and cash | both directions (one charge point per carriageway) |
 | Holland Tunnel | 124 | trucks-prohibited | no tractor-trailers or trucks with 4+ axles (Port Authority Truckers' Guide) | — |
 | other facilities | — | pending | not loaded | — |
@@ -105,7 +106,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T1-A | 15 | 15 |  |  |  |  |
 | T1-B | 7 | 7 |  |  |  |  |
 | T1-C | 9 |  | 9 |  |  |  |
-| T1-D | 18 | 12 | 5 | 1 |  |  |
+| T1-D | 18 | 13 | 4 | 1 |  |  |
 | T1-E | 14 |  | 14 |  |  |  |
 | T1-F | 12 |  | 12 |  |  |  |
 | T1-G | 17 |  | 17 |  |  |  |
@@ -119,7 +120,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **306** | **44** | **182** | **1** | **34** | **45** |
+| **All** | **306** | **45** | **181** | **1** | **34** | **45** |
 
 Facilities with a status other than pending:
 
@@ -137,6 +138,7 @@ Facilities with a status other than pending:
 - `ny-thruway-grand-island` (verified): FHWA/addition rows 157, 158, 185
 - `ny-mario-cuomo-bridge` (verified): FHWA/addition rows 159
 - `nysba-newburgh-beacon` (verified): FHWA/addition rows 160
+- `mta-rfk-bridge` (verified): FHWA/addition rows 161
 - `mta-bronx-whitestone-bridge` (verified): FHWA/addition rows 162
 - `mta-throgs-neck-bridge` (verified): FHWA/addition rows 163
 - `mta-verrazzano-narrows-bridge` (verified): FHWA/addition rows 164
@@ -234,9 +236,13 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".
+- **Estimates.** Where the official material does not give a figure but lets one be derived (owner's rule, plan §1.1),
+  the charge shows "≈ $X (estimate)" and the route total "≈ $X"; the charge's note says how it was derived. Today:
+  a date with no schedule in force uses the nearest published one (e.g. NJ 2026 rates after 2027-01-01, Indiana 2027
+  rates before it); Indiana partial trips; the 2027 Thruway shoulder steps.
 - **NY Thruway:** the NY E-ZPass discount needs "E-ZPass issued by: New York". At the Mario Cuomo Bridge and Spring
-  Valley the 2027 NY E-ZPass shoulder steps (15-minute bands around the peak) are not published yet: trips entering
-  in a shoulder band from 2027-01-01 show "Rate unavailable" there. Holidays and the Special Commercial Discount are
+  Valley the 2027 NY E-ZPass shoulder steps (15-minute bands around the peak) are not published yet: they are
+  estimated at their 2026 position between the 2027 off-peak and peak rates. Holidays and the Special Commercial Discount are
   not modelled.
 - **NYSBA bridges:** the rate page prints no effective date (dated 2023-05-01 from the toll history) and embeds a
   CSRF token, so it is excluded from the monthly hash watch; the build parses the visible table and checks the
@@ -244,18 +250,18 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
 - Valhalla flags whole maneuvers as tolled. A free road reached from a tolled ramp is released as "No charge" only
   when the route leaves a matched ticket road at that signed exit; otherwise it shows as an unidentified stretch.
 - **New Jersey 2026 rates end on 2027-01-01.** NJTA has not published the 2027 class schedules yet (checked
-  2026-12-13), so trips from that date show NJ charges as "Rate unavailable" (status *expired*) until Part 0 adds
-  them. Ohio has 2026–2028.
+  2026-12-13), so trips from that date get the 2026 NJ rates as an estimate (NJTA announced +3% indexing, so they
+  read about 3% low) until Part 0 adds them. Ohio has 2026–2028.
 - "No tolls" for a toll-free route means it lies within the joint extent of the loaded tariff regions; facilities
   still pending and without geometry there cannot be detected.
 - `scripts/tolls/osm.mjs` has not yet been run against the live Overpass API (unreachable from the session that
   wrote it); its reply parser is unit-tested.
-- **Indiana Toll Road: full length only.** The official rate page (a manual source: it answers scripts with HTTP 403;
-  the owner saves it as `.cache/tolls/indiana/rates.pdf` or `rates.html`) publishes only the full-segment totals
-  (Westpoint, Portage–Eastpoint, Through). Only Illinois line ↔ Ohio line is priced; every partial trip, including the
-  usual truck entry from I-80/94 at exit 21, shows "Rate unavailable". The page carries the 2027 rates only, so trips
-  before 2027-01-01 show "No verified rates for this date". No plate rate is published. Tall (13 ft 6 in – 14 ft 6 in) or
-  wide trucks pay the Class 7 toll: not modelled. Runbook row T1-B3 for partial trips.
+- **Indiana Toll Road: partial trips are estimates.** The official rate page (a manual source: it answers scripts with
+  HTTP 403; the owner saves it as `.cache/tolls/indiana/rates.pdf` or `rates.html`) publishes only the full-segment
+  totals (Westpoint, Portage–Eastpoint, Through). Illinois line ↔ Ohio line is the published Through; every other pair,
+  including the usual truck entry from I-80/94 at exit 21 (≈ $89.49 to Ohio, 5 axles E-ZPass), is pro-rated by
+  mileposts. The page carries the 2027 rates only; earlier trips use them as an estimate. No plate rate is published. Tall (13 ft 6 in – 14 ft 6 in) or
+  wide trucks pay the Class 7 toll: not modelled.
 - **Illinois Tollway:** the Tollway publishes no coordinates; plazas are placed from OpenStreetMap gantry nodes
   (`scripts/tolls/illinois-geometry.mjs`, committed result `scripts/tolls/data/illinois-plazas.json`). Plazas 7A, 12A,
   303, 304 are not placed (a toll there is not detected) and 3 and 6 are unpriced (same-number ramps with different rates

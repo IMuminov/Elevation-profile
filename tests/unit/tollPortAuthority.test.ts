@@ -79,7 +79,7 @@ describe('Port Authority tariff (5 axles)', () => {
     expect(payColumn(lincoln, { payment: 'ezpass', agency: 'NY', transponder: 'sunpass' }, Date.parse(TUE_NOON))!.key).toBe('mail');
   });
   it('the 2026 version ends nowhere and starts 2026-01-04 12:01 a.m.', () => {
-    expect(price(at('2026-01-03T12:00:00-05:00')).status).toBe('expired');
+    expect(price(at('2026-01-03T12:00:00-05:00')).status).toBe('estimated');
     expect(price(at('2026-01-04T00:30:00-05:00')).status).toBe('verified');
     expect(price(at('2030-06-01T12:00:00-04:00')).status).toBe('verified');
   });

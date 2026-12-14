@@ -39,6 +39,12 @@ AI.
   calculator for checking. No third-party toll sites and no crowd-sourced numbers.
 - **Never $0 for an unknown charge.** An unpriced charge shows "Rate unavailable", and that route is not ranked by
   cost (as today).
+- **An estimate beats "Rate unavailable" (owner, 2026-12-14).** When the official material gives enough to derive a
+  figure within about 5–10% (full-segment totals pro-rated by miles, the nearest year's schedule, a step between two
+  published rates), publish it as an estimate: list the pair in the version's `estimated` (or the column in
+  `estimatedCols`) with an `estimateNote` saying how it was derived. The app shows it as "≈ $X (estimate)" with status
+  *estimated*. A date with no schedule in force uses the nearest version, also as an estimate. Still never $0, and
+  never a number with no official basis at all.
 - **5 axles is the default.** Store all axle classes an operator publishes (2–7+) so the setting still works.
 - **Every adapter ships with 2–3 fixture tests.** Each one reproduces an official example (calculator result or
   printed schedule cell). A parse that drifts fails `npm test`.
@@ -324,8 +330,8 @@ Never invent a "typical" value.
 - Copy fixture values from the official site, never from memory.
 - When a schedule is ambiguous (class definitions, which column applies), record the reading you chose in the
   adapter's `notes` and in `docs/DECISIONS.md`.
-- If the 5-axle rate can't be determined from official material, leave the facility `pending`. A missing rate is
-  better than a guessed one.
+- If the 5-axle rate can't be determined or estimated (§1.1) from official material, leave the facility `pending`.
+  An estimate derived from official figures is fine and preferred; a number with no official basis is not.
 
 ### 6.3 Blocked sites
 If an operator's site refuses automated downloads (Indiana today), do not work around the block. Do this instead:

@@ -33,6 +33,8 @@ export interface CandidateRow {
   /** verified subtotal with dynamic prices at their maximum; equals `tolls` when nothing is ranged */
   tollsMax: number;
   unpriced: number;
+  /** charges priced by estimate */
+  estimated: number;
   /** fuel + tolls; null when tolls are not fully known */
   trip: number | null;
   extraMiles: number;
@@ -120,6 +122,7 @@ export function rankCandidates(
       tolls: b.cost.tolls,
       tollsMax: b.tollsMax ?? b.cost.tolls,
       unpriced: b.t?.unpriced ?? 0,
+      estimated: b.t?.estimated ?? 0,
       trip: b.cost.complete ? fuel + b.cost.tolls : null,
       extraMiles: c.extraMiles,
       extraHours: c.extraHours,

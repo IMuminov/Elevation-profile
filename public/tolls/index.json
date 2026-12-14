@@ -47,11 +47,11 @@
   }
  ],
  "coverage": {
-  "verified": 44,
+  "verified": 45,
   "total": 306,
   "byStatus": {
-   "verified": 44,
-   "pending": 182,
+   "verified": 45,
+   "pending": 181,
    "trucks-prohibited": 1,
    "local": 34,
    "out-of-scope": 45
@@ -90,6 +90,7 @@
   "mta": {
    "region": "northeast",
    "facilities": [
+    "mta-rfk-bridge",
     "mta-bronx-whitestone-bridge",
     "mta-throgs-neck-bridge",
     "mta-verrazzano-narrows-bridge",
