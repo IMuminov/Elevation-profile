@@ -3,6 +3,8 @@
 // loads, "Between loads since Tue 11:40 AM · 42 mi · 6 h 20 min" with the next booked load under it; else the next load.
 import type { Load } from '../loads/api';
 import { routeTitle, timesLine } from '../loads/format';
+import { placeOf } from '../loads/summary';
+import { zoneForState } from '../loads/time';
 import type { Gap, Trip, WorkModel } from '../work/types';
 import { approx, dayHour, hoursText, milesText, STATUS_WORD, WORDS } from '../weeks-page/words';
 
@@ -52,6 +54,14 @@ export function betweenLine(g: Gap, now: number): string {
   return `${WORDS.betweenSince} ${dayHour(g.startTs)}${miles} · ${hoursText(Math.max(0, now - g.startTs) / 3_600_000)}`;
 }
 
+/** "Trailer dropped at the shipper Sun 6:46 PM", in the shipper's own zone, when the truck dropped one and left. */
+export function dropLine(t: Pick<Trip, 'drop' | 'load'>): string {
+  if (!t.drop) return '';
+  const zone = zoneForState(placeOf(t.load.pickup)?.state);
+  const when = new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', ...(zone ? { timeZone: zone } : {}) }).format(t.drop.startTs);
+  return `Trailer dropped at the shipper ${when}`;
+}
+
 /** "Loaded · 5 h 20 min · 120 mi so far": the phase, how long the trip has run, the recorded miles so far. */
 function phaseLine(t: Trip, now: number): string {
   const ran = t.startTs === null ? '' : ` · ${hoursText(Math.max(0, now - t.startTs) / 3_600_000)}`;
@@ -73,10 +83,11 @@ export function liveCardModel(work: Pick<WorkModel, 'current' | 'openGap' | 'tri
     return { ...base, fraction: null, line: phaseLine(t, now) };
   }
   const next = nextBooked(work.trips, now);
-  const nextText = next ? `Next: ${routeTitle(next.load)} · ${timesLine(next.load)}` : 'No load booked yet.';
+  const dropped = next ? dropLine(next) : '';
+  const nextText = next ? `Next: ${routeTitle(next.load)} · ${timesLine(next.load)}${dropped ? ` · ${dropped}` : ''}` : 'No load booked yet.';
   if (work.openGap) {
     return { load: next?.load ?? null, trip: next, state: 'between', title: WORDS.between, fraction: null, line: betweenLine(work.openGap, now), sub: nextText };
   }
   if (!next) return null;
-  return { load: next.load, trip: next, state: 'next', title: routeTitle(next.load), fraction: null, line: timesLine(next.load), sub: '' };
+  return { load: next.load, trip: next, state: 'next', title: routeTitle(next.load), fraction: null, line: timesLine(next.load), sub: dropped };
 }

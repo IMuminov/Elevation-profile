@@ -46,6 +46,7 @@ export interface WorkInput {
   /** The loads' geocoded pickup and delivery places, for matching the recorded stops to loads (made in the pipeline). */ places?: readonly LoadPlaces[];
   /** Trip enrichment (Part 9) by `enrichKey`: the model's gallons per slice, parts, terrain, weather. */ enrich: Readonly<Record<string, EnrichRecord>>;
   /** Stops given directly (tests); default: the facts' stops, linked to loads by `places`. */ stops?: readonly Stop[];
+  /** The last recorded instant, given directly (tests); default: the facts'. */ recordedUntil?: number | null;
   /** The track over a span given directly (tests); default: the facts'. None of either: no GPS figure anywhere. */ gps?: GpsOf | null;
   now: number;
 }
@@ -59,6 +60,10 @@ const noTripFuel = (): TripFuel => ({ ...noFuel(), mpg: null, fillupIds: [], par
 const inSpan = (s: Stop, from: number, to: number): boolean => s.startTs >= from && s.startTs < to;
 const H = 3_600_000;
 
+const DROP_WHEN = new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: WORK.weekZone });
+/** "Sun 7:46 PM" on the week clock (Eastern), as the Weeks screens tell times. */
+const dropWhen = (ts: number): string => `${DROP_WHEN.format(ts)} ET`;
+
 function momentNotes(a: Anchors): QualityNote[] {
   const notes: QualityNote[] = [];
   if (a.outOfOrder) notes.push({ level: 'warn', text: 'Times out of order', fix: 'Correct the pickup and delivery times on the trip' });
@@ -67,6 +72,7 @@ function momentNotes(a: Anchors): QualityNote[] {
   const start = from(a.pickup.arrive), end = from(a.delivery.depart);
   if (start) notes.push({ level: 'info', text: `Arrived at the shipper: from ${start}` });
   if (end) notes.push({ level: 'info', text: `Left the receiver: from ${end}`, fix: 'Tap Delivered in the bot next time' });
+  if (a.drop) notes.push({ level: 'info', text: `Trailer dropped at the shipper ${dropWhen(a.drop.startTs)}: that visit is between loads, the trip starts when the truck came back` });
   if (a.pickup.depart?.src === 'assumed') notes.push({ level: 'warn', text: 'Left the shipper: no time anywhere, so taken as the loaded miles\u2019 driving time before the receiver', fix: 'Tap Picked up in the bot, or correct the pickup time on the trip' });
   return notes;
 }
@@ -99,7 +105,7 @@ export function buildWork(input: WorkInput): WorkModel {
   const loads = applySettledLoads(input.loads, settlements);
   const runMph = input.fuelPlan?.runMph ?? TRIP.engineHours.fallbackRunMph;
   const driveMs = (l: Load): number | null => { const mi = boardLoadedMiles(l) ?? (input.estimates[l.id]?.loadedMiles || null); return mi && mi > 0 && runMph > 0 ? (mi / runMph) * H : null; };
-  const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, stops, input.edits[l.id], { statementDate: statementLine(settlements, l.loadNo)?.line.pickupDate ?? null, loadedDriveMs: driveMs(l) })]));
+  const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, stops, input.edits[l.id], { statementDate: statementLine(settlements, l.loadNo)?.line.pickupDate ?? null, loadedDriveMs: driveMs(l), recordedUntil: input.recordedUntil ?? track?.recordedUntil ?? null })]));
   const ordered = orderLoads(loads, anchors);
 
   const trips: Trip[] = ordered.dated.map(({ load, anchors: a, order }) => {
@@ -119,7 +125,7 @@ export function buildWork(input: WorkInput): WorkModel {
     if (weight.cargoLb.src === 'assumed') notes.push({ level: 'info', text: 'Weight assumed', fix: 'Tap ⚖️ Weight in the bot' });
     return {
       id: load.id, load, order, weekKey: week?.key ?? null, weekSrc: week?.src ?? null, status: statusOf(a, now),
-      pickup: a.pickup, delivery: a.delivery, startTs: span.startTs, endTs: span.endTs,
+      pickup: a.pickup, delivery: a.delivery, drop: a.drop ?? null, startTs: span.startTs, endTs: span.endTs,
       phases, stops: stops.filter((s) => inSpan(s, span.startTs, span.endTs ?? now)),
       miles, weight, fuel: noTripFuel(), money: noMoney(load), terrain: routeTerrain(input.estimates[load.id]), weather: null,
       driving: track && loadedPhase.startTs < loadedEnd ? track.driving(loadedPhase.startTs, loadedEnd) : null, before: null, notes,

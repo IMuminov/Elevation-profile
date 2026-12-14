@@ -40,6 +40,8 @@ export interface Track {
   /** The minute samples and driving segments of every recorded day, in time order (the trip chart, the map track). */
   samples: FactSample[];
   segments: Segment[];
+  /** The last recorded instant (ms): a stop that runs to it may still be going on (the truck is still there). */
+  recordedUntil: number | null;
 }
 
 export interface TrackInput { facts: readonly DayFacts[]; places: readonly LoadPlaces[]; fillups: readonly Fillup[] }
@@ -124,7 +126,9 @@ export function trackOf(input: TrackInput): Track | null {
 
   const driving = (fromTs: number, toTs: number): TripDriving | null => drivingOf(samples, segments, fromTs, toTs);
 
-  return { stops, gps, zone, time, idle, engine, missingDates, driving, samples, segments };
+  const ends = [...samples.map((x) => x.t1), ...stops.map((x) => x.endTs), ...segments.map((x) => x.endTs)];
+  const recordedUntil = ends.length ? Math.max(...ends) : null;
+  return { stops, gps, zone, time, idle, engine, missingDates, driving, samples, segments, recordedUntil };
 }
 
 /** Track over [fromTs, toTs): seconds with track (and moving), metres driven; holes inside it split into parked and moved. */

@@ -15,6 +15,10 @@ export interface AnchorExtras {
    *  taken to have left the shipper that long before it arrived at the receiver (`assumed`), so the loaded driving is
    *  in the trip and not between loads (Part 13). */
   loadedDriveMs?: number | null;
+  /** The last recorded instant (ms). A stop that runs to it may still be going on: it gives an arrival, never a
+   *  departure (a truck parked at the shipper overnight has not left loaded). A shipper stop left long before the
+   *  appointment is a drop visit (`Anchors.drop`). */
+  recordedUntil?: number | null;
 }
 
 const at = (ts: number | null | undefined, src: Src): At | null => (typeof ts === 'number' && Number.isFinite(ts) ? { ts, src } : null);
@@ -29,6 +33,10 @@ function appointment(stop: Load['pickup'], edge: 'start' | 'end'): number | null
 }
 
 /** The load's GPS stops of one kind, in time order (a load with several pickups: the first shipper, the last receiver). */
+/** A stop the truck has left: it ends before the last recorded instant (less `openStopSlackS`). */
+const left = (s: Stop | undefined, recordedUntil: number | null | undefined): Stop | undefined =>
+  s && (recordedUntil == null || s.endTs < recordedUntil - WORK.openStopSlackS * 1000) ? s : undefined;
+
 const gpsStops = (stops: readonly Stop[], loadId: string, kind: 'pickup' | 'delivery'): Stop[] =>
   stops.filter((s) => s.kind === kind && s.loadId === loadId).sort((a, b) => a.startTs - b.startTs);
 
@@ -51,13 +59,23 @@ export function anchorsOf(load: Load, stops: readonly Stop[], edit: TripEdit | n
   const del = gpsStops(stops, load.id, 'delivery');
   const pickStop = pick[0];
   const delStop = del[del.length - 1];
+  // The shipper stop. Still going on (the truck waits there): an arrival, no departure yet. Left more than
+  // `pickupEarlyLeaveH` before the appointment: a drop visit (empty trailer dropped, rest at a truck stop nearby, back for
+  // the loaded one), not the trip: the trip starts at the stop of the return, else at the appointment.
+  const pickupStart = appointment(load.pickup, 'start');
+  const pickLeft = left(pickStop, extras.recordedUntil);
+  const early = !!pickLeft && pickupStart !== null && pickLeft.endTs < pickupStart - WORK.pickupEarlyLeaveH * 3_600_000;
+  const drop = early && pickLeft ? { startTs: pickLeft.startTs, endTs: pickLeft.endTs } : null;
+  const pickArrive = early ? undefined : pickStop;
+  const pickDepart = early ? undefined : pickLeft;
+  const delLeft = left(delStop, extras.recordedUntil);
   const statement = extras.statementDate && /^\d{4}-\d{2}-\d{2}$/.test(extras.statementDate)
     ? wallToEpoch(extras.statementDate, WORK.statementMinutes, WORK.weekZone) : null;
 
   const deliveryDepart = first(
     at(edit?.deliveryEndTs, 'override'),
     at(parsed(load.deliveredAt), 'button'),
-    at(delStop?.endTs, 'gps'),
+    at(delLeft?.endTs, 'gps'),
     at(appointment(load.delivery, 'end'), 'board'),
     // A statement line has a pickup date only, so it stands in only for a load with no dates of its own.
     parseStopWhen(load.pickup?.when) ? null : at(statement, 'statement'),
@@ -72,20 +90,20 @@ export function anchorsOf(load: Load, stops: readonly Stop[], edit: TripEdit | n
   const pickupDepart = first(
     at(edit?.pickupEndTs, 'override'),
     at(parsed(load.pickedUpAt), 'button'),
-    at(pickStop?.endTs, 'gps'),
+    at(pickDepart?.endTs, 'gps'),
     at(appointment(load.pickup, 'end'), 'board'),
     deliveryArrive && typeof drive === 'number' && drive > 0 ? at(deliveryArrive.ts - drive, 'assumed') : null,
   );
   const pickupArrive = first(
     at(edit?.pickupTs, 'override'),
-    at(pickStop?.startTs, 'gps'),
+    at(pickArrive?.startTs, 'gps'),
     at(appointment(load.pickup, 'start'), 'board'),
     pickupDepart,
   );
 
   const { moments, moved } = runForward([pickupArrive, pickupDepart, deliveryArrive, deliveryDepart]);
   const [pa, pd, da, dd] = moments as [At | null, At | null, At | null, At | null];
-  return { pickup: { arrive: pa, depart: pd }, delivery: { arrive: da, depart: dd }, outOfOrder: moved, overlap: false };
+  return { pickup: { arrive: pa, depart: pd }, delivery: { arrive: da, depart: dd }, outOfOrder: moved, overlap: false, drop };
 }
 
 /** The four moments in order, as instants. A moment no source has takes the one before it (its phase is then empty), or the one after it at the start. Null: the load has no moment at all (undated). */
