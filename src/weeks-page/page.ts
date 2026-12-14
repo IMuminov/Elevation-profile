@@ -26,6 +26,8 @@ import { attachPageSwipe } from '../ui/pageSwipe';
 import { createSegmented } from '../ui/segmented';
 import { toast } from '../ui/toast';
 import { announce } from '../ui/announce';
+import { createSyncStrip } from '../sync/pendingUi';
+import { sharedOutbox } from '../sync/shared';
 import { createTitledPage } from '../ui/titledPage';
 import { mondayOfDate } from '../work/clock';
 import { workMonths } from '../work/months';
@@ -89,7 +91,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
     items: [{ id: 'week', label: WORDS.segments.week }, { id: 'trips', label: WORDS.segments.trips }, { id: 'month', label: WORDS.segments.month }],
     label: 'Weeks views', key: WORK.ui.segmentKey, onChange: () => render(),
   });
-  page.content.append(seg.el, chip, body, status);
+  page.content.append(createSyncStrip(sharedOutbox(), svc), seg.el, chip, body, status);
   // Week: a side swipe turns to the older week (left to right) or the newer one (right to left), as the stepper does
   attachPageSwipe(body, {
     enabled: () => isOpen && seg.value() === 'week' && page.stack.depth() === 0 && loads.length > 0 && loadAuth() !== null,

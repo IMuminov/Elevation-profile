@@ -20,6 +20,8 @@ export interface Load {
   pickedUpAt?: string; deliveredAt?: string;
   /** A scale ticket's gross pounds (⚖️ Weight in the bot), when the bot carries one (Weeks Part 3, §4.5). */
   scaleLbs?: number;
+  /** A change made in the app that the bot does not have yet (src/sync/applyPending.ts). */
+  pending?: boolean;
 }
 
 /** kind 'login': log in with Telegram (again); 'other': show the message. */
@@ -83,5 +85,23 @@ export async function claimDevice(code: string, name: string, signal?: AbortSign
       throw new LoadsError('other', msg || `The bot answered ${e.status}.`);
     }
     throw new LoadsError('other', 'Could not reach the bot. Check your connection and try again.');
+  }
+}
+
+/** Sends one change from the outbox. Never throws: `status` is null when the bot could not be reached. */
+export async function postChange(path: string, body: unknown, auth: LoadsAuth, signal?: AbortSignal): Promise<{ status: number | null; message: string }> {
+  try {
+    const res = await fetchResponse(`${LOADS.api}${path}`, {
+      signal, timeoutMs: LOADS.requestTimeoutMs, retries: 0, method: 'POST',
+      headers: { Authorization: authHeader(auth), 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}),
+    });
+    return { status: res.status, message: '' };
+  } catch (e) {
+    if (e instanceof HttpError) {
+      let message = '';
+      try { message = ((await e.response?.json()) as { message?: string }).message ?? ''; } catch { /* not JSON */ }
+      return { status: e.status, message };
+    }
+    return { status: null, message: '' };
   }
 }

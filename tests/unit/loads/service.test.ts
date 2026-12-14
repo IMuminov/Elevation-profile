@@ -112,3 +112,33 @@ describe('createLoadsService status and refreshIfStale', () => {
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 });
+
+describe('offline copy', () => {
+  const memory = () => {
+    let saved: { data: LoadsData; asOf: number } | null = null;
+    return { load: async () => saved, save: async (d: LoadsData, asOf: number) => { saved = { data: d, asOf }; }, clear: async () => { saved = null; }, peek: () => saved };
+  };
+  it('keeps the last good answer, and shows it as stale when the bot cannot be reached', async () => {
+    saveAuth({ kind: 'tg', value: 'x' });
+    const cache = memory();
+    const ok = createLoadsService({ fetch: async () => data('a', 'b'), cache, now: () => NOW });
+    await ok.sync();
+    expect(ok.status().stale).toBe(false);
+    expect(cache.peek()?.data.loads).toHaveLength(2);
+    const down = createLoadsService({ fetch: async () => { throw new LoadsError('other', 'No connection'); }, cache, now: () => NOW });
+    await down.sync();
+    expect(down.current().map((l) => l.id)).toEqual(['a', 'b']);
+    expect(down.status().stale).toBe(true);
+    expect(down.status().asOf).toBe(NOW.getTime());
+  });
+  it('forgets the copy on logout', async () => {
+    saveAuth({ kind: 'tg', value: 'x' });
+    const cache = memory();
+    const svc = createLoadsService({ fetch: async () => data('a'), cache, now: () => NOW });
+    await svc.sync();
+    saveAuth(null);
+    await svc.refresh();
+    expect(cache.peek()).toBeNull();
+    expect(svc.current()).toEqual([]);
+  });
+});
