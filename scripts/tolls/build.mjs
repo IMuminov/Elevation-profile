@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFile
 import { gzipSync } from 'node:zlib';
 import { TRACTOR_TRAILER, axleMap, classesFor } from './classes.mjs';
 import { STATUSES, coverageRows, loadInventory, refreshFhwa } from './inventory.mjs';
-import { ManualSourceMissing, bboxOf, compact, createContext, fixtureCents } from './lib.mjs';
+import { ManualSourceMissing, bboxOf, compact, createContext, fixtureCents, sha256 } from './lib.mjs';
 import { ADAPTERS } from './ops/index.mjs';
 import { MAX_GZIP_KIB, REGION_PAD_DEG, REGIONS } from './regions.mjs';
 import { coverageMarkdown, writeCoverageDoc } from './report.mjs';
@@ -50,6 +50,15 @@ function validate(a, facilities) {
   }
 }
 
+const HASHES = 'scripts/tolls/data/source-hashes.json';
+const hashes = existsSync(HASHES) ? readJson(HASHES) : {};
+/** Versions not in the previous output, e.g. "2029 from 2029-01-01T00:00:00-05:00". */
+const newVersions = (a, facilities) => {
+  const before = new Set(prevOf(a).flatMap((f) => f.versions.map((v) => `${f.id}/${v.id}`)));
+  const fresh = facilities.flatMap((f) => f.versions.filter((v) => !before.has(`${f.id}/${v.id}`)).map((v) => `${v.id} from ${v.from}`));
+  return prevOf(a).length && fresh.length ? ` NEW ${[...new Set(fresh)].join(', ')}` : '';
+};
+
 const report = [];
 let failed = false;
 const built = [];
@@ -77,7 +86,10 @@ for (const a of ADAPTERS) {
     }
     if (bad.length) throw new Error(`fixtures ${ok}/${a.fixtures.length}: ${bad.join('; ')}`);
     built.push({ a, facilities });
-    report.push(`OK ${a.id} ${a.versions().join(',') || '-'} fixtures ${ok}/${a.fixtures.length}${logs.length ? ` (${logs.join('; ')})` : ''}`);
+    hashes[a.id] = Object.fromEntries(a.sources.filter((u) => !(a.volatile ?? []).includes(u)).map((u) => [u, sha256(base.download(u))]));
+    report.push(
+      `OK ${a.id} ${a.versions().join(',') || '-'}${newVersions(a, facilities)} fixtures ${ok}/${a.fixtures.length}${logs.length ? ` (${logs.join('; ')})` : ''}`,
+    );
   } catch (e) {
     if (e instanceof ManualSourceMissing) {
       report.push(`MANUAL ${a.id}: ${keep(e.message)}`);
@@ -127,6 +139,7 @@ const index = {
   ops: Object.fromEntries(built.map(({ a, facilities: fs }) => [a.id, { region: a.region, facilities: fs.map((f) => f.id) }])),
 };
 writeFileSync(`${OUT}/index.json`, JSON.stringify(index, null, 1));
+writeFileSync(HASHES, `${JSON.stringify(Object.fromEntries(Object.entries(hashes).sort()), null, 1)}\n`);
 writeFileSync('docs/tolls-coverage.json', `${JSON.stringify(coverage, null, 1)}\n`);
 writeCoverageDoc('docs/TOLLS.md', coverageMarkdown(coverage, generated));
 

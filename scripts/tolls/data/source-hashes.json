@@ -1,0 +1,23 @@
+{
+ "new-jersey": {
+  "https://www.njta.gov/wp-json/njta/v1/partials?slug=map/mode/toll-calculator": "6557797f235e1f7261e4f1e947f960aa97d3c27f932bf23d91c7619451f294e4",
+  "https://www.njta.gov/document/2026-turnpike-class-2-2-axle-trucks/": "473da88364bca0f391b4bff8332cd937e4868f1d66bd3f8075bb61ee96a6988d",
+  "https://www.njta.gov/document/2026-turnpike-class-3-3-axle-trucks/": "0abf2a1b154a02643e86a9e2689734a9d00147dee06e6a1a2f6df76b96809dbc",
+  "https://www.njta.gov/document/2026-turnpike-class-4-4-axle-trucks/": "bee1d1c6a8d7a0abbc87e7c5e575651fe682a68969a2371ee5b9d6cf57d86153",
+  "https://www.njta.gov/document/2026-turnpike-class-5-5-axle-trucks/": "acfd75eee9865f7f56a0fc70a996ab2a7d71b706cb6d35acecb6ecfccfcb4660",
+  "https://www.njta.gov/document/2026-turnpike-class-6-6-axle-trucks/": "c7aa565c753b8d2a0a7f9ce4b96a1baadda2f1536c52bc7726e3bc57c2da3e4f"
+ },
+ "ohio": {
+  "https://www.ohioturnpike.org/js/rate_calculator_2026_combined.js": "0fa78d08e450b4a38c74073778869dee5c2053173eb366dfb3d64e95fc266531",
+  "https://www.ohioturnpike.org/docs/default-source/schedule-of-tolls/new-toll-system/2026-schedule-of-tolls---new-toll-system.pdf?sfvrsn=fc30f2c4_2": "10527ba0996c423abe71057b1457c46331ac4fae7c10633620d54494a6a9b3d2",
+  "https://www.ohioturnpike.org/docs/default-source/schedule-of-tolls/new-toll-system/2027-schedule-of-tolls---new-toll-system.pdf?sfvrsn=ec30f2c4_2": "86a32a9028608c85b91adfcb891baf5db819424eb2475df67f32199d1163ad8d",
+  "https://www.ohioturnpike.org/docs/default-source/schedule-of-tolls/new-toll-system/2028-schedule-of-tolls---new-toll-system.pdf?sfvrsn=e030f2c4_2": "9890288d789d479231b9a6e88794fca425d25c329d083ab224b7cacd03d09822"
+ },
+ "pennsylvania": {
+  "https://files.paturnpike.com/production/docs/default-source/resources/tolls/toll-schedule-2026/2026-e-zpass-11-20-rev.pdf?sfvrsn=f79492f8_3": "a9ad9772f2602e64bb0a7086ddbc69363900551960f3f37846c377970c38475f",
+  "https://files.paturnpike.com/production/docs/default-source/resources/tolls/toll-schedule-2026/2026-toll-by-plate-(tbp)-11-20-rev2.pdf?sfvrsn=2bbbe95a_0": "125cf4965461d36445c82c6c197519c28ba9e246902538327e9c0aaa7ff7aaa1",
+  "https://files.paturnpike.com/production/docs/default-source/resources/tolls/toll-schedule-2027/2027-e-zpass.pdf?sfvrsn=76a5f4fc_4": "9234a2594b5e7ff0c4d44284370488ef073d28673272ff4de420c6b7bb726e43",
+  "https://files.paturnpike.com/production/docs/default-source/resources/tolls/toll-schedule-2027/2027-toll-by-plate.pdf?sfvrsn=78ef8e68_4": "5dca22e662ce3ff1eb0f79fe83f43d17b9976ad9a7ebd78138d21f0cf5c7315f"
+ },
+ "port-authority": {}
+}

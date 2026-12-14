@@ -143,6 +143,8 @@ export default {
   fhwaIds: [208, 209, 210, 211, 212, 132],
   sources: [SRC.calculator, ...SRC.versions.flatMap((v) => [v.ezpass, v.plate])],
   versions: () => SRC.versions.map((v) => v.id),
+  /** the calculator page embeds per-request data, so its hash changes on every download (ignored by the watch) */
+  volatile: [SRC.calculator],
   classes: CLASSES,
   build,
   fixtures: [

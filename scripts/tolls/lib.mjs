@@ -1,5 +1,6 @@
 // Shared helpers for the toll adapters (scripts/tolls/ops/*.mjs). Build-time only: never imported by the app.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -137,3 +138,5 @@ export function fixtureCents(f, fx) {
   const c = arr[pi * v.axles.length + ai];
   return c == null || c < 0 ? null : c;
 }
+
+export const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');

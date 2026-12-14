@@ -1,0 +1,72 @@
+# Twice-yearly toll tariff refresh (docs/TOLLS_NATIONWIDE_PLAN.md §2). No secrets: uses the default GITHUB_TOKEN.
+# Downloads every official source again, rebuilds public/tolls, runs the toll tests and, if the output changed,
+# opens a PR "Tolls refresh <date>" whose body is the per-operator report. A FAIL line makes the job fail too.
+# Needs "Allow GitHub Actions to create and approve pull requests" (Settings → Actions → General) for the PR step.
+name: Tolls refresh
+on:
+  schedule:
+    - cron: '23 7 10 6,12 *' # Jun 10 and Dec 10
+    - cron: '23 7 2 1,7 *' # Jan 2 and Jul 2 (safety net for late publishers)
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: tolls-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: npm ci
+      - name: Refresh tariffs
+        id: build
+        continue-on-error: true
+        run: node scripts/tolls/build.mjs --refresh
+      - name: Toll tests
+        id: test
+        continue-on-error: true
+        run: npm test -- --run tests/unit/toll
+      - name: Open a PR if the output changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ steps.build.outcome }}
+          TEST: ${{ steps.test.outcome }}
+        run: |
+          if [ -z "$(git status --porcelain -- public/tolls docs scripts/tolls/data)" ]; then
+            echo "No tariff changed."; cat .cache/tolls/report.txt || true; exit 0
+          fi
+          day=$(date -u +%F)
+          branch="tolls-refresh-$day"
+          {
+            echo "Automatic toll refresh ($day). Build: **$BUILD**, toll tests: **$TEST**."
+            echo
+            echo 'Each line: OK (versions, NEW = not in the previous data, fixtures passed), FAIL (previous data kept), MANUAL (download the file named, then run the refresh locally).'
+            echo
+            echo '```'
+            cat .cache/tolls/report.txt 2>/dev/null || echo "no report (the build did not finish)"
+            echo '```'
+            echo
+            echo 'Check a few values against the operators'"'"' calculators before merging. A FAIL needs one worker session: see docs/TOLLS_RUNBOOK.md "Fixing a failed refresh".'
+          } > "$RUNNER_TEMP/body.md"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "$branch"
+          git add public/tolls docs/TOLLS.md docs/tolls-coverage.json scripts/tolls/data
+          git commit -m "Tolls refresh $day"
+          git push --force origin "$branch"
+          gh pr create --base "${{ github.event.repository.default_branch }}" --head "$branch" \
+            --title "Tolls refresh $day" --body-file "$RUNNER_TEMP/body.md" \
+            || gh pr edit "$branch" --body-file "$RUNNER_TEMP/body.md"
+      - name: Fail on a failed operator or test
+        if: steps.build.outcome == 'failure' || steps.test.outcome == 'failure'
+        run: |
+          cat .cache/tolls/report.txt || true
+          exit 1
