@@ -88,7 +88,7 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | NY State Bridge Authority: Newburgh-Beacon, Bear Mountain, Mid-Hudson, Kingston-Rhinecliff, Rip Van Winkle | 160, 170–173 | verified | one commercial schedule for all five spans (page undated; dated 2023-05-01): 2–6 axles, E-ZPass (any issuer) and Tolls by Mail; 7 axles = 6 + extra axle | eastbound only (NYSBA toll history); position = span midpoint (OSM) |
 | Chicago Skyway | 75 | verified | 2026 and 2027 (from 2027-01-01) tables from the Skyway's toll page: 2–6 axles and "7 or more", peak 4 am–8 pm / off-peak 8 pm–4 am | both (one plaza, one gantry per carriageway) |
 | Illinois Tollway (Jane Addams I-90, Reagan I-88, Veterans I-355, Tri-State I-294/I-94/I-80, IL 390) | 72–74, 76, 77 | verified | 2026 truck rates by plaza and the schedule from 2027-01-01 (approved 2026-08-19): small / medium / large (5+ axles), daytime 6 am–10 pm and overnight, I-PASS / E-ZPass, Pay By Plate, Invoice | per plaza: only the directions with a gantry; ramp plazas only when the route uses the ramp. Not placed: 7A, 12A, 303, 304. Unpriced: 3, 6 |
-| Indiana Toll Road | 78 | pending | manual source: the owner saves the official rate page (see Known limitations) | — |
+| Indiana Toll Road | 78 | verified | 2027 (from 2027-01-01): Class 2–7 = 2–7+ axles; ETC (E-ZPass) and cash, full length only (Illinois line ↔ Ohio line); partial trips "Rate unavailable"; manual source | both directions |
 | Port Authority of NY & NJ: George Washington (upper level), Goethals, Bayonne, Outerbridge, Lincoln Tunnel | 122, 123, 125, 126, 127 | verified | 2026 (from 2026-01-04): 2–5 axles, 6 axles + additional axles; NY/NJ E-ZPass off-peak / peak / weekday overnight for trucks, Tolls by Mail for every other issuer, plate and cash | New York-bound only; the NJ-bound approach is "No charge" |
 | MTA Bridges and Tunnels: Bronx-Whitestone, Throgs Neck, Verrazzano-Narrows, Queens Midtown Tunnel, Hugh L. Carey Tunnel, Marine Parkway, Cross Bay | 162, 163, 164, 165, 166, 176, 177 | verified | 2026 (from 2026-01-04): 2–5 axles, 6+ axles one flat charge; NY (NYCSC) E-ZPass, Tolls by Mail for every other issuer, plate and cash | both directions (one charge point per carriageway) |
 | Holland Tunnel | 124 | trucks-prohibited | no tractor-trailers or trucks with 4+ axles (Port Authority Truckers' Guide) | — |
@@ -103,7 +103,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | --- | --- | --- | --- | --- | --- | --- |
 | P0 | 10 | 10 |  |  |  |  |
 | T1-A | 15 | 15 |  |  |  |  |
-| T1-B | 7 | 6 | 1 |  |  |  |
+| T1-B | 7 | 7 |  |  |  |  |
 | T1-C | 9 |  | 9 |  |  |  |
 | T1-D | 18 | 12 | 5 | 1 |  |  |
 | T1-E | 14 |  | 14 |  |  |  |
@@ -119,12 +119,13 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **306** | **43** | **183** | **1** | **34** | **45** |
+| **All** | **306** | **44** | **182** | **1** | **34** | **45** |
 
 Facilities with a status other than pending:
 
 - `illinois-tollway` (verified): FHWA/addition rows 72, 73, 74, 76, 77
 - `chicago-skyway` (verified): FHWA/addition rows 75
+- `indiana-toll-road` (verified): FHWA/addition rows 78
 - `nj-turnpike` (verified): FHWA/addition rows 150, 151, 152
 - `pa-george-washington-bridge` (verified): FHWA/addition rows 122
 - `pa-goethals-bridge` (verified): FHWA/addition rows 123
@@ -249,10 +250,12 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
   still pending and without geometry there cannot be detected.
 - `scripts/tolls/osm.mjs` has not yet been run against the live Overpass API (unreachable from the session that
   wrote it); its reply parser is unit-tested.
-- **Indiana Toll Road is not covered yet.** Its official rate page answers scripts with HTTP 403. The owner saves
-  `https://www.indianatollroad.org/toll-calculator/rates/` in a normal browser ("Webpage, HTML only" or print to PDF) as
-  `.cache/tolls/indiana/rates.html` (the build prints `MANUAL indiana: …` until it exists); then a worker writes the
-  parser (runbook row T1-B2). Its charges show "Rate unavailable" until then.
+- **Indiana Toll Road: full length only.** The official rate page (a manual source: it answers scripts with HTTP 403;
+  the owner saves it as `.cache/tolls/indiana/rates.pdf` or `rates.html`) publishes only the full-segment totals
+  (Westpoint, Portage–Eastpoint, Through). Only Illinois line ↔ Ohio line is priced; every partial trip, including the
+  usual truck entry from I-80/94 at exit 21, shows "Rate unavailable". The page carries the 2027 rates only, so trips
+  before 2027-01-01 show "No verified rates for this date". No plate rate is published. Tall (13 ft 6 in – 14 ft 6 in) or
+  wide trucks pay the Class 7 toll: not modelled. Runbook row T1-B3 for partial trips.
 - **Illinois Tollway:** the Tollway publishes no coordinates; plazas are placed from OpenStreetMap gantry nodes
   (`scripts/tolls/illinois-geometry.mjs`, committed result `scripts/tolls/data/illinois-plazas.json`). Plazas 7A, 12A,
   303, 304 are not placed (a toll there is not detected) and 3 and 6 are unpriced (same-number ramps with different rates

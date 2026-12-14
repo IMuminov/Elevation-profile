@@ -1062,8 +1062,8 @@
   "tier": "1",
   "part": "T1-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "indiana-toll-road",
+  "status": "verified"
  },
  {
   "id": 83,

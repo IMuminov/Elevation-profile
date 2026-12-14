@@ -67,7 +67,8 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 2 | 1 | Framework: adapters, statuses, inventory, CI refresh | **Lead** | ☑ | 4 adapters (OH, PA, NJ, PANYNJ), output unchanged; 8 inventory additions; workflows not yet dispatched |
 | 3 | T1-A | NY Thruway and NY bridges | Worker | ☑ | 15 rows verified: Thruway (11 rows) + 5 NYSBA bridges (160, 170–173); 2027 NY E-ZPass shoulder columns still unpriced (see notes) |
 | 4 | T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | Worker | ☑ | 6 rows verified (Illinois 72–74, 76, 77; Skyway 75); Indiana 78 deferred to T1-B2 (site blocks scripts); Illinois: 80+ plazas, 4 not placed, 2 unpriced (see DECISIONS) |
-| 4b | T1-B2 | Indiana Toll Road parser (needs the owner's download first) | Worker | ⏸ | Blocked: the owner must save the official rate page (see notes) |
+| 4b | T1-B2 | Indiana Toll Road parser (needs the owner's download first) | Worker | ☑ | 1 verified (FHWA 78), full length only (IL line ↔ OH line, 2027 rates); partial trips unpriced → T1-B3 (see DECISIONS) |
+| 4c | T1-B3 | Indiana Toll Road partial trips (exit 21 → Ohio and other pairs) | Worker | ⏸ | Blocked: the official page publishes full segments only; needs the owner (see notes) |
 | 5 | T1-D | NYC crossings, Garden State Parkway, Atlantic City Expressway, NYC congestion pricing | Worker | ☑ | Port Authority done: 5 verified (GWB upper, Goethals, Bayonne, Outerbridge, Lincoln), Holland trucks-prohibited; MTA (8 rows), GSP, NJ 495, ACE and congestion pricing deferred to T1-D2/T1-D3 (see DECISIONS) |
 | 5b | T1-D2 | MTA bridges and tunnels (FHWA 161–166, 176, 177): find the official charged direction of each crossing, then price them | Worker | ☑ | 7 verified (162–166, 176, 177: both directions, NYCSC E-ZPass vs Tolls by Mail); RFK/Triborough 161 deferred to T1-D4 (see DECISIONS) |
 | 5d | T1-D4 | RFK / Triborough Bridge (FHWA 161): find the official toll plaza layout (which movements between the Bronx, Manhattan and Queens spans are charged, and where), then price it | Worker | ☐ | |
@@ -197,14 +198,13 @@ Also: the lead changed `match.ts` (a facility with a point per carriageway no lo
 **T1-B done (2026-12-14); Indiana left as T1-B2.** The lead session also added `ChargePoint.radiusM` to the matcher
 (a point's own matching radius; default 250 m): Illinois ramp gantries need 12–30 m or every truck passing an interchange
 pays the ramp toll. Details in `docs/DECISIONS.md` "Tolls T1-B".
-- **T1-B2 (Indiana), blocked on the owner:** save `https://www.indianatollroad.org/toll-calculator/rates/` in a normal
-  browser as `.cache/tolls/indiana/rates.html` ("Webpage, HTML only"; a PDF print is fine too: change the name in
-  `ops/indiana.mjs`). The file must be the page in force (rates may change on Dec 31 and Jun 30). Then a worker writes
-  the parser in `ops/indiana.mjs` (it throws a clear error until then): a ticket road, Class 5 = 5-axle tractor-trailer,
-  E-ZPass (ETC) and cash columns; interchanges and positions from OSM `motorway_junction` refs (`osmNodes`, mirror in
-  `osm.mjs`) or milepost; the bearing/`radiusM` of the barrier toll plazas (Westpoint, Eastpoint…) as for Illinois. Add
-  fixtures from the saved page, a route check (Chicago Skyway → Toledo, saved Valhalla response), and keep the row's
-  FHWA id 78. The Skyway route fixture (`tests/fixtures/valhalla-skyway.json`) already ends at the Indiana line.
+- **T1-B2 done (2026-12-14), full length only. T1-B3 (Indiana partial trips), blocked on the owner:** the official rate
+  page lists only Westpoint, Portage–Eastpoint and Through totals. Interchange pairs are only in the operator's
+  interactive calculator (`https://www.indianatollroad.org/toll-calculator/`, 403 to scripts). To unblock, the owner
+  reads, in a browser, the Class 5 ETC and Cash price for at least exit 21 → 153 / Ohio line and the reverse (the usual
+  truck entry from I-80/94), dated, and saves the screens or a list in `.cache/tolls/indiana/`. Then add those pairs to
+  `throughRates` in `ops/indiana.mjs` (the nodes already exist) with fixtures, and a test on the recorded route
+  `tests/fixtures/valhalla-indiana.json` (its main trip enters at exit 21). If ITRCC ever publishes a full table, parse it.
 - **Illinois, if ever needed:** to add plazas 7A, 12A, 303, 304 or to price 3 and 6 (Genoa Road, Illinois 47), the
   missing information is which ramp is which (EB exit vs EB entrance…). Put corrected plaza numbers in `OVERRIDES` of
   `scripts/tolls/illinois-geometry.mjs`, re-run it (`node scripts/tolls/illinois-geometry.mjs`; caches in
