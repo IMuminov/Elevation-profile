@@ -34,8 +34,7 @@ import type { DaySummary, RecordedDay } from './types';
 import type { DayBrief } from './daySummary';
 import { createDaySync } from './daySync';
 import { createBotContext, type BotContextDeps } from './botContext';
-import { fetchBotDay, fetchBotDays } from './botApi';
-import { loadAuth } from '../loads/auth';
+import { tripDays } from './tripDays';
 import type { ModelState } from './modelSection';
 import type { KeyValueStorage } from '../truck/state/truckStore';
 import { rememberRunMph } from '../fuel/runSpeed';
@@ -107,12 +106,12 @@ export function createTripController(deps: TripControllerDeps): TripController {
   const syncDays = deps.syncDays ?? createDaySync({
     list: async () => (await deps.store).list(),
     save: async (days) => (await deps.store).save(days),
-    botDays: () => { const a = loadAuth(); return a ? fetchBotDays(a) : null; },
-    botDay: (date, device) => { const a = loadAuth(); if (!a) throw new Error('Not logged in'); return fetchBotDay(a, date, { device }); },
+    botDays: () => tripDays.days(),
+    botDay: (date, device) => tripDays.day(date, device),
   });
   const botCtx = createBotContext(deps.botContext ?? {
-    botDays: () => { const a = loadAuth(); return a ? fetchBotDays(a) : null; },
-    botDay: (date, device) => { const a = loadAuth(); if (!a) return Promise.reject(new Error('Not logged in')); return fetchBotDay(a, date, { device }); },
+    botDays: () => tripDays.days(),
+    botDay: (date, device) => tripDays.day(date, device),
   });
   const botAnalysed = new Map<RecordedDay, DayData>();
   let summaries: DaySummary[] = [];
