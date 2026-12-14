@@ -967,3 +967,16 @@ export const DEVICE_BACKUP = {
     'ep:safety-ack', // one-time flag: the driving warning is acknowledged again on the new device
   ] as readonly string[],
 } as const;
+/** Offline copy and outbox (src/sync/): changes made in the app are kept on the device until the bot has them. */
+export const SYNC = {
+  /** While something waits, the outbox is tried again this often. */
+  flushEveryMs: 60_000,
+  /** The IndexedDB database of the offline copy (store `kv`) and the outbox (store `outbox`). */
+  dbName: 'ep-sync',
+  /** Wait before the next try after this many tries (index = tries; the last repeats). */
+  backoffMs: [0, 5_000, 15_000, 60_000] as readonly number[],
+  /** The key of the last good `GET /api/loads` answer in store `kv`. */
+  loadsKey: 'loads',
+  /** The empty truck and trailer, in pounds: a scale weight minus this is the load (the bot's EMPTY_TRUCK_LBS). */
+  emptyTruckLbs: 35_000,
+} as const;

@@ -138,3 +138,15 @@
 .loads-code-button:disabled { opacity: 0.45; cursor: default; }
 .loads-code-button.is-busy { opacity: 0.7; }
 .loads-code-error:empty { display: none; }
+/* The sync strip: the stale note and the "not sent yet" chip (src/sync/pendingUi.ts) */
+.sync-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 16px 8px; }
+.sync-strip[hidden], .sync-note[hidden], .sync-chip[hidden] { display: none; }
+.sync-note { color: var(--c-muted, inherit); font-size: 13px; }
+.sync-chip { cursor: pointer; min-height: 44px; background: transparent; font: inherit; font-size: 13px; font-weight: 650; }
+.sync-chip[data-warn="true"] { color: var(--c-bad); }
+.sync-sheet, .sync-list { display: flex; flex-direction: column; gap: 10px; }
+.sync-item { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--c-border); }
+.sync-what { font-weight: 600; }
+.sync-state { font-size: 13px; opacity: 0.8; }
+.sync-item[data-state="refused"] .sync-state { color: var(--c-bad); opacity: 1; }
+.sync-actions { display: flex; gap: 8px; flex-wrap: wrap; }

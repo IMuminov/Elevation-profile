@@ -20,6 +20,8 @@ import type { Store } from '../state/store';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { row, rowGroup } from '../ui/listRow';
+import { createSyncStrip } from '../sync/pendingUi';
+import { sharedOutbox } from '../sync/shared';
 import { createTitledPage } from '../ui/titledPage';
 import { toast } from '../ui/toast';
 import { needsAttention, statementDiffCount, type AttentionItem } from './attention';
@@ -88,7 +90,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, weekSlot.el);
   const side = h('div', { class: 'td-col td-col-side' }, attentionSlot.el, routeGroup);
   const body = h('div', { class: 'td-body' }, stateSlot.el, main, side);
-  page.content.append(body);
+  page.content.append(createSyncStrip(sharedOutbox(), svc), body);
   app.append(page.el);
 
   let isOpen = false;

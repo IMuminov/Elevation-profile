@@ -1726,3 +1726,11 @@ Safari engine reportedly does so by default since Safari 26 (not confirmed on th
 |---|---|
 | The file holds localStorage keys that start with `ep:`, minus `DEVICE_BACKUP.excludedKeys` (the login, caches, copies of the bot's data, one-time flags). IndexedDB (recorded days, day facts, weather) is not in it. | The bot keeps loads, fill-ups, corrections and day facts, and the days are re-read from it; the file only has to carry what lives on one device. |
 | The file does contain the OpenRouteService key if the owner typed one (it is part of `ep:settings:v1`). | It is the owner's own setting and the file stays on their devices; only the login is never exported. |
+
+## Offline copy and outbox (2026-12-14)
+| What | Why |
+|---|---|
+| The loads service had no offline copy before; it now takes a `cache` (IndexedDB `ep-sync`, key `loads`) and an `outbox`. | The plan assumed one existed. |
+| Waiting fill-ups are shown through a non-persisted `overlay` on the fill-up store, not by saving them. | The store never drops records; a waiting fill-up must vanish once the bot has it or the person discards it. |
+| A change's `path` is stored without `/api`. A 401 keeps all changes and stops sending; Try again and Discard are the only ways out of a refusal. | Logging in again should lose nothing. |
+| `online` and `visibilitychange` skip the wait between tries; the one-minute timer keeps it (0, 5, 15, 60 s). | A returning connection should send at once. |

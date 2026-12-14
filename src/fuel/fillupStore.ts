@@ -12,6 +12,9 @@ export interface KeyValue {
 export class FillupStore {
   private map = new Map<string, Fillup>();
   private synced: string | null = null;
+  /** Entered in the app and not sent yet (added), and deleted in the app and not sent yet (hidden): shown, never saved here. */
+  private added: Fillup[] = [];
+  private hidden: ReadonlySet<string> = new Set();
   private subs = new Set<() => void>();
 
   constructor(private readonly storage: KeyValue | null, private readonly key: string = FILLUPS.storageKey) {
@@ -28,14 +31,24 @@ export class FillupStore {
   }
 
   /** Newest first. */
-  all(): Fillup[] { return parseFillups([...this.map.values()]); }
+  all(): Fillup[] {
+    const shown = [...this.map.values()].filter((f) => !this.hidden.has(f.id));
+    return parseFillups([...shown, ...this.added.filter((f) => !this.map.has(f.id))]);
+  }
+
+  /** What the outbox still has to send (src/sync/): shown in the lists at once, not saved on the device here. */
+  overlay(added: readonly Fillup[], hidden: ReadonlySet<string>): void {
+    this.added = [...added];
+    this.hidden = hidden;
+    for (const fn of [...this.subs]) fn();
+  }
   /** When the bot was last read successfully (ISO), or null. */
   syncedAt(): string | null { return this.synced; }
 
   /** The bot's list, merged in. Saves and notifies once; records only the bot has are kept as they were. */
   merge(fromBot: readonly Fillup[], nowIso: string): void {
     for (const f of fromBot) this.map.set(f.id, f);
-    if (this.map.size > FILLUPS.maxKept) for (const f of this.all().slice(FILLUPS.maxKept)) this.map.delete(f.id);
+    if (this.map.size > FILLUPS.maxKept) for (const f of parseFillups([...this.map.values()]).slice(FILLUPS.maxKept)) this.map.delete(f.id);
     this.synced = nowIso;
     try { this.storage?.setItem(this.key, JSON.stringify({ v: 1, syncedAt: this.synced, items: [...this.map.values()] })); } catch { /* private mode / quota */ }
     for (const fn of [...this.subs]) fn();
