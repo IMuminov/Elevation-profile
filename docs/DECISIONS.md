@@ -1552,6 +1552,14 @@ Safari engine reportedly does so by default since Safari 26 (not confirmed on th
 | Charge-point bearings come from Valhalla `/locate` (edge heading of the named road at the official gantry position); where only the opposite carriageway is returned, its heading + 180°. The build fails if the result is more than 60° off the official direction. | Overpass was unreachable again; the official gantry feed gives positions and the charged direction in words only. |
 | FHWA 185 (Niagara Section) is covered by the Grand Island bridges facility and 188 (Garden State Parkway connection) by the Thruway ticket at $0: the official gantry feed lists no other toll gantry on either. 187 is the Berkshire Section (same as 184). | Official feed. |
 
+## 2026-12-14 — A truck parked at the shipper the evening before has not left loaded
+| What | Why |
+|---|---|
+| A GPS stop that ends within `WORK.openStopSlackS` (10 min) of the last recorded instant gives no departure (shipper or receiver); the appointment (or a later source) does. | Owner report: parked at the shipper on Sunday evening for a Monday 4 AM pickup, Today showed "Loaded · 1 h 5 min" with money counting. The open stop's end is only where the upload stopped. |
+| Drop and hook: a GPS shipper stop the truck left more than `WORK.pickupEarlyLeaveH` (4 h) before the pickup appointment starts is a drop visit (`Anchors.drop`, `Trip.drop`), not the trip: neither its arrival nor its departure is used. The trip starts at the stop of the return (else the appointment); the drop visit and the drive to and from the truck stop are between loads. Today shows "Trailer dropped at the shipper Sun 7:46 PM" on the next load; the Trip screen has a note. | Owner, 2026-12-14: the empty trailer is sometimes dropped in the evening, the night spent at a truck stop nearby, the loaded trailer hooked at 4–5 AM. A truck that stays at the shipper overnight is still "At shipper" (an open stop). A load really picked up hours early: tap Picked up, or correct the times. |
+| Load ↔ stop matching: for a street address, a stop within `TRIP.link.loadAtAddressM` (500 m) is taken before stops further off, in both passes; the 15-minute minimum stays. | Without it the truck stop down the road, nearer in time to the appointment, was taken as the shipper (tonight's drop and the morning's hook both lost to it). A hook under 15 minutes is still passed over (the audit's case of a short stop near the address in the window that was not the shipper): tap Picked up in the bot. |
+| Today's live money counters count by the clock from leaving the shipper (the loaded phase), not from arriving, and are hidden while the trip is "At shipper". | Earnings start with the loaded drive; waiting before the appointment earns nothing. |
+
 ## 2026-12-14 — Tolls T1-A (lead): issuer columns, Mario Cuomo Bridge, Spring Valley, flagged ramps
 
 | What | Why |

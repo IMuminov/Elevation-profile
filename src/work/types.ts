@@ -48,6 +48,7 @@ export interface Trip {
   status: TripStatus;
   /** The four moments of §3.1. The trip runs from pickup.arrive to delivery.depart. */
   pickup: { arrive: At | null; depart: At | null }; delivery: { arrive: At | null; depart: At | null };
+  /** A drop visit to the shipper before the trip (`Anchors.drop`); not part of the trip. */ drop?: { startTs: number; endTs: number } | null;
   startTs: number | null; endTs: number | null;
   phases: Phase[]; stops: Stop[];
   miles: TripMiles; weight: { cargoLb: Num; grossLb: Num };
@@ -95,4 +96,7 @@ export interface Anchors {
   outOfOrder: boolean;
   /** The trip would have started before the previous trip ended and was moved to its end (set by `orderLoads`). */
   overlap: boolean;
+  /** A visit to the shipper well before the appointment that the truck drove away from (an empty trailer dropped, then
+   *  rest nearby): not part of the trip, which starts when the truck comes back. Absent: none. */
+  drop?: { startTs: number; endTs: number } | null;
 }

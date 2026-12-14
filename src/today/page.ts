@@ -174,7 +174,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const records = deps.fuel?.lookupRecords();
     const base = liveCardModel(m, t, null);
     const model = base ? liveCardModel(m, t, track(base)) : null;
-    const counting = model?.state === 'live' && !!model.load?.rate;
+    // the money counts from leaving the shipper loaded: nothing while waiting at the shipper
+    const counting = model?.state === 'live' && !!model.load?.rate && (model.trip?.status === 'loaded' || model.trip?.status === 'at-delivery');
     liveSlot.show(liveCardKey(model, counting), () => {
       counters = counting ? createCounters() : null;
       if (!model) { card = null; return h('p', { class: 'ns-note td-none' }, 'No live or upcoming load.'); }
@@ -195,7 +196,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     live = card && counters && trip
       // the counters run the trip's fuel plan (the saved estimate) along the route; its measured fuel comes with fill-ups
       ? { load: trip.load, fuelUsd: fuelPlanOf(records?.get(trip.id))?.usd ?? null, miles: milesOf(m, trip.id), counters, meter: card.meter, line: card.line, tracked: model?.fraction !== null,
-        pickupAt: trip.startTs, deliveryAt: trip.delivery.depart?.ts ?? null }
+        pickupAt: trip.phases.find((p) => p.kind === 'loaded')?.startTs ?? trip.startTs, deliveryAt: trip.delivery.depart?.ts ?? null }
       : null;
     tickCounters();
 
