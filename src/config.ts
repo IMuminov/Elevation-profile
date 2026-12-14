@@ -541,6 +541,9 @@ export const TRIP = {
     loadNearH: 4,
     loadNearRadiusM: { street: 8_000, zip: 20_000, city: 30_000 },
     loadMinDwellMin: 15,
+    /** A stop this close to a street address is at the place: it is taken before stops further off (a truck stop down
+     *  the road nearer in time; owner, 2026-12-14: drop and hook). */
+    loadAtAddressM: 500,
     /** Time on site beyond this is detention (hours). */
     detentionFreeH: 2,
     /** Stops split at midnight (one per recorded day) are joined when closer than this in time. */
@@ -864,8 +867,9 @@ export const WORK = {
   statementMinutes: 12 * 60,
   /** A recorded stop ending this close to the last recorded instant may still be going on: no departure from it (s). */
   openStopSlackS: 10 * 60,
-  /** A recorded stop at the shipper that the truck left more than this before the pickup appointment is not the
-   *  departure loaded: the truck waited nearby and moved (owner, 2026-12-14: parked the evening before a 4 AM pickup). */
+  /** A recorded stop at the shipper that the truck left more than this before the pickup appointment is a drop visit,
+   *  not the trip (owner, 2026-12-14: empty trailer dropped in the evening, rest at a truck stop, back at 4 AM to hook
+   *  the loaded one). The trip starts when the truck comes back. */
   pickupEarlyLeaveH: 4,
   miles: { /** GPS counts for a span only above this share of its time. */ minCoverage: 0.9, /** GPS against the load's miles: say so above this. */ crossCheckWarnShare: 0.05 },
   /** The owner's estimate (180–200 gal): warnings only, no tank level. */

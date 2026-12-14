@@ -35,3 +35,19 @@ describe('a load\'s stop', () => {
     expect(picked([{ ...stop(1, 0, 1), kind: 'fuel' }], place('street'))).toBe(-1);
   });
 });
+
+describe('drop and hook (owner, 2026-12-14): empty trailer dropped in the evening, the night at a truck stop, back to hook', () => {
+  // the appointment is T0 (one time); the truck stop is 2 km down the road
+  const at4 = { ...place('street'), toTs: T0 };
+  const drop = stop(0.1, -9.25, -8.85);
+  it('tonight: the drop at the address, not the truck stop nearer in time', () => {
+    expect(picked([drop, stop(2, -8.5, -8)], at4)).toBe(0);
+  });
+  it('the morning: the hook at the address, not the night at the truck stop that ended nearer the appointment', () => {
+    expect(picked([drop, stop(2, -8.5, -0.3), stop(0.1, 0.5, 1)], at4)).toBe(2);
+  });
+  it('a shipper found only by its city: time decides, as before', () => {
+    expect(picked([stop(0.1, -9.25, -8.85), stop(2, -8.5, -0.3)], { ...place('city'), toTs: T0 })).toBe(1);
+  });
+});
+
