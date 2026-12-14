@@ -46,6 +46,7 @@ export interface WorkInput {
   /** The loads' geocoded pickup and delivery places, for matching the recorded stops to loads (made in the pipeline). */ places?: readonly LoadPlaces[];
   /** Trip enrichment (Part 9) by `enrichKey`: the model's gallons per slice, parts, terrain, weather. */ enrich: Readonly<Record<string, EnrichRecord>>;
   /** Stops given directly (tests); default: the facts' stops, linked to loads by `places`. */ stops?: readonly Stop[];
+  /** The last recorded instant, given directly (tests); default: the facts'. */ recordedUntil?: number | null;
   /** The track over a span given directly (tests); default: the facts'. None of either: no GPS figure anywhere. */ gps?: GpsOf | null;
   now: number;
 }
@@ -99,7 +100,7 @@ export function buildWork(input: WorkInput): WorkModel {
   const loads = applySettledLoads(input.loads, settlements);
   const runMph = input.fuelPlan?.runMph ?? TRIP.engineHours.fallbackRunMph;
   const driveMs = (l: Load): number | null => { const mi = boardLoadedMiles(l) ?? (input.estimates[l.id]?.loadedMiles || null); return mi && mi > 0 && runMph > 0 ? (mi / runMph) * H : null; };
-  const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, stops, input.edits[l.id], { statementDate: statementLine(settlements, l.loadNo)?.line.pickupDate ?? null, loadedDriveMs: driveMs(l) })]));
+  const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, stops, input.edits[l.id], { statementDate: statementLine(settlements, l.loadNo)?.line.pickupDate ?? null, loadedDriveMs: driveMs(l), recordedUntil: input.recordedUntil ?? track?.recordedUntil ?? null })]));
   const ordered = orderLoads(loads, anchors);
 
   const trips: Trip[] = ordered.dated.map(({ load, anchors: a, order }) => {

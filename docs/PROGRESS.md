@@ -245,3 +245,6 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 
 ## Route fuel on the Map (2026-12-14, owner request)
 - [x] The Route card under distance and time shows `Fuel: N gal · $N` and where it comes from: the truck model's forecast (reference speed, idle from the engine hours added, as a load's estimate) once ready, else the MPG measured over the last fill-ups (`planningFuel`), else the assumed MPG; cost at the fill-up price. `src/fuel/routeFuel.ts` (pure, unit-tested), `src/fuel/routeFuelSource.ts`; the truck chunk loads as soon as a route is on the map. Tolls line unchanged (pending the tolls work). Unit `routeFuel.test.ts`; e2e `mapmodes.spec.ts`
+
+## Trip counted before it started (2026-12-14, owner report)
+- [x] A recorded stop at the shipper that runs to the end of the recording gives an arrival, never "left the shipper" (nor "left the receiver"); a stop the truck left more than `WORK.pickupEarlyLeaveH` before the pickup appointment is not the departure loaded. `Track.recordedUntil`, `anchorsOf` extras. Today's money counters run from leaving the shipper and are not shown while at the shipper. Unit `anchors.test.ts`, `page.dom.test.ts`

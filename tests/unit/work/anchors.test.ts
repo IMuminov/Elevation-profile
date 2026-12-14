@@ -134,3 +134,38 @@ describe('momentTimes', () => {
     expect(momentTimes(a)).toEqual(Array(4).fill(Z('2026-12-08T13:00:00Z')));
   });
 });
+
+describe('Parked at the shipper before the appointment (owner, 2026-12-14)', () => {
+  // Pickup Monday 04:00 Eastern = 09:00Z; the truck stopped at the shipper Sunday 19:46 Eastern (00:46Z Monday)
+  const P = load('A', '12-14-2026 04:00', '12-15-2026 17:10');
+  const PARKED = stop('pickup', '2026-12-14T00:46:00Z', '2026-12-14T01:30:00Z', 'A');
+  it('a stop that runs to the end of the recording is an arrival, not a departure: the truck is still there', () => {
+    const a = anchorsOf(P, [PARKED], null, { recordedUntil: PARKED.endTs });
+    expect(a.pickup.arrive).toEqual({ ts: PARKED.startTs, src: 'gps' });
+    expect(a.pickup.depart).toEqual({ ts: Z('2026-12-14T09:00:00Z'), src: 'board' });
+  });
+  it('a stop the truck left hours before the appointment is not the departure loaded (it moved from where it waited)', () => {
+    const a = anchorsOf(P, [PARKED], null, { recordedUntil: Z('2026-12-14T02:30:00Z') });
+    expect(a.pickup.depart?.src).toBe('board');
+  });
+  it('a stop left near the appointment is the departure', () => {
+    const atDock = stop('pickup', '2026-12-14T00:46:00Z', '2026-12-14T09:10:00Z', 'A');
+    expect(anchorsOf(P, [atDock], null, { recordedUntil: Z('2026-12-14T12:00:00Z') }).pickup.depart).toEqual({ ts: atDock.endTs, src: 'gps' });
+  });
+  it('the receiver: a stop still going on gives no "left the receiver"', () => {
+    const atRcv = stop('delivery', '2026-12-15T22:00:00Z', '2026-12-15T23:30:00Z', 'A');
+    expect(anchorsOf(P, [atRcv], null, { recordedUntil: atRcv.endTs }).delivery.depart?.src).toBe('board');
+  });
+});
+
+describe('the work model: parked at the shipper the evening before', () => {
+  it('the trip is "At shipper", not "Loaded", until the truck leaves near the appointment', async () => {
+    const { buildWork } = await import('../../../src/work/model');
+    const L2 = load('A', '12-14-2026 04:00', '12-15-2026 17:10');
+    const parked = stop('pickup', '2026-12-14T00:46:00Z', '2026-12-14T01:30:00Z', 'A');
+    const now = Z('2026-12-14T01:51:00Z');
+    const m = buildWork({ loads: [L2], fillups: [], settlements: [], costs: null, estimates: {}, edits: {}, facts: [], enrich: {}, stops: [parked], recordedUntil: parked.endTs, now });
+    expect(m.current?.status).toBe('at-pickup');
+    expect(m.current?.phases.find((p) => p.kind === 'loaded')?.startTs).toBe(Z('2026-12-14T09:00:00Z'));
+  });
+});

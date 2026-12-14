@@ -1552,3 +1552,10 @@ Safari engine reportedly does so by default since Safari 26 (not confirmed on th
 | Fixed gantries (Yonkers, New Rochelle, Grand Island bridges, Harriman) use the gantry chart's "Current rates" from 2024-01-01 and its "Proposed rates 1/1/27" from 2027-01-01. | The chart has no start date for "current"; the calculator confirms the values today and the mainline per-mile column equals the 2024 tables. Only today onward matters for planning. |
 | Charge-point bearings come from Valhalla `/locate` (edge heading of the named road at the official gantry position); where only the opposite carriageway is returned, its heading + 180°. The build fails if the result is more than 60° off the official direction. | Overpass was unreachable again; the official gantry feed gives positions and the charged direction in words only. |
 | FHWA 185 (Niagara Section) is covered by the Grand Island bridges facility and 188 (Garden State Parkway connection) by the Thruway ticket at $0: the official gantry feed lists no other toll gantry on either. 187 is the Berkshire Section (same as 184). | Official feed. |
+
+## 2026-12-14 — A truck parked at the shipper the evening before has not left loaded
+| What | Why |
+|---|---|
+| A GPS stop that ends within `WORK.openStopSlackS` (10 min) of the last recorded instant gives no departure (shipper or receiver); the appointment (or a later source) does. | Owner report: parked at the shipper on Sunday evening for a Monday 4 AM pickup, Today showed "Loaded · 1 h 5 min" with money counting. The open stop's end is only where the upload stopped. |
+| A GPS shipper stop left more than `WORK.pickupEarlyLeaveH` (4 h) before the pickup appointment starts is not "left the shipper"; its arrival still counts (waiting at or near the shipper). | The truck moved from where it waited; it did not load. A Picked up tap or a correction still wins over everything. |
+| Today's live money counters count by the clock from leaving the shipper (the loaded phase), not from arriving, and are hidden while the trip is "At shipper". | Earnings start with the loaded drive; waiting before the appointment earns nothing. |
