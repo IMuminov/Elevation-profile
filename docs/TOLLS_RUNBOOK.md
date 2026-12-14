@@ -77,7 +77,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 5 | T1-D | NYC crossings, Garden State Parkway, Atlantic City Expressway, NYC congestion pricing | Worker | ☑ | Port Authority done: 5 verified (GWB upper, Goethals, Bayonne, Outerbridge, Lincoln), Holland trucks-prohibited; MTA (8 rows), GSP, NJ 495, ACE and congestion pricing deferred to T1-D2/T1-D3 (see DECISIONS) |
 | 5b | T1-D2 | MTA bridges and tunnels (FHWA 161–166, 176, 177): find the official charged direction of each crossing, then price them | Worker | ☑ | 7 verified (162–166, 176, 177: both directions, NYCSC E-ZPass vs Tolls by Mail); RFK/Triborough 161 deferred to T1-D4 (see DECISIONS) |
 | 5d | T1-D4 | RFK / Triborough Bridge (FHWA 161): find the official toll plaza layout (which movements between the Bronx, Manhattan and Queens spans are charged, and where), then price it | Worker | ☑ | 1 verified: one point per span toward Randalls Island (one charge per trip) |
-| 5c | T1-D3 | Garden State Parkway, NJ 495, Atlantic City Expressway, NYC congestion pricing (X-1) | **Lead** | ⏸ | Blocked: NJTA site blocks scripts (owner download), ACE schedule is a picture, congestion pricing needs an area rule in `match.ts` (see notes) |
+| 5c | T1-D3 | Garden State Parkway, NJ 495, Atlantic City Expressway, NYC congestion pricing (X-1) | **Lead** | ◐ | Blocked: NJTA site blocks scripts (owner download), ACE schedule is a picture, congestion pricing needs an area rule in `match.ts` (see notes) |
 | 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☐ | |
 | 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☐ | |
 | 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ☐ | |
