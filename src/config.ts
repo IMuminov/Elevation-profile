@@ -923,3 +923,14 @@ export const WORK = {
   /** The audit on the owner's data (Part 13): how far a sum may be from its parts. */
   audit: { galTol: 1e-6, usdTol: 0.005, centTol: 0.005, milesTol: 1e-6 },
 } as const;
+/** The Android app's bridge (window.ElevationNative, PLAN §6 in the app's own repository). */
+export const NATIVE_APP = {
+  /** A bridge call that gets no answer within this time fails with code `timeout`. */
+  callTimeoutMs: 15_000,
+  /** Saving a file can take longer (a large file is written to Downloads). */
+  fileTimeoutMs: 60_000,
+  /** Base64 is made from slices of this many bytes (a multiple of 3), never one huge string spread. */
+  base64ChunkBytes: 0x6000,
+  /** Where the app says files are saved (shown in the toast). */
+  downloadsFolder: 'Downloads/Elevation',
+} as const;

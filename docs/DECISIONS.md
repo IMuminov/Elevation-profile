@@ -1714,3 +1714,9 @@ Safari engine reportedly does so by default since Safari 26 (not confirmed on th
 | **NH (117 Blue Star, 118 Everett, 120 Spaulding)**, `ops/nh-turnpikes.mjs`: NHDOT schedule "effective January 1, 2020", classes by axle with dual rear tires (5 axles = class 8). E-ZPass fares are for NH E-ZPass accounts only, so a new issuer option "New Hampshire" is added (`tollInputs.ts`, `state.ts`); other issuers, plate and cash pay the cash fare. Hampton, Hooksett, Bedford, Dover and Rochester are barrier points in both directions; Hampton Side as ramp booths (30 m radius). Hooksett Ramp and Merrimack Industrial are not placed (ramp-only, low truck use). Hooksett sits on the I-93 / Everett concurrency and is filed under 118. | |
 | **NH 2027:** news reports (Aug 2026 veto override) say a toll increase takes effect 2027-01-01, with non-NH payers paying about twice as much. The official schedule could not be read, so version `2027` (from 2027-01-01) has all-null rates: "Rate unavailable", not an estimate. The 2020 version ends 2027-01-01. | No official basis for an estimate within 5–10 %. |
 | Recorded routes (`tests/fixtures/valhalla-ma-nh.json`): Sturbridge → Weston (gantries 083–120, $5.80 / $7.30) and its alternate ($3.85); Seabrook → Portsmouth (Hampton northbound, $5.50; NH E-ZPass $4.95). | |
+
+## The Android app (2026-12-14)
+| What | Why |
+|---|---|
+| The native Android app lives in the private repository `elevation-android`, not here. This repo holds only the page's side of the bridge (`src/native/`), which is inert in a browser. | The app carries signing and update logic that must not be public. |
+| The bridge settings are in `NATIVE_APP` in `src/config.ts` (the name `NATIVE` was already the UI kit's). | One config, no name clash. |

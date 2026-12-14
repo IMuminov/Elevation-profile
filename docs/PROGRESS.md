@@ -248,3 +248,6 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 
 ## Trip counted before it started (2026-12-14, owner report)
 - [x] A recorded stop at the shipper that runs to the end of the recording gives an arrival, never "left the shipper" (nor "left the receiver"); a shipper stop the truck left more than `WORK.pickupEarlyLeaveH` before the pickup appointment is a drop visit (drop and hook: `Trip.drop`, shown on Today's next load and as a trip note), the trip starts at the return; stop matching takes a stop at a street address (`loadAtAddressM`) before a truck stop nearer in time. `Track.recordedUntil`, `anchorsOf` extras. Today's money counters run from leaving the shipper and are not shown while at the shipper. Unit `anchors.test.ts`, `loadLink.test.ts`, `page.dom.test.ts`
+
+## Android app: bridge client
+- [x] `src/native/` (protocol, bridge, saveFile): the page talks to the Android app when it runs inside it (`window.ElevationNative`), and does nothing different in a browser. Export GPX saves through the app (`file.save`); the keep-screen-on request goes to the app when it supports it; Settings → "This phone" (recorder state, app version) appears only in the app. Unit `tests/unit/native/`; e2e `native.spec.ts` (a made-up app)
