@@ -9,6 +9,7 @@ import { settlementSection, shortDate } from '../finance-page/settlementView';
 import { searchPlaces } from '../geocode/photon';
 import type { Load } from '../loads/api';
 import { loadAuth } from '../loads/auth';
+import { isNative } from '../native/bridge';
 import { sharedMileage } from '../loads/mileage';
 import { createMileageCard } from '../loads/mileageCard';
 import { todayKey } from '../loads/weeks';
@@ -77,7 +78,7 @@ function daysScreen(d: DataDeps): HTMLElement {
     });
     const actions = rowGroup([
       row({ title: 'Import files', subtitle: 'The exported CSVs or the Share zip', icon: 'upload', onClick: () => recorder.pickFiles() }),
-      ...(loadAuth() ? [row({ title: 'Check the bot', subtitle: 'Read the days the phone uploaded', icon: 'download', onClick: () => { void recorder.readBot(); } })] : []),
+      ...(loadAuth() || isNative() ? [row({ title: 'Check the bot', subtitle: 'Read the days the phone uploaded', icon: 'download', onClick: () => { void recorder.readBot(); } })] : []),
     ], { heading: 'Add days', note: 'Days recorded by the Trip Logger phone. Saved on this device.' });
     box.replaceChildren(days.el, actions, h('h2', { class: 'ns-group-title' }, 'Recorded days'), recorder.el, recorder.input);
     recorder.refresh();

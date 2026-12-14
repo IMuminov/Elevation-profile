@@ -143,7 +143,8 @@ export function parseColumnar(body: unknown): DayRows {
   return out;
 }
 
-export interface BotDayInfo { date: string; device: string; points: number; motion: number; events: number; vibration: number; weather: number; distanceM: number; firstTs: number | null; lastTs: number | null }
+export interface BotDayInfo { date: string; device: string; points: number; motion: number; events: number; vibration: number; weather: number; distanceM: number; firstTs: number | null; lastTs: number | null;
+  /** Where this entry was read: the phone itself (inside the app) or the bot. Absent = the bot. */ source?: 'phone' | 'bot' }
 
 /** GET /api/trip/days → its days (unknown fields ignored, bad entries skipped). */
 export function parseBotDays(body: unknown): { tz: string | null; days: BotDayInfo[] } {
