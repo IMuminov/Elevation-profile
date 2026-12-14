@@ -41,16 +41,17 @@
    ],
    "states": [
     "OH",
-    "IL"
+    "IL",
+    "IN"
    ]
   }
  ],
  "coverage": {
-  "verified": 43,
+  "verified": 44,
   "total": 306,
   "byStatus": {
-   "verified": 43,
-   "pending": 183,
+   "verified": 44,
+   "pending": 182,
    "trucks-prohibited": 1,
    "local": 34,
    "out-of-scope": 45
@@ -133,7 +134,9 @@
   },
   "indiana": {
    "region": "midwest",
-   "facilities": []
+   "facilities": [
+    "indiana-toll-road"
+   ]
   }
  }
 }
