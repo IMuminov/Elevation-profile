@@ -6,6 +6,10 @@
   "https://agency.illinoistollway.com/documents/d/guest/2026tollrateincrease-multipage_1125": "bf983c4ae74cbce192380b88aecb00e329c7bad85d648026199bf8fc4462b524",
   "https://agency.illinoistollway.com/documents/d/guest/2026-06_proposedrates": "fd397b4ccd63e88a83201b4811e27645ce77f0c3f0683f688e41010a676719d1"
  },
+ "mta": {
+  "https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks": "f81025b7f516ba8e7932e96faa74c7b6bee79239a35bebf3eb8c95bfb7d2de63",
+  "https://www.mta.info/document/186876": "36ce392ad165ebb6adfdbbdef3c0d8c991ac41479552a87a44898c72a678bd72"
+ },
  "new-jersey": {
   "https://www.njta.gov/wp-json/njta/v1/partials?slug=map/mode/toll-calculator": "6557797f235e1f7261e4f1e947f960aa97d3c27f932bf23d91c7619451f294e4",
   "https://www.njta.gov/document/2026-turnpike-class-2-2-axle-trucks/": "473da88364bca0f391b4bff8332cd937e4868f1d66bd3f8075bb61ee96a6988d",

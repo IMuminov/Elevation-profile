@@ -185,13 +185,19 @@ export function matchTolls(input: MatchInput): RouteTolls {
   });
 
   // charge points: crossed in the charged direction?
+  const crossesPoint = (p: ChargePoint): boolean => {
+    const n = nearestPointOnPolyline(coords, p.at);
+    const dir = bearing(coords[n.index]!, coords[Math.min(n.index + 1, coords.length - 1)]!);
+    return n.offset <= (p.radiusM ?? TOLL_POINT_TOL_M) && angleDiff(dir, p.bearing) <= TOLL_POINT_BEARING_DEG;
+  };
   for (const f of facilities) {
     if (f.kind !== 'point') continue;
+    // a facility charged in both directions has one point per carriageway: the one the route does not cross is not a "no charge"
+    const crossedAny = (f.points ?? []).some(crossesPoint);
     for (const p of f.points ?? []) {
       const n = nearestPointOnPolyline(coords, p.at);
       const along = cum[n.index]! + n.t * (cum[n.index + 1]! - cum[n.index]!);
-      const dir = bearing(coords[n.index]!, coords[Math.min(n.index + 1, coords.length - 1)]!);
-      const crosses = n.offset <= (p.radiusM ?? TOLL_POINT_TOL_M) && angleDiff(dir, p.bearing) <= TOLL_POINT_BEARING_DEG;
+      const crosses = crossesPoint(p);
       if (crosses) {
         charges.push({
           kind: 'point',
@@ -210,6 +216,7 @@ export function matchTolls(input: MatchInput): RouteTolls {
         continue;
       }
       // a flagged approach that stops short of (or passes beside) the collection point is not charged
+      if (crossedAny) continue;
       for (let i = loose.length - 1; i >= 0; i--) {
         const l = loose[i]!;
         const end = coords[indexAt(cum, l.to)]!;

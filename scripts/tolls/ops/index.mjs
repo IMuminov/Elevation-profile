@@ -8,5 +8,6 @@ import illinois from './illinois.mjs';
 import indiana from './indiana.mjs';
 import chicagoSkyway from './chicago-skyway.mjs';
 import portAuthority from './port-authority.mjs';
+import mta from './mta.mjs';
 
-export const ADAPTERS = [ohio, pennsylvania, newJersey, portAuthority, nyThruway, nysba, chicagoSkyway, illinois, indiana];
+export const ADAPTERS = [ohio, pennsylvania, newJersey, portAuthority, mta, nyThruway, nysba, chicagoSkyway, illinois, indiana];
