@@ -980,3 +980,11 @@ export const SYNC = {
   /** The empty truck and trailer, in pounds: a scale weight minus this is the load (the bot's EMPTY_TRUCK_LBS). */
   emptyTruckLbs: 35_000,
 } as const;
+
+/** Limits for what is typed into the app's own forms. They mirror the bot's (load-board-bot `src/fuelup.js`: MAX_GALLONS,
+ *  MIN_PRICE, MAX_PRICE, MAX_TRIP_MILES, the engine-hours rule; `src/weight.js`: MAX_SCALE_LBS, EMPTY_TRUCK_LBS), which
+ *  refuses anything outside them: the form says so before the change is saved. */
+export const ENTRY = {
+  fuel: { maxGallons: 500, minPrice: 0.5, maxPrice: 20, maxTripMiles: 3000, maxEngineMinutes: 999 * 60 + 59, futureSlackMs: 24 * 3_600_000, geoTimeoutMs: 10_000 },
+  weight: { maxLbs: 150_000, emptyTruckLbs: SYNC.emptyTruckLbs },
+} as const;

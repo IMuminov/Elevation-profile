@@ -5,7 +5,7 @@ import { sharedFillups } from '../fuel/fillupStore';
 import { postChange, type LoadsData } from '../loads/api';
 import { loadAuth } from '../loads/auth';
 import { SYNC } from '../config';
-import { applyPending, deletedFillupIds } from './applyPending';
+import { applyPending, deletedFillupIds, targetId } from './applyPending';
 import { createOutbox, type Outbox } from './outbox';
 import { defaultStores } from './store';
 
@@ -24,6 +24,7 @@ export function sharedOutbox(): Outbox {
     now: () => Date.now(),
     online: () => typeof navigator === 'undefined' || navigator.onLine !== false,
     onSent: () => sentHandler(),
+    onChangeSent: (c) => { if (c.kind === 'fuelup.delete') { const id = targetId(c.path); if (id) sharedFillups().forget(id); } },
   });
   return box;
 }

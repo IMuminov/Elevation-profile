@@ -42,6 +42,12 @@ export class FillupStore {
     this.hidden = hidden;
     for (const fn of [...this.subs]) fn();
   }
+  /** A fill-up deleted in the app and the bot has the delete: it is gone for good (the merge never brings it back). */
+  forget(id: string): void {
+    if (!this.map.delete(id)) return;
+    try { this.storage?.setItem(this.key, JSON.stringify({ v: 1, syncedAt: this.synced, items: [...this.map.values()] })); } catch { /* private mode / quota */ }
+    for (const fn of [...this.subs]) fn();
+  }
   /** When the bot was last read successfully (ISO), or null. */
   syncedAt(): string | null { return this.synced; }
 

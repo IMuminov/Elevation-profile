@@ -13,6 +13,8 @@ export interface OutboxDeps {
   online(): boolean;
   /** Called once at the end of a flush that sent something: the page re-reads the loads. */
   onSent(): void;
+  /** Called for each change the bot accepted, before `onSent`. */
+  onChangeSent?(c: Change): void;
   uuid?(): string;
 }
 
@@ -62,7 +64,7 @@ export function createOutbox(d: OutboxDeps): Outbox {
       q = settle(q, c.id, o);
       await persist(before);
       emit();
-      if (o.kind === 'sent') { sent = true; continue; }
+      if (o.kind === 'sent') { sent = true; d.onChangeSent?.(c); continue; }
       if (o.kind === 'refused') continue; // a refused change does not block the rest
       break; // retry / login: nothing after it is sent before it
     }

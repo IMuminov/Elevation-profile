@@ -84,9 +84,11 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       page.stack.push({ title: 'Fuel now', backLabel: 'Today', content: h('div', { class: 'ns-content fp-pushed fp-nowscreen' }, fnow.el), onClose: () => fnow.setActive(false) });
     }, () => toast('Fuel now could not load', { type: 'error' })).finally(() => { nowOpening = false; });
   };
-  const routeGroup = deps.fuelNow
-    ? rowGroup([row({ title: 'Fuel now', subtitle: 'Fuel, cost and MPG of the route on the map', icon: 'fuelPump', onClick: openFuelNow })], { heading: 'Current route' })
-    : null;
+  const fillUp = (): HTMLElement => row({ title: 'Fill up', subtitle: 'Add a diesel fill-up', icon: 'fuelPump', onClick: () => { void import('../entry/fuelSheet').then((m) => m.openFuelSheet({})); } });
+  const routeGroup = rowGroup([
+    fillUp(),
+    ...(deps.fuelNow ? [row({ title: 'Fuel now', subtitle: 'Fuel, cost and MPG of the route on the map', icon: 'fuelPump' as const, onClick: openFuelNow })] : []),
+  ], { heading: 'Fuel' });
   const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, weekSlot.el);
   const side = h('div', { class: 'td-col td-col-side' }, attentionSlot.el, routeGroup);
   const body = h('div', { class: 'td-body' }, stateSlot.el, main, side);
