@@ -34,8 +34,10 @@ const CLASS_OF = axleMap(CLASSES);
 /**
  * Pure: the PDF text → { class: { cash, wv, oos } } (cents, mainline plazas) for toll classes 5..9. The row reads
  * "toll class, axles, vehicle type, cash, WV commercial E-ZPass, non-WV E-ZPass, pay-by-plate, N. Beckley WV, N. Beckley non-WV".
+ * @returns {Record<string, { cash: number, wv: number, oos: number }>}
  */
 export function parseRates(text) {
+  /** @type {Record<string, { cash: number, wv: number, oos: number }>} */
   const out = {};
   for (const line of text.split('\n')) {
     const m = line.match(/^\s*([5-9])\s+(?:\d\+?|-)?\s*(?:\d\+?\s+)?(?:Axle\s+)?\S.*?((?:\$[\d,]+\.\d\d\s*){6})\s*$/);

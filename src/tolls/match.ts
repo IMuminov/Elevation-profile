@@ -139,6 +139,9 @@ export function matchTolls(input: MatchInput): RouteTolls {
       // the exit signed where the run ends, else one taken inside the run (a flagged ramp maneuver)
       const signed = (run.exit ? signedAt(run.exit) : undefined) ?? (run.ramps ?? []).map((r) => signedAt(r.exit)).find(Boolean);
       const exit = signed ?? closest(endPt);
+      // entry = exit on a differently named road: the run only passes near the end of this facility (e.g. where two
+      // Oklahoma turnpikes meet I-44 in Tulsa), it does not travel on it
+      if (entry.node.id === exit.node.id && !named) continue;
       mine.push({ f, entry, exit, names: run.names, runFrom: a, runTo: b });
     }
     visits.push(...mine);

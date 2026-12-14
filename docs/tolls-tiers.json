@@ -1503,7 +1503,7 @@
    "state": "Pennsylvania",
    "name": "Greensburg Bypass",
    "tier": "1",
-   "part": "T1-G",
+   "part": "T1-G2",
    "planned_status": "pending"
   },
   {
@@ -1511,7 +1511,7 @@
    "state": "Pennsylvania",
    "name": "Beaver Valley Expressway",
    "tier": "1",
-   "part": "T1-G",
+   "part": "T1-G2",
    "planned_status": "pending"
   },
   {
@@ -1519,7 +1519,7 @@
    "state": "Pennsylvania",
    "name": "Monvalley Expressway",
    "tier": "1",
-   "part": "T1-G",
+   "part": "T1-G2",
    "planned_status": "pending"
   },
   {
@@ -1527,7 +1527,7 @@
    "state": "Pennsylvania",
    "name": "Mon-Fayette Expressway: Uniontown to Brownsville",
    "tier": "1",
-   "part": "T1-G",
+   "part": "T1-G2",
    "planned_status": "pending"
   },
   {
@@ -2183,7 +2183,7 @@
    "state": "Pennsylvania",
    "name": "Toll Road 576 (Southern Beltway) Findlay Connector",
    "tier": "1",
-   "part": "T1-G",
+   "part": "T1-G2",
    "planned_status": "pending"
   },
   {

@@ -100,6 +100,36 @@
    "tier": "1",
    "part": "T1-F2",
    "planned_status": "pending"
+  },
+  {
+   "id": "X-11",
+   "state": "Oklahoma",
+   "name": "Kickapoo Turnpike",
+   "authority": "Oklahoma Turnpike Authority",
+   "source": "https://pikepass.com/plan-your-trip/toll-calculator",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": "X-12",
+   "state": "Oklahoma",
+   "name": "Gilcrease Expressway (west leg, toll)",
+   "authority": "Oklahoma Turnpike Authority",
+   "source": "https://pikepass.com/plan-your-trip/toll-calculator",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
+  },
+  {
+   "id": "X-13",
+   "state": "Oklahoma",
+   "name": "Southwest John Kilpatrick Turnpike (I-40 to SH 152)",
+   "authority": "Oklahoma Turnpike Authority",
+   "source": "https://pikepass.com/plan-your-trip/toll-calculator",
+   "tier": "1",
+   "part": "T1-G",
+   "planned_status": "pending"
   }
  ],
  "fhwaNotes": {

@@ -57,22 +57,23 @@
    "id": "plains",
    "file": "plains.2026-12-14.json",
    "bbox": [
-    -97.440283,
-    37.138967,
-    -94.907581,
+    -98.6043,
+    33.92658,
+    -94.518,
     39.170745
    ],
    "states": [
-    "KS"
+    "KS",
+    "OK"
    ]
   }
  ],
  "coverage": {
-  "verified": 86,
-  "total": 308,
+  "verified": 99,
+  "total": 311,
   "byStatus": {
-   "verified": 86,
-   "pending": 141,
+   "verified": 99,
+   "pending": 131,
    "trucks-prohibited": 2,
    "local": 34,
    "out-of-scope": 45
@@ -286,6 +287,24 @@
    "region": "plains",
    "facilities": [
     "kansas-turnpike"
+   ]
+  },
+  "ota": {
+   "region": "plains",
+   "facilities": [
+    "ota-turner",
+    "ota-will-rogers",
+    "ota-he-bailey",
+    "ota-muskogee",
+    "ota-indian-nation",
+    "ota-cimarron",
+    "ota-kilpatrick",
+    "ota-cherokee",
+    "ota-chickasaw",
+    "ota-creek",
+    "ota-kickapoo",
+    "ota-southwest-kilpatrick",
+    "ota-gilcrease"
    ]
   }
  }

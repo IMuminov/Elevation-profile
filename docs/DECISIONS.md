@@ -1792,3 +1792,37 @@ Safari engine reportedly does so by default since Safari 26 (not confirmed on th
 - **Currency:** a 2022 chart; a later increase would not be seen until the owner saves a newer one (the effective date is read from the file).
 - **Positions:** OSM motorway_junction nodes by exit number, kept only where they lie on the turnpike (exit numbers 17/19/33 also exist on I-135 in Wichita
   and were discarded); the terminals use the "Kansas Turnpike Toll Zone 17/217" toll booth nodes (Overpass, 2026-12-14).
+
+## 2026-12-14 — Tolls T1-G (lead, part 3 of 3): Oklahoma Turnpike Authority (FHWA 197–206; additions X-11 Kickapoo, X-12 Gilcrease, X-13 Southwest John Kilpatrick)
+
+- **Source: OTA's own toll calculator data**, not the owner's files. The calculator page (pikepass.com/plan-your-trip/toll-calculator) is
+  script-rendered; its data service is published by the site at `pikepass.com/api/environment` (`ppentapi.pikepass.com/api/`, plain JSON,
+  no key): turnpikes, entry plazas, rate classes and every entry → exit pair per class (`pikePassRate`, `cashCashlessRate`,
+  `createdDate`). The rates were loaded 2026-11-12; no effective date is published, so the version starts on that date.
+- **The owner's files:** the 2024 ACFR Schedule 6 is used only for the class scheme (columns headed "2 axle … 6 axle" → OTA Class N = N
+  axles, Class 6 = 6+). Its rates (latest period "2023–2019") are out of date: the calculator's 2026 rates differ (e.g. Turner OKC → Tulsa,
+  5 axles PIKEPASS $18.05 in the ACFR, $22.12 now; Class 3 and 4, and 5 and 6, now share rates). The "Oklahoma Five-Axle Toll Schedules"
+  PDF is a reformatting of the ACFR (not an OTA document) and was not used.
+- **Columns:** PIKEPASS and PlatePay ("cashCashlessRate"; the calculator labels it "PlatePay Rates"). OTA is cashless: cash → PlatePay.
+  A 0.00 in the data (e.g. PlatePay to "Kickapoo Tpk" on the Turner) is never a price: unpriced.
+- **Kilpatrick and Creek** price PlatePay by size ("SB Small/Med/Large") with no published axle rule. A 5+ axle truck is read as "SB Large"
+  (`estimatedCols: ['plate']`); 2–4 axles have no PlatePay price there.
+- **Transponders:** pikepass.com: PIKEPASS works "across all turnpikes in Oklahoma and interoperable states: currently Kansas, Texas, and
+  certain toll roads in Colorado and Florida". `accepts: ['pikepass', 'k-tag', 'txtag']`; an E-ZPass driver is quoted PlatePay.
+- **Plaza positions** (`ops/ota-plazas.mjs`): OSM motorway_junction nodes on the turnpike ways, each matched to the interchange whose signed
+  destinations name the plaza's road or town; in every list the calculator's plaza order equals the interchanges' order along the road.
+  Judgement calls: Turner "Heyburn" = exit 203 (the only interchange between Bristow 196 and Kellyville 211); Indian Nation "Ragan Road" =
+  exit 82 (only one between Eufaula 92 and McAlester 70); Gilcrease "Red Fork" = exit 2 (W 41st St); H.E. Bailey "Lawton" = both ends of the
+  free section through Lawton (exits 46 and 30); Southwest JKT "S Sara Rd" / "SW 29th St" are the north- and south-facing halves of one
+  interchange (Sara is priced only to/from I-40, 29th only to/from Morgan Rd and SH 152), so they take the north and south-east exit gores.
+  Terminal plazas (state lines, I-35/I-40/I-44 ends) are the ends of the OSM turnpike way chains.
+- **Matcher change (lead):** `src/tolls/match.ts` now drops a ticket visit whose entry and exit are the same node when the run's street names
+  do not name the facility. On I-44 in Tulsa the Turner run ends within 2 km of two Gilcrease nodes, and the Will Rogers run starts within
+  2 km of two Creek nodes: each gave an entry = exit "Rate unavailable" ticket that would have kept the I-44 corridor from being ranked.
+- **Route checks** (`tests/fixtures/valhalla-t1g.json`, `tests/unit/tollT1g.test.ts`): Oklahoma City → Joplin = Turner + Will Rogers
+  (PIKEPASS $22.12 + $22.12; E-ZPass → PlatePay $44.03 + $44.03); Oklahoma City → Wichita Falls = H.E. Bailey (PIKEPASS $16.34);
+  Wellington → Kansas City = Kansas 19 → 217 ($40.00 cash); Princeton → Charleston = WV plazas A, B, C ($13 each, other E-ZPass).
+- **QA to do:** (1) the router flags whole maneuvers: I-44 south of the H.E. Bailey into Texas, and I-70 east of the Kansas Eastern Terminal (217)
+  into Kansas City, show as unidentified stretches; (2) other half-interchanges like Sara/29th may exist (Creek has 18 one-way pairs, Muskogee 1);
+  (3) the Kansas chart is from 2022 and cash only (see part 2).
+- **T1-G split:** the Pennsylvania secondary roads (214–217, 311) move to a new worker part **T1-G2** so T1-G can close.

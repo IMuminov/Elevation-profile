@@ -127,11 +127,10 @@ function build(ctx) {
       roads: ['Kansas Turnpike', 'I 35', 'I-35', 'I 335', 'I-335', 'I 470', 'I-470', 'I 70', 'I-70'],
       vehicleClass: { scheme: 'axles', note: 'Class 2–9 = 2–9 axles' },
       payments: {
-        ezpass: { key: 'ktag', label: 'K-TAG / compatible transponder (rate not published: up to 25% below cash for Class 5–9)' },
+        ezpass: { key: 'ktag', label: 'Transponder (K-TAG or a compatible one; rate not published: up to 25% below cash for Class 5–9)' },
         plate: { key: 'plate', label: 'Pay by plate (no rate in the chart)' },
         cash: { key: 'cash', label: 'Cash' },
       },
-      accepts: ['k-tag', 'e-zpass'],
       nodes: NODES,
       notes: [
         'Only the cash rates are printed in the chart; the transponder discount is "up to 25%" (Class 5–9), so those columns stay unpriced.',
