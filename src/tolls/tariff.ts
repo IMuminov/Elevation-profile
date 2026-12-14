@@ -62,6 +62,8 @@ export function isPeak(f: Facility, t: number): boolean {
   const tb = f.timeBands;
   if (!tb) return true;
   const { weekday, minutes } = zoned(t, tb.zone);
+  const day = tb.peak.byDay?.[weekday];
+  if (day) return inBands(minutes, day);
   if (isWeekend(weekday)) return tb.peak.weekends ? inBands(minutes, tb.peak.weekends) : tb.peak.weekendAllDay;
   return inBands(minutes, tb.peak.weekdays);
 }
@@ -92,7 +94,7 @@ export function payColumn(
   const rule: PayRule | undefined = f.payments?.[refused ? 'plate' : o.payment];
   if (!rule) return null;
   const suffix = refused ? ` (${transponderName(tag)} not accepted)` : '';
-  const issuer = rule.issuers?.find((r) => r.agencies.includes(o.agency));
+  const issuer = rule.issuers?.find((r) => r.agencies.includes(o.agency) || r.agencies.includes('*'));
   if (issuer) {
     const c = issuerColumn(issuer, entryTime);
     return { key: c.key, label: c.label + suffix };

@@ -386,8 +386,8 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "deldot-i95-newark",
+  "status": "verified"
  },
  {
   "id": 29,
@@ -397,7 +397,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 44.82,
   "tier": "1",
-  "part": "T1-F",
+  "part": "T1-F2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -1140,8 +1140,8 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mdta-nice-middleton-bridge",
+  "status": "verified"
  },
  {
   "id": 92,
@@ -1153,8 +1153,9 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mdta-baltimore-harbor-tunnel",
+  "status": "trucks-prohibited",
+  "note": "Vehicles over 96 in wide and all double trailers are banned (MDTA), so a standard 102-inch tractor-trailer may not use it: trucks-prohibited (Part T1-F)."
  },
  {
   "id": 93,
@@ -1166,8 +1167,8 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mdta-fort-mchenry-tunnel",
+  "status": "verified"
  },
  {
   "id": 94,
@@ -1179,8 +1180,8 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mdta-jfk-highway",
+  "status": "verified"
  },
  {
   "id": 95,
@@ -1192,8 +1193,8 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mdta-hatem-bridge",
+  "status": "verified"
  },
  {
   "id": 96,
@@ -1205,8 +1206,8 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mdta-bay-bridge",
+  "status": "verified"
  },
  {
   "id": 97,
@@ -1219,7 +1220,8 @@
   "part": "T1-F",
   "planned": "pending",
   "facility": null,
-  "status": "pending"
+  "status": "pending",
+  "note": "Collapsed 2024-03-26 after a ship strike; MDTA is rebuilding it (reopening expected about 2028). The MDTA rate table still lists it with the harbor crossings ($24 for 5 axles, E-ZPass). Deferred in Part T1-F: add a point once the new bridge opens."
  },
  {
   "id": 98,
@@ -1229,7 +1231,7 @@
   "table": "TABLE T-1, PART 3",
   "miles": 9.63,
   "tier": "1",
-  "part": "T1-F",
+  "part": "T1-F2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -1242,7 +1244,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 18,
   "tier": "1",
-  "part": "T1-F",
+  "part": "T1-F2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -3698,8 +3700,8 @@
   "tier": "1",
   "part": "T1-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "cbbt",
+  "status": "verified"
  },
  {
   "id": 275,
@@ -4008,5 +4010,19 @@
   "facility": "drjtbc-scudder-falls",
   "status": "verified",
   "source": "https://www.drjtbc.org/bridges/scudder-falls/"
+ },
+ {
+  "id": "X-10",
+  "state": "Delaware",
+  "name": "US 301 toll road (Maryland line to SR 1)",
+  "authority": "Delaware Department of Transportation",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "1",
+  "part": "T1-F2",
+  "planned": "pending",
+  "facility": null,
+  "status": "pending",
+  "source": "https://deldot.gov/public.ejs?command=PublicTollRateUS301"
  }
 ]
