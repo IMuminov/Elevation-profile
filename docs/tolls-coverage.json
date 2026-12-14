@@ -399,8 +399,8 @@
   "tier": "1",
   "part": "T1-F2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "deldot-sr1",
+  "status": "verified"
  },
  {
   "id": 27,
@@ -1233,8 +1233,8 @@
   "tier": "1",
   "part": "T1-F2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mdta-i95-etl-so",
+  "status": "verified"
  },
  {
   "id": 99,
@@ -1244,7 +1244,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 18,
   "tier": "1",
-  "part": "T1-F2",
+  "part": "T1-F3",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -4021,8 +4021,8 @@
   "tier": "1",
   "part": "T1-F2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "deldot-us301",
+  "status": "verified",
   "source": "https://deldot.gov/public.ejs?command=PublicTollRateUS301"
  }
 ]

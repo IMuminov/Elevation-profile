@@ -72,7 +72,8 @@ describe('T1-F crossings (recorded Valhalla truck routes)', () => {
     expect(priced('cbbt-sb')).toEqual([['cbbt', 48]]);
   });
   it('I-95 Newark Toll Plaza: $10.00 each way', () => {
-    expect(priced('newark-nb')).toEqual([['deldot-i95-newark', 10]]);
-    expect(priced('newark-sb')).toEqual([['deldot-i95-newark', 10]]);
+    // I-95 shares the Christiana interchange with the north end of SR 1 (nothing is charged there: T1-F2 "free" pair), QA to do
+    expect(priced('newark-nb')).toEqual([['deldot-i95-newark', 10], ['deldot-sr1', 0]]);
+    expect(priced('newark-sb')).toEqual([['deldot-sr1', 0], ['deldot-i95-newark', 10]]);
   });
 });

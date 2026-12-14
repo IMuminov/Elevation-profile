@@ -137,7 +137,8 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 308 rows (298 FHWA T-1, 10
 | T1-D | 18 | 17 |  | 1 |  |  |
 | T1-E | 15 | 15 |  |  |  |  |
 | T1-F | 9 | 7 | 1 | 1 |  |  |
-| T1-F2 | 4 |  | 4 |  |  |  |
+| T1-F2 | 3 | 3 |  |  |  |  |
+| T1-F3 | 1 |  | 1 |  |  |  |
 | T1-G | 17 |  | 17 |  |  |  |
 | T1-H | 11 |  | 11 |  |  |  |
 | PROHIB | 23 |  | 23 |  |  |  |
@@ -149,11 +150,12 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 308 rows (298 FHWA T-1, 10
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **308** | **80** | **147** | **2** | **34** | **45** |
+| **All** | **308** | **83** | **144** | **2** | **34** | **45** |
 
 Facilities with a status other than pending:
 
 - `deldot-i95-newark` (verified): FHWA/addition rows 28
+- `deldot-sr1` (verified): FHWA/addition rows 29
 - `drba-delaware-memorial-bridge` (verified): FHWA/addition rows 27
 - `illinois-tollway` (verified): FHWA/addition rows 72, 73, 74, 76, 77
 - `chicago-skyway` (verified): FHWA/addition rows 75
@@ -165,6 +167,7 @@ Facilities with a status other than pending:
 - `mdta-jfk-highway` (verified): FHWA/addition rows 94
 - `mdta-hatem-bridge` (verified): FHWA/addition rows 95
 - `mdta-bay-bridge` (verified): FHWA/addition rows 96
+- `mdta-i95-etl-so` (verified): FHWA/addition rows 98
 - `massdot-ted-williams-tunnel` (verified): FHWA/addition rows 100
 - `massdot-sumner-callahan-tunnels` (verified): FHWA/addition rows 101
 - `massdot-tobin-bridge` (verified): FHWA/addition rows 102
@@ -217,6 +220,7 @@ Facilities with a status other than pending:
 - `cbbt` (verified): FHWA/addition rows 274
 - `nyc-congestion-relief-zone` (verified): FHWA/addition rows X-1
 - `drjtbc-scudder-falls` (verified): FHWA/addition rows X-9
+- `deldot-us301` (verified): FHWA/addition rows X-10
 <!-- coverage:end -->
 
 Values checked against the official calculators or schedules (fixture tests in `tests/unit/tollTariff.test.ts` and
@@ -385,10 +389,15 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
   DRJTBC's former (pre-2026) rates are not loaded, so earlier trips get the 2026 rates as the nearest version.
 - **Maryland, Delaware, CBBT (T1-F):** MDTA's table is dated 2021-04-29 and no new schedule is approved (an increase is planned
   for FY2028). The *plate* payment is billed as a Video Toll; Pay-By-Plate (registered plates, E-ZPass Maryland rate) is stored
-  but not selectable. The Key Bridge (collapsed 2024) is not on the map; the I-95 Express Toll Lanes, the ICC (MD 200),
-  Delaware SR 1 and US 301 are still "Rate unavailable" (Part T1-F2). The Baltimore Harbor Tunnel is "Trucks not allowed" (over
+  but not selectable. The Key Bridge (collapsed 2024) is not on the map; the ICC (MD 200) is still "Rate unavailable" (Part T1-F3). The Baltimore Harbor Tunnel is "Trucks not allowed" (over
   96 in wide). The public truck router refuses the CBBT for a 13 ft 6 in truck (OSM tunnel height tags) and detours by the Bay
   Bridge. The CBBT and I-95 Newark publish no rate for 7 axles.
+- **Delaware SR 1, US 301, I-95 Express Toll Lanes (T1-F2):** SR 1 and US 301 are entry × exit tables read from DelDOT's calculator pages
+  (rates from 2025-08-15; only a Delaware E-ZPass account gets SR 1's E-ZPass rate, other issuers pay cash; no plate/video rate on SR 1;
+  the weekend rate is Friday 7 pm to Sunday 11 pm). A trip the grid shows blank crosses no plaza or ramp toll and is priced $0. The ETL
+  rate page is undated (treated as in force from 2024-12-01); every E-ZPass pays the E-ZPass rate; plate and cash pay the Video Toll.
+  The public router does not route trucks onto the ETL, so it is priced only if a route flags it. US 301 in Maryland (north of
+  Centreville) is flagged as tolled by the router and stays "unidentified".
 - NJ rule not modelled: leaving at 18W and 19W within 20 minutes charges only the 18W toll. Both are listed
   separately.
 - Entry times are estimated from the route's average speed, so a trip near a time-band boundary may get the other

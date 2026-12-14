@@ -83,7 +83,8 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 6b | T1-C2 | Mass Pike gantry rates and NH turnpikes (needs the owner's downloads first) | Worker | ☑ | 4 verified from owner-saved files (Mass Pike 103, 5 axles only; NH 117, 118, 120 at the 2020 schedule); NH 2027 rates unavailable until the schedule is saved |
 | 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☑ | 15 verified (DRJTBC 8 incl. Scudder Falls X-9, DRPA 4, BCBC 2, Delaware Memorial 27 with its 2027-02-01 phase II), 0 prohibited (no T1-E bridge bans 80,000 lb), 0 deferred |
 | 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ☑ | 7 verified (MDTA 91, 93–96; DelDOT I-95 28; CBBT 274), 1 prohibited (Baltimore Harbor Tunnel 92), Key Bridge 97 deferred (collapsed); SR 1, ETL, ICC and US 301 split to T1-F2 |
-| 8b | T1-F2 | Delaware SR 1 (29) and US 301 (X-10) entry × exit grids; MDTA I-95 Express Toll Lanes (98) and ICC / MD 200 (99) | Worker | ◐ | |
+| 8b | T1-F2 | Delaware SR 1 (29) and US 301 (X-10) entry × exit grids; MDTA I-95 Express Toll Lanes (98) and ICC / MD 200 (99) | Worker | ☑ | 4 verified: SR 1 (29) and US 301 (X-10) from DelDOT's entry × exit pages, I-95 ETL (98) from MDTA's tables as two directional ticket facilities; ICC (99) split to T1-F3 |
+| 8c | T1-F3 | MDTA ICC / MD 200 (FHWA 99): per-mile gantry tolls as estimates | Worker | ☐ | |
 | 9 | T1-G | Kansas, Oklahoma, WV Turnpike, PA secondary roads | Worker | ☐ | |
 | 10 | T1-H | Florida's Turnpike | Worker | ☐ | |
 | 11 | PROHIB | Express lanes: confirm truck bans | Worker | ☐ | |
@@ -131,8 +132,7 @@ Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ don
 - **T1-E**: Check the weight limit of every bridge. A bridge a 5-axle 80,000 lb truck can't use becomes
   `trucks-prohibited`, not priced.
 - **T1-F**: MDTA publishes one rate table, so use one adapter for all 9 MDTA rows.
-- **T1-F2**: Read DECISIONS "Tolls T1-F" and the handoff note below first. Put the new facilities in the existing adapters
-  (`ops/deldot.mjs` for SR 1 and US 301, `ops/mdta.mjs` for the ETL and ICC).
+- **T1-F3**: Read the handoff note "T1-F2 done" below. Put the ICC in `ops/mdta.mjs` (helper module like `ops/mdta-etl.mjs`).
 - **T1-G**: Extend the existing Pennsylvania adapter for the PA secondary roads; don't write a new one.
 - **T1-H**: Record Florida's real indexing effective dates; don't assume Jan 1.
 - **PROHIB**: For each listed facility, cite the official eligibility rule for a 5-axle tractor-trailer.
@@ -180,31 +180,21 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
-**T1-F done (2026-12-14); SR 1, US 301, ETL and ICC left as T1-F2.** Details in DECISIONS "Tolls T1-F". Lead also changed
-`match.ts` (a flagged stretch passing a one-way point against its direction is "No charge") and added "Maryland" to the
-E-ZPass issuers.
-- **SR 1 (FHWA 29) and US 301 (X-10):** DelDOT publishes full entry × exit grids. SR 1 grid:
-  `curl -s -X POST 'https://deldot.gov/public.ejs?command=PublicTollRateGrid' -d 'vehicle=5&payment=3&direction=1&timePeriod=WKDAY&imgSubmit=Update'`
-  (vehicle 1 = 2 axles, 3–6 = axles; payment 2 cash, 3 E-ZPass, 4 Frequent User Plan, 21 Video; direction 1 NB / 2 SB;
-  timePeriod WKDAY / WKEND, weekend = Friday 7:00 pm to Sunday 11:00 pm). Plain `curl` only (a browser User-Agent gets "Request
-  Rejected"). US 301 has a calculator form on `command=PublicTollRateUS301` (entries listed there); find its POST fields the same
-  way. The 2025 rates (from 2025-08-15) are in `https://deldot.gov/Publications/pdfs/DelDOTTollFeeScheduleTollandFeeIncreases.pdf`
-  (SR 1 mainline 5 axles weekday $6.50 cash / non-DE E-ZPass, $5.50 DE E-ZPass; weekend $10.00 / $8.00; ramps $0.75 per axle):
-  use them as fixtures. "E-ZPass" in the grid is the DE E-ZPass account rate: other issuers pay cash (add issuer `DE` to
-  `src/ui/tollInputs.ts`). Model as a `ticket` facility (interchanges = SR 1 exit numbers, OSM `motorway_junction` refs).
-  Weekend rates: `timeBands.peak = { weekdays: [], weekendAllDay: true, byDay: { 5: [['19:00', '24:00']], 0: [['00:00',
-  '23:00']] } }` with the weekend column as `key` and the weekday column as `offPeak` for agencies `['*']` (added by the lead,
-  see the SR 1 example test in `tests/unit/tollTariff.test.ts`).
-- **I-95 ETL (98):** rates per segment and class in `https://mdta.maryland.gov/TollRatesTables` (peak / off-peak / overnight;
-  NB and SB bands differ, listed there; E-ZPass Maryland, Pay-By-Plate, Video; no out-of-state column: find which rate other
-  E-ZPass issuers pay, MDTA ETL page or FAQ). Confirm first that 5-axle trucks may use the ETL; if banned, `trucks-prohibited`.
-  Three bands for every issuer: an issuer rule with `agencies: ['*']` and `steps` (added by the lead; one facility per
-  direction, since the bands differ); one segment = one `point` per gantry or a `ticket` by entry/exit, whichever the table fits.
-- **ICC (99):** only per-mile rates are published (5 axles: $1.32 peak, $1.02 off-peak, $0.42 overnight per mile, 2015 PDF
-  `https://mdta.maryland.gov/sites/default/files/Files/MD_Toll_Rates_Effective_July_1.pdf`; minimum toll 2 miles; round up to
-  the cent); the calculator (driveezmd.com) is behind reCAPTCHA, do not script it. Gantry tolls = segment miles × rate, an
-  estimate (`estimated` + `estimateNote`) unless the owner reads exact figures from the calculator.
-- **QA to do:** the public truck router refuses the CBBT for a 13 ft 6 in truck (OSM height tags on the tunnels).
+**T1-F2 done (2026-12-14); ICC left as T1-F3.** Details in DECISIONS "Tolls T1-F2". Lead.
+- **ICC (99), next worker part:** only per-mile rates are published. The current 2-axle low-end rates are on
+  `https://mdta.maryland.gov/ICC/Toll_Rates.html` ($0.22 peak / $0.17 off-peak / $0.07 overnight per mile; "Currently, toll rates are
+  set at the lowest end of the ranges"; example I-370 to US 1: $3.86 / $2.98 / $1.23 for 2 axles; pricing periods on that page; round up
+  to the cent; minimum toll = 2 miles × the rate or $0.40). The 2015 PDF `https://mdta.maryland.gov/sites/default/files/Files/MD_Toll_Rates_Effective_July_1.pdf`
+  gives 5 axles = 6 × the 2-axle per-mile rate ($1.32 / $1.02 / $0.42): use that multiplier with today's 2-axle rates (estimate, say so).
+  The calculator (driveezmd.com) is behind reCAPTCHA: do not script it. Needs interchange positions and along-road distances of MD 200
+  (OSM ways `ref ~ "MD 200"`, bbox [-77.20, 38.95, -76.80, 39.12]; the junction refs there mix in other roads: filter by distance to the way).
+  Ticket facility `kind: 'ticket'`, pair toll = max(miles, 2) × rate rounded up; time bands as ETL (`ops/mdta-etl.mjs`, issuer `steps`).
+- **QA to do:** (1) the public router does not send trucks onto the I-95 ETL (routes Baltimore ↔ Aberdeen only flag the Fort McHenry
+  Tunnel), so the ETL is untested on a real route; (2) US 301 in Maryland (Centreville to the state line, 43 km) is flagged as tolled
+  and stays "unidentified" next to the priced Delaware toll road (`tests/fixtures/valhalla-t1f2.json`); (3) I-95 near Christiana
+  also touches SR 1's north end and shows a $0 SR 1 ticket (`tollMaryland.test.ts`); (4) the CBBT height refusal (see DECISIONS T1-F).
+- **Owner:** nothing. Maryland's 2027 increase (from 2027-07-01 at the earliest) and DelDOT's next schedule are caught by the refresh
+  (MDTA's date check fails loudly; DelDOT pages are parsed and the new `from` date must be added to `SRC` / `FROM`).
 
 **T1-E done (2026-12-14).** Details in DECISIONS "Tolls T1-E". All one-way tolls; positions at the charged span's midpoint.
 - **Overpass:** `overpass-api.de` now answers this network with "permanently banned"; `osm.mjs` treats a reply without

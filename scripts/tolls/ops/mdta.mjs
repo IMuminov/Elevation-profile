@@ -20,6 +20,7 @@
 import { axleMap } from '../classes.mjs';
 import { AXLES } from '../lib.mjs';
 import { htmlText, money } from './delaware-bridges.mjs';
+import { etlFacilities, parseEtl } from './mdta-etl.mjs';
 
 const SRC = {
   operator: 'Maryland Transportation Authority',
@@ -108,7 +109,8 @@ const NOTES = [
 const pointsOf = (id, name, pts) => pts.map(([s, label, lng, lat, bearing]) => ({ id: `${id}-${s}`, name: `${name} (${label})`, at: [lng, lat], bearing }));
 
 function build(ctx) {
-  const tables = parseTables(htmlText(ctx.text(SRC.tables)));
+  const page = htmlText(ctx.text(SRC.tables));
+  const tables = parseTables(page);
   const src = (title, url) => ({ title, url });
   const common = [src('MDTA Toll Rates Tables (effective April 29, 2021)', SRC.tables)];
   const dir = {
@@ -161,6 +163,7 @@ function build(ctx) {
     verified: ctx.today,
     versions: [],
   });
+  out.push(...etlFacilities(parseEtl(page), { today: ctx.today, from: '2024-12-01T00:00:00-05:00', operator: SRC.operator, sources: common }));
   return out;
 }
 
@@ -169,7 +172,7 @@ export default {
   id: 'mdta',
   operator: SRC.operator,
   region: 'midatlantic',
-  fhwaIds: [91, 92, 93, 94, 95, 96],
+  fhwaIds: [91, 92, 93, 94, 95, 96, 98],
   sources: [SRC.tables, SRC.bay, SRC.nice, SRC.jfk, SRC.hatem, SRC.fmt, SRC.bht],
   versions: () => SRC.versions.map((v) => v.id),
   classes: CLASSES,
@@ -179,5 +182,10 @@ export default {
     { facility: FMT, entry: `${FMT}-nb`, exit: '*', axles: 5, pay: 'oos', at: '2026-12-14T10:00:00-05:00', cents: 2400, source: 'Harbor crossings, 5 axle, E-ZPass Out-of-State: $24' },
     { facility: FMT, entry: `${FMT}-sb`, exit: '*', axles: 5, pay: 'video', at: '2026-12-14T10:00:00-05:00', cents: 3600, source: 'Harbor crossings, 5 axle, Video Toll: $36' },
     { facility: 'mdta-jfk-highway', entry: 'mdta-jfk-highway-nb', exit: '*', axles: 5, pay: 'video', at: '2026-12-14T10:00:00-05:00', cents: 6300, source: 'JFK Memorial Highway, 5 axle, Video Toll: $63' },
+    // MDTA Toll Rates Tables, I-95 Express Toll Lanes schedules (read 2026-12-14)
+    { facility: 'mdta-i95-etl-no', entry: 'I-95/I-895', exit: '67', axles: 5, pay: 'ez-peak', at: '2026-12-14T16:00:00-05:00', cents: 858, source: 'I95/I895 to MD 43 northbound, 5 axle, E-ZPass Peak: $8.58' },
+    { facility: 'mdta-i95-etl-no', entry: '67', exit: '74', axles: 5, pay: 'ez-off', at: '2026-12-14T10:00:00-05:00', cents: 734, source: 'MD 43 to MD 152 northbound, 5 axle, E-ZPass Off-Peak: $7.34' },
+    { facility: 'mdta-i95-etl-no', entry: 'I-95/I-895', exit: '74', axles: 5, pay: 'video-night', at: '2026-12-14T23:00:00-05:00', cents: 863, source: 'I95/I895 to MD 152 northbound, 5 axle, Video Toll Overnight: $8.63' },
+    { facility: 'mdta-i95-etl-so', entry: '67', exit: 'I-95/I-895', axles: 5, pay: 'ez-night', at: '2026-12-14T23:00:00-05:00', cents: 294, source: 'MD 43 to I95/I895 southbound, 5 axle, E-ZPass Overnight: $2.94' },
   ],
 };

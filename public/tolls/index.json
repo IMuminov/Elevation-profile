@@ -54,11 +54,11 @@
   }
  ],
  "coverage": {
-  "verified": 80,
+  "verified": 83,
   "total": 308,
   "byStatus": {
-   "verified": 80,
-   "pending": 147,
+   "verified": 83,
+   "pending": 144,
    "trucks-prohibited": 2,
    "local": 34,
    "out-of-scope": 45
@@ -134,6 +134,8 @@
   "deldot": {
    "region": "midatlantic",
    "facilities": [
+    "deldot-sr1",
+    "deldot-us301",
     "deldot-i95-newark"
    ]
   },
@@ -145,7 +147,9 @@
     "mdta-jfk-highway",
     "mdta-hatem-bridge",
     "mdta-nice-middleton-bridge",
-    "mdta-baltimore-harbor-tunnel"
+    "mdta-baltimore-harbor-tunnel",
+    "mdta-i95-etl-no",
+    "mdta-i95-etl-so"
    ]
   },
   "cbbt": {
