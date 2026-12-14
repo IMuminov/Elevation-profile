@@ -109,7 +109,8 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | MassDOT: Ted Williams Tunnel, Sumner and Callahan tunnels, Tobin Bridge | 100, 101, 102 | verified | EZDriveMA tunnel and Tobin table (undated; read 2026-12-14): commercial 2-axle, 3–7 axles; E-ZPass (any issuer), Pay By Plate | both directions (one point per tube or deck); hazmat warning in the tunnels |
 | Claiborne Pell Newport Bridge | 218 | verified | RITBA per-axle tolls (from 2021-12-01): E-ZPass $2.00, bill by mail $3.00 per axle | both directions |
 | Maine Turnpike | 90 | verified | toll rate charts effective 2021-11-01: Class 2 (2-axle six-tire) – Class 6 (6+ axles); E-ZPass (any issuer), cash (also plate) | ticket by entrance/exit, both directions; trips past exit 103 = the 102 fare (estimate) |
-| Massachusetts Turnpike; NH Blue Star, Everett and Spaulding turnpikes | 103; 117, 118, 120 | pending | sites refuse scripted downloads (runbook T1-C2) | — |
+| Massachusetts Turnpike (13 gantries west of the Ted Williams Tunnel) | 103 | verified | owner-saved five-axle reference built from the EZDriveMA calculator (2026-12-14): 5 axles only, E-ZPass and Pay By Plate | gantry `point`s, both directions |
+| NH Blue Star, Everett and Spaulding turnpikes (Hampton, Hooksett, Bedford, Dover, Rochester) | 117, 118, 120 | verified | NHDOT schedule effective 2020-01-01 (owner-saved), to 2027-01-01; 2027 schedule not yet loaded (rate unavailable) | barrier `point`s; Hampton side ramp booths; NH E-ZPass vs cash |
 | Holland Tunnel | 124 | trucks-prohibited | no tractor-trailers or trucks with 4+ axles (Port Authority Truckers' Guide) | — |
 | other facilities | — | pending | not loaded | — |
 
@@ -123,7 +124,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | P0 | 10 | 10 |  |  |  |  |
 | T1-A | 15 | 15 |  |  |  |  |
 | T1-B | 7 | 7 |  |  |  |  |
-| T1-C | 9 | 5 | 4 |  |  |  |
+| T1-C | 9 | 9 |  |  |  |  |
 | T1-D | 18 | 17 |  | 1 |  |  |
 | T1-E | 14 |  | 14 |  |  |  |
 | T1-F | 12 |  | 12 |  |  |  |
@@ -138,7 +139,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **306** | **54** | **172** | **1** | **34** | **45** |
+| **All** | **306** | **58** | **168** | **1** | **34** | **45** |
 
 Facilities with a status other than pending:
 
@@ -149,6 +150,10 @@ Facilities with a status other than pending:
 - `massdot-ted-williams-tunnel` (verified): FHWA/addition rows 100
 - `massdot-sumner-callahan-tunnels` (verified): FHWA/addition rows 101
 - `massdot-tobin-bridge` (verified): FHWA/addition rows 102
+- `massdot-turnpike` (verified): FHWA/addition rows 103
+- `nh-blue-star-turnpike` (verified): FHWA/addition rows 117
+- `nh-everett-turnpike` (verified): FHWA/addition rows 118
+- `nh-spaulding-turnpike` (verified): FHWA/addition rows 120
 - `nj-turnpike` (verified): FHWA/addition rows 150, 151, 152, 153
 - `gsp` (verified): FHWA/addition rows 154
 - `atlantic-city-expressway` (verified): FHWA/addition rows 155
@@ -198,6 +203,8 @@ Values checked against the official calculators or schedules (fixture tests in `
 - New England 5 axles (`tests/unit/tollNewEngland.test.ts`): Maine Turnpike York → West Gardiner E-ZPass $26.80, cash $32.00,
   York → Wells $3.80; Ted Williams Tunnel / Sumner–Callahan E-ZPass $4.40, Pay By Plate $4.70; Tobin Bridge $3.75 / $4.05;
   Newport Pell Bridge $10.00 E-ZPass, $15.00 by mail (recorded routes over the Pell, the Ted Williams Tunnel and the Tobin).
+  Mass Pike Sturbridge → Weston (gantries 083–120) E-ZPass $5.80, Pay By Plate $7.30 (reference rows sum to the 3 → 137 trip
+  $26.95); NH Hampton northbound NH E-ZPass $4.95, cash and other payments $5.50 (class 8).
 - Port Authority 5 axles (Truckers' Guide, rates from 2026-01-04): NY/NJ E-ZPass off-peak $108.35, peak $113.35, weekday
   overnight $100.85; Tolls by Mail $128.35; 6 axles off-peak $130.02 (`tests/unit/tollPortAuthority.test.ts`).
 - NY Thruway 23 → 53, 5H: NY E-ZPass $66.38, non-NY $116.20; Mario Cuomo Bridge 5H 2026: NY E-ZPass peak $70.32,
@@ -311,12 +318,17 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
   read) is not modelled. The public truck router sends a 13 ft 6 in truck through the Lincoln Tunnel and the Verrazzano,
   not over the Goethals, Bayonne, Outerbridge or George Washington bridges; the Lincoln Tunnel's 13 ft limit gives the
   default truck a height warning. Holland Tunnel: trucks with 4+ axles are prohibited.
-- **New England (T1-C):** the Massachusetts Turnpike and the NH turnpikes are not priced: mass.gov, dot.nh.gov (also its
-  document host and the legislature's RSA pages) refuse scripted downloads, and EZDriveMA's Pike calculator fails after a few
-  requests. The Boston tunnel/Tobin table and the Maine charts print no new date (Maine: effective 2021-11-01; Boston: read
-  2026-12-14). The Boston tunnels get a hazmat warning without detail (the MassDOT rule is on mass.gov). The public truck
-  router avoids the Maine Turnpike south of Wells (it detours by US 1, ME 4 or I-295), so Maine is checked with a synthetic
-  route. Maine plate payment uses the cash chart (no plate rate is published).
+- **New England (T1-C, T1-C2):** mass.gov, dot.nh.gov (also its document host and the legislature's RSA pages) refuse
+  scripted downloads and EZDriveMA's Pike calculator fails after a few requests, so the Pike and NH rates come from files the
+  owner saved by hand (`.cache/tolls/massdot-pike/rates.pdf`, `.cache/tolls/nh-turnpikes/rates.pdf`; a refresh elsewhere keeps
+  the last data). The Pike file is a five-axle reference compiled from the official calculator, not a MassDOT document: other
+  axle counts show "Rate unavailable", and Pay By Plate excludes the $0.60 invoice fee. NH raised its tolls by law from
+  2027-01-01; until the new NHDOT schedule is loaded, NH trips from that date show "Rate unavailable". NH E-ZPass rates apply
+  only to NH-issued tags (choose "New Hampshire" as the issuer); Hooksett Ramp and Merrimack Industrial are not placed. The
+  Boston tunnel/Tobin table and the Maine charts print no new date (Maine: effective 2021-11-01; Boston: read 2026-12-14).
+  The Boston tunnels get a hazmat warning without detail (the MassDOT rule is on mass.gov). The public truck router avoids
+  the Maine Turnpike south of Wells (it detours by US 1, ME 4 or I-295), so Maine is checked with a synthetic route. Maine
+  plate payment uses the cash chart (no plate rate is published).
 - **NYC Congestion Relief Zone:** the entry is judged from the route's geometry against the MTA geofence, so a route that
   only touches a polygon for less than 60 m (an excluded roadway drawn slightly off) is not charged, and South Street under
   the elevated FDR Drive may read as the excluded FDR. One crossing credit per entry (the largest); the credit is counted

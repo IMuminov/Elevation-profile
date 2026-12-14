@@ -1296,8 +1296,8 @@
   "tier": "1",
   "part": "T1-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "massdot-turnpike",
+  "status": "verified"
  },
  {
   "id": 104,
@@ -1478,8 +1478,8 @@
   "tier": "1",
   "part": "T1-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "nh-blue-star-turnpike",
+  "status": "verified"
  },
  {
   "id": 118,
@@ -1491,8 +1491,8 @@
   "tier": "1",
   "part": "T1-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "nh-everett-turnpike",
+  "status": "verified"
  },
  {
   "id": 120,
@@ -1504,8 +1504,8 @@
   "tier": "1",
   "part": "T1-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "nh-spaulding-turnpike",
+  "status": "verified"
  },
  {
   "id": 121,

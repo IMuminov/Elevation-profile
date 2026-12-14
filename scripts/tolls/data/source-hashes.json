@@ -25,6 +25,7 @@
  "massdot-boston": {
   "https://www.ezdrivema.com/About-EZDriveMA/TollZoneLocations": "c78f28efce810757662cc58104a645afd7cfb16885700565855d30fca14dccb9"
  },
+ "massdot-pike": {},
  "mta": {
   "https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks": "f81025b7f516ba8e7932e96faa74c7b6bee79239a35bebf3eb8c95bfb7d2de63",
   "https://www.mta.info/document/186876": "36ce392ad165ebb6adfdbbdef3c0d8c991ac41479552a87a44898c72a678bd72"
@@ -37,6 +38,7 @@
   "https://www.njta.gov/document/2026-turnpike-class-5-5-axle-trucks/": "acfd75eee9865f7f56a0fc70a996ab2a7d71b706cb6d35acecb6ecfccfcb4660",
   "https://www.njta.gov/document/2026-turnpike-class-6-6-axle-trucks/": "c7aa565c753b8d2a0a7f9ce4b96a1baadda2f1536c52bc7726e3bc57c2da3e4f"
  },
+ "nh-turnpikes": {},
  "ny-thruway": {
   "https://webdataapi.thruway.ny.gov/api/data/interchanges/xml": "d8ed434f4cc0ee9cfa852ca1debc2454ec1784bc1adfead0f624e7b48b783e8c",
   "https://webdataapi.thruway.ny.gov/api/data/gantrylocations/xml": "b20f41fae629595deb245eeb1394cf3b127d2419a499e7ffe0290d836366c192",

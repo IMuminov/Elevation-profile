@@ -6,7 +6,7 @@ import type { PaymentMethod } from './types';
 export interface TollSettings {
   axles: number;
   payment: PaymentMethod;
-  /** transponder issuing agency: 'NJ' | 'PA' | 'OH' | 'NY' | 'other' */
+  /** transponder issuing agency: 'NJ' | 'PA' | 'OH' | 'NY' | 'NH' | 'other' */
   agency: string;
   /** "My transponder": where a facility does not accept it, the plate-billed rate applies */
   transponder: string;
@@ -57,7 +57,7 @@ export function loadTollSettings(raw: string | null): TollSettings {
   return {
     axles: Math.round(num(v.axles, 2, 7, d.axles)),
     payment: v.payment === 'plate' || v.payment === 'cash' || v.payment === 'ezpass' ? v.payment : d.payment,
-    agency: typeof v.agency === 'string' && /^(NJ|PA|OH|NY|other)$/.test(v.agency) ? v.agency : d.agency,
+    agency: typeof v.agency === 'string' && /^(NJ|PA|OH|NY|NH|other)$/.test(v.agency) ? v.agency : d.agency,
     transponder: typeof v.transponder === 'string' && TRANSPONDERS.some(([k]) => k === v.transponder) ? v.transponder : d.transponder,
     departure: null, // a planned departure is per trip, never restored
     dieselPrice: num(v.dieselPrice, 0.5, 20, d.dieselPrice),
