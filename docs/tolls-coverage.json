@@ -1075,8 +1075,8 @@
   "tier": "1",
   "part": "T1-G",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "kansas-turnpike",
+  "status": "verified"
  },
  {
   "id": 87,
