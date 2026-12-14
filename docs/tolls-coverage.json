@@ -1962,8 +1962,8 @@
   "tier": "1",
   "part": "T1-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ny-thruway-grand-island",
+  "status": "verified"
  },
  {
   "id": 158,
@@ -1975,8 +1975,8 @@
   "tier": "1",
   "part": "T1-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ny-thruway-grand-island",
+  "status": "verified"
  },
  {
   "id": 159,
@@ -1988,7 +1988,7 @@
   "tier": "1",
   "part": "T1-A",
   "planned": "pending",
-  "facility": null,
+  "facility": "ny-mario-cuomo-bridge",
   "status": "pending",
   "note": "Replaced by the Governor Mario M. Cuomo Bridge (opened 2017-2018); tolls are part of the NY Thruway. Verify in T1-A."
  },
@@ -2095,8 +2095,8 @@
   "tier": "1",
   "part": "T1-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ny-thruway",
+  "status": "verified"
  },
  {
   "id": 170,
@@ -2212,8 +2212,8 @@
   "tier": "1",
   "part": "T1-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ny-thruway",
+  "status": "verified"
  },
  {
   "id": 184,
@@ -2225,8 +2225,8 @@
   "tier": "1",
   "part": "T1-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ny-thruway",
+  "status": "verified"
  },
  {
   "id": 185,
@@ -2238,8 +2238,8 @@
   "tier": "1",
   "part": "T1-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ny-thruway-grand-island",
+  "status": "verified"
  },
  {
   "id": 186,
@@ -2251,8 +2251,8 @@
   "tier": "1",
   "part": "T1-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ny-thruway-new-rochelle",
+  "status": "verified"
  },
  {
   "id": 187,
@@ -2264,8 +2264,8 @@
   "tier": "1",
   "part": "T1-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "ny-thruway",
+  "status": "verified",
   "note": "Appears to duplicate row 184 (Berkshire Section); verify in T1-A."
  },
  {
@@ -2278,8 +2278,8 @@
   "tier": "1",
   "part": "T1-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "ny-thruway",
+  "status": "verified",
   "note": "Garden State Parkway connector of the Thruway; verify in T1-A."
  },
  {
