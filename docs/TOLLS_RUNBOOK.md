@@ -81,7 +81,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 5e | T1-D5 | NYC congestion relief zone (X-1): area-charge rule in the matcher, then price it | **Lead** | ☑ | 1 verified (X-1): facility kind `zone` (MTA geofence, each entry, tunnel crossing credits); phases 2–3 as estimates until their day is announced |
 | 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☑ | 5 verified (Maine 90, Ted Williams 100, Sumner/Callahan 101, Tobin 102, Newport Pell 218); Mass Pike 103 and NH 117/118/120 deferred to T1-C2 (sites refuse scripts) |
 | 6b | T1-C2 | Mass Pike gantry rates and NH turnpikes (needs the owner's downloads first) | Worker | ☑ | 4 verified from owner-saved files (Mass Pike 103, 5 axles only; NH 117, 118, 120 at the 2020 schedule); NH 2027 rates unavailable until the schedule is saved |
-| 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☐ | |
+| 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ◐ | |
 | 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ☐ | |
 | 9 | T1-G | Kansas, Oklahoma, WV Turnpike, PA secondary roads | Worker | ☐ | |
 | 10 | T1-H | Florida's Turnpike | Worker | ☐ | |
