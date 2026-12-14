@@ -98,7 +98,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | --- | --- | --- | --- | --- | --- | --- |
 | P0 | 10 | 10 |  |  |  |  |
 | T1-A | 15 | 15 |  |  |  |  |
-| T1-B | 7 |  | 7 |  |  |  |
+| T1-B | 7 | 1 | 6 |  |  |  |
 | T1-C | 9 |  | 9 |  |  |  |
 | T1-D | 18 |  | 18 |  |  |  |
 | T1-E | 14 |  | 14 |  |  |  |
@@ -114,10 +114,11 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **306** | **25** | **202** | **0** | **34** | **45** |
+| **All** | **306** | **26** | **201** | **0** | **34** | **45** |
 
 Facilities with a status other than pending:
 
+- `chicago-skyway` (verified): FHWA/addition rows 75
 - `nj-turnpike` (verified): FHWA/addition rows 150, 151, 152
 - `pa-turnpike` (verified): FHWA/addition rows 132, 208, 209, 210, 211, 212
 - `ny-thruway-grand-island` (verified): FHWA/addition rows 157, 158, 185
