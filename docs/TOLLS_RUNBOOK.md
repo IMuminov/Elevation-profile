@@ -64,7 +64,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | # | Part | Title | Model | Status | Result |
 |---|---|---|---|---|---|
 | 1 | 0 | New Jersey 2027 rates (**before 2027-01-01**) | Worker | ⏸ | Blocked: NJTA has not published the 2027 class schedules yet |
-| 2 | 1 | Framework: adapters, statuses, inventory, CI refresh | **Lead** | ◐ | |
+| 2 | 1 | Framework: adapters, statuses, inventory, CI refresh | **Lead** | ☑ | 4 adapters (OH, PA, NJ, PANYNJ), output unchanged; 8 inventory additions; workflows not yet dispatched |
 | 3 | T1-A | NY Thruway and NY bridges | Worker | ☐ | |
 | 4 | T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | Worker | ☐ | |
 | 5 | T1-D | NYC crossings, Garden State Parkway, Atlantic City Expressway, NYC congestion pricing | Worker | ☐ | |
@@ -101,7 +101,7 @@ Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ don
   - Add the NJTA 2027 class schedules as a version from `2027-01-01T00:00:00-05:00` and close the 2026 version.
   - Add class 5 fixtures (peak, NJ off-peak, cash) copied from the official 2027 schedule or calculator.
   - Update the NJ line in "Known limitations" in `docs/TOLLS.md`.
-  - Part 1 hasn't run yet, so edit `scripts/tolls/sources.mjs` and `build.mjs` directly.
+  - Part 1 is done: add the version to `SRC.versions` in `scripts/tolls/ops/new-jersey.mjs` (and its fixtures there).
 - **1**:
   - Do all 11 items in the plan.
   - Ohio, Pennsylvania and New Jersey output must stay byte-identical after the move to `scripts/tolls/ops/` (compare
@@ -165,6 +165,27 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
+**Part 1 done (2026-12-14). Notes for every tier part:**
+- **Adapter API and how to write one:** `docs/TOLLS.md` "Writing an adapter". Template: `scripts/tolls/ops/ohio.mjs`
+  (PDF + calculator), `ops/new-jersey.mjs` (PDF by word position, time bands), `ops/port-authority.mjs` (charge points).
+  Register the file in `scripts/tolls/ops/index.mjs`. Region names: `scripts/tolls/regions.mjs`.
+- **Run one operator:** `node scripts/tolls/build.mjs --refresh --only=<id>`; the others keep their published data.
+  Then `npm test -- --run tests/unit/toll` (your adapter's `fixtures` are tested automatically).
+- **Statuses:** a facility you add can be `verified`, `pending`, `trucks-prohibited` (with the official rule's URL in
+  its `notes`/`sources`) or `local`. Rows you don't add get their status from `docs/tolls-tiers.json`.
+- **Facilities missing from FHWA:** add to `scripts/tolls/data/inventory-extra.json` (`X-9`, …) and put the id in the
+  facility's `extraIds`.
+- **Payment:** set `accepts` (e.g. `['e-zpass']`, `['sunpass', 'e-zpass']`) and `payments` (ezpass/plate/cash → rate
+  column). Time bands: `timeBands` with `offPeak.agencies: ['*']` for any transponder, `peak.weekends` for weekend bands.
+  Dynamic lanes: version `pricing: 'dynamic'` with `rates` = published minimum and `ratesMax` = maximum.
+- **Restrictions:** `restrictions: { maxWeightLb, maxHeightIn, hazmat, trucksProhibited }` (plan §5.3).
+- **Blocked sites:** read the file with `ctx.manual('<op>', '<name>', url)`; the report then says `MANUAL …`.
+- **Geometry:** `osmNodes(ctx, bbox)` from `scripts/tolls/osm.mjs`. Not yet run live (Overpass was unreachable from the
+  Part 1 session); if it fails, report it in DECISIONS and fall back to official calculator coordinates or mileposts.
+- **Owner, once:** enable Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests",
+  then run the "Tolls refresh" workflow by hand once (plan acceptance "passes on manual dispatch"); the session could
+  not dispatch it.
+
 **Part 0 (checked 2026-12-13): BLOCKED, waiting for NJTA. Later parts may go ahead; rerun Part 0 as soon as NJTA publishes.**
 - NJTA's 2026 class PDFs were posted on 2025-12-31, so the 2027 ones will probably appear in the last days of December.
   They are not listed yet on `https://www.njta.gov/travel-resources/toll-calculator/toll-schedules-new-jersey-turnpike/`,
@@ -172,9 +193,9 @@ leave it `local` with a reason.
 - Official statement (2027 Budget in Brief, Dec 2026): 3.0% toll indexing takes effect 2027-01-01. Do **not** multiply
   2026 rates by 1.03: NJTA rounds per entry/exit pair, and the app uses only published tariffs.
 - To finish: find the new document links on that page (or via
-  `https://www.njta.gov/wp-json/wp/v2/10up_doc_manager?search=turnpike+class+5`). Then add `NJ.classes2027` in
-  `scripts/tolls/sources.mjs` and a `2027` version in `buildNj()` in `build.mjs`, with
-  `from: 2027-01-01T00:00:00-05:00`. The 2026 version already ends at that time. Run
-  `node scripts/tolls/build.mjs --refresh`, add class 5 fixtures (peak, off-peak, cash) from the official PDF, and update
-  the NJ line in `docs/TOLLS.md` "Known limitations".
+  `https://www.njta.gov/wp-json/wp/v2/10up_doc_manager?search=turnpike+class+5`). Then add a `2027` entry to
+  `SRC.versions` in `scripts/tolls/ops/new-jersey.mjs` (classes 2–6, `from: 2027-01-01T00:00:00-05:00`, `to: null`).
+  The 2026 version already ends at that time. Add class 5 fixtures (peak, off-peak, cash) from the official PDF to the
+  adapter's `fixtures`, run `node scripts/tolls/build.mjs --refresh --only=new-jersey` (the report should say
+  `NEW 2027 …` and `fixtures 6/6`), and update the NJ line in `docs/TOLLS.md` "Known limitations".
 - Until then trips dated on or after 2027-01-01 show NJ charges as "Rate unavailable" (status expired), not a wrong price.

@@ -11,8 +11,9 @@ Rates come only from official published tariffs. A charge that cannot be priced 
    (`tollRunsOf`) turns these into continuous *toll runs* (coordinate index ranges). The map shows them in amber at
    once, before any tariff is loaded.
 2. **Tariffs, loaded lazily.** `src/tolls/load.ts` reads `public/tolls/index.json` and fetches only the regional
-   files whose bounding box overlaps the routes. Nothing is precached: the service worker caches a region file
-   (`ep-tolls`, stale-while-revalidate) the first time a route needs it.
+   files (`northeast`, `midatlantic`, `midwest`, `southeast`, `florida`, `texas`, `plains`, `west`; only regions with
+   facilities exist) whose bounding box, padded by 0.1°, overlaps the routes. Nothing is precached: the service worker
+   caches a region file (`ep-tolls`, stale-while-revalidate) the first time a route needs it.
 3. **Matching** (`src/tolls/match.ts`):
    - *Ticket roads* (turnpikes). A charge runs from the interchange nearest the start of the run to the signed exit,
      or else to the interchange nearest its end. Interchanges merely passed are ignored. A ticket split over
@@ -24,11 +25,18 @@ Rates come only from official published tariffs. A charge that cannot be priced 
    - *Unidentified.* A flagged stretch longer than 1 km that matches no facility on record is listed with
      "Rate unavailable".
    - A route the router calls toll-free is checked against the tariffs (`checkTollFree`). It is reported as "No
-     tolls" only if one tariff region covers the whole route.
+     tolls" only if the route lies within the joint extent of the tariff regions it overlaps.
+   - Facility status: `trucks-prohibited` shows "Trucks not allowed" and a warning, `local` shows "Local toll, rate
+     not tracked", `out-of-scope` is never shown. Published restrictions (weight, height, hazmat) that the default
+     truck (80,000 lb, 13 ft 6 in) breaks are shown as a warning on the charge.
 4. **Prices** (`src/tolls/tariff.ts`). The rate version in force at the estimated time of entry is chosen. The
    entry time is the departure time plus the share of the route's duration up to that point. The payment column
-   depends on the payment method, the issuing agency and the time bands, for example NJ E-ZPass off-peak. An
+   depends on the payment method, "My transponder", the issuing agency and the time bands, for example NJ E-ZPass
+   off-peak. Paying by transponder where the facility does not accept yours (`accepts`) bills the plate rate. An
    expired or missing version, a pending facility or a missing interchange pair gives `amount: null`.
+   A version's `pricing` is `fixed` (default), `time-of-day` (columns by time band) or `dynamic`: then `rates` holds
+   the published minimum and `ratesMax` the maximum, the charge shows "≈ $min–$max (price varies)" and the route
+   total becomes a range.
 5. **Comparison** (`src/tolls/economics.ts`, `src/tolls/rank.ts`):
    - Fuel = miles ÷ MPG × diesel price.
    - Trip = fuel + tolls.
@@ -36,10 +44,11 @@ Rates come only from official published tariffs. A charge that cannot be priced 
    - Break-even extra miles = toll saved × MPG ÷ diesel price.
 
    When at least two routes are fully priced, the cheapest is labelled "Lowest estimated cost among the routes
-   compared". With one side unpriced, only a provable bound is given: "saves at least $X" or "costs at least $X
-   more". Otherwise the difference is shown as unknown.
+   compared". With one side unpriced or priced as a range, only a provable bound is given (`savingsBounds`: unpriced
+   = at least fuel + known tolls; a range = between its minimum and maximum): "saves at least $X" or "costs at
+   least $X more". Otherwise the difference is shown as unknown.
 
-Default inputs: 5 axles, E-ZPass (issuer "other"), departure now, diesel $4.00/gal, 7.5 MPG. The inputs are stored
+Default inputs: 5 axles, transponder payment with E-ZPass (issuer "other"), departure now, diesel $4.00/gal, 7.5 MPG. The inputs are stored
 in `localStorage` (`ep:tolls:v1`), except the departure time, which is per trip.
 
 ## Candidate routes
@@ -55,10 +64,14 @@ and any route has a toll run, one extra request with `exclude_tolls: true` is se
 
 A failure leaves the standard routes in place.
 
-## Coverage (2026-12-09)
+## Coverage
 
-The inventory is FHWA *Toll Facilities in the United States*, Table T-1: 298 facilities (`docs/tolls-coverage.json`,
-one row per facility with its status).
+The inventory is FHWA *Toll Facilities in the United States*, Table T-1: 298 facilities (snapshot in
+`scripts/tolls/data/fhwa-t1.json`), plus facilities FHWA lacks (`X-1`… in `scripts/tolls/data/inventory-extra.json`:
+NYC congestion pricing, Elizabeth River Tunnels, RiverLink, SR 99 tunnel and four express-lane systems). Notes on
+renamed or replaced FHWA rows are in the same file. `docs/tolls-coverage.json` has one row per facility with its
+tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: `verified`, `pending`,
+`trucks-prohibited`, `local`, `out-of-scope`.
 
 | Facility | FHWA rows | Status | Tariff | Directions |
 | --- | --- | --- | --- | --- |
@@ -113,34 +126,73 @@ Values checked against the official calculators or schedules (fixture tests in `
 
 ## Refreshing the tariffs
 
+Automatic, twice a year: the GitHub Action `tolls-refresh.yml` runs on Dec 10, Jun 10, Jan 2 and Jul 2 (and on manual
+dispatch). It downloads every source again, rebuilds, runs the toll tests and, if anything changed, opens a PR
+`Tolls refresh <date>` whose body is the report below. `tolls-watch.yml` runs monthly and only compares source hashes
+(`scripts/tolls/data/source-hashes.json`); a change opens an issue. Neither needs a secret. The PR step needs
+"Allow GitHub Actions to create and approve pull requests" in the repository's Actions settings.
+
+By hand:
+
 ```bash
-node scripts/tolls/build.mjs --refresh
+node scripts/tolls/build.mjs --refresh             # download every source again
+node scripts/tolls/build.mjs                       # reuse cached downloads in .cache/tolls/
+node scripts/tolls/build.mjs --only=new-jersey     # rebuild one operator; the others keep their published data
+node scripts/tolls/build.mjs --allow-fail=indiana  # exit 0 even if that operator fails
+node scripts/tolls/build.mjs --refresh-fhwa        # re-download FHWA T-1 into the snapshot
+node scripts/tolls/watch.mjs                       # the monthly hash check
+npm test -- --run tests/unit/toll
 ```
 
 - Needs `curl` and `pdftotext` (poppler-utils). Downloads are cached in `.cache/tolls/` (git-ignored).
-  Without `--refresh`, the cached copies are reused.
-- Sources and effective dates live in `scripts/tolls/sources.mjs`. When an operator publishes a new schedule, add a
-  version there with its `from`/`to` dates, run the build, check the values against the operator's calculator, and
-  update the fixture tests.
+- The report has one line per operator:
+  - `OK ohio 2026,2027,2028 fixtures 4/4`, with `NEW <version> from <date>` when a version is not in the previous data;
+  - `FAIL <op>: <reason> (kept previous data: …)`: the exit code is non-zero unless `--allow-fail=<op>`;
+  - `MANUAL <op>: download <url> to .cache/tolls/<op>/<name>`: a source the operator's site will not serve to
+    scripts (plan §6.3); the previous data is kept and the exit code is unaffected;
+  - `REGION <id> <file> <size>`, and `WARN` when a region file passes 300 KiB gzipped.
+  It is also written to `.cache/tolls/report.txt`.
 - The build writes:
   - `public/tolls/<region>.<date>.json`: compact rates, where `rates[entry][exit]` is a flat cents array ordered
-    pay-major × axles, and `-1` means no published rate;
-  - `public/tolls/index.json`;
-  - `docs/tolls-coverage.json`.
+    pay-major × axles, and `-1` means no published rate. A region whose content did not change keeps its file, so a
+    refresh that finds nothing new changes nothing. Files no longer referenced are deleted;
+  - `public/tolls/index.json` (regions, coverage counts, each operator's facilities);
+  - `docs/tolls-coverage.json`, the coverage table above, `scripts/tolls/data/source-hashes.json`.
+- FHWA's site resets scripted connections from some networks, so the routine build reads the snapshot.
 
-  Region files are versioned by name, so caches never mix old and new tariffs.
-- Then run `npm test -- --run`. The fixture tests fail if a parsed value drifts from the official examples.
+### Writing an adapter
+
+One file per operator in `scripts/tolls/ops/<operator>.mjs`, listed in `scripts/tolls/ops/index.mjs`. Copy
+`ops/ohio.mjs`. It exports a default object:
+
+| Field | What |
+| --- | --- |
+| `id`, `operator` | adapter id (e.g. `indiana`) and the operator's name |
+| `region` | one of `scripts/tolls/regions.mjs` |
+| `fhwaIds` | FHWA T-1 rows covered (additions go in each facility's `extraIds`) |
+| `sources` | every official URL read (hashed for the monthly watch); `volatile`: pages that change on every download |
+| `versions()` | version ids, for the report |
+| `classes` | `{ scheme, classes: [{ id, axles: [..], high?, weightLb?: [min, max] }] }`: `scripts/tolls/classes.mjs` maps it onto axles 2–7 (`axleMap`); a 5-axle tractor-trailer must match exactly one class |
+| `build(ctx)` | returns facilities (shape: `src/tolls/types.ts`, rates as `{ [entry]: { [exit]: { [payKey]: cents[6] } } }` for axles 2–7; a point's exit is `'*'`). `ctx.text(url)`, `ctx.pdfPages(url)`, `ctx.pdfBbox(url)` download and cache; `ctx.manual(op, name, url)` returns a hand-downloaded file's path; `ctx.log()` adds to the report line; `ctx.today` |
+| `fixtures` | 2–3 official examples `{ facility, entry, exit, axles, pay, at, cents, source }` (`pay` = rate column, `at` = time of entry). Checked on every build and by `tests/unit/tollFramework.test.ts` |
+
+Geometry: `scripts/tolls/osm.mjs` (`osmNodes(ctx, bbox)`) returns OSM `motorway_junction` nodes with exit numbers and
+toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one request every 5 s.
 
 ## Known limitations
 
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Only Ohio, Pennsylvania and New Jersey Turnpike tariffs are verified. Every other facility (288 FHWA rows,
-  including the Holland Tunnel, Port Authority crossings, the Garden State Parkway, the Indiana Toll Road and the
-  New York Thruway) shows "Rate unavailable".
-- **New Jersey 2026 rates end on 2027-01-01.** Its 2027 schedule is published but not parsed yet, so trips from
-  that date show NJ charges as "Rate unavailable" (status *expired*) until the next refresh. Ohio has 2026–2028.
+- Only Ohio, Pennsylvania and New Jersey Turnpike tariffs are verified. Every other facility (see the coverage
+  table) shows "Rate unavailable".
+- **New Jersey 2026 rates end on 2027-01-01.** NJTA has not published the 2027 class schedules yet (checked
+  2026-12-13), so trips from that date show NJ charges as "Rate unavailable" (status *expired*) until Part 0 adds
+  them. Ohio has 2026–2028.
+- "No tolls" for a toll-free route means it lies within the joint extent of the loaded tariff regions; facilities
+  still pending and without geometry there cannot be detected.
+- `scripts/tolls/osm.mjs` has not yet been run against the live Overpass API (unreachable from the session that
+  wrote it); its reply parser is unit-tested.
 - **Indiana Toll Road is not covered yet.** Its official rate page is behind a bot challenge, so no verified rate
   table has been loaded; its charges show "Rate unavailable".
 - The router flags part of **I-78 Express** west of NJ Turnpike interchange 14 as tolled. It matches no facility,
