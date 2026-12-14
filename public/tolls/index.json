@@ -8,12 +8,15 @@
    "bbox": [
     -79.84435,
     40.42441,
-    -73.32707,
-    43.22388
+    -69.717854,
+    44.324394
    ],
    "states": [
     "NJ",
-    "NY"
+    "NY",
+    "MA",
+    "RI",
+    "ME"
    ]
   },
   {
@@ -47,11 +50,11 @@
   }
  ],
  "coverage": {
-  "verified": 49,
+  "verified": 54,
   "total": 306,
   "byStatus": {
-   "verified": 49,
-   "pending": 177,
+   "verified": 54,
+   "pending": 172,
    "trucks-prohibited": 1,
    "local": 34,
    "out-of-scope": 45
@@ -138,6 +141,26 @@
     "nysba-mid-hudson",
     "nysba-kingston-rhinecliff",
     "nysba-rip-van-winkle"
+   ]
+  },
+  "massdot-boston": {
+   "region": "northeast",
+   "facilities": [
+    "massdot-ted-williams-tunnel",
+    "massdot-sumner-callahan-tunnels",
+    "massdot-tobin-bridge"
+   ]
+  },
+  "ritba": {
+   "region": "northeast",
+   "facilities": [
+    "ritba-newport-pell-bridge"
+   ]
+  },
+  "maine-turnpike": {
+   "region": "northeast",
+   "facilities": [
+    "maine-turnpike"
    ]
   },
   "chicago-skyway": {

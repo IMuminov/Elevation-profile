@@ -195,33 +195,35 @@ export function matchTolls(input: MatchInput): RouteTolls {
   };
   // area charges first: flagged streets inside the zone are explained by it, not by a nearby bridge or tunnel
   matchZones(facilities, coords, cum, options, timeAt, crossesPoint, loose, charges);
-  for (const f of facilities) {
-    if (f.kind !== 'point') continue;
-    // a facility charged in both directions has one point per carriageway: the one the route does not cross is not a "no charge"
-    const crossedAny = (f.points ?? []).some(crossesPoint);
-    for (const p of f.points ?? []) {
+  // two passes: every crossing claims its flagged approach before an uncrossed point nearby can call it "No charge"
+  // (a Tobin Bridge trip passes 2 km from the Sumner/Callahan tunnels)
+  const pointFacilities = facilities.filter((f) => f.kind === 'point');
+  const crossedBy = new Map(pointFacilities.map((f) => [f, (f.points ?? []).filter(crossesPoint)]));
+  for (const f of pointFacilities) {
+    for (const p of crossedBy.get(f)!) {
       const n = nearestPointOnPolyline(coords, p.at);
       const along = cum[n.index]! + n.t * (cum[n.index + 1]! - cum[n.index]!);
-      const crosses = crossesPoint(p);
-      if (crosses) {
-        charges.push({
-          kind: 'point',
-          facility: f,
-          point: p,
-          direction: compass(p.bearing),
-          from: along,
-          to: along,
-          quote: quote(f, p.id, '*', options, timeAt(along)),
-          names: [f.name],
-        });
-        // the approach stretch the router flagged is part of this charge, not an extra one
-        for (let i = loose.length - 1; i >= 0; i--) {
-          if (loose[i]!.from - TOLL_AREA_TOL_M <= along && along <= loose[i]!.to + TOLL_AREA_TOL_M) loose.splice(i, 1);
-        }
-        continue;
+      charges.push({
+        kind: 'point',
+        facility: f,
+        point: p,
+        direction: compass(p.bearing),
+        from: along,
+        to: along,
+        quote: quote(f, p.id, '*', options, timeAt(along)),
+        names: [f.name],
+      });
+      // the approach stretch the router flagged is part of this charge, not an extra one
+      for (let i = loose.length - 1; i >= 0; i--) {
+        if (loose[i]!.from - TOLL_AREA_TOL_M <= along && along <= loose[i]!.to + TOLL_AREA_TOL_M) loose.splice(i, 1);
       }
+    }
+  }
+  for (const f of pointFacilities) {
+    // a facility charged in both directions has one point per carriageway: the one the route does not cross is not a "no charge"
+    if (crossedBy.get(f)!.length) continue;
+    for (const p of f.points ?? []) {
       // a flagged approach that stops short of (or passes beside) the collection point is not charged
-      if (crossedAny) continue;
       for (let i = loose.length - 1; i >= 0; i--) {
         const l = loose[i]!;
         const end = coords[indexAt(cum, l.to)]!;

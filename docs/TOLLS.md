@@ -23,7 +23,7 @@ Rates come only from official published tariffs. A charge that cannot be priced 
      mainline splits.
    - *Charge points* (bridges, tunnels, gantries). These are charged only when the route crosses the point within
      250 m (or the point's own `radiusM`, small for ramp gantries) and within ±60° of the charged direction. Driving under the point, on a parallel road or the other way
-     costs nothing. A flagged approach that stops short of the point is listed as "No charge".
+     costs nothing. A flagged approach that stops short of the point is listed as "No charge", unless a point the route does cross claims it (crossings are matched first).
    - *Zones* (the NYC congestion relief zone). Charged each time the route enters one of the zone's polygons from
      outside the zone (sampled every 10 m). The gaps between the official polygons are the excluded roadways (FDR
      Drive, West Side Highway): driving on them, or across them from one polygon to another, is not an entry, and a
@@ -106,6 +106,10 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | Garden State Parkway north of Interchange 105 | — | trucks-prohibited | heavy trucks (10,000 lb+) banned (NJTA schedule footnote) | five barrier plazas, both directions |
 | Atlantic City Expressway | 155 | verified | 2026 (all-electronic from 2026-01-04), from SJTA's calculator data: Class 17 (2-axle dual), 3, 4, 5 (5+ axles); E-ZPass, Toll By Plate | ticket by first and last gantry (entry/exit), both directions |
 | NYC Congestion Relief Zone (Manhattan south of and including 60th Street) | X-1 | verified | TBTA CBD charges, phase 1 (from 2025-01-05), phases 2 (2028) and 3 (2031) as estimates until their day is announced: single-unit (2 axles) and multi-unit trucks (3+), E-ZPass peak / overnight, Tolls by Mail peak / overnight; peak crossing credits with E-ZPass | each entry from outside (no daily cap for trucks); official MTA geofence, FDR Drive and West Side Highway excluded |
+| MassDOT: Ted Williams Tunnel, Sumner and Callahan tunnels, Tobin Bridge | 100, 101, 102 | verified | EZDriveMA tunnel and Tobin table (undated; read 2026-12-14): commercial 2-axle, 3–7 axles; E-ZPass (any issuer), Pay By Plate | both directions (one point per tube or deck); hazmat warning in the tunnels |
+| Claiborne Pell Newport Bridge | 218 | verified | RITBA per-axle tolls (from 2021-12-01): E-ZPass $2.00, bill by mail $3.00 per axle | both directions |
+| Maine Turnpike | 90 | verified | toll rate charts effective 2021-11-01: Class 2 (2-axle six-tire) – Class 6 (6+ axles); E-ZPass (any issuer), cash (also plate) | ticket by entrance/exit, both directions; trips past exit 103 = the 102 fare (estimate) |
+| Massachusetts Turnpike; NH Blue Star, Everett and Spaulding turnpikes | 103; 117, 118, 120 | pending | sites refuse scripted downloads (runbook T1-C2) | — |
 | Holland Tunnel | 124 | trucks-prohibited | no tractor-trailers or trucks with 4+ axles (Port Authority Truckers' Guide) | — |
 | other facilities | — | pending | not loaded | — |
 
@@ -119,7 +123,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | P0 | 10 | 10 |  |  |  |  |
 | T1-A | 15 | 15 |  |  |  |  |
 | T1-B | 7 | 7 |  |  |  |  |
-| T1-C | 9 |  | 9 |  |  |  |
+| T1-C | 9 | 5 | 4 |  |  |  |
 | T1-D | 18 | 17 |  | 1 |  |  |
 | T1-E | 14 |  | 14 |  |  |  |
 | T1-F | 12 |  | 12 |  |  |  |
@@ -134,13 +138,17 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **306** | **49** | **177** | **1** | **34** | **45** |
+| **All** | **306** | **54** | **172** | **1** | **34** | **45** |
 
 Facilities with a status other than pending:
 
 - `illinois-tollway` (verified): FHWA/addition rows 72, 73, 74, 76, 77
 - `chicago-skyway` (verified): FHWA/addition rows 75
 - `indiana-toll-road` (verified): FHWA/addition rows 78
+- `maine-turnpike` (verified): FHWA/addition rows 90
+- `massdot-ted-williams-tunnel` (verified): FHWA/addition rows 100
+- `massdot-sumner-callahan-tunnels` (verified): FHWA/addition rows 101
+- `massdot-tobin-bridge` (verified): FHWA/addition rows 102
 - `nj-turnpike` (verified): FHWA/addition rows 150, 151, 152, 153
 - `gsp` (verified): FHWA/addition rows 154
 - `atlantic-city-expressway` (verified): FHWA/addition rows 155
@@ -169,6 +177,7 @@ Facilities with a status other than pending:
 - `mta-cross-bay-bridge` (verified): FHWA/addition rows 177
 - `ny-thruway-new-rochelle` (verified): FHWA/addition rows 186
 - `ohio-turnpike` (verified): FHWA/addition rows 196
+- `ritba-newport-pell-bridge` (verified): FHWA/addition rows 218
 - `nyc-congestion-relief-zone` (verified): FHWA/addition rows X-1
 <!-- coverage:end -->
 
@@ -186,6 +195,9 @@ Values checked against the official calculators or schedules (fixture tests in `
 - NYC Congestion Relief Zone, multi-unit truck (CBD charges, phase 1): E-ZPass peak $21.60, overnight $5.40, Tolls by
   Mail $32.40; recorded Secaucus → West 34th Street (entry across 60th Street) $21.60, Fort Lee → Lincoln Tunnel → Midtown
   $21.60 − $12.00 credit = $9.60 (`tests/unit/tollCongestionZone.test.ts`).
+- New England 5 axles (`tests/unit/tollNewEngland.test.ts`): Maine Turnpike York → West Gardiner E-ZPass $26.80, cash $32.00,
+  York → Wells $3.80; Ted Williams Tunnel / Sumner–Callahan E-ZPass $4.40, Pay By Plate $4.70; Tobin Bridge $3.75 / $4.05;
+  Newport Pell Bridge $10.00 E-ZPass, $15.00 by mail (recorded routes over the Pell, the Ted Williams Tunnel and the Tobin).
 - Port Authority 5 axles (Truckers' Guide, rates from 2026-01-04): NY/NJ E-ZPass off-peak $108.35, peak $113.35, weekday
   overnight $100.85; Tolls by Mail $128.35; 6 axles off-peak $130.02 (`tests/unit/tollPortAuthority.test.ts`).
 - NY Thruway 23 → 53, 5H: NY E-ZPass $66.38, non-NY $116.20; Mario Cuomo Bridge 5H 2026: NY E-ZPass peak $70.32,
@@ -252,7 +264,7 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".
@@ -299,6 +311,12 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
   read) is not modelled. The public truck router sends a 13 ft 6 in truck through the Lincoln Tunnel and the Verrazzano,
   not over the Goethals, Bayonne, Outerbridge or George Washington bridges; the Lincoln Tunnel's 13 ft limit gives the
   default truck a height warning. Holland Tunnel: trucks with 4+ axles are prohibited.
+- **New England (T1-C):** the Massachusetts Turnpike and the NH turnpikes are not priced: mass.gov, dot.nh.gov (also its
+  document host and the legislature's RSA pages) refuse scripted downloads, and EZDriveMA's Pike calculator fails after a few
+  requests. The Boston tunnel/Tobin table and the Maine charts print no new date (Maine: effective 2021-11-01; Boston: read
+  2026-12-14). The Boston tunnels get a hazmat warning without detail (the MassDOT rule is on mass.gov). The public truck
+  router avoids the Maine Turnpike south of Wells (it detours by US 1, ME 4 or I-295), so Maine is checked with a synthetic
+  route. Maine plate payment uses the cash chart (no plate rate is published).
 - **NYC Congestion Relief Zone:** the entry is judged from the route's geometry against the MTA geofence, so a route that
   only touches a polygon for less than 60 m (an excluded roadway drawn slightly off) is not charged, and South Street under
   the elevated FDR Drive may read as the excluded FDR. One crossing credit per entry (the largest); the credit is counted

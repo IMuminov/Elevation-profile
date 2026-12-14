@@ -21,6 +21,10 @@
   "https://agency.illinoistollway.com/documents/d/guest/2026-06_proposedrates": "fd397b4ccd63e88a83201b4811e27645ce77f0c3f0683f688e41010a676719d1"
  },
  "indiana": {},
+ "maine-turnpike": {},
+ "massdot-boston": {
+  "https://www.ezdrivema.com/About-EZDriveMA/TollZoneLocations": "c78f28efce810757662cc58104a645afd7cfb16885700565855d30fca14dccb9"
+ },
  "mta": {
   "https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks": "f81025b7f516ba8e7932e96faa74c7b6bee79239a35bebf3eb8c95bfb7d2de63",
   "https://www.mta.info/document/186876": "36ce392ad165ebb6adfdbbdef3c0d8c991ac41479552a87a44898c72a678bd72"
@@ -60,5 +64,10 @@
  "port-authority": {
   "https://www.panynj.gov/bridges-tunnels/en/tolls/july-2026-tolls.model.json": "fe2f5d7927c3d3c93a6ecd5d498c96d087a37f2bd7d5e85e9cd4979fa0ca092e",
   "https://www.panynj.gov/content/dam/bridges-tunnels/truckers-guides/Truckers%20Guide_Eng_Apr%202026.pdf": "c39397a26dca90642f14108c70e95e5d41d5efd54edb2ee722e79a334a22f298"
+ },
+ "ritba": {
+  "https://www.ritba.org/wp-content/uploads/2024/10/FY2024-Audit.pdf": "a833c8574a16e2dcb7c7881097d34a473ab86127d093b2c68b74a16997bc8bba",
+  "https://www.ritba.org/wp-content/uploads/2021/10/RFP-21-08-Toll-Collection-System-Upgrade.pdf": "69b2bf998e6e3f1865a3c12d8136d740ecf1c8c97508c752d23141b0b17c7268",
+  "https://www.ritba.org/wp-content/uploads/2026/07/Official-Statement-RITBA-Taxable-Refunding-Toll-Revenue-Bonds-Series-2019-1.pdf": "8d0aa7718fa82eb6da080e95fba3db3eb1fa4ddf4af8dab35470e343d977cc74"
  }
 }
