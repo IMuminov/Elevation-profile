@@ -46,8 +46,8 @@ function chargeRow(c: Charge, axles: number): HTMLElement {
   const where =
     c.kind === 'ticket'
       ? `${c.entry!.name} (${c.entry!.id}) → ${c.exit!.name} (${c.exit!.id})`
-      : c.kind === 'point' || c.kind === 'no-charge'
-        ? (c.point?.name ?? '')
+      : c.point
+        ? c.point.name
         : c.names.join(' / ') || 'Unnamed road';
   const amount =
     c.kind === 'no-charge'
