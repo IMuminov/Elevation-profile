@@ -69,7 +69,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 4 | T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | Worker | ☑ | 6 rows verified (Illinois 72–74, 76, 77; Skyway 75); Indiana 78 deferred to T1-B2 (site blocks scripts); Illinois: 80+ plazas, 4 not placed, 2 unpriced (see DECISIONS) |
 | 4b | T1-B2 | Indiana Toll Road parser (needs the owner's download first) | Worker | ⏸ | Blocked: the owner must save the official rate page (see notes) |
 | 5 | T1-D | NYC crossings, Garden State Parkway, Atlantic City Expressway, NYC congestion pricing | Worker | ☑ | Port Authority done: 5 verified (GWB upper, Goethals, Bayonne, Outerbridge, Lincoln), Holland trucks-prohibited; MTA (8 rows), GSP, NJ 495, ACE and congestion pricing deferred to T1-D2/T1-D3 (see DECISIONS) |
-| 5b | T1-D2 | MTA bridges and tunnels (FHWA 161–166, 176, 177): find the official charged direction of each crossing, then price them | Worker | ☐ | |
+| 5b | T1-D2 | MTA bridges and tunnels (FHWA 161–166, 176, 177): find the official charged direction of each crossing, then price them | Worker | ◐ | |
 | 5c | T1-D3 | Garden State Parkway, NJ 495, Atlantic City Expressway, NYC congestion pricing (X-1) | **Lead** | ⏸ | Blocked: NJTA site blocks scripts (owner download), ACE schedule is a picture, congestion pricing needs an area rule in `match.ts` (see notes) |
 | 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☐ | |
 | 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☐ | |
