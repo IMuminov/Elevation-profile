@@ -1,5 +1,5 @@
 import { TOLL_TRUCK, TRANSPONDERS } from '../config';
-import type { Facility, PayRule, RateVersion, TollOptions } from './types';
+import type { Facility, IssuerRule, PayRule, RateVersion, TollOptions } from './types';
 
 export type RateStatus = 'verified' | 'unavailable' | 'expired' | 'pending' | 'prohibited' | 'local';
 
@@ -35,15 +35,27 @@ function zoned(t: number, zone: string): { weekday: number; minutes: number } {
   return { weekday: wd, minutes: Number(get('hour')) * 60 + Number(get('minute')) };
 }
 
+const hm = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+const inBands = (minutes: number, bands: Array<[string, string]>) => bands.some(([a, b]) => minutes >= hm(a) && minutes < hm(b));
+const isWeekend = (weekday: number) => weekday === 0 || weekday === 6;
+
 /** True when `t` (time of entry) falls in the facility's peak band. Facilities without bands are always "peak". */
 export function isPeak(f: Facility, t: number): boolean {
   const tb = f.timeBands;
   if (!tb) return true;
   const { weekday, minutes } = zoned(t, tb.zone);
-  const hm = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
-  const inBands = (bands: Array<[string, string]>) => bands.some(([a, b]) => minutes >= hm(a) && minutes < hm(b));
-  if (weekday === 0 || weekday === 6) return tb.peak.weekends ? inBands(tb.peak.weekends) : tb.peak.weekendAllDay;
-  return inBands(tb.peak.weekdays);
+  if (isWeekend(weekday)) return tb.peak.weekends ? inBands(minutes, tb.peak.weekends) : tb.peak.weekendAllDay;
+  return inBands(minutes, tb.peak.weekdays);
+}
+
+/** The issuer rule's column at time of entry `t`: the first step whose bands contain `t`, else its default. */
+export function issuerColumn(rule: IssuerRule, t: number): { key: string; label: string } {
+  if (rule.steps?.length && rule.zone) {
+    const { weekday, minutes } = zoned(t, rule.zone);
+    const step = rule.steps.find((s) => inBands(minutes, (isWeekend(weekday) ? s.weekends : s.weekdays) ?? []));
+    if (step) return { key: step.key, label: step.label };
+  }
+  return { key: rule.key, label: rule.label };
 }
 
 const transponderName = (id: string) => TRANSPONDERS.find(([k]) => k === id)?.[1] ?? id;
@@ -62,6 +74,11 @@ export function payColumn(
   const rule: PayRule | undefined = f.payments?.[refused ? 'plate' : o.payment];
   if (!rule) return null;
   const suffix = refused ? ` (${transponderName(tag)} not accepted)` : '';
+  const issuer = rule.issuers?.find((r) => r.agencies.includes(o.agency));
+  if (issuer) {
+    const c = issuerColumn(issuer, entryTime);
+    return { key: c.key, label: c.label + suffix };
+  }
   const off = rule.offPeak;
   if (off && (off.agencies.includes('*') || off.agencies.includes(o.agency)) && !isPeak(f, entryTime)) {
     return { key: off.key, label: off.label + suffix };

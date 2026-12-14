@@ -32,6 +32,9 @@ export function tollRunsOf(maneuvers: TripManeuver[], offset: number): TollRun[]
       if (cur && m.begin_shape_index + offset <= cur.to) {
         cur.to = m.end_shape_index + offset;
         for (const n of m.street_names ?? []) if (!cur.names.includes(n)) cur.names.push(n);
+        // a tolled maneuver that takes a signed exit off the tolled road before it (see TollRun.ramps)
+        const ex = i > 0 && maneuvers[i - 1]!.toll ? exitNumber(m) : undefined;
+        if (ex) (cur.ramps ??= []).push({ from: m.begin_shape_index + offset, to: m.end_shape_index + offset, exit: ex });
       } else {
         cur = {
           from: m.begin_shape_index + offset,

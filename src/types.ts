@@ -22,6 +22,12 @@ export interface TollRun {
   to: number;
   names: string[]; // street names on the stretch
   exit?: string; // exit number signed where the route leaves it
+  /**
+   * Tolled maneuvers that start by taking a signed exit off the tolled road before them (coordinate index range).
+   * The router flags a whole maneuver as tolled, so a long free road reached from a tolled ramp (NY 17 after
+   * Thruway exit 16) arrives flagged; the matcher releases it when the route leaves a matched ticket road there.
+   */
+  ramps?: Array<{ from: number; to: number; exit: string }>;
 }
 export interface ProfilePoint {
   d: number; // distance along route, meters

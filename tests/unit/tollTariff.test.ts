@@ -175,6 +175,34 @@ describe('payment column selection', () => {
   });
 });
 
+describe('issuer columns with time-of-entry steps', () => {
+  const f: Facility = {
+    ...fac('nj-turnpike'),
+    accepts: ['e-zpass'],
+    timeBands: undefined,
+    payments: {
+      ezpass: {
+        key: 'other',
+        label: 'Other E-ZPass',
+        offPeak: { key: 'never', agencies: ['*'], label: 'ignored for the issuer' },
+        issuers: [{ agencies: ['NY'], key: 'ny-off', label: 'NY off-peak', zone: 'America/New_York', steps: [{ key: 'ny-peak', label: 'NY peak', weekdays: [['07:00', '09:00']] }] }],
+      },
+      plate: { key: 'mail', label: 'Mail' },
+      cash: { key: 'mail', label: 'Mail' },
+    },
+  };
+  const col = (agency: string, iso: string, transponder = 'e-zpass') => payColumn(f, { payment: 'ezpass', agency, transponder }, Date.parse(iso))!.key;
+  it('the issuer rule wins for its agencies, by weekday band; weekends use its default', () => {
+    expect(col('NY', '2026-12-15T07:00:00-05:00')).toBe('ny-peak');
+    expect(col('NY', '2026-12-15T09:00:00-05:00')).toBe('ny-off'); // end exclusive
+    expect(col('NY', '2026-12-19T08:00:00-05:00')).toBe('ny-off'); // Saturday
+    expect(col('other', '2026-12-15T08:00:00-05:00')).toBe('other');
+  });
+  it('a refused transponder pays the plate rate whatever its issuer', () => {
+    expect(col('NY', '2026-12-15T08:00:00-05:00', 'sunpass')).toBe('mail');
+  });
+});
+
 describe('dynamic pricing', () => {
   const dyn = (max: number[] | null): Facility => ({
     ...fac('pa-turnpike'),
