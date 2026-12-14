@@ -2015,8 +2015,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "mta-rfk-bridge",
+  "status": "verified",
   "note": "Renamed the Robert F. Kennedy Bridge (2008)."
  },
  {

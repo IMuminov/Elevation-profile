@@ -99,11 +99,12 @@ describe('Mario Cuomo Bridge and Spring Valley: NY E-ZPass incentive pricing (of
     expect(price('ny-mario-cuomo-bridge', 'gmmcb-s', '2026-12-15T08:00:00-05:00', { payment: 'plate', agency: 'NY' })).toEqual([123.06, 'Tolls by Mail']);
   });
 
-  it('2027: peak and off-peak published, the shoulder steps not yet (unavailable, never $0)', () => {
+  it('2027: peak and off-peak published; the shoulder steps estimated from the 2026 chart', () => {
     const ny = { agency: 'NY' };
     expect(price('ny-mario-cuomo-bridge', 'gmmcb-s', '2027-02-02T08:00:00-05:00', ny)[0]).toBe(75.17);
     expect(price('ny-mario-cuomo-bridge', 'gmmcb-s', '2027-02-02T12:00:00-05:00', ny)[0]).toBe(37.59);
-    expect(price('ny-mario-cuomo-bridge', 'gmmcb-s', '2027-02-02T06:20:00-05:00', ny)[0]).toBeNull();
+    // 2026 6:15 step is 1/4 of the way from off-peak to peak: 37.59 + (75.17 − 37.59) / 4 = 46.99 (≈, estimated)
+    expect(price('ny-mario-cuomo-bridge', 'gmmcb-s', '2027-02-02T06:20:00-05:00', ny)[0]).toBe(46.99);
     expect(price('ny-mario-cuomo-bridge', 'gmmcb-s', '2027-02-02T06:20:00-05:00')[0]).toBe(131.55);
   });
 

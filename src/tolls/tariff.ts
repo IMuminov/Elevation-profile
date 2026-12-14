@@ -1,7 +1,7 @@
 import { TOLL_TRUCK, TRANSPONDERS } from '../config';
 import type { Facility, IssuerRule, PayRule, RateVersion, TollOptions } from './types';
 
-export type RateStatus = 'verified' | 'unavailable' | 'expired' | 'pending' | 'prohibited' | 'local';
+export type RateStatus = 'verified' | 'estimated' | 'unavailable' | 'expired' | 'pending' | 'prohibited' | 'local';
 
 export interface RateQuote {
   /** dollars; null when no verified rate applies. For dynamic pricing: the published minimum */
@@ -19,6 +19,24 @@ export function versionAt(f: Facility, t: number): RateVersion | null {
   return (
     f.versions.find((v) => Date.parse(v.from) <= t && (v.to == null || t < Date.parse(v.to))) ?? null
   );
+}
+
+/**
+ * No version in force at `t`: the nearest published one (the latest that ended before `t`, else the first that starts
+ * after it), used as an estimate. Null only when the facility has no versions at all.
+ */
+export function nearestVersion(f: Facility, t: number): RateVersion | null {
+  const before = f.versions.filter((v) => Date.parse(v.from) <= t);
+  if (before.length) return before[before.length - 1]!;
+  return f.versions[0] ?? null;
+}
+
+/** Pure: is the pair entry → exit an estimate in this version? */
+export function isEstimatedPair(v: RateVersion, entry: string, exit: string): boolean {
+  const e = v.estimated;
+  if (!e) return false;
+  const exits = [...(e[entry] ?? []), ...(e['*'] ?? [])];
+  return exits.includes(exit) || exits.includes('*');
 }
 
 /** Wall-clock parts of `t` in an IANA zone (no dependency on the device's zone). */
@@ -110,11 +128,20 @@ export function quote(f: Facility, entry: string, exit: string, o: TollOptions, 
   if (f.status !== 'verified') {
     return { amount: null, status: 'pending', payLabel: '', version: null, reason: 'Tariff not yet verified' };
   }
-  const v = versionAt(f, entryTime);
+  const inForce = versionAt(f, entryTime);
+  const v = inForce ?? nearestVersion(f, entryTime);
   if (!v) {
     return { amount: null, status: 'expired', payLabel: '', version: null, reason: 'No verified rates for this date' };
   }
   const col = payColumn(f, o, entryTime);
+  // an estimate: another date's published rates, or a pair the operator does not publish (derived by the adapter)
+  const notes: string[] = [];
+  if (!inForce) notes.push(`Rates in force from ${v.from.slice(0, 10)} applied to this date (estimate)`);
+  if (isEstimatedPair(v, entry, exit) || (col && v.estimatedCols?.includes(col.key))) {
+    notes.push(v.estimateNote ?? 'Estimated rate (not published by the operator)');
+  }
+  const ok: RateStatus = notes.length ? 'estimated' : 'verified';
+  const why = notes.length ? { reason: notes.join('. ') } : {};
   const pi = col ? v.pay.indexOf(col.key) : -1;
   const ai = v.axles.indexOf(Math.min(Math.max(o.axles, v.axles[0]!), v.axles[v.axles.length - 1]!));
   const arr = v.rates[entry]?.[exit];
@@ -134,7 +161,7 @@ export function quote(f: Facility, entry: string, exit: string, o: TollOptions, 
     const hi = v.ratesMax?.[entry]?.[exit]?.[k] ?? -1;
     // never invent a typical value: without a published maximum the charge is unpriced
     if (hi < cents) return { amount: null, status: 'unavailable', payLabel: col.label, version: v, reason: 'No published price range' };
-    return { amount: cents / 100, max: hi / 100, status: 'verified', payLabel: col.label, version: v };
+    return { amount: cents / 100, max: hi / 100, status: ok, payLabel: col.label, version: v, ...why };
   }
-  return { amount: cents / 100, status: 'verified', payLabel: col.label, version: v };
+  return { amount: cents / 100, status: ok, payLabel: col.label, version: v, ...why };
 }

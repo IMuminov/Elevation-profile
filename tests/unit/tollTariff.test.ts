@@ -33,10 +33,10 @@ describe('Ohio Turnpike later schedules (parsed from the official PDFs)', () => 
   it('2028 rates are in force from 2028-01-01', () => {
     expect(amount(ohio(), '49', '211', {}, JAN_2028)).toBe(45);
   });
-  it('2029 is not priced', () => {
+  it('2029 has no published schedule: the 2028 rates are used, marked as an estimate', () => {
     expect(quote(ohio(), '49', '211', opts(), Date.parse('2029-02-01T10:00:00-05:00'))).toMatchObject({
-      amount: null,
-      status: 'expired',
+      amount: 45,
+      status: 'estimated',
     });
   });
 });
@@ -81,9 +81,11 @@ describe('official tariff examples', () => {
 });
 
 describe('quote never prices missing data as $0', () => {
-  it('expired tariff', () => {
+  it('a date with no tariff in force uses the nearest version as an estimate (never $0)', () => {
     const q = quote(fac('ohio-turnpike'), '239', '218', opts(), Date.parse('2029-02-01T10:00:00-05:00'));
-    expect(q).toMatchObject({ amount: null, status: 'expired' });
+    expect(q.status).toBe('estimated');
+    expect(q.amount).toBeGreaterThan(0);
+    expect(q.reason).toMatch(/applied to this date \(estimate\)/);
   });
   it('unknown interchange pair', () => {
     expect(quote(fac('pa-turnpike'), '2', 'nope', opts(), WED_OFF)).toMatchObject({

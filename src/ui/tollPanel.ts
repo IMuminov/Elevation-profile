@@ -14,6 +14,11 @@ const day = (iso: string | null) => (iso ? iso.slice(0, 10) : 'until replaced');
 
 /** "Estimated tolls" in words, never $0 for something we could not price. */
 export function tollText(r: CandidateRow): string {
+  const t = tollTextExact(r);
+  return r.estimated && /^\$/.test(t) ? `≈ ${t}` : t;
+}
+
+function tollTextExact(r: CandidateRow): string {
   switch (r.tollKind) {
     case 'priced':
       return usd(r.tolls);
@@ -55,7 +60,9 @@ function chargeRow(c: Charge, axles: number): HTMLElement {
       : q?.amount != null
         ? q.max != null
           ? `≈ ${usd(q.amount)}–${usd(q.max)} (price varies)`
-          : usd(q.amount)
+          : q.status === 'estimated'
+            ? `≈ ${usd(q.amount)} (estimate)`
+            : usd(q.amount)
         : q?.status === 'prohibited'
           ? 'Trucks not allowed'
           : q?.status === 'local'

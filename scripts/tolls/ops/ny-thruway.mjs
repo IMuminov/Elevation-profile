@@ -104,7 +104,7 @@ const TRUCKS = ['2H', '3H', '4H', '5H', '6H', '7H'];
  * Mario Cuomo Bridge and Spring Valley: NY E-ZPass pays by time of entry on weekdays (off-peak, 15-minute shoulder
  * steps, peak; weekends off-peak all day), everyone else one rate. From the 2026 incentive-pricing chart (steps) and
  * the per-year peak / off-peak / non-NY tables. Columns: `ny` (off-peak), `ny-peak`, `ny-HHMM` (shoulder from HH:MM),
- * `nonny`. A year with no published incentive chart has peak and off-peak only; its shoulder steps stay unpriced.
+ * `nonny`. A year with no published incentive chart: its shoulder steps are estimated (see `shoulder`, `estimatedCols`).
  * `years`: [{ id, from, to, rows: { [class]: { peak, offPeak, nonny } }, sources }]; the first year matches the chart.
  */
 function incentivePricing(ctx, title, years) {
@@ -128,10 +128,21 @@ function incentivePricing(ctx, title, years) {
   };
   const versions = (pid) =>
     years.map((y, yi) => {
-      const col = (ax, i) => (yi === 0 ? rows[CLASS_OF[ax]][i] : keyOf(i) === 'ny' ? y.rows[CLASS_OF[ax]].offPeak : i === peakIdx ? y.rows[CLASS_OF[ax]].peak : null);
+      // a later year has no incentive chart: each shoulder step keeps its 2026 position between off-peak and peak
+      // (an estimate, within cents; the owner prefers an estimate to "Rate unavailable", 2026-12-14)
+      const shoulder = (ax, i) => {
+        const c = rows[CLASS_OF[ax]], t = y.rows[CLASS_OF[ax]];
+        const span = c[peakIdx] - c[0];
+        return Math.round(t.offPeak + (span ? (c[i] - c[0]) / span : 0) * (t.peak - t.offPeak));
+      };
+      const col = (ax, i) => (yi === 0 ? rows[CLASS_OF[ax]][i] : keyOf(i) === 'ny' ? y.rows[CLASS_OF[ax]].offPeak : i === peakIdx ? y.rows[CLASS_OF[ax]].peak : shoulder(ax, i));
       const r = { nonny: AXLES.map((ax) => y.rows[CLASS_OF[ax]].nonny) };
       bands.forEach((_, i) => (r[keyOf(i)] ??= AXLES.map((ax) => col(ax, i))));
-      return { id: y.id, from: y.from, to: y.to, sources: y.sources, rates: { [pid]: { '*': r } } };
+      const est = yi === 0 ? [] : [...new Set(bands.map((_, i) => keyOf(i)).filter((k) => k !== 'ny' && k !== 'ny-peak'))];
+      const estimate = est.length
+        ? { estimatedCols: est, estimateNote: `Estimate: the ${y.id} shoulder step is not published yet; scaled from the 2026 step between this year's off-peak and peak rates` }
+        : {};
+      return { id: y.id, from: y.from, to: y.to, sources: y.sources, rates: { [pid]: { '*': r } }, ...estimate };
     });
   return { payments, versions };
 }

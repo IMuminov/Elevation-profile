@@ -96,6 +96,15 @@ export interface RateVersion {
   rates: Record<string, Record<string, number[]>>;
   /** dynamic pricing only: the published maximum, same shape as `rates` (which then holds the minimum) */
   ratesMax?: Record<string, Record<string, number[]>>;
+  /**
+   * Pairs whose rates are estimates, not published figures (entry → exits; '*' = every exit of that entry, or every
+   * entry when used as the key). Quoted with status 'estimated' and `estimateNote` as the reason.
+   */
+  estimated?: Record<string, string[]>;
+  /** payment columns whose rates are estimates in every pair (e.g. a year's unpublished shoulder steps) */
+  estimatedCols?: string[];
+  /** how the estimates were derived, shown to the driver */
+  estimateNote?: string;
 }
 
 export interface Facility {

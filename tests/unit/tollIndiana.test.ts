@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseRates, throughRates } from '../../scripts/tolls/ops/indiana.mjs';
+import { allRates, estimateCents, parseRates } from '../../scripts/tolls/ops/indiana.mjs';
 import { parseTrip, type TruckTrip } from '../../src/routing/trip';
 import { matchTolls } from '../../src/tolls/match';
 import { quote } from '../../src/tolls/tariff';
@@ -39,11 +39,25 @@ describe('Indiana rate page parser', () => {
     expect(p.classes[5]!.cash!.through).toBe(9410);
     expect(p.classes[7]!.etc!.through).toBe(20521);
   });
-  it('prices only Illinois line ↔ Ohio line, both directions', () => {
-    const r = throughRates(parseRates(PAGE)) as Record<string, Record<string, Record<string, number[]>>>;
-    expect(Object.keys(r).sort()).toEqual(['IL', 'OH']);
-    expect(r.IL!.OH!.etc).toEqual([1744, 3458, 7210, 9415, 11036, 20521]);
-    expect(r.OH!.IL!.cash![3]).toBe(9410);
+  it('IL ↔ OH is the published Through; every other pair is an estimate, both directions', () => {
+    const { rates, estimated } = allRates(parseRates(PAGE)) as {
+      rates: Record<string, Record<string, Record<string, number[]>>>;
+      estimated: Record<string, string[]>;
+    };
+    expect(rates.IL!.OH!.etc).toEqual([1744, 3458, 7210, 9415, 11036, 20521]);
+    expect(rates.OH!.IL!.cash![3]).toBe(9410);
+    expect(estimated.IL).not.toContain('OH');
+    expect(estimated.IL).toContain('153');
+    expect(estimated['21']).toContain('OH');
+    expect(rates['21']!.OH!.etc).toEqual(rates.OH!['21']!.etc);
+  });
+  it('estimates: Westpoint when its barrier is passed, miles pro-rated otherwise, never $0', () => {
+    const seg = { westpoint: 533, portage: 8882 }; // class 5 ETC
+    expect(estimateCents(seg, 'IL', 'OH')).toBe(9415); // the full length is exact
+    expect(estimateCents(seg, '0', '3')).toBe(533); // passes the Westpoint barrier
+    expect(estimateCents(seg, '21', 'OH')).toBe(Math.round((533 * 3) / 24 + 8882)); // ramp share + the full ticket section
+    expect(estimateCents(seg, '49', '121')).toBe(Math.round((8882 * 72) / 129));
+    expect(estimateCents(seg, 'IL', '0')).toBeGreaterThan(0);
   });
   it('fails loudly on a missing date, class or segment, or a Through that is not the sum', () => {
     expect(() => parseRates(PAGE.replace('effective January 1, 2027', 'effective soon'))).toThrow(/effective/);
@@ -65,10 +79,11 @@ describe('Indiana Toll Road tariff', () => {
     expect(price(at(FEB, { payment: 'cash' }), 'OH', 'IL').amount).toBe(94.1);
     expect(price(at(FEB, { axles: 7 })).amount).toBe(205.21);
   });
-  it('no plate rate, no partial trip, nothing before 2027-01-01', () => {
+  it('no plate rate; a partial trip is an estimate; December 2026 gets the 2027 rates as an estimate', () => {
     expect(price(at(FEB, { payment: 'plate' })).status).toBe('unavailable');
-    expect(price(at(FEB), '21', 'OH')).toMatchObject({ amount: null, status: 'unavailable' });
-    expect(price(at('2026-12-20T10:00:00-06:00')).status).toBe('expired');
+    expect(price(at(FEB), '21', 'OH')).toMatchObject({ amount: 89.49, status: 'estimated' });
+    expect(price(at(FEB), '21', 'OH').reason).toMatch(/pro-rated by miles/);
+    expect(price(at('2026-12-20T10:00:00-06:00'))).toMatchObject({ amount: 94.15, status: 'estimated' });
   });
 });
 
@@ -85,8 +100,10 @@ describe('Indiana Toll Road (recorded Valhalla truck routes)', () => {
     const c = mine(viaSkyway, at(FEB));
     expect(c.map((x) => [x.entry?.id, x.exit?.id, x.quote?.amount])).toEqual([['IL', 'OH', 94.15]]);
   });
-  it('I-80/94 at exit 21 → Ohio: recognised as a partial trip, rate unavailable (never a guessed price)', () => {
-    const c = mine(viaI80, at(FEB));
-    expect(c.map((x) => [x.entry?.id, x.exit?.id, x.quote?.status])).toEqual([['21', 'OH', 'unavailable']]);
+  it('I-80/94 at exit 21 → Ohio: a partial trip, priced as an estimate (≈ $89.49)', () => {
+    const m = match(viaI80, at(FEB));
+    const c = m.charges.filter((x) => x.facility?.id === 'indiana-toll-road');
+    expect(c.map((x) => [x.entry?.id, x.exit?.id, x.quote?.status, x.quote?.amount])).toEqual([['21', 'OH', 'estimated', 89.49]]);
+    expect(m.estimated).toBeGreaterThanOrEqual(1);
   });
 });
