@@ -1,7 +1,8 @@
 // New Jersey Turnpike (FHWA 150–152), incl. the Newark Bay and Pearl Harbor Memorial extensions.
 // Interchanges from the official NJTA toll calculator; rates parsed (by word position) from the official class PDFs.
 // A new year: add its class PDFs as a version in SRC.versions (from/to in America/New_York) and fixtures below.
-import { cents, r6 } from '../lib.mjs';
+import { axleMap } from '../classes.mjs';
+import { AXLES, cents, r6 } from '../lib.mjs';
 
 const SRC = {
   operator: 'New Jersey Turnpike Authority',
@@ -82,8 +83,19 @@ function parseNjClass(ctx, url) {
   return rates;
 }
 
-/** NJ classes 2–6 by axles; class 6 is "6 or more axles", so 7-axle vehicles pay class 6 (see CLASSES). */
-const CLASS_FOR_AXLES = [2, 3, 4, 5, 6, 6];
+/** NJ truck classes 2–6 by axles; class 6 is "6 or more axles", so 7-axle vehicles pay class 6. */
+const CLASSES = {
+  scheme: 'axles',
+  classes: [
+    { id: '2', axles: [2] },
+    { id: '3', axles: [3] },
+    { id: '4', axles: [4] },
+    { id: '5', axles: [5] },
+    { id: '6', axles: [6, 7], note: '6 or more axles' },
+  ],
+};
+const CLASS_OF = axleMap(CLASSES);
+const CLASS_FOR_AXLES = AXLES.map((a) => Number(CLASS_OF[a]));
 
 function build(ctx) {
   const html = ctx.text(SRC.interchanges);
@@ -110,6 +122,7 @@ function build(ctx) {
       id: v.id,
       from: v.from,
       to: v.to,
+      pricing: 'time-of-day',
       sources: Object.entries(v.classes).map(([c, url]) => ({ title: `NJ Turnpike ${v.id} toll schedule, class ${c}`, url })),
       rates,
     };
@@ -130,6 +143,7 @@ function build(ctx) {
         plate: { key: 'cash', label: 'Toll By Mail (cash rate)' },
         cash: { key: 'cash', label: 'Cash' },
       },
+      accepts: ['e-zpass'],
       timeBands: {
         zone: 'America/New_York',
         peak: { weekdays: [['07:00', '09:00'], ['16:30', '18:30']], weekendAllDay: true },
@@ -155,17 +169,7 @@ export default {
   fhwaIds: [150, 151, 152],
   sources: [SRC.interchanges, ...SRC.versions.flatMap((v) => Object.values(v.classes))],
   versions: () => SRC.versions.map((v) => v.id),
-  classes: {
-    scheme: 'axles',
-    classes: [
-      { id: '1', axles: [2], note: 'passenger vehicles' },
-      { id: '2', axles: [2] },
-      { id: '3', axles: [3] },
-      { id: '4', axles: [4] },
-      { id: '5', axles: [5] },
-      { id: '6', axles: [6, 7], note: '6 or more axles' },
-    ],
-  },
+  classes: CLASSES,
   build,
   fixtures: [
     { facility: 'nj-turnpike', entry: '14', exit: '14C', axles: 5, pay: 'peak', at: '2026-12-09T08:00:00-05:00', cents: 1429, source: 'NJTA 2026 class 5 schedule, 14 → 14C, E-ZPass peak' },

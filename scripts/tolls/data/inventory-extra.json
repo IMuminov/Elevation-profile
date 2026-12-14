@@ -1,0 +1,96 @@
+{
+ "note": "Facilities missing from FHWA Table T-1 (ids X-n), and notes on FHWA rows that have since been renamed, replaced or closed. Read by scripts/tolls/build.mjs into docs/tolls-coverage.json. Notes marked 'verify' are for the named part to confirm on the operator's site.",
+ "extra": [
+  {
+   "id": "X-1",
+   "state": "New York",
+   "name": "Congestion Relief Zone (Manhattan south of 60th Street)",
+   "authority": "Metropolitan Transportation Authority (Triborough Bridge and Tunnel Authority)",
+   "source": "https://congestionreliefzone.mta.info/",
+   "tier": "1",
+   "part": "T1-D",
+   "planned_status": "pending"
+  },
+  {
+   "id": "X-2",
+   "state": "Virginia",
+   "name": "Elizabeth River Tunnels (Downtown and Midtown tunnels, MLK Expressway)",
+   "authority": "Elizabeth River Crossings",
+   "source": "https://www.driveert.com/",
+   "tier": "2",
+   "part": "T2-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": "X-3",
+   "state": "Kentucky - Indiana",
+   "name": "Louisville RiverLink (I-65 Abraham Lincoln and Kennedy bridges, I-265 Lewis and Clark Bridge)",
+   "authority": "Kentucky Transportation Cabinet and Indiana Finance Authority (RiverLink)",
+   "source": "https://riverlink.com/",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": "X-4",
+   "state": "Washington",
+   "name": "SR 99 Tunnel (Seattle)",
+   "authority": "Washington State Department of Transportation",
+   "source": "https://wsdot.wa.gov/travel/roads-bridges/toll-roads-bridges-tunnels/sr-99-tunnel-tolling",
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending"
+  },
+  {
+   "id": "X-5",
+   "state": "Georgia",
+   "name": "Georgia Express Lanes (I-75, I-85, I-575)",
+   "authority": "State Road and Tollway Authority (Peach Pass)",
+   "source": "https://www.peachpass.com/",
+   "tier": "—",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": "X-6",
+   "state": "Virginia",
+   "name": "I-66 Express Lanes (inside and outside the Beltway)",
+   "authority": "Virginia Department of Transportation; I-66 Express Mobility Partners",
+   "source": "https://www.66expresslanes.com/",
+   "tier": "—",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": "X-7",
+   "state": "North Carolina",
+   "name": "I-77 Express Lanes (Charlotte)",
+   "authority": "I-77 Mobility Partners",
+   "source": "https://www.i77express.com/",
+   "tier": "—",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": "X-8",
+   "state": "Colorado",
+   "name": "C-470 and I-25 Express Lanes",
+   "authority": "Colorado Department of Transportation (Colorado Transportation Investment Office)",
+   "source": "https://www.codot.gov/programs/expresslanes",
+   "tier": "—",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited?"
+  }
+ ],
+ "fhwaNotes": {
+  "123": "Replaced by a new Goethals Bridge on the same crossing (opened 2017-2018); same operator.",
+  "125": "Bayonne Bridge roadway raised (2017-2019); same crossing and operator.",
+  "153": "Approach to the Lincoln Tunnel; verify in T1-D whether NJ 495 itself collects any toll.",
+  "159": "Replaced by the Governor Mario M. Cuomo Bridge (opened 2017-2018); tolls are part of the NY Thruway. Verify in T1-A.",
+  "161": "Renamed the Robert F. Kennedy Bridge (2008).",
+  "166": "Renamed the Hugh L. Carey Tunnel (2012).",
+  "187": "Appears to duplicate row 184 (Berkshire Section); verify in T1-A.",
+  "188": "Garden State Parkway connector of the Thruway; verify in T1-A.",
+  "255": "Bought by TxDOT and renumbered SH 255; verify in T2-B whether tolls are still collected."
+ }
+}

@@ -3,23 +3,82 @@
  "generated": "2026-12-09",
  "regions": [
   {
-   "id": "oh-pa-nj",
-   "file": "oh-pa-nj.2026-12-09.json",
+   "id": "northeast",
+   "file": "northeast.2026-12-09.json",
+   "bbox": [
+    -74.0341,
+    40.7279,
+    -74.0341,
+    40.7279
+   ],
+   "states": [
+    "NJ",
+    "NY"
+   ]
+  },
+  {
+   "id": "midatlantic",
+   "file": "midatlantic.2026-12-09.json",
+   "bbox": [
+    -80.494617,
+    39.6856,
+    -74.036,
+    41.481246
+   ],
+   "states": [
+    "PA",
+    "NJ"
+   ]
+  },
+  {
+   "id": "midwest",
+   "file": "midwest.2026-12-09.json",
    "bbox": [
     -84.73743,
-    39.6856,
-    -74.0341,
+    40.924152,
+    -80.556831,
     41.62829
    ],
    "states": [
-    "OH",
-    "PA",
-    "NJ"
+    "OH"
    ]
   }
  ],
  "coverage": {
   "verified": 10,
-  "total": 298
+  "total": 306,
+  "byStatus": {
+   "verified": 10,
+   "pending": 217,
+   "trucks-prohibited": 0,
+   "local": 34,
+   "out-of-scope": 45
+  }
+ },
+ "ops": {
+  "ohio": {
+   "region": "midwest",
+   "facilities": [
+    "ohio-turnpike"
+   ]
+  },
+  "pennsylvania": {
+   "region": "midatlantic",
+   "facilities": [
+    "pa-turnpike"
+   ]
+  },
+  "new-jersey": {
+   "region": "midatlantic",
+   "facilities": [
+    "nj-turnpike"
+   ]
+  },
+  "port-authority": {
+   "region": "northeast",
+   "facilities": [
+    "holland-tunnel"
+   ]
+  }
  }
 }

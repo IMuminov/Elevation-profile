@@ -1,7 +1,8 @@
 // Pennsylvania Turnpike (FHWA 208–212, 132): I-76/276 mainline, I-476 Northeast Extension, I-95 connector.
 // Interchange coordinates from the official toll calculator; rates parsed from the official E-ZPass and Toll By
 // Plate schedule PDFs. Part T1-G extends this adapter for the PA secondary roads (do not write a new one).
-import { cents, r6 } from '../lib.mjs';
+import { axleMap } from '../classes.mjs';
+import { AXLES, cents, r6 } from '../lib.mjs';
 
 const SRC = {
   operator: 'Pennsylvania Turnpike Commission',
@@ -42,7 +43,13 @@ function paServerData(ctx) {
 
 /** Schedule columns, in order. Trucks use the high-profile (over 7 ft 6 in) column for 2..7 axles; see CLASSES. */
 const PA_COLUMNS = ['2L', '2H', '3L', '3H', '4L', '4H', '5L', '5H', '6L', '6H', '7H'];
-const PA_HIGH = ['2H', '3H', '4H', '5H', '6H', '7H'].map((c) => PA_COLUMNS.indexOf(c));
+/** PA schedule columns: L = up to 7 ft 6 in high, H = over. A tractor-trailer is high profile. */
+const CLASSES = {
+  scheme: 'axles-height',
+  classes: PA_COLUMNS.map((c) => ({ id: c, axles: [Number(c[0])], high: c.endsWith('H') })),
+};
+const CLASS_OF = axleMap(CLASSES);
+const PA_HIGH = AXLES.map((a) => PA_COLUMNS.indexOf(CLASS_OF[a]));
 const PA_ROADS = new Set(['76', '276', '476', 'I-95']);
 
 function parsePaSchedule(ctx, url) {
@@ -115,6 +122,7 @@ function build(ctx) {
         plate: { key: 'plate', label: 'Toll By Plate' },
         cash: { key: 'plate', label: 'Toll By Plate (no cash on the PA Turnpike)' },
       },
+      accepts: ['e-zpass'],
       nodes,
       notes: [
         'Interchange-to-interchange rates; open-road-tolling gantries east of Reading are already folded into the schedule.',
@@ -135,11 +143,7 @@ export default {
   fhwaIds: [208, 209, 210, 211, 212, 132],
   sources: [SRC.calculator, ...SRC.versions.flatMap((v) => [v.ezpass, v.plate])],
   versions: () => SRC.versions.map((v) => v.id),
-  /** PA schedule columns: L = up to 7 ft 6 in high, H = over. A tractor-trailer is high profile. */
-  classes: {
-    scheme: 'axles-height',
-    classes: PA_COLUMNS.map((c) => ({ id: c, axles: [Number(c[0])], high: c.endsWith('H') })),
-  },
+  classes: CLASSES,
   build,
   fixtures: [
     { facility: 'pa-turnpike', entry: '2', exit: '247', axles: 5, pay: 'ezpass', at: '2026-12-09T10:00:00-05:00', cents: 16805, source: 'PA Turnpike toll calculator, Gateway (2) → Harrisburg East (247), class 5H E-ZPass' },
