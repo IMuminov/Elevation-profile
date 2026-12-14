@@ -191,7 +191,7 @@ export function matchTolls(input: MatchInput): RouteTolls {
       const n = nearestPointOnPolyline(coords, p.at);
       const along = cum[n.index]! + n.t * (cum[n.index + 1]! - cum[n.index]!);
       const dir = bearing(coords[n.index]!, coords[Math.min(n.index + 1, coords.length - 1)]!);
-      const crosses = n.offset <= TOLL_POINT_TOL_M && angleDiff(dir, p.bearing) <= TOLL_POINT_BEARING_DEG;
+      const crosses = n.offset <= (p.radiusM ?? TOLL_POINT_TOL_M) && angleDiff(dir, p.bearing) <= TOLL_POINT_BEARING_DEG;
       if (crosses) {
         charges.push({
           kind: 'point',
@@ -325,7 +325,7 @@ export function checkTollFree(coords: LngLat[], facilities: Facility[]): { free:
       for (const p of f.points ?? []) {
         const near = nearestPointOnPolyline(coords, p.at);
         const dir = bearing(coords[near.index]!, coords[Math.min(near.index + 1, coords.length - 1)]!);
-        if (near.offset <= TOLL_POINT_TOL_M && angleDiff(dir, p.bearing) <= TOLL_POINT_BEARING_DEG) suspect.push(f.name);
+        if (near.offset <= (p.radiusM ?? TOLL_POINT_TOL_M) && angleDiff(dir, p.bearing) <= TOLL_POINT_BEARING_DEG) suspect.push(f.name);
       }
     }
   }

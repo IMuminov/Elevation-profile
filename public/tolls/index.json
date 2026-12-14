@@ -34,22 +34,23 @@
    "id": "midwest",
    "file": "midwest.2026-12-14.json",
    "bbox": [
-    -84.83743,
+    -89.527084,
     40.824152,
     -80.456831,
-    41.72829
+    42.545102
    ],
    "states": [
-    "OH"
+    "OH",
+    "IL"
    ]
   }
  ],
  "coverage": {
-  "verified": 20,
+  "verified": 31,
   "total": 306,
   "byStatus": {
-   "verified": 20,
-   "pending": 207,
+   "verified": 31,
+   "pending": 196,
    "trucks-prohibited": 0,
    "local": 34,
    "out-of-scope": 45
@@ -90,6 +91,32 @@
     "ny-mario-cuomo-bridge",
     "ny-thruway-spring-valley"
    ]
+  },
+  "nysba": {
+   "region": "northeast",
+   "facilities": [
+    "nysba-bear-mountain",
+    "nysba-newburgh-beacon",
+    "nysba-mid-hudson",
+    "nysba-kingston-rhinecliff",
+    "nysba-rip-van-winkle"
+   ]
+  },
+  "chicago-skyway": {
+   "region": "midwest",
+   "facilities": [
+    "chicago-skyway"
+   ]
+  },
+  "illinois": {
+   "region": "midwest",
+   "facilities": [
+    "illinois-tollway"
+   ]
+  },
+  "indiana": {
+   "region": "midwest",
+   "facilities": []
   }
  }
 }

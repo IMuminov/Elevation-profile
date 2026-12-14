@@ -65,8 +65,9 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 |---|---|---|---|---|---|
 | 1 | 0 | New Jersey 2027 rates (**before 2027-01-01**) | Worker | ⏸ | Blocked: NJTA has not published the 2027 class schedules yet |
 | 2 | 1 | Framework: adapters, statuses, inventory, CI refresh | **Lead** | ☑ | 4 adapters (OH, PA, NJ, PANYNJ), output unchanged; 8 inventory additions; workflows not yet dispatched |
-| 3 | T1-A | NY Thruway and NY bridges | Worker | ◐ | Thruway + Mario Cuomo Bridge: 11 rows verified (157–159, 169, 183–188), Spring Valley priced; NEEDS LEAD items done. Left: NYSBA 160, 170–173 (worker) |
-| 4 | T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | Worker | ☐ | |
+| 3 | T1-A | NY Thruway and NY bridges | Worker | ☑ | 15 rows verified: Thruway (11 rows) + 5 NYSBA bridges (160, 170–173); 2027 NY E-ZPass shoulder columns still unpriced (see notes) |
+| 4 | T1-B | Indiana Toll Road, Illinois Tollway, Chicago Skyway | Worker | ☑ | 6 rows verified (Illinois 72–74, 76, 77; Skyway 75); Indiana 78 deferred to T1-B2 (site blocks scripts); Illinois: 80+ plazas, 4 not placed, 2 unpriced (see DECISIONS) |
+| 4b | T1-B2 | Indiana Toll Road parser (needs the owner's download first) | Worker | ⏸ | Blocked: the owner must save the official rate page (see notes) |
 | 5 | T1-D | NYC crossings, Garden State Parkway, Atlantic City Expressway, NYC congestion pricing | Worker | ☐ | |
 | 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☐ | |
 | 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☐ | |
@@ -165,26 +166,30 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
-**T1-A (2026-12-14, lead): the two NEEDS LEAD items are done; only the NY State Bridge Authority is left (worker).**
-- **Done (lead):** `PayRule.issuers` (issuer-specific columns with optional time-of-entry `steps`; see `docs/TOLLS.md`
-  step 4 and `docs/DECISIONS.md`). Mario Cuomo Bridge (159) and Spring Valley are `verified` with the NY E-ZPass
-  incentive steps (`incentivePricing` in `ops/ny-thruway.mjs`), 10 new official fixtures. Flagged ramps: a tolled
-  maneuver starting at a signed exit off a matched ticket road is released as "No charge" (`TollRun.ramps`,
-  `releaseRamps` in `match.ts`); the Bronx → Syracuse route is now complete ($39.66 non-NY).
-- **When the 2027 incentive chart appears** (probably `.../2026-12/2027-incentive-tolls-charts.pdf` on
-  `https://thruway.ny.gov/travelers/toll-schedules`): add it as a second chart in `incentivePricing` so the 2027
-  shoulder columns get prices (today they are `-1`).
-- **Still to do (worker): NY State Bridge Authority** (FHWA 160 Newburgh-Beacon, 170 Kingston-Rhinecliff, 171 Rip Van
-  Winkle, 172 Mid-Hudson, 173 Bear Mountain). New adapter `ops/nysba.mjs`, region `northeast`. Truck rates:
-  `https://www.nysba.ny.gov/toll-rates-commercial-vehicles` (the main page lists E-ZPass and Tolls by Mail per class,
-  "as of May 1, 2023"; check for a newer schedule). Confirm the charged direction of each bridge on the NYSBA site, and
-  find official bridge positions (no NYSBA feed seen; the Thruway adapter's Valhalla `/locate` heading approach works
-  for bearings). If rates differ by E-ZPass issuer or time of day, use `payments.ezpass.issuers` (as the Thruway does);
-  no lead needed.
-- **Thruway reference:** `scripts/tolls/ops/ny-thruway.mjs` (+ `ny-thruway-fares.mjs`); route checks in
-  `tests/unit/tollNyThruway.test.ts`. The calculator can be scripted (ASP.NET form at
-  `https://tollcalculator.thruway.ny.gov/index.aspx`; class 5H = "over 7'6\"", axle option value 7). The northeast
-  region file is 790 KiB (161 KiB gzipped), most of it the 78×78 Thruway pair table.
+**T1-B done (2026-12-14); Indiana left as T1-B2.** The lead session also added `ChargePoint.radiusM` to the matcher
+(a point's own matching radius; default 250 m): Illinois ramp gantries need 12–30 m or every truck passing an interchange
+pays the ramp toll. Details in `docs/DECISIONS.md` "Tolls T1-B".
+- **T1-B2 (Indiana), blocked on the owner:** save `https://www.indianatollroad.org/toll-calculator/rates/` in a normal
+  browser as `.cache/tolls/indiana/rates.html` ("Webpage, HTML only"; a PDF print is fine too: change the name in
+  `ops/indiana.mjs`). The file must be the page in force (rates may change on Dec 31 and Jun 30). Then a worker writes
+  the parser in `ops/indiana.mjs` (it throws a clear error until then): a ticket road, Class 5 = 5-axle tractor-trailer,
+  E-ZPass (ETC) and cash columns; interchanges and positions from OSM `motorway_junction` refs (`osmNodes`, mirror in
+  `osm.mjs`) or milepost; the bearing/`radiusM` of the barrier toll plazas (Westpoint, Eastpoint…) as for Illinois. Add
+  fixtures from the saved page, a route check (Chicago Skyway → Toledo, saved Valhalla response), and keep the row's
+  FHWA id 78. The Skyway route fixture (`tests/fixtures/valhalla-skyway.json`) already ends at the Indiana line.
+- **Illinois, if ever needed:** to add plazas 7A, 12A, 303, 304 or to price 3 and 6 (Genoa Road, Illinois 47), the
+  missing information is which ramp is which (EB exit vs EB entrance…). Put corrected plaza numbers in `OVERRIDES` of
+  `scripts/tolls/illinois-geometry.mjs`, re-run it (`node scripts/tolls/illinois-geometry.mjs`; caches in
+  `.cache/tolls/illinois/`) and rebuild with `node scripts/tolls/build.mjs --refresh --only=illinois`. Rates need no
+  change when the Tollway publishes a new PDF: it is parsed on every refresh (a changed layout fails the fixtures).
+- **Next 2027 changes to watch:** Illinois adjusts all rates every other year from 2029 (CPI-U); Skyway on Jan 1.
+
+**T1-A done (2026-12-14).** Left for later: when the 2027 incentive chart appears (probably
+`.../2026-12/2027-incentive-tolls-charts.pdf` on `https://thruway.ny.gov/travelers/toll-schedules`), add it as a second
+chart in `incentivePricing` in `ops/ny-thruway.mjs` so the 2027 NY E-ZPass shoulder columns get prices (today `-1`).
+NYSBA (`ops/nysba.mjs`): the rate page is undated, so a changed schedule shows up as failing fixtures; add the new
+version's `from` date to `SRC.versions` then. Reference for route checks: `tests/unit/tollNyThruway.test.ts`,
+`tests/unit/tollNysba.test.ts`.
 
 **Part 1 done (2026-12-14). Notes for every tier part:**
 - **Adapter API and how to write one:** `docs/TOLLS.md` "Writing an adapter". Template: `scripts/tolls/ops/ohio.mjs`
