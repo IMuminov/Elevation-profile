@@ -82,7 +82,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☑ | 5 verified (Maine 90, Ted Williams 100, Sumner/Callahan 101, Tobin 102, Newport Pell 218); Mass Pike 103 and NH 117/118/120 deferred to T1-C2 (sites refuse scripts) |
 | 6b | T1-C2 | Mass Pike gantry rates and NH turnpikes (needs the owner's downloads first) | Worker | ☑ | 4 verified from owner-saved files (Mass Pike 103, 5 axles only; NH 117, 118, 120 at the 2020 schedule); NH 2027 rates unavailable until the schedule is saved |
 | 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☑ | 15 verified (DRJTBC 8 incl. Scudder Falls X-9, DRPA 4, BCBC 2, Delaware Memorial 27 with its 2027-02-01 phase II), 0 prohibited (no T1-E bridge bans 80,000 lb), 0 deferred |
-| 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ☐ | |
+| 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ◐ | |
 | 9 | T1-G | Kansas, Oklahoma, WV Turnpike, PA secondary roads | Worker | ☐ | |
 | 10 | T1-H | Florida's Turnpike | Worker | ☐ | |
 | 11 | PROHIB | Express lanes: confirm truck bans | Worker | ☐ | |
