@@ -133,4 +133,22 @@ describe('Today page', () => {
     expect(app.textContent).toContain('Dallas');
     expect(toasts).toEqual(['Could not update your loads. Showing what is saved.']);
   });
+  it('the money counters start when the truck leaves the shipper: none while waiting there (owner, 2026-12-14)', async () => {
+    // NOW is 09:00 in Dallas: the pickup window 08:00–12:00 is under way, the truck is at the shipper
+    const waiting: Load = { ...NORATE, id: 'W1', loadNo: 'W1', rate: 3000, pickup: stop('12-09-2026 08:00-12:00', 'Dallas', 'TX'), delivery: stop('12-10-2026 17:00', 'Atlanta', 'GA') };
+    const { app, page } = mount(fakeService({ phase: 'updated', readAt: NOW }, [waiting]));
+    page.open();
+    await flush();
+    expect(app.textContent).toContain('At shipper');
+    expect(app.querySelector('.td-counters')).toBeNull();
+    app.remove();
+    // left the shipper at 06:00: loaded, the counters run
+    const loaded: Load = { ...waiting, id: 'W2', loadNo: 'W2', pickup: stop('12-09-2026 06:00', 'Dallas', 'TX') };
+    const b = mount(fakeService({ phase: 'updated', readAt: NOW }, [loaded]));
+    b.page.open();
+    await flush();
+    expect(b.app.textContent).toContain('Loaded');
+    expect(b.app.querySelector('.td-counters')).not.toBeNull();
+    b.app.remove();
+  });
 });

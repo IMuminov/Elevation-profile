@@ -15,6 +15,9 @@ export interface AnchorExtras {
    *  taken to have left the shipper that long before it arrived at the receiver (`assumed`), so the loaded driving is
    *  in the trip and not between loads (Part 13). */
   loadedDriveMs?: number | null;
+  /** The last recorded instant (ms). A stop that runs to it may still be going on: it gives an arrival, never a
+   *  departure (a truck parked at the shipper overnight has not left loaded). */
+  recordedUntil?: number | null;
 }
 
 const at = (ts: number | null | undefined, src: Src): At | null => (typeof ts === 'number' && Number.isFinite(ts) ? { ts, src } : null);
@@ -29,6 +32,10 @@ function appointment(stop: Load['pickup'], edge: 'start' | 'end'): number | null
 }
 
 /** The load's GPS stops of one kind, in time order (a load with several pickups: the first shipper, the last receiver). */
+/** A stop the truck has left: it ends before the last recorded instant (less `openStopSlackS`). */
+const left = (s: Stop | undefined, recordedUntil: number | null | undefined): Stop | undefined =>
+  s && (recordedUntil == null || s.endTs < recordedUntil - WORK.openStopSlackS * 1000) ? s : undefined;
+
 const gpsStops = (stops: readonly Stop[], loadId: string, kind: 'pickup' | 'delivery'): Stop[] =>
   stops.filter((s) => s.kind === kind && s.loadId === loadId).sort((a, b) => a.startTs - b.startTs);
 
@@ -51,13 +58,19 @@ export function anchorsOf(load: Load, stops: readonly Stop[], edit: TripEdit | n
   const del = gpsStops(stops, load.id, 'delivery');
   const pickStop = pick[0];
   const delStop = del[del.length - 1];
+  // the GPS departure from the shipper: not from a stop still going on, nor from one the truck left more than
+  // `pickupEarlyLeaveH` before the appointment (it moved from where it waited, it did not load)
+  const pickupStart = appointment(load.pickup, 'start');
+  const pickLeft = left(pickStop, extras.recordedUntil);
+  const pickDepart = pickLeft && (pickupStart === null || pickLeft.endTs >= pickupStart - WORK.pickupEarlyLeaveH * 3_600_000) ? pickLeft : undefined;
+  const delLeft = left(delStop, extras.recordedUntil);
   const statement = extras.statementDate && /^\d{4}-\d{2}-\d{2}$/.test(extras.statementDate)
     ? wallToEpoch(extras.statementDate, WORK.statementMinutes, WORK.weekZone) : null;
 
   const deliveryDepart = first(
     at(edit?.deliveryEndTs, 'override'),
     at(parsed(load.deliveredAt), 'button'),
-    at(delStop?.endTs, 'gps'),
+    at(delLeft?.endTs, 'gps'),
     at(appointment(load.delivery, 'end'), 'board'),
     // A statement line has a pickup date only, so it stands in only for a load with no dates of its own.
     parseStopWhen(load.pickup?.when) ? null : at(statement, 'statement'),
@@ -72,7 +85,7 @@ export function anchorsOf(load: Load, stops: readonly Stop[], edit: TripEdit | n
   const pickupDepart = first(
     at(edit?.pickupEndTs, 'override'),
     at(parsed(load.pickedUpAt), 'button'),
-    at(pickStop?.endTs, 'gps'),
+    at(pickDepart?.endTs, 'gps'),
     at(appointment(load.pickup, 'end'), 'board'),
     deliveryArrive && typeof drive === 'number' && drive > 0 ? at(deliveryArrive.ts - drive, 'assumed') : null,
   );
