@@ -81,7 +81,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 5e | T1-D5 | NYC congestion relief zone (X-1): area-charge rule in the matcher, then price it | **Lead** | ☑ | 1 verified (X-1): facility kind `zone` (MTA geofence, each entry, tunnel crossing credits); phases 2–3 as estimates until their day is announced |
 | 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☑ | 5 verified (Maine 90, Ted Williams 100, Sumner/Callahan 101, Tobin 102, Newport Pell 218); Mass Pike 103 and NH 117/118/120 deferred to T1-C2 (sites refuse scripts) |
 | 6b | T1-C2 | Mass Pike gantry rates and NH turnpikes (needs the owner's downloads first) | Worker | ☑ | 4 verified from owner-saved files (Mass Pike 103, 5 axles only; NH 117, 118, 120 at the 2020 schedule); NH 2027 rates unavailable until the schedule is saved |
-| 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ◐ | |
+| 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☑ | 15 verified (DRJTBC 8 incl. Scudder Falls X-9, DRPA 4, BCBC 2, Delaware Memorial 27 with its 2027-02-01 phase II), 0 prohibited (no T1-E bridge bans 80,000 lb), 0 deferred |
 | 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ☐ | |
 | 9 | T1-G | Kansas, Oklahoma, WV Turnpike, PA secondary roads | Worker | ☐ | |
 | 10 | T1-H | Florida's Turnpike | Worker | ☐ | |
@@ -176,6 +176,12 @@ leave it `local` with a reason.
 ## Handoff notes
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+**T1-E done (2026-12-14).** Details in DECISIONS "Tolls T1-E". All one-way tolls; positions at the charged span's midpoint.
+- **Overpass:** `overpass-api.de` now answers this network with "permanently banned"; `osm.mjs` treats a reply without
+  `elements` as a failure and falls through to the `maps.mail.ru` mirror (504s often: retry, small bounding boxes).
+- **QA to do:** BCBC's table is undated (dated 2026-12-14); DRJTBC plans open-road tolling at five former cash bridges
+  (positions are span midpoints, so they should not move).
 
 **T1-C2 done (2026-12-14).** Details in DECISIONS "Tolls T1-C2".
 - **Owner, before 2027-01-01:** NH's new toll law takes effect then. When NHDOT posts the 2027 schedule, save it to

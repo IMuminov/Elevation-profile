@@ -80,6 +80,16 @@
    "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited?"
+  },
+  {
+   "id": "X-9",
+   "state": "New Jersey - Pennsylvania",
+   "name": "Scudder Falls (I-295) Toll Bridge",
+   "authority": "Delaware River Joint Toll Bridge Commission",
+   "source": "https://www.drjtbc.org/bridges/scudder-falls/",
+   "tier": "1",
+   "part": "T1-E",
+   "planned_status": "pending"
   }
  ],
  "fhwaNotes": {
@@ -91,6 +101,7 @@
   "166": "Renamed the Hugh L. Carey Tunnel (2012).",
   "187": "Appears to duplicate row 184 (Berkshire Section); verify in T1-A.",
   "188": "Garden State Parkway connector of the Thruway; verify in T1-A.",
-  "255": "Bought by TxDOT and renumbered SH 255; verify in T2-B whether tolls are still collected."
+  "255": "Bought by TxDOT and renumbered SH 255; verify in T2-B whether tolls are still collected.",
+  "136": "Trenton-Morrisville (Route 1) Toll Bridge. The Scudder Falls (I-295) Toll Bridge upstream (tolled since 2019-07-14, same operator) is missing from FHWA: addition X-9."
  }
 }

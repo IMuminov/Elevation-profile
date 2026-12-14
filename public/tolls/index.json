@@ -31,7 +31,8 @@
    ],
    "states": [
     "PA",
-    "NJ"
+    "NJ",
+    "DE"
    ]
   },
   {
@@ -51,11 +52,11 @@
   }
  ],
  "coverage": {
-  "verified": 58,
-  "total": 306,
+  "verified": 73,
+  "total": 307,
   "byStatus": {
-   "verified": 58,
-   "pending": 168,
+   "verified": 73,
+   "pending": 154,
    "trucks-prohibited": 1,
    "local": 34,
    "out-of-scope": 45
@@ -91,6 +92,41 @@
    "region": "midatlantic",
    "facilities": [
     "atlantic-city-expressway"
+   ]
+  },
+  "drjtbc": {
+   "region": "midatlantic",
+   "facilities": [
+    "drjtbc-trenton-morrisville",
+    "drjtbc-scudder-falls",
+    "drjtbc-new-hope-lambertville",
+    "drjtbc-i-78",
+    "drjtbc-easton-phillipsburg",
+    "drjtbc-portland-columbia",
+    "drjtbc-delaware-water-gap",
+    "drjtbc-milford-montague"
+   ]
+  },
+  "drpa": {
+   "region": "midatlantic",
+   "facilities": [
+    "drpa-ben-franklin",
+    "drpa-walt-whitman",
+    "drpa-betsy-ross",
+    "drpa-commodore-barry"
+   ]
+  },
+  "bcbc": {
+   "region": "midatlantic",
+   "facilities": [
+    "bcbc-tacony-palmyra",
+    "bcbc-burlington-bristol"
+   ]
+  },
+  "drba": {
+   "region": "midatlantic",
+   "facilities": [
+    "drba-delaware-memorial-bridge"
    ]
   },
   "port-authority": {
