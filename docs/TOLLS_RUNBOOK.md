@@ -77,7 +77,8 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 5 | T1-D | NYC crossings, Garden State Parkway, Atlantic City Expressway, NYC congestion pricing | Worker | ☑ | Port Authority done: 5 verified (GWB upper, Goethals, Bayonne, Outerbridge, Lincoln), Holland trucks-prohibited; MTA (8 rows), GSP, NJ 495, ACE and congestion pricing deferred to T1-D2/T1-D3 (see DECISIONS) |
 | 5b | T1-D2 | MTA bridges and tunnels (FHWA 161–166, 176, 177): find the official charged direction of each crossing, then price them | Worker | ☑ | 7 verified (162–166, 176, 177: both directions, NYCSC E-ZPass vs Tolls by Mail); RFK/Triborough 161 deferred to T1-D4 (see DECISIONS) |
 | 5d | T1-D4 | RFK / Triborough Bridge (FHWA 161): find the official toll plaza layout (which movements between the Bronx, Manhattan and Queens spans are charged, and where), then price it | Worker | ☑ | 1 verified: one point per span toward Randalls Island (one charge per trip) |
-| 5c | T1-D3 | Garden State Parkway, NJ 495, Atlantic City Expressway, NYC congestion pricing (X-1) | **Lead** | ◐ | Blocked: NJTA site blocks scripts (owner download), ACE schedule is a picture, congestion pricing needs an area rule in `match.ts` (see notes) |
+| 5c | T1-D3 | Garden State Parkway, NJ 495, Atlantic City Expressway | **Lead** | ☑ | 3 verified: GSP 154 (south of 105; north `trucks-prohibited`), NJ 495 153 (Turnpike ticket), ACE 155 (trip-based ticket from SJTA's calculator); congestion pricing split to T1-D5 |
+| 5e | T1-D5 | NYC congestion relief zone (X-1): area-charge rule in the matcher, then price it | **Lead** | ☐ | |
 | 6 | T1-C | New England (Mass Pike, Boston crossings, Maine, NH, Newport) | Worker | ☐ | |
 | 7 | T1-E | Delaware River bridges, Delaware Memorial Bridge | Worker | ☐ | |
 | 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ☐ | |
@@ -175,6 +176,17 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
+**T1-D3 done (2026-12-14).** GSP, NJ 495 and ACE verified (DECISIONS "Tolls T1-D3"). `njta.gov` answers scripts again, so
+Part 0 can run as soon as NJTA posts the 2027 Turnpike class PDFs (none yet on 2026-12-14). Lead also changed
+`src/routing/trip.ts` (exit signs on a maneuver that stays on the same road are ignored).
+- **T1-D5 (lead), congestion relief zone X-1:** MTA pages `https://www.mta.info/fares-tolls/tolls/congestion-relief-zone`
+  (rates, peak 5 am–9 pm weekdays, 9 am–9 pm weekends; trucks: large trucks $21.60 peak / $5.40 overnight with E-ZPass
+  as of T1-D, verify; crossing credit after the Lincoln, Holland, Queens Midtown and Hugh L. Carey tunnels in peak; once a
+  day; FDR Drive and West Side Highway / Route 9A excluded). Design: facility `kind: 'zone'` with a polygon (official
+  boundary: 60th Street and south, excluding the FDR / West Side Highway and the Battery Park Underpass), charged where
+  the route first enters it; the credit applies when the entry follows one of those tunnels' charge points. Changes in
+  `types.ts`, `match.ts`, `tariff.ts`, the toll list UI and `build.mjs` (zone facilities in region files), with tests.
+
 **T1-D2 and T1-D4 done (2026-12-14).** MTA: all 8 crossings (RFK as one point per span toward Randalls Island). The
 lead changed `match.ts` (a facility with a point per carriageway no longer emits "No charge" for the point not crossed).
 
@@ -188,7 +200,7 @@ lead changed `match.ts` (a facility with a point per carriageway no longer emits
   Port Authority (`ops/port-authority.mjs`; Overpass mirror `maps.mail.ru` works with small bounding boxes, retry on 504).
   Heights/limits: Queens Midtown and Carey 12 ft 1 in, hazmat banned there (MTA trucks page). The Verrazzano goes to the 6+ axle
   class "6 Axles or Greater" (no per-axle add-on is printed).
-- **T1-D3 (lead):** (1) NJTA GSP/NJ 495: `njta.gov` answers scripts with Cloudflare 403; per plan §6.3 make it a manual source
+- **T1-D3 (lead), done 2026-12-14:** (1) NJTA GSP/NJ 495: `njta.gov` answers scripts with Cloudflare 403; per plan §6.3 make it a manual source
   (owner saves the GSP toll schedule PDFs); the Port Authority page says no trucks on the GSP, NJTA's own rule (over 10,000 lb
   north of exit 105) must be confirmed there. (2) ACE: SJTA's schedule is a PNG
   (`https://irp.cdn-website.com/fbd4c0ac/dms3rep/multi/2026+Toll+Rates+website.png`, transparent background, render it on white

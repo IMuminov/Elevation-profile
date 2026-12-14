@@ -1634,9 +1634,9 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
-  "note": "Approach to the Lincoln Tunnel; verify in T1-D whether NJ 495 itself collects any toll."
+  "facility": "nj-turnpike",
+  "status": "verified",
+  "note": "Approach to the Lincoln Tunnel (NJTA, 0.78 mi). No toll of its own (T1-D3): NJTA's schedules list no Route 495 plaza; the Turnpike ticket (interchanges 16E/17) and the Lincoln Tunnel (New York-bound) cover it."
  },
  {
   "id": 154,
@@ -1648,8 +1648,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "gsp",
+  "status": "verified"
  },
  {
   "id": 155,
@@ -1661,8 +1661,8 @@
   "tier": "1",
   "part": "T1-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "atlantic-city-expressway",
+  "status": "verified"
  },
  {
   "id": 156,

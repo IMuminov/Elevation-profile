@@ -296,6 +296,12 @@ describe('tollRunsOf', () => {
     expect(tollRunsOf([man(0, 5, false), man(5, 9, true, ['A'], '3')], 0)[0]!.ramps).toBeUndefined();
   });
 
+  it('ignores an exit sign on a tolled maneuver that stays on the same road (a fork, e.g. ACE at exit 41)', () => {
+    const ace = ['ACE', 'Atlantic City Expressway'];
+    const runs = tollRunsOf([man(0, 5, true, ace), man(5, 90, true, ace, '41'), man(90, 95, false)], 0);
+    expect(runs).toEqual([{ from: 0, to: 90, names: ace }]);
+  });
+
   it('parseTrip leaves tollRuns undefined when the provider sends no maneuvers', () => {
     const d = JSON.parse(readFileSync('tests/fixtures/valhalla-trip.json', 'utf8')) as { trip: TruckTrip };
     const trip = { ...d.trip, legs: d.trip.legs.map((l) => ({ ...l, maneuvers: undefined })) };

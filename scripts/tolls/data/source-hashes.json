@@ -1,6 +1,16 @@
 {
+ "atlantic-city-expressway": {
+  "https://www.sjta.com/all-electronic-tolling": "37633cb256c14871e7b168ee8ae7b90363e7a12daa8b8f169a2e46d758c8ba2b",
+  "https://www.sjta.com/faq": "89002314f2f84a5d76624d9b1a7c27f00462320d0836012812cab6aeb62cd442"
+ },
  "chicago-skyway": {
   "https://www.chicagoskyway.org/toll-information/": "836fa9503cbce294e4944f419eea09dbb59ce061f2c9b383135351048049b8b3"
+ },
+ "garden-state-parkway": {
+  "https://www.njta.gov/toll-schedules-garden-state-parkway/": "804ee6a726e737a8f297fe221c254d10b6e5355b47787adbca04bab59bcedce4",
+  "https://www.njta.gov/document/2026-parkway-cash-rates/": "bcac55781a6cad1d9e6d52dd49cfeba22a2568d7b68a1cbf7876216013171c40",
+  "https://www.njta.gov/document/2026-parkway-nj-e-zpass-rates/": "ca1bf8896b816c5fe07c350c84c1bfb4ae6d401759f474c02f5da4fbb77594c4",
+  "https://www.njta.gov/document/2026-parkway-truck-off-peak-nj-e-zpass/": "f255829cbeb9547825b4dbc2592975c64902f0d4ffde3fc28fcd795b6d564d31"
  },
  "illinois": {
   "https://agency.illinoistollway.com/documents/d/guest/2026tollrateincrease-multipage_1125": "bf983c4ae74cbce192380b88aecb00e329c7bad85d648026199bf8fc4462b524",

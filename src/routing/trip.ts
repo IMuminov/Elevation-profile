@@ -22,6 +22,15 @@ export interface TripManeuver {
 }
 
 const exitNumber = (m?: TripManeuver) => m?.sign?.exit_number_elements?.[0]?.text;
+/**
+ * A tolled maneuver that carries an exit sign but stays on the road of the tolled maneuver before it (same street
+ * name) is a fork, not an exit: the router signs "exit 41" where the Atlantic City Expressway mainline splits at
+ * Cross Keys and the maneuver then runs 66 km on the Expressway.
+ */
+const staysOn = (m: TripManeuver, prev?: TripManeuver) =>
+  !!prev?.toll && (m.street_names ?? []).some((n) => (prev.street_names ?? []).includes(n));
+/** The exit a tolled maneuver signs, unless it is a fork that stays on the same road. */
+const signedExit = (m: TripManeuver | undefined, prev?: TripManeuver) => (m && !staysOn(m, prev) ? exitNumber(m) : undefined);
 
 /** Continuous toll-flagged stretches of one leg, as coordinate index ranges offset into the whole route. */
 export function tollRunsOf(maneuvers: TripManeuver[], offset: number): TollRun[] {
@@ -33,7 +42,7 @@ export function tollRunsOf(maneuvers: TripManeuver[], offset: number): TollRun[]
         cur.to = m.end_shape_index + offset;
         for (const n of m.street_names ?? []) if (!cur.names.includes(n)) cur.names.push(n);
         // a tolled maneuver that takes a signed exit off the tolled road before it (see TollRun.ramps)
-        const ex = i > 0 && maneuvers[i - 1]!.toll ? exitNumber(m) : undefined;
+        const ex = i > 0 && maneuvers[i - 1]!.toll ? signedExit(m, maneuvers[i - 1]) : undefined;
         if (ex) (cur.ramps ??= []).push({ from: m.begin_shape_index + offset, to: m.end_shape_index + offset, exit: ex });
       } else {
         cur = {
@@ -47,7 +56,7 @@ export function tollRunsOf(maneuvers: TripManeuver[], offset: number): TollRun[]
     }
     if (cur && i > 0 && maneuvers[i - 1]!.toll) {
       // the exit signed where the route leaves the tolled road (on the ramp, or the last tolled maneuver)
-      const ex = exitNumber(m) ?? exitNumber(maneuvers[i - 1]);
+      const ex = exitNumber(m) ?? signedExit(maneuvers[i - 1], maneuvers[i - 2]);
       if (ex) cur.exit = ex;
       cur = null;
     }
