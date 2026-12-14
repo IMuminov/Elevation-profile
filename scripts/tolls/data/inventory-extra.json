@@ -47,7 +47,7 @@
    "name": "Georgia Express Lanes (I-75, I-85, I-575)",
    "authority": "State Road and Tollway Authority (Peach Pass)",
    "source": "https://www.peachpass.com/",
-   "tier": "—",
+   "tier": "\u2014",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited?"
   },
@@ -57,7 +57,7 @@
    "name": "I-66 Express Lanes (inside and outside the Beltway)",
    "authority": "Virginia Department of Transportation; I-66 Express Mobility Partners",
    "source": "https://www.66expresslanes.com/",
-   "tier": "—",
+   "tier": "\u2014",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited?"
   },
@@ -67,7 +67,7 @@
    "name": "I-77 Express Lanes (Charlotte)",
    "authority": "I-77 Mobility Partners",
    "source": "https://www.i77express.com/",
-   "tier": "—",
+   "tier": "\u2014",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited?"
   },
@@ -77,7 +77,7 @@
    "name": "C-470 and I-25 Express Lanes",
    "authority": "Colorado Department of Transportation (Colorado Transportation Investment Office)",
    "source": "https://www.codot.gov/programs/expresslanes",
-   "tier": "—",
+   "tier": "\u2014",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited?"
   },
@@ -89,6 +89,16 @@
    "source": "https://www.drjtbc.org/bridges/scudder-falls/",
    "tier": "1",
    "part": "T1-E",
+   "planned_status": "pending"
+  },
+  {
+   "id": "X-10",
+   "state": "Delaware",
+   "name": "US 301 toll road (Maryland line to SR 1)",
+   "authority": "Delaware Department of Transportation",
+   "source": "https://deldot.gov/public.ejs?command=PublicTollRateUS301",
+   "tier": "1",
+   "part": "T1-F2",
    "planned_status": "pending"
   }
  ],
@@ -102,6 +112,8 @@
   "187": "Appears to duplicate row 184 (Berkshire Section); verify in T1-A.",
   "188": "Garden State Parkway connector of the Thruway; verify in T1-A.",
   "255": "Bought by TxDOT and renumbered SH 255; verify in T2-B whether tolls are still collected.",
-  "136": "Trenton-Morrisville (Route 1) Toll Bridge. The Scudder Falls (I-295) Toll Bridge upstream (tolled since 2019-07-14, same operator) is missing from FHWA: addition X-9."
+  "136": "Trenton-Morrisville (Route 1) Toll Bridge. The Scudder Falls (I-295) Toll Bridge upstream (tolled since 2019-07-14, same operator) is missing from FHWA: addition X-9.",
+  "97": "Collapsed 2024-03-26 after a ship strike; MDTA is rebuilding it (reopening expected about 2028). The MDTA rate table still lists it with the harbor crossings ($24 for 5 axles, E-ZPass). Deferred in Part T1-F: add a point once the new bridge opens.",
+  "92": "Vehicles over 96 in wide and all double trailers are banned (MDTA), so a standard 102-inch tractor-trailer may not use it: trucks-prohibited (Part T1-F)."
  }
 }

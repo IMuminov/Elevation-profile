@@ -207,7 +207,7 @@
    "state": "Delaware",
    "name": "SR -1",
    "tier": "1",
-   "part": "T1-F",
+   "part": "T1-F2",
    "planned_status": "pending"
   },
   {
@@ -639,7 +639,7 @@
    "state": "Maryland",
    "name": "John F. Kennedy Memorial Highway - Express Toll Lanes (ETL)",
    "tier": "1",
-   "part": "T1-F",
+   "part": "T1-F2",
    "planned_status": "pending"
   },
   {
@@ -647,7 +647,7 @@
    "state": "Maryland",
    "name": "Intercounty Connector (ICC) (MD 200)",
    "tier": "1",
-   "part": "T1-F",
+   "part": "T1-F2",
    "planned_status": "pending"
   },
   {

@@ -25,14 +25,16 @@
    "file": "midatlantic.2026-12-14.json",
    "bbox": [
     -80.594617,
-    38.907,
+    36.907193,
     -73.936,
     41.581246
    ],
    "states": [
     "PA",
     "NJ",
-    "DE"
+    "DE",
+    "MD",
+    "VA"
    ]
   },
   {
@@ -52,12 +54,12 @@
   }
  ],
  "coverage": {
-  "verified": 73,
-  "total": 307,
+  "verified": 80,
+  "total": 308,
   "byStatus": {
-   "verified": 73,
-   "pending": 154,
-   "trucks-prohibited": 1,
+   "verified": 80,
+   "pending": 147,
+   "trucks-prohibited": 2,
    "local": 34,
    "out-of-scope": 45
   }
@@ -127,6 +129,29 @@
    "region": "midatlantic",
    "facilities": [
     "drba-delaware-memorial-bridge"
+   ]
+  },
+  "deldot": {
+   "region": "midatlantic",
+   "facilities": [
+    "deldot-i95-newark"
+   ]
+  },
+  "mdta": {
+   "region": "midatlantic",
+   "facilities": [
+    "mdta-fort-mchenry-tunnel",
+    "mdta-bay-bridge",
+    "mdta-jfk-highway",
+    "mdta-hatem-bridge",
+    "mdta-nice-middleton-bridge",
+    "mdta-baltimore-harbor-tunnel"
+   ]
+  },
+  "cbbt": {
+   "region": "midatlantic",
+   "facilities": [
+    "cbbt"
    ]
   },
   "port-authority": {
