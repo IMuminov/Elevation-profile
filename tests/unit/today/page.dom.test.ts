@@ -23,7 +23,7 @@ const NORATE: Load = { id: 'T2', loadNo: 'T2', broker: null, pickup: stop('12-14
 const NOW = Date.parse('2026-12-09T15:00:00Z');
 
 function fakeService(init: Partial<LoadsStatus>, loads: Load[] = []) {
-  let st: LoadsStatus = { phase: 'idle', text: '', loginNote: '', loggedIn: true, readAt: null, ...init };
+  let st: LoadsStatus = { phase: 'idle', text: '', loginNote: '', loggedIn: true, readAt: null, asOf: null, stale: false, ...init };
   let current = loads;
   const subs = new Set<() => void>();
   return {

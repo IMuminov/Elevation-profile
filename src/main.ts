@@ -42,6 +42,10 @@ import { createLiveControls } from './ui/liveControls';
 import { mountProfilePanel } from './ui/profilePanel';
 import { mountRoutePanel } from './ui/routePanel';
 import { createTollPanel } from './ui/tollPanel';
+import { sharedTextOf } from './entry/loadText';
+import { onEvent } from './native/bridge';
+import type { ChangeKind } from './sync/types';
+import { loadsCopy, onOutboxSent, sharedOutbox, startSync } from './sync/shared';
 import { startTollController } from './tolls/controller';
 import { createTollStore } from './tolls/state';
 import { createStatsStrip } from './ui/statsStrip';
@@ -53,6 +57,7 @@ declare global {
     __map?: import('maplibre-gl').Map;
     __sample?: typeof sampleElevation;
     __live?: import('./live/controller').LiveController;
+    __outbox?: { add(kind: string, path: string, body: unknown): Promise<void> };
   }
 }
 
@@ -68,7 +73,16 @@ const debug = import.meta.env.DEV || new URLSearchParams(location.search).has('d
 if (debug) {
   window.__store = store;
   window.__sample = sampleElevation;
+  // test-only: nothing in the app creates a change yet (phases 10 and 11 do); this lets the e2e tests add one
+  window.__outbox = { add: async (kind, path, body) => { await sharedOutbox().add(kind as ChangeKind, path, body); } };
 }
+startSync();
+// text shared to the app from another app (PLAN §6.3): the Add a load sheet opens with it, whichever page is showing
+onEvent('share.text', (data) => {
+  const text = sharedTextOf(data);
+  if (text) void import('./entry/loadSheet').then((m) => m.openLoadSheet({ text }));
+});
+onOutboxSent(() => { void loadsSvc().then((s) => s.refresh()); });
 
 registerServiceWorker();
 // the dollar → so'm rate for the Today counters: fetched as the app opens, then again once a day (kept on this device)
@@ -109,7 +123,7 @@ let loadsP: Promise<import('./loads/service').LoadsService> | null = null;
 let syncP: Promise<import('./work/sync').WorkSync> | null = null;
 const workSync = () => (syncP ??= import('./work/appSync').then((m) => m.createAppSync()));
 const loadsSvc = () => (loadsP ??= Promise.all([import('./loads/service'), ensureFuel(), workSync()]).then(([m, fuel, sync]) =>
-  m.createLoadsService({ fuel, work: { hydrate: (w) => { void sync.hydrate(w).catch(() => undefined); } } })));
+  m.createLoadsService({ fuel, work: { hydrate: (w) => { void sync.hydrate(w).catch(() => undefined); } }, cache: loadsCopy, outbox: sharedOutbox() })));
 const savedLoads = async (): Promise<import('./loads/api').Load[]> => (await loadsSvc()).ready();
 const loggedIn = (): Promise<boolean> => import('./loads/auth').then((a) => a.loadAuth() !== null);
 let truckApp: Promise<import('./truck/ui/mount').TruckApp> | null = null;

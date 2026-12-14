@@ -20,6 +20,9 @@ import type { Store } from '../state/store';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { row, rowGroup } from '../ui/listRow';
+import { stampsGroup, stampsKey } from '../entry/stampsView';
+import { createSyncStrip } from '../sync/pendingUi';
+import { sharedOutbox } from '../sync/shared';
 import { createTitledPage } from '../ui/titledPage';
 import { toast } from '../ui/toast';
 import { needsAttention, statementDiffCount, type AttentionItem } from './attention';
@@ -69,6 +72,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   const liveSlot = createSlot();
   const weekSlot = createSlot();
   const attentionSlot = createSlot();
+  const stampSlot = createSlot();
 
   // the current route's fuel: built by the Trips chunk, shown here as a pushed screen
   let nowOpening = false;
@@ -82,13 +86,17 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       page.stack.push({ title: 'Fuel now', backLabel: 'Today', content: h('div', { class: 'ns-content fp-pushed fp-nowscreen' }, fnow.el), onClose: () => fnow.setActive(false) });
     }, () => toast('Fuel now could not load', { type: 'error' })).finally(() => { nowOpening = false; });
   };
-  const routeGroup = deps.fuelNow
-    ? rowGroup([row({ title: 'Fuel now', subtitle: 'Fuel, cost and MPG of the route on the map', icon: 'fuelPump', onClick: openFuelNow })], { heading: 'Current route' })
-    : null;
+  const addLoad = (): HTMLElement => { const r: HTMLElement = row({ title: 'Add a load', subtitle: 'Paste the load\'s text', icon: 'download', onClick: () => { void import('../entry/loadSheet').then((m) => m.openLoadSheet({ opener: r })); } }); return r; };
+  const fillUp = (): HTMLElement => row({ title: 'Fill up', subtitle: 'Add a diesel fill-up', icon: 'fuelPump', onClick: () => { void import('../entry/fuelSheet').then((m) => m.openFuelSheet({})); } });
+  const routeGroup = rowGroup([
+    addLoad(),
+    fillUp(),
+    ...(deps.fuelNow ? [row({ title: 'Fuel now', subtitle: 'Fuel, cost and MPG of the route on the map', icon: 'fuelPump' as const, onClick: openFuelNow })] : []),
+  ], { heading: 'Add' });
   const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, weekSlot.el);
-  const side = h('div', { class: 'td-col td-col-side' }, attentionSlot.el, routeGroup);
+  const side = h('div', { class: 'td-col td-col-side' }, attentionSlot.el, stampSlot.el, routeGroup);
   const body = h('div', { class: 'td-body' }, stateSlot.el, main, side);
-  page.content.append(body);
+  page.content.append(createSyncStrip(sharedOutbox(), svc), body);
   app.append(page.el);
 
   let isOpen = false;
@@ -154,7 +162,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const loads = svc.current();
     const view = todayView(st, loads.length);
     // Fuel now is about the route on the map, not the bot: it stays reachable logged out or while the bot is down
-    main.hidden = attentionSlot.el.hidden = view !== 'ready';
+    main.hidden = attentionSlot.el.hidden = stampSlot.el.hidden = view !== 'ready';
     if (view !== 'ready') {
       live = null;
       stateSlot.show(`${view}|${st.text}|${st.loginNote}`, () => stateView(view, st, { showMoney: deps.showMoney, retry: () => void svc.refresh() }));
@@ -204,6 +212,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     weekSlot.show(weekKey(week), () => weekView(week));
     const items = needsAttention({ work: m, fillups: sharedFillups().all(), statementDiffs: statementDiffs(loads, m) });
     attentionSlot.show(attentionKey(items), () => attentionView(items, openAttention));
+    stampSlot.show(stampsKey(loads, now()), () => stampsGroup(loads, now()));
   }
 
   /** The live counters, 10×/s: the tracker's distance (moved on at the current speed), else the clock. */

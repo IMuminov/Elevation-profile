@@ -127,3 +127,50 @@
 .mileage-neg { color: var(--fin-warn); }
 .mileage-detail { display: flex; flex-direction: column; gap: 6px; }
 .mileage-detail p, .mileage-detail ul { margin: 0; }
+/* Log in with a code (Weeks, logged out) */
+.loads-login h3 { margin: 0; font-size: 17px; }
+.loads-telegram { display: flex; flex-direction: column; gap: 8px; }
+.loads-code { display: flex; flex-direction: column; gap: 8px; }
+.loads-code label { font-weight: 600; }
+.loads-code-row { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.loads-code-input { flex: 1 1 140px; min-width: 0; min-height: 48px; padding: 0 12px; font-size: 22px; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; border: 1px solid var(--c-border); border-radius: 10px; background: var(--c-card); color: inherit; }
+.loads-code-button { min-height: 48px; min-width: 96px; padding: 0 18px; font-size: 16px; font-weight: 600; border: 0; border-radius: 10px; background: var(--c-primary); color: var(--c-on-primary); cursor: pointer; }
+.loads-code-button:disabled { opacity: 0.45; cursor: default; }
+.loads-code-button.is-busy { opacity: 0.7; }
+.loads-code-error:empty { display: none; }
+/* The sync strip: the stale note and the "not sent yet" chip (src/sync/pendingUi.ts) */
+.sync-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 16px 8px; }
+.sync-strip[hidden], .sync-note[hidden], .sync-chip[hidden] { display: none; }
+.sync-note { color: var(--c-muted, inherit); font-size: 13px; }
+.sync-chip { cursor: pointer; min-height: 44px; background: transparent; font: inherit; font-size: 13px; font-weight: 650; }
+.sync-chip[data-warn="true"] { color: var(--c-bad); }
+.sync-sheet, .sync-list { display: flex; flex-direction: column; gap: 10px; }
+.sync-item { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--c-border); }
+.sync-what { font-weight: 600; }
+.sync-state { font-size: 13px; opacity: 0.8; }
+.sync-item[data-state="refused"] .sync-state { color: var(--c-bad); opacity: 1; }
+.sync-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Forms typed into the app (src/entry/): fill-up and scale weight */
+.en-form { display: flex; flex-direction: column; gap: 14px; }
+.en-input { min-height: 48px; font-size: 18px; }
+.en-big { min-height: 64px; font-size: 28px; font-weight: 700; text-align: center; }
+.en-btn { min-height: 48px; }
+.en-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.en-pair > *, .en-input { min-width: 0; box-sizing: border-box; width: 100%; }
+.en-pair[hidden] { display: none; }
+.en-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.en-choice { min-height: 48px; border-radius: 12px; border: 1px solid var(--c-border); background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.en-choice[aria-pressed="true"] { background: var(--c-primary); color: var(--c-on-primary); border-color: transparent; }
+.en-switch { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; }
+.en-check { width: 28px; height: 28px; }
+.en-total { margin: 0; min-height: 1.4em; font-weight: 700; font-size: 17px; }
+.en-sub { margin: 0; font-weight: 600; }
+.en-error:empty { display: none; }
+.en-fillup-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 4px 0 12px; }
+.fp-pending { font-weight: 600; }
+.fp-delete { margin-top: 12px; }
+
+.en-area { min-height: 160px; font-size: 16px; resize: vertical; font-family: inherit; }
+.en-hint { font-weight: 400; opacity: 0.8; }
+.toast-action { margin-left: 8px; min-height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer; background: transparent; color: inherit; text-decoration: underline; }

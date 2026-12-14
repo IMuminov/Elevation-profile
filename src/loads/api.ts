@@ -20,6 +20,8 @@ export interface Load {
   pickedUpAt?: string; deliveredAt?: string;
   /** A scale ticket's gross pounds (⚖️ Weight in the bot), when the bot carries one (Weeks Part 3, §4.5). */
   scaleLbs?: number;
+  /** A change made in the app that the bot does not have yet (src/sync/applyPending.ts). */
+  pending?: boolean;
 }
 
 /** kind 'login': log in with Telegram (again); 'other': show the message. */
@@ -60,3 +62,46 @@ export const fetchBotUsername = async (): Promise<string> => (await get<{ userna
 /** Saves a load's fuel estimate on the bot. `saved: false` means the bot already had one for the same addresses (`record`). */
 export const postFuel = (auth: LoadsAuth, id: string, record: unknown, replace: boolean, signal?: AbortSignal): Promise<{ saved: boolean; record: unknown }> =>
   call(`/loads/${encodeURIComponent(id)}/fuel${replace ? '?replace=1' : ''}`, auth, signal, record);
+
+/**
+ * Exchanges the code from the bot's /app for a device login. A wrong, expired or used code throws `LoadsError('other')`
+ * with the bot's own message; a 404 means the bot is older than the code login.
+ */
+export async function claimDevice(code: string, name: string, signal?: AbortSignal): Promise<LoadsAuth> {
+  try {
+    const res = await fetchResponse(`${LOADS.api}/device/claim`, {
+      signal, timeoutMs: LOADS.requestTimeoutMs, retries: 0, method: 'POST',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name }),
+    });
+    const body = (await res.json()) as { token?: unknown };
+    if (typeof body.token !== 'string' || !body.token) throw new LoadsError('other', 'The bot did not send a login. Try again.');
+    return { kind: 'dev', value: body.token };
+  } catch (e) {
+    if (signal?.aborted || e instanceof LoadsError) throw e;
+    if (e instanceof HttpError) {
+      if (e.status === 404) throw new LoadsError('other', 'This needs a newer bot. Use the Telegram button for now.');
+      let msg = '';
+      try { msg = ((await e.response?.json()) as { message?: string }).message ?? ''; } catch { /* not JSON */ }
+      throw new LoadsError('other', msg || `The bot answered ${e.status}.`);
+    }
+    throw new LoadsError('other', 'Could not reach the bot. Check your connection and try again.');
+  }
+}
+
+/** Sends one change from the outbox. Never throws: `status` is null when the bot could not be reached. */
+export async function postChange(path: string, body: unknown, auth: LoadsAuth, signal?: AbortSignal): Promise<{ status: number | null; message: string }> {
+  try {
+    const res = await fetchResponse(`${LOADS.api}${path}`, {
+      signal, timeoutMs: LOADS.requestTimeoutMs, retries: 0, method: 'POST',
+      headers: { Authorization: authHeader(auth), 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}),
+    });
+    return { status: res.status, message: '' };
+  } catch (e) {
+    if (e instanceof HttpError) {
+      let message = '';
+      try { message = ((await e.response?.json()) as { message?: string }).message ?? ''; } catch { /* not JSON */ }
+      return { status: e.status, message };
+    }
+    return { status: null, message: '' };
+  }
+}

@@ -355,6 +355,8 @@ export const LOADS = {
   api: 'https://load-board-bot.imuminov1-618.workers.dev/api',
   /** The Telegram login saved on this device (Telegram's signed login, not a password). */
   authStorageKey: 'ep:loads-auth',
+  /** The login code from the bot's /app is this many digits. */
+  codeDigits: 8,
   widgetSrc: 'https://telegram.org/js/telegram-widget.js?22',
   requestTimeoutMs: 12_000,
   /** Refresh while the page is open and visible. */
@@ -922,4 +924,71 @@ export const WORK = {
   corrections: { nearH: 12, choices: 4 },
   /** The audit on the owner's data (Part 13): how far a sum may be from its parts. */
   audit: { galTol: 1e-6, usdTol: 0.005, centTol: 0.005, milesTol: 1e-6 },
+} as const;
+/** The Android app's bridge (window.ElevationNative, PLAN §6 in the app's own repository). */
+export const NATIVE_APP = {
+  /** A bridge call that gets no answer within this time fails with code `timeout`. */
+  callTimeoutMs: 15_000,
+  /** Saving a file can take longer (a large file is written to Downloads). */
+  fileTimeoutMs: 60_000,
+  /** Base64 is made from slices of this many bytes (a multiple of 3), never one huge string spread. */
+  base64ChunkBytes: 0x6000,
+  /** Where the app says files are saved (shown in the toast). */
+  downloadsFolder: 'Downloads/Elevation',
+} as const;
+/**
+ * The settings backup file (Settings → Backup, src/state/deviceBackup.ts). Everything the site keeps in localStorage
+ * under `ep:` is a setting or something the owner typed, EXCEPT what is listed here. IndexedDB (recorded days, day
+ * facts, weather) is never in the file: it is re-read from the bot.
+ */
+export const DEVICE_BACKUP = {
+  format: 'elevation-device-backup',
+  version: 1,
+  fileMaxBytes: 5 * 1024 * 1024,
+  maxItems: 2000,
+  /** Keys that do not start with `ep:` but belong in the file (none today: checked with grep of every localStorage use). */
+  extraKeys: [] as readonly string[],
+  /** Never exported: the exact keys, each with its reason. */
+  excludedKeys: [
+    LOADS.authStorageKey, // the login: never leaves the device in a file
+    FX.storageKey, // the dollar → so'm rate: fetched again
+    'ep:fillups:v1', // a copy of the bot's fill-ups: read again from the bot
+    'ep:fuel:v1', // saved fuel estimates: the bot keeps them
+    'ep:last-route:v1', // the last route on the map: not a setting
+    'ep:run-mph:v1', // a number worked out from recorded days
+    'ep:trip-calibration-tried', // which intervals were already tried: worked out again
+    'ep:work:edits:v1', // corrections: the bot keeps them
+    'ep:work:enrich:v1', // fuel and weather per trip: worked out again
+    'ep:work:sync:v1', // what the bot's copy was when last in step: wrong on another device
+    'ep:work:places:v1', // the load addresses already looked up: a cache
+    'ep:work:places:v2', // the load addresses already looked up: a cache
+    'ep:mileage-open', // whether a list is open: a one-time view flag
+    'ep:mapmode:chosen', // one-time flag
+    'ep:safety-ack', // one-time flag: the driving warning is acknowledged again on the new device
+  ] as readonly string[],
+} as const;
+/** Offline copy and outbox (src/sync/): changes made in the app are kept on the device until the bot has them. */
+export const SYNC = {
+  /** While something waits, the outbox is tried again this often. */
+  flushEveryMs: 60_000,
+  /** The IndexedDB database of the offline copy (store `kv`) and the outbox (store `outbox`). */
+  dbName: 'ep-sync',
+  /** Wait before the next try after this many tries (index = tries; the last repeats). */
+  backoffMs: [0, 5_000, 15_000, 60_000] as readonly number[],
+  /** The key of the last good `GET /api/loads` answer in store `kv`. */
+  loadsKey: 'loads',
+  /** The empty truck and trailer, in pounds: a scale weight minus this is the load (the bot's EMPTY_TRUCK_LBS). */
+  emptyTruckLbs: 35_000,
+} as const;
+
+/** Limits for what is typed into the app's own forms. They mirror the bot's (load-board-bot `src/fuelup.js`: MAX_GALLONS,
+ *  MIN_PRICE, MAX_PRICE, MAX_TRIP_MILES, the engine-hours rule; `src/weight.js`: MAX_SCALE_LBS, EMPTY_TRUCK_LBS), which
+ *  refuses anything outside them: the form says so before the change is saved. */
+export const ENTRY = {
+  fuel: { maxGallons: 500, minPrice: 0.5, maxPrice: 20, maxTripMiles: 3000, maxEngineMinutes: 999 * 60 + 59, futureSlackMs: 24 * 3_600_000, geoTimeoutMs: 10_000 },
+  weight: { maxLbs: 150_000, emptyTruckLbs: SYNC.emptyTruckLbs },
+  /** The bot's validRate (src/bot.js): at least this much and less than that. */
+  rate: { min: 50, max: 100_000 },
+  /** MAX_TEXT of the bot's src/apply.js: a longer load text is refused. */
+  loadTextMax: 8000,
 } as const;

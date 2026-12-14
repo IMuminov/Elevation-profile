@@ -9,7 +9,9 @@ import { createSettingsPanel } from '../truck/ui/settingsPanel';
 import { createTitledPage } from '../ui/titledPage';
 import { createAccountGroup } from './accountGroup';
 import { createAppearanceGroup } from './appearanceGroup';
+import { createBackupGroup } from './backupGroup';
 import { demo } from './demo';
+import { createNativeGroup } from './nativeGroup';
 import { createRecorderGroup } from './recorderGroup';
 import { createTruckGroup } from './truckGroup';
 
@@ -30,11 +32,13 @@ export function mountSettingsPage(app: HTMLElement, deps: SettingsPageDeps): { o
   const truck = createTruckGroup(settings, panel, page.stack);
   const recorder = createRecorderGroup({ calib, prior, stack: page.stack });
   const account = createAccountGroup(deps.showMoney);
-  page.content.append(truck.el, truck.holder, recorder.el, createAppearanceGroup(), account.el);
+  const phone = createNativeGroup();
+  if (phone) page.content.append(phone.el);
+  page.content.append(truck.el, truck.holder, recorder.el, createAppearanceGroup(), account.el, createBackupGroup());
   if (/[?&]debug\b/.test(location.search)) page.content.append(demo(page.stack));
   app.append(page.el);
   return {
-    open() { page.open(); recorder.refresh(); account.refresh(); },
+    open() { page.open(); phone?.refresh(); recorder.refresh(); account.refresh(); },
     close() { page.close(); },
   };
 }

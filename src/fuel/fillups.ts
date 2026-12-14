@@ -31,6 +31,8 @@ export interface Fillup {
   settlement?: string;
   /** The total that was typed before the settlement replaced it. */
   typedTotalUsd?: number;
+  /** Entered in the app and not yet sent to the bot (src/sync/). */
+  pending?: true;
 }
 
 const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
@@ -67,6 +69,7 @@ export function parseFillups(raw: unknown): Fillup[] {
       addedAt: text(r.addedAt) ?? '',
       ...(text(r.settlement) ? { settlement: text(r.settlement)! } : {}),
       ...(num(r.typedTotalUsd) ? { typedTotalUsd: r.typedTotalUsd } : {}),
+      ...(r.pending === true ? { pending: true as const } : {}),
     });
   }
   return out.sort(byNewest);
