@@ -112,6 +112,7 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Grade in 3 sec
 - [x] Exaggeration 1–10× (default 3×) + migration
 - [x] Toll comparison and official tariffs (separate commit): OH/PA/NJ Turnpikes verified, FHWA T-1 inventory (298 facilities), lazy regional files, matcher, cost comparison, toll-avoiding candidate (see docs/TOLLS.md)
+- [x] Tolls Part 1 (docs/TOLLS_RUNBOOK.md): one adapter per operator (`scripts/tolls/ops/`), regional output files, statuses (trucks-prohibited, local, out-of-scope), tiers and inventory additions in the coverage file, class normalizer, "My transponder", dynamic price ranges, per-operator report, `tolls-refresh.yml` and `tolls-watch.yml`; unit tests `tollFramework.test.ts` and new cases in the toll tests
 - [x] Expanded elevation: swipe left/right on the chart pans the range (hold-and-drag scrubs)
 - [x] "Back to current elevation" button while driving
 
