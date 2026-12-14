@@ -1,4 +1,4 @@
-import { TOLL_DEFAULTS } from '../config';
+import { TOLL_DEFAULTS, TRANSPONDERS } from '../config';
 import type { RouteTolls } from './match';
 import type { PaymentMethod } from './types';
 
@@ -8,6 +8,8 @@ export interface TollSettings {
   payment: PaymentMethod;
   /** transponder issuing agency: 'NJ' | 'PA' | 'OH' | 'NY' | 'other' */
   agency: string;
+  /** "My transponder": where a facility does not accept it, the plate-billed rate applies */
+  transponder: string;
   /** planned departure (ms epoch); null = now */
   departure: number | null;
   /** dollars per gallon */
@@ -56,6 +58,7 @@ export function loadTollSettings(raw: string | null): TollSettings {
     axles: Math.round(num(v.axles, 2, 7, d.axles)),
     payment: v.payment === 'plate' || v.payment === 'cash' || v.payment === 'ezpass' ? v.payment : d.payment,
     agency: typeof v.agency === 'string' && /^(NJ|PA|OH|NY|other)$/.test(v.agency) ? v.agency : d.agency,
+    transponder: typeof v.transponder === 'string' && TRANSPONDERS.some(([k]) => k === v.transponder) ? v.transponder : d.transponder,
     departure: null, // a planned departure is per trip, never restored
     dieselPrice: num(v.dieselPrice, 0.5, 20, d.dieselPrice),
     mpg: num(v.mpg, 1, 30, d.mpg),

@@ -8,8 +8,12 @@ const M_PER_MI = 1609.344;
 export type TollKind =
   /** every charge priced from a verified tariff */
   | 'priced'
+  /** every charge priced, at least one as a published min–max range (dynamic pricing) */
+  | 'range'
   /** some charges priced, at least one not */
   | 'partial'
+  /** the route uses a facility a 5-axle truck may not use */
+  | 'prohibited'
   /** router says no tolls and the tariffs we hold agree */
   | 'free'
   /** router says no tolls, but no tariff data covers the area (or the check found a facility) */
@@ -24,8 +28,10 @@ export interface CandidateRow {
   hours: number;
   fuel: number;
   tollKind: TollKind;
-  /** verified subtotal (dollars) */
+  /** verified subtotal (dollars); for dynamic prices their minimum */
   tolls: number;
+  /** verified subtotal with dynamic prices at their maximum; equals `tolls` when nothing is ranged */
+  tollsMax: number;
   unpriced: number;
   /** fuel + tolls; null when tolls are not fully known */
   trip: number | null;
@@ -59,7 +65,18 @@ function kindOf(t: RouteTolls | null, free: TollFree | null): TollKind {
   if (!t) return 'unknown';
   const charged = t.charges.filter((c) => c.kind !== 'no-charge');
   if (charged.length === 0) return free && (!free.checked || !free.free) ? 'free-unverified' : 'free';
-  return t.complete ? 'priced' : 'partial';
+  if (t.prohibited?.length) return 'prohibited';
+  if (!t.complete) return 'partial';
+  return t.ranged ? 'range' : 'priced';
+}
+
+/**
+ * Bounds on (selected trip − candidate trip) from each side's [low, high] trip cost (high null = unbounded).
+ * A positive lower bound means the candidate provably saves at least that; a negative upper bound means it costs at
+ * least that much more. Dynamic prices enter with their published min–max (plan §5.4).
+ */
+export function savingsBounds(sel: [number, number | null], alt: [number, number | null]): { lo: number | null; hi: number | null } {
+  return { lo: alt[1] == null ? null : sel[0] - alt[1], hi: sel[1] == null ? null : sel[1] - alt[0] };
 }
 
 /**
@@ -76,6 +93,7 @@ export function rankCandidates(
   const base = routes.map((route, index) => {
     const t = results[index] ?? null;
     const kind = kindOf(t, free[index] ?? null);
+    // ranked only when exact: a dynamic price range or an unpriced charge leaves only bounds
     const complete = kind === 'priced' || kind === 'free';
     return {
       index,
@@ -83,6 +101,8 @@ export function rankCandidates(
       kind,
       t,
       cost: { miles: route.distance / M_PER_MI, hours: route.duration / 3600, tolls: t?.known ?? 0, complete },
+      // trip cost bounds: high is null while any charge is unpriced
+      tollsMax: kind === 'range' ? (t?.knownMax ?? 0) : kind === 'priced' || kind === 'free' ? (t?.known ?? 0) : null,
     };
   });
   const sel = base[selected] ?? base[0];
@@ -98,6 +118,7 @@ export function rankCandidates(
       fuel,
       tollKind: b.kind,
       tolls: b.cost.tolls,
+      tollsMax: b.tollsMax ?? b.cost.tolls,
       unpriced: b.t?.unpriced ?? 0,
       trip: b.cost.complete ? fuel + b.cost.tolls : null,
       extraMiles: c.extraMiles,
@@ -111,13 +132,16 @@ export function rankCandidates(
       ],
       tradeoff: '',
     };
-    // with one side unpriced, its total is at least fuel + known tolls. That bounds the difference one way only:
-    // an unpriced selected route lets us say "saves at least", an unpriced candidate "costs at least … more".
-    const lowerSel = fuelCost(sel.cost.miles, f) + sel.cost.tolls;
-    const lowerAlt = fuel + b.cost.tolls;
+    // with one side unpriced (or priced as a range), its total is at least fuel + known tolls (minimum prices), and
+    // at most fuel + maximum prices when every charge is priced. Only a provable bound is reported.
+    const selFuel = fuelCost(sel.cost.miles, f);
+    const sb = savingsBounds(
+      [selFuel + sel.cost.tolls, sel.tollsMax == null ? null : selFuel + sel.tollsMax],
+      [fuel + b.cost.tolls, b.tollsMax == null ? null : fuel + b.tollsMax],
+    );
     let bound: number | null = null;
-    if (c.savings == null && b.cost.complete && !sel.cost.complete && lowerSel - lowerAlt > 0) bound = lowerSel - lowerAlt;
-    if (c.savings == null && sel.cost.complete && !b.cost.complete && lowerSel - lowerAlt < 0) bound = lowerSel - lowerAlt;
+    if (c.savings == null && sb.lo != null && sb.lo > 0) bound = sb.lo;
+    if (c.savings == null && sb.hi != null && sb.hi < 0) bound = sb.hi;
     row.tradeoff = b.index === sel.index ? 'Selected route' : tradeoffOf(row, bound);
     return row;
   });

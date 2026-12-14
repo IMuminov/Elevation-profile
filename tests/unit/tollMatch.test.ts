@@ -2,15 +2,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseTrip, tollRunsOf, type TripManeuver, type TruckTrip } from '../../src/routing/trip';
 import { checkTollFree, matchTolls } from '../../src/tolls/match';
-import type { Facility, TariffRegion, TollOptions } from '../../src/tolls/types';
+import type { Facility, TollOptions } from '../../src/tolls/types';
+import { allFacilities } from './tollData';
 import type { LngLat, Route } from '../../src/types';
 
-const region = JSON.parse(
-  readFileSync(
-    `public/tolls/${(JSON.parse(readFileSync('public/tolls/index.json', 'utf8')) as { regions: { file: string }[] }).regions[0]!.file}`,
-    'utf8',
-  ),
-) as TariffRegion;
+// The generated regional files, built from the official tariffs by scripts/tolls/build.mjs.
+const region = { facilities: allFacilities() };
 const options: TollOptions = {
   axles: 5,
   payment: 'ezpass',
@@ -41,6 +38,19 @@ describe('Youngstown OH → Jersey City NJ (recorded Valhalla truck routes)', ()
     expect(res.charges.map((c) => c.kind)).toEqual(['no-charge']);
     expect(res.charges[0]!.facility!.id).toBe('holland-tunnel');
     expect(res).toMatchObject({ known: 0, complete: true, unpriced: 0 });
+  });
+
+  it('an out-of-scope facility is never shown', () => {
+    const facilities = region.facilities.map((f) => (f.id === 'holland-tunnel' ? { ...f, status: 'out-of-scope' as const } : f));
+    const res = match(routes[0]!, facilities);
+    expect(res.charges.some((c) => c.facility?.id === 'holland-tunnel')).toBe(false);
+  });
+
+  it('a facility trucks may not use is listed as prohibited and keeps the route unranked', () => {
+    const facilities = region.facilities.map((f) => (f.id === 'pa-turnpike' ? { ...f, status: 'trucks-prohibited' as const } : f));
+    const res = match(routes[1]!, facilities);
+    expect(res.prohibited).toEqual(['Pennsylvania Turnpike']);
+    expect(res.complete).toBe(false);
   });
 
   it('route via the PA Turnpike NE Extension and NJ Turnpike: priced tickets, unidentified stretch keeps it incomplete', () => {

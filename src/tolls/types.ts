@@ -31,8 +31,26 @@ export interface ChargePoint {
 export interface PayRule {
   key: string;
   label: string;
-  /** off-peak column, for transponders issued by the listed agencies, outside the peak time bands */
+  /** off-peak column, for transponders issued by the listed agencies ('*' = any), outside the peak time bands */
   offPeak?: { key: string; agencies: string[]; label: string };
+}
+
+/** fixed: one rate per pair; time-of-day: columns chosen by the facility's time bands; dynamic: a published min–max. */
+export type PricingKind = 'fixed' | 'time-of-day' | 'dynamic';
+
+/**
+ * verified: official tariff loaded; pending: known facility, tariff not verified; trucks-prohibited: a 5-axle truck
+ * may not use it (warning, no price); local: local toll whose rate is not tracked; out-of-scope: never shown.
+ */
+export type FacilityStatus = 'verified' | 'pending' | 'trucks-prohibited' | 'local' | 'out-of-scope';
+
+/** Published limits (plan §5.3). The app warns when the default truck breaks one. */
+export interface Restrictions {
+  trucksProhibited?: boolean;
+  maxWeightLb?: number;
+  maxHeightIn?: number;
+  /** e.g. "No hazardous materials" */
+  hazmat?: string;
 }
 
 export interface RateVersion {
@@ -41,12 +59,16 @@ export interface RateVersion {
   from: string;
   to: string | null;
   sources: SourceRef[];
+  /** absent = fixed */
+  pricing?: PricingKind;
   /** axle counts of the rate arrays (2..7) */
   axles: number[];
   /** rate columns in each pair array, pay-major */
   pay: string[];
   /** rates[entry][exit] = flat cents, pay-major × axles; -1 = no rate published */
   rates: Record<string, Record<string, number[]>>;
+  /** dynamic pricing only: the published maximum, same shape as `rates` (which then holds the minimum) */
+  ratesMax?: Record<string, Record<string, number[]>>;
 }
 
 export interface Facility {
@@ -55,15 +77,20 @@ export interface Facility {
   operator: string;
   states: string[];
   fhwaIds: number[];
+  /** inventory additions not in FHWA T-1 (X-1, X-2, …; docs/tolls-coverage.json) */
+  extraIds?: string[];
   kind: 'ticket' | 'point';
-  /** verified: official tariff loaded; pending: known facility, tariff not verified */
-  status: 'verified' | 'pending';
+  status: FacilityStatus;
   roads: string[];
   vehicleClass?: { scheme: string; note: string };
   payments?: Record<PaymentMethod, PayRule>;
+  /** transponders accepted (e-zpass, sunpass, txtag, …); with another one the plate-billed rate applies */
+  accepts?: string[];
+  restrictions?: Restrictions;
   timeBands?: {
     zone: string;
-    peak: { weekdays: Array<[string, string]>; weekendAllDay: boolean };
+    /** peak bands; on Sat/Sun `weekends` when given, else all day (weekendAllDay) or none */
+    peak: { weekdays: Array<[string, string]>; weekendAllDay: boolean; weekends?: Array<[string, string]> };
     basis: string;
   };
   nodes?: TollNode[];
@@ -86,7 +113,9 @@ export interface TariffIndex {
   schema: number;
   generated: string;
   regions: Array<{ id: string; file: string; bbox: [number, number, number, number]; states: string[] }>;
-  coverage: { verified: number; total: number };
+  coverage: { verified: number; total: number; byStatus?: Partial<Record<FacilityStatus, number>> };
+  /** per adapter: its region and facility ids (build bookkeeping) */
+  ops?: Record<string, { region: string; facilities: string[] }>;
 }
 
 /** Driver/vehicle inputs for pricing. */
@@ -95,6 +124,8 @@ export interface TollOptions {
   payment: PaymentMethod;
   /** transponder issuing agency, e.g. "NJ", "PA", "OH", "other" */
   agency: string;
+  /** the driver's transponder (e-zpass, sunpass, …); absent = e-zpass */
+  transponder?: string;
   /** departure time (ms epoch) */
   departure: number;
 }

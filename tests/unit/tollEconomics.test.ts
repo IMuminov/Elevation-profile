@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { breakEvenExtraMiles, compare, fuelCost, netSavings, tripCost } from '../../src/tolls/economics';
 import type { RouteTolls } from '../../src/tolls/match';
-import { rankCandidates } from '../../src/tolls/rank';
+import { rankCandidates, savingsBounds } from '../../src/tolls/rank';
 import type { Route } from '../../src/types';
 
 const f = { dieselPrice: 4, mpg: 7.5 };
@@ -43,10 +43,23 @@ describe('rankCandidates', () => {
   const priced = (amount: number | null): RouteTolls => ({
     charges: [{ kind: 'ticket', facility: null, direction: 'eastbound', from: 0, to: 1, names: [], quote: amount == null ? null : { amount, status: 'verified', payLabel: 'E-ZPass', version: null } }],
     known: amount ?? 0,
+    knownMax: amount ?? 0,
+    ranged: 0,
+    prohibited: [],
     complete: amount != null,
     unpriced: amount == null ? 1 : 0,
   });
-  const none: RouteTolls = { charges: [], known: 0, complete: true, unpriced: 0 };
+  /** one dynamically priced charge with a published min–max */
+  const ranged = (min: number, max: number): RouteTolls => ({
+    charges: [{ kind: 'point', facility: null, direction: 'eastbound', from: 0, to: 1, names: [], quote: { amount: min, max, status: 'verified', payLabel: 'E-ZPass', version: null } }],
+    known: min,
+    knownMax: max,
+    ranged: 1,
+    prohibited: [],
+    complete: true,
+    unpriced: 0,
+  });
+  const none: RouteTolls = { charges: [], known: 0, knownMax: 0, ranged: 0, prohibited: [], complete: true, unpriced: 0 };
   const checked = { free: true, checked: true, suspect: [] };
 
   it('ranks only fully priced routes and states the tradeoff', () => {
@@ -78,6 +91,33 @@ describe('rankCandidates', () => {
     expect(unpricedAlt.rows[1]!.tradeoff).toBe('+30 mi, +30 min; costs at least $16 more');
     const both = rankCandidates([r(400, 6), r(430, 6.5)], [priced(null), priced(null)], [null, null], 0, f);
     expect(both.rows[1]!.tradeoff).toMatch(/cost difference unknown/);
+  });
+  it('dynamic pricing: a range is never ranked as exact, but its maximum gives a provable bound', () => {
+    // same distance; selected pays $20, the candidate's express lanes cost $5–$12: saves at least $8
+    const res = rankCandidates([r(400, 6), r(400, 6)], [priced(20), ranged(5, 12)], [null, null], 0, f);
+    expect(res.rows[1]!.tollKind).toBe('range');
+    expect(res.rows[1]!.trip).toBeNull();
+    expect(res.rows[1]!.tolls).toBe(5);
+    expect(res.rows[1]!.tollsMax).toBe(12);
+    expect(res.rows[1]!.tradeoff).toBe('±0.0 mi, ±0 min; saves at least $8');
+    expect(res.best).toBeNull();
+    // a range straddling the selected price proves nothing
+    const straddle = rankCandidates([r(400, 6), r(400, 6)], [priced(20), ranged(15, 30)], [null, null], 0, f);
+    expect(straddle.rows[1]!.tradeoff).toMatch(/cost difference unknown/);
+    // a ranged selected route against a dearer exact one: the candidate costs at least max − its price more
+    const dearer = rankCandidates([r(400, 6), r(400, 6)], [ranged(5, 12), priced(20)], [null, null], 0, f);
+    expect(dearer.rows[1]!.tradeoff).toBe('±0.0 mi, ±0 min; costs at least $8 more');
+  });
+  it('savingsBounds: lower bound needs the candidate maximum, upper bound the selected maximum', () => {
+    expect(savingsBounds([100, 100], [80, 90])).toEqual({ lo: 10, hi: 20 });
+    expect(savingsBounds([100, null], [80, 90])).toEqual({ lo: 10, hi: null });
+    expect(savingsBounds([100, 100], [80, null])).toEqual({ lo: null, hi: 20 });
+  });
+  it('a facility trucks may not use blocks the ranking', () => {
+    const t: RouteTolls = { ...priced(null), prohibited: ['I-95 Express'] };
+    const res = rankCandidates([r(400, 6), r(430, 6.5)], [t, none], [null, checked], 0, f);
+    expect(res.rows[0]!.tollKind).toBe('prohibited');
+    expect(res.rows[0]!.trip).toBeNull();
   });
   it('a toll-free claim outside tariff coverage is not "free"', () => {
     const res = rankCandidates([r(400, 6)], [none], [{ free: true, checked: false, suspect: [] }], 0, f);
