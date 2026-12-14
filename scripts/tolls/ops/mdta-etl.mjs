@@ -57,7 +57,7 @@ const NIGHT = [['21:00', '24:00'], ['00:00', '05:00']];
 const ZONE = 'America/New_York';
 
 /** Payment rule for one column family ('ez' or 'video'): Off-Peak by default, Overnight and Peak by time of entry. */
-const rule = (fam, label, peak) => ({
+export const rule = (fam, label, peak) => ({
   key: `${fam}-off`,
   label: `${label}, off-peak`,
   issuers: [
