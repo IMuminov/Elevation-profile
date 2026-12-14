@@ -6,12 +6,12 @@ import type { TariffIndex, TariffRegion } from '../../src/tolls/types';
 
 describe('toll settings', () => {
   it('defaults: 5 axles, E-ZPass, $4.00 diesel, 7.5 MPG, depart now', () => {
-    expect(defaultTollSettings()).toEqual({ axles: 5, payment: 'ezpass', agency: 'other', departure: null, dieselPrice: 4, mpg: 7.5 });
+    expect(defaultTollSettings()).toEqual({ axles: 5, payment: 'ezpass', agency: 'other', transponder: 'e-zpass', departure: null, dieselPrice: 4, mpg: 7.5 });
   });
   it('validates each saved field and never restores a planned departure', () => {
-    const s = loadTollSettings(JSON.stringify({ axles: 6, payment: 'cash', agency: 'NJ', departure: 123, dieselPrice: 3.5, mpg: 6.2 }));
-    expect(s).toEqual({ axles: 6, payment: 'cash', agency: 'NJ', departure: null, dieselPrice: 3.5, mpg: 6.2 });
-    const bad = loadTollSettings(JSON.stringify({ axles: 40, payment: 'gold', agency: '<x>', dieselPrice: -1, mpg: 'x' }));
+    const s = loadTollSettings(JSON.stringify({ axles: 6, payment: 'cash', agency: 'NJ', transponder: 'sunpass', departure: 123, dieselPrice: 3.5, mpg: 6.2 }));
+    expect(s).toEqual({ axles: 6, payment: 'cash', agency: 'NJ', transponder: 'sunpass', departure: null, dieselPrice: 3.5, mpg: 6.2 });
+    const bad = loadTollSettings(JSON.stringify({ axles: 40, payment: 'gold', agency: '<x>', transponder: 'gold-pass', dieselPrice: -1, mpg: 'x' }));
     expect(bad).toEqual(defaultTollSettings());
     expect(loadTollSettings('{not json')).toEqual(defaultTollSettings());
   });
@@ -60,5 +60,17 @@ describe('tariff loader', () => {
     await expect(loader.forBbox([-80, 40, -74, 41])).rejects.toThrow('offline');
     fail = false;
     await expect(loader.forBbox([-80, 40, -74, 41])).resolves.toMatchObject({ covered: true });
+  });
+});
+
+describe('withinExtent', () => {
+  it('a trip across two regions is judged against their joint extent', async () => {
+    const { withinExtent } = await import('../../src/tolls/load');
+    const west: [number, number, number, number] = [-85, 40.8, -80.5, 41.7];
+    const east: [number, number, number, number] = [-80.6, 39.6, -74, 41.5];
+    expect(withinExtent([west, east], [-84, 40, -75, 41])).toBe(true);
+    expect(withinExtent([west], [-84, 40, -75, 41])).toBe(false);
+    expect(withinExtent([west, east], [-84, 40, -75, 41.8])).toBe(false);
+    expect(withinExtent([], [-84, 40, -83, 41])).toBe(false);
   });
 });

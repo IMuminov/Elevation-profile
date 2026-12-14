@@ -317,9 +317,25 @@ export const TOLL_DEFAULTS = {
   axles: 5,
   payment: 'ezpass',
   agency: 'other',
+  transponder: 'e-zpass',
   dieselPrice: 4.0,
   mpg: 7.5,
 } as const;
+
+/** Transponders a facility may accept (Facility.accepts); "My transponder" in the toll settings. */
+export const TRANSPONDERS: ReadonlyArray<readonly [string, string]> = [
+  ['e-zpass', 'E-ZPass'],
+  ['sunpass', 'SunPass'],
+  ['txtag', 'TxTag'],
+  ['peach-pass', 'Peach Pass'],
+  ['fastrak', 'FasTrak'],
+  ['k-tag', 'K-TAG'],
+  ['pikepass', 'PikePass'],
+  ['nc-quickpass', 'NC Quick Pass'],
+  ['good-to-go', 'Good To Go!'],
+];
+/** The truck checked against published restrictions (plan §5.3): 5-axle tractor-trailer, 80,000 lb, 13 ft 6 in. */
+export const TOLL_TRUCK = { weightLb: 80_000, heightIn: 162 } as const;
 
 /** The elevation profile's Y axis never spans less than this (100 ft; 30 m for metric). */
 export const Y_MIN_SPAN_FT = 100;

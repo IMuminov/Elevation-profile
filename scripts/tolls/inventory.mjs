@@ -23,7 +23,7 @@ export function refreshFhwa(ctx) {
     const part = html.match(/<caption[^>]*>([\s\S]*?)<\/caption>/)?.[1].replace(/<[^>]+>|\s+/g, ' ').trim() ?? '';
     for (const row of html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) {
       const cells = [...row[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map((c) =>
-        c[1].replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;| /g, ' ').replace(/\s+/g, ' ').trim(),
+        c[1].replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ').trim(),
       );
       if (cells.length < 9 || !/^\d+$/.test(cells[2])) continue;
       const id = Number(cells[2]);

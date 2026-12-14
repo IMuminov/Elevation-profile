@@ -13,7 +13,7 @@ import { TRACTOR_TRAILER, axleMap, classesFor } from './classes.mjs';
 import { STATUSES, coverageRows, loadInventory, refreshFhwa } from './inventory.mjs';
 import { ManualSourceMissing, bboxOf, compact, createContext, fixtureCents } from './lib.mjs';
 import { ADAPTERS } from './ops/index.mjs';
-import { MAX_GZIP_KIB, REGIONS } from './regions.mjs';
+import { MAX_GZIP_KIB, REGION_PAD_DEG, REGIONS } from './regions.mjs';
 import { coverageMarkdown, writeCoverageDoc } from './report.mjs';
 
 const OUT = 'public/tolls';
@@ -94,7 +94,7 @@ const regions = [];
 for (const id of Object.keys(REGIONS)) {
   const facilities = built.filter((b) => b.a.region === id).flatMap((b) => b.facilities);
   if (!facilities.length) continue;
-  const data = { schema: 1, region: id, generated: TODAY, bbox: bboxOf(facilities), facilities };
+  const data = { schema: 1, region: id, generated: TODAY, bbox: bboxOf(facilities, REGION_PAD_DEG), facilities };
   const prev = prevRegions.get(id);
   const same = prev !== undefined && strip(prev.data) === strip(data);
   const file = same ? prev.file : `${id}.${TODAY}.json`;
@@ -133,7 +133,7 @@ writeCoverageDoc('docs/TOLLS.md', coverageMarkdown(coverage, generated));
 for (const r of regions) report.push(`REGION ${r.id} ${r.file} ${r.kib} KiB (${r.gz} KiB gzipped)`);
 report.push(`COVERAGE ${Object.entries(byStatus).map(([k, v]) => `${k} ${v}`).join(', ')} of ${coverage.length}`);
 const text = report.join('\n');
-console.log(text);
+process.stdout.write(`${text}\n`);
 writeFileSync('.cache/tolls/report.txt', `${text}\n`);
 writeFileSync('.cache/tolls/sources.txt', `${base.files().sort().join('\n')}\n`);
 if (failed) process.exitCode = 1;

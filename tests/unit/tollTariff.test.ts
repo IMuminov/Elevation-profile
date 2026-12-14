@@ -1,15 +1,10 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { isPeak, quote, versionAt } from '../../src/tolls/tariff';
-import type { Facility, TariffRegion, TollOptions } from '../../src/tolls/types';
+import { isPeak, payColumn, quote, restrictionWarnings, versionAt } from '../../src/tolls/tariff';
+import type { Facility, TollOptions } from '../../src/tolls/types';
+import { allFacilities } from './tollData';
 
-// The generated regional file, built from the official tariffs by scripts/tolls/build.mjs.
-const region = JSON.parse(
-  readFileSync(
-    `public/tolls/${(JSON.parse(readFileSync('public/tolls/index.json', 'utf8')) as { regions: { file: string }[] }).regions[0]!.file}`,
-    'utf8',
-  ),
-) as TariffRegion;
+// The generated regional files, built from the official tariffs by scripts/tolls/build.mjs.
+const region = { facilities: allFacilities() };
 const fac = (id: string) => region.facilities.find((f) => f.id === id)!;
 
 const WED_PEAK = Date.parse('2026-12-09T08:00:00-05:00');
@@ -127,5 +122,80 @@ describe('time bands', () => {
     expect(isPeak(nj, Date.parse('2026-12-09T14:30:00Z'))).toBe(false); // 09:30 New York
     expect(isPeak(nj, Date.parse('2026-12-09T21:30:00Z'))).toBe(true); // 16:30 New York
     expect(isPeak(nj, Date.parse('2026-12-09T23:30:00Z'))).toBe(false); // 18:30 New York (end exclusive)
+  });
+});
+
+describe('facility statuses', () => {
+  const pending = () => fac('holland-tunnel');
+  it('trucks-prohibited: a warning, never a price', () => {
+    const f: Facility = { ...pending(), status: 'trucks-prohibited' };
+    expect(quote(f, 'nj-portal', '*', opts(), WED_OFF)).toMatchObject({ amount: null, status: 'prohibited' });
+    expect(restrictionWarnings(f)).toEqual(['Trucks are not allowed on this facility']);
+  });
+  it('local: "Local toll, rate not tracked"', () => {
+    expect(quote({ ...pending(), status: 'local' }, 'nj-portal', '*', opts(), WED_OFF)).toMatchObject({
+      amount: null,
+      status: 'local',
+      reason: 'Local toll, rate not tracked',
+    });
+  });
+  it('restrictions the default truck (80,000 lb, 13 ft 6 in) breaks', () => {
+    const f: Facility = { ...fac('pa-turnpike'), restrictions: { maxWeightLb: 40000, maxHeightIn: 150, hazmat: 'No hazardous materials' } };
+    expect(restrictionWarnings(f)).toEqual(['Weight limit 40,000 lb', 'Height limit 12 ft 6 in', 'No hazardous materials']);
+    expect(restrictionWarnings({ ...f, restrictions: { maxWeightLb: 80000, maxHeightIn: 162 } })).toEqual([]);
+  });
+});
+
+describe('payment column selection', () => {
+  it('a transponder the facility does not accept pays the plate rate', () => {
+    const nj = fac('nj-turnpike');
+    expect(nj.accepts).toContain('e-zpass');
+    const q = quote(nj, '14', '14C', opts({ transponder: 'sunpass' }), WED_OFF);
+    expect(q.amount).toBe(15.7); // Toll By Mail = cash rate
+    expect(q.payLabel).toMatch(/SunPass not accepted/);
+    expect(payColumn(nj, { payment: 'ezpass', agency: 'NJ', transponder: 'e-zpass' }, WED_OFF)!.key).toBe('offpeak');
+    // paying cash is unaffected by the transponder setting
+    expect(payColumn(nj, { payment: 'cash', agency: 'other', transponder: 'sunpass' }, WED_OFF)!.key).toBe('cash');
+  });
+  it('off-peak for any transponder (agencies "*") and separate weekend bands', () => {
+    const f: Facility = {
+      ...fac('nj-turnpike'),
+      payments: {
+        ezpass: { key: 'day', label: 'Daytime', offPeak: { key: 'night', agencies: ['*'], label: 'Overnight' } },
+        plate: { key: 'day', label: 'Daytime' },
+        cash: { key: 'day', label: 'Daytime' },
+      },
+      timeBands: { zone: 'America/Chicago', peak: { weekdays: [['06:00', '22:00']], weekendAllDay: false, weekends: [['06:00', '22:00']] }, basis: 'time of entry' },
+    };
+    const o = { payment: 'ezpass' as const, agency: 'other' };
+    expect(payColumn(f, o, Date.parse('2026-12-09T23:00:00-06:00'))!.key).toBe('night');
+    expect(payColumn(f, o, Date.parse('2026-12-09T12:00:00-06:00'))!.key).toBe('day');
+    expect(payColumn(f, o, Date.parse('2026-12-12T12:00:00-06:00'))!.key).toBe('day'); // Saturday daytime
+    expect(payColumn(f, o, Date.parse('2026-12-12T03:00:00-06:00'))!.key).toBe('night');
+  });
+});
+
+describe('dynamic pricing', () => {
+  const dyn = (max: number[] | null): Facility => ({
+    ...fac('pa-turnpike'),
+    versions: [
+      {
+        id: 'x',
+        from: '2026-01-01T00:00:00Z',
+        to: null,
+        pricing: 'dynamic',
+        sources: [],
+        axles: [5],
+        pay: ['ezpass', 'plate'],
+        rates: { a: { b: [500, 900] } },
+        ...(max ? { ratesMax: { a: { b: max } } } : {}),
+      },
+    ],
+  });
+  it('quotes the published min–max', () => {
+    expect(quote(dyn([2000, 2400]), 'a', 'b', opts(), WED_OFF)).toMatchObject({ amount: 5, max: 20, status: 'verified' });
+  });
+  it('without a published maximum the charge is unpriced, never a guessed value', () => {
+    expect(quote(dyn(null), 'a', 'b', opts(), WED_OFF)).toMatchObject({ amount: null, status: 'unavailable' });
   });
 });

@@ -110,15 +110,15 @@ export function compact(f) {
   };
 }
 
-/** Bounding box [w, s, e, n] of every node and charge point. */
-export function bboxOf(facilities) {
+/** Bounding box [w, s, e, n] of every node and charge point, grown by `pad` degrees on each side. */
+export function bboxOf(facilities, pad = 0) {
   const b = [180, 90, -180, -90];
   for (const f of facilities) {
     for (const p of [...(f.nodes ?? []).flatMap((n) => n.at), ...(f.points ?? []).map((p) => p.at)]) {
       b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]);
     }
   }
-  return b.map((v) => r6(v));
+  return [b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad].map((v) => r6(v));
 }
 
 /**

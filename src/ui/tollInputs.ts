@@ -1,4 +1,4 @@
-import { TOLL_DEFAULTS } from '../config';
+import { TOLL_DEFAULTS, TRANSPONDERS } from '../config';
 import { basisText } from '../fuel/dieselPrice';
 import { currentDieselPrice, onDieselPriceChange } from '../fuel/currentPrice';
 import { sharedFillups } from '../fuel/fillupStore';
@@ -82,13 +82,18 @@ export function createTollInputs(tolls: TollStore): HTMLElement {
       'Payment',
       select(
         [
-          ['ezpass', 'E-ZPass'],
+          ['ezpass', 'Transponder'],
           ['plate', 'Toll by plate / mail'],
           ['cash', 'Cash'],
         ],
         s0.payment,
         (v) => patch({ payment: v as TollSettings['payment'] }),
       ),
+    ),
+    field(
+      'My transponder',
+      select(TRANSPONDERS.map(([k, label]) => [k, label]), s0.transponder, (v) => patch({ transponder: v })),
+      'Where it is not accepted, the toll-by-plate rate applies',
     ),
     field('E-ZPass issued by', select(AGENCIES, s0.agency, (v) => patch({ agency: v })), 'Some discounts apply only to local transponders'),
     field('Departure', departure, 'Empty = now. Rates follow the date and time of entry.'),

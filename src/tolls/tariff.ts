@@ -1,10 +1,13 @@
+import { TOLL_TRUCK, TRANSPONDERS } from '../config';
 import type { Facility, PayRule, RateVersion, TollOptions } from './types';
 
-export type RateStatus = 'verified' | 'unavailable' | 'expired' | 'pending';
+export type RateStatus = 'verified' | 'unavailable' | 'expired' | 'pending' | 'prohibited' | 'local';
 
 export interface RateQuote {
-  /** dollars; null when no verified rate applies */
+  /** dollars; null when no verified rate applies. For dynamic pricing: the published minimum */
   amount: number | null;
+  /** dynamic pricing only: the published maximum (dollars) */
+  max?: number;
   status: RateStatus;
   payLabel: string;
   version: RateVersion | null;
@@ -37,23 +40,56 @@ export function isPeak(f: Facility, t: number): boolean {
   const tb = f.timeBands;
   if (!tb) return true;
   const { weekday, minutes } = zoned(t, tb.zone);
-  if (weekday === 0 || weekday === 6) return tb.peak.weekendAllDay;
   const hm = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
-  return tb.peak.weekdays.some(([a, b]) => minutes >= hm(a) && minutes < hm(b));
+  const inBands = (bands: Array<[string, string]>) => bands.some(([a, b]) => minutes >= hm(a) && minutes < hm(b));
+  if (weekday === 0 || weekday === 6) return tb.peak.weekends ? inBands(tb.peak.weekends) : tb.peak.weekendAllDay;
+  return inBands(tb.peak.weekdays);
 }
 
-/** Rate column for this payment, agency and entry time. */
-export function payColumn(f: Facility, o: Pick<TollOptions, 'payment' | 'agency'>, entryTime: number): { key: string; label: string } | null {
-  const rule: PayRule | undefined = f.payments?.[o.payment];
+const transponderName = (id: string) => TRANSPONDERS.find(([k]) => k === id)?.[1] ?? id;
+
+/**
+ * Rate column for this payment, transponder, agency and entry time. Paying by transponder where the facility does
+ * not accept the driver's transponder bills the plate (pay-by-mail) rate.
+ */
+export function payColumn(
+  f: Facility,
+  o: Pick<TollOptions, 'payment' | 'agency' | 'transponder'>,
+  entryTime: number,
+): { key: string; label: string } | null {
+  const tag = o.transponder ?? 'e-zpass';
+  const refused = o.payment === 'ezpass' && f.accepts !== undefined && !f.accepts.includes(tag);
+  const rule: PayRule | undefined = f.payments?.[refused ? 'plate' : o.payment];
   if (!rule) return null;
-  if (rule.offPeak && rule.offPeak.agencies.includes(o.agency) && !isPeak(f, entryTime)) {
-    return { key: rule.offPeak.key, label: rule.offPeak.label };
+  const suffix = refused ? ` (${transponderName(tag)} not accepted)` : '';
+  const off = rule.offPeak;
+  if (off && (off.agencies.includes('*') || off.agencies.includes(o.agency)) && !isPeak(f, entryTime)) {
+    return { key: off.key, label: off.label + suffix };
   }
-  return { key: rule.key, label: rule.label };
+  return { key: rule.key, label: rule.label + suffix };
+}
+
+/** Published limits the default truck (80,000 lb, 13 ft 6 in) breaks, in words. */
+export function restrictionWarnings(f: Facility, truck: { weightLb: number; heightIn: number } = TOLL_TRUCK): string[] {
+  const r = f.restrictions;
+  const out: string[] = [];
+  if (f.status === 'trucks-prohibited' || r?.trucksProhibited) out.push('Trucks are not allowed on this facility');
+  if (r?.maxWeightLb != null && truck.weightLb > r.maxWeightLb) out.push(`Weight limit ${r.maxWeightLb.toLocaleString('en-US')} lb`);
+  if (r?.maxHeightIn != null && truck.heightIn > r.maxHeightIn) {
+    out.push(`Height limit ${Math.floor(r.maxHeightIn / 12)} ft ${r.maxHeightIn % 12} in`);
+  }
+  if (r?.hazmat) out.push(r.hazmat);
+  return out;
 }
 
 /** Price one ticket (entry → exit) or one charge point (`exit` = '*'). Never returns 0 for missing data. */
 export function quote(f: Facility, entry: string, exit: string, o: TollOptions, entryTime: number): RateQuote {
+  if (f.status === 'trucks-prohibited' || f.restrictions?.trucksProhibited) {
+    return { amount: null, status: 'prohibited', payLabel: '', version: null, reason: 'Trucks are not allowed on this facility' };
+  }
+  if (f.status === 'local') {
+    return { amount: null, status: 'local', payLabel: '', version: null, reason: 'Local toll, rate not tracked' };
+  }
   if (f.status !== 'verified') {
     return { amount: null, status: 'pending', payLabel: '', version: null, reason: 'Tariff not yet verified' };
   }
@@ -74,7 +110,14 @@ export function quote(f: Facility, entry: string, exit: string, o: TollOptions, 
       reason: arr ? 'No rate for this payment method' : `No published rate from ${entry} to ${exit}`,
     };
   }
-  const cents = arr[pi * v.axles.length + ai]!;
+  const k = pi * v.axles.length + ai;
+  const cents = arr[k]!;
   if (cents < 0) return { amount: null, status: 'unavailable', payLabel: col.label, version: v, reason: 'No published rate' };
+  if (v.pricing === 'dynamic') {
+    const hi = v.ratesMax?.[entry]?.[exit]?.[k] ?? -1;
+    // never invent a typical value: without a published maximum the charge is unpriced
+    if (hi < cents) return { amount: null, status: 'unavailable', payLabel: col.label, version: v, reason: 'No published price range' };
+    return { amount: cents / 100, max: hi / 100, status: 'verified', payLabel: col.label, version: v };
+  }
   return { amount: cents / 100, status: 'verified', payLabel: col.label, version: v };
 }

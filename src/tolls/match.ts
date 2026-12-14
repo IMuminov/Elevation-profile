@@ -33,8 +33,14 @@ export interface Charge {
 
 export interface RouteTolls {
   charges: Charge[];
-  /** sum of verified amounts (dollars) */
+  /** sum of verified amounts (dollars); for dynamically priced charges their published minimum */
   known: number;
+  /** like `known`, with the published maximum of dynamically priced charges */
+  knownMax: number;
+  /** charges priced as a published min–max range (dynamic pricing) */
+  ranged: number;
+  /** facilities on the route a 5-axle truck may not use */
+  prohibited: string[];
   /** every charge is priced (no unidentified, pending, expired or unavailable charge) */
   complete: boolean;
   /** charges with no verified amount */
@@ -98,7 +104,9 @@ interface Visit {
  * - Flagged stretches that match nothing stay "unidentified": never priced as $0.
  */
 export function matchTolls(input: MatchInput): RouteTolls {
-  const { coords, runs, facilities, options } = input;
+  const { coords, runs, options } = input;
+  // out-of-scope facilities (outside the 48 states) are never shown
+  const facilities = input.facilities.filter((f) => f.status !== 'out-of-scope');
   const cum = cumulativeDistances(coords);
   const total = cum[cum.length - 1] || 1;
   const visits: Visit[] = [];
@@ -235,8 +243,11 @@ export function matchTolls(input: MatchInput): RouteTolls {
   charges.sort((x, y) => x.from - y.from);
   const priced = charges.filter((c) => c.kind !== 'no-charge');
   const known = priced.reduce((s, c) => s + (c.quote?.amount ?? 0), 0);
+  const knownMax = priced.reduce((s, c) => s + (c.quote?.max ?? c.quote?.amount ?? 0), 0);
+  const ranged = priced.filter((c) => c.quote?.max != null).length;
   const unpriced = priced.filter((c) => c.quote?.amount == null).length;
-  return { charges, known, complete: unpriced === 0, unpriced };
+  const prohibited = [...new Set(priced.filter((c) => c.quote?.status === 'prohibited').map((c) => c.facility!.name))];
+  return { charges, known, knownMax, ranged, prohibited, complete: unpriced === 0, unpriced };
 }
 
 function indexAt(cum: Float64Array, d: number): number {
@@ -257,6 +268,7 @@ function indexAt(cum: Float64Array, d: number): number {
 export function checkTollFree(coords: LngLat[], facilities: Facility[]): { free: boolean; suspect: string[] } {
   const suspect: string[] = [];
   for (const f of facilities) {
+    if (f.status === 'out-of-scope') continue;
     if (f.kind === 'ticket') {
       let n = 0;
       for (const node of f.nodes ?? []) {

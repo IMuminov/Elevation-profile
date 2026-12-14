@@ -30,8 +30,10 @@ export function classesFor(scheme, v) {
 /**
  * Class id for each app axle count 2..7 (a truck: high profile, legal weight), or null where the operator has no
  * class for it. Throws when a vehicle matches more than one class: the scheme is ambiguous.
+ * @returns {Record<number, string | null>}
  */
 export function axleMap(scheme) {
+  /** @type {Record<number, string | null>} */
   const out = {};
   for (const axles of AXLES) {
     const ids = classesFor(scheme, { axles, high: true, weightLb: WEIGHT_FOR_AXLES[axles], heightIn: 162 });

@@ -123,6 +123,12 @@
 .toll-no-charge {
   border-style: dashed;
 }
+.toll-warn {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--c-bad);
+}
 .toll-note,
 .toll-disclaimer {
   margin: 0;

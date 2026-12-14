@@ -2,6 +2,7 @@ import type { Store } from '../state/store';
 import type { Charge } from '../tolls/match';
 import { rankCandidates, type CandidateRow, type Ranking } from '../tolls/rank';
 import type { TollStore } from '../tolls/state';
+import { restrictionWarnings } from '../tolls/tariff';
 import { formatDuration } from '../util/units';
 import { h } from './dom';
 import { createTollInputs } from './tollInputs';
@@ -16,6 +17,10 @@ export function tollText(r: CandidateRow): string {
   switch (r.tollKind) {
     case 'priced':
       return usd(r.tolls);
+    case 'range':
+      return `≈ ${usd(r.tolls)}–${usd(r.tollsMax)} (price varies)`;
+    case 'prohibited':
+      return 'Trucks not allowed on part of this route';
     case 'partial':
       return `${usd(r.tolls)} + ${r.unpriced} unpriced`;
     case 'free':
@@ -44,7 +49,19 @@ function chargeRow(c: Charge, axles: number): HTMLElement {
       : c.kind === 'point' || c.kind === 'no-charge'
         ? (c.point?.name ?? '')
         : c.names.join(' / ') || 'Unnamed road';
-  const amount = c.kind === 'no-charge' ? 'No charge' : q?.amount != null ? usd(q.amount) : 'Rate unavailable';
+  const amount =
+    c.kind === 'no-charge'
+      ? 'No charge'
+      : q?.amount != null
+        ? q.max != null
+          ? `≈ ${usd(q.amount)}–${usd(q.max)} (price varies)`
+          : usd(q.amount)
+        : q?.status === 'prohibited'
+          ? 'Trucks not allowed'
+          : q?.status === 'local'
+            ? 'Local toll, rate not tracked'
+            : 'Rate unavailable';
+  const warnings = f && c.kind !== 'no-charge' ? restrictionWarnings(f) : [];
   const v = q?.version;
   const src = pickSource(v?.sources ?? f?.sources ?? [], axles, q?.payLabel ?? '');
   const status = c.kind === 'no-charge' ? 'not charged' : c.kind === 'unidentified' ? 'unidentified' : (q?.status ?? 'unavailable');
@@ -66,6 +83,7 @@ function chargeRow(c: Charge, axles: number): HTMLElement {
       h('dd', null, status + (f?.verified && q?.status === 'verified' ? ` (checked ${f.verified})` : '')),
       src ? [h('dt', null, 'Source'), h('dd', null, h('a', { href: src.url, target: '_blank', rel: 'noopener' }, src.title))] : null,
     ),
+    warnings.length ? h('p', { class: 'toll-warn', role: 'note' }, `⚠ ${warnings.join(' · ')}`) : null,
     c.note || q?.reason ? h('p', { class: 'toll-note' }, c.note ?? q?.reason ?? '') : null,
   );
 }
@@ -101,7 +119,7 @@ function candidate(r: CandidateRow, rk: Ranking, store: Store, depart: number): 
       h('dt', null, 'Est. tolls'),
       h('dd', { class: `toll-kind-${r.tollKind}` }, tollText(r)),
       h('dt', null, 'Fuel + tolls'),
-      h('dd', null, r.trip != null ? usd(r.trip) : `≥ ${usd(r.fuel + r.tolls)}`),
+      h('dd', null, r.trip != null ? usd(r.trip) : r.tollKind === 'range' ? `≈ ${usd(r.fuel + r.tolls)}–${usd(r.fuel + r.tollsMax)}` : `≥ ${usd(r.fuel + r.tolls)}`),
       r.breakEvenMiles != null && !selected ? [h('dt', null, 'Break-even detour'), h('dd', null, mi(r.breakEvenMiles))] : null,
       r.facilities.length ? [h('dt', null, 'Toll roads'), h('dd', null, r.facilities.join(', '))] : null,
     ),
@@ -158,7 +176,7 @@ export function createTollPanel(store: Store, tolls: TollStore): HTMLElement {
       h(
         'p',
         { class: 'toll-disclaimer' },
-        'Estimated tolls from official published tariffs where verified (Ohio, Pennsylvania and New Jersey Turnpikes). ' +
+        'Estimated tolls from official published tariffs where verified. ' +
           'Unverified facilities are shown as “rate unavailable”, never as $0. Check posted rates before you travel.',
       ),
     ];
