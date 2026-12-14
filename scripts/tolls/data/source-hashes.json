@@ -3,12 +3,54 @@
   "https://www.sjta.com/all-electronic-tolling": "37633cb256c14871e7b168ee8ae7b90363e7a12daa8b8f169a2e46d758c8ba2b",
   "https://www.sjta.com/faq": "89002314f2f84a5d76624d9b1a7c27f00462320d0836012812cab6aeb62cd442"
  },
+ "bcbc": {
+  "https://www.bcbridges.org/toll-rates-e-zpass/": "07ae556227adae0096efb98253b99811360022f3b535eae3aa27fe0232cea3be"
+ },
+ "cbbt": {
+  "https://www.cbbt.com/tolls/": "5597c987eb8c40f4e3745b379e2208802504b7cc9b5b19fa3b60c2b71534a25a",
+  "https://www.cbbt.com/wp-content/uploads/2023/11/CBBTtollschedule2024FINAL.pdf": "b4cbc254dcf3867a3201975bb9475bdcff7df56aa0176a09e18549eb1f91844a",
+  "https://www.cbbt.com/wp-content/uploads/2026/01/CBBT-Toll-Benchmarkeff010126.pdf": "5a1cd2f05b2eac082009613c7082c58b73722f5a1b4d6082fbee13cf1d06c9dc",
+  "https://www.cbbt.com/regulations/": "314eca2e280d0795ede006c3f4033d69ef8598f1060eec60b9bfec75260e25c3"
+ },
  "chicago-skyway": {
   "https://www.chicagoskyway.org/toll-information/": "836fa9503cbce294e4944f419eea09dbb59ce061f2c9b383135351048049b8b3"
  },
  "congestion-relief-zone": {
   "https://www.mta.info/document/138931": "27094ab502c584bfbb79a6341a10dedb68dbf883d253073b5458ac051bc9f4c7",
   "https://data.ny.gov/resource/srxy-5nxn.json": "6a76700e493e8369b21530a5a50171531c76589e0d224daec20d6090df4b3f05"
+ },
+ "deldot": {
+  "https://deldot.gov/public.ejs?command=PublicTollRateI95": "ea8dd496d119b7a1977824813f72e155528f94110401c4a60a7de6d31242e7f0",
+  "https://deldot.gov/Publications/pdfs/DelDOTTollFeeScheduleTollandFeeIncreases.pdf": "e07167b9e0b65f34240bbe4d3571bec52714345c068878ad5310ac9b7430c9b2",
+  "https://dmv.de.gov/About/tollServices/": "177fdd36ebd6be7e4427210541217616eeac46b5ff43a41315eb89652796354d",
+  "https://deldot.gov/public.ejs?command=PublicTollRateGrid&vehicle=5&payment=3&direction=1&timePeriod=WKDAY": "a93d94fe166b7faf3554b18f165cda65c9207d41552c5b56e31d3992edc36ea3",
+  "https://deldot.gov/public.ejs?command=PublicTollRateUS301&entry=121&exit=128&vehicle=5": "4063465a4df3cec91fdf483bff787ac422c967953d2cef07a9078739dd4d9c2e"
+ },
+ "drba": {
+  "https://www.delawarememorialbridge.com/toll-rates": "b7cbcf71ea195a5bf0ee31619173e5091185d48ea0964d8e50eae1fee271e424",
+  "https://www.drba.net/sites/default/files/2026-12/DMB_New_Toll_Rates_2027-rel-B.pdf": "3afa155eb68cf962309ddce0aaec2849f5eecb1afeeda2bf29a529c7dcc32370",
+  "https://www.drba.net/press-release/drba-modifies-phase-ii-delaware-memorial-bridge-toll-structure-plan": "a606a1bc0e355173b54a4245bc9d8f5771a5c745cd681299be98a3451f203ad3",
+  "https://www.drba.net/sites/default/files/2026-06/2025_DRBA_Annual_Comprehensive_Financial_Report-061026.pdf": "05a7f70a530fe985c501197216869974410521f28800a6933ac7aaec33b8fac0",
+  "https://www.drba.net/press-release/four-vehicle-accident-west-delaware-memorial-bridge-toll-plaza": "dce63878f6532399d9a16b7ecb37d4f560badebb2028c4c251ba7bbe780f0734"
+ },
+ "drjtbc": {
+  "https://www.drjtbc.org/currenttolls": "13bc35e039665d3b5d6207d951537b6892a601a0273a0c61f959ddf1f5c5a454",
+  "https://www.drjtbc.org/bridge-limits/": "239c883fea092cef8fa8bd77ddc93f8dc0133621da9877744eca35cfa15ef7a8",
+  "https://www.drjtbc.org/wp-content/uploads/Approved_New_Toll_Schedule_Effective_01-01-26.pdf": "203d87f9ff7d1d250289cfdac14748792f1c6afce280e7944a3972f6124331b1",
+  "https://www.drjtbc.org/bridges/trenton-morrisville/": "a96740a5077b696e2cd038435d041cfba66f77e361dc9ed5fdff60fee6212f33",
+  "https://www.drjtbc.org/bridges/scudder-falls/": "c6e15bca5ac27f4ccbbae4c4d99a47ae505a3beb6cd220575d431f6f65db4722",
+  "https://www.drjtbc.org/bridges/new-hope-lambertville-toll/": "d12cf7f61fc7fcf447f3db24bb8725abb7694acd9021dfafe530b3a8e2888675",
+  "https://www.drjtbc.org/bridges/i-78/": "118c3cc0a83a98b3b73ae57d8fb97728f555b03c2b73815c19e562b82c9f6cfb",
+  "https://www.drjtbc.org/bridges/easton-phillipsburg/": "4947f42ef8618e7e3bb37b461efb1af61f0b0f250c469f7d5c58f4d597317129",
+  "https://www.drjtbc.org/bridges/portland-columbia/": "8aefe68c87e759737c1a6ff6a6fa8cb29b76039a868083b45a0a18d2ed6f78f6",
+  "https://www.drjtbc.org/bridges/delaware-water-gap/": "5ec3bf5b988c477eea1f11c908c95f60046e26d4b247b72d0bd21d2c947165a4",
+  "https://www.drjtbc.org/bridges/milford-montague/": "94c2a343bb5141939bd3542731b48df0c0170367f8da9b3ed642b07212afe68b"
+ },
+ "drpa": {
+  "https://www.drpa.org/travel/toll-schedule.html": "9c4b719f9570bfdf59d10d24bd7de38dadd476f0181ae668e30a350b250b422d",
+  "https://www.drpa.org/news/news.asp?param=2&num=9660": "d5cf9000d46cc939a35f80f588b222e1684b8d4f4becf879284e26a86bf291c6",
+  "https://www.drpa.org/travel/truck-permit.html": "9ef445a6c27ab6999d1b5dce97c97ca4e32c2f39fe211f03ab0328b556416533",
+  "https://www.drpa.org/bridges/commodore-barry-bridge.asp": "db43f0582f896f443699a15f6bddc2a7c5b4c11a5853df33ca151aa23139e755"
  },
  "garden-state-parkway": {
   "https://www.njta.gov/toll-schedules-garden-state-parkway/": "804ee6a726e737a8f297fe221c254d10b6e5355b47787adbca04bab59bcedce4",
@@ -26,6 +68,16 @@
   "https://www.ezdrivema.com/About-EZDriveMA/TollZoneLocations": "c78f28efce810757662cc58104a645afd7cfb16885700565855d30fca14dccb9"
  },
  "massdot-pike": {},
+ "mdta": {
+  "https://mdta.maryland.gov/TollRatesTables": "83ec302369cae34fdc090300e49d7c82d8353107e3a2c2bb2bb5e1463101d61c",
+  "https://mdta.maryland.gov/Toll_Rates/Bay_Bridge_Rates.html": "bf434cb89bb26bfe7a90e4c8d50816eb779fde2b7f795679d837e72ac464490a",
+  "https://mdta.maryland.gov/Toll_Rates/nice_rates.html": "19c17557e423f93bff3cdcaf19b3fd3a946e4af843dc3d0f39a80934ec5a5c02",
+  "https://mdta.maryland.gov/Toll_Facilities/JFK.html": "b97c565e9c7eb6fdf99c4d9e48a530146d2be81f84ceb3c4a6fcb0cd1cb849e7",
+  "https://mdta.maryland.gov/Toll_Facilities/TJH.html": "940be87b895c50e8fb2efcc05894870f6001c88865abff13a2a8d60929610387",
+  "https://mdta.maryland.gov/Toll_Facilities/FMT.html": "9ccbb5e06c0cd1f851f3804773dce55104966fe6997f5e215ed01158dc77e089",
+  "https://mdta.maryland.gov/Toll_Facilities/BHT.html": "4845b6f7ffdb19f1d38b95d7876bf5504d35f65afb38b14230d42de55a60525b",
+  "https://mdta.maryland.gov/ICC/Toll_Rates.html": "7c14d4ffd0bc9f21bbf30ce5a4a5528e791d49c0c4cea7cf7510e5f572bb0516"
+ },
  "mta": {
   "https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks": "f81025b7f516ba8e7932e96faa74c7b6bee79239a35bebf3eb8c95bfb7d2de63",
   "https://www.mta.info/document/186876": "36ce392ad165ebb6adfdbbdef3c0d8c991ac41479552a87a44898c72a678bd72"
@@ -71,5 +123,10 @@
   "https://www.ritba.org/wp-content/uploads/2024/10/FY2024-Audit.pdf": "a833c8574a16e2dcb7c7881097d34a473ab86127d093b2c68b74a16997bc8bba",
   "https://www.ritba.org/wp-content/uploads/2021/10/RFP-21-08-Toll-Collection-System-Upgrade.pdf": "69b2bf998e6e3f1865a3c12d8136d740ecf1c8c97508c752d23141b0b17c7268",
   "https://www.ritba.org/wp-content/uploads/2026/07/Official-Statement-RITBA-Taxable-Refunding-Toll-Revenue-Bonds-Series-2019-1.pdf": "8d0aa7718fa82eb6da080e95fba3db3eb1fa4ddf4af8dab35470e343d977cc74"
+ },
+ "wv-turnpike": {
+  "https://turnpike.wv.gov/media/156/download?inline": "78f03f2987beb71b868cbbd054f0d4676a01c05e2a6f14682f61ab61e467b009",
+  "https://turnpike.wv.gov/media/170/download?inline": "4024609a9aac6759c37404530b493e619bee549ef8945297c3434726e4215f67",
+  "https://turnpike.wv.gov/toll-rates": "bf25b985f0361b4aa3fe8b8d364d9718cd66905472d23453377c2a3fa6a8d31a"
  }
 }

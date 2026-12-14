@@ -46,6 +46,7 @@ export interface TimedColumn {
  * default, or the first `steps` column whose bands contain the entry time (wall clock in `zone`).
  */
 export interface IssuerRule {
+  /** issuing agencies ('*' = any; list a '*' rule last) */
   agencies: string[];
   key: string;
   label: string;
@@ -149,7 +150,13 @@ export interface Facility {
   timeBands?: {
     zone: string;
     /** peak bands; on Sat/Sun `weekends` when given, else all day (weekendAllDay) or none */
-    peak: { weekdays: Array<[string, string]>; weekendAllDay: boolean; weekends?: Array<[string, string]> };
+    peak: {
+      weekdays: Array<[string, string]>;
+      weekendAllDay: boolean;
+      weekends?: Array<[string, string]>;
+      /** peak bands by weekday (0 = Sunday … 6 = Saturday), used instead of the above for the days listed (e.g. Friday 19:00 on) */
+      byDay?: Partial<Record<number, Array<[string, string]>>>;
+    };
     basis: string;
   };
   nodes?: TollNode[];

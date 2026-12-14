@@ -58,7 +58,8 @@ export function osmNodes(ctx, bbox, opts = {}) {
     for (const url of OVERPASS_URLS) {
       try {
         execFileSync('curl', ['-sSf', '--retry', '2', '-m', '180', '-A', 'toll tariff build', '--data-urlencode', `data=${q}`, '-o', file, url]);
-        JSON.parse(readFileSync(file, 'utf8')); // an error page is not a reply
+        // an error page is not a reply, nor a JSON error ("permanently banned" from overpass-api.de, 2026-12-14)
+        if (!Array.isArray(JSON.parse(readFileSync(file, 'utf8')).elements)) throw new Error(`Overpass ${url}: no elements in the reply`);
         failure = undefined;
         break;
       } catch (e) {
