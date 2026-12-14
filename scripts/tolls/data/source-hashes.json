@@ -110,6 +110,21 @@
   "https://www.ohioturnpike.org/docs/default-source/schedule-of-tolls/new-toll-system/2027-schedule-of-tolls---new-toll-system.pdf?sfvrsn=ec30f2c4_2": "86a32a9028608c85b91adfcb891baf5db819424eb2475df67f32199d1163ad8d",
   "https://www.ohioturnpike.org/docs/default-source/schedule-of-tolls/new-toll-system/2028-schedule-of-tolls---new-toll-system.pdf?sfvrsn=e030f2c4_2": "9890288d789d479231b9a6e88794fca425d25c329d083ab224b7cacd03d09822"
  },
+ "ota": {
+  "https://ppentapi.pikepass.com/api/sharedlookuppublic/turnpikes/1/class/5/tollrates": "2debd60dd90dc4cd1f23c6135d8ab438204b468a6b28c1522acbede5117d5986",
+  "https://ppentapi.pikepass.com/api/sharedlookuppublic/turnpikes/2/class/5/tollrates": "e246fe239570c377165fe75a9ed2f059c3209c1c45f8afe646fbf836c4455a6e",
+  "https://ppentapi.pikepass.com/api/sharedlookuppublic/turnpikes/3/class/5/tollrates": "7b2ef5842d37e38ca36dc671866ef964f4d8460de307fff40bd9710f32ad98f1",
+  "https://ppentapi.pikepass.com/api/sharedlookuppublic/turnpikes/4/class/5/tollrates": "8f3822389910535400b7abc4394a295a09c48a69b3a2b76c63c6f83a5be44f22",
+  "https://ppentapi.pikepass.com/api/sharedlookuppublic/turnpikes/5/class/5/tollrates": "0e56c268bb4a2981edc7b329e34c603437e2e631f294ad5793b9d5f4bba9e554",
+  "https://ppentapi.pikepass.com/api/sharedlookuppublic/turnpikes/6/class/5/tollrates": "7b1e0bc87f0c9472ed62d9caacc8d3e53dfa65d2603d540e6d2f8716c66a0430",
+  "https://ppentapi.pikepass.com/api/sharedlookuppublic/turnpikes/7/class/5/tollrates": "a0a9b9fd4546ae981128beafc61581ea65f9f470ae8b682ccee2c9f09daf89f5",
+  "https://ppentapi.pikepass.com/api/sharedlookuppublic/turnpikes/8/class/5/tollrates": "7a5bb17a87a537e5eed0d5892d38f70b67b025afa27de58f98b9e489775b3799",
+  "https://ppentapi.pikepass.com/api/sharedlookuppublic/turnpikes/9/class/5/tollrates": "e3bee7eeac081ac4410a5da7c0c42180140b5efda2a37b5e708e0accef7daad1",
+  "https://ppentapi.pikepass.com/api/sharedlookuppublic/turnpikes/10/class/5/tollrates": "5889419c56754f4ca5764b04ed08c32af9c4044e5187cec91e9dfac99c816034",
+  "https://ppentapi.pikepass.com/api/sharedlookuppublic/turnpikes/11/class/5/tollrates": "b92e3683d74497c317cd3762f974621dc229a47502ec123a902c9a063ff3ae85",
+  "https://ppentapi.pikepass.com/api/sharedlookuppublic/turnpikes/12/class/5/tollrates": "03eda00d389c0265607a6322ac28fe1ae14ac584940a1a0265a4a9d86b275899",
+  "https://ppentapi.pikepass.com/api/sharedlookuppublic/turnpikes/13/class/5/tollrates": "0ec668b6be5ff731e4352d138ca182e125b98556c52b736227f638d278f60545"
+ },
  "pennsylvania": {
   "https://files.paturnpike.com/production/docs/default-source/resources/tolls/toll-schedule-2026/2026-e-zpass-11-20-rev.pdf?sfvrsn=f79492f8_3": "a9ad9772f2602e64bb0a7086ddbc69363900551960f3f37846c377970c38475f",
   "https://files.paturnpike.com/production/docs/default-source/resources/tolls/toll-schedule-2026/2026-toll-by-plate-(tbp)-11-20-rev2.pdf?sfvrsn=2bbbe95a_0": "125cf4965461d36445c82c6c197519c28ba9e246902538327e9c0aaa7ff7aaa1",

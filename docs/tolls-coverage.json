@@ -2438,8 +2438,8 @@
   "tier": "1",
   "part": "T1-G",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ota-turner",
+  "status": "verified"
  },
  {
   "id": 198,
@@ -2451,8 +2451,8 @@
   "tier": "1",
   "part": "T1-G",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ota-will-rogers",
+  "status": "verified"
  },
  {
   "id": 199,
@@ -2464,8 +2464,8 @@
   "tier": "1",
   "part": "T1-G",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ota-he-bailey",
+  "status": "verified"
  },
  {
   "id": 200,
@@ -2477,8 +2477,8 @@
   "tier": "1",
   "part": "T1-G",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ota-indian-nation",
+  "status": "verified"
  },
  {
   "id": 201,
@@ -2490,8 +2490,8 @@
   "tier": "1",
   "part": "T1-G",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ota-muskogee",
+  "status": "verified"
  },
  {
   "id": 202,
@@ -2503,8 +2503,8 @@
   "tier": "1",
   "part": "T1-G",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ota-cimarron",
+  "status": "verified"
  },
  {
   "id": 203,
@@ -2516,8 +2516,8 @@
   "tier": "1",
   "part": "T1-G",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ota-kilpatrick",
+  "status": "verified"
  },
  {
   "id": 204,
@@ -2529,8 +2529,8 @@
   "tier": "1",
   "part": "T1-G",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ota-creek",
+  "status": "verified"
  },
  {
   "id": 205,
@@ -2542,8 +2542,8 @@
   "tier": "1",
   "part": "T1-G",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ota-chickasaw",
+  "status": "verified"
  },
  {
   "id": 206,
@@ -2555,8 +2555,8 @@
   "tier": "1",
   "part": "T1-G",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ota-cherokee",
+  "status": "verified"
  },
  {
   "id": 207,
@@ -2670,7 +2670,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 13.1,
   "tier": "1",
-  "part": "T1-G",
+  "part": "T1-G2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -2683,7 +2683,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 17.3,
   "tier": "1",
-  "part": "T1-G",
+  "part": "T1-G2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -2696,7 +2696,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 31.3,
   "tier": "1",
-  "part": "T1-G",
+  "part": "T1-G2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -2709,7 +2709,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 16.5,
   "tier": "1",
-  "part": "T1-G",
+  "part": "T1-G2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -2722,7 +2722,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 6.5,
   "tier": "1",
-  "part": "T1-G",
+  "part": "T1-G2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -4024,5 +4024,47 @@
   "facility": "deldot-us301",
   "status": "verified",
   "source": "https://deldot.gov/public.ejs?command=PublicTollRateUS301"
+ },
+ {
+  "id": "X-11",
+  "state": "Oklahoma",
+  "name": "Kickapoo Turnpike",
+  "authority": "Oklahoma Turnpike Authority",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "1",
+  "part": "T1-G",
+  "planned": "pending",
+  "facility": "ota-kickapoo",
+  "status": "verified",
+  "source": "https://pikepass.com/plan-your-trip/toll-calculator"
+ },
+ {
+  "id": "X-12",
+  "state": "Oklahoma",
+  "name": "Gilcrease Expressway (west leg, toll)",
+  "authority": "Oklahoma Turnpike Authority",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "1",
+  "part": "T1-G",
+  "planned": "pending",
+  "facility": "ota-gilcrease",
+  "status": "verified",
+  "source": "https://pikepass.com/plan-your-trip/toll-calculator"
+ },
+ {
+  "id": "X-13",
+  "state": "Oklahoma",
+  "name": "Southwest John Kilpatrick Turnpike (I-40 to SH 152)",
+  "authority": "Oklahoma Turnpike Authority",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "1",
+  "part": "T1-G",
+  "planned": "pending",
+  "facility": "ota-southwest-kilpatrick",
+  "status": "verified",
+  "source": "https://pikepass.com/plan-your-trip/toll-calculator"
  }
 ]
