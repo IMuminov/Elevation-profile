@@ -1734,3 +1734,15 @@ Safari engine reportedly does so by default since Safari 26 (not confirmed on th
 | Waiting fill-ups are shown through a non-persisted `overlay` on the fill-up store, not by saving them. | The store never drops records; a waiting fill-up must vanish once the bot has it or the person discards it. |
 | A change's `path` is stored without `/api`. A 401 keeps all changes and stops sending; Try again and Discard are the only ways out of a refusal. | Logging in again should lose nothing. |
 | `online` and `visibilitychange` skip the wait between tries; the one-minute timer keeps it (0, 5, 15, 60 s). | A returning connection should send at once. |
+
+## Fill-up and weight forms (2026-12-14)
+| What | Why |
+|---|---|
+| Changes are queued with paths without `/api` (`/fuelups`, `/loads/<id>/weight`), not `/api/...` as the phase text says. | `postChange` adds the prefix; the outbox's matching of delete-after-add reads `/fuelups/...`. |
+| A fill-up deleted in the app is removed from the device's copy (`FillupStore.forget`) once the bot has accepted the delete (`onChangeSent`). | The store never drops records on a merge, so without this the deleted fill-up would come back after the send. |
+| Today has no fuel card; the **Fill up** row sits in a Fuel group there, above Fuel now. | There was nothing to put a button on. |
+| The weight is entered from the Trip screen's Gross weight row only; `loadView.ts` is no longer mounted since Weeks Part 12. | No dead code wired. |
+| The price field has the last price as a placeholder only; an empty price is an error, never silently the last one. | A wrong price would be saved without the owner noticing. |
+| The old empty-state text "Tap ⛽ Fill up in your bot" is kept (existing tests assert it). | Out of scope; reword in the manuals phase. |
+| Screenshots in `tests/e2e/shots/` are light: the app's own theme setting is used, not the browser's colour scheme. | Made-up data only. |
+| Against a bot without the Phase 08 routes a POST answers 404: the change shows as "could not be saved" with Try again. | Deploy order: bot first (owner step). |

@@ -150,3 +150,23 @@
 .sync-state { font-size: 13px; opacity: 0.8; }
 .sync-item[data-state="refused"] .sync-state { color: var(--c-bad); opacity: 1; }
 .sync-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Forms typed into the app (src/entry/): fill-up and scale weight */
+.en-form { display: flex; flex-direction: column; gap: 14px; }
+.en-input { min-height: 48px; font-size: 18px; }
+.en-big { min-height: 64px; font-size: 28px; font-weight: 700; text-align: center; }
+.en-btn { min-height: 48px; }
+.en-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.en-pair > *, .en-input { min-width: 0; box-sizing: border-box; width: 100%; }
+.en-pair[hidden] { display: none; }
+.en-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.en-choice { min-height: 48px; border-radius: 12px; border: 1px solid var(--c-border); background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.en-choice[aria-pressed="true"] { background: var(--c-primary); color: var(--c-on-primary); border-color: transparent; }
+.en-switch { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; }
+.en-check { width: 28px; height: 28px; }
+.en-total { margin: 0; min-height: 1.4em; font-weight: 700; font-size: 17px; }
+.en-sub { margin: 0; font-weight: 600; }
+.en-error:empty { display: none; }
+.en-fillup-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 4px 0 12px; }
+.fp-pending { font-weight: 600; }
+.fp-delete { margin-top: 12px; }

@@ -18,6 +18,7 @@ import { stopsSection } from './stopsSection';
 import { cardText } from './tripCard';
 import { tripChart } from './tripChart';
 import { tripReceipt } from './tripReceipt';
+import { openWeightSheet } from '../entry/weightSheet';
 import { roadSection, weatherSection } from './roadSection';
 import type { TerrainProfile } from '../work/terrainOf';
 import { approx, WORDS } from './words';
@@ -85,7 +86,13 @@ export function tripScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
     h('section', { class: 'wk-time' }, phaseBar(t, now), tripChart(t, deps.track, now)),
     phasesSection(t, now),
     stopsSection(t.stops, t, t.phases.some((p) => p.time.movingS !== null)),
-    rowGroup(loadRows(t).map((x) => row({ title: x.label, value: x.value })), { heading: 'Load' }),
+    rowGroup(loadRows(t).map((x) => {
+      if (x.label !== 'Gross weight') return row({ title: x.label, value: x.value });
+      // the scale weight is typed here (phases/10): a pencil row that opens the Scale weight sheet
+      const r: HTMLElement = row({ title: x.label, value: x.value, icon: 'pencil', onClick: () => openWeightSheet({ load: t.load, opener: r }) });
+      r.setAttribute('aria-label', `${x.label}, ${x.value}. Change the scale weight`);
+      return r;
+    }), { heading: 'Load' }),
     rowGroup(tripMilesRows(t).map((x) => row({ title: x.label, value: x.value })), { heading: 'Miles' }),
     tripFuelSection(t, deps.fillups, new Date(now)),
     deps.fuelStatus?.(t) ?? null,
