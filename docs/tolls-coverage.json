@@ -412,8 +412,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drba-delaware-memorial-bridge",
+  "status": "verified"
  },
  {
   "id": 30,
@@ -1767,8 +1767,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drjtbc-i-78",
+  "status": "verified"
  },
  {
   "id": 129,
@@ -1780,8 +1780,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drjtbc-delaware-water-gap",
+  "status": "verified"
  },
  {
   "id": 130,
@@ -1793,8 +1793,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drpa-ben-franklin",
+  "status": "verified"
  },
  {
   "id": 131,
@@ -1806,8 +1806,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drpa-walt-whitman",
+  "status": "verified"
  },
  {
   "id": 132,
@@ -1845,8 +1845,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "bcbc-tacony-palmyra",
+  "status": "verified"
  },
  {
   "id": 135,
@@ -1858,8 +1858,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "bcbc-burlington-bristol",
+  "status": "verified"
  },
  {
   "id": 136,
@@ -1871,8 +1871,9 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drjtbc-trenton-morrisville",
+  "status": "verified",
+  "note": "Trenton-Morrisville (Route 1) Toll Bridge. The Scudder Falls (I-295) Toll Bridge upstream (tolled since 2019-07-14, same operator) is missing from FHWA: addition X-9."
  },
  {
   "id": 137,
@@ -1884,8 +1885,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drjtbc-easton-phillipsburg",
+  "status": "verified"
  },
  {
   "id": 138,
@@ -1897,8 +1898,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drjtbc-portland-columbia",
+  "status": "verified"
  },
  {
   "id": 139,
@@ -1910,8 +1911,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drjtbc-milford-montague",
+  "status": "verified"
  },
  {
   "id": 140,
@@ -1923,8 +1924,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drjtbc-new-hope-lambertville",
+  "status": "verified"
  },
  {
   "id": 141,
@@ -1936,8 +1937,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drpa-betsy-ross",
+  "status": "verified"
  },
  {
   "id": 142,
@@ -1949,8 +1950,8 @@
   "tier": "1",
   "part": "T1-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "drpa-commodore-barry",
+  "status": "verified"
  },
  {
   "id": 157,
@@ -3993,5 +3994,19 @@
   "facility": null,
   "status": "pending",
   "source": "https://www.codot.gov/programs/expresslanes"
+ },
+ {
+  "id": "X-9",
+  "state": "New Jersey - Pennsylvania",
+  "name": "Scudder Falls (I-295) Toll Bridge",
+  "authority": "Delaware River Joint Toll Bridge Commission",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "1",
+  "part": "T1-E",
+  "planned": "pending",
+  "facility": "drjtbc-scudder-falls",
+  "status": "verified",
+  "source": "https://www.drjtbc.org/bridges/scudder-falls/"
  }
 ]

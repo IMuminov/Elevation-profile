@@ -3,12 +3,41 @@
   "https://www.sjta.com/all-electronic-tolling": "37633cb256c14871e7b168ee8ae7b90363e7a12daa8b8f169a2e46d758c8ba2b",
   "https://www.sjta.com/faq": "89002314f2f84a5d76624d9b1a7c27f00462320d0836012812cab6aeb62cd442"
  },
+ "bcbc": {
+  "https://www.bcbridges.org/toll-rates-e-zpass/": "07ae556227adae0096efb98253b99811360022f3b535eae3aa27fe0232cea3be"
+ },
  "chicago-skyway": {
   "https://www.chicagoskyway.org/toll-information/": "836fa9503cbce294e4944f419eea09dbb59ce061f2c9b383135351048049b8b3"
  },
  "congestion-relief-zone": {
   "https://www.mta.info/document/138931": "27094ab502c584bfbb79a6341a10dedb68dbf883d253073b5458ac051bc9f4c7",
   "https://data.ny.gov/resource/srxy-5nxn.json": "6a76700e493e8369b21530a5a50171531c76589e0d224daec20d6090df4b3f05"
+ },
+ "drba": {
+  "https://www.delawarememorialbridge.com/toll-rates": "b7cbcf71ea195a5bf0ee31619173e5091185d48ea0964d8e50eae1fee271e424",
+  "https://www.drba.net/sites/default/files/2026-12/DMB_New_Toll_Rates_2027-rel-B.pdf": "3afa155eb68cf962309ddce0aaec2849f5eecb1afeeda2bf29a529c7dcc32370",
+  "https://www.drba.net/press-release/drba-modifies-phase-ii-delaware-memorial-bridge-toll-structure-plan": "a606a1bc0e355173b54a4245bc9d8f5771a5c745cd681299be98a3451f203ad3",
+  "https://www.drba.net/sites/default/files/2026-06/2025_DRBA_Annual_Comprehensive_Financial_Report-061026.pdf": "05a7f70a530fe985c501197216869974410521f28800a6933ac7aaec33b8fac0",
+  "https://www.drba.net/press-release/four-vehicle-accident-west-delaware-memorial-bridge-toll-plaza": "dce63878f6532399d9a16b7ecb37d4f560badebb2028c4c251ba7bbe780f0734"
+ },
+ "drjtbc": {
+  "https://www.drjtbc.org/currenttolls": "13bc35e039665d3b5d6207d951537b6892a601a0273a0c61f959ddf1f5c5a454",
+  "https://www.drjtbc.org/bridge-limits/": "239c883fea092cef8fa8bd77ddc93f8dc0133621da9877744eca35cfa15ef7a8",
+  "https://www.drjtbc.org/wp-content/uploads/Approved_New_Toll_Schedule_Effective_01-01-26.pdf": "203d87f9ff7d1d250289cfdac14748792f1c6afce280e7944a3972f6124331b1",
+  "https://www.drjtbc.org/bridges/trenton-morrisville/": "a96740a5077b696e2cd038435d041cfba66f77e361dc9ed5fdff60fee6212f33",
+  "https://www.drjtbc.org/bridges/scudder-falls/": "c6e15bca5ac27f4ccbbae4c4d99a47ae505a3beb6cd220575d431f6f65db4722",
+  "https://www.drjtbc.org/bridges/new-hope-lambertville-toll/": "d12cf7f61fc7fcf447f3db24bb8725abb7694acd9021dfafe530b3a8e2888675",
+  "https://www.drjtbc.org/bridges/i-78/": "118c3cc0a83a98b3b73ae57d8fb97728f555b03c2b73815c19e562b82c9f6cfb",
+  "https://www.drjtbc.org/bridges/easton-phillipsburg/": "4947f42ef8618e7e3bb37b461efb1af61f0b0f250c469f7d5c58f4d597317129",
+  "https://www.drjtbc.org/bridges/portland-columbia/": "8aefe68c87e759737c1a6ff6a6fa8cb29b76039a868083b45a0a18d2ed6f78f6",
+  "https://www.drjtbc.org/bridges/delaware-water-gap/": "5ec3bf5b988c477eea1f11c908c95f60046e26d4b247b72d0bd21d2c947165a4",
+  "https://www.drjtbc.org/bridges/milford-montague/": "94c2a343bb5141939bd3542731b48df0c0170367f8da9b3ed642b07212afe68b"
+ },
+ "drpa": {
+  "https://www.drpa.org/travel/toll-schedule.html": "9c4b719f9570bfdf59d10d24bd7de38dadd476f0181ae668e30a350b250b422d",
+  "https://www.drpa.org/news/news.asp?param=2&num=9660": "d5cf9000d46cc939a35f80f588b222e1684b8d4f4becf879284e26a86bf291c6",
+  "https://www.drpa.org/travel/truck-permit.html": "9ef445a6c27ab6999d1b5dce97c97ca4e32c2f39fe211f03ab0328b556416533",
+  "https://www.drpa.org/bridges/commodore-barry-bridge.asp": "db43f0582f896f443699a15f6bddc2a7c5b4c11a5853df33ca151aa23139e755"
  },
  "garden-state-parkway": {
   "https://www.njta.gov/toll-schedules-garden-state-parkway/": "804ee6a726e737a8f297fe221c254d10b6e5355b47787adbca04bab59bcedce4",
