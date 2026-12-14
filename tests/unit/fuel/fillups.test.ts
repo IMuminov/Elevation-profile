@@ -202,3 +202,21 @@ describe('receipts: pump price, receipt number, savings', () => {
     expect(thisWeek.textContent).not.toContain('Pump');
   });
 });
+
+describe('a deleted fill-up stays gone', () => {
+  it('forget removes it for good: the bot\'s next list without it does not bring it back', async () => {
+    const { FillupStore } = await import('../../../src/fuel/fillupStore');
+    const mem = new Map<string, string>();
+    const st = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
+    const mk = (id: string) => ({ id, gallons: 100, pricePerGal: 3.5, totalUsd: 350, when: '2026-12-10T12:00:00.000Z', location: { lat: null, lng: null, label: 'Made-up stop' }, addedAt: '2026-12-10T12:00:00.000Z' });
+    const store = new FillupStore(st, 'k');
+    store.merge(parseFillups([mk('F-aaaa-1'), mk('F-aaaa-2')]), '2026-12-11T00:00:00Z');
+    store.overlay([], new Set(['F-aaaa-1']));
+    expect(store.all().map((f) => f.id)).toEqual(['F-aaaa-2']);
+    store.overlay([], new Set());
+    store.forget('F-aaaa-1');
+    store.merge(parseFillups([mk('F-aaaa-2')]), '2026-12-12T00:00:00Z');
+    expect(store.all().map((f) => f.id)).toEqual(['F-aaaa-2']);
+    expect(new FillupStore(st, 'k').all().map((f) => f.id)).toEqual(['F-aaaa-2']);
+  });
+});

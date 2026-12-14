@@ -26,6 +26,8 @@ import { attachPageSwipe } from '../ui/pageSwipe';
 import { createSegmented } from '../ui/segmented';
 import { toast } from '../ui/toast';
 import { announce } from '../ui/announce';
+import { createSyncStrip } from '../sync/pendingUi';
+import { sharedOutbox } from '../sync/shared';
 import { createTitledPage } from '../ui/titledPage';
 import { mondayOfDate } from '../work/clock';
 import { workMonths } from '../work/months';
@@ -79,9 +81,10 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   const svc = deps.service;
   const gear = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Settings', onclick: deps.showSettings }, icon('settings', 22));
   const addBtn: HTMLElement = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.addCost, onclick: () => openCostSheet({ store: deps.costs, today: model().today, opener: addBtn, onSaved: showCostWeek }) }, icon('plus', 22));
+  const loadBtn: HTMLElement = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Add a load', onclick: () => { void import('../entry/loadSheet').then((m) => m.openLoadSheet({ opener: loadBtn })); } }, icon('download', 22));
   const dataBtn = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.data, onclick: () => page.stack.push({ title: WORDS.data, backLabel: WORDS.page, content: dataScreen(dataDeps) }) }, icon('list', 22));
   const refreshBtn = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.refresh, onclick: () => { warned = false; void svc.refresh(); } }, icon('refresh', 22));
-  const page = createTitledPage({ page: 'weeks', title: WORDS.page, actions: [refreshBtn, addBtn, dataBtn, gear] });
+  const page = createTitledPage({ page: 'weeks', title: WORDS.page, actions: [refreshBtn, loadBtn, addBtn, dataBtn, gear] });
   const body = h('div', { class: 'ns-fin-body wk-body' });
   const status = h('p', { class: 'mn-status', role: 'status' });
   const chip = h('div', { class: 'wk-pipe', role: 'status', hidden: true });
@@ -89,7 +92,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
     items: [{ id: 'week', label: WORDS.segments.week }, { id: 'trips', label: WORDS.segments.trips }, { id: 'month', label: WORDS.segments.month }],
     label: 'Weeks views', key: WORK.ui.segmentKey, onChange: () => render(),
   });
-  page.content.append(seg.el, chip, body, status);
+  page.content.append(createSyncStrip(sharedOutbox(), svc), seg.el, chip, body, status);
   // Week: a side swipe turns to the older week (left to right) or the newer one (right to left), as the stepper does
   attachPageSwipe(body, {
     enabled: () => isOpen && seg.value() === 'week' && page.stack.depth() === 0 && loads.length > 0 && loadAuth() !== null,
@@ -138,6 +141,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
       openRoute: (x) => deps.onShowRoute(x.load), openDays: () => openData(dataDeps, 'days'), showTrack: (x) => void showTrack(x),
       correct: (x, opener) => { openCorrectSheet({ trip: x, stops: stopsAround(x, model().gaps), edits: deps.edits, opener }); },
       editTolls: (x, opener) => editTolls(deps.costs, x, opener),
+      afterDelete: () => page.stack.pop(),
       fuelStatus: fuel ? (x) => fuelStatusOf(fuel, x) : undefined,
     });
   };

@@ -1,5 +1,6 @@
 import { toGpx } from '../io/gpx';
 import { holdGpxWaypoints } from '../routing/gpxGuard';
+import { saveFile } from '../native/saveFile';
 import { currentShareUrl } from '../state/persist';
 import type { Store } from '../state/store';
 import { h } from './dom';
@@ -32,11 +33,7 @@ function exportGpx(store: Store): void {
   }
   const name = `${s.slots.start?.label ?? 'Route'} → ${s.slots.end?.label ?? ''}`.trim();
   const blob = new Blob([toGpx(route, s.profile, name)], { type: 'application/gpx+xml' });
-  const a = h('a', { href: URL.createObjectURL(blob), download: 'route.gpx' });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  void saveFile('route.gpx', 'application/gpx+xml', blob);
 }
 
 /** Share / Import GPX / Export GPX / Clear route buttons. */

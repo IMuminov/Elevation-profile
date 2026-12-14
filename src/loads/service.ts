@@ -7,6 +7,8 @@ import { parseSettlements, sharedSettlements } from '../money/settlement';
 import { fetchLoadsData, LoadsError, type Load, type LoadsData } from './api';
 import { loadAuth, saveAuth, type LoadsAuth } from './auth';
 import type { FuelView } from './fuelService';
+import { applyPending } from '../sync/applyPending';
+import type { Outbox } from '../sync/outbox';
 
 export interface LoadsStatus {
   /** `updating` while a request runs; `error` when the last one failed (the saved loads, if any, still show). */
@@ -19,6 +21,10 @@ export interface LoadsStatus {
   loggedIn: boolean;
   /** When the bot last answered (epoch ms); null when it has not this session. */
   readAt: number | null;
+  /** When the data shown was read from the bot (epoch ms); null when there is none. */
+  asOf: number | null;
+  /** The data shown is the copy kept on this device (the bot could not be reached, or has not answered yet). */
+  stale: boolean;
 }
 
 export interface LoadsService {
@@ -46,6 +52,10 @@ export interface LoadsServiceDeps {
   fillups?: FillupStore;
   /** The bot's copy of the corrections, trip records and costs (`work`, Weeks Part 10) is handed to it on every read. */
   work?: { hydrate(work: unknown): void };
+  /** The last good answer, kept on the device so the app opens with data and no signal (src/sync/shared.ts). */
+  cache?: { load(): Promise<{ data: LoadsData; asOf: number } | null>; save(data: LoadsData, asOf: number): Promise<void>; clear(): Promise<void> };
+  /** Changes made in the app that the bot does not have yet: shown in the loads at once. */
+  outbox?: Pick<Outbox, 'changes' | 'subscribe'>;
   fetch?(auth: LoadsAuth, signal: AbortSignal): Promise<LoadsData>;
   now?(): Date;
 }
@@ -56,8 +66,12 @@ export function createLoadsService(deps: LoadsServiceDeps = {}): LoadsService {
   const fillupStore = deps.fillups ?? sharedFillups();
   const subs = new Set<() => void>();
   let loads: Load[] = [];
+  /** The data as last read (or restored from the device's copy), before the waiting changes are applied. */
+  let raw: LoadsData | null = null;
+  let rawAsOf: number | null = null;
+  let fromCopy = false;
   let reached = false;
-  let status: Omit<LoadsStatus, 'loggedIn'> = { phase: 'idle', text: '', loginNote: '', readAt: null };
+  let status: Omit<LoadsStatus, 'loggedIn' | 'asOf' | 'stale'> = { phase: 'idle', text: '', loginNote: '', readAt: null };
   let startedAt: number | null = null;
   let ctl: AbortController | null = null;
   let inflight: Promise<void> | null = null;
@@ -65,30 +79,52 @@ export function createLoadsService(deps: LoadsServiceDeps = {}): LoadsService {
   const emit = (): void => { for (const fn of [...subs]) fn(); };
   const set = (phase: LoadsStatus['phase'], text: string, loginNote = '', readAt = status.readAt): void => { status = { phase, text, loginNote, readAt }; emit(); };
 
+  /** The loads to show: what was read, with the waiting changes applied (placeholders for loads still being read). */
+  function recompute(): void {
+    if (!raw) { loads = []; return; }
+    const applied = deps.outbox ? applyPending(raw, deps.outbox.changes(), now()) : raw;
+    loads = applySettledLoads(applied.loads, sharedSettlements().all());
+  }
+  deps.outbox?.subscribe(() => { if (raw) { recompute(); emit(); } });
+
+  /** The copy kept on this device, shown until (and unless) the bot answers. */
+  async function showCopy(): Promise<void> {
+    if (!deps.cache || raw) return;
+    const c = await deps.cache.load().catch(() => null);
+    if (!c || raw || !loadAuth()) return; // the bot answered first, or the person logged out
+    raw = c.data; rawAsOf = c.asOf; fromCopy = true;
+    recompute();
+    emit();
+  }
+
   async function fetchAll(): Promise<void> {
     const auth = loadAuth();
     reached = false;
-    if (!auth) { loads = []; set('idle', '', status.loginNote, null); return; }
+    if (!auth) { raw = null; rawAsOf = null; fromCopy = false; loads = []; void deps.cache?.clear().catch(() => undefined); set('idle', '', status.loginNote, null); return; }
+    const copy = showCopy();
     ctl?.abort();
     const c = (ctl = new AbortController());
     startedAt = now().getTime();
     set('updating', 'Updating…');
     try {
       const data = await fetchData(auth, c.signal);
+      raw = data; rawAsOf = now().getTime(); fromCopy = false;
+      void deps.cache?.save(data, rawAsOf).catch(() => undefined);
       // the pay settlements first: what they charged and paid supersedes what was typed (src/money/settled.ts)
       if (data.settlements !== undefined) sharedSettlements().set(parseSettlements(data.settlements));
       const settled = sharedSettlements().all();
-      loads = applySettledLoads(data.loads, settled);
+      recompute();
       if (data.fuelups !== undefined) fillupStore.merge(applySettledFuel(parseFillups(data.fuelups), settled), now().toISOString()); // an older bot has none to give
       reached = true;
       deps.fuel?.hydrate(data.fuel); // the bot's estimates first, so nothing it already has is calculated again
-      deps.fuel?.setLoads(loads);
+      deps.fuel?.setLoads(loads.filter((l) => !l.pending || !l.id.startsWith('pending-')));
       deps.work?.hydrate(data.work);
       const t = now();
       set('updated', `Updated ${t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`, '', t.getTime());
     } catch (e) {
       if (c.signal.aborted) return;
-      if (e instanceof LoadsError && e.kind === 'login') { saveAuth(null); loads = []; set('idle', '', e.message, null); return; }
+      if (e instanceof LoadsError && e.kind === 'login') { saveAuth(null); raw = null; rawAsOf = null; fromCopy = false; loads = []; void deps.cache?.clear().catch(() => undefined); set('idle', '', e.message, null); return; }
+      await copy; // no answer: what the device kept is shown (stale)
       const msg = e instanceof Error ? e.message : 'Could not load';
       set('error', loads.length ? `Not updated: ${msg}` : msg);
     }
@@ -97,7 +133,7 @@ export function createLoadsService(deps: LoadsServiceDeps = {}): LoadsService {
 
   return {
     current: () => loads,
-    status: () => ({ ...status, loggedIn: loadAuth() !== null }),
+    status: () => ({ ...status, loggedIn: loadAuth() !== null, asOf: rawAsOf, stale: raw !== null && (fromCopy || status.phase === 'error') }),
     refresh,
     refreshIfStale(minGapMs) {
       if (inflight) return inflight;

@@ -18,6 +18,10 @@ import { stopsSection } from './stopsSection';
 import { cardText } from './tripCard';
 import { tripChart } from './tripChart';
 import { tripReceipt } from './tripReceipt';
+import { confirmDeleteLoad, openRateSheet } from '../entry/loadActions';
+import { openStampSheet } from '../entry/stampSheet';
+import { STAMP_WORD, stampLabel, type StampKind } from '../entry/stamps';
+import { openWeightSheet } from '../entry/weightSheet';
 import { roadSection, weatherSection } from './roadSection';
 import type { TerrainProfile } from '../work/terrainOf';
 import { approx, WORDS } from './words';
@@ -36,6 +40,8 @@ export interface TripScreenDeps {
   fuelStatus?(t: Trip): HTMLElement | null;
   /** "Tolls on this load": typed by hand while the trip is not on a pay statement (its tolls come from it then). */
   editTolls?(t: Trip, opener: HTMLElement): void;
+  /** After "Delete load" was confirmed: the screen of a load that is gone closes. */
+  afterDelete?(): void;
 }
 
 const corrected = (t: Trip): boolean => [t.pickup.arrive, t.pickup.depart, t.delivery.arrive, t.delivery.depart].some((m) => m?.src === 'override');
@@ -78,6 +84,15 @@ export function tripScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
   ];
   const fix: HTMLElement = row({ title: 'Correct the pickup and delivery times', subtitle: corrected(t) ? 'Some times are corrected by hand' : 'The four moments, from the recorded stops or typed', icon: 'clock', onClick: () => deps.correct(t, fix) });
   actions.push(fix);
+  // typed in the app (phases/11): the bot's own Picked up / Delivered times, the rate, and deleting the load
+  const stampRow = (kind: StampKind): HTMLElement => {
+    const at = kind === 'pickedUp' ? t.load.pickedUpAt : t.load.deliveredAt;
+    const r: HTMLElement = row({ title: STAMP_WORD[kind], value: at ? stampLabel(at) : 'Not tapped', icon: 'pencil', onClick: () => openStampSheet({ load: t.load, kind, opener: r }) });
+    return r;
+  };
+  const rateRow: HTMLElement = row({ title: 'Rate', value: t.load.rate != null ? usdWhole(t.load.rate) : 'Add', icon: 'pencil', onClick: () => openRateSheet({ load: t.load, opener: rateRow }) });
+  const deleteRow: HTMLElement = row({ title: 'Delete load', icon: 'trash', onClick: () => confirmDeleteLoad({ load: t.load, opener: deleteRow, onDeleted: deps.afterDelete }) });
+  actions.push(deleteRow);
   return h('div', { class: 'ns-content wk-trip', 'data-trip': t.id },
     head, top, tiles,
     tripReceipt(t, now),
@@ -85,7 +100,14 @@ export function tripScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
     h('section', { class: 'wk-time' }, phaseBar(t, now), tripChart(t, deps.track, now)),
     phasesSection(t, now),
     stopsSection(t.stops, t, t.phases.some((p) => p.time.movingS !== null)),
-    rowGroup(loadRows(t).map((x) => row({ title: x.label, value: x.value })), { heading: 'Load' }),
+    rowGroup([rateRow, stampRow('pickedUp'), stampRow('delivered')], { heading: 'Typed in the app' }),
+    rowGroup(loadRows(t).map((x) => {
+      if (x.label !== 'Gross weight') return row({ title: x.label, value: x.value });
+      // the scale weight is typed here (phases/10): a pencil row that opens the Scale weight sheet
+      const r: HTMLElement = row({ title: x.label, value: x.value, icon: 'pencil', onClick: () => openWeightSheet({ load: t.load, opener: r }) });
+      r.setAttribute('aria-label', `${x.label}, ${x.value}. Change the scale weight`);
+      return r;
+    }), { heading: 'Load' }),
     rowGroup(tripMilesRows(t).map((x) => row({ title: x.label, value: x.value })), { heading: 'Miles' }),
     tripFuelSection(t, deps.fillups, new Date(now)),
     deps.fuelStatus?.(t) ?? null,
