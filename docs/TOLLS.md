@@ -89,7 +89,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | Part | Rows | verified | pending | trucks-prohibited | local | out-of-scope |
 | --- | --- | --- | --- | --- | --- | --- |
 | P0 | 10 | 10 |  |  |  |  |
-| T1-A | 15 |  | 15 |  |  |  |
+| T1-A | 15 | 9 | 6 |  |  |  |
 | T1-B | 7 |  | 7 |  |  |  |
 | T1-C | 9 |  | 9 |  |  |  |
 | T1-D | 18 |  | 18 |  |  |  |
@@ -106,12 +106,15 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **306** | **10** | **217** | **0** | **34** | **45** |
+| **All** | **306** | **19** | **208** | **0** | **34** | **45** |
 
 Facilities with a status other than pending:
 
 - `nj-turnpike` (verified): FHWA/addition rows 150, 151, 152
 - `pa-turnpike` (verified): FHWA/addition rows 132, 208, 209, 210, 211, 212
+- `ny-thruway-grand-island` (verified): FHWA/addition rows 157, 158, 185
+- `ny-thruway` (verified): FHWA/addition rows 169, 183, 184, 187, 188
+- `ny-thruway-new-rochelle` (verified): FHWA/addition rows 186
 - `ohio-turnpike` (verified): FHWA/addition rows 196
 <!-- coverage:end -->
 
@@ -184,8 +187,14 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Only Ohio, Pennsylvania and New Jersey Turnpike tariffs are verified. Every other facility (see the coverage
-  table) shows "Rate unavailable".
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, and the NY Thruway (mainline, Berkshire, Yonkers,
+  Harriman, New Rochelle, Grand Island bridges; 2024 rates and the 2027 rates from 2027-01-01). Every other facility
+  (see the coverage table) shows "Rate unavailable".
+- **NY Thruway:** the Mario Cuomo Bridge (southbound) and the Spring Valley commercial gantry (northbound) are on record
+  but unpriced: NY E-ZPass has separate peak and off-peak truck rates there, which the tariff format cannot yet hold.
+  The NY E-ZPass discount needs "E-ZPass issued by: New York".
+- Valhalla flags whole maneuvers as tolled, so a long free road that starts at a tolled ramp (e.g. NY 17 after Thruway
+  exit 16) shows as an unidentified toll stretch.
 - **New Jersey 2026 rates end on 2027-01-01.** NJTA has not published the 2027 class schedules yet (checked
   2026-12-13), so trips from that date show NJ charges as "Rate unavailable" (status *expired*) until Part 0 adds
   them. Ohio has 2026–2028.

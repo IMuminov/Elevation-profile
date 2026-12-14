@@ -7,6 +7,15 @@
   "https://www.njta.gov/document/2026-turnpike-class-5-5-axle-trucks/": "acfd75eee9865f7f56a0fc70a996ab2a7d71b706cb6d35acecb6ecfccfcb4660",
   "https://www.njta.gov/document/2026-turnpike-class-6-6-axle-trucks/": "c7aa565c753b8d2a0a7f9ce4b96a1baadda2f1536c52bc7726e3bc57c2da3e4f"
  },
+ "ny-thruway": {
+  "https://webdataapi.thruway.ny.gov/api/data/interchanges/xml": "d8ed434f4cc0ee9cfa852ca1debc2454ec1784bc1adfead0f624e7b48b783e8c",
+  "https://webdataapi.thruway.ny.gov/api/data/gantrylocations/xml": "b20f41fae629595deb245eeb1394cf3b127d2419a499e7ffe0290d836366c192",
+  "https://thruway.ny.gov/sites/default/files/2025-07/gantry-rate-toll-charts.pdf": "d209273b521eddd42a4ebeece250794055ea8e464e2250445aabd6408a5193f6",
+  "https://thruway.ny.gov/sites/default/files/2025-07/2024-ny-e-zpass-cpm.pdf": "66ddc4bb5fcde3b6e481bda550af9b7c2be54fa3683262fa5ac63a9c62367b11",
+  "https://thruway.ny.gov/sites/default/files/2025-07/2024-non-ny-tbm-cpm.pdf": "00611224b3f81e7dea468e3cdab7dba21218012ce96f5ca3fcff4435764a34dd",
+  "https://thruway.ny.gov/sites/default/files/2025-07/2027-ny-e-zpass-cpm.pdf": "6b3a50715f87644dd7f18ceedfc7faf8f6c76cfc8bf0ea9d6e6317dfa646f9bb",
+  "https://thruway.ny.gov/sites/default/files/2025-07/2027-non-ny-tbm-cpm.pdf": "466d8a3b6e39ffd84305e660c9518805cd1c171f2abe7e80d6818b6415be4c5b"
+ },
  "ohio": {
   "https://www.ohioturnpike.org/js/rate_calculator_2026_combined.js": "0fa78d08e450b4a38c74073778869dee5c2053173eb366dfb3d64e95fc266531",
   "https://www.ohioturnpike.org/docs/default-source/schedule-of-tolls/new-toll-system/2026-schedule-of-tolls---new-toll-system.pdf?sfvrsn=fc30f2c4_2": "10527ba0996c423abe71057b1457c46331ac4fae7c10633620d54494a6a9b3d2",

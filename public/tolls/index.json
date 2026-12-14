@@ -6,10 +6,10 @@
    "id": "northeast",
    "file": "northeast.2026-12-14.json",
    "bbox": [
-    -74.1341,
+    -79.84435,
     40.6279,
-    -73.9341,
-    40.8279
+    -73.32707,
+    43.22388
    ],
    "states": [
     "NJ",
@@ -45,11 +45,11 @@
   }
  ],
  "coverage": {
-  "verified": 10,
+  "verified": 19,
   "total": 306,
   "byStatus": {
-   "verified": 10,
-   "pending": 217,
+   "verified": 19,
+   "pending": 208,
    "trucks-prohibited": 0,
    "local": 34,
    "out-of-scope": 45
@@ -78,6 +78,17 @@
    "region": "northeast",
    "facilities": [
     "holland-tunnel"
+   ]
+  },
+  "ny-thruway": {
+   "region": "northeast",
+   "facilities": [
+    "ny-thruway",
+    "ny-thruway-yonkers",
+    "ny-thruway-new-rochelle",
+    "ny-thruway-grand-island",
+    "ny-mario-cuomo-bridge",
+    "ny-thruway-spring-valley"
    ]
   }
  }
