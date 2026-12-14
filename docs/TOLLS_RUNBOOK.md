@@ -85,7 +85,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 8 | T1-F | Delaware, Maryland, Chesapeake Bay Bridge-Tunnel | Worker | ☑ | 7 verified (MDTA 91, 93–96; DelDOT I-95 28; CBBT 274), 1 prohibited (Baltimore Harbor Tunnel 92), Key Bridge 97 deferred (collapsed); SR 1, ETL, ICC and US 301 split to T1-F2 |
 | 8b | T1-F2 | Delaware SR 1 (29) and US 301 (X-10) entry × exit grids; MDTA I-95 Express Toll Lanes (98) and ICC / MD 200 (99) | Worker | ☑ | 4 verified: SR 1 (29) and US 301 (X-10) from DelDOT's entry × exit pages, I-95 ETL (98) from MDTA's tables as two directional ticket facilities; ICC (99) split to T1-F3 |
 | 8c | T1-F3 | MDTA ICC / MD 200 (FHWA 99): per-mile gantry tolls as estimates | Worker | ☑ | 1 estimated (ICC 99): per-mile rates × OSM road miles, 10 interchanges, 2-axle example fixtures exact; 5 axles = 6 × the 2-axle rate (2015 notice) |
-| 9 | T1-G | Kansas, Oklahoma, WV Turnpike, PA secondary roads | Worker | ☐ | |
+| 9 | T1-G | Kansas, Oklahoma, WV Turnpike, PA secondary roads | Worker | ◐ | |
 | 10 | T1-H | Florida's Turnpike | Worker | ☐ | |
 | 11 | PROHIB | Express lanes: confirm truck bans | Worker | ☐ | |
 | 12 | QA | Nationwide corridor check | **Lead** | ☐ | |
