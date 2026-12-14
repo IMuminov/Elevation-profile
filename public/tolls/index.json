@@ -24,14 +24,18 @@
    "id": "midatlantic",
    "file": "midatlantic.2026-12-14.json",
    "bbox": [
-    -80.594617,
-    38.907,
+    -81.574901,
+    36.907193,
     -73.936,
     41.581246
    ],
    "states": [
     "PA",
-    "NJ"
+    "NJ",
+    "DE",
+    "MD",
+    "VA",
+    "WV"
    ]
   },
   {
@@ -51,12 +55,12 @@
   }
  ],
  "coverage": {
-  "verified": 58,
-  "total": 306,
+  "verified": 85,
+  "total": 308,
   "byStatus": {
-   "verified": 58,
-   "pending": 168,
-   "trucks-prohibited": 1,
+   "verified": 85,
+   "pending": 142,
+   "trucks-prohibited": 2,
    "local": 34,
    "out-of-scope": 45
   }
@@ -91,6 +95,69 @@
    "region": "midatlantic",
    "facilities": [
     "atlantic-city-expressway"
+   ]
+  },
+  "drjtbc": {
+   "region": "midatlantic",
+   "facilities": [
+    "drjtbc-trenton-morrisville",
+    "drjtbc-scudder-falls",
+    "drjtbc-new-hope-lambertville",
+    "drjtbc-i-78",
+    "drjtbc-easton-phillipsburg",
+    "drjtbc-portland-columbia",
+    "drjtbc-delaware-water-gap",
+    "drjtbc-milford-montague"
+   ]
+  },
+  "drpa": {
+   "region": "midatlantic",
+   "facilities": [
+    "drpa-ben-franklin",
+    "drpa-walt-whitman",
+    "drpa-betsy-ross",
+    "drpa-commodore-barry"
+   ]
+  },
+  "bcbc": {
+   "region": "midatlantic",
+   "facilities": [
+    "bcbc-tacony-palmyra",
+    "bcbc-burlington-bristol"
+   ]
+  },
+  "drba": {
+   "region": "midatlantic",
+   "facilities": [
+    "drba-delaware-memorial-bridge"
+   ]
+  },
+  "deldot": {
+   "region": "midatlantic",
+   "facilities": [
+    "deldot-sr1",
+    "deldot-us301",
+    "deldot-i95-newark"
+   ]
+  },
+  "mdta": {
+   "region": "midatlantic",
+   "facilities": [
+    "mdta-fort-mchenry-tunnel",
+    "mdta-bay-bridge",
+    "mdta-jfk-highway",
+    "mdta-hatem-bridge",
+    "mdta-nice-middleton-bridge",
+    "mdta-baltimore-harbor-tunnel",
+    "mdta-i95-etl-no",
+    "mdta-i95-etl-so",
+    "mdta-icc"
+   ]
+  },
+  "cbbt": {
+   "region": "midatlantic",
+   "facilities": [
+    "cbbt"
    ]
   },
   "port-authority": {
@@ -194,6 +261,12 @@
    "region": "midwest",
    "facilities": [
     "indiana-toll-road"
+   ]
+  },
+  "wv-turnpike": {
+   "region": "midatlantic",
+   "facilities": [
+    "wv-turnpike"
    ]
   }
  }
