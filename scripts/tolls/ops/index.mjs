@@ -2,6 +2,7 @@
 import newJersey from './new-jersey.mjs';
 import ohio from './ohio.mjs';
 import pennsylvania from './pennsylvania.mjs';
+import nyThruway from './ny-thruway.mjs';
 import portAuthority from './port-authority.mjs';
 
-export const ADAPTERS = [ohio, pennsylvania, newJersey, portAuthority];
+export const ADAPTERS = [ohio, pennsylvania, newJersey, portAuthority, nyThruway];
