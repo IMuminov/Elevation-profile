@@ -85,6 +85,7 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | New Jersey Turnpike (incl. Newark Bay and Pearl Harbor Memorial extensions) | 150–152 | verified | 2026 classes 2–6 (7 axles pay class 6): peak E-ZPass, NJ E-ZPass off-peak, cash/mail | both; time bands by time of entry (America/New_York) |
 | NY Thruway (mainline, Berkshire, Niagara, New England; Yonkers, New Rochelle, Grand Island, Harriman, Spring Valley gantries) | 157, 158, 169, 183–188 | verified | 2024 tables to 2027-01-01, 2027 tables after: 2H–7H, NY E-ZPass and non-NY E-ZPass / Tolls by Mail | ticket by entry/exit; gantries one direction each (Spring Valley northbound) |
 | Governor Mario M. Cuomo Bridge | 159 | verified | 2026 and 2027: NY E-ZPass off-peak / shoulder / peak by weekday time of entry, non-NY E-ZPass / Tolls by Mail | southbound only (round trip) |
+| NY State Bridge Authority: Newburgh-Beacon, Bear Mountain, Mid-Hudson, Kingston-Rhinecliff, Rip Van Winkle | 160, 170–173 | verified | one commercial schedule for all five spans (page undated; dated 2023-05-01): 2–6 axles, E-ZPass (any issuer) and Tolls by Mail; 7 axles = 6 + extra axle | eastbound only (NYSBA toll history); position = span midpoint (OSM) |
 | Holland Tunnel | 124 | pending | not verified | New York-bound only; the NJ-bound approach is recognised as "No charge" |
 | other facilities | — | pending | not loaded | — |
 
@@ -96,7 +97,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | Part | Rows | verified | pending | trucks-prohibited | local | out-of-scope |
 | --- | --- | --- | --- | --- | --- | --- |
 | P0 | 10 | 10 |  |  |  |  |
-| T1-A | 15 | 10 | 5 |  |  |  |
+| T1-A | 15 | 15 |  |  |  |  |
 | T1-B | 7 |  | 7 |  |  |  |
 | T1-C | 9 |  | 9 |  |  |  |
 | T1-D | 18 |  | 18 |  |  |  |
@@ -113,7 +114,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 306 rows (298 FHWA T-1, 8 
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **306** | **20** | **207** | **0** | **34** | **45** |
+| **All** | **306** | **25** | **202** | **0** | **34** | **45** |
 
 Facilities with a status other than pending:
 
@@ -121,7 +122,12 @@ Facilities with a status other than pending:
 - `pa-turnpike` (verified): FHWA/addition rows 132, 208, 209, 210, 211, 212
 - `ny-thruway-grand-island` (verified): FHWA/addition rows 157, 158, 185
 - `ny-mario-cuomo-bridge` (verified): FHWA/addition rows 159
+- `nysba-newburgh-beacon` (verified): FHWA/addition rows 160
 - `ny-thruway` (verified): FHWA/addition rows 169, 183, 184, 187, 188
+- `nysba-kingston-rhinecliff` (verified): FHWA/addition rows 170
+- `nysba-rip-van-winkle` (verified): FHWA/addition rows 171
+- `nysba-mid-hudson` (verified): FHWA/addition rows 172
+- `nysba-bear-mountain` (verified): FHWA/addition rows 173
 - `ny-thruway-new-rochelle` (verified): FHWA/addition rows 186
 - `ohio-turnpike` (verified): FHWA/addition rows 196
 <!-- coverage:end -->
@@ -134,6 +140,7 @@ Values checked against the official calculators or schedules (fixture tests in `
 - PA 95 → 74: $15.20.
 - PA 43 → 2: $248.60; PA 2 → 43: $249.81.
 - Ohio 239 → 218, class 5 E-ZPass: $9.25.
+- NYSBA 5 axles: E-ZPass $15.25, Tolls by Mail $20.00 (`tests/unit/tollNysba.test.ts`, Newburgh → Beacon route).
 - NY Thruway 23 → 53, 5H: NY E-ZPass $66.38, non-NY $116.20; Mario Cuomo Bridge 5H 2026: NY E-ZPass peak $70.32,
   off-peak $35.16, 6:15–6:29 $43.95, non-NY $123.06; Spring Valley 5H: NY E-ZPass peak $14.18, non-NY $24.82
   (`tests/unit/tollNyThruway.test.ts`).
@@ -198,14 +205,17 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, and the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
-  from 2027-01-01). Every other facility
+  from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".
 - **NY Thruway:** the NY E-ZPass discount needs "E-ZPass issued by: New York". At the Mario Cuomo Bridge and Spring
   Valley the 2027 NY E-ZPass shoulder steps (15-minute bands around the peak) are not published yet: trips entering
   in a shoulder band from 2027-01-01 show "Rate unavailable" there. Holidays and the Special Commercial Discount are
   not modelled.
+- **NYSBA bridges:** the rate page prints no effective date (dated 2023-05-01 from the toll history) and embeds a
+  CSRF token, so it is excluded from the monthly hash watch; the build parses the visible table and checks the
+  fixtures. Charged direction is eastbound by NYSBA's toll history (1970 entry; no later change recorded).
 - Valhalla flags whole maneuvers as tolled. A free road reached from a tolled ramp is released as "No charge" only
   when the route leaves a matched ticket road at that signed exit; otherwise it shows as an unidentified stretch.
 - **New Jersey 2026 rates end on 2027-01-01.** NJTA has not published the 2027 class schedules yet (checked
