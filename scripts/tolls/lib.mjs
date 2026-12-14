@@ -120,3 +120,20 @@ export function bboxOf(facilities) {
   }
   return b.map((v) => r6(v));
 }
+
+/**
+ * Cents a compact facility charges for one official example, or null. A fixture is
+ * `{ facility, entry, exit, axles, pay, at, cents, source }` where `pay` is the rate column and `at` the time of
+ * entry (exit '*' for a charge point). For dynamic pricing, `max: true` reads the published maximum.
+ */
+export function fixtureCents(f, fx) {
+  const t = Date.parse(fx.at);
+  const v = f.versions.find((x) => Date.parse(x.from) <= t && (x.to == null || t < Date.parse(x.to)));
+  if (!v) return null;
+  const arr = (fx.max ? v.ratesMax : v.rates)?.[fx.entry]?.[fx.exit];
+  const pi = v.pay.indexOf(fx.pay);
+  const ai = v.axles.indexOf(fx.axles);
+  if (!arr || pi < 0 || ai < 0) return null;
+  const c = arr[pi * v.axles.length + ai];
+  return c == null || c < 0 ? null : c;
+}

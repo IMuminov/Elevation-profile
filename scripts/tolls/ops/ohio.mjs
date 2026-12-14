@@ -2,6 +2,7 @@
 // 2026 rates come from the official calculator's data file (its logic is ported below); 2027 and 2028 are parsed
 // from the official schedule-of-tolls PDFs. The 2026 PDF is parsed too and must agree with the calculator.
 import vm from 'node:vm';
+import { axleMap } from '../classes.mjs';
 import { AXLES, decode6, hav, r6 } from '../lib.mjs';
 
 const SRC = {
@@ -38,6 +39,16 @@ const CENTERLINE = {
   paBorderLon: -80.519,
   paBorderMilepost: 241.2,
 };
+
+/** Ohio vehicle classes: by axles and height (over 7 ft 6 in = "high"). Trucks use the high classes 2–7. */
+const CLASSES = {
+  scheme: 'axles-height',
+  classes: [
+    { id: '1', axles: [2], high: false },
+    ...[2, 3, 4, 5, 6, 7].map((n) => ({ id: String(n), axles: [n], high: true })),
+  ],
+};
+const CLASS_OF = axleMap(CLASSES);
 
 function ohioCalculator(ctx) {
   const sandbox = { structuredClone };
@@ -180,7 +191,7 @@ function build(ctx) {
         let any = false;
         for (const [key, idx] of Object.entries(PAY)) {
           // Ohio classes 2..7 are "high" 2..7-axle vehicles (class 5 = high 5-axle / low 6-axle); see CLASSES
-          const arr = AXLES.map((ax) => ohioTrip(src, en.mp, ex.mp, ax, idx));
+          const arr = AXLES.map((ax) => ohioTrip(src, en.mp, ex.mp, Number(CLASS_OF[ax]), idx));
           if (arr.some((v) => v != null)) any = true;
           row[key] = arr;
         }
@@ -214,6 +225,7 @@ function build(ctx) {
         plate: { key: 'plate', label: 'Unpaid toll (plate invoice)' },
         cash: { key: 'cash', label: 'Cash/credit' },
       },
+      accepts: ['e-zpass'],
       nodes,
       notes: [
         'Rates computed with the official calculator logic: barrier tolls at Westgate (4) and Eastgate (239) plus the ticket between toll points 49 and 211.',
@@ -240,19 +252,7 @@ export default {
   fhwaIds: [196],
   sources: [SRC.calculatorJs, SRC.schedule, ...SRC.later.map((v) => v.pdf)],
   versions: () => ['2026', ...SRC.later.map((v) => v.id)],
-  /** Ohio vehicle classes: by axles and height (over 7 ft 6 in = "high"). Trucks use the high classes 2–7. */
-  classes: {
-    scheme: 'axles-height',
-    classes: [
-      { id: '1', axles: [2], high: false },
-      { id: '2', axles: [2], high: true },
-      { id: '3', axles: [3], high: true },
-      { id: '4', axles: [4], high: true },
-      { id: '5', axles: [5], high: true },
-      { id: '6', axles: [6], high: true },
-      { id: '7', axles: [7], high: true },
-    ],
-  },
+  classes: CLASSES,
   build,
   /** Official examples; checked on every build and by tests/unit/tollFixtures.test.ts. */
   fixtures: [
