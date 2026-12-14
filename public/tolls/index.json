@@ -24,7 +24,7 @@
    "id": "midatlantic",
    "file": "midatlantic.2026-12-14.json",
    "bbox": [
-    -80.594617,
+    -81.574901,
     36.907193,
     -73.936,
     41.581246
@@ -34,7 +34,8 @@
     "NJ",
     "DE",
     "MD",
-    "VA"
+    "VA",
+    "WV"
    ]
   },
   {
@@ -54,11 +55,11 @@
   }
  ],
  "coverage": {
-  "verified": 84,
+  "verified": 85,
   "total": 308,
   "byStatus": {
-   "verified": 84,
-   "pending": 143,
+   "verified": 85,
+   "pending": 142,
    "trucks-prohibited": 2,
    "local": 34,
    "out-of-scope": 45
@@ -260,6 +261,12 @@
    "region": "midwest",
    "facilities": [
     "indiana-toll-road"
+   ]
+  },
+  "wv-turnpike": {
+   "region": "midatlantic",
+   "facilities": [
+    "wv-turnpike"
    ]
   }
  }

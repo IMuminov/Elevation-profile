@@ -179,6 +179,17 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
+**T1-G in progress (2026-12-14, lead).** Done: **West Virginia Turnpike (288)** (`ops/wv-turnpike.mjs`, DECISIONS "Tolls T1-G"). Left:
+- **PA secondary roads (214–217, 311), extend `ops/pennsylvania.mjs`:** the 2026 E-ZPass PDF (`.cache/tolls/...2026_e_zpass...`, last pages 55–58, effective
+  2026-01-04, Mon/Fayette new section effective 2026-11-20) prints **per-gantry** tolls, not a pair grid: Beaver Valley 376 (class 1–5 = 2–6+ axles: mainline
+  W18 and E30, ramps 17/20/29 charged by direction), Southern Beltway 576 (open road, columns 2L…7H: 5H = $6.78 at S3, S7, S14; confirm S-points' charged
+  direction and ramp tolls), Amos K. Hutchinson Bypass 66 (Exits 4, 6, 8, 9 and mainline M66 $15.90), Mon/Fayette 43 (Mon-Fayette and Monvalley: M4…M55 gantries
+  with entry/exit direction rules). Positions: the calculator's `serverData.tollInterchanges` (roads `[43] [66] [376] [576]`). Model as `point` facilities with
+  one point per gantry and carriageway; read the 2027 PDFs too. FHWA 311 = Findlay Connector = part of 576.
+- **Kansas (83):** `ksturnpike.com` blocks scripts (403) → manual source (plan §6.3); tell the owner the exact rate-chart URL/file to save in `.cache/tolls/kansas/`.
+- **Oklahoma (197–206):** find the official rate sheets (PikePass/OTA); the site is script-rendered, so identify the PDF URLs or make it a manual source.
+- Row stays ◐. Next worker session: the three bullets above, one operator at a time.
+
 **T1-F3 done (2026-12-14).** ICC (99) priced as estimates by miles (DECISIONS "Tolls T1-F3"). Lead.
 - **Owner:** nothing. If the owner ever reads exact pair tolls from driveezmd.com, put them in `ops/mdta-icc.mjs` and drop the pair from `estimated`.
 - **QA to do:** the ICC has no recorded route fixture (the public router was not asked for a truck trip on MD 200); a QA route such as Gaithersburg → Laurel would test the node matching (node tolerance is 2 km) and the unidentified-stretch handling. The 5-axle multiplier (6×) comes from the 2015 notice.

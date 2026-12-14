@@ -100,6 +100,7 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | Chicago Skyway | 75 | verified | 2026 and 2027 (from 2027-01-01) tables from the Skyway's toll page: 2–6 axles and "7 or more", peak 4 am–8 pm / off-peak 8 pm–4 am | both (one plaza, one gantry per carriageway) |
 | Illinois Tollway (Jane Addams I-90, Reagan I-88, Veterans I-355, Tri-State I-294/I-94/I-80, IL 390) | 72–74, 76, 77 | verified | 2026 truck rates by plaza and the schedule from 2027-01-01 (approved 2026-08-19): small / medium / large (5+ axles), daytime 6 am–10 pm and overnight, I-PASS / E-ZPass, Pay By Plate, Invoice | per plaza: only the directions with a gantry; ramp plazas only when the route uses the ramp. Not placed: 7A, 12A, 303, 304. Unpriced: 3, 6 |
 | Indiana Toll Road | 78 | verified | 2027 (from 2027-01-01; also used for earlier dates as an estimate): Class 2–7 = 2–7+ axles; ETC (E-ZPass) and cash; Illinois line ↔ Ohio line published, every other pair estimated by miles; manual source | both directions |
+| West Virginia Turnpike (Ghent, Pax, Chelyan plazas) | 288 | verified | 2026 (PDF created 2026-04-10, no printed effective date): classes 5–9 = 2–6+ axles; cash, WV E-ZPass commercial, non-WV E-ZPass; plate pays the cash rate; North Beckley (Route 19) side toll not priced | both directions, each plaza |
 | Port Authority of NY & NJ: George Washington (upper level), Goethals, Bayonne, Outerbridge, Lincoln Tunnel | 122, 123, 125, 126, 127 | verified | 2026 (from 2026-01-04): 2–5 axles, 6 axles + additional axles; NY/NJ E-ZPass off-peak / peak / weekday overnight for trucks, Tolls by Mail for every other issuer, plate and cash | New York-bound only; the NJ-bound approach is "No charge" |
 | MTA Bridges and Tunnels: RFK (Triborough) | 161 | verified | as the other major MTA crossings | one charge per trip: one point per span, toward Randalls Island |
 | MTA Bridges and Tunnels: Bronx-Whitestone, Throgs Neck, Verrazzano-Narrows, Queens Midtown Tunnel, Hugh L. Carey Tunnel, Marine Parkway, Cross Bay | 162, 163, 164, 165, 166, 176, 177 | verified | 2026 (from 2026-01-04): 2–5 axles, 6+ axles one flat charge; NY (NYCSC) E-ZPass, Tolls by Mail for every other issuer, plate and cash | both directions (one charge point per carriageway) |
@@ -139,7 +140,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 308 rows (298 FHWA T-1, 10
 | T1-F | 9 | 7 | 1 | 1 |  |  |
 | T1-F2 | 3 | 3 |  |  |  |  |
 | T1-F3 | 1 | 1 |  |  |  |  |
-| T1-G | 17 |  | 17 |  |  |  |
+| T1-G | 17 | 1 | 16 |  |  |  |
 | T1-H | 11 |  | 11 |  |  |  |
 | PROHIB | 23 |  | 23 |  |  |  |
 | T2-A | 12 |  | 12 |  |  |  |
@@ -150,7 +151,7 @@ Generated 2026-12-14 from `docs/tolls-coverage.json`: 308 rows (298 FHWA T-1, 10
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **308** | **84** | **143** | **2** | **34** | **45** |
+| **All** | **308** | **85** | **142** | **2** | **34** | **45** |
 
 Facilities with a status other than pending:
 
@@ -219,6 +220,7 @@ Facilities with a status other than pending:
 - `ohio-turnpike` (verified): FHWA/addition rows 196
 - `ritba-newport-pell-bridge` (verified): FHWA/addition rows 218
 - `cbbt` (verified): FHWA/addition rows 274
+- `wv-turnpike` (verified): FHWA/addition rows 288
 - `nyc-congestion-relief-zone` (verified): FHWA/addition rows X-1
 - `drjtbc-scudder-falls` (verified): FHWA/addition rows X-9
 - `deldot-us301` (verified): FHWA/addition rows X-10
