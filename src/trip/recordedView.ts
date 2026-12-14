@@ -1,14 +1,15 @@
 // The Trips page's "Recorded" view: days from the Trip Logger phone, imported from files or read from the bot, and
 // "Show on map". (The trip timeline, stops and stats come in Parts 4–6.)
 import { TRIP } from '../config';
-import { loadAuth } from '../loads/auth';
 import { h } from '../ui/dom';
+import { isNative } from '../native/bridge';
 import { toast } from '../ui/toast';
-import { fetchBotDay, fetchBotDays, TripBotError } from './botApi';
+import { TripBotError } from './botApi';
 import { dateLabel, dayRows, detailLabel, whereLabel, type DayRow } from './dayList';
 import { importFiles, type PickedFile } from './importFiles';
 import type { BotDayInfo } from './parse';
 import { showDay } from './shown';
+import { tripDays } from './tripDays';
 import type { TripStore } from './tripStore';
 
 export interface RecordedViewDeps {
@@ -103,13 +104,12 @@ export function createRecordedView(deps: RecordedViewDeps): RecordedView {
   }
 
   async function readBot(): Promise<void> {
-    const auth = loadAuth();
-    if (!auth || working) return;
-    await withBusy('Asking the bot…', async () => {
+    if (!tripDays.reachable() || working) return;
+    await withBusy(isNative() ? 'Asking the phone…' : 'Asking the bot…', async () => {
       try {
-        bot = await fetchBotDays(auth);
-        botNote = bot.length ? '' : 'The bot has no recorded days yet. Check the phone\'s upload address and token.';
-        if (bot.length && !quiet) deps.notify?.(`The bot has ${bot.length} recorded day${bot.length === 1 ? '' : 's'}.`);
+        bot = (await tripDays.days()) ?? [];
+        botNote = bot.length ? '' : isNative() ? 'No recorded days yet.' : 'The bot has no recorded days yet. Check the phone\'s upload address and token.';
+        if (bot.length && !quiet) deps.notify?.(`${isNative() ? 'Found' : 'The bot has'} ${bot.length} recorded day${bot.length === 1 ? '' : 's'}.`);
       } catch (e) {
         botNote = e instanceof TripBotError && e.kind === 'setup' ? e.message : '';
         if (!quiet && !(e instanceof TripBotError && e.kind === 'setup')) toast(e instanceof Error ? e.message : 'The bot could not be read.', { type: 'error' });
@@ -119,12 +119,13 @@ export function createRecordedView(deps: RecordedViewDeps): RecordedView {
 
   async function showRow(r: DayRow): Promise<void> {
     const store = await deps.store;
-    const auth = loadAuth();
+    // the phone's own days can always be read (inside the app); the bot's need the login
+    const reach = !!r.bot && (r.bot.source === 'phone' || tripDays.reachable());
     await withBusy(`Loading ${dateLabel(r.date)}…`, async () => {
       try {
-        let day = r.local && !(r.botNewer && auth) ? await store.get(r.deviceId, r.date) : null;
-        if (!day && auth && r.bot) {
-          day = await fetchBotDay(auth, r.date, { device: r.deviceId });
+        let day = r.local && !(r.botNewer && reach) ? await store.get(r.deviceId, r.date) : null;
+        if (!day && reach) {
+          day = await tripDays.day(r.date, r.deviceId);
           await store.save([day]);
         }
         if (!day) { toast('That day is not saved on this device. Log in on the Weeks page to read it from the bot.', { type: 'error' }); return; }
@@ -153,7 +154,7 @@ export function createRecordedView(deps: RecordedViewDeps): RecordedView {
     readBot,
     refresh() {
       void render();
-      if (loadAuth()) { quiet = true; void readBot().finally(() => { quiet = false; }); }
+      if (tripDays.reachable()) { quiet = true; void readBot().finally(() => { quiet = false; }); }
     },
   };
 }

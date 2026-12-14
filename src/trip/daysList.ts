@@ -1,7 +1,7 @@
 // The Days list: one row per recorded day (date, miles · driving time · stops, modelled mpg and fuel dollars once the
 // day was opened), and "Compare several days" which picks days in a sheet.
-import { loadAuth } from '../loads/auth';
 import { h } from '../ui/dom';
+import { tripDays } from './tripDays';
 import { row, rowGroup } from '../ui/listRow';
 import { openSheet } from '../ui/sheet';
 import { dateLabel } from './dayList';
@@ -26,7 +26,7 @@ export function renderDaysList(s: TripState, ctl: TripController, o: DaysListOpt
     return [h('section', { class: 'ns-empty', 'aria-label': 'No recorded days' },
       h('p', {}, 'No recorded days yet. Record a day with the trip logger, then read it from the bot or import its files.'),
       h('div', { class: 'ns-form-actions' },
-        loadAuth() ? h('button', { type: 'button', class: 'ns-btn', onclick: o.checkBot }, 'Check the bot') : null,
+        tripDays.reachable() ? h('button', { type: 'button', class: 'ns-btn', onclick: o.checkBot }, 'Check the bot') : null,
         h('button', { type: 'button', class: 'ns-btn ns-btn-primary', onclick: o.importFiles }, 'Import files')))];
   }
   const rows = s.summaries.map((d) => {
