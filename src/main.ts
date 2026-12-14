@@ -42,6 +42,8 @@ import { createLiveControls } from './ui/liveControls';
 import { mountProfilePanel } from './ui/profilePanel';
 import { mountRoutePanel } from './ui/routePanel';
 import { createTollPanel } from './ui/tollPanel';
+import { sharedTextOf } from './entry/loadText';
+import { onEvent } from './native/bridge';
 import type { ChangeKind } from './sync/types';
 import { loadsCopy, onOutboxSent, sharedOutbox, startSync } from './sync/shared';
 import { startTollController } from './tolls/controller';
@@ -75,6 +77,11 @@ if (debug) {
   window.__outbox = { add: async (kind, path, body) => { await sharedOutbox().add(kind as ChangeKind, path, body); } };
 }
 startSync();
+// text shared to the app from another app (PLAN §6.3): the Add a load sheet opens with it, whichever page is showing
+onEvent('share.text', (data) => {
+  const text = sharedTextOf(data);
+  if (text) void import('./entry/loadSheet').then((m) => m.openLoadSheet({ text }));
+});
 onOutboxSent(() => { void loadsSvc().then((s) => s.refresh()); });
 
 registerServiceWorker();

@@ -170,3 +170,7 @@
 .en-fillup-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 4px 0 12px; }
 .fp-pending { font-weight: 600; }
 .fp-delete { margin-top: 12px; }
+
+.en-area { min-height: 160px; font-size: 16px; resize: vertical; font-family: inherit; }
+.en-hint { font-weight: 400; opacity: 0.8; }
+.toast-action { margin-left: 8px; min-height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer; background: transparent; color: inherit; text-decoration: underline; }

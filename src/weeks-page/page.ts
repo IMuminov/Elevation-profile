@@ -81,9 +81,10 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   const svc = deps.service;
   const gear = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Settings', onclick: deps.showSettings }, icon('settings', 22));
   const addBtn: HTMLElement = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.addCost, onclick: () => openCostSheet({ store: deps.costs, today: model().today, opener: addBtn, onSaved: showCostWeek }) }, icon('plus', 22));
+  const loadBtn: HTMLElement = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Add a load', onclick: () => { void import('../entry/loadSheet').then((m) => m.openLoadSheet({ opener: loadBtn })); } }, icon('download', 22));
   const dataBtn = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.data, onclick: () => page.stack.push({ title: WORDS.data, backLabel: WORDS.page, content: dataScreen(dataDeps) }) }, icon('list', 22));
   const refreshBtn = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.refresh, onclick: () => { warned = false; void svc.refresh(); } }, icon('refresh', 22));
-  const page = createTitledPage({ page: 'weeks', title: WORDS.page, actions: [refreshBtn, addBtn, dataBtn, gear] });
+  const page = createTitledPage({ page: 'weeks', title: WORDS.page, actions: [refreshBtn, loadBtn, addBtn, dataBtn, gear] });
   const body = h('div', { class: 'ns-fin-body wk-body' });
   const status = h('p', { class: 'mn-status', role: 'status' });
   const chip = h('div', { class: 'wk-pipe', role: 'status', hidden: true });
@@ -140,6 +141,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
       openRoute: (x) => deps.onShowRoute(x.load), openDays: () => openData(dataDeps, 'days'), showTrack: (x) => void showTrack(x),
       correct: (x, opener) => { openCorrectSheet({ trip: x, stops: stopsAround(x, model().gaps), edits: deps.edits, opener }); },
       editTolls: (x, opener) => editTolls(deps.costs, x, opener),
+      afterDelete: () => page.stack.pop(),
       fuelStatus: fuel ? (x) => fuelStatusOf(fuel, x) : undefined,
     });
   };

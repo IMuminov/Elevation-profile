@@ -1746,3 +1746,12 @@ Safari engine reportedly does so by default since Safari 26 (not confirmed on th
 | The old empty-state text "Tap ⛽ Fill up in your bot" is kept (existing tests assert it). | Out of scope; reword in the manuals phase. |
 | Screenshots in `tests/e2e/shots/` are light: the app's own theme setting is used, not the browser's colour scheme. | Made-up data only. |
 | Against a bot without the Phase 08 routes a POST answers 404: the change shows as "could not be saved" with Try again. | Deploy order: bot first (owner step). |
+
+## Stop times, add a load, rate, delete (2026-12-14)
+| What | Why |
+|---|---|
+| `Outbox.add` now answers the change's id; `toast` takes an optional action button. | Undo needs the id of the change it takes back, and a toast needs a button. |
+| The Loads page is Weeks since Weeks Part 12: the **Add a load** button is in its top bar; the load's "detail" is the Trip screen (`loadView.ts` is not mounted), which has the Rate, Picked up, Delivered and Delete rows. | Nothing else shows a load's details. |
+| Today's rows are added to the right column above the Add/Fill up group; the group is titled "Add". | Today had no group for entering things. |
+| The rate check is the bot's `validRate` (50 up to under 100,000) in `ENTRY.rate`. | A refusal is explained before saving. |
+| The old attention texts "tap ⚖️ Weight in the bot" and "Tap ⛽ Fill up in your bot" are unchanged (existing tests assert them). | Reword with the manuals phase. |
