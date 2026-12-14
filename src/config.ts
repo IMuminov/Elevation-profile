@@ -931,6 +931,8 @@ export const NATIVE_APP = {
   callTimeoutMs: 15_000,
   /** Saving a file can take longer (a large file is written to Downloads). */
   fileTimeoutMs: 60_000,
+  /** Reading the recorder's days over the bridge (a whole day can be several MB of rows). */
+  tripTimeoutMs: 60_000,
   /** Base64 is made from slices of this many bytes (a multiple of 3), never one huge string spread. */
   base64ChunkBytes: 0x6000,
   /** Where the app says files are saved (shown in the toast). */

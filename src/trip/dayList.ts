@@ -59,6 +59,7 @@ export function detailLabel(r: Pick<DayRow, 'distanceM' | 'firstTs' | 'lastTs' |
 
 /** Where the row's data is, in words. */
 export function whereLabel(r: DayRow): string {
+  if (r.bot?.source === 'phone') return r.local ? (r.botNewer ? 'Saved here · newer on this phone' : 'Saved here · on this phone') : 'On this phone';
   if (r.local && r.bot) return r.botNewer ? 'Saved here · more on the bot' : 'Saved here · on the bot';
   if (r.local) return r.local.source === 'file' ? 'Imported from files' : 'Saved here';
   return 'On the bot';

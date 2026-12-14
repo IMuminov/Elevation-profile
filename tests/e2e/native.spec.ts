@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, showMode } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, showMode, tripsView, weeksPage } from './helpers';
 
 const ROUTE = '-74.17240,40.73570;-87.90650,43.03500';
 
@@ -15,8 +16,8 @@ async function boot(page: Page, path: string) {
 }
 
 /** A made-up Android app: answers the bridge and records what it was asked. */
-async function installFakeApp(page: Page) {
-  await page.addInitScript(() => {
+async function installFakeApp(page: Page, extra: Record<string, unknown> = {}) {
+  await page.addInitScript((more) => {
     const calls: { method: string; params?: Record<string, unknown> }[] = [];
     (window as unknown as { __nativeCalls: typeof calls }).__nativeCalls = calls;
     const answers: Record<string, unknown> = {
@@ -26,6 +27,7 @@ async function installFakeApp(page: Page) {
       'recorder.open': {},
       'screen.keepAwake': {},
       'file.save': { where: 'Downloads/Elevation/route.gpx' },
+      ...more,
     };
     const port = {
       onmessage: null as ((e: { data: unknown }) => void) | null,
@@ -36,7 +38,7 @@ async function installFakeApp(page: Page) {
       },
     };
     (window as unknown as { ElevationNative: typeof port }).ElevationNative = port;
-  });
+  }, extra);
 }
 
 test('in the app: This phone group, and Export GPX saves through the app', async ({ page }) => {
@@ -70,4 +72,25 @@ test('in a browser: no This phone group', async ({ page }) => {
   const pg = page.locator('.ns-page[data-page="settings"]');
   await expect(pg.getByRole('heading', { name: 'Fuel model' })).toBeVisible();
   await expect(pg.getByRole('heading', { name: 'This phone' })).toHaveCount(0);
+});
+
+test('in the app: recorded days are read from the phone with the bot down, and the day opens on the map', async ({ page }) => {
+  const fx = (n: string): unknown => JSON.parse(readFileSync(`tests/fixtures/trip/${n}`, 'utf8')) as unknown;
+  const info = { versionCode: 106, versionName: '0.5.6', bridge: 1, methods: ['app.info', 'app.ready', 'trip.days', 'trip.day'] };
+  await installFakeApp(page, { 'app.info': info, 'trip.days': fx('native-days.json'), 'trip.day': fx('native-day.json') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page, '/?debug');
+  await tripsView(page, 'Recorded');
+  const pg = weeksPage(page);
+  await expect(pg.getByRole('button', { name: /^Check the bot Read/ })).toBeVisible(); // in the app, with no bot login
+  const card = page.locator('.tr-card');
+  const day = card.getByRole('article', { name: 'Recorded day Thu, Dec 10' });
+  await expect(day).toContainText('On this phone');
+  await day.getByRole('button', { name: 'Show on map' }).click();
+  await expect(pg).toBeHidden();
+  const calls = await page.evaluate(() => (window as unknown as { __nativeCalls: { method: string }[] }).__nativeCalls.map((c) => c.method));
+  expect(calls).toContain('trip.day');
+  // saved here now: listed as the phone's day, opened again without asking the app for the day
+  await tripsView(page, 'Recorded');
+  await expect(day).toContainText('Saved here · on this phone');
 });
