@@ -2672,8 +2672,8 @@
   "tier": "1",
   "part": "T1-G2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "pa-amos-k-hutchinson",
+  "status": "verified"
  },
  {
   "id": 215,
@@ -2685,8 +2685,8 @@
   "tier": "1",
   "part": "T1-G2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "pa-beaver-valley",
+  "status": "verified"
  },
  {
   "id": 216,
@@ -2698,8 +2698,8 @@
   "tier": "1",
   "part": "T1-G2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "pa-mon-fayette",
+  "status": "verified"
  },
  {
   "id": 217,
@@ -2711,8 +2711,8 @@
   "tier": "1",
   "part": "T1-G2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "pa-mon-fayette",
+  "status": "verified"
  },
  {
   "id": 311,
@@ -2724,8 +2724,8 @@
   "tier": "1",
   "part": "T1-G2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "pa-southern-beltway",
+  "status": "verified"
  },
  {
   "id": 289,
@@ -4066,5 +4066,19 @@
   "facility": "ota-southwest-kilpatrick",
   "status": "verified",
   "source": "https://pikepass.com/plan-your-trip/toll-calculator"
+ },
+ {
+  "id": "X-14",
+  "state": "Pennsylvania",
+  "name": "Southern Beltway (PA Turnpike 576), US 22 to I-79",
+  "authority": "Pennsylvania Turnpike Commission",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "1",
+  "part": "T1-G2",
+  "planned": "pending",
+  "facility": "pa-southern-beltway",
+  "status": "verified",
+  "source": "https://www.paturnpike.com/toll-calculator"
  }
 ]

@@ -86,7 +86,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 8b | T1-F2 | Delaware SR 1 (29) and US 301 (X-10) entry × exit grids; MDTA I-95 Express Toll Lanes (98) and ICC / MD 200 (99) | Worker | ☑ | 4 verified: SR 1 (29) and US 301 (X-10) from DelDOT's entry × exit pages, I-95 ETL (98) from MDTA's tables as two directional ticket facilities; ICC (99) split to T1-F3 |
 | 8c | T1-F3 | MDTA ICC / MD 200 (FHWA 99): per-mile gantry tolls as estimates | Worker | ☑ | 1 estimated (ICC 99): per-mile rates × OSM road miles, 10 interchanges, 2-axle example fixtures exact; 5 axles = 6 × the 2-axle rate (2015 notice) |
 | 9 | T1-G | Kansas, Oklahoma, WV Turnpike | Worker | ☑ | 15 verified: WV Turnpike 288; Kansas 83 (cash only, 2022 chart); Oklahoma 197–206 + X-11–X-13 from OTA's calculator; PA secondary roads split to T1-G2 (see DECISIONS) |
-| 9b | T1-G2 | PA Turnpike secondary roads: Beaver Valley 376, Southern Beltway 576 (with the Findlay Connector), Amos K. Hutchinson Bypass 66, Mon/Fayette 43 (FHWA 214–217, 311): per-gantry charge points in the existing PA adapter | Worker | ◐ | |
+| 9b | T1-G2 | PA Turnpike secondary roads: Beaver Valley 376, Southern Beltway 576 (with the Findlay Connector), Amos K. Hutchinson Bypass 66, Mon/Fayette 43 (FHWA 214–217, 311): per-gantry charge points in the existing PA adapter | Worker | ☑ | 6 verified (FHWA 214–217, 311 + X-14): four ticket facilities, entry × exit tolls summed from the printed gantry tolls (2026 maps, 2027 tables) |
 | 10 | T1-H | Florida's Turnpike | Worker | ☐ | |
 | 11 | PROHIB | Express lanes: confirm truck bans | Worker | ☐ | |
 | 12 | QA | Nationwide corridor check | **Lead** | ☐ | |
@@ -180,18 +180,15 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
+**T1-G2 done (2026-12-15, lead).** PA secondary roads as ticket facilities (DECISIONS "Tolls T1-G2"). Owner: nothing.
+- **QA to do:** the Southern Beltway toll points are read as charged both ways (map legend); the PA calculator would confirm
+  (e.g. US 30 (2) → Westport Road (4), 5 axles high: $6.78 both ways in 2026).
+
 **T1-G done (2026-12-14, lead).** WV (288), Kansas (83, cash only) and Oklahoma (197–206, X-11–X-13): DECISIONS "Tolls T1-G" parts 1–3.
 - **Owner:** the Kansas chart is a manual file (`.cache/tolls/kansas/cash-rate-chart.pdf`, git-ignored); a current KTA rate page with transponder
   (K-TAG) and plate-billed rates would replace the 2022 cash-only chart.
 - **Oklahoma refresh:** no manual step; OTA's calculator data is read on every refresh. A plaza OTA adds fails the build until it gets a position
   in `ops/ota-plazas.mjs`.
-- **T1-G2 (worker, next):** extend `ops/pennsylvania.mjs` for the PA secondary roads. The 2026 E-ZPass PDF (`.cache/tolls/...2026_e_zpass...`, last
-  pages 55–58, effective 2026-01-04; Mon/Fayette new section effective 2026-11-20) prints **per-gantry** tolls, not a pair grid: Beaver Valley 376
-  (class 1–5 = 2–6+ axles: mainline W18 and E30, ramps 17/20/29 charged by direction), Southern Beltway 576 (open road, columns 2L…7H: 5H = $6.78
-  at S3, S7, S14; confirm the charged direction of each S-point and any ramp tolls), Amos K. Hutchinson Bypass 66 (Exits 4, 6, 8, 9 and mainline
-  M66 $15.90), Mon/Fayette 43 (Mon-Fayette and Monvalley: M4…M55 gantries with entry/exit direction rules). Positions: the calculator's
-  `serverData.tollInterchanges` (roads `[43] [66] [376] [576]`). Model as `point` facilities with one point per gantry and carriageway; read the
-  2027 PDFs too. FHWA 311 = Findlay Connector = part of 576.
 
 **T1-F3 done (2026-12-14).** ICC (99) priced as estimates by miles (DECISIONS "Tolls T1-F3"). Lead.
 - **Owner:** nothing. If the owner ever reads exact pair tolls from driveezmd.com, put them in `ops/mdta-icc.mjs` and drop the pair from `estimated`.
