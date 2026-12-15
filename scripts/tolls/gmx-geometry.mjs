@@ -5,12 +5,9 @@
 // pinned (or a pinned one that is gone) fails the run, so a change on the map is seen. Rows are matched by road and cross
 // avenue: Miami's avenue grid (NW/SW N-th Avenue ≈ longitude −80.1937 − N × 0.001645) and the nodes' OSM names
 // ("NW 87th Ave Toll Gantry"). Read 2026-12-15.
-import { readFileSync, writeFileSync } from 'node:fs';
-import { r6 } from './lib.mjs';
-import { group } from './florida-geometry.mjs';
+import { pinGeometry } from './pinned-geometry.mjs';
 
 const OUT = 'scripts/tolls/data/gmx-gantries.json';
-const GANTRIES = '.cache/tolls/florida/gantries.json';
 const OPERATOR = 'Miami-Dade Expressway Authority';
 
 /** schedule row label (as printed, spaces collapsed) → OSM toll gantry nodes */
@@ -49,45 +46,4 @@ export const ASSIGN = {
  */
 export const LEFT_OUT = [12793262622, 11899327342];
 
-const bearingOf = (a, b) => {
-  const r = Math.PI / 180;
-  const y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r);
-  const x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r);
-  return (Math.round((Math.atan2(y, x) * 180) / Math.PI) + 360) % 360;
-};
-const key = (lon, lat) => `${lon.toFixed(7)},${lat.toFixed(7)}`;
-
-function main() {
-  const els = JSON.parse(readFileSync(GANTRIES, 'utf8')).elements;
-  const ways = els.filter((e) => e.type === 'way');
-  const nodes = new Map(els.filter((e) => e.type === 'node' && e.tags?.highway === 'toll_gantry').map((n) => [n.id, n]));
-  const pinned = new Set([...Object.values(ASSIGN).flat(), ...LEFT_OUT]);
-  const stray = [...nodes.values()].filter((n) => n.tags.operator === OPERATOR && !pinned.has(n.id)).map((n) => n.id);
-  if (stray.length) throw new Error(`GMX: unassigned ${OPERATOR} gantries ${stray.join(', ')}`);
-  const out = {};
-  for (const [label, ids] of Object.entries(ASSIGN)) {
-    const gs = ids.map((id) => {
-      const n = nodes.get(id);
-      if (!n) throw new Error(`GMX: gantry ${id} (${label}) is not in the Overpass cache`);
-      const k = key(n.lon, n.lat);
-      const parents = ways.filter((w) => w.geometry.some((p) => key(p.lon, p.lat) === k));
-      // the way the node's traffic passes on: the mainline if there is one, else the ramp that ends there last (merging ramps)
-      const way = parents.find((w) => w.tags.highway === 'motorway') ?? parents[0];
-      if (!way) throw new Error(`GMX: gantry ${id} is on no cached way`);
-      if (way.tags.oneway !== 'yes') throw new Error(`GMX: gantry ${id} is on a two-way road; give it both directions`);
-      const i = way.geometry.findIndex((p) => key(p.lon, p.lat) === k);
-      const a = way.geometry[Math.max(0, i - 1)];
-      const b = way.geometry[Math.min(way.geometry.length - 1, i + 1)];
-      return { id, at: [r6(n.lon), r6(n.lat)], h: bearingOf([a.lon, a.lat], [b.lon, b.lat]), ramp: way.tags.highway !== 'motorway' };
-    });
-    const points = group(gs, 60).map((c) => {
-      const ramp = gs.find((g) => g.id === c.osm[0]).ramp;
-      return { at: c.at, bearing: c.bearing, radiusM: Math.min(ramp ? 30 : 60, (ramp ? 15 : 40) + c.spread), osm: c.osm };
-    });
-    out[label] = { points };
-    console.warn(`${label.padEnd(28)} ${points.length} pt [${points.map((p) => p.bearing).join(',')}]`);
-  }
-  writeFileSync(OUT, `${JSON.stringify(out, null, 1)}\n`);
-}
-
-if (process.argv[1]?.endsWith('gmx-geometry.mjs')) main();
+if (process.argv[1]?.endsWith('gmx-geometry.mjs')) pinGeometry({ operator: OPERATOR, assign: ASSIGN, leftOut: LEFT_OUT, out: OUT });

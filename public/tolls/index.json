@@ -95,11 +95,11 @@
   }
  ],
  "coverage": {
-  "verified": 154,
+  "verified": 155,
   "total": 324,
   "byStatus": {
-   "verified": 154,
-   "pending": 68,
+   "verified": 155,
+   "pending": 67,
    "trucks-prohibited": 22,
    "local": 34,
    "out-of-scope": 46
@@ -382,6 +382,12 @@
     "gmx-sr112",
     "gmx-sr924",
     "gmx-sr878"
+   ]
+  },
+  "thea": {
+   "region": "florida",
+   "facilities": [
+    "thea-selmon"
    ]
   },
   "ntta": {

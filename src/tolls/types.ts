@@ -127,6 +127,8 @@ export interface RateVersion {
   estimated?: Record<string, string[]>;
   /** payment columns whose rates are estimates in every pair (e.g. a year's unpublished shoulder steps) */
   estimatedCols?: string[];
+  /** axle counts whose rates are estimates in every pair (the operator prints only some classes and a rule for the rest) */
+  estimatedAxles?: number[];
   /** how the estimates were derived, shown to the driver */
   estimateNote?: string;
 }
