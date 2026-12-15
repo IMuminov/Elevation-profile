@@ -1,5 +1,7 @@
 // Settings → "This phone": only inside the Android app (the recorder and the app's version).
 import { call, isNative, nativeInfo, has } from '../native/bridge';
+import { canUpdate, checkForUpdate, installState, installUpdate, onInstallState, type UpdateCheck } from '../native/appUpdate';
+import { loadAuth } from '../loads/auth';
 import { row, rowGroup } from '../ui/listRow';
 import { toast } from '../ui/toast';
 
@@ -16,6 +18,13 @@ export function recorderSubtitle(s: RecorderStatus): string {
   return state;
 }
 
+/** "0.5.41 · up to date" / "0.5.41 · 0.5.44 is ready" / "Downloading…" (the version alone when not checked). */
+export function versionSubtitle(versionName: string, check: UpdateCheck | null, downloading: boolean): string {
+  if (downloading) return 'Downloading…';
+  if (!check) return versionName;
+  return check.newer && check.latest ? `${versionName} · ${check.latest.versionName} is ready` : `${versionName} · up to date`;
+}
+
 /** Null in a browser. */
 export function createNativeGroup(): { el: HTMLElement; refresh(): void } | null {
   if (!isNative()) return null;
@@ -27,7 +36,29 @@ export function createNativeGroup(): { el: HTMLElement; refresh(): void } | null
       call('recorder.open').catch(() => toast('Could not open the recorder', { type: 'error' }));
     },
   });
-  const version = row({ title: 'App version', value: '…', icon: 'settings' });
+  let last: UpdateCheck | null = null;
+  let versionName = '…';
+  const fail = (m: string): void => { toast(m, { type: 'error' }); };
+  const version = row({ title: 'App version', subtitle: '…', icon: 'settings', onClick: () => { void tapVersion(); } });
+  const paintVersion = (): void => {
+    const busy = installState() === 'downloading';
+    setText(version, '.ns-row-sub', versionSubtitle(versionName, last, busy));
+    (version as HTMLButtonElement).disabled = busy;
+  };
+  onInstallState(() => { if (version.isConnected) paintVersion(); });
+  // tap: check now; a newer build starts the same Update as the notice
+  async function tapVersion(): Promise<void> {
+    if (installState() === 'downloading') return;
+    if (!loadAuth()) { toast('Log in first (Settings → Account), then check for app updates.', { type: 'info' }); return; }
+    if (!(await canUpdate())) { toast('This app version cannot update itself. Install the newest one from GitHub Releases once.', { type: 'info' }); return; }
+    setText(version, '.ns-row-sub', 'Checking…');
+    const c = await checkForUpdate(true);
+    if (c) last = c;
+    paintVersion();
+    if (!c) { toast('Could not check for updates. Check the signal and try again.', { type: 'error' }); return; }
+    if (c.newer && c.latest) { toast('Downloading the update…', { type: 'info' }); void installUpdate(c.latest, fail); }
+    else toast('The app is up to date.', { type: 'info' });
+  }
   const el = rowGroup([recorder, version], { heading: 'This phone' });
   const setText = (r: HTMLElement, sel: string, text: string): void => {
     const e = r.querySelector(sel);
@@ -42,7 +73,10 @@ export function createNativeGroup(): { el: HTMLElement; refresh(): void } | null
         setText(recorder, '.ns-row-sub', 'The recorder did not answer');
       }
       const info = await nativeInfo();
-      setText(version, '.ns-row-v1', info?.versionName ?? 'unknown');
+      versionName = info?.versionName ?? 'unknown';
+      paintVersion();
+      const c = await checkForUpdate().catch(() => null); // at most every few hours unless tapped
+      if (c) { last = c; paintVersion(); }
     })();
   };
   refresh();

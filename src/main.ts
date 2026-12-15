@@ -44,6 +44,7 @@ import { mountRoutePanel } from './ui/routePanel';
 import { createTollPanel } from './ui/tollPanel';
 import { sharedTextOf } from './entry/loadText';
 import { onEvent } from './native/bridge';
+import { startUpdateNotice } from './native/updateNotice';
 import type { ChangeKind } from './sync/types';
 import { loadsCopy, onOutboxSent, sharedOutbox, startSync } from './sync/shared';
 import { startTollController } from './tolls/controller';
@@ -85,6 +86,7 @@ onEvent('share.text', (data) => {
 onOutboxSent(() => { void loadsSvc().then((s) => s.refresh()); });
 
 registerServiceWorker();
+startUpdateNotice(); // inside the Android app only: "A new version of the app is ready"
 // the dollar → so'm rate for the Today counters: fetched as the app opens, then again once a day (kept on this device)
 void sharedFx().refresh();
 window.setInterval(() => void sharedFx().refresh(), FX.recheckMs);

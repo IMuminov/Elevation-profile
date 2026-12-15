@@ -937,6 +937,14 @@ export const NATIVE_APP = {
   base64ChunkBytes: 0x6000,
   /** Where the app says files are saved (shown in the toast). */
   downloadsFolder: 'Downloads/Elevation',
+  /** App updates (src/native/appUpdate.ts): the bot's latest build is checked at most this often, unless asked. */
+  updateCheckEveryMs: 6 * 3_600_000,
+  /** When the last check found nothing newer (localStorage). */
+  updateCheckedKey: 'ep:native:update-checked',
+  /** The answer to app.installUpdate comes at once; Android's prompt or a failure must follow within this time. */
+  updateTimeoutMs: 180_000,
+  /** The first check waits until the app has settled after start. */
+  updateStartDelayMs: 8_000,
 } as const;
 /**
  * The settings backup file (Settings → Backup, src/state/deviceBackup.ts). Everything the site keeps in localStorage
@@ -967,6 +975,7 @@ export const DEVICE_BACKUP = {
     'ep:mileage-open', // whether a list is open: a one-time view flag
     'ep:mapmode:chosen', // one-time flag
     'ep:safety-ack', // one-time flag: the driving warning is acknowledged again on the new device
+    'ep:native:update-checked', // when the app last checked for a new build: per device
   ] as readonly string[],
 } as const;
 /** Offline copy and outbox (src/sync/): changes made in the app are kept on the device until the bot has them. */
