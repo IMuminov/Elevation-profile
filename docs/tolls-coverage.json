@@ -208,9 +208,14 @@
   "miles": 10,
   "tier": "2",
   "part": "T2-D",
-  "planned": "pending",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"Can large trucks or vehicles towing trailers use the Express Lanes? Unfortunately, no. The only oversized vehicles allowed on the 91 Express Lanes are motor homes and buses.\" (91 Express Lanes FAQ, OCTA / RCTC)",
+   "url": "https://91expresslanes.com/faqs/",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 19,
@@ -220,7 +225,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 24,
   "tier": "2",
-  "part": "T2-D",
+  "part": "T2-D2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -233,7 +238,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 28,
   "tier": "2",
-  "part": "T2-D",
+  "part": "T2-D2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -246,7 +251,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 15,
   "tier": "2",
-  "part": "T2-D",
+  "part": "T2-D2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -259,7 +264,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 10,
   "tier": "2",
-  "part": "T2-D",
+  "part": "T2-D2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
