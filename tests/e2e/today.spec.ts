@@ -107,11 +107,11 @@ test('the live card opens its load on Weeks', async ({ page }) => {
   await expect(page.locator('.ns-page[data-page="weeks"] .wk-trip[data-trip="T1"]')).toBeVisible();
 });
 
-test('the live card counts the money: earned, fuel, kept, per hour; by the clock while tracking is off', async ({ page }) => {
+test('the live card counts the money: net profit and estimated MPG; by the clock while tracking is off', async ({ page }) => {
   await boot(page, [LIVE]);
   const counters = today(page).getByRole('group', { name: 'This load so far' });
-  await expect(counters).toContainText('Earned');
-  await expect(counters).toContainText('Per hour');
+  await expect(counters).toContainText('Net profit');
+  await expect(counters).toContainText('Est. MPG');
   await expect(today(page).locator('.td-ct-note')).toContainText('Live tracking is off');
   const earned = today(page).locator('.td-ct-v').first();
   const before = await earned.textContent();

@@ -11,6 +11,8 @@ export interface EarningsInput {
   cutPercent: number;
   /** The load's whole fuel cost (measured, else the saved estimate); null when not known yet. */
   fuelUsd: number | null;
+  /** The load's whole fuel plan in gallons (for the estimated MPG); null when not known. */
+  fuelGal?: number | null;
   /** Pickup start and delivery end (epoch ms). */
   pickupAt: number | null;
   deliveryAt: number | null;
@@ -40,6 +42,10 @@ export interface Earnings {
   fuelPerMile: number | null;
   /** Earned minus fuel burned; null while the fuel is unknown. */
   keptUsd: number | null;
+  /** The load's whole net profit: gross − company cut − fuel cost; null while the fuel is unknown. */
+  projectedProfitUsd: number | null;
+  /** Estimated MPG of the trip: its miles over its planned fuel gallons; null when either is unknown. */
+  estMpg: number | null;
   /**
    * Earned so far over the hours since pickup; null for the first minutes (too noisy), before pickup, and when it is not
    * believable (over `perHourMaxRatio` × planned or `perHourMaxUsd`: the tracker is far ahead of the clock).
@@ -86,6 +92,8 @@ export function liveEarnings(i: EarningsInput): Earnings | null {
     fuelUsd,
     fuelPerMile: i.fuelUsd === null || miles === null ? null : i.fuelUsd / miles,
     keptUsd: fuelUsd === null ? null : earnedUsd - fuelUsd,
+    projectedProfitUsd: i.fuelUsd === null ? null : netUsd - i.fuelUsd,
+    estMpg: miles !== null && i.fuelGal != null && i.fuelGal > 0 ? miles / i.fuelGal : null,
     perHour: perHourSoFar(earnedUsd, (i.now - i.pickupAt) / 3_600_000, plannedPerHour),
     plannedPerHour,
     milesDone: miles === null ? null : miles * fraction,

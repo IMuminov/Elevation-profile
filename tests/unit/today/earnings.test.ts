@@ -98,3 +98,16 @@ describe('perHourSoFar', () => {
     expect(perHourSoFar(2_285, 1, null)).toBeNull();
   });
 });
+
+describe('net profit and estimated MPG', () => {
+  it('projects gross − cut − fuel and estimates MPG from miles over gallons', () => {
+    const e = liveEarnings({ ...base, fuelGal: 400, loadMiles: 2_400 });
+    expect(e?.projectedProfitUsd).toBeCloseTo(10_000 * 0.88 - 1_600);
+    expect(e?.estMpg).toBeCloseTo(6);
+  });
+  it('is null without fuel', () => {
+    const e = liveEarnings({ ...base, fuelUsd: null, fuelGal: null });
+    expect(e?.projectedProfitUsd).toBeNull();
+    expect(e?.estMpg).toBeNull();
+  });
+});

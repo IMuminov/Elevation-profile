@@ -1,7 +1,8 @@
-// The four live money tiles inside the Today live card (earned, fuel burned, kept so far, per hour). Built once; `set()`
+// The four live money tiles inside the Today live card (net profit, estimated MPG). Built once; `set()`
 // rewrites only their text, so redrawing 10×/s keeps focus and costs little.
 import { formatUzs, type FxRate } from '../money/fx';
 import { usdCents } from '../money/summary';
+import { LOADS_UI } from '../config';
 import { h } from '../ui/dom';
 import type { Earnings } from './earnings';
 
@@ -30,14 +31,12 @@ function counterTile(label: string, cls: string): { el: HTMLElement; value: HTML
 }
 
 export function createCounters(): Counters {
-  const earned = counterTile('Earned', 'td-ct-up');
-  const fuel = counterTile('Fuel burned', 'td-ct-down');
-  const kept = counterTile('Kept so far', '');
-  const hour = counterTile('Per hour', '');
+  const profit = counterTile('Net profit', 'td-ct-up');
+  const mpg = counterTile('Est. MPG', '');
   const note = h('p', { class: 'td-ct-note', hidden: true }, 'Live tracking is off · still counting by the clock from pickup to delivery');
   const fx = h('p', { class: 'td-ct-fx', hidden: true });
   const el = h('div', { class: 'td-counters' },
-    h('div', { class: 'td-ct-grid', role: 'group', 'aria-label': 'This load so far' }, earned.el, fuel.el, kept.el, hour.el),
+    h('div', { class: 'td-ct-grid', role: 'group', 'aria-label': 'This load so far' }, profit.el, mpg.el),
     note, fx);
   const put = (n: HTMLElement, text: string): void => { if (n.textContent !== text) n.textContent = text; };
 
@@ -45,15 +44,10 @@ export function createCounters(): Counters {
     el,
     set(e, cur) {
       const $ = (usd: number): string => moneyIn(usd, cur);
-      const perMile = (n: number | null): string => (n === null ? '' : `${$(n)}/mi`);
-      put(earned.value, $(e.earnedUsd));
-      put(earned.sub, [e.perMile === null ? '' : `${perMile(e.perMile)} net`, e.milesDone === null ? '' : `${Math.round(e.milesDone)} mi`].filter(Boolean).join(' · '));
-      put(fuel.value, e.fuelUsd === null ? '—' : `−${$(e.fuelUsd)}`);
-      put(fuel.sub, e.fuelUsd === null ? 'no fuel estimate yet' : e.fuelPerMile === null ? '' : `≈ ${perMile(e.fuelPerMile)}`);
-      put(kept.value, e.keptUsd === null ? '—' : $(e.keptUsd));
-      put(kept.sub, 'earned − fuel');
-      put(hour.value, e.perHour === null ? '—' : `${$(e.perHour)}/h`);
-      put(hour.sub, e.plannedPerHour === null ? 'since pickup' : `planned ${$(e.plannedPerHour)}/h`);
+      put(profit.value, e.keptUsd === null ? '—' : $(e.keptUsd));
+      put(profit.sub, e.keptUsd === null || e.projectedProfitUsd === null ? 'no fuel estimate yet' : `of ${$(e.projectedProfitUsd)} · gross − ${LOADS_UI.companyCutPercent}% − fuel`);
+      put(mpg.value, e.estMpg === null ? '—' : e.estMpg.toFixed(1));
+      put(mpg.sub, e.estMpg === null ? 'no fuel estimate yet' : `for this trip${e.milesDone === null ? '' : ` · ${Math.round(e.milesDone)} mi done`}`);
       note.hidden = e.source !== 'clock';
       fx.hidden = cur.kind !== 'uzs';
       if (cur.kind === 'uzs') put(fx, rateLine(cur.rate));
