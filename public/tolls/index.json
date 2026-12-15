@@ -54,6 +54,19 @@
    ]
   },
   {
+   "id": "florida",
+   "file": "florida.2026-12-15.json",
+   "bbox": [
+    -82.667155,
+    25.375898,
+    -80.030398,
+    28.925574
+   ],
+   "states": [
+    "FL"
+   ]
+  },
+  {
    "id": "plains",
    "file": "plains.2026-12-14.json",
    "bbox": [
@@ -69,11 +82,11 @@
   }
  ],
  "coverage": {
-  "verified": 105,
+  "verified": 114,
   "total": 312,
   "byStatus": {
-   "verified": 105,
-   "pending": 126,
+   "verified": 114,
+   "pending": 117,
    "trucks-prohibited": 2,
    "local": 34,
    "out-of-scope": 45
@@ -309,6 +322,20 @@
     "ota-kickapoo",
     "ota-southwest-kilpatrick",
     "ota-gilcrease"
+   ]
+  },
+  "florida-turnpike": {
+   "region": "florida",
+   "facilities": [
+    "fl-turnpike",
+    "fl-heft",
+    "fl-beachline-west",
+    "fl-sawgrass",
+    "fl-veterans",
+    "fl-seminole",
+    "fl-southern-connector",
+    "fl-suncoast",
+    "fl-polk"
    ]
   }
  }

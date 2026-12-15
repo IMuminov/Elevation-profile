@@ -1,0 +1,3087 @@
+{
+ "fl-turnpike": {
+  "47 - County Line Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.228706,
+      25.971204
+     ],
+     "bearing": 269,
+     "radiusM": 12,
+     "osm": [
+      99052470
+     ]
+    }
+   ],
+   "charges": "$0.80"
+  },
+  "47 - MIRAMAR PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.233512,
+      25.973148
+     ],
+     "bearing": 260,
+     "radiusM": 83,
+     "osm": [
+      457624032,
+      5056287004
+     ]
+    },
+    {
+     "at": [
+      -80.232955,
+      25.972667
+     ],
+     "bearing": 88,
+     "radiusM": 60,
+     "osm": [
+      9574170960
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "236 - THREE LAKES PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -81.302637,
+      28.177395
+     ],
+     "bearing": 353,
+     "radiusM": 60,
+     "osm": [
+      9573975262
+     ]
+    },
+    {
+     "at": [
+      -81.302922,
+      28.177345
+     ],
+     "bearing": 172,
+     "radiusM": 60,
+     "osm": [
+      9573975263
+     ]
+    }
+   ],
+   "charges": "$3.82"
+  },
+  "98 – BELVEDERE PLAZA": {
+   "plaza": true,
+   "synthetic": true,
+   "points": [
+    {
+     "at": [
+      -80.159659,
+      26.688574
+     ],
+     "bearing": 221,
+     "radiusM": 60
+    },
+    {
+     "at": [
+      -80.159581,
+      26.688484
+     ],
+     "bearing": 41,
+     "radiusM": 60
+    }
+   ],
+   "charges": ""
+  },
+  "88 - LANTANA PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.173057,
+      26.563024
+     ],
+     "bearing": 0,
+     "radiusM": 60,
+     "osm": [
+      525416463
+     ]
+    },
+    {
+     "at": [
+      -80.173319,
+      26.563041
+     ],
+     "bearing": 180,
+     "radiusM": 60,
+     "osm": [
+      525420264
+     ]
+    }
+   ],
+   "charges": "0.56"
+  },
+  "65 - POMPANO BEACH PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.185168,
+      26.22224
+     ],
+     "bearing": 37,
+     "radiusM": 60,
+     "osm": [
+      523819883
+     ]
+    },
+    {
+     "at": [
+      -80.185669,
+      26.223075
+     ],
+     "bearing": 201,
+     "radiusM": 60,
+     "osm": [
+      523822934
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "0X - GOLDEN GLADES PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.217937,
+      25.936912
+     ],
+     "bearing": 136,
+     "radiusM": 60,
+     "osm": [
+      1423351766
+     ]
+    },
+    {
+     "at": [
+      -80.217782,
+      25.937043
+     ],
+     "bearing": 317,
+     "radiusM": 60,
+     "osm": [
+      1423351769
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "154 - FORT PIERCE PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.409281,
+      27.422254
+     ],
+     "bearing": 323,
+     "radiusM": 60,
+     "osm": [
+      100429169
+     ]
+    },
+    {
+     "at": [
+      -80.409475,
+      27.422182
+     ],
+     "bearing": 143,
+     "radiusM": 60,
+     "osm": [
+      472502888
+     ]
+    }
+   ],
+   "charges": "3.27"
+  },
+  "150 - MIDWAY ROAD PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.379457,
+      27.365495
+     ],
+     "bearing": 336,
+     "radiusM": 60,
+     "osm": [
+      100428804
+     ]
+    },
+    {
+     "at": [
+      -80.379583,
+      27.36544
+     ],
+     "bearing": 156,
+     "radiusM": 60,
+     "osm": [
+      9572046722
+     ]
+    }
+   ],
+   "charges": "0.80"
+  },
+  "141 - PORT ST. LUCIE PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.347911,
+      27.250756
+     ],
+     "bearing": 167,
+     "radiusM": 60,
+     "osm": [
+      9572029253
+     ]
+    },
+    {
+     "at": [
+      -80.347769,
+      27.25079
+     ],
+     "bearing": 347,
+     "radiusM": 60,
+     "osm": [
+      9572029254
+     ]
+    }
+   ],
+   "charges": "$0.32"
+  },
+  "138 – BECKER ROAD PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.328677,
+      27.199006
+     ],
+     "bearing": 157,
+     "radiusM": 60,
+     "osm": [
+      526820868
+     ]
+    },
+    {
+     "at": [
+      -80.328549,
+      27.199056
+     ],
+     "bearing": 337,
+     "radiusM": 60,
+     "osm": [
+      9572019153
+     ]
+    }
+   ],
+   "charges": "0.40"
+  },
+  "133 - STUART PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.287473,
+      27.135988
+     ],
+     "bearing": 149,
+     "radiusM": 60,
+     "osm": [
+      98954019
+     ]
+    },
+    {
+     "at": [
+      -80.287361,
+      27.136055
+     ],
+     "bearing": 329,
+     "radiusM": 60,
+     "osm": [
+      9572019151
+     ]
+    }
+   ],
+   "charges": "$1.36"
+  },
+  "113 - JUPITER PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.135122,
+      26.892364
+     ],
+     "bearing": 339,
+     "radiusM": 60,
+     "osm": [
+      99915665
+     ]
+    },
+    {
+     "at": [
+      -80.135286,
+      26.892323
+     ],
+     "bearing": 159,
+     "radiusM": 60,
+     "osm": [
+      525734234
+     ]
+    }
+   ],
+   "charges": "$0.56"
+  },
+  "108 - PGA BLVD PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.130398,
+      26.827694
+     ],
+     "bearing": 2,
+     "radiusM": 60,
+     "osm": [
+      99915620
+     ]
+    },
+    {
+     "at": [
+      -80.130527,
+      26.827693
+     ],
+     "bearing": 182,
+     "radiusM": 60,
+     "osm": [
+      525700835
+     ]
+    }
+   ],
+   "charges": "$0.25"
+  },
+  "104 - 45TH STREET PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.133562,
+      26.76463
+     ],
+     "bearing": 4,
+     "radiusM": 60,
+     "osm": [
+      9572015111
+     ]
+    },
+    {
+     "at": [
+      -80.133701,
+      26.764632
+     ],
+     "bearing": 184,
+     "radiusM": 60,
+     "osm": [
+      9572015112
+     ]
+    }
+   ],
+   "charges": "$0.64"
+  },
+  "96 - FOREST BLVD PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.174299,
+      26.659048
+     ],
+     "bearing": 179,
+     "radiusM": 60,
+     "osm": [
+      9572018339
+     ]
+    },
+    {
+     "at": [
+      -80.174159,
+      26.659039
+     ],
+     "bearing": 359,
+     "radiusM": 60,
+     "osm": [
+      9572018340
+     ]
+    }
+   ],
+   "charges": "0.32"
+  },
+  "288 - LEESBURG PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -81.834704,
+      28.66605
+     ],
+     "bearing": 301,
+     "radiusM": 60,
+     "osm": [
+      14188829438
+     ]
+    },
+    {
+     "at": [
+      -81.834846,
+      28.665829
+     ],
+     "bearing": 120,
+     "radiusM": 60,
+     "osm": [
+      14188829439
+     ]
+    }
+   ],
+   "charges": "$2.94"
+  },
+  "281 - MINNEOLA PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -81.742714,
+      28.617585
+     ],
+     "bearing": 121,
+     "radiusM": 60,
+     "osm": [
+      14189591594
+     ]
+    },
+    {
+     "at": [
+      -81.742616,
+      28.61774
+     ],
+     "bearing": 301,
+     "radiusM": 60,
+     "osm": [
+      14189611430
+     ]
+    }
+   ],
+   "charges": ""
+  },
+  "289 - US 27 / Leesburg North": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.855786,
+      28.6775
+     ],
+     "bearing": 307,
+     "radiusM": 12,
+     "osm": [
+      98008884
+     ]
+    },
+    {
+     "at": [
+      -81.855267,
+      28.675742
+     ],
+     "bearing": 138,
+     "radiusM": 12,
+     "osm": [
+      569892720
+     ]
+    }
+   ],
+   "charges": "$1.34"
+  },
+  "2X - Dolphin Center": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.231554,
+      25.959743
+     ],
+     "bearing": 265,
+     "radiusM": 12,
+     "osm": [
+      98998296
+     ]
+    },
+    {
+     "at": [
+      -80.231591,
+      25.959389
+     ],
+     "bearing": 91,
+     "radiusM": 12,
+     "osm": [
+      471596220
+     ]
+    }
+   ],
+   "charges": "$0.80"
+  },
+  "86 - Boynton Beach": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.171464,
+      26.525352
+     ],
+     "bearing": 38,
+     "radiusM": 12,
+     "osm": [
+      99585737
+     ]
+    },
+    {
+     "at": [
+      -80.174803,
+      26.529198
+     ],
+     "bearing": 359,
+     "radiusM": 12,
+     "osm": [
+      525413074
+     ]
+    }
+   ],
+   "charges": "$0.80"
+  },
+  "259 - Orlando (I-4)": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.461186,
+      28.473946
+     ],
+     "bearing": 109,
+     "radiusM": 12,
+     "osm": [
+      249837011
+     ]
+    },
+    {
+     "at": [
+      -81.4467,
+      28.475947
+     ],
+     "bearing": 327,
+     "radiusM": 12,
+     "osm": [
+      494664066
+     ]
+    },
+    {
+     "at": [
+      -81.448401,
+      28.475019
+     ],
+     "bearing": 184,
+     "radiusM": 12,
+     "osm": [
+      616935518
+     ]
+    }
+   ],
+   "charges": " 0.54"
+  },
+  "58 - Sunrise Boulevard": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.219562,
+      26.140361
+     ],
+     "bearing": 178,
+     "radiusM": 12,
+     "osm": [
+      444664921
+     ]
+    },
+    {
+     "at": [
+      -80.217633,
+      26.138718
+     ],
+     "bearing": 168,
+     "radiusM": 12,
+     "osm": [
+      3822637456
+     ]
+    },
+    {
+     "at": [
+      -80.218973,
+      26.133315
+     ],
+     "bearing": 170,
+     "radiusM": 12,
+     "osm": [
+      6695971068
+     ]
+    },
+    {
+     "at": [
+      -80.218358,
+      26.133667
+     ],
+     "bearing": 349,
+     "radiusM": 12,
+     "osm": [
+      9342367122
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "249 - Osceola Parkway (Dart Blvd.)": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.38014,
+      28.342508
+     ],
+     "bearing": 333,
+     "radiusM": 12,
+     "osm": [
+      494556022
+     ]
+    },
+    {
+     "at": [
+      -81.381658,
+      28.342521
+     ],
+     "bearing": 170,
+     "radiusM": 12,
+     "osm": [
+      494556152
+     ]
+    }
+   ],
+   "charges": "$1.34"
+  },
+  "240 - Clay Whaley Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.318076,
+      28.222584
+     ],
+     "bearing": 313,
+     "radiusM": 12,
+     "osm": [
+      494597737
+     ]
+    },
+    {
+     "at": [
+      -81.318995,
+      28.22237
+     ],
+     "bearing": 146,
+     "radiusM": 12,
+     "osm": [
+      494598040
+     ]
+    }
+   ],
+   "charges": "$1.34"
+  },
+  "255 - Consulate Drive": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.411483,
+      28.435768
+     ],
+     "bearing": 153,
+     "radiusM": 12,
+     "osm": [
+      500024192
+     ]
+    }
+   ],
+   "charges": "$0.80"
+  },
+  "49 - Hollywood Boulevard": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.212658,
+      26.006522
+     ],
+     "bearing": 359,
+     "radiusM": 16,
+     "osm": [
+      522559419,
+      522572477
+     ]
+    },
+    {
+     "at": [
+      -80.2128,
+      26.00652
+     ],
+     "bearing": 179,
+     "radiusM": 16,
+     "osm": [
+      522567633,
+      522569590
+     ]
+    },
+    {
+     "at": [
+      -80.213406,
+      26.010852
+     ],
+     "bearing": 191,
+     "radiusM": 12,
+     "osm": [
+      4512346410
+     ]
+    }
+   ],
+   "charges": "0.54 $0.54"
+  },
+  "53 - Griffin Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.215872,
+      26.067954
+     ],
+     "bearing": 178,
+     "radiusM": 12,
+     "osm": [
+      522801379
+     ]
+    },
+    {
+     "at": [
+      -80.215119,
+      26.067453
+     ],
+     "bearing": 358,
+     "radiusM": 12,
+     "osm": [
+      522803087
+     ]
+    }
+   ],
+   "charges": "$0.26"
+  },
+  "62 - Commercial Boulevard": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.211961,
+      26.191118
+     ],
+     "bearing": 213,
+     "radiusM": 12,
+     "osm": [
+      523800468
+     ]
+    },
+    {
+     "at": [
+      -80.2091,
+      26.194525
+     ],
+     "bearing": 215,
+     "radiusM": 12,
+     "osm": [
+      523809363
+     ]
+    },
+    {
+     "at": [
+      -80.209476,
+      26.193089
+     ],
+     "bearing": 38,
+     "radiusM": 18,
+     "osm": [
+      5017071791,
+      5017071795
+     ]
+    }
+   ],
+   "charges": "$0.80"
+  },
+  "67 - Coconut Creek Pkwy.": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.164956,
+      26.247472
+     ],
+     "bearing": 179,
+     "radiusM": 16,
+     "osm": [
+      524133758,
+      14191250078
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "69 - Sample Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.165911,
+      26.272382
+     ],
+     "bearing": 180,
+     "radiusM": 16,
+     "osm": [
+      524164897,
+      14089576637
+     ]
+    },
+    {
+     "at": [
+      -80.165727,
+      26.272383
+     ],
+     "bearing": 359,
+     "radiusM": 16,
+     "osm": [
+      4365769106,
+      14089571738
+     ]
+    }
+   ],
+   "charges": "$0.26 1.07 "
+  },
+  "75 - Boca Raton": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.169185,
+      26.371667
+     ],
+     "bearing": 179,
+     "radiusM": 12,
+     "osm": [
+      524608395
+     ]
+    },
+    {
+     "at": [
+      -80.168962,
+      26.371674
+     ],
+     "bearing": 0,
+     "radiusM": 12,
+     "osm": [
+      1747161236
+     ]
+    }
+   ],
+   "charges": "0.26"
+  },
+  "81 - Delray Beach": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.17625,
+      26.454746
+     ],
+     "bearing": 359,
+     "radiusM": 12,
+     "osm": [
+      524664510
+     ]
+    },
+    {
+     "at": [
+      -80.172789,
+      26.456073
+     ],
+     "bearing": 175,
+     "radiusM": 12,
+     "osm": [
+      524667298
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "272 - Winter Garden/Clermont (SR 50)": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.636541,
+      28.547917
+     ],
+     "bearing": 89,
+     "radiusM": 16,
+     "osm": [
+      568208141,
+      7646444401
+     ]
+    },
+    {
+     "at": [
+      -81.634674,
+      28.548792
+     ],
+     "bearing": 274,
+     "radiusM": 22,
+     "osm": [
+      618530723,
+      9217729489,
+      9217729490
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "296 - CR 470": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.942529,
+      28.756884
+     ],
+     "bearing": 180,
+     "radiusM": 12,
+     "osm": [
+      569892022
+     ]
+    },
+    {
+     "at": [
+      -81.933892,
+      28.753649
+     ],
+     "bearing": 179,
+     "radiusM": 12,
+     "osm": [
+      569892115
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "244 - Kissimmee-St. Cloud North": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.34916,
+      28.286556
+     ],
+     "bearing": 35,
+     "radiusM": 12,
+     "osm": [
+      616961777
+     ]
+    },
+    {
+     "at": [
+      -81.34924,
+      28.286613
+     ],
+     "bearing": 217,
+     "radiusM": 12,
+     "osm": [
+      616961778
+     ]
+    }
+   ],
+   "charges": "1.34"
+  },
+  "254 - Orlando South (US 17/92/441)": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.40086,
+      28.429608
+     ],
+     "bearing": 131,
+     "radiusM": 12,
+     "osm": [
+      4136072440
+     ]
+    },
+    {
+     "at": [
+      -81.40073,
+      28.429738
+     ],
+     "bearing": 309,
+     "radiusM": 12,
+     "osm": [
+      4136072447
+     ]
+    }
+   ],
+   "charges": "$.0.80"
+  },
+  "251 - SR 417": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.389994,
+      28.374948
+     ],
+     "bearing": 354,
+     "radiusM": 12,
+     "osm": [
+      5297018346
+     ]
+    },
+    {
+     "at": [
+      -81.390743,
+      28.375746
+     ],
+     "bearing": 175,
+     "radiusM": 12,
+     "osm": [
+      10013311213
+     ]
+    }
+   ],
+   "charges": "$0.80"
+  },
+  "278 - Minneola (Hancock Rd.)": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.715765,
+      28.597558
+     ],
+     "bearing": 1,
+     "radiusM": 12,
+     "osm": [
+      9573976732
+     ]
+    },
+    {
+     "at": [
+      -81.716447,
+      28.595497
+     ],
+     "bearing": 145,
+     "radiusM": 12,
+     "osm": [
+      9573976733
+     ]
+    }
+   ],
+   "charges": "$0.80 0.80"
+  }
+ },
+ "fl-heft": {
+  "47 - NW 27th Avenue": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.248882,
+      25.973719
+     ],
+     "bearing": 230,
+     "radiusM": 12,
+     "osm": [
+      95954808
+     ]
+    },
+    {
+     "at": [
+      -80.253153,
+      25.971895
+     ],
+     "bearing": 91,
+     "radiusM": 12,
+     "osm": [
+      13799285539
+     ]
+    }
+   ],
+   "charges": "$0.80 "
+  },
+  "32 - OKEECHOBEE PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.387437,
+      25.857722
+     ],
+     "bearing": 359,
+     "radiusM": 60,
+     "osm": [
+      619615310
+     ]
+    },
+    {
+     "at": [
+      -80.387767,
+      25.857988
+     ],
+     "bearing": 179,
+     "radiusM": 60,
+     "osm": [
+      5057880831
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "22 - BIRD ROAD PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.38361,
+      25.710052
+     ],
+     "bearing": 179,
+     "radiusM": 60,
+     "osm": [
+      457049491
+     ]
+    },
+    {
+     "at": [
+      -80.38323,
+      25.710062
+     ],
+     "bearing": 358,
+     "radiusM": 60,
+     "osm": [
+      457050119
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "10 - HOMESTEAD PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.362961,
+      25.551253
+     ],
+     "bearing": 179,
+     "radiusM": 60,
+     "osm": [
+      9043777664
+     ]
+    },
+    {
+     "at": [
+      -80.362672,
+      25.551261
+     ],
+     "bearing": 0,
+     "radiusM": 60,
+     "osm": [
+      9043777665
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "25 - US 41 (SW 8th Street)": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.382678,
+      25.760366
+     ],
+     "bearing": 203,
+     "radiusM": 12,
+     "osm": [
+      98979558
+     ]
+    },
+    {
+     "at": [
+      -80.386213,
+      25.764884
+     ],
+     "bearing": 178,
+     "radiusM": 12,
+     "osm": [
+      99027536
+     ]
+    },
+    {
+     "at": [
+      -80.387289,
+      25.75983
+     ],
+     "bearing": 0,
+     "radiusM": 12,
+     "osm": [
+      99051630
+     ]
+    },
+    {
+     "at": [
+      -80.383355,
+      25.760409
+     ],
+     "bearing": 140,
+     "radiusM": 12,
+     "osm": [
+      8899639362
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "34 - NW 106th Street": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.385778,
+      25.870249
+     ],
+     "bearing": 270,
+     "radiusM": 12,
+     "osm": [
+      98980540
+     ]
+    },
+    {
+     "at": [
+      -80.389281,
+      25.871758
+     ],
+     "bearing": 204,
+     "radiusM": 12,
+     "osm": [
+      99001932
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "23 - SW 40th Street (Bird Road)": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.384072,
+      25.737498
+     ],
+     "bearing": 358,
+     "radiusM": 12,
+     "osm": [
+      98988520
+     ]
+    },
+    {
+     "at": [
+      -80.384651,
+      25.734697
+     ],
+     "bearing": 180,
+     "radiusM": 12,
+     "osm": [
+      5057966002
+     ]
+    }
+   ],
+   "charges": " $0.54"
+  },
+  "27 - NW 12th St (Beacon Tradeport)": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.383694,
+      25.784148
+     ],
+     "bearing": 180,
+     "radiusM": 12,
+     "osm": [
+      98989778
+     ]
+    },
+    {
+     "at": [
+      -80.387855,
+      25.784282
+     ],
+     "bearing": 356,
+     "radiusM": 12,
+     "osm": [
+      99040140
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "29 - NW 41st Street": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.386614,
+      25.806539
+     ],
+     "bearing": 179,
+     "radiusM": 12,
+     "osm": [
+      99011380
+     ]
+    },
+    {
+     "at": [
+      -80.385779,
+      25.80719
+     ],
+     "bearing": 2,
+     "radiusM": 12,
+     "osm": [
+      13832395518
+     ]
+    }
+   ],
+   "charges": "$0.54 "
+  },
+  "19 - SW 120th Street": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.387395,
+      25.656059
+     ],
+     "bearing": 171,
+     "radiusM": 12,
+     "osm": [
+      456357980
+     ]
+    },
+    {
+     "at": [
+      -80.385946,
+      25.655946
+     ],
+     "bearing": 5,
+     "radiusM": 12,
+     "osm": [
+      7859134125
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "20 - Kendall Drive": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.389461,
+      25.683558
+     ],
+     "bearing": 174,
+     "radiusM": 12,
+     "osm": [
+      456384740
+     ]
+    },
+    {
+     "at": [
+      -80.387737,
+      25.683881
+     ],
+     "bearing": 35,
+     "radiusM": 12,
+     "osm": [
+      456388215
+     ]
+    }
+   ],
+   "charges": "$0.54 0.54"
+  },
+  "2 - Campbell Drive (SW 312th St)": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.444263,
+      25.476149
+     ],
+     "bearing": 181,
+     "radiusM": 12,
+     "osm": [
+      457363314
+     ]
+    },
+    {
+     "at": [
+      -80.438535,
+      25.475898
+     ],
+     "bearing": 25,
+     "radiusM": 12,
+     "osm": [
+      457363333
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "5 - Biscayne Drive (SW 288th St)": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.416026,
+      25.497682
+     ],
+     "bearing": 46,
+     "radiusM": 12,
+     "osm": [
+      457363474
+     ]
+    },
+    {
+     "at": [
+      -80.418001,
+      25.498025
+     ],
+     "bearing": 179,
+     "radiusM": 12,
+     "osm": [
+      457363490
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "35 - Okeechobee Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.382785,
+      25.904088
+     ],
+     "bearing": 342,
+     "radiusM": 12,
+     "osm": [
+      457523365
+     ]
+    },
+    {
+     "at": [
+      -80.385007,
+      25.904514
+     ],
+     "bearing": 227,
+     "radiusM": 12,
+     "osm": [
+      457527027
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "43 - NW 57th Avenue": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.297698,
+      25.969455
+     ],
+     "bearing": 133,
+     "radiusM": 12,
+     "osm": [
+      457597974
+     ]
+    },
+    {
+     "at": [
+      -80.294023,
+      25.973015
+     ],
+     "bearing": 89,
+     "radiusM": 12,
+     "osm": [
+      5057857178
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "31 - NW 74th Street": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.386678,
+      25.83703
+     ],
+     "bearing": 358,
+     "radiusM": 12,
+     "osm": [
+      1825000980
+     ]
+    }
+   ],
+   "charges": ""
+  },
+  "16 - Coral Reef Drive": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.379695,
+      25.625724
+     ],
+     "bearing": 167,
+     "radiusM": 12,
+     "osm": [
+      7972867800
+     ]
+    },
+    {
+     "at": [
+      -80.378461,
+      25.624512
+     ],
+     "bearing": 358,
+     "radiusM": 12,
+     "osm": [
+      7972867801
+     ]
+    }
+   ],
+   "charges": "0.54"
+  },
+  "9 - Allapattah Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.374172,
+      25.531419
+     ],
+     "bearing": 89,
+     "radiusM": 12,
+     "osm": [
+      8975813779
+     ]
+    },
+    {
+     "at": [
+      -80.374886,
+      25.53297
+     ],
+     "bearing": 214,
+     "radiusM": 12,
+     "osm": [
+      9386605931
+     ]
+    }
+   ],
+   "charges": "$0.80"
+  }
+ },
+ "fl-beachline-west": {
+  "6 - MAINLINE PLAZA TOTAL": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -81.384831,
+      28.444121
+     ],
+     "bearing": 254,
+     "radiusM": 60,
+     "osm": [
+      5607010106
+     ]
+    },
+    {
+     "at": [
+      -81.384776,
+      28.443919
+     ],
+     "bearing": 74,
+     "radiusM": 60,
+     "osm": [
+      5607010107
+     ]
+    }
+   ],
+   "charges": "$2.03"
+  }
+ },
+ "fl-beachline-east": {
+  "31 - SR 520": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.97699,
+      28.452109
+     ],
+     "bearing": 77,
+     "radiusM": 12,
+     "osm": [
+      616814380
+     ]
+    },
+    {
+     "at": [
+      -80.978094,
+      28.453219
+     ],
+     "bearing": 285,
+     "radiusM": 12,
+     "osm": [
+      616814384
+     ]
+    }
+   ],
+   "charges": "$0.75"
+  }
+ },
+ "fl-sawgrass": {
+  "20 - DEERFIELD PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.175932,
+      26.305376
+     ],
+     "bearing": 268,
+     "radiusM": 60,
+     "osm": [
+      529402597
+     ]
+    },
+    {
+     "at": [
+      -80.175926,
+      26.305226
+     ],
+     "bearing": 88,
+     "radiusM": 60,
+     "osm": [
+      3297554594
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "1B - SUNRISE PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.332277,
+      26.156584
+     ],
+     "bearing": 45,
+     "radiusM": 60,
+     "osm": [
+      3298202898
+     ]
+    },
+    {
+     "at": [
+      -80.332455,
+      26.156754
+     ],
+     "bearing": 227,
+     "radiusM": 60,
+     "osm": [
+      3298202905
+     ]
+    }
+   ],
+   "charges": "1.07"
+  },
+  "1B - Pat Salerno Drive": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.331989,
+      26.156486
+     ],
+     "bearing": 46,
+     "radiusM": 12,
+     "osm": [
+      528927301
+     ]
+    },
+    {
+     "at": [
+      -80.33073,
+      26.158716
+     ],
+     "bearing": 227,
+     "radiusM": 12,
+     "osm": [
+      4724518865
+     ]
+    }
+   ],
+   "charges": "1.07"
+  },
+  "5 - Commercial Boulevard": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.294609,
+      26.196674
+     ],
+     "bearing": 343,
+     "radiusM": 12,
+     "osm": [
+      529043254
+     ]
+    },
+    {
+     "at": [
+      -80.29577,
+      26.197282
+     ],
+     "bearing": 171,
+     "radiusM": 12,
+     "osm": [
+      9203712119
+     ]
+    }
+   ],
+   "charges": "0.54"
+  },
+  "18 - A/B - US 441 (SR 7)": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.205102,
+      26.301181
+     ],
+     "bearing": 226,
+     "radiusM": 12,
+     "osm": [
+      529395571
+     ]
+    },
+    {
+     "at": [
+      -80.200885,
+      26.29809
+     ],
+     "bearing": 271,
+     "radiusM": 12,
+     "osm": [
+      4415722215
+     ]
+    },
+    {
+     "at": [
+      -80.206812,
+      26.299674
+     ],
+     "bearing": 99,
+     "radiusM": 12,
+     "osm": [
+      5024747702
+     ]
+    }
+   ],
+   "charges": "0.54"
+  },
+  "19 - Lyons Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.19035,
+      26.299666
+     ],
+     "bearing": 94,
+     "radiusM": 12,
+     "osm": [
+      529400463
+     ]
+    },
+    {
+     "at": [
+      -80.188968,
+      26.300806
+     ],
+     "bearing": 252,
+     "radiusM": 12,
+     "osm": [
+      529400553
+     ]
+    }
+   ],
+   "charges": "0.80"
+  },
+  "15 - University Drive": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.254609,
+      26.302345
+     ],
+     "bearing": 267,
+     "radiusM": 12,
+     "osm": [
+      3290100128
+     ]
+    },
+    {
+     "at": [
+      -80.254153,
+      26.301499
+     ],
+     "bearing": 95,
+     "radiusM": 12,
+     "osm": [
+      4598318855
+     ]
+    }
+   ],
+   "charges": "0.26"
+  },
+  "8 - Atlantic Boulevard": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.295561,
+      26.234554
+     ],
+     "bearing": 346,
+     "radiusM": 12,
+     "osm": [
+      3873928569
+     ]
+    },
+    {
+     "at": [
+      -80.296992,
+      26.236422
+     ],
+     "bearing": 176,
+     "radiusM": 12,
+     "osm": [
+      4170392561
+     ]
+    }
+   ],
+   "charges": "0.54"
+  },
+  "11 - Sample Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.296206,
+      26.275636
+     ],
+     "bearing": 348,
+     "radiusM": 12,
+     "osm": [
+      4324937797
+     ]
+    },
+    {
+     "at": [
+      -80.297259,
+      26.27605
+     ],
+     "bearing": 180,
+     "radiusM": 12,
+     "osm": [
+      4324937798
+     ]
+    }
+   ],
+   "charges": "0.26"
+  },
+  "3 - Oakland Park Boulevard": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -80.314927,
+      26.172784
+     ],
+     "bearing": 227,
+     "radiusM": 12,
+     "osm": [
+      5485115900
+     ]
+    },
+    {
+     "at": [
+      -80.314564,
+      26.171844
+     ],
+     "bearing": 38,
+     "radiusM": 12,
+     "osm": [
+      5485115909
+     ]
+    }
+   ],
+   "charges": "0.80"
+  }
+ },
+ "fl-veterans": {
+  "6B - Anderson Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -82.542954,
+      28.035121
+     ],
+     "bearing": 82,
+     "radiusM": 12,
+     "osm": [
+      5799229406
+     ]
+    },
+    {
+     "at": [
+      -82.542981,
+      28.035239
+     ],
+     "bearing": 262,
+     "radiusM": 12,
+     "osm": [
+      5799281515
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "11 - SUGARWOOD PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -82.554663,
+      28.085827
+     ],
+     "bearing": 258,
+     "radiusM": 60,
+     "osm": [
+      5804952901
+     ]
+    },
+    {
+     "at": [
+      -82.554608,
+      28.085591
+     ],
+     "bearing": 79,
+     "radiusM": 60,
+     "osm": [
+      5804957279
+     ]
+    }
+   ],
+   "charges": "$0.80"
+  },
+  "6 - ANDERSON PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -82.553239,
+      28.037784
+     ],
+     "bearing": 286,
+     "radiusM": 60,
+     "osm": [
+      4900622492
+     ]
+    },
+    {
+     "at": [
+      -82.553315,
+      28.037559
+     ],
+     "bearing": 106,
+     "radiusM": 60,
+     "osm": [
+      4900622493
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "6A - Waters Avenue": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -82.54469,
+      28.023442
+     ],
+     "bearing": 179,
+     "radiusM": 12,
+     "osm": [
+      1602964050
+     ]
+    },
+    {
+     "at": [
+      -82.544032,
+      28.023432
+     ],
+     "bearing": 0,
+     "radiusM": 12,
+     "osm": [
+      1602964051
+     ]
+    }
+   ],
+   "charges": "0.54"
+  },
+  "8 - Wilsky Boulevard": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -82.565271,
+      28.044269
+     ],
+     "bearing": 271,
+     "radiusM": 12,
+     "osm": [
+      1602964708
+     ]
+    },
+    {
+     "at": [
+      -82.564484,
+      28.045643
+     ],
+     "bearing": 295,
+     "radiusM": 12,
+     "osm": [
+      1602964777
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "9 - Gunn Highway": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -82.567155,
+      28.066998
+     ],
+     "bearing": 211,
+     "radiusM": 12,
+     "osm": [
+      1602964934
+     ]
+    },
+    {
+     "at": [
+      -82.566652,
+      28.066527
+     ],
+     "bearing": 26,
+     "radiusM": 12,
+     "osm": [
+      1602964935
+     ]
+    }
+   ],
+   "charges": "$.026"
+  },
+  "12 - Hutchison Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -82.542153,
+      28.097895
+     ],
+     "bearing": 7,
+     "radiusM": 12,
+     "osm": [
+      1602965571
+     ]
+    },
+    {
+     "at": [
+      -82.542615,
+      28.10031
+     ],
+     "bearing": 193,
+     "radiusM": 12,
+     "osm": [
+      1602965615
+     ]
+    }
+   ],
+   "charges": "$0.26"
+  },
+  "4 - Hillsborough Avenue": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -82.545551,
+      27.993484
+     ],
+     "bearing": 0,
+     "radiusM": 12,
+     "osm": [
+      5797435455
+     ]
+    },
+    {
+     "at": [
+      -82.54616,
+      27.992648
+     ],
+     "bearing": 176,
+     "radiusM": 12,
+     "osm": [
+      5797435473
+     ]
+    }
+   ],
+   "charges": "$0.26"
+  }
+ },
+ "fl-seminole": {
+  "47 - LAKE JESUP PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -81.255472,
+      28.739519
+     ],
+     "bearing": 321,
+     "radiusM": 60,
+     "osm": [
+      54728165
+     ]
+    },
+    {
+     "at": [
+      -81.259397,
+      28.742803
+     ],
+     "bearing": 135,
+     "radiusM": 60,
+     "osm": [
+      54729413
+     ]
+    }
+   ],
+   "charges": "$2.13"
+  },
+  "38 - SR 426 / Aloma Avenue": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.257944,
+      28.616681
+     ],
+     "bearing": 3,
+     "radiusM": 12,
+     "osm": [
+      595489713
+     ]
+    },
+    {
+     "at": [
+      -81.259144,
+      28.617436
+     ],
+     "bearing": 179,
+     "radiusM": 12,
+     "osm": [
+      616871983
+     ]
+    }
+   ],
+   "charges": "$0.26"
+  },
+  "50 - US 17 / 92": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.28673,
+      28.771667
+     ],
+     "bearing": 98,
+     "radiusM": 12,
+     "osm": [
+      600244821
+     ]
+    },
+    {
+     "at": [
+      -81.275207,
+      28.773661
+     ],
+     "bearing": 180,
+     "radiusM": 12,
+     "osm": [
+      600244849
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "44 - SR 434": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.226749,
+      28.688249
+     ],
+     "bearing": 352,
+     "radiusM": 12,
+     "osm": [
+      616871620
+     ]
+    }
+   ],
+   "charges": "$0.80"
+  },
+  "41 - Red Bug Lake Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.233137,
+      28.657977
+     ],
+     "bearing": 12,
+     "radiusM": 12,
+     "osm": [
+      616871942
+     ]
+    },
+    {
+     "at": [
+      -81.231925,
+      28.655011
+     ],
+     "bearing": 40,
+     "radiusM": 12,
+     "osm": [
+      616871967
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "49 - CR 427 / Lake Mary Boulevard": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.271044,
+      28.761078
+     ],
+     "bearing": 167,
+     "radiusM": 12,
+     "osm": [
+      616875119
+     ]
+    },
+    {
+     "at": [
+      -81.269825,
+      28.76149
+     ],
+     "bearing": 330,
+     "radiusM": 12,
+     "osm": [
+      616875126
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "52 - CR 46A / Sanford": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.300941,
+      28.787666
+     ],
+     "bearing": 344,
+     "radiusM": 12,
+     "osm": [
+      616881998
+     ]
+    },
+    {
+     "at": [
+      -81.30267,
+      28.788164
+     ],
+     "bearing": 183,
+     "radiusM": 12,
+     "osm": [
+      616882005
+     ]
+    }
+   ],
+   "charges": "$0.26"
+  }
+ },
+ "fl-southern-connector": {
+  "1 - CELEBRATION PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -81.542289,
+      28.326614
+     ],
+     "bearing": 270,
+     "radiusM": 60,
+     "osm": [
+      475060316
+     ]
+    },
+    {
+     "at": [
+      -81.542289,
+      28.326461
+     ],
+     "bearing": 89,
+     "radiusM": 60,
+     "osm": [
+      475060378
+     ]
+    }
+   ],
+   "charges": "$0.80"
+  },
+  "2 - Celebration Avenue / US 192": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.528373,
+      28.32828
+     ],
+     "bearing": 49,
+     "radiusM": 12,
+     "osm": [
+      475060435
+     ]
+    },
+    {
+     "at": [
+      -81.528973,
+      28.329055
+     ],
+     "bearing": 239,
+     "radiusM": 12,
+     "osm": [
+      475060478
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "3 - Osceola Parkway": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.516381,
+      28.343797
+     ],
+     "bearing": 234,
+     "radiusM": 12,
+     "osm": [
+      475073597
+     ]
+    },
+    {
+     "at": [
+      -81.51451,
+      28.34427
+     ],
+     "bearing": 43,
+     "radiusM": 12,
+     "osm": [
+      475073882
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  }
+ },
+ "fl-suncoast": {
+  "65 - LECANTO PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -82.516421,
+      28.825569
+     ],
+     "bearing": 180,
+     "radiusM": 60,
+     "osm": [
+      8301593188
+     ]
+    },
+    {
+     "at": [
+      -82.516133,
+      28.825574
+     ],
+     "bearing": 0,
+     "radiusM": 60,
+     "osm": [
+      9579351096
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "57 - SUGARMILL PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -82.493604,
+      28.658904
+     ],
+     "bearing": 180,
+     "radiusM": 60,
+     "osm": [
+      570536895
+     ]
+    },
+    {
+     "at": [
+      -82.492911,
+      28.659204
+     ],
+     "bearing": 359,
+     "radiusM": 60,
+     "osm": [
+      5818656898
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "49 - OAK HAMMOCK PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -82.489779,
+      28.599788
+     ],
+     "bearing": 330,
+     "radiusM": 60,
+     "osm": [
+      570535046
+     ]
+    },
+    {
+     "at": [
+      -82.490018,
+      28.599656
+     ],
+     "bearing": 150,
+     "radiusM": 60,
+     "osm": [
+      570535771
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "32 - SPRING HILL PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -82.527597,
+      28.393594
+     ],
+     "bearing": 43,
+     "radiusM": 60,
+     "osm": [
+      1602862815
+     ]
+    },
+    {
+     "at": [
+      -82.52864,
+      28.394412
+     ],
+     "bearing": 224,
+     "radiusM": 60,
+     "osm": [
+      1602862820
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "21 - ANCLOTE PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -82.550636,
+      28.254346
+     ],
+     "bearing": 178,
+     "radiusM": 60,
+     "osm": [
+      1602862266
+     ]
+    },
+    {
+     "at": [
+      -82.549109,
+      28.254466
+     ],
+     "bearing": 356,
+     "radiusM": 60,
+     "osm": [
+      1602862267
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "19 - SR 54": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -82.543609,
+      28.187734
+     ],
+     "bearing": 142,
+     "radiusM": 15,
+     "osm": [
+      570506542,
+      5104243490
+     ]
+    },
+    {
+     "at": [
+      -82.540812,
+      28.18603
+     ],
+     "bearing": 331,
+     "radiusM": 12,
+     "osm": [
+      14191656320
+     ]
+    }
+   ],
+   "charges": "0.26 $0.26 "
+  },
+  "37 - CR 578 (County Line Rd.)": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -82.484569,
+      28.436394
+     ],
+     "bearing": 352,
+     "radiusM": 12,
+     "osm": [
+      570522370
+     ]
+    },
+    {
+     "at": [
+      -82.485643,
+      28.436205
+     ],
+     "bearing": 186,
+     "radiusM": 12,
+     "osm": [
+      570522383
+     ]
+    }
+   ],
+   "charges": "$0.26"
+  },
+  "46 - SR 50": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -82.479781,
+      28.530865
+     ],
+     "bearing": 171,
+     "radiusM": 12,
+     "osm": [
+      570528389
+     ]
+    },
+    {
+     "at": [
+      -82.478991,
+      28.530528
+     ],
+     "bearing": 6,
+     "radiusM": 12,
+     "osm": [
+      5821584490
+     ]
+    }
+   ],
+   "charges": "$0.26"
+  },
+  "14 - Van Dyke Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -82.54756,
+      28.130074
+     ],
+     "bearing": 344,
+     "radiusM": 12,
+     "osm": [
+      1041151653
+     ]
+    },
+    {
+     "at": [
+      -82.549124,
+      28.130509
+     ],
+     "bearing": 176,
+     "radiusM": 12,
+     "osm": [
+      1602861450
+     ]
+    }
+   ],
+   "charges": "$0.26"
+  },
+  "25 - Ridge Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -82.550866,
+      28.286064
+     ],
+     "bearing": 184,
+     "radiusM": 12,
+     "osm": [
+      14191645451
+     ]
+    },
+    {
+     "at": [
+      -82.549681,
+      28.2858
+     ],
+     "bearing": 349,
+     "radiusM": 12,
+     "osm": [
+      14191645452
+     ]
+    }
+   ],
+   "charges": ""
+  }
+ },
+ "fl-polk": {
+  "19 - EASTERN PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -81.829886,
+      28.094584
+     ],
+     "bearing": 359,
+     "radiusM": 60,
+     "osm": [
+      13987066826
+     ]
+    },
+    {
+     "at": [
+      -81.830165,
+      28.094585
+     ],
+     "bearing": 182,
+     "radiusM": 60,
+     "osm": [
+      13987066827
+     ]
+    }
+   ],
+   "charges": "1.16"
+  },
+  "16 - WINTER LAKE PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -81.83259,
+      28.032841
+     ],
+     "bearing": 352,
+     "radiusM": 60,
+     "osm": [
+      13987066824
+     ]
+    },
+    {
+     "at": [
+      -81.832872,
+      28.032814
+     ],
+     "bearing": 172,
+     "radiusM": 60,
+     "osm": [
+      13987066825
+     ]
+    }
+   ],
+   "charges": "0.58"
+  },
+  "13 - CENTRAL PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -81.871296,
+      28.009681
+     ],
+     "bearing": 264,
+     "radiusM": 60,
+     "osm": [
+      100321381
+     ]
+    },
+    {
+     "at": [
+      -81.871287,
+      28.009487
+     ],
+     "bearing": 84,
+     "radiusM": 60,
+     "osm": [
+      100322021
+     ]
+    }
+   ],
+   "charges": "0.58 0.86"
+  },
+  "8 - WESTERN PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -81.938053,
+      27.995151
+     ],
+     "bearing": 85,
+     "radiusM": 150,
+     "osm": [
+      100321920,
+      13987066823
+     ]
+    },
+    {
+     "at": [
+      -81.938117,
+      27.995548
+     ],
+     "bearing": 263,
+     "radiusM": 150,
+     "osm": [
+      4341889288,
+      14191773651
+     ]
+    }
+   ],
+   "charges": " $1.16"
+  },
+  "7 - South Florida Avenue": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.954319,
+      27.996472
+     ],
+     "bearing": 89,
+     "radiusM": 12,
+     "osm": [
+      100006512
+     ]
+    },
+    {
+     "at": [
+      -81.960117,
+      27.995971
+     ],
+     "bearing": 94,
+     "radiusM": 12,
+     "osm": [
+      4341889990
+     ]
+    }
+   ],
+   "charges": "$0.58"
+  },
+  "9 - Lakeland Highlands Rd.": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.921541,
+      27.996016
+     ],
+     "bearing": 89,
+     "radiusM": 12,
+     "osm": [
+      100035236
+     ]
+    },
+    {
+     "at": [
+      -81.921577,
+      27.99693
+     ],
+     "bearing": 269,
+     "radiusM": 12,
+     "osm": [
+      4341889287
+     ]
+    }
+   ],
+   "charges": "$0.28"
+  },
+  "4 - Waring Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -82.000008,
+      27.998829
+     ],
+     "bearing": 104,
+     "radiusM": 12,
+     "osm": [
+      100041780
+     ]
+    },
+    {
+     "at": [
+      -82.002824,
+      28.000851
+     ],
+     "bearing": 298,
+     "radiusM": 12,
+     "osm": [
+      2810382600
+     ]
+    }
+   ],
+   "charges": "$0.58"
+  },
+  "5 - Harden Boulevard": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.986885,
+      27.996943
+     ],
+     "bearing": 97,
+     "radiusM": 12,
+     "osm": [
+      605248231
+     ]
+    },
+    {
+     "at": [
+      -81.979468,
+      27.996658
+     ],
+     "bearing": 269,
+     "radiusM": 12,
+     "osm": [
+      4341889991
+     ]
+    }
+   ],
+   "charges": "$0.58"
+  },
+  "23 - Pace Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.841585,
+      28.137519
+     ],
+     "bearing": 180,
+     "radiusM": 12,
+     "osm": [
+      4341889237
+     ]
+    },
+    {
+     "at": [
+      -81.837341,
+      28.134674
+     ],
+     "bearing": 180,
+     "radiusM": 12,
+     "osm": [
+      4341889238
+     ]
+    }
+   ],
+   "charges": "$0.58"
+  },
+  "18 - CR 546 (Old Dixie Hwy)": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.833555,
+      28.071823
+     ],
+     "bearing": 182,
+     "radiusM": 12,
+     "osm": [
+      4341889240
+     ]
+    },
+    {
+     "at": [
+      -81.832214,
+      28.071636
+     ],
+     "bearing": 16,
+     "radiusM": 12,
+     "osm": [
+      4341889241
+     ]
+    }
+   ],
+   "charges": "$0.28"
+  },
+  "3 - Airport Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -82.017124,
+      28.009011
+     ],
+     "bearing": 290,
+     "radiusM": 12,
+     "osm": [
+      4341891988
+     ]
+    },
+    {
+     "at": [
+      -82.017532,
+      28.008191
+     ],
+     "bearing": 110,
+     "radiusM": 12,
+     "osm": [
+      4341892189
+     ]
+    }
+   ],
+   "charges": "$0.28"
+  }
+ }
+}
