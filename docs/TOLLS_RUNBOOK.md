@@ -102,7 +102,8 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 16 | T2-D | California | Worker | ☑ | 8 verified (BATA 8–14, Golden Gate 15), 1 prohibited (91 Express Lanes 18); Orange County toll roads 19–21 and SR 125 (23) split to T2-D2 (sites refuse scripts) |
 | 16b | T2-D2 | Orange County toll roads (TCA: SR 73, 133, 241, 261; FHWA 19–21) and SR 125 South Bay Expressway (23) (needs the owner's downloads first) | Worker | ☑ | 3 verified (TCA Eastern 19, Foothill 20, San Joaquin Hills 21) from the owner-saved FY 2027 rate card (time of day by direction, FasTrak / Non-Account, 2, 3–4, 5+ axles); SR 125 (23) split to T2-D3 |
 | 16c | T2-D3 | SR 125 South Bay Expressway (23) (needs the owner's download first) | Worker | ⏸ | Blocked: SR 125 rates only in SANDAG's calculator; owner saves the rate table to `.cache/tolls/sr125/` |
-| 17 | T2-E | Virginia, Carolinas (now also I-66 Express outside the Beltway, X-6, from PROHIB: semi-trucks allowed, toll class 10, dynamic) | Worker | ◐ | |
+| 17 | T2-E | Virginia, Carolinas (now also I-66 Express outside the Beltway, X-6, from PROHIB: semi-trucks allowed, toll class 10, dynamic) | Worker | ☑ | 11 verified (Pocahontas 282, Chesapeake 281, Southern Connector 219, RMTA Downtown 277 + Powhite X-30, Powhite Ext. 276, Dulles Toll Road 279, Dulles Greenway 280, Triangle 193); Boulevard Bridge 272 trucks-prohibited; Cross Island 221 and Coleman 275 out of scope (tolls ended); I-66 X-6 pending (dynamic, no published min–max); ERT X-2 split to T2-E2 |
+| 17b | T2-E2 | Elizabeth River Tunnels (X-2) (needs the owner's download first) | Worker | ⏸ | Blocked: driveert.com serves scripts only an app shell; owner saves ERC's toll rates page to `.cache/tolls/ert/` |
 | 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink (now also, from PROHIB: Colorado express lanes 24, US 36 337, C-470 / I-25 South X-8, and Minnesota E-ZPass lanes 113) | Worker | ☐ | |
 | 19 | QA-2 | Repeat the corridor check with Tier 2 corridors (Dallas → Houston, Austin → San Antonio, Miami → Orlando, Bay Area, Norfolk → Richmond); also the open items QA left (see its handoff note) | **Lead** | ☐ | |
 
@@ -230,6 +231,16 @@ leave it `local` with a reason.
 ## Handoff notes
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+**T2-E done (2026-12-15).** Virginia and the Carolinas (DECISIONS "Tolls T2-E").
+- **Owner, for T2-E2:** in a browser, save the Elizabeth River Tunnels' current toll rates (driveert.com, "Toll Rates"; the page as HTML or
+  a PDF of it, with the heavy-vehicle rates by time of day) to `.cache/tolls/ert/`. Then start a worker session.
+- **Refresh:** Dulles Toll Road rates are a transcribed image; when MWAA posts the 2028 table (the build fails: the page no longer names the
+  2023 table), transcribe it into `TABLE` in `ops/dulles-toll-road.mjs` and end the 2023 version. Dulles Greenway: a new calculator file
+  (`tolls-YYYY-MM-DD.json`) fails the build; set `JSON_FILE` and `FROM`, keeping the old version. Triangle: add NCTA's 2027 matrix (board
+  materials, usually November) as a new version from 2027-01-01. Powhite Parkway Extension: when VDOT removes the toll (planned early
+  2027), end the version and mark FHWA 276 out of scope.
+- **Not charged (positions missing in OSM):** Dulles Greenway ramp booths at exits 3–6 (Shreve Mill, Belmont Ridge, Claiborne, Ryan).
 
 **T2-A2 done (2026-12-15).** Toll 49 verified from the owner's rate cards (DECISIONS "Tolls T2-A2"). Owner: keep the two card images in
 `.cache/tolls/netrma/` (`toll-rates-2025.webp`, `toll-rates-2027.jpg`) on any machine that refreshes; a new card (2029) is
