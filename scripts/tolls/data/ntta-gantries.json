@@ -1,0 +1,3000 @@
+{
+ "ntta-dnt": {
+  "MLP1": {
+   "label": "Wycliff Main Lane Gantry",
+   "points": [
+    {
+     "at": [
+      -96.817657,
+      32.813906
+     ],
+     "bearing": 6,
+     "radiusM": 30,
+     "osm": [
+      82083346
+     ]
+    },
+    {
+     "at": [
+      -96.817769,
+      32.814206
+     ],
+     "bearing": 185,
+     "radiusM": 30,
+     "osm": [
+      82083591
+     ]
+    }
+   ]
+  },
+  "MOCLN": {
+   "label": "Mockingbird Lane",
+   "points": [
+    {
+     "at": [
+      -96.815051,
+      32.837851
+     ],
+     "bearing": 186,
+     "radiusM": 12,
+     "osm": [
+      1363129190
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.8146,
+      32.837963
+     ],
+     "bearing": 9,
+     "radiusM": 12,
+     "osm": [
+      4948149660
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "NORHY": {
+   "label": "Northwest Highway",
+   "points": [
+    {
+     "at": [
+      -96.811095,
+      32.866569
+     ],
+     "bearing": 358,
+     "radiusM": 12,
+     "osm": [
+      81634744
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.811445,
+      32.867827
+     ],
+     "bearing": 187,
+     "radiusM": 12,
+     "osm": [
+      81645017
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "ROYLN": {
+   "label": "Royal Lane",
+   "points": [
+    {
+     "at": [
+      -96.809536,
+      32.896127
+     ],
+     "bearing": 347,
+     "radiusM": 12,
+     "osm": [
+      1363129185
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.809924,
+      32.895768
+     ],
+     "bearing": 166,
+     "radiusM": 12,
+     "osm": [
+      2174653573
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "SPVRD": {
+   "label": "Spring Valley Road",
+   "points": [
+    {
+     "at": [
+      -96.821782,
+      32.933988
+     ],
+     "bearing": 1,
+     "radiusM": 12,
+     "osm": [
+      81550402
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.822257,
+      32.934626
+     ],
+     "bearing": 179,
+     "radiusM": 12,
+     "osm": [
+      81584578
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "BELRD": {
+   "label": "Belt Line Road",
+   "points": [
+    {
+     "at": [
+      -96.823179,
+      32.950046
+     ],
+     "bearing": 3,
+     "radiusM": 12,
+     "osm": [
+      81558981
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.821829,
+      32.966189
+     ],
+     "bearing": 181,
+     "radiusM": 12,
+     "osm": [
+      81597906
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.822756,
+      32.952464
+     ],
+     "bearing": 207,
+     "radiusM": 12,
+     "osm": [
+      81635819
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.821163,
+      32.965982
+     ],
+     "bearing": 1,
+     "radiusM": 12,
+     "osm": [
+      1363110597
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLP2": {
+   "label": "Trinity Mills Main Lane Gantry",
+   "points": [
+    {
+     "at": [
+      -96.828514,
+      32.984862
+     ],
+     "bearing": 3,
+     "radiusM": 30,
+     "osm": [
+      2174653577
+     ]
+    },
+    {
+     "at": [
+      -96.828649,
+      32.985091
+     ],
+     "bearing": 182,
+     "radiusM": 30,
+     "osm": [
+      2174653578
+     ]
+    }
+   ]
+  },
+  "FRARD": {
+   "label": "Frankford Road",
+   "points": [
+    {
+     "at": [
+      -96.829065,
+      32.999711
+     ],
+     "bearing": 0,
+     "radiusM": 12,
+     "osm": [
+      150059593
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.829429,
+      33.001649
+     ],
+     "bearing": 185,
+     "radiusM": 12,
+     "osm": [
+      2174653580
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "PARBD": {
+   "label": "Park Boulevard",
+   "points": [
+    {
+     "at": [
+      -96.830159,
+      33.025088
+     ],
+     "bearing": 180,
+     "radiusM": 14,
+     "osm": [
+      150079363,
+      8498901945
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.829475,
+      33.023079
+     ],
+     "bearing": 356,
+     "radiusM": 12,
+     "osm": [
+      150086617
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLP3": {
+   "label": "Parker Main Lane Gantry",
+   "points": [
+    {
+     "at": [
+      -96.82976,
+      33.038163
+     ],
+     "bearing": 180,
+     "radiusM": 30,
+     "osm": [
+      150226755
+     ]
+    },
+    {
+     "at": [
+      -96.82954,
+      33.037948
+     ],
+     "bearing": 1,
+     "radiusM": 30,
+     "osm": [
+      150227057
+     ]
+    }
+   ]
+  },
+  "WINPY": {
+   "label": "Windhaven Parkway",
+   "points": [
+    {
+     "at": [
+      -96.829615,
+      33.05179
+     ],
+     "bearing": 356,
+     "radiusM": 12,
+     "osm": [
+      150075339
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.830158,
+      33.052697
+     ],
+     "bearing": 180,
+     "radiusM": 12,
+     "osm": [
+      10838673558
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.82935,
+      33.056877
+     ],
+     "bearing": 12,
+     "radiusM": 12,
+     "osm": [
+      10838673559
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.829647,
+      33.057653
+     ],
+     "bearing": 196,
+     "radiusM": 12,
+     "osm": [
+      10838673560
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "SPCPY": {
+   "label": "Spring Creek Parkway",
+   "points": [
+    {
+     "at": [
+      -96.824268,
+      33.068662
+     ],
+     "bearing": 0,
+     "radiusM": 12,
+     "osm": [
+      150073469
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.82479,
+      33.068746
+     ],
+     "bearing": 180,
+     "radiusM": 12,
+     "osm": [
+      2174653584
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "HEADR": {
+   "label": "Headquarters Drive",
+   "points": [
+    {
+     "at": [
+      -96.822692,
+      33.087944
+     ],
+     "bearing": 5,
+     "radiusM": 12,
+     "osm": [
+      9879452008
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "GAYPY": {
+   "label": "Gaylord Parkway",
+   "points": [
+    {
+     "at": [
+      -96.823131,
+      33.094823
+     ],
+     "bearing": 177,
+     "radiusM": 12,
+     "osm": [
+      9879452007
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "LEBRD": {
+   "label": "Lebanon Road",
+   "points": [
+    {
+     "at": [
+      -96.823218,
+      33.110273
+     ],
+     "bearing": 1,
+     "radiusM": 12,
+     "osm": [
+      2174653587
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.823831,
+      33.110541
+     ],
+     "bearing": 181,
+     "radiusM": 12,
+     "osm": [
+      2174653588
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "STOPY": {
+   "label": "Stone Brook Parkway",
+   "points": [
+    {
+     "at": [
+      -96.838806,
+      33.140685
+     ],
+     "bearing": 158,
+     "radiusM": 12,
+     "osm": [
+      2134061059
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.823264,
+      33.127746
+     ],
+     "bearing": 349,
+     "radiusM": 12,
+     "osm": [
+      2174653589
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.823987,
+      33.128181
+     ],
+     "bearing": 169,
+     "radiusM": 12,
+     "osm": [
+      2174653590
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.838287,
+      33.140998
+     ],
+     "bearing": 340,
+     "radiusM": 12,
+     "osm": [
+      2174653591
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLP4": {
+   "label": "Eldorado Main Lane Gantry",
+   "points": [
+    {
+     "at": [
+      -96.839904,
+      33.163933
+     ],
+     "bearing": 2,
+     "radiusM": 30,
+     "osm": [
+      2174653592
+     ]
+    },
+    {
+     "at": [
+      -96.8401,
+      33.163937
+     ],
+     "bearing": 182,
+     "radiusM": 30,
+     "osm": [
+      2174653593
+     ]
+    }
+   ]
+  },
+  "ELDPY": {
+   "label": "Eldorado Parkway",
+   "points": [
+    {
+     "at": [
+      -96.83895,
+      33.184315
+     ],
+     "bearing": 2,
+     "radiusM": 12,
+     "osm": [
+      1840530630
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.839557,
+      33.184691
+     ],
+     "bearing": 182,
+     "radiusM": 12,
+     "osm": [
+      2174653594
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "FLSPY": {
+   "label": "Fields Parkway",
+   "points": [
+    {
+     "at": [
+      -96.824332,
+      33.202424
+     ],
+     "bearing": 53,
+     "radiusM": 12,
+     "osm": [
+      10838673561
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.824362,
+      33.203042
+     ],
+     "bearing": 233,
+     "radiusM": 12,
+     "osm": [
+      10838673562
+     ],
+     "ramp": true
+    }
+   ]
+  }
+ },
+ "ntta-pgbt": {
+  "MLRRD": {
+   "label": "Miller Road",
+   "points": [
+    {
+     "at": [
+      -96.553385,
+      32.878835
+     ],
+     "bearing": 338,
+     "radiusM": 12,
+     "osm": [
+      9209001129
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.553907,
+      32.878259
+     ],
+     "bearing": 161,
+     "radiusM": 12,
+     "osm": [
+      9209001130
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "LAKPY": {
+   "label": "Lakeview Parkway",
+   "points": [
+    {
+     "at": [
+      -96.555711,
+      32.894741
+     ],
+     "bearing": 1,
+     "radiusM": 12,
+     "osm": [
+      1557374235
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.556444,
+      32.895076
+     ],
+     "bearing": 182,
+     "radiusM": 12,
+     "osm": [
+      7768511643
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MERLG": {
+   "label": "Merritt Road",
+   "points": [
+    {
+     "at": [
+      -96.552082,
+      32.928425
+     ],
+     "bearing": 6,
+     "radiusM": 12,
+     "osm": [
+      1557374537
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.552758,
+      32.929466
+     ],
+     "bearing": 182,
+     "radiusM": 12,
+     "osm": [
+      7768511642
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLG5": {
+   "label": "Merritt Main Lane Gantry",
+   "points": [
+    {
+     "at": [
+      -96.559155,
+      32.944659
+     ],
+     "bearing": 137,
+     "radiusM": 30,
+     "osm": [
+      7746855263
+     ]
+    },
+    {
+     "at": [
+      -96.558534,
+      32.944552
+     ],
+     "bearing": 317,
+     "radiusM": 30,
+     "osm": [
+      7746855264
+     ]
+    }
+   ]
+  },
+  "MLSRD": {
+   "label": "Miles Road",
+   "points": [
+    {
+     "at": [
+      -96.587686,
+      32.949922
+     ],
+     "bearing": 84,
+     "radiusM": 12,
+     "osm": [
+      7746855265
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.586001,
+      32.950984
+     ],
+     "bearing": 262,
+     "radiusM": 12,
+     "osm": [
+      7746855266
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "FIRPY": {
+   "label": "Firewheel Parkway",
+   "points": [
+    {
+     "at": [
+      -96.614946,
+      32.947599
+     ],
+     "bearing": 118,
+     "radiusM": 12,
+     "osm": [
+      9209001131
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.614997,
+      32.948564
+     ],
+     "bearing": 301,
+     "radiusM": 12,
+     "osm": [
+      9209001132
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "CRIRD": {
+   "label": "Crist Road",
+   "points": [
+    {
+     "at": [
+      -96.616611,
+      32.949577
+     ],
+     "bearing": 306,
+     "radiusM": 12,
+     "osm": [
+      9209001133
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.617459,
+      32.949069
+     ],
+     "bearing": 132,
+     "radiusM": 12,
+     "osm": [
+      9209001134
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "GARRD": {
+   "label": "North Garland Avenue",
+   "points": [
+    {
+     "at": [
+      -96.638176,
+      32.963439
+     ],
+     "bearing": 315,
+     "radiusM": 12,
+     "osm": [
+      9209033535
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.638443,
+      32.962719
+     ],
+     "bearing": 134,
+     "radiusM": 12,
+     "osm": [
+      9209033536
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "CAMRD": {
+   "label": "Campbell Road",
+   "points": [
+    {
+     "at": [
+      -96.652313,
+      32.972761
+     ],
+     "bearing": 306,
+     "radiusM": 12,
+     "osm": [
+      9209033537
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.654477,
+      32.973213
+     ],
+     "bearing": 122,
+     "radiusM": 12,
+     "osm": [
+      9209033538
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "ERERD": {
+   "label": "East Renner Road",
+   "points": [
+    {
+     "at": [
+      -96.666292,
+      32.984749
+     ],
+     "bearing": 164,
+     "radiusM": 12,
+     "osm": [
+      9209033539
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.665595,
+      32.985569
+     ],
+     "bearing": 346,
+     "radiusM": 12,
+     "osm": [
+      9209033540
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLP6": {
+   "label": "Shiloh Main Lane Gantry",
+   "points": [
+    {
+     "at": [
+      -96.667419,
+      32.989382
+     ],
+     "bearing": 166,
+     "radiusM": 30,
+     "osm": [
+      150084025
+     ]
+    },
+    {
+     "at": [
+      -96.667211,
+      32.989406
+     ],
+     "bearing": 345,
+     "radiusM": 30,
+     "osm": [
+      150084027
+     ]
+    }
+   ]
+  },
+  "SHIRD": {
+   "label": "Shiloh Road",
+   "points": [
+    {
+     "at": [
+      -96.667958,
+      32.993331
+     ],
+     "bearing": 336,
+     "radiusM": 12,
+     "osm": [
+      5357037734
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.669157,
+      32.993651
+     ],
+     "bearing": 157,
+     "radiusM": 12,
+     "osm": [
+      5357037735
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "WRERD": {
+   "label": "West Renner Road",
+   "points": [
+    {
+     "at": [
+      -96.67775,
+      33.001924
+     ],
+     "bearing": 291,
+     "radiusM": 12,
+     "osm": [
+      150079590
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.678706,
+      33.001597
+     ],
+     "bearing": 110,
+     "radiusM": 12,
+     "osm": [
+      5357037736
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "INDPY": {
+   "label": "Independence Parkway",
+   "points": [
+    {
+     "at": [
+      -96.737449,
+      33.004137
+     ],
+     "bearing": 270,
+     "radiusM": 12,
+     "osm": [
+      150076142
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.737263,
+      33.00353
+     ],
+     "bearing": 88,
+     "radiusM": 12,
+     "osm": [
+      5752721284
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "COIRD": {
+   "label": "Coit Road",
+   "points": [
+    {
+     "at": [
+      -96.756566,
+      33.000668
+     ],
+     "bearing": 249,
+     "radiusM": 12,
+     "osm": [
+      5752721285
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.757032,
+      32.999912
+     ],
+     "bearing": 68,
+     "radiusM": 12,
+     "osm": [
+      5752721286
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLP7": {
+   "label": "Coit Main Lane Gantry",
+   "points": [
+    {
+     "at": [
+      -96.776474,
+      33.002349
+     ],
+     "bearing": 126,
+     "radiusM": 30,
+     "osm": [
+      150113329
+     ]
+    },
+    {
+     "at": [
+      -96.776269,
+      33.002521
+     ],
+     "bearing": 305,
+     "radiusM": 38,
+     "osm": [
+      150113622,
+      8520717342
+     ]
+    }
+   ]
+  },
+  "PRERD": {
+   "label": "Preston Road",
+   "points": [
+    {
+     "at": [
+      -96.797657,
+      33.012036
+     ],
+     "bearing": 96,
+     "radiusM": 12,
+     "osm": [
+      2275401656
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.797547,
+      33.012841
+     ],
+     "bearing": 276,
+     "radiusM": 12,
+     "osm": [
+      2275401658
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MIDRD": {
+   "label": "Midway Road",
+   "points": [
+    {
+     "at": [
+      -96.842183,
+      33.012162
+     ],
+     "bearing": 79,
+     "radiusM": 12,
+     "osm": [
+      4678160114
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.841942,
+      33.013281
+     ],
+     "bearing": 282,
+     "radiusM": 12,
+     "osm": [
+      4931017359
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MARLN": {
+   "label": "Marsh Lane",
+   "points": [
+    {
+     "at": [
+      -96.855321,
+      33.00203
+     ],
+     "bearing": 26,
+     "radiusM": 12,
+     "osm": [
+      4678168255
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.855686,
+      33.003443
+     ],
+     "bearing": 210,
+     "radiusM": 12,
+     "osm": [
+      4678168467
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLP8": {
+   "label": "Frankford Main Lane Gantry",
+   "points": [
+    {
+     "at": [
+      -96.862135,
+      32.9925
+     ],
+     "bearing": 31,
+     "radiusM": 46,
+     "osm": [
+      4230705583,
+      4931017412
+     ]
+    },
+    {
+     "at": [
+      -96.862607,
+      32.992741
+     ],
+     "bearing": 209,
+     "radiusM": 47,
+     "osm": [
+      4230705584,
+      4931017403
+     ]
+    }
+   ]
+  },
+  "KELBD": {
+   "label": "Kelly Boulevard",
+   "points": [
+    {
+     "at": [
+      -96.873854,
+      32.985386
+     ],
+     "bearing": 89,
+     "radiusM": 12,
+     "osm": [
+      333861660
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.873344,
+      32.986016
+     ],
+     "bearing": 270,
+     "radiusM": 12,
+     "osm": [
+      333861665
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "JOSLN": {
+   "label": "Josey Lane",
+   "points": [
+    {
+     "at": [
+      -96.895138,
+      32.98441
+     ],
+     "bearing": 85,
+     "radiusM": 12,
+     "osm": [
+      472453389
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.896037,
+      32.985073
+     ],
+     "bearing": 259,
+     "radiusM": 12,
+     "osm": [
+      472453403
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLP9": {
+   "label": "Sandy Lake Main Lane Gantry",
+   "points": [
+    {
+     "at": [
+      -96.92955,
+      32.959017
+     ],
+     "bearing": 142,
+     "radiusM": 30,
+     "osm": [
+      316445613
+     ]
+    },
+    {
+     "at": [
+      -96.929432,
+      32.959116
+     ],
+     "bearing": 321,
+     "radiusM": 30,
+     "osm": [
+      316445708
+     ]
+    }
+   ]
+  },
+  "NBERD": {
+   "label": "Belt Line - Luna Road",
+   "points": [
+    {
+     "at": [
+      -96.926967,
+      32.949849
+     ],
+     "bearing": 181,
+     "radiusM": 12,
+     "osm": [
+      316444540
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.926277,
+      32.947751
+     ],
+     "bearing": 32,
+     "radiusM": 12,
+     "osm": [
+      316452890
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "ROYLN": {
+   "label": "Royal Lane",
+   "points": [
+    {
+     "at": [
+      -96.962538,
+      32.901646
+     ],
+     "bearing": 51,
+     "radiusM": 12,
+     "osm": [
+      333541418
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.963857,
+      32.901441
+     ],
+     "bearing": 232,
+     "radiusM": 12,
+     "osm": [
+      333541440
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "SBERD": {
+   "label": "Belt Line Road",
+   "points": [
+    {
+     "at": [
+      -96.984492,
+      32.885587
+     ],
+     "bearing": 33,
+     "radiusM": 12,
+     "osm": [
+      81572418
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.984996,
+      32.886067
+     ],
+     "bearing": 216,
+     "radiusM": 12,
+     "osm": [
+      81572566
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLP10": {
+   "label": "Belt Line Main Lane Gantry",
+   "points": [
+    {
+     "at": [
+      -96.987142,
+      32.882985
+     ],
+     "bearing": 215,
+     "radiusM": 30,
+     "osm": [
+      82002828
+     ]
+    },
+    {
+     "at": [
+      -96.986996,
+      32.882895
+     ],
+     "bearing": 35,
+     "radiusM": 30,
+     "osm": [
+      282059432
+     ]
+    }
+   ]
+  },
+  "CONRD": {
+   "label": "Conflans Road",
+   "points": [
+    {
+     "at": [
+      -97.017863,
+      32.824548
+     ],
+     "bearing": 188,
+     "radiusM": 12,
+     "osm": [
+      4936104917
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.016963,
+      32.824493
+     ],
+     "bearing": 2,
+     "radiusM": 12,
+     "osm": [
+      4936104919
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "SHGRD": {
+   "label": "Shady Grove Road",
+   "points": [
+    {
+     "at": [
+      -97.017978,
+      32.80722
+     ],
+     "bearing": 359,
+     "radiusM": 12,
+     "osm": [
+      4936104888
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.018731,
+      32.806948
+     ],
+     "bearing": 185,
+     "radiusM": 12,
+     "osm": [
+      4936104894
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "NLTRD": {
+   "label": "Lower Tarrant - North",
+   "points": [
+    {
+     "at": [
+      -97.026153,
+      32.779213
+     ],
+     "bearing": 215,
+     "radiusM": 12,
+     "osm": [
+      989418233
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.024908,
+      32.779057
+     ],
+     "bearing": 32,
+     "radiusM": 12,
+     "osm": [
+      4936105583
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLG11": {
+   "label": "Lower Tarrant Mainlane Gantry",
+   "points": [
+    {
+     "at": [
+      -97.027295,
+      32.776091
+     ],
+     "bearing": 189,
+     "radiusM": 30,
+     "osm": [
+      989405942
+     ]
+    },
+    {
+     "at": [
+      -97.027106,
+      32.775975
+     ],
+     "bearing": 11,
+     "radiusM": 30,
+     "osm": [
+      4936105578
+     ]
+    }
+   ]
+  },
+  "SLTRD": {
+   "label": "Lower Tarrant - South",
+   "points": [
+    {
+     "at": [
+      -97.027015,
+      32.774773
+     ],
+     "bearing": 5,
+     "radiusM": 12,
+     "osm": [
+      989405781
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.027736,
+      32.774711
+     ],
+     "bearing": 175,
+     "radiusM": 12,
+     "osm": [
+      4936105575
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "DALST": {
+   "label": "Dalworth Street",
+   "points": [
+    {
+     "at": [
+      -97.024054,
+      32.746397
+     ],
+     "bearing": 127,
+     "radiusM": 12,
+     "osm": [
+      1846273031
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.023528,
+      32.746728
+     ],
+     "bearing": 306,
+     "radiusM": 12,
+     "osm": [
+      1846273070
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MARDR": {
+   "label": "Marshall Drive",
+   "points": [
+    {
+     "at": [
+      -97.021358,
+      32.724668
+     ],
+     "bearing": 205,
+     "radiusM": 12,
+     "osm": [
+      1846273046
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.020715,
+      32.724415
+     ],
+     "bearing": 15,
+     "radiusM": 12,
+     "osm": [
+      1846273051
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "PIOPY": {
+   "label": "Pioneer Parkway",
+   "points": [
+    {
+     "at": [
+      -97.023647,
+      32.717607
+     ],
+     "bearing": 9,
+     "radiusM": 12,
+     "osm": [
+      3713505042
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.023715,
+      32.719499
+     ],
+     "bearing": 204,
+     "radiusM": 12,
+     "osm": [
+      3713505044
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLG12": {
+   "label": "Arkansas Mainlane Gantry",
+   "points": [
+    {
+     "at": [
+      -97.024523,
+      32.702521
+     ],
+     "bearing": 0,
+     "radiusM": 30,
+     "osm": [
+      4936231466
+     ]
+    },
+    {
+     "at": [
+      -97.024839,
+      32.702863
+     ],
+     "bearing": 180,
+     "radiusM": 30,
+     "osm": [
+      4936231467
+     ]
+    }
+   ]
+  },
+  "ARKLN": {
+   "label": "Arkansas Lane",
+   "points": [
+    {
+     "at": [
+      -97.024322,
+      32.702239
+     ],
+     "bearing": 3,
+     "radiusM": 12,
+     "osm": [
+      1846273006
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.025036,
+      32.702393
+     ],
+     "bearing": 178,
+     "radiusM": 12,
+     "osm": [
+      1846273081
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MAYRD": {
+   "label": "Mayfield Road",
+   "points": [
+    {
+     "at": [
+      -97.024692,
+      32.688745
+     ],
+     "bearing": 177,
+     "radiusM": 12,
+     "osm": [
+      1846273066
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.023863,
+      32.687749
+     ],
+     "bearing": 2,
+     "radiusM": 12,
+     "osm": [
+      1846273121
+     ],
+     "ramp": true
+    }
+   ]
+  }
+ },
+ "ntta-aatt": {
+  "AATT": {
+   "label": "Addison Airport Toll Tunnel",
+   "points": [
+    {
+     "at": [
+      -96.840967,
+      32.969027
+     ],
+     "bearing": 270,
+     "radiusM": 30,
+     "osm": [
+      82175827
+     ]
+    },
+    {
+     "at": [
+      -96.840981,
+      32.968876
+     ],
+     "bearing": 88,
+     "radiusM": 30,
+     "osm": [
+      278957459
+     ]
+    }
+   ]
+  }
+ },
+ "ntta-mclb": {
+  "MLP1": {
+   "label": "Mountain Creek Lake Bridge",
+   "points": [
+    {
+     "at": [
+      -96.982539,
+      32.705501
+     ],
+     "bearing": 88,
+     "radiusM": 30,
+     "osm": [
+      82146680
+     ]
+    },
+    {
+     "at": [
+      -96.982403,
+      32.705614
+     ],
+     "bearing": 269,
+     "radiusM": 30,
+     "osm": [
+      1998023205
+     ]
+    }
+   ]
+  }
+ },
+ "ntta-lltb": {
+  "LLTB": {
+   "label": "Lewisville Lake Toll Bridge",
+   "points": [
+    {
+     "at": [
+      -97.019324,
+      33.136058
+     ],
+     "bearing": 51,
+     "radiusM": 30,
+     "osm": [
+      369602571
+     ]
+    },
+    {
+     "at": [
+      -97.019392,
+      33.136143
+     ],
+     "bearing": 231,
+     "radiusM": 30,
+     "osm": [
+      1678379440
+     ]
+    }
+   ]
+  }
+ },
+ "ntta-srt": {
+  "MLG1": {
+   "label": "Denton Tap Main Lane Gantry",
+   "points": [
+    {
+     "at": [
+      -96.982945,
+      32.987857
+     ],
+     "bearing": 52,
+     "radiusM": 30,
+     "osm": [
+      4230666961
+     ]
+    },
+    {
+     "at": [
+      -96.982862,
+      32.988205
+     ],
+     "bearing": 232,
+     "radiusM": 30,
+     "osm": [
+      4230666962
+     ]
+    }
+   ]
+  },
+  "MACBD": {
+   "label": "MacArthur Boulevard",
+   "points": [
+    {
+     "at": [
+      -96.970051,
+      32.993778
+     ],
+     "bearing": 264,
+     "radiusM": 12,
+     "osm": [
+      35380994
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.970257,
+      32.99318
+     ],
+     "bearing": 77,
+     "radiusM": 12,
+     "osm": [
+      35381183
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "CARPY": {
+   "label": "Carrollton Parkway",
+   "points": [
+    {
+     "at": [
+      -96.926473,
+      33.033952
+     ],
+     "bearing": 202,
+     "radiusM": 12,
+     "osm": [
+      473232400
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.931995,
+      33.025038
+     ],
+     "bearing": 36,
+     "radiusM": 12,
+     "osm": [
+      473232408
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "PARRD": {
+   "label": "Parker Road",
+   "points": [
+    {
+     "at": [
+      -96.923419,
+      33.037118
+     ],
+     "bearing": 32,
+     "radiusM": 12,
+     "osm": [
+      35382161
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.923537,
+      33.038789
+     ],
+     "bearing": 192,
+     "radiusM": 12,
+     "osm": [
+      473240011
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "OLDRD": {
+   "label": "Old Denton Road",
+   "points": [
+    {
+     "at": [
+      -96.921954,
+      33.049324
+     ],
+     "bearing": 205,
+     "radiusM": 12,
+     "osm": [
+      476207527
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.921932,
+      33.047646
+     ],
+     "bearing": 24,
+     "radiusM": 12,
+     "osm": [
+      476207529
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "SSTDR": {
+   "label": "Standridge Drive - South",
+   "points": [
+    {
+     "at": [
+      -96.910369,
+      33.056361
+     ],
+     "bearing": 237,
+     "radiusM": 12,
+     "osm": [
+      1373773766
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.904771,
+      33.058088
+     ],
+     "bearing": 67,
+     "radiusM": 12,
+     "osm": [
+      1373773773
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "SJOLN": {
+   "label": "Josey Lane - South",
+   "points": [
+    {
+     "at": [
+      -96.899767,
+      33.060472
+     ],
+     "bearing": 66,
+     "radiusM": 12,
+     "osm": [
+      1373773874
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.898623,
+      33.061699
+     ],
+     "bearing": 237,
+     "radiusM": 12,
+     "osm": [
+      1373773917
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLG2": {
+   "label": "Josey Main Lane Gantry",
+   "points": [
+    {
+     "at": [
+      -96.897439,
+      33.06171
+     ],
+     "bearing": 62,
+     "radiusM": 30,
+     "osm": [
+      1038672475
+     ]
+    },
+    {
+     "at": [
+      -96.897332,
+      33.062113
+     ],
+     "bearing": 242,
+     "radiusM": 30,
+     "osm": [
+      1038672519
+     ]
+    }
+   ]
+  },
+  "NSTDR": {
+   "label": "Standridge Drive - North",
+   "points": [
+    {
+     "at": [
+      -96.894253,
+      33.063006
+     ],
+     "bearing": 60,
+     "radiusM": 12,
+     "osm": [
+      1373773925
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.893902,
+      33.06388
+     ],
+     "bearing": 246,
+     "radiusM": 12,
+     "osm": [
+      1373773934
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "NJOLN": {
+   "label": "Josey Lane - North",
+   "points": [
+    {
+     "at": [
+      -96.880188,
+      33.069502
+     ],
+     "bearing": 59,
+     "radiusM": 12,
+     "osm": [
+      1373773986
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.879568,
+      33.07041
+     ],
+     "bearing": 243,
+     "radiusM": 12,
+     "osm": [
+      1373774017
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "PLAPY": {
+   "label": "Plano Parkway",
+   "points": [
+    {
+     "at": [
+      -96.858431,
+      33.079455
+     ],
+     "bearing": 61,
+     "radiusM": 12,
+     "osm": [
+      1373774208
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.858678,
+      33.079917
+     ],
+     "bearing": 245,
+     "radiusM": 12,
+     "osm": [
+      1373774209
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "SPCPY": {
+   "label": "Spring Creek Parkway",
+   "points": [
+    {
+     "at": [
+      -96.841594,
+      33.085512
+     ],
+     "bearing": 69,
+     "radiusM": 12,
+     "osm": [
+      1373774376
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.842923,
+      33.085927
+     ],
+     "bearing": 254,
+     "radiusM": 12,
+     "osm": [
+      1373774397
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "PRERD": {
+   "label": "Preston Road",
+   "points": [
+    {
+     "at": [
+      -96.810211,
+      33.094568
+     ],
+     "bearing": 67,
+     "radiusM": 12,
+     "osm": [
+      1080900776
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.801024,
+      33.098578
+     ],
+     "bearing": 67,
+     "radiusM": 12,
+     "osm": [
+      1373774864
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.811763,
+      33.094817
+     ],
+     "bearing": 242,
+     "radiusM": 12,
+     "osm": [
+      2275401676
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "HILRD": {
+   "label": "Hillcrest Road",
+   "points": [
+    {
+     "at": [
+      -96.800832,
+      33.099402
+     ],
+     "bearing": 237,
+     "radiusM": 12,
+     "osm": [
+      1373774867
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.781861,
+      33.106363
+     ],
+     "bearing": 68,
+     "radiusM": 12,
+     "osm": [
+      1373774910
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "COIRD": {
+   "label": "Coit Road",
+   "points": [
+    {
+     "at": [
+      -96.7822,
+      33.106902
+     ],
+     "bearing": 242,
+     "radiusM": 12,
+     "osm": [
+      1373774916
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.764166,
+      33.11354
+     ],
+     "bearing": 68,
+     "radiusM": 12,
+     "osm": [
+      1373774988
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "INDPY": {
+   "label": "Independence Parkway",
+   "points": [
+    {
+     "at": [
+      -96.762998,
+      33.114678
+     ],
+     "bearing": 240,
+     "radiusM": 12,
+     "osm": [
+      1373774991
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.745344,
+      33.120606
+     ],
+     "bearing": 72,
+     "radiusM": 12,
+     "osm": [
+      1373775048
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "CUSRD": {
+   "label": "Custer Road - South",
+   "points": [
+    {
+     "at": [
+      -96.746374,
+      33.120937
+     ],
+     "bearing": 244,
+     "radiusM": 12,
+     "osm": [
+      1373775050
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLG3": {
+   "label": "Custer Main Lane Gantry",
+   "points": [
+    {
+     "at": [
+      -96.731612,
+      33.125438
+     ],
+     "bearing": 68,
+     "radiusM": 30,
+     "osm": [
+      1038804620
+     ]
+    },
+    {
+     "at": [
+      -96.731351,
+      33.125863
+     ],
+     "bearing": 247,
+     "radiusM": 30,
+     "osm": [
+      1373775134
+     ]
+    }
+   ]
+  },
+  "SALDR": {
+   "label": "Exchange Parkway",
+   "points": [
+    {
+     "at": [
+      -96.713286,
+      33.13162
+     ],
+     "bearing": 63,
+     "radiusM": 12,
+     "osm": [
+      1373775206
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "NALDR": {
+   "label": "Alma Drive",
+   "points": [
+    {
+     "at": [
+      -96.711781,
+      33.132831
+     ],
+     "bearing": 247,
+     "radiusM": 12,
+     "osm": [
+      1373775211
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.696744,
+      33.137662
+     ],
+     "bearing": 61,
+     "radiusM": 12,
+     "osm": [
+      1373775294
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "STARD": {
+   "label": "Stacy Road",
+   "points": [
+    {
+     "at": [
+      -96.695561,
+      33.138821
+     ],
+     "bearing": 249,
+     "radiusM": 12,
+     "osm": [
+      1373775310
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.682162,
+      33.143217
+     ],
+     "bearing": 58,
+     "radiusM": 12,
+     "osm": [
+      1373775357
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "LAFDR": {
+   "label": "Lake Forest Drive",
+   "points": [
+    {
+     "at": [
+      -96.681826,
+      33.144042
+     ],
+     "bearing": 248,
+     "radiusM": 12,
+     "osm": [
+      1373775359
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.668356,
+      33.14853
+     ],
+     "bearing": 61,
+     "radiusM": 12,
+     "osm": [
+      1373775403
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "HARBD": {
+   "label": "Hardin Boulevard",
+   "points": [
+    {
+     "at": [
+      -96.669371,
+      33.148777
+     ],
+     "bearing": 246,
+     "radiusM": 12,
+     "osm": [
+      1373775404
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -96.661433,
+      33.150977
+     ],
+     "bearing": 60,
+     "radiusM": 12,
+     "osm": [
+      1373775426
+     ],
+     "ramp": true
+    }
+   ]
+  }
+ },
+ "ntta-ctp": {
+  "MLG1": {
+   "label": "Gantry 1 (Montgomery)",
+   "points": [
+    {
+     "at": [
+      -97.377401,
+      32.725801
+     ],
+     "bearing": 239,
+     "radiusM": 30,
+     "osm": [
+      1675290370
+     ]
+    },
+    {
+     "at": [
+      -97.377304,
+      32.725658
+     ],
+     "bearing": 59,
+     "radiusM": 30,
+     "osm": [
+      7628206881
+     ]
+    }
+   ]
+  },
+  "EDWRD": {
+   "label": "Edwards Ranch Rd",
+   "points": [
+    {
+     "at": [
+      -97.400457,
+      32.712055
+     ],
+     "bearing": 232,
+     "radiusM": 12,
+     "osm": [
+      7157924883
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.401117,
+      32.710665
+     ],
+     "bearing": 50,
+     "radiusM": 12,
+     "osm": [
+      7628206870
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "ARBDR": {
+   "label": "Arborlawn Drive",
+   "points": [
+    {
+     "at": [
+      -97.404674,
+      32.687473
+     ],
+     "bearing": 10,
+     "radiusM": 12,
+     "osm": [
+      3714110087
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.404937,
+      32.690618
+     ],
+     "bearing": 183,
+     "radiusM": 12,
+     "osm": [
+      5456273558
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "OAKBD": {
+   "label": "Oakmont Blvd",
+   "points": [
+    {
+     "at": [
+      -97.413807,
+      32.666071
+     ],
+     "bearing": 224,
+     "radiusM": 12,
+     "osm": [
+      7628206863
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.413669,
+      32.665212
+     ],
+     "bearing": 30,
+     "radiusM": 12,
+     "osm": [
+      7628206864
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "ALTBD": {
+   "label": "Altamesa Blvd",
+   "points": [
+    {
+     "at": [
+      -97.415471,
+      32.648663
+     ],
+     "bearing": 354,
+     "radiusM": 12,
+     "osm": [
+      1676292751
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.416223,
+      32.648328
+     ],
+     "bearing": 190,
+     "radiusM": 12,
+     "osm": [
+      1676292859
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "SYCRD": {
+   "label": "Sycamore School Rd",
+   "points": [
+    {
+     "at": [
+      -97.41437,
+      32.632304
+     ],
+     "bearing": 167,
+     "radiusM": 12,
+     "osm": [
+      1678856210
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.413,
+      32.631399
+     ],
+     "bearing": 337,
+     "radiusM": 12,
+     "osm": [
+      7628206860
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MCPBD": {
+   "label": "McPherson Blvd",
+   "points": [
+    {
+     "at": [
+      -97.412228,
+      32.608794
+     ],
+     "bearing": 353,
+     "radiusM": 12,
+     "osm": [
+      7628206856
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.412936,
+      32.610844
+     ],
+     "bearing": 185,
+     "radiusM": 12,
+     "osm": [
+      7628206857
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLG2": {
+   "label": "Gantry 2 (Stewart Feltz)",
+   "points": [
+    {
+     "at": [
+      -97.419923,
+      32.591658
+     ],
+     "bearing": 228,
+     "radiusM": 30,
+     "osm": [
+      1678856040
+     ]
+    },
+    {
+     "at": [
+      -97.419704,
+      32.591466
+     ],
+     "bearing": 48,
+     "radiusM": 30,
+     "osm": [
+      1678856089
+     ]
+    }
+   ]
+  },
+  "F1187": {
+   "label": "Farm Market 1187",
+   "points": [
+    {
+     "at": [
+      -97.433304,
+      32.561575
+     ],
+     "bearing": 171,
+     "radiusM": 12,
+     "osm": [
+      1678856203
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.43253,
+      32.561316
+     ],
+     "bearing": 0,
+     "radiusM": 12,
+     "osm": [
+      1678856218
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "CR920": {
+   "label": "County Rd 920",
+   "points": [
+    {
+     "at": [
+      -97.431983,
+      32.542346
+     ],
+     "bearing": 170,
+     "radiusM": 12,
+     "osm": [
+      1681132923
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.431159,
+      32.543384
+     ],
+     "bearing": 3,
+     "radiusM": 12,
+     "osm": [
+      7903426623
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "CR913": {
+   "label": "County Rd 913",
+   "points": [
+    {
+     "at": [
+      -97.423335,
+      32.488989
+     ],
+     "bearing": 353,
+     "radiusM": 12,
+     "osm": [
+      3777492929
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.4243,
+      32.489047
+     ],
+     "bearing": 191,
+     "radiusM": 12,
+     "osm": [
+      3777492930
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "FM917": {
+   "label": "Farm Market 917",
+   "points": [
+    {
+     "at": [
+      -97.42319,
+      32.463557
+     ],
+     "bearing": 171,
+     "radiusM": 12,
+     "osm": [
+      1681151634
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.421983,
+      32.463256
+     ],
+     "bearing": 344,
+     "radiusM": 12,
+     "osm": [
+      7903426632
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "CR904": {
+   "label": "County Rd 904",
+   "points": [
+    {
+     "at": [
+      -97.417149,
+      32.434834
+     ],
+     "bearing": 185,
+     "radiusM": 12,
+     "osm": [
+      1681151570
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.416101,
+      32.434546
+     ],
+     "bearing": 346,
+     "radiusM": 12,
+     "osm": [
+      7903426639
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLG3": {
+   "label": "Gantry 3 (CR 904-Sparks Rd)",
+   "points": [
+    {
+     "at": [
+      -97.414048,
+      32.422056
+     ],
+     "bearing": 354,
+     "radiusM": 30,
+     "osm": [
+      7903426637
+     ]
+    },
+    {
+     "at": [
+      -97.414113,
+      32.42205
+     ],
+     "bearing": 174,
+     "radiusM": 30,
+     "osm": [
+      9461547413
+     ]
+    }
+   ]
+  },
+  "SPARD": {
+   "label": "Sparks Rd",
+   "points": [
+    {
+     "at": [
+      -97.416393,
+      32.400429
+     ],
+     "bearing": 10,
+     "radiusM": 12,
+     "osm": [
+      1681173550
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.417433,
+      32.400741
+     ],
+     "bearing": 177,
+     "radiusM": 12,
+     "osm": [
+      1681173595
+     ],
+     "ramp": true
+    }
+   ]
+  }
+ },
+ "ntta-360": {
+  "WEBRD": {
+   "label": "Webb Lynn Road",
+   "points": [
+    {
+     "at": [
+      -97.061987,
+      32.646288
+     ],
+     "bearing": 3,
+     "radiusM": 12,
+     "osm": [
+      5911842743
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.062766,
+      32.647359
+     ],
+     "bearing": 198,
+     "radiusM": 12,
+     "osm": [
+      5913407127
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLG14": {
+   "label": "New York Mainlane Gantry",
+   "points": [
+    {
+     "at": [
+      -97.068664,
+      32.628126
+     ],
+     "bearing": 214,
+     "radiusM": 30,
+     "osm": [
+      5911843239
+     ]
+    },
+    {
+     "at": [
+      -97.069105,
+      32.626981
+     ],
+     "bearing": 33,
+     "radiusM": 30,
+     "osm": [
+      5911843423
+     ]
+    }
+   ]
+  },
+  "NYAVE": {
+   "label": "New York Avenue",
+   "points": [
+    {
+     "at": [
+      -97.076169,
+      32.613407
+     ],
+     "bearing": 7,
+     "radiusM": 12,
+     "osm": [
+      5911842768
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.077087,
+      32.611987
+     ],
+     "bearing": 179,
+     "radiusM": 12,
+     "osm": [
+      5913407103
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "DEBLN": {
+   "label": "Debbie Lane",
+   "points": [
+    {
+     "at": [
+      -97.07735,
+      32.593141
+     ],
+     "bearing": 8,
+     "radiusM": 12,
+     "osm": [
+      5911842774
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.078157,
+      32.592883
+     ],
+     "bearing": 177,
+     "radiusM": 12,
+     "osm": [
+      5913407088
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLG15": {
+   "label": "Lone Star Mainlane Gantry",
+   "points": [
+    {
+     "at": [
+      -97.08561,
+      32.552147
+     ],
+     "bearing": 348,
+     "radiusM": 30,
+     "osm": [
+      5911843604
+     ]
+    },
+    {
+     "at": [
+      -97.085898,
+      32.551964
+     ],
+     "bearing": 167,
+     "radiusM": 34,
+     "osm": [
+      6188515202,
+      13297079551
+     ]
+    }
+   ]
+  }
+ }
+}

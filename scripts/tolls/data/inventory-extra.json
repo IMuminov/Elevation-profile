@@ -182,6 +182,16 @@
     "url": "https://www.vdot.virginia.gov/travel-traffic/commuters/hov/",
     "checked": "2026-12-15"
    }
+  },
+  {
+   "id": "X-17",
+   "state": "Texas",
+   "name": "360 Tollway (SH 360, Mansfield to US 287)",
+   "authority": "North Texas Tollway Authority",
+   "source": "https://www.ntta.org/360-tollway",
+   "tier": "2",
+   "part": "T2-A",
+   "planned_status": "pending"
   }
  ],
  "fhwaNotes": {
