@@ -108,11 +108,11 @@
   }
  ],
  "coverage": {
-  "verified": 164,
+  "verified": 165,
   "total": 324,
   "byStatus": {
-   "verified": 164,
-   "pending": 57,
+   "verified": 165,
+   "pending": 56,
    "trucks-prohibited": 23,
    "local": 34,
    "out-of-scope": 46
@@ -468,6 +468,12 @@
    "region": "west",
    "facilities": [
     "golden-gate-bridge"
+   ]
+  },
+  "netrma": {
+   "region": "texas",
+   "facilities": [
+    "netrma-toll-49"
    ]
   }
  }
