@@ -89,7 +89,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 9b | T1-G2 | PA Turnpike secondary roads: Beaver Valley 376, Southern Beltway 576 (with the Findlay Connector), Amos K. Hutchinson Bypass 66, Mon/Fayette 43 (FHWA 214–217, 311): per-gantry charge points in the existing PA adapter | Worker | ☑ | 6 verified (FHWA 214–217, 311 + X-14): four ticket facilities, entry × exit tolls summed from the printed gantry tolls (2026 maps, 2027 tables) |
 | 10 | T1-H | Florida's Turnpike | Worker | ☑ | 9 verified (46, 49, 50, 54, 56, 57, 61, 63, 64): gantries as charge points from FTE's region PDFs, each road with its own effective date; Beachline East 47 moved to T2-C (CFX shares its tolls), I-4 Connector 339 split to T1-H2 (see DECISIONS) |
 | 10b | T1-H2 | I-4 Connector (FHWA 339): find which lanes or ramps at its one plaza carry the S, Z and T movements, then price each movement | Worker | ☑ | 1 verified (FHWA 339): S, Z and T movements as lane-group points (8 OSM gantries, 7–9 m radius) from FTE's map definitions; no recorded route yet (see DECISIONS) |
-| 11 | PROHIB | Express lanes: confirm truck bans | Worker | ◐ | |
+| 11 | PROHIB | Express lanes: confirm truck bans | Worker | ☑ | 20 prohibited (16 FHWA + X-5, X-7, X-15, X-16; Henry Hudson 175 as a facility, the express lanes as inventory statuses); 5 allowed and moved: I-66 outside the Beltway X-6 → T2-E, Colorado 24, 337, X-8 and Minnesota 113 → T2-F (see DECISIONS) |
 | 12 | QA | Nationwide corridor check | **Lead** | ☐ | |
 | 13 | T2-A | Dallas–Fort Worth | Worker | ☐ | |
 | 14 | T2-B | Houston, Austin, other Texas | Worker | ☐ | |
@@ -197,6 +197,11 @@ leave it `local` with a reason.
 ## Handoff notes
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+**PROHIB done (2026-12-15, lead).** Bans recorded in the tier plan / inventory with the operator's quote and URL (DECISIONS
+"Tolls PROHIB"); `inventory.mjs` turns `planned_status: 'trucks-prohibited'` + `ban` into the row's status. Owner: nothing.
+- **T2-E / T2-F:** see their extra instructions (I-66 outside the Beltway; Colorado's $25 surcharge and the I-70 Mountain
+  ban; Minnesota).
 
 **T1-H2 done (2026-12-15, lead).** I-4 Connector priced (DECISIONS "Tolls T1-H2"). QA: route Selmon ↔ I-4 and Port of Tampa through the plaza.
 

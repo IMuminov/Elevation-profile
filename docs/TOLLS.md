@@ -125,7 +125,7 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | Chesapeake Bay Bridge-Tunnel | 274 | verified | from 2024-01-01: Classes 9–13 (2–6 axles), all payment types alike | both (each one-way crossing) |
 | Florida's Turnpike Enterprise: Turnpike mainline (SR 91), Homestead Extension (SR 821), Beachline West, Sawgrass, Veterans, Seminole, Southern Connector Extension, Suncoast, Polk | 46, 49, 50, 54, 56, 57, 61, 63, 64 | verified | FTE region PDFs, each table with its own effective date (2023-07-01 … 2026-08-14): 2–5 axles + additional axle; SunPass (any accepted transponder, E-ZPass included), TOLL-BY-PLATE | every gantry both ways: mainline plazas and tolled ramps (OSM gantries) |
 | Henry Hudson Bridge | 175 | trucks-prohibited | parkway: only vehicles authorized on parkways (MTA truck page); NYC DOT bars commercial vehicles from the Henry Hudson Parkway | — |
-| Express lanes (FL, VA, GA, NC, TX Houston, UT, WA, CA): PROHIB rows | see "Confirmed truck bans" below | trucks-prohibited | inventory status only, no charge points (the lanes run beside the general lanes; the router does not use HOV/HOT ways) | — |
+| Express lanes (FL, VA, GA, NC, Houston, UT, WA, CA): PROHIB rows | see "Confirmed truck bans" below | trucks-prohibited | inventory status only, no charge points (the lanes run beside the general lanes; the router does not use HOV/HOT ways) | — |
 | Holland Tunnel | 124 | trucks-prohibited | no tractor-trailers or trucks with 4+ axles (Port Authority Truckers' Guide) | — |
 | other facilities | — | pending | not loaded | — |
 
@@ -149,7 +149,7 @@ Generated 2026-12-15 from `docs/tolls-coverage.json`: 314 rows (298 FHWA T-1, 16
 | T1-G2 | 6 | 6 |  |  |  |  |
 | T1-H | 9 | 9 |  |  |  |  |
 | T1-H2 | 1 | 1 |  |  |  |  |
-| PROHIB | 20 |  | 5 | 15 |  |  |
+| PROHIB | 20 |  |  | 20 |  |  |
 | T2-A | 12 |  | 12 |  |  |  |
 | T2-B | 16 |  | 16 |  |  |  |
 | T2-C | 23 |  | 23 |  |  |  |
@@ -158,7 +158,7 @@ Generated 2026-12-15 from `docs/tolls-coverage.json`: 314 rows (298 FHWA T-1, 16
 | T2-F | 20 |  | 20 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **314** | **115** | **103** | **17** | **34** | **45** |
+| **All** | **314** | **115** | **98** | **22** | **34** | **45** |
 
 Facilities with a status other than pending:
 
@@ -263,6 +263,11 @@ Facilities with a status other than pending:
 
 Confirmed truck bans without a facility in the app (the operator's rule, checked on the date shown):
 
+- 16 I-15 Value Pricing Project (California): Caltrans HOV Guidelines (Feb 2020), Appendix A, Vehicle Code 22406 / 21654: "trucks with three or more axles, or vehicles with trailers, are not allowed to use the HOV lanes" (SANDAG prints no truck rule of its own) [source](https://dot.ca.gov/-/media/dot-media/programs/traffic-operations/documents/hov/hov-guidelines-2020-a11y.pdf), 2026-12-15
+- 297 I-680 SMART Carpool Lanes (California): "Larger trucks or cars towing a trailer (three or more total axles) may not drive in the express lanes, even if they qualify for carpool." (Alameda CTC); statewide: Caltrans HOV Guidelines (Feb 2020), Appendix A, Vehicle Code 22406 / 21654: "trucks with three or more axles, or vehicles with trailers, are not allowed to use the HOV lanes" [source](https://www.alamedactc.org/programs-projects/expresslanesops), 2026-12-15
+- 298 I-880 / SR 237 Express Connector (California): Caltrans HOV Guidelines (Feb 2020), Appendix A, Vehicle Code 22406 / 21654: "trucks with three or more axles, or vehicles with trailers, are not allowed to use the HOV lanes" (VTA prints no truck rule of its own) [source](https://dot.ca.gov/-/media/dot-media/programs/traffic-operations/documents/hov/hov-guidelines-2020-a11y.pdf), 2026-12-15
+- 313 I-110 Express Lanes (California): "Trucks are not allowed (other than 2-axle)" (Metro ExpressLanes Toll Policy, Attachment B, amended 2016-01-28); statewide: Caltrans HOV Guidelines (Feb 2020), Appendix A, Vehicle Code 22406 / 21654: "trucks with three or more axles, or vehicles with trailers, are not allowed to use the HOV lanes" [source](https://libraryarchives.metro.net:443/DB_Attachments/BP-Links/policy-2016-01-28-expressLanes-toll-policy.pdf), 2026-12-15
+- 338 I-10 Express Lanes (California): "Trucks are not allowed (other than 2-axle)" (Metro ExpressLanes Toll Policy, Attachment B, amended 2016-01-28); statewide: Caltrans HOV Guidelines (Feb 2020), Appendix A, Vehicle Code 22406 / 21654: "trucks with three or more axles, or vehicles with trailers, are not allowed to use the HOV lanes" [source](https://libraryarchives.metro.net:443/DB_Attachments/BP-Links/policy-2016-01-28-expressLanes-toll-policy.pdf), 2026-12-15
 - 302 I-95 Express (Florida): "Trucks with three or more axles and trailers are not allowed in the 95 Express lanes unless they are designated as emergency vehicles responding to specific incidents." [source](https://www.95express.com/faq), 2026-12-15
 - 340 I-595 Express (Florida): "Only Two-Axle vehicles, and Buses, are allowed on the Express Lanes. No Trucks are allowed." [source](https://i595express.com/), 2026-12-15
 - 341 IH 45 North (North Freeway) HOV/HOT Lane (Texas): "No trucks with more than two axles or a gross weight capacity of one ton or greater"; "Trailer towing is prohibited" (METRO, I-45, US 59 / I-69 and US 290 lanes) [source](https://www.ridemetro.org/riding-metro/faqs/-in-category/topics/using-the-lanes-hov), 2026-12-15

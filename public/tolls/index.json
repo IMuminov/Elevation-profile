@@ -86,8 +86,8 @@
   "total": 314,
   "byStatus": {
    "verified": 115,
-   "pending": 103,
-   "trucks-prohibited": 17,
+   "pending": 98,
+   "trucks-prohibited": 22,
    "local": 34,
    "out-of-scope": 45
   }
