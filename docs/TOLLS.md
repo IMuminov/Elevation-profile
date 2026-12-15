@@ -123,6 +123,7 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | Baltimore Harbor Tunnel | 92 | trucks-prohibited | over 96 in wide and all doubles banned (MDTA): a 102-in trailer may not use it | — |
 | Delaware Turnpike (I-95), Newark Toll Plaza | 28 | verified | from 2025-08-15: 2–6 axles, cash = E-ZPass (any issuer) | both |
 | Chesapeake Bay Bridge-Tunnel | 274 | verified | from 2024-01-01: Classes 9–13 (2–6 axles), all payment types alike | both (each one-way crossing) |
+| Florida's Turnpike Enterprise: Turnpike mainline (SR 91), Homestead Extension (SR 821), Beachline West, Sawgrass, Veterans, Seminole, Southern Connector Extension, Suncoast, Polk | 46, 49, 50, 54, 56, 57, 61, 63, 64 | verified | FTE region PDFs, each table with its own effective date (2023-07-01 … 2026-08-14): 2–5 axles + additional axle; SunPass (any accepted transponder, E-ZPass included), TOLL-BY-PLATE | every gantry both ways: mainline plazas and tolled ramps (OSM gantries) |
 | Holland Tunnel | 124 | trucks-prohibited | no tractor-trailers or trucks with 4+ axles (Port Authority Truckers' Guide) | — |
 | other facilities | — | pending | not loaded | — |
 
@@ -144,23 +145,33 @@ Generated 2026-12-15 from `docs/tolls-coverage.json`: 312 rows (298 FHWA T-1, 14
 | T1-F3 | 1 | 1 |  |  |  |  |
 | T1-G | 15 | 15 |  |  |  |  |
 | T1-G2 | 6 | 6 |  |  |  |  |
-| T1-H | 11 |  | 11 |  |  |  |
+| T1-H | 9 | 9 |  |  |  |  |
+| T1-H2 | 1 |  | 1 |  |  |  |
 | PROHIB | 23 |  | 23 |  |  |  |
 | T2-A | 12 |  | 12 |  |  |  |
 | T2-B | 16 |  | 16 |  |  |  |
-| T2-C | 22 |  | 22 |  |  |  |
+| T2-C | 23 |  | 23 |  |  |  |
 | T2-D | 13 |  | 13 |  |  |  |
 | T2-E | 12 |  | 12 |  |  |  |
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **312** | **105** | **126** | **2** | **34** | **45** |
+| **All** | **312** | **114** | **117** | **2** | **34** | **45** |
 
 Facilities with a status other than pending:
 
 - `deldot-i95-newark` (verified): FHWA/addition rows 28
 - `deldot-sr1` (verified): FHWA/addition rows 29
 - `drba-delaware-memorial-bridge` (verified): FHWA/addition rows 27
+- `fl-turnpike` (verified): FHWA/addition rows 46
+- `fl-beachline-west` (verified): FHWA/addition rows 49
+- `fl-heft` (verified): FHWA/addition rows 50
+- `fl-sawgrass` (verified): FHWA/addition rows 54
+- `fl-veterans` (verified): FHWA/addition rows 56
+- `fl-seminole` (verified): FHWA/addition rows 57
+- `fl-southern-connector` (verified): FHWA/addition rows 61
+- `fl-suncoast` (verified): FHWA/addition rows 63
+- `fl-polk` (verified): FHWA/addition rows 64
 - `illinois-tollway` (verified): FHWA/addition rows 72, 73, 74, 76, 77
 - `chicago-skyway` (verified): FHWA/addition rows 75
 - `indiana-toll-road` (verified): FHWA/addition rows 78
@@ -278,6 +289,9 @@ Values checked against the official calculators or schedules (fixture tests in `
   off-peak $35.16, 6:15–6:29 $43.95, non-NY $123.06; Spring Valley 5H: NY E-ZPass peak $14.18, non-NY $24.82
   (`tests/unit/tollNyThruway.test.ts`).
 
+- Florida's Turnpike, 5 axles SunPass (`tests/unit/tollFlorida.test.ts`, recorded routes): Florida City → Miami Lakes (HEFT) $16.24, TOLL-BY-PLATE
+  $20.84; Fort Pierce → Kissimmee $19.20 (Fort Pierce $8.85 and Three Lakes $10.35 plazas); Tampa → Brooksville (Veterans + Suncoast) $18.48.
+
 ## Refreshing the tariffs
 
 Automatic, twice a year: the GitHub Action `tolls-refresh.yml` runs on Dec 10, Jun 10, Jan 2 and Jul 2 (and on manual
@@ -338,7 +352,7 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), Florida's Turnpike and eight FTE expressways, the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".
@@ -378,6 +392,11 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
   2027 table). The Southern Beltway toll points are read as charged both ways (ORT toll points, not the schedule's "one-way
   toll point" symbol). Arona Road (66, exit 1) is left out because it lies within 2 km of the Turnpike mainline. Exit 57 of
   Turnpike 43 is listed as "Toll" with no amount in the 2027 table and "No Toll" on the map: no toll assumed.
+- **Florida's Turnpike (T1-H):** FTE publishes no coordinates; gantries are placed from OpenStreetMap
+  (`scripts/tolls/florida-geometry.mjs` → `scripts/tolls/data/florida-gantries.json`). Not detected (no gantry on the map): HEFT NW 170th
+  Street, Suncoast SR 44, Polk Braddock Road ramps; Belvedere plaza (MP 98) is placed by assumption at Belvedere Road. Each road's version
+  starts on its table's own effective date; the TOLL-BY-PLATE $2.50 invoice charge is not included. Beachline East (CFX shares its tolls) is
+  left for T2-C and the I-4 Connector (tolls by movement) for T1-H2: both still show "Rate unavailable".
 - **West Virginia Turnpike:** the North Beckley side toll (Route 19, Exit 48) is not priced; the rate PDF has no printed
   effective date.
 - **Indiana Toll Road: partial trips are estimates.** The official rate page (a manual source: it answers scripts with

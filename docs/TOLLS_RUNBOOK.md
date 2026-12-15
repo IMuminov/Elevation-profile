@@ -87,12 +87,13 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 8c | T1-F3 | MDTA ICC / MD 200 (FHWA 99): per-mile gantry tolls as estimates | Worker | ☑ | 1 estimated (ICC 99): per-mile rates × OSM road miles, 10 interchanges, 2-axle example fixtures exact; 5 axles = 6 × the 2-axle rate (2015 notice) |
 | 9 | T1-G | Kansas, Oklahoma, WV Turnpike | Worker | ☑ | 15 verified: WV Turnpike 288; Kansas 83 (cash only, 2022 chart); Oklahoma 197–206 + X-11–X-13 from OTA's calculator; PA secondary roads split to T1-G2 (see DECISIONS) |
 | 9b | T1-G2 | PA Turnpike secondary roads: Beaver Valley 376, Southern Beltway 576 (with the Findlay Connector), Amos K. Hutchinson Bypass 66, Mon/Fayette 43 (FHWA 214–217, 311): per-gantry charge points in the existing PA adapter | Worker | ☑ | 6 verified (FHWA 214–217, 311 + X-14): four ticket facilities, entry × exit tolls summed from the printed gantry tolls (2026 maps, 2027 tables) |
-| 10 | T1-H | Florida's Turnpike | Worker | ◐ | |
+| 10 | T1-H | Florida's Turnpike | Worker | ☑ | 9 verified (46, 49, 50, 54, 56, 57, 61, 63, 64): gantries as charge points from FTE's region PDFs, each road with its own effective date; Beachline East 47 moved to T2-C (CFX shares its tolls), I-4 Connector 339 split to T1-H2 (see DECISIONS) |
+| 10b | T1-H2 | I-4 Connector (FHWA 339): find which lanes or ramps at its one plaza carry the S, Z and T movements, then price each movement | Worker | ☐ | |
 | 11 | PROHIB | Express lanes: confirm truck bans | Worker | ☐ | |
 | 12 | QA | Nationwide corridor check | **Lead** | ☐ | |
 | 13 | T2-A | Dallas–Fort Worth | Worker | ☐ | |
 | 14 | T2-B | Houston, Austin, other Texas | Worker | ☐ | |
-| 15 | T2-C | Florida expressways and bridges | Worker | ☐ | |
+| 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ☐ | |
 | 16 | T2-D | California | Worker | ☐ | |
 | 17 | T2-E | Virginia, Carolinas | Worker | ☐ | |
 | 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink | Worker | ☐ | |
@@ -135,6 +136,13 @@ Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ don
 - **T1-F**: MDTA publishes one rate table, so use one adapter for all 9 MDTA rows.
 - **T1-G2**: Extend the existing Pennsylvania adapter for the PA secondary roads; don't write a new one.
 - **T1-H**: Record Florida's real indexing effective dates; don't assume Jan 1.
+- **T1-H2**: The rates are already parsed (`ops/florida-rates.mjs`, table "I-4 CONNECTOR": rows `0.4 - MAINLINE PLAZA (S-Move)`,
+  `(Z-Move)`, `(T-Move)`). Find the official meaning of each movement (FTE's I-4 Connector map page, FDOT District 7) and which OSM
+  gantry nodes near (-82.426, 27.9577) belong to each (their old 2-axle `charge` tags: $1.05 = S or T, $0.53 = Z). Add them to
+  `florida-geometry.mjs` (`ROADS` / `OVERRIDES`) and the facility to `ops/florida-turnpike.mjs`.
+- **T2-C (Beachline East, FHWA 47)**: FTE prints only the FDOT portion ($0.28 at the Dallas plaza and the SR 520 ramps); price it with CFX's
+  SR 528 schedule so each gantry's charge is FDOT + CFX. The Beachline **West** plaza (`fl-beachline-west`) already includes CFX's portion:
+  do not add a CFX charge there.
 - **PROHIB**: For each listed facility, cite the official eligibility rule for a 5-axle tractor-trailer.
   - Banned → `trucks-prohibited`, with the source URL in its notes.
   - Allowed → move the row to the nearest Tier 2 part in `docs/tolls-tiers.json`, add it to that part's row here, and
@@ -179,6 +187,13 @@ leave it `local` with a reason.
 ## Handoff notes
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+**T1-H done (2026-12-15, lead).** Florida's Turnpike and eight FTE expressways (DECISIONS "Tolls T1-H"). Owner: nothing.
+- **Refresh:** the region PDFs are found on FTE's rate page by name; a new schedule changes the facility's version id (its newest
+  table date) and the fixtures pin three printed cells. A gantry FTE adds needs a re-run of `node scripts/tolls/florida-geometry.mjs`
+  (read its summary: rows with "NO POINT").
+- **QA to do:** ramp gantries at system interchanges (Turnpike/HEFT, Turnpike/Sawgrass, Veterans/Suncoast) against the SunPass
+  calculator; Belvedere plaza position (assumed); Miami → Orlando corridor.
 
 **T1-G2 done (2026-12-15, lead).** PA secondary roads as ticket facilities (DECISIONS "Tolls T1-G2"). Owner: nothing.
 - **QA to do:** the Southern Beltway toll points are read as charged both ways (map legend); the PA calculator would confirm

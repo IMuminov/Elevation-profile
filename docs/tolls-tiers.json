@@ -326,8 +326,8 @@
    "id": 47,
    "state": "Florida",
    "name": "Beachline East (Central Florida Expressway)",
-   "tier": "1",
-   "part": "T1-H",
+   "tier": "2",
+   "part": "T2-C",
    "planned_status": "pending"
   },
   {
@@ -2335,7 +2335,7 @@
    "state": "Florida",
    "name": "I-4 Connector",
    "tier": "1",
-   "part": "T1-H",
+   "part": "T1-H2",
    "planned_status": "pending"
   },
   {
