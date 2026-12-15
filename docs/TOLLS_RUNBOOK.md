@@ -105,9 +105,11 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 17 | T2-E | Virginia, Carolinas (now also I-66 Express outside the Beltway, X-6, from PROHIB: semi-trucks allowed, toll class 10, dynamic) | Worker | ☑ | 11 verified (Pocahontas 282, Chesapeake 281, Southern Connector 219, RMTA Downtown 277 + Powhite X-30, Powhite Ext. 276, Dulles Toll Road 279, Dulles Greenway 280, Triangle 193); Boulevard Bridge 272 trucks-prohibited; Cross Island 221 and Coleman 275 out of scope (tolls ended); I-66 X-6 pending (dynamic, no published min–max); ERT X-2 split to T2-E2 |
 | 17b | T2-E2 | Elizabeth River Tunnels (X-2) (needs the owner's download first) | Worker | ⏸ | Blocked: driveert.com serves scripts only an app shell; owner saves ERC's toll rates page to `.cache/tolls/ert/` |
 | 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink (now also, from PROHIB: Colorado express lanes 24, US 36 337, C-470 / I-25 South X-8, and Minnesota E-ZPass lanes 113) | Worker | ☑ | 8 verified (WSDOT Tacoma Narrows 285, SR 520 316, SR 99 tunnel X-4; Bridge of the Gods 207; Mackinac 104; RiverLink X-3; Causeway 87; LA 1 317), Hood River 284 trucks-prohibited; Colorado → T2-F2, Alabama + Utah → T2-F3, Minnesota → T2-F4 |
-| 18b | T2-F2 | Colorado: E-470 (26), Northwest Parkway (25), express lanes (24, US 36 337, C-470 / I-25 X-8: dynamic + $25 surcharge for 4+ axles) | Worker | ◐ | |
+| 18b | T2-F2 | Colorado: E-470 (26), Northwest Parkway (25), express lanes (24, US 36 337, C-470 / I-25 X-8: dynamic + $25 surcharge for 4+ axles) | Worker | ☑ | E-470 26 verified (plazas A–E, 30 of 40 tolled ramps, 3+ axle 9 a.m.–12 p.m. discount); Northwest Parkway → T2-F5, express lanes → T2-F6 |
 | 18c | T2-F3 | Alabama toll roads (1–4: American Roads) and Adams Avenue Parkway (268, Utah) (needs the owner's downloads first) | Worker | ⏸ | Blocked: their sites do not answer from the cloud network (proxy 502); owner saves the rate pages |
 | 18d | T2-F4 | Minnesota E-ZPass lanes (113): how to show "free off-peak, no tag for large trucks at peak" | **Lead** | ☐ | |
+| 18e | T2-F5 | Northwest Parkway (25, Colorado) (needs the owner's download first) | Worker | ⏸ | Blocked: northwestparkway.org refuses the TLS handshake from the cloud network; owner saves the rates page |
+| 18f | T2-F6 | Colorado express lanes (24, US 36 337, C-470 / I-25 X-8): CDOT toll-rate schedules by segment and time, plus the $25 surcharge for 4+ axles; I-70 Mountain Express Lanes ban more than 2 axles | Worker | ☐ | |
 | 19 | QA-2 | Repeat the corridor check with Tier 2 corridors (Dallas → Houston, Austin → San Antonio, Miami → Orlando, Bay Area, Norfolk → Richmond); also the open items QA left (see its handoff note) | **Lead** | ☐ | |
 
 Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ done.
@@ -235,13 +237,19 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
+**T2-F2 done (2026-12-15).** E-470 verified (DECISIONS "Tolls T2-F2").
+- **T2-F6 (Colorado express lanes, worker):** schedules are listed at `codot.gov/programs/expresslanes/toll-rates`; only C-470 and
+  I-25 Berthoud–Fort Collins have Oct 29 2026 – Jun 30 2027 schedules, the others are dated 2022–2024 (check each is still the
+  latest). Policy (`/programs/expresslanes/use`): 4+ axles allowed with a $25.00 surcharge, except I-70 Idaho Springs–Empire
+  (more than 2 axles banned: trucks-prohibited). Dynamic segments with no published schedule: show a marked estimate or keep pending.
+- **Owner, for T2-F5:** in a browser, save the Northwest Parkway toll rates page (northwestparkway.org, rates by axle) to
+  `.cache/tolls/northwest-parkway/`. OSM gantries are known: mainline EB/WB at -105.0410, 39.9802; Sheridan Blvd and
+  Dillon Road / US 287 ramps.
+- **Refresh:** E-470's page is undated; `parseRates` fails on a changed column layout, and `e470Sites` fails when a ramp gantry
+  in `RAMPS` is no longer tolled in the calculator data or a plaza moves more than 150 m from its OSM node.
+
 **T2-F done (2026-12-15).** WSDOT, Bridge of the Gods, Mackinac, RiverLink, Causeway, LA 1 verified; Hood River trucks-prohibited
 (DECISIONS "Tolls T2-F").
-- **T2-F2 (Colorado, worker):** `e470.com/toll-rates/` parses (plazas A, C, "B, D and E", toll ramps; ExpressToll 2-axle, 3+ axle
-  9 a.m.–12 p.m. and 12 p.m.–9 a.m. "daily", License Plate Toll; "Each Additional Axle"). Find the effective date (the page has
-  none; the 2024 freeze notice is `/app/uploads/2025/05/2024-toll-rates-frozen_FINAL-REM.pdf`) and place plazas and ramps from OSM.
-  `northwestparkway.org` refuses the TLS handshake from here: try again, else a manual source. Express lanes: follow the
-  T2-F extra instructions (CDOT schedules under `codot.gov/programs/expresslanes/assets/toll-rates/`).
 - **Owner, for T2-F3:** in a browser, save (1) the Alabama toll roads' rate pages (alabamatollroads.com / American Roads: Alabama
   River Parkway, Black Warrior Parkway, Emerald Mountain Expressway, Foley Beach Express, rates by axle) to `.cache/tolls/alabama/`,
   (2) the Adams Avenue Parkway (Ogden, Utah) toll page, or a note that it no longer charges, to `.cache/tolls/adams-avenue/`.

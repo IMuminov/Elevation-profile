@@ -177,7 +177,7 @@
    "state": "Colorado",
    "name": "HOV/Tolled Express Lanes",
    "tier": "2",
-   "part": "T2-F2",
+   "part": "T2-F6",
    "planned_status": "pending",
    "prohibCheck": "Colorado: \"4+ axle vehicles can use all Colorado Express Lanes except on I-70 from Idaho Springs to Empire. All 4+ axle vehicles are charged a $25.00 surcharge\" (CDOT, checked 2026-12-15). The I-70 Mountain Express Lanes ban vehicles with more than two axles (codot.gov/programs/expresslanes/enforcementprogram)."
   },
@@ -186,7 +186,7 @@
    "state": "Colorado",
    "name": "Northwest Parkway",
    "tier": "2",
-   "part": "T2-F2",
+   "part": "T2-F5",
    "planned_status": "pending"
   },
   {
@@ -2388,7 +2388,7 @@
    "state": "Colorado",
    "name": "US 36 Bus Rapid Transit/HOV/Express Lanes",
    "tier": "2",
-   "part": "T2-F2",
+   "part": "T2-F6",
    "planned_status": "pending",
    "prohibCheck": "Colorado: 4+ axle vehicles allowed with a $25.00 surcharge (CDOT, codot.gov/programs/expresslanes/use, checked 2026-12-15)."
   },

@@ -1,0 +1,785 @@
+{"plazas": [
+	{
+		"name": "A",
+		"lat": 39.55694444,
+		"lng": -104.82222222,
+		"desc": "center of mainline median at tolling point"
+	}, {
+		"name": "B",
+		"lat": 39.66833333,
+		"lng": -104.72333333,
+		"desc": "center of mainline median at tolling point"
+	}, {
+		"name": "C",
+		"lat": 39.772,
+		"lng": -104.71638889,
+		"desc": "center of mainline median at tolling point"
+	}, {
+		"name": "D",
+		"lat": 39.86111111,
+		"lng": -104.75000000,
+		"desc": "center of mainline median at tolling point"
+	}, {
+		"name": "E",
+		"lat": 39.95361111,
+		"lng": -104.87416667,
+		"desc": "center of mainline median at tolling point"
+	}
+],
+"intersections": [
+	{
+		"number": 47,
+		"name": "NWP / I-25 Interchange",
+		"lat": 39.981644,
+		"lng": -104.988132
+	}, {
+		"number": 45,
+		"name": "York Street Interchange",
+		"lat": 39.976096,
+		"lng": -104.959534
+	}, {
+		"number": 43,
+		"name": "Colorado Boulevard Interchange",
+		"lat": 39.974417,
+		"lng": -104.936880
+	}, {
+		"number": 41,
+		"name": "Quebec Street Interchange",
+		"lat": 39.961207,
+		"lng": -104.903357
+	}, {
+		"number": 38,
+		"name": "US-85 Interchange",
+		"lat": 39.934104,
+		"lng": -104.845841
+	}, {
+		"number": 36,
+		"name": "Sable Boulevard Interchange",
+		"lat": 39.928300,
+		"lng": -104.819000
+	}, {
+		"number": 35,
+		"name": "I-76 Interchange",
+		"lat": 39.924891,
+		"lng": -104.803621
+	}, {
+		"number": 34,
+		"name": "120th Avenue Interchange",
+		"lat": 39.914350,
+		"lng": -104.782131
+	}, {
+		"number": 32,
+		"name": "104th Avenue Interchange",
+		"lat": 39.885539,
+		"lng": -104.761911
+	}, {
+		"number": 31,
+		"name": "96th Avenue Interchange",
+		"lat": 39.870680,
+		"lng": -104.755647
+	}, {
+		"number": 28,
+		"name": "Peña Boulevard Interchange / Denver International Airport",
+		"lat": 39.834204,
+		"lng": -104.746964
+	}, {
+		"number": 25,
+		"name": "64th Avenue Interchange",
+		"lat": 39.812750,
+		"lng": -104.720765
+	}, {
+		"number": 24,
+		"name": "56th Avenue Interchange",
+		"lat": 39.798298,
+		"lng": -104.716208
+	}, {
+		"number": 22,
+		"name": "38th Avenue Interchange",
+		"lat": 39.771432,
+		"lng": -104.716518
+	}, {
+		"number": 20,
+		"name": "I-70 Interchange",
+		"lat": 39.740213,
+		"lng": -104.718726
+	}, {
+		"number": 19,
+		"name": "6th Parkway Interchange / ExpressToll Service Center",
+		"lat": 39.719350,
+		"lng": -104.721043
+	}, {
+		"number": 16,
+		"name": "Jewell Avenue Interchange",
+		"lat": 39.682039,
+		"lng": -104.726314
+	}, {
+		"number": 13,
+		"name": "Quincy Avenue Interchange",
+		"lat": 39.638577,
+		"lng": -104.719015
+	}, {
+		"number": 10,
+		"name": "Smoky Hill Road Interchange",
+		"lat": 39.601182,
+		"lng": -104.714147
+	}, {
+		"number": 9,
+		"name": "Gartrell Road Interchange",
+		"lat": 39.577782,
+		"lng": -104.723934
+	}, {
+		"number": 5,
+		"name": "Parker Road Interchange",
+		"lat": 39.552014,
+		"lng": -104.776312
+	}, {
+		"number": 4,
+		"name": "Jordan Road Interchange",
+		"lat": 39.549028,
+		"lng": -104.793392
+	}, {
+		"number": 3,
+		"name": "Chambers Road Interchange",
+		"lat": 39.552957,
+		"lng": -104.808005
+	}, {
+		"number": 2,
+		"name": "Peoria Street Interchange",
+		"lat": 39.552165,
+		"lng": -104.839424
+	}, {
+		"number": 1,
+		"name": "Jamaica Street Interchange",
+		"lat": 39.554156,
+		"lng": -104.861953
+	}, {
+		"number": 0,
+		"name": "C-470 / I-25 Interchange",
+		"lat": 39.55527778,
+		"lng": -104.87027778
+	}	
+],
+"expressToll": [
+	{
+		"name": "ExpressToll Service Center",
+		"lat": 39.7185555,
+		"lng": -104.7242872
+	}
+],
+"signupLocations": [
+	{
+		"name": "City and County of Broomfield",
+		"add1": "One DesCombes Dr",
+		"add2": "Broomfield, CO 80020",
+		"lat": 39.9200294,
+		"lng": -105.0709985,
+		"icon": "broomfield.png"
+	}, {
+		"name": "Canopy Airport Parking",
+		"add1": "8100 Tower Rd",
+		"add2": "Commerce City, CO 80022",
+		"lat": 39.8442574,
+		"lng": -104.7709609,
+		"icon": "canopy.png"
+	}, {
+		"name": "Good Samaritan Medical Center",
+		"add1": "200 Exempla Cir",
+		"add2": "Lafayette, CO 80026",
+		"lat": 39.9702412,
+		"lng": -105.0882181,
+		"icon": "sclHealth.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "2325 S College Ave",
+		"add2": "Fort Collins, CO 80525",
+		"lat": 40.5581746,
+		"lng": -105.0807635,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "1520 Main St",
+		"add2": "Windsor, CO 80550",
+		"lat": 40.4814294,
+		"lng": -104.9299406,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "1275 Eagle Dr",
+		"add2": "Loveland, CO 80537",
+		"lat": 40.3797986,
+		"lng": -105.1018643,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "1611 Pace St",
+		"add2": "Longmont, CO 80504",
+		"lat": 40.1866491,
+		"lng": -105.0782516,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "995 S Hover St",
+		"add2": "Longmont, CO 80501",
+		"lat": 40.1505076,
+		"lng": -105.136307,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "6110 Firestone Blvd",
+		"add2": "Firestone, CO 80504",
+		"lat": 40.1590779,
+		"lng": -104.9416216,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "1650 30th St",
+		"add2": "Boulder, CO 80301",
+		"lat": 40.0157903,
+		"lng": -105.2540344,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "3600 Table Mesa Dr",
+		"add2": "Boulder, CO 80305",
+		"lat": 39.9835992,
+		"lng": -105.2532994,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "480 US Highway 287",
+		"add2": "Lafayette, CO 80026",
+		"lat": 40.0018685,
+		"lng": -105.1038452,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "1375 E South Boulder Rd",
+		"add2": "Louisville, CO 80027",
+		"lat": 39.9883301,
+		"lng": -105.1264396,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "2355 W 136th Ave",
+		"add2": "Broomfield, CO 80023",
+		"lat": 39.9448066,
+		"lng": -105.0168383,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "1150 US Highway 287",
+		"add2": "Broomfield, CO 80023",
+		"lat": 39.933089,
+		"lng": -105.0901018,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "3801 E 120th Ave",
+		"add2": "Thornton, CO 80233",
+		"lat": 39.9146773,
+		"lng": -104.9457284,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "15051 E 104th Ave",
+		"add2": "Commerce City, CO 80022",
+		"lat": 39.8874974,
+		"lng": -104.8131326,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "18605 Green Valley Ranch Blvd",
+		"add2": "Denver, CO 80249",
+		"lat": 39.785303,
+		"lng": -104.7723375,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "18211 E Hampden Ave",
+		"add2": "Aurora, CO 80013",
+		"lat": 39.654921,
+		"lng": -104.7781664,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "5050 E Arapahoe Rd",
+		"add2": "Centennial, CO 80122",
+		"lat": 39.5943666,
+		"lng": -104.9309444,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "8673 S Quebec St",
+		"add2": "Highlands Ranch, CO 80130",
+		"lat": 39.5589209,
+		"lng": -104.9099902,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "17031 Lincoln Ave",
+		"add2": "Parker, CO 80134",
+		"lat": 39.5360344,
+		"lng": -104.7928449,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "2205 W Wildcat Reserve Pkwy",
+		"add2": "Highlands Ranch, CO 80129",
+		"lat": 39.5365411,
+		"lng": -105.0157698,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "7284 Lagae Rd",
+		"add2": "Castle Pines, CO 80108",
+		"lat": 39.4685536,
+		"lng": -104.8817657,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "100 Founders Pkwy",
+		"add2": "Castle Rock, CO 80104",
+		"lat": 39.4116033,
+		"lng": -104.8668052,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "880 S Perry St",
+		"add2": "Castle Rock, CO 80104",
+		"lat": 39.3620015,
+		"lng": -104.8631566,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "1070 W Baptist Rd",
+		"add2": "Colorado Springs, CO 80921",
+		"lat": 39.0579296,
+		"lng": -104.8452793,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "9225 N Union Blvd",
+		"add2": "Colorado Springs, CO 80920",
+		"lat": 38.9644668,
+		"lng": -104.7574485,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "3570 Hartsel Dr",
+		"add2": "Colorado Springs, CO 809203",
+		"lat": 38.9398769,
+		"lng": -104.7627517,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "King Soopers",
+		"add1": "6930 N Academy Blvd",
+		"add2": "Colorado Springs, CO 80918",
+		"lat": 38.9311544,
+		"lng": -104.7990449,
+		"icon": "kingSoopers.png"
+	}, {
+		"name": "Safeway",
+		"add1": "460-A S College Ave",
+		"add2": "Fort Collins, CO 80524",
+		"lat": 40.5823846,
+		"lng": -105.0785713,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "1426 E Harmony Rd",
+		"add2": "Fort Collins, CO 80525",
+		"lat": 40.5250626,
+		"lng": -105.0540652,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "1535 Main St",
+		"add2": "Windsor, CO 80550",
+		"lat": 40.4784165,
+		"lng": -104.9286827,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "2321 W Eisenhower",
+		"add2": "Loveland, CO 80537",
+		"lat": 40.4087684,
+		"lng": -105.1118219,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "4548 Centerplace Dr",
+		"add2": "Greeley, CO 80632",
+		"lat": 40.3943296,
+		"lng": -104.7549172,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "1632 Hover St",
+		"add2": "Longmont, CO 80501",
+		"lat": 40.1880373,
+		"lng": -105.1315562,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "1630 Pace",
+		"add2": "Longmont, CO 80504",
+		"lat": 40.1876245,
+		"lng": -105.0741216,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "1050 Ken Pratt Blvd",
+		"add2": "Longmont, CO 80501",
+		"lat": 40.1532345,
+		"lng": -105.1111456,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "1300 Dexter St",
+		"add2": "Fort Lupton, CO 80621",
+		"lat": 40.0789545,
+		"lng": -104.8047892,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "3325 28th St",
+		"add2": "Boulder, CO 80302",
+		"lat": 40.0353354,
+		"lng": -105.2624504,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "2798 Arapahoe",
+		"add2": "Boulder, CO 80302",
+		"lat": 40.0142902,
+		"lng": -105.2643225,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "4800 E Baseline Rd",
+		"add2": "Boulder, CO 80302",
+		"lat": 39.9986627,
+		"lng": -105.2353295,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "3333 Arapahoe Rd, No B",
+		"add2": "Erie, CO 80516",
+		"lat": 40.0169295,
+		"lng": -105.1029605,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "1605 Bridge St",
+		"add2": "Brighton, CO 80601",
+		"lat": 39.9866811,
+		"lng": -104.8282125,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "3602 W 144th Ave",
+		"add2": "Broomfield, CO 80023",
+		"lat": 39.9566155,
+		"lng": -105.037684,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "1601 Coalton Rd",
+		"add2": "Superior, CO 80027",
+		"lat": 39.9298759,
+		"lng": -105.1503557,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "560 Corona St",
+		"add2": "Denver, CO 80218",
+		"lat": 39.7249664,
+		"lng": -104.975483,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "18730 E Hampden Ave",
+		"add2": "Aurora, CO 80013",
+		"lat": 39.6513047,
+		"lng": -104.7719672,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "201 E Jefferson",
+		"add2": "Englewood, CO 80113",
+		"lat": 39.6519711,
+		"lng": -104.986893,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "20153 E Smoky Hill Rd",
+		"add2": "Centennial, CO 80015",
+		"lat": 39.6117005,
+		"lng": -104.7538553,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "6100 S Gun Club Rd",
+		"add2": "Aurora, CO 80016",
+		"lat": 39.6047293,
+		"lng": -104.7169147,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "181 W Mineral Ave",
+		"add2": "Littleton, CO 80120",
+		"lat": 39.5746168,
+		"lng": -104.9941966,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "12442 W Ken Caryl Ave",
+		"add2": "Littleton, CO 80127",
+		"lat": 39.5790324,
+		"lng": -105.1368499,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "9255 S Broadway",
+		"add2": "Highlands Ranch, CO 80129",
+		"lat": 39.54779,
+		"lng": -104.9963875,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "9229 E Lincoln Ave",
+		"add2": "Lone Tree, CO 80124",
+		"lat": 39.5376858,
+		"lng": -104.8850043,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "11051 S Parker Rd",
+		"add2": "Parker, CO 80134",
+		"lat": 39.5160603,
+		"lng": -104.7687765,
+		"icon": "safeway.png"
+	}, {
+		"name": "Safeway",
+		"add1": "624 E Highway 105",
+		"add2": "Monument, CO 80132",
+		"lat": 39.0958077,
+		"lng": -104.8602846,
+		"icon": "safeway.png"
+	}
+],
+"exits": {
+	"north": {
+		"0": {
+			"on": 0,
+			"off": 0
+		},
+		"1": {
+			"on": 0,
+			"off": null
+		},
+		"2": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"3": {
+			"on": "ramp",
+			"off": 0
+		},
+		"4": {
+			"on": "ramp",
+			"off": 0
+		},
+		"5": {
+			"on": 0,
+			"off": 0
+		},
+		"9": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"10": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"13": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"16": {
+			"on": "ramp",
+			"off": 0
+		},
+		"19": {
+			"on": "ramp",
+			"off": 0
+		},
+		"20": {
+			"on": 0,
+			"off": 0
+		},
+		"22": {
+			"on": "ramp",
+			"off": "ramp"
+		},
+		"24": {
+			"on": "ramp",
+			"off": 0
+		},
+		"25": {
+			"on": "ramp",
+			"off": 0
+		},
+		"28": {
+			"on": 0,
+			"off": 0
+		},
+		"31": {
+			"on": "ramp",
+			"off": 0
+		},
+		"32": {
+			"on": "ramp",
+			"off": 0
+		},
+		"34": {
+			"on": "ramp",
+			"off": 0
+		},
+		"35": {
+			"on": null,
+			"off": 0
+		},
+		"36": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"38": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"41": {
+			"on": "ramp",
+			"off": 0
+		},
+		"43": {
+			"on": "ramp",
+			"off": 0
+		},
+		"45": {
+			"on": "ramp",
+			"off": 0
+		},
+		"47": {
+			"on": 0,
+			"off": 0
+		}
+	},
+	"south": {
+		"0": {
+			"on": 0,
+			"off": 0
+		},
+		"1": {
+			"on": null,
+			"off": 0
+		},
+		"2": {
+			"on": "ramp",
+			"off": 0
+		},
+		"3": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"4": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"5": {
+			"on": 0,
+			"off": 0
+		},
+		"9": {
+			"on": "ramp",
+			"off": 0
+		},
+		"10": {
+			"on": "ramp",
+			"off": 0
+		},
+		"13": {
+			"on": "ramp",
+			"off": 0
+		},
+		"16": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"19": {
+			"on": 0,
+			"off":"ramp"
+		},
+		"20": {
+			"on": 0,
+			"off": 0
+		},
+		"22": {
+			"on": "ramp",
+			"off": "ramp"
+		},
+		"24": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"25": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"28": {
+			"on": 0,
+			"off": 0
+		},
+		"31": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"32": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"34": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"35": {
+			"on": 0,
+			"off": null
+		},
+		"36": {
+			"on": "ramp",
+			"off": 0
+		},
+		"38": {
+			"on": "ramp",
+			"off": 0
+		},
+		"41": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"43": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"45": {
+			"on": 0,
+			"off": "ramp"
+		},
+		"47": {
+			"on": 0,
+			"off": 0
+		}
+	}
+}
+}
