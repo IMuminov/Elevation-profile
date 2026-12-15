@@ -135,6 +135,10 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | North Texas Tollway Authority: Dallas North Tollway, President George Bush Turnpike, Sam Rayburn Tollway, Chisholm Trail Parkway, 360 Tollway, Addison Airport Toll Tunnel, Mountain Creek Lake Bridge, Lewisville Lake Toll Bridge | 247, 254, 262, 321, X-17, 222, 223, 305 | verified | rate tables effective 2025-07-01 through 2027-06-30: 2, 3, 4, 5 and 6+ axles (7 axles pay 6+); TollTag (TxTag, EZ TAG, K-TAG, PIKEPASS, ExpressToll, SunPass) and ZipCash (twice TollTag; E-ZPass is not accepted, so it is billed ZipCash) | every gantry: main lanes both ways, ramp gantries only when the route uses the ramp (OSM gantries) |
 | TEXpress lanes (LBJ, North Tarrant Express, DFW Connector / SH 114, I-30) | 307, 308, 323, 329 | pending | trucks allowed (Class 16, base × 4) but dynamic with no published maximum: not priced (plan §5.4) | — |
 | Holland Tunnel | 124 | trucks-prohibited | no tractor-trailers or trucks with 4+ axles (Port Authority Truckers' Guide) | — |
+| Bay Area Toll Authority: San Francisco-Oakland Bay, Carquinez, Benicia-Martinez, Richmond-San Rafael, Antioch, San Mateo-Hayward, Dumbarton bridges | 8–14 | verified | BATA Resolution 184 (one table per calendar year, 2026 … 2030 from Jan 1): 2, 3, 4, 5, 6, 7+ axles; FasTrak, License Plate Account (+$0.25 from 2027), invoice (+$1.00 from 2027); E-ZPass not read in California → plate rate | one way: eastbound (I-80 east, I-680 north, SR 160 north) at Carquinez, Benicia-Martinez, Antioch; westbound at the other four; positions = OSM plaza gantries |
+| Golden Gate Bridge | 15 | verified | from 2026-07-01 (goldengate.org): 2–7+ axles; FasTrak, License Plate Account / One-Time Payment, toll invoice (= cash, none collected) | southbound only, into San Francisco |
+| Route 91 Express Lanes | 18 | trucks-prohibited | "Can large trucks or vehicles towing trailers use the Express Lanes? Unfortunately, no." (91 Express Lanes FAQ) | — |
+| Orange County toll roads (SR 73, 133, 241, 261), SR 125 South Bay Expressway | 19–21, 23 | pending | thetollroads.com (Incapsula) and SANDAG's FasTrak calculator refuse scripts: part T2-D2, owner downloads | — |
 | other facilities | — | pending | not loaded | — |
 
 ### Coverage by part
@@ -165,12 +169,13 @@ Generated 2026-12-15 from `docs/tolls-coverage.json`: 324 rows (298 FHWA T-1, 26
 | T2-B3 | 2 | 2 |  |  |  |  |
 | T2-C | 23 | 23 |  |  |  |  |
 | T2-C2 | 4 |  | 4 |  |  |  |
-| T2-D | 13 | 8 | 5 |  |  |  |
+| T2-D | 9 | 8 |  | 1 |  |  |
+| T2-D2 | 4 |  | 4 |  |  |  |
 | T2-E | 13 |  | 13 |  |  |  |
 | T2-F | 20 |  | 20 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **324** | **164** | **58** | **22** | **34** | **46** |
+| **All** | **324** | **164** | **57** | **23** | **34** | **46** |
 
 Facilities with a status other than pending:
 
@@ -325,6 +330,7 @@ Facilities with a status other than pending:
 Confirmed truck bans without a facility in the app (the operator's rule, checked on the date shown):
 
 - 16 I-15 Value Pricing Project (California): Caltrans HOV Guidelines (Feb 2020), Appendix A, Vehicle Code 22406 / 21654: "trucks with three or more axles, or vehicles with trailers, are not allowed to use the HOV lanes" (SANDAG prints no truck rule of its own) [source](https://dot.ca.gov/-/media/dot-media/programs/traffic-operations/documents/hov/hov-guidelines-2020-a11y.pdf), 2026-12-15
+- 18 Route 91 Express Lanes (California): "Can large trucks or vehicles towing trailers use the Express Lanes? Unfortunately, no. The only oversized vehicles allowed on the 91 Express Lanes are motor homes and buses." (91 Express Lanes FAQ, OCTA / RCTC) [source](https://91expresslanes.com/faqs/), 2026-12-15
 - 297 I-680 SMART Carpool Lanes (California): "Larger trucks or cars towing a trailer (three or more total axles) may not drive in the express lanes, even if they qualify for carpool." (Alameda CTC); statewide: Caltrans HOV Guidelines (Feb 2020), Appendix A, Vehicle Code 22406 / 21654: "trucks with three or more axles, or vehicles with trailers, are not allowed to use the HOV lanes" [source](https://www.alamedactc.org/programs-projects/expresslanesops), 2026-12-15
 - 298 I-880 / SR 237 Express Connector (California): Caltrans HOV Guidelines (Feb 2020), Appendix A, Vehicle Code 22406 / 21654: "trucks with three or more axles, or vehicles with trailers, are not allowed to use the HOV lanes" (VTA prints no truck rule of its own) [source](https://dot.ca.gov/-/media/dot-media/programs/traffic-operations/documents/hov/hov-guidelines-2020-a11y.pdf), 2026-12-15
 - 313 I-110 Express Lanes (California): "Trucks are not allowed (other than 2-axle)" (Metro ExpressLanes Toll Policy, Attachment B, amended 2016-01-28); statewide: Caltrans HOV Guidelines (Feb 2020), Appendix A, Vehicle Code 22406 / 21654: "trucks with three or more axles, or vehicles with trailers, are not allowed to use the HOV lanes" [source](https://libraryarchives.metro.net:443/DB_Attachments/BP-Links/policy-2016-01-28-expressLanes-toll-policy.pdf), 2026-12-15
@@ -463,7 +469,7 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), Florida's Turnpike and eight FTE expressways, the FDOT facilities in FTE's tables (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point Bridge, Western Beltway C, Wekiva Parkway), the Central Florida Expressway Authority roads (SR 408, 414, 417, 429, 453, 528 and Beachline East, 538, 551, Osceola Parkway), the Greater Miami Expressway Agency roads (SR 836, 874, 112, 924, 878), the Selmon Expressway (2-axle rates; trucks ≈ by THEA's per-axle rule), the Card Sound Road toll, the North Texas Tollway Authority roads and bridges, the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), Florida's Turnpike and eight FTE expressways, the FDOT facilities in FTE's tables (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point Bridge, Western Beltway C, Wekiva Parkway), the Central Florida Expressway Authority roads (SR 408, 414, 417, 429, 453, 528 and Beachline East, 538, 551, Osceola Parkway), the Greater Miami Expressway Agency roads (SR 836, 874, 112, 924, 878), the Selmon Expressway (2-axle rates; trucks ≈ by THEA's per-axle rule), the Card Sound Road toll, the North Texas Tollway Authority roads and bridges, the seven Bay Area state-owned bridges (BATA) and the Golden Gate Bridge, the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".

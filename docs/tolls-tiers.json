@@ -133,14 +133,19 @@
    "name": "Route 91 Express Lanes",
    "tier": "2",
    "part": "T2-D",
-   "planned_status": "pending"
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"Can large trucks or vehicles towing trailers use the Express Lanes? Unfortunately, no. The only oversized vehicles allowed on the 91 Express Lanes are motor homes and buses.\" (91 Express Lanes FAQ, OCTA / RCTC)",
+    "url": "https://91expresslanes.com/faqs/",
+    "checked": "2026-12-15"
+   }
   },
   {
    "id": 19,
    "state": "California",
    "name": "Eastern Trans. Corridor (Routes 261, 241, & 133)",
    "tier": "2",
-   "part": "T2-D",
+   "part": "T2-D2",
    "planned_status": "pending"
   },
   {
@@ -148,7 +153,7 @@
    "state": "California",
    "name": "Foothill Trans. Corridor (Route 241)",
    "tier": "2",
-   "part": "T2-D",
+   "part": "T2-D2",
    "planned_status": "pending"
   },
   {
@@ -156,7 +161,7 @@
    "state": "California",
    "name": "San Joaquin Hills Trans Corridor (Route 73)",
    "tier": "2",
-   "part": "T2-D",
+   "part": "T2-D2",
    "planned_status": "pending"
   },
   {
@@ -164,7 +169,7 @@
    "state": "California",
    "name": "Route 125",
    "tier": "2",
-   "part": "T2-D",
+   "part": "T2-D2",
    "planned_status": "pending"
   },
   {
