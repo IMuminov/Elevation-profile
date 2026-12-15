@@ -10,7 +10,7 @@ import { cleanCode, deviceName, formatCode, isCompleteCode } from './code';
 function codeForm(onLogin: () => void): HTMLElement {
   const input = h('input', {
     id: 'loads-code', class: 'loads-code-input', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code',
-    maxlength: '9', placeholder: '1234 5678', 'aria-describedby': 'loads-code-help loads-code-error',
+    maxlength: '14', placeholder: '1234 5678 9012', 'aria-describedby': 'loads-code-help loads-code-error',
   });
   const error = h('p', { id: 'loads-code-error', class: 'loads-note loads-code-error', 'aria-live': 'polite' });
   const button = h('button', { type: 'submit', class: 'loads-code-button', disabled: true }, 'Log in');

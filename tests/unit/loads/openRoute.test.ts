@@ -29,7 +29,7 @@ describe('openLoadRoute', () => {
     return { store, deps };
   };
   it('sets the waypoints from the two stops, marks the route as the load\'s and shows the map', async () => {
-    const { store, deps } = setup(async (q) => [q.startsWith('80') ? hit(-74.1, 40.7) : hit(-87.9, 43.0, 'x, Oak Creek, Wisconsin')]);
+    const { store, deps } = setup(async (q) => [q.startsWith('100 ') ? hit(-74.1, 40.7) : hit(-87.9, 43.0, 'x, Oak Creek, Wisconsin')]);
     expect(await openLoadRoute(load, deps)).toBe(true);
     const s = store.get();
     expect(s.waypoints.map((w) => w.lngLat)).toEqual([[-74.1, 40.7], [-87.9, 43.0]]);
@@ -38,7 +38,7 @@ describe('openLoadRoute', () => {
     expect(deps.showMap).toHaveBeenCalledOnce();
   });
   it('falls back to the ZIP when the address is not found', async () => {
-    const { store, deps } = setup(async (q) => (/^\d{5}$/.test(q) ? [hit(-74, 40)] : q.startsWith('2201') ? [hit(-87, 43, 'x, Wisconsin')] : []));
+    const { store, deps } = setup(async (q) => (/^\d{5}$/.test(q) ? [hit(-74, 40)] : q.startsWith('500 ') ? [hit(-87, 43, 'x, Wisconsin')] : []));
     expect(await openLoadRoute(load, deps)).toBe(true);
     expect(store.get().waypoints[0]!.lngLat).toEqual([-74, 40]);
   });
