@@ -14,16 +14,25 @@ const LIVE = { ...base, id: 'T1', loadNo: 'T1', rate: 2400, pickup: stopOf('12-0
 const NORATE = { ...base, id: 'T2', loadNo: 'T2', rate: null, pickup: stopOf('12-11-2026', DAL, '75201'), delivery: stopOf('12-12-2026', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
 
 /** `opts.auth: false` boots logged out; `opts.status` makes the bot answer that HTTP error. */
-async function boot(page: Page, loads: unknown[], path = '/?debug', opts: { auth?: boolean; status?: number } = {}): Promise<void> {
+async function boot(page: Page, loads: unknown[], path = '/?debug', opts: { auth?: boolean; status?: number; fuel?: boolean } = {}): Promise<void> {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
   await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
   await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1')); // a live load starts live navigation, which would ask
   if (opts.auth !== false) await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
+  // the diesel price comes from a fill-up kept on this device (the estimate's dollars are priced from it)
+  if (opts.fuel) await page.addInitScript(() => {
+    const when = '2026-12-08T12:00:00.000Z';
+    const fill = { id: 'F1', gallons: 120, pricePerGal: 4, totalUsd: 480, when, whenIsNow: true, location: { lat: null, lng: null, label: null }, addedAt: when };
+    localStorage.setItem('ep:fillups:v1', JSON.stringify({ v: 1, syncedAt: when, items: [fill] }));
+  });
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await page.route(`${API}/**`, (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     if (opts.status) return r.fulfill({ status: opts.status, contentType: 'application/json', headers: cors, body: JSON.stringify({ message: 'The bot is down.' }) });
-    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads }) });
+    // `fuel`: the bot's saved estimate for T1 (870 mi at 6.5 MPG, $4/gal): the live card's profit and MPG need it
+    const fuel = opts.fuel ? { T1: { v: 1, loadId: 'T1', addressesHash: 'x', gallons: 870 / 6.5, loadedMiles: 870, deadheadMiles: 0, mpg: 6.5, pricePerGal: 4, costUsd: (870 / 6.5) * 4,
+      cruiseMph: 62, weightLb: 40_000, modelVersion: 'test', approximate: false, calculatedAt: '2026-12-08T15:00:00Z' } } : undefined;
+    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads, fuel }) });
   });
   await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await mockMapNetwork(page);
@@ -108,7 +117,7 @@ test('the live card opens its load on Weeks', async ({ page }) => {
 });
 
 test('the live card counts the money: net profit and estimated MPG; by the clock while tracking is off', async ({ page }) => {
-  await boot(page, [LIVE]);
+  await boot(page, [LIVE], '/?debug', { fuel: true });
   const counters = today(page).getByRole('group', { name: 'This load so far' });
   await expect(counters).toContainText('Net profit');
   await expect(counters).toContainText('Est. MPG');
@@ -118,12 +127,12 @@ test('the live card counts the money: net profit and estimated MPG; by the clock
   const earned = today(page).locator('.td-ct-v').first();
   const before = await earned.textContent();
   await page.screenshot({ path: 'tests/e2e/shots/today-counters-clock.png' });
-  await page.clock.runFor(60_000);
+  await page.clock.runFor(3_600_000); // whole dollars: a minute can round to the same figure
   await expect(earned).not.toHaveText(before ?? '');
 });
 
 test('the switch in the live card shows the money in UZS and back in dollars', async ({ page }) => {
-  await boot(page, [LIVE]);
+  await boot(page, [LIVE], '/?debug', { fuel: true });
   const sw = today(page).getByRole('button', { name: '$ UZS: show the money in Uzbek sum' });
   const earned = today(page).locator('.td-ct-v').first();
   await expect(sw).toHaveAttribute('aria-pressed', 'false');

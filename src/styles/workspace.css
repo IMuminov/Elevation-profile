@@ -217,47 +217,6 @@
   font-weight: 650;
   white-space: nowrap;
 }
-.pp-menu {
-  position: relative;
-}
-.pp-menu > summary {
-  list-style: none;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--c-border);
-  border-radius: 10px;
-  background: var(--c-field);
-  cursor: pointer;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.pp-menu > summary::-webkit-details-marker {
-  display: none;
-}
-.pp-menu[open] > .pp-controls {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 4px);
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  min-width: 220px;
-  padding: 6px;
-  border: 1px solid var(--c-border);
-  border-radius: 12px;
-  background: var(--c-panel);
-  box-shadow: var(--shadow);
-}
-.pp-menu .pp-controls .pp-btn {
-  min-height: 44px;
-  justify-content: flex-start;
-  text-align: left;
-}
-
 /* ---- map | elevation divider (splitter.ts) ------------------------------------------------------------- */
 .split-handle {
   display: none;

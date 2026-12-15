@@ -41,15 +41,13 @@
   min-height: 0; padding: 0; margin: 0; border: 0; background: none;
 }
 :root #app.graph-focus .pp-head-actions { display: flex; gap: 6px; }
-:root #app.graph-focus .pp-menu > summary { background: var(--c-glass); box-shadow: var(--shadow-sm); border-radius: 22px; color: var(--c-muted); }
-:root #app.graph-focus .pp-menu[open] > summary { color: var(--c-fg); }
-:root #app.graph-focus .pp-menu-list { right: 0; left: auto; }
+:root #app.graph-focus :is(.pp-span, .pp-units) { background: var(--c-glass); box-shadow: var(--shadow-sm); border-radius: 22px; color: var(--c-muted); }
 
 :root #app.graph-focus .pp-body { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow: hidden; display: flex; flex-direction: column; padding: 0; }
 :root #app.graph-focus .pp-status:not(:empty) { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 4px; font-size: 16px; }
 :root #app.graph-focus .pp-chart-wrap { flex: 1 1 auto; min-height: 0; position: relative; }
 :root #app.graph-focus .pp-chart { position: absolute; inset: 0; height: auto; }
-:root #app.graph-focus .pp-back { top: 4px; }
+:root #app.graph-focus .pp-back { top: 44px; }
 
 :root #app.graph-focus .gf-empty-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 18px; color: var(--c-muted); }
 :root #app.graph-focus .gf-empty-body p { margin: 0; }
@@ -65,7 +63,6 @@
 /* full screen: only in the phone's Elevation view, a corner button beside the range menu */
 .pp-full { display: none; }
 :root #app.graph-focus .pp-full { display: inline-flex; background: var(--c-glass); box-shadow: var(--shadow-sm); border-radius: 22px; color: var(--c-muted); }
-:root #app.graph-focus .pp-back { right: 104px; }
 /* in full screen the page bar is gone and the graph takes its room */
 :root[data-fs][data-compact][data-nav] { --nav-b: 0px; --nav-l: 0px; }
 :root[data-fs][data-compact] .nav-shell { display: none; }

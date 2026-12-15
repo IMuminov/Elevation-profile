@@ -7,5 +7,4 @@
 .maplibregl-ctrl.gs-ctrl { margin: 12px 10px 0 0; float: right; clear: both; pointer-events: none; } /* map gestures pass through */
 /* the graph: the plot's top-right corner; below the "Now" button when that shows */
 .pp-chart-wrap > .gs-chart { position: absolute; right: 12px; top: 12px; z-index: 2; }
-.pp-chart-wrap > .pp-back:not([hidden]) ~ .gs-chart { top: 68px; }
 :root #app.graph-focus .pp-chart-wrap > .gs-chart { top: 64px; }

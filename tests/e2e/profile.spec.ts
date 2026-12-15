@@ -76,16 +76,20 @@ test('profile panel, chart, hover sync and window controls (mocked network)', as
 
   // window controls change the x scale
   const fullMax = await page.evaluate(() => window.__chart!.u!.scales.x!.max!);
-  await page.getByRole('button', { name: 'Show 10 mi' }).click(); // the span buttons sit in the chart header
+  // one span button steps 10 → 30 → 100 → Trip → 10
+  const span = page.locator('.pp-span');
+  for (let i = 0; i < 5 && (await span.textContent()) !== '10 mi'; i++) await span.click();
+  await expect(span).toHaveText('10 mi');
   await expect.poll(() => page.evaluate(() => window.__chart!.u!.scales.x!.max!)).toBeCloseTo(10, 0);
   expect(fullMax).toBeGreaterThan(100);
-  await page.getByLabel('Chart range menu').click();
-  await page.getByRole('button', { name: 'Reset chart range (full route)' }).click();
+  await span.click();
+  await expect(span).toHaveText('30 mi');
+  for (let i = 0; i < 5 && (await span.textContent()) !== 'Trip'; i++) await span.click();
   await expect.poll(() => page.evaluate(() => window.__chart!.u!.scales.x!.max!)).toBeCloseTo(fullMax, 0);
 
-  // units switch re-renders in km
-  await page.evaluate(() => window.__store!.set({ units: 'metric' }));
-  await expect(page.getByRole('button', { name: 'Show 10 km' })).toBeVisible();
+  // the units button switches the chart to km
+  await page.locator('.pp-units').click();
+  await expect(page.locator('.pp-units')).toHaveText('km · m');
   await showMode(page, 'elevation');
   await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('km');
 

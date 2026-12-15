@@ -72,25 +72,19 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     '▾',
   );
   // The same switch as the view menu's Elevation (src/ui/mapMenu.ts): the chart over the map, or the map back in the
-  // view it was left in. Range presets and zoom live in one small menu, separate from it.
+  // view it was left in. The span is one button that steps through the presets; units are one toggle.
   const expand = h('button', { type: 'button', class: 'pp-btn pp-icon pp-expand', 'aria-pressed': 'false', 'aria-label': 'Expand elevation', title: 'Expand elevation' }, icon('expand', 20));
   expand.addEventListener('click', () => chooseMapMode(store, store.get().mapMode === 'elevation' ? mapViewToReturnTo(store) : 'elevation'));
-  const controls = h('div', { class: 'pp-controls pp-menu-list', role: 'group', 'aria-label': 'Chart range' });
-  const menu = h(
-    'details',
-    { class: 'pp-menu' },
-    h('summary', { class: 'pp-btn pp-icon', 'aria-label': 'Chart range menu', title: 'Chart range' }, icon('zoom', 20)),
-    controls,
-  );
-  document.addEventListener('pointerdown', (e) => {
-    if (menu.open && !menu.contains(e.target as Node)) menu.open = false;
-  });
-  const spanBar = h('div', { class: 'pp-spans', role: 'group', 'aria-label': 'Chart span' });
+  // the removed zoom menu's slot: kept as an empty node so the layout's `parts.controls` stays valid
+  const controls = h('div', { class: 'pp-controls', hidden: true });
+  const unitsBtn = h('button', { type: 'button', class: 'pp-btn pp-units' });
+  unitsBtn.addEventListener('click', () => store.set({ units: store.get().units === 'imperial' ? 'metric' : 'imperial' }));
+  const spanBar = h('div', { class: 'pp-spans' });
   const header = h(
     'div',
     { class: 'pp-header' },
     h('div', { class: 'pp-head-text' }, title, sub),
-    h('div', { class: 'pp-head-actions' }, spanBar, menu, createFullscreenButton(), expand),
+    h('div', { class: 'pp-head-actions' }, spanBar, unitsBtn, createFullscreenButton(), expand),
     collapse,
   );
 
@@ -194,6 +188,9 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   /** The span the user picked (metres); Infinity = entire trip; null = the default look-ahead. It sticks while following. */
   let chosenSpan: number | null = null;
   const spanM = () => chosenSpan ?? store.get().lookaheadMeters;
+  /** What the button shows: the picked span, else the look-ahead while driving, else the whole route (the chart's default). */
+  const shownSpan = () => chosenSpan ?? (store.get().progress ? store.get().lookaheadMeters : Infinity);
+  let drivingShown = false;
   const applySpan = (span: number) => {
     chosenSpan = span;
     userZoomAt = 0;
@@ -211,56 +208,34 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     renderSpans();
     updateBack();
   };
+  /** The spans the one button steps through, in metres: the presets that fit the route, then the entire trip. */
+  const spanSteps = (): number[] => [...SPAN_PRESETS.filter((n) => n * unitM() < total()).map((n) => n * unitM()), Infinity];
+  const spanLabel = (span: number): string => (Number.isFinite(span) ? `${Math.round(span / unitM())} ${store.get().units === 'imperial' ? 'mi' : 'km'}` : 'Trip');
   const renderSpans = () => {
-    const t = total();
-    const u = store.get().units === 'imperial' ? 'mi' : 'km';
-    const mk = (label: string, aria: string, span: number) =>
+    const units = store.get().units;
+    unitsBtn.textContent = units === 'imperial' ? 'mi · ft' : 'km · m';
+    const to = units === 'imperial' ? 'metric (km, m)' : 'imperial (mi, ft)';
+    unitsBtn.setAttribute('aria-label', `Units: ${units}. Switch to ${to}`);
+    unitsBtn.title = `Switch to ${to}`;
+    const steps = spanSteps();
+    spanBar.hidden = total() <= 0;
+    const cur = shownSpan();
+    const i = steps.findIndex((v) => v === cur || Math.abs(v - cur) < 1);
+    // on a preset: the next one, round to the first; between presets (the default look-ahead): the next longer one
+    const next = i >= 0 ? steps[(i + 1) % steps.length]! : (steps.find((v) => v > cur) ?? steps[0]!);
+    const label = spanLabel(cur);
+    spanBar.replaceChildren(
       h(
         'button',
         {
           type: 'button',
           class: 'pp-btn chip pp-span',
-          'aria-pressed': String(chosenSpan === span),
-          'aria-label': aria,
-          title: aria,
-          onclick: () => applySpan(span),
+          'aria-label': `Chart span: ${label}. Press to show ${Number.isFinite(next) ? spanLabel(next) : 'the entire trip'}`,
+          title: `Next: ${spanLabel(next)}`,
+          onclick: () => applySpan(next),
         },
         label,
-      );
-    const presets = SPAN_PRESETS.filter((n) => n * unitM() < t);
-    spanBar.hidden = t <= 0;
-    spanBar.replaceChildren(
-      ...presets.map((n) => mk(String(n), `Show ${n} ${u}`, n * unitM())),
-      mk('Trip', 'Show entire trip', Infinity),
-    );
-  };
-  const btn = (label: string, aria: string, onclick: () => void) =>
-    h(
-      'button',
-      {
-        type: 'button',
-        class: 'pp-btn',
-        'aria-label': aria,
-        onclick: () => {
-          onclick();
-          menu.open = false;
-        },
-      },
-      label,
-    );
-  const renderControls = () => {
-    controls.replaceChildren(
-      btn('Reset chart range', 'Reset chart range (full route)', () => chart.resetWindow()),
-      btn('− Zoom out', 'Zoom out', () => {
-        const [s, e] = chart.getWindow();
-        const c = (s + e) / 2;
-        setWin(c - (e - s), c + (e - s));
-      }),
-      btn('+ Zoom in', 'Zoom in', () => {
-        const [s, e] = chart.getWindow();
-        const c = (s + e) / 2;
-        setWin(c - (e - s) / 4, c + (e - s) / 4);
-      }),
+      ),
     );
   };
 
@@ -351,7 +326,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     chartEl.hidden = st !== 'ready';
     chartWrap.hidden = st !== 'ready';
     overview.el.hidden = st !== 'ready';
-    menu.hidden = st !== 'ready';
+    unitsBtn.hidden = st !== 'ready';
     if (st !== 'ready') spanBar.hidden = true;
     legend.hidden = st !== 'ready';
     steepDetails.hidden = st !== 'ready';
@@ -375,7 +350,6 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     if (st === 'ready' && s.profile) {
       if (s.profile !== profile) {
         profile = s.profile;
-        renderControls();
         renderSpans();
         // chart needs a laid-out container: build after unhiding
         lastWin = [NaN, NaN];
@@ -396,10 +370,13 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     ['profile', 'profileStatus', 'profileProgress', 'routes', 'activeRouteIndex', 'routeStatus', 'slots'],
     render,
   );
+  let prevUnits: Units = store.get().units;
   store.subscribe(['units'], () => {
     const s = store.get();
     if (!s.profile) return;
-    renderControls();
+    // the same span in the new unit (10 mi → 10 km), not the same metres
+    if (chosenSpan !== null && Number.isFinite(chosenSpan)) chosenSpan = (chosenSpan / (prevUnits === 'imperial' ? M_PER_MI : 1000)) * unitM();
+    prevUnits = s.units;
     renderSpans();
     lastWin = [NaN, NaN];
     chart.setProfile(s.profile, s.units);
@@ -435,6 +412,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
 
   store.subscribe(['progress'], (s) => {
     const d = s.progress?.distanceAlong ?? null;
+    if ((d !== null) !== drivingShown) { drivingShown = d !== null; renderSpans(); }
     chart.setPosition(d);
     if (d != null && s.followMode && !followPaused() && profile) followTo(d);
     updateBack();
