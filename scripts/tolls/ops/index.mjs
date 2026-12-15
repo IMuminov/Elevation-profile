@@ -29,5 +29,8 @@ import kansas from './kansas.mjs';
 import ota from './ota.mjs';
 import floridaTurnpike from './florida-turnpike.mjs';
 import ntta from './ntta.mjs';
+import txdotCtts from './txdot-ctts.mjs';
+import fbctra from './fbctra.mjs';
+import ccrma from './ccrma.mjs';
 
-export const ADAPTERS = [ohio, pennsylvania, newJersey, gardenStateParkway, atlanticCityExpressway, drjtbc, drpa, bcbc, drba, deldot, mdta, cbbt, portAuthority, mta, congestionReliefZone, nyThruway, nysba, massdotBoston, massdotPike, nhTurnpikes, ritba, maineTurnpike, chicagoSkyway, illinois, indiana, wvTurnpike, kansas, ota, floridaTurnpike, ntta];
+export const ADAPTERS = [ohio, pennsylvania, newJersey, gardenStateParkway, atlanticCityExpressway, drjtbc, drpa, bcbc, drba, deldot, mdta, cbbt, portAuthority, mta, congestionReliefZone, nyThruway, nysba, massdotBoston, massdotPike, nhTurnpikes, ritba, maineTurnpike, chicagoSkyway, illinois, indiana, wvTurnpike, kansas, ota, floridaTurnpike, ntta, txdotCtts, fbctra, ccrma];

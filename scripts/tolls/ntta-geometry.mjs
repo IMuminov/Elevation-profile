@@ -83,8 +83,8 @@ function overpass(name, q) {
   return JSON.parse(readFileSync(file, 'utf8')).elements;
 }
 
-const key = (lon, lat) => `${lon.toFixed(7)},${lat.toFixed(7)}`;
-const bearingOf = (a, b) => {
+export const key = (lon, lat) => `${lon.toFixed(7)},${lat.toFixed(7)}`;
+export const bearingOf = (a, b) => {
   const r = Math.PI / 180;
   const y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r);
   const x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r);
@@ -95,10 +95,10 @@ const circMean = (hs) => {
   const y = hs.reduce((a, h) => a + Math.sin((h * Math.PI) / 180), 0);
   return (Math.round((Math.atan2(y, x) * 180) / Math.PI) + 360) % 360;
 };
-const hdiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+export const hdiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 /** metres, equirectangular (fine at city scale) */
 const xy = (p, lat0) => [p[0] * 111320 * Math.cos((lat0 * Math.PI) / 180), p[1] * 110540];
-const dist = (a, b) => {
+export const dist = (a, b) => {
   const [ax, ay] = xy(a, a[1]);
   const [bx, by] = xy(b, a[1]);
   return Math.hypot(ax - bx, ay - by);

@@ -192,6 +192,56 @@
    "tier": "2",
    "part": "T2-A",
    "planned_status": "pending"
+  },
+  {
+   "id": "X-18",
+   "state": "Texas",
+   "name": "Fort Bend Parkway Toll Road (Fort Bend County: Beltway 8 to Sienna Parkway)",
+   "authority": "Fort Bend County Toll Road Authority",
+   "source": "https://www.fbctra.com/toll-roads/",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": "X-19",
+   "state": "Texas",
+   "name": "Fort Bend Westpark Tollway (Fort Bend County: county line to Spring Green Road)",
+   "authority": "Fort Bend County Toll Road Authority",
+   "source": "https://www.fbctra.com/toll-roads/",
+   "tier": "2",
+   "part": "T2-B",
+   "planned_status": "pending"
+  },
+  {
+   "id": "X-20",
+   "state": "Texas",
+   "name": "SH 130 segments 5-6 (Mustang Ridge to Seguin)",
+   "authority": "SH 130 Concession Company",
+   "source": "https://www.mysh130.com/",
+   "tier": "2",
+   "part": "T2-B2",
+   "planned_status": "pending"
+  },
+  {
+   "id": "X-21",
+   "state": "Texas",
+   "name": "SH 99 Grand Parkway System, segments E, F-1, F-2, G, H, I-1, I-2 (TxDOT, Houston)",
+   "authority": "Texas Department of Transportation / Grand Parkway Transportation Corporation",
+   "source": "https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/sh99-grand-parkway-system-toll-rates.html",
+   "tier": "2",
+   "part": "T2-B3",
+   "planned_status": "pending"
+  },
+  {
+   "id": "X-22",
+   "state": "Texas",
+   "name": "SH 249 Aggie Expressway, segment 1 (TxDOT, Montgomery and Grimes counties)",
+   "authority": "Texas Department of Transportation",
+   "source": "https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/sh249-project-toll-rates.html",
+   "tier": "2",
+   "part": "T2-B3",
+   "planned_status": "pending"
   }
  ],
  "fhwaNotes": {
@@ -203,9 +253,13 @@
   "166": "Renamed the Hugh L. Carey Tunnel (2012).",
   "187": "Appears to duplicate row 184 (Berkshire Section); verify in T1-A.",
   "188": "Garden State Parkway connector of the Thruway; verify in T1-A.",
-  "255": "Bought by TxDOT and renumbered SH 255; verify in T2-B whether tolls are still collected.",
+  "255": "Bought by TxDOT and renumbered SH 255. T2-B (2026-12-15): TxDOT's toll-road pages list no SH 255 rates and OSM marks most of it toll=no; whether tolls are still collected is unverified (T2-B2).",
   "136": "Trenton-Morrisville (Route 1) Toll Bridge. The Scudder Falls (I-295) Toll Bridge upstream (tolled since 2019-07-14, same operator) is missing from FHWA: addition X-9.",
   "97": "Collapsed 2024-03-26 after a ship strike; MDTA is rebuilding it (reopening expected about 2028). The MDTA rate table still lists it with the harbor crossings ($24 for 5 axles, E-ZPass). Deferred in Part T1-F: add a point once the new bridge opens.",
-  "92": "Vehicles over 96 in wide and all double trailers are banned (MDTA), so a standard 102-inch tractor-trailer may not use it: trucks-prohibited (Part T1-F)."
+  "92": "Vehicles over 96 in wide and all double trailers are banned (MDTA), so a standard 102-inch tractor-trailer may not use it: trucks-prohibited (Part T1-F).",
+  "260": "T2-B: segments 1-4 (TxDOT Central Texas Turnpike System, Georgetown to SH 45 SE) are priced; segments 5-6 (private SH 130 Concession Company) are addition X-20 (T2-B2).",
+  "253": "Harris County part (HCTRA). The Fort Bend County part is addition X-19 (FBCTRA, priced in T2-B).",
+  "257": "Harris County part (HCTRA, Beltway 8 to US 90A). The Fort Bend County part is addition X-18 (FBCTRA, priced in T2-B).",
+  "328": "Tolls removed: \"The tolls have been removed from the Cesar Chavez Express Toll Lanes. That means that there is no charge to use the stretch of Loop 375 from roughly US54 headed east to the Zaragoza Port of Entry\" (Camino Real RMA, crrma.org, read 2026-12-15)."
  }
 }
