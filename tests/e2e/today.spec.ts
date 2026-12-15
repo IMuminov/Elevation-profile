@@ -252,3 +252,29 @@ test('pull down on Today refreshes: the bot is asked again; a short pull does no
   await page.clock.runFor(2_000);
   await expect(page.locator('.ns-page[data-page="today"] .ns-ptr')).toBeHidden();
 });
+
+test('the ETA tile shows the bot\'s traffic ETA (TomTom) once the truck\'s position is known', async ({ page }) => {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
+  const asked: string[] = [];
+  await boot(page, [LIVE], '/?debug', { fuel: true });
+  await page.route(`${API}/eta**`, (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    asked.push(r.request().url());
+    // made-up answer: 2 h to go, 15 min of it traffic, 100 mi
+    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ eta: { source: 'tomtom', travelTimeS: 7200, trafficDelayS: 900, noTrafficS: 6300, lengthM: 160_934, arriveAt: 0, askedAt: 0 } }) });
+  });
+  const eta = today(page).locator('.td-ct').filter({ hasText: 'ETA' });
+  await expect(eta).toBeVisible();
+  await page.evaluate(() => window.__store!.set({ position: { lngLat: [-88.2, 42.6], accuracy: 5, heading: null, speed: 25, timestamp: Date.now() } }));
+  await expect(eta).toContainText('traffic +15 min', { timeout: 15_000 });
+  await expect(eta).toContainText('100 mi left');
+  // two hours from now, in the browser's own time zone
+  const want = await page.evaluate(() => new Date(Date.now() + 7_200_000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
+  await expect(eta.locator('.td-ct-v')).toHaveText(want);
+  expect(asked).toHaveLength(1);
+  const u = new URL(asked[0]!);
+  expect(u.searchParams.get('from')).toBe('-88.20000,42.60000');
+  expect(Number(u.searchParams.get('weightKg'))).toBeGreaterThan(10_000);
+  await page.clock.runFor(5 * 60_000); // not asked again before 10 minutes
+  expect(asked).toHaveLength(1);
+});

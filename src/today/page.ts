@@ -35,6 +35,8 @@ import { createSlot } from './slot';
 import { attentionTarget, failureToast, todayView } from './state';
 import { attentionKey, attentionView, liveCardKey, liveCardView, setMeter, stateView, weekKey, weekView, type LiveCardParts } from './view';
 import { tripDistance } from '../live/tripDistance';
+import { searchPlaces } from '../geocode/photon';
+import { createLiveEta } from './liveEta';
 
 export interface TodayPageDeps {
   store: Store;
@@ -118,6 +120,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   const fx = sharedFx();
   const currency = createCurrencyChoice(fx, () => tickCounters());
   fx.subscribe(() => tickCounters());
+  // the traffic ETA (TomTom through the bot), asked every 10 minutes while a load is live
+  const liveEta = createLiveEta({ store: deps.store, search: (q) => searchPlaces(q), now });
 
   const track = (c: LiveCardModel | null): { alongM: number; totalM: number } | null => {
     const s = deps.store.get();
@@ -239,7 +243,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     });
     if (!out) { live.counters.el.hidden = true; return; }
     live.counters.el.hidden = false;
-    live.counters.set(out, currency.current());
+    liveEta.tick(live.load);
+    live.counters.set(out, currency.current(), liveEta.current(live.load.id));
     if (alongM !== null && own !== null && live.tracked) {
       setMeter(live.meter, alongM / own);
       const c = progress({ alongM, totalM: own }, live.miles);

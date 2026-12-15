@@ -817,6 +817,18 @@ export const FX = {
 } as const;
 
 /** The Today page (design Part 7). */
+/** The traffic ETA on the Today card: the bot asks TomTom (GET /api/eta, truck mode with live traffic). */
+export const TRAFFIC_ETA = {
+  /** Asked this often while a load is live and the truck's position is known (ms). */
+  refreshMs: 10 * 60_000,
+  /** After a failed ask, the next try waits this long (ms). */
+  retryMs: 2 * 60_000,
+  /** An answer older than this is not shown (the truck has moved on; ms). */
+  staleMs: 25 * 60_000,
+  /** One ask may take this long (ms): the bot itself waits up to 12 s for TomTom. */
+  timeoutMs: 20_000,
+} as const;
+
 export const TODAY_UI = {
   /** "Needs attention" looks at this many weeks, newest first (the current week counts). */
   attentionWeeks: 4,
