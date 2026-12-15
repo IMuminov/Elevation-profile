@@ -67,3 +67,29 @@ describe('createDaySource', () => {
     expect(asked).toEqual(['bot 2026-12-10']);
   });
 });
+
+describe('createDaySource.problem', () => {
+  it('is null when the phone and the bot were both read', async () => {
+    const { src } = setup();
+    await src.days();
+    expect(src.problem()).toBeNull();
+  });
+  it('says so when the app is not logged in to the bot (only the phone\'s days)', async () => {
+    const { src } = setup({ loggedIn: () => false });
+    await src.days();
+    expect(src.problem()).toMatch(/Not logged in to the bot/);
+  });
+  it('says so when the bot fails but the phone answers, and the other way round', async () => {
+    const a = setup({ botDays: async () => { throw new Error('timeout'); } });
+    expect((await a.src.days())!.map((x) => x.date)).toEqual(['2026-12-10']);
+    expect(a.src.problem()).toMatch(/The bot could not be read \(timeout\)/);
+    const b = setup({ nativeDays: async () => { throw new Error('no bridge'); } });
+    await b.src.days();
+    expect(b.src.problem()).toMatch(/The phone could not be read \(no bridge\)/);
+  });
+  it('a browser (no app) with the bot read has nothing to report', async () => {
+    const { src } = setup({ native: async () => false });
+    await src.days();
+    expect(src.problem()).toBeNull();
+  });
+});

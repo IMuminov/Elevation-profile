@@ -108,7 +108,9 @@ export function createRecordedView(deps: RecordedViewDeps): RecordedView {
     await withBusy(isNative() ? 'Asking the phone…' : 'Asking the bot…', async () => {
       try {
         bot = (await tripDays.days()) ?? [];
-        botNote = bot.length ? '' : isNative() ? 'No recorded days yet.' : 'The bot has no recorded days yet. Check the phone\'s upload address and token.';
+        const partial = tripDays.problem();
+        botNote = partial ?? (bot.length ? '' : isNative() ? 'No recorded days yet.' : 'The bot has no recorded days yet. Check the phone\'s upload address and token.');
+        if (partial && !quiet) toast(partial, { type: 'error' });
         if (bot.length && !quiet) deps.notify?.(`${isNative() ? 'Found' : 'The bot has'} ${bot.length} recorded day${bot.length === 1 ? '' : 's'}.`);
       } catch (e) {
         botNote = e instanceof TripBotError && e.kind === 'setup' ? e.message : '';
