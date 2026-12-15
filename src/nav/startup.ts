@@ -30,7 +30,7 @@ export function takeTelegramLogin(): void {
   if (!/[?&]finance=1\b/.test(location.search) && !location.hash.includes('tgWebAppData=')) return;
   void import('../loads/auth').then((a) => {
     const auth = a.fromLocation(location.hash);
-    if (auth) a.saveAuth(auth);
+    if (auth && a.takeLinkLogin(a.loadAuth(), auth)) a.saveAuth(auth);
     // drop the login (`finance=1`, Telegram's data after "#") but keep the page it opened, so a reload stays on Money
     history.replaceState(null, '', urlForTab(tabFromUrl(location.href), `${location.pathname}${location.search}`));
   });

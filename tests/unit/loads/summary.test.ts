@@ -7,8 +7,8 @@ const stop = (address: string | null) => ({ when: null, address, zip: null });
 
 describe('placeOf', () => {
   it('takes the city after the street words', () => {
-    expect(placeOf(stop('80 COUNTY RD JERSEY CITY, NJ 07097'))).toEqual({ city: 'Jersey City', state: 'NJ', zip: '07097' });
-    expect(placeOf(stop('2201 E COLLEGE AVE OAK CREEK, WI 53154'))).toEqual({ city: 'Oak Creek', state: 'WI', zip: '53154' });
+    expect(placeOf(stop('100 TEST RD JERSEY CITY, NJ 07097'))).toEqual({ city: 'Jersey City', state: 'NJ', zip: '07097' });
+    expect(placeOf(stop('500 E SAMPLE AVE OAK CREEK, WI 53154'))).toEqual({ city: 'Oak Creek', state: 'WI', zip: '53154' });
   });
   it('uses the comma when the street has one, and ignores a ZIP+4', () => {
     expect(placeOf(stop('10 Main Street, Fort Worth, TX 76102-1234'))).toEqual({ city: 'Fort Worth', state: 'TX', zip: '76102' });

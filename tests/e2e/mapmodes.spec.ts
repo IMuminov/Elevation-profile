@@ -84,8 +84,8 @@ test('iPad: menu and card in the side panel, the chart stays docked under the ma
 // the Map opens on the live load's route; a route the user made is never replaced
 const LIVE = {
   id: 'L1', loadNo: 'L1', broker: 'B', rate: 1000, weight: null, equipment: null, commodity: null,
-  pickup: { when: '12-08-2026 08:00', address: '80 COUNTY RD JERSEY CITY, NJ 07097', zip: '07097' },
-  delivery: { when: '12-10-2026 18:00', address: '2201 E COLLEGE AVE OAK CREEK, WI 53154', zip: '53154' },
+  pickup: { when: '12-08-2026 08:00', address: '100 TEST RD JERSEY CITY, NJ 07097', zip: '07097' },
+  delivery: { when: '12-10-2026 18:00', address: '500 E SAMPLE AVE OAK CREEK, WI 53154', zip: '53154' },
   miles: { deadhead: 0, loaded: 870, total: 870 }, addedAt: '2026-12-08T15:00:00Z',
 };
 async function withLoads(page: Page): Promise<void> {

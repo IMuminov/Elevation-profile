@@ -9,8 +9,8 @@ const fill = (iso: string, gallons: number, pricePerGal: number): Fillup => ({
   when: iso, whenIsNow: true, location: { lat: null, lng: null, label: null }, addedAt: iso,
 });
 const stops = (pu: string | null, del: string | null): Pick<Load, 'pickup' | 'delivery'> => ({
-  pickup: { when: pu, address: '80 County Rd, Jersey City, NJ 07097', zip: '07097', state: 'NJ' },
-  delivery: { when: del, address: '2201 E College Ave, Oak Creek, WI 53154', zip: '53154', state: 'WI' },
+  pickup: { when: pu, address: '100 Test Rd, Jersey City, NJ 07097', zip: '07097', state: 'NJ' },
+  delivery: { when: del, address: '500 E Sample Ave, Oak Creek, WI 53154', zip: '53154', state: 'WI' },
 });
 const rec: FuelRecord = {
   v: 1, loadId: 'L1', addressesHash: 'h', gallons: 100, loadedMiles: 700, deadheadMiles: 0, mpg: 7, pricePerGal: null, costUsd: null,

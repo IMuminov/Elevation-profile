@@ -359,8 +359,10 @@ export const LOADS = {
   api: 'https://load-board-bot.imuminov1-618.workers.dev/api',
   /** The Telegram login saved on this device (Telegram's signed login, not a password). */
   authStorageKey: 'ep:loads-auth',
-  /** The login code from the bot's /app is this many digits. */
-  codeDigits: 8,
+  /** The login code from the bot's /app is this many digits (12 since the bot's Phase 20 change). */
+  codeDigits: 12,
+  /** An older bot gives 8-digit codes: still accepted, so the site works with either bot. */
+  oldCodeDigits: 8,
   widgetSrc: 'https://telegram.org/js/telegram-widget.js?22',
   requestTimeoutMs: 12_000,
   /** Refresh while the page is open and visible. */

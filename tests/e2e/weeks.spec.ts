@@ -10,8 +10,8 @@ import type { Load } from '../../src/loads/api';
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const base = { broker: 'Example Broker', weight: null, equipment: null, commodity: null, text: 'Load# x', addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
 const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
-const JC = '80 COUNTY RD JERSEY CITY, NJ 07097';
-const OC = '2201 E COLLEGE AVE OAK CREEK, WI 53154';
+const JC = '100 TEST RD JERSEY CITY, NJ 07097';
+const OC = '500 E SAMPLE AVE OAK CREEK, WI 53154';
 const DAL = '10 MAIN ST DALLAS, TX 75201';
 const ATL = '500 PEACHTREE ST ATLANTA, GA 30303';
 // this week: one load on the road, one booked for Friday; last week: one closed load

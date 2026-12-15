@@ -24,14 +24,14 @@ describe('Telegram login on this device', () => {
 
 describe('a load as plain text', () => {
   const base: Load = {
-    id: 'T1', loadNo: 'T1', broker: 'TRAFFIX', rate: null, weight: null, equipment: 'Dry Van', commodity: null,
-    pickup: { when: '12-06-2026 asap', address: '80 COUNTY RD JERSEY CITY, NJ 07097', zip: '07097' },
+    id: 'T1', loadNo: 'T1', broker: 'MADE-UP FREIGHT', rate: null, weight: null, equipment: 'Dry Van', commodity: null,
+    pickup: { when: '12-06-2026 asap', address: '100 TEST RD JERSEY CITY, NJ 07097', zip: '07097' },
     delivery: { when: '12/08/26 @ 21:00', address: null, zip: null },
     miles: { deadhead: 30, loaded: 870, total: 900 },
   };
   it('keeps dates and times as written and says what is missing', () => {
     expect(loadLines(base)).toEqual([
-      'Pickup: 12-06-2026 asap — 80 COUNTY RD JERSEY CITY, NJ 07097',
+      'Pickup: 12-06-2026 asap — 100 TEST RD JERSEY CITY, NJ 07097',
       'Delivery: 12/08/26 @ 21:00',
       'Miles: 900 mi (loaded 870, deadhead 30)',
       'Rate: not set — reply to the bot with the rate',

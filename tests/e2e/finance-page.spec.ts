@@ -5,15 +5,15 @@ import { mockGeocodeAndRoute, mockMapNetwork, openDataItem } from './helpers';
 // What the Money page held, on Weeks since docs/WEEKS_TRIPS_PLAN.md Part 12: the week (Weeks → Week), the load sheet
 // (the trip's screen and its receipt), the costs (Data → Costs, the + button). "Now" is Wed 2026-12-09 10:00 in New York; the week is Dec 7 – 13.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
-const base = { broker: 'TRAFFIX', weight: null, equipment: null, commodity: null, text: 'Load# x', addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
+const base = { broker: 'MADE-UP FREIGHT', weight: null, equipment: null, commodity: null, text: 'Load# x', addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
 const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
-const JC = '80 COUNTY RD JERSEY CITY, NJ 07097';
-const OC = '2201 E COLLEGE AVE OAK CREEK, WI 53154';
+const JC = '100 TEST RD JERSEY CITY, NJ 07097';
+const OC = '500 E SAMPLE AVE OAK CREEK, WI 53154';
 const DAL = '10 MAIN ST DALLAS, TX 75201';
 const ATL = '500 PEACHTREE ST ATLANTA, GA 30303';
 // the story load: $2,400 gross; its fuel is the closed fill-up interval it lies in (the two full fill-ups below, nothing
 // else driven between them), so its net is $2,400 − 12% − $500 = $1,612 (docs/WEEKS_TRIPS_PLAN.md §4.4, §4.6)
-const STORY = { ...base, id: 'T01770893', loadNo: 'T01770893', rate: 2400, pickup: stopOf('12-08-2026 08:00', JC, '07097'), delivery: stopOf('12-10-2026 18:00', OC, '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
+const STORY = { ...base, id: 'MADE-LOAD-1', loadNo: 'MADE-LOAD-1', rate: 2400, pickup: stopOf('12-08-2026 08:00', JC, '07097'), delivery: stopOf('12-10-2026 18:00', OC, '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
 // booked for Friday: its fuel is its plan (the saved estimate, priced at the fill-ups) until it is driven
 const NEXT = { ...base, id: 'T2', loadNo: 'T2', rate: 1000, pickup: stopOf('12-11-2026', DAL, '75201'), delivery: stopOf('12-12-2026', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
 const LAST = { ...base, id: 'T3', loadNo: 'T3', rate: 1500, pickup: stopOf('12-02-2026 08:00', DAL, '75201'), delivery: stopOf('12-03-2026 09:00', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
@@ -141,7 +141,7 @@ test.describe('phone', () => {
     // the paycheck: $3,400 gross − 12 % − the $500 of fuel bought this week (Wednesday's fill-up)
     await expect(hero(page)).toHaveText('$2,492');
     await expect(fin(page)).toContainText('from $3,400 gross · 2 trips');
-    const card = fin(page).locator('.wk-card[data-trip="T01770893"]');
+    const card = fin(page).locator('.wk-card[data-trip="MADE-LOAD-1"]');
     await expect(card).toContainText('$2,400 gross');
     await expect(card.locator('.wk-card-earned')).toHaveText('$1,612');
     await expect(fin(page).locator('.ns-hero .ns-wait-chip')).toHaveCount(0); // nothing is left waiting
@@ -150,7 +150,7 @@ test.describe('phone', () => {
     await page.screenshot({ path: 'tests/e2e/shots/finance-week-phone.png' });
 
     // the trip's screen: gross − company − fuel − tolls = earned
-    const trip = await openTrip(page, 'T01770893');
+    const trip = await openTrip(page, 'MADE-LOAD-1');
     const flow = trip.locator('.wk-receipt .viz-wf').first();
     await expect(flow.locator('.viz-wf-row[data-id="gross"] .viz-wf-amt')).toHaveText('$2,400');
     await expect(flow.locator('.viz-wf-row[data-id="cut"] .viz-wf-amt')).toHaveText('− $288');
@@ -311,7 +311,7 @@ test.describe('phone', () => {
       };
       await expect(hero(page)).toHaveText('$2,492');
       await check();
-      const trip = await openTrip(page, 'T01770893');
+      const trip = await openTrip(page, 'MADE-LOAD-1');
       await page.waitForTimeout(350);
       await check();
       await trip.getByRole('button', { name: /^Tolls on this load/ }).click();
@@ -343,7 +343,7 @@ test.describe('iPad', () => {
     await expect(hero(page)).toHaveText('$864');
     await chart.getByRole('button', { name: /^This week/ }).click();
     await expect(hero(page)).toHaveText('$2,492');
-    const trip = await openTrip(page, 'T01770893');
+    const trip = await openTrip(page, 'MADE-LOAD-1');
     await expect(trip.locator('.wk-receipt .viz-wf-row[data-kind="total"] .viz-wf-amt').first()).toHaveText('$1,612');
     await noOverflow(page);
     await page.waitForTimeout(400);

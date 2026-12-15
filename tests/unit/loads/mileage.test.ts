@@ -6,8 +6,8 @@ import {
 } from '../../../src/loads/mileage';
 import type { KeyValueStorage } from '../../../src/truck/state/truckStore';
 
-const NJ = '80 COUNTY RD JERSEY CITY, NJ 07097';
-const WI = '2201 E COLLEGE AVE OAK CREEK, WI 53154';
+const NJ = '100 TEST RD JERSEY CITY, NJ 07097';
+const WI = '500 E SAMPLE AVE OAK CREEK, WI 53154';
 const mk = (id: string, pickup: string | null, delivery: string | null, loaded: number | null, deadhead: number | null = null, total: number | null = null): Load => ({
   id, loadNo: id, broker: null, rate: 1000, weight: null, equipment: null, commodity: null,
   pickup: pickup === null ? null : { when: pickup, address: NJ, zip: null },
