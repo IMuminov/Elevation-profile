@@ -103,6 +103,7 @@
   "https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks": "2e766d76b611e92878eb126159458286e327973ecb8a1deb586f3aea06286536",
   "https://www.mta.info/document/186876": "36ce392ad165ebb6adfdbbdef3c0d8c991ac41479552a87a44898c72a678bd72"
  },
+ "netrma": {},
  "new-jersey": {
   "https://www.njta.gov/wp-json/njta/v1/partials?slug=map/mode/toll-calculator": "6557797f235e1f7261e4f1e947f960aa97d3c27f932bf23d91c7619451f294e4",
   "https://www.njta.gov/document/2026-turnpike-class-2-2-axle-trucks/": "473da88364bca0f391b4bff8332cd937e4868f1d66bd3f8075bb61ee96a6988d",

@@ -3132,8 +3132,8 @@
   "tier": "2",
   "part": "T2-A2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "netrma-toll-49",
+  "status": "verified"
  },
  {
   "id": 262,

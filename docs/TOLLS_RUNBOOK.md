@@ -92,7 +92,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 11 | PROHIB | Express lanes: confirm truck bans | Worker | ☑ | 20 prohibited (16 FHWA + X-5, X-7, X-15, X-16; Henry Hudson 175 as a facility, the express lanes as inventory statuses); 5 allowed and moved: I-66 outside the Beltway X-6 → T2-E, Colorado 24, 337, X-8 and Minnesota 113 → T2-F (see DECISIONS) |
 | 12 | QA | Nationwide corridor check | **Lead** | ☑ | 7 Tier 1 corridors, every priced charge = the official figure ($0 difference); fixed the Indiana Toll Road cut at exit 144 (≈ $88 silently missing) and free roads past turnpike plazas shown as unidentified; Secaucus → GWB (NJ Eastern Spur 18E position) and earlier parts' calculator checks carried to QA-2 |
 | 13 | T2-A | Dallas–Fort Worth | Worker | ☑ | 8 verified (NTTA: 247, 254, 262, 321, 222, 223, 305 + 360 Tollway X-17), 4 deferred (TEXpress 307, 308, 323, 329: trucks allowed, dynamic with no published maximum); Loop 49 split to T2-A2 |
-| 13b | T2-A2 | Loop 49 / Toll 49, Tyler (FHWA 261; needs the owner's download first) | Worker | ◐ | |
+| 13b | T2-A2 | Loop 49 / Toll 49, Tyler (FHWA 261; needs the owner's download first) | Worker | ☑ | 1 verified (FHWA 261): nine gantry rows from the owner's 2025 and 2027 rate cards (images, transcribed), 2025 in force until 2027-01-01 |
 | 14 | T2-B | Houston, Austin, other Texas | Worker | ☑ | 8 verified (TxDOT Central Texas Turnpike 258, 259, 260 seg. 1–4, 263; FBCTRA Grand Parkway D 324 + Fort Bend Parkway X-18 + Westpark X-19; SH 550 330); Cesar Chavez 328 out of scope (tolls removed); HCTRA, CTRMA, SH 130 seg. 5–6 (X-20), Camino Colombia split to T2-B2; Houston TxDOT roads to T2-B3 |
 | 14b | T2-B2 | HCTRA (224, 246, 248, 252, 253, 257), CTRMA (256, 331), SH 130 segments 5–6 (X-20), Camino Colombia (255) (needs the owner's downloads first) | Worker | ⏸ | Blocked: hctra.org (reCAPTCHA), mobilityauthority.com and mysh130.com (403) refuse scripts; owner saves their rate schedules and asks TxDOT about SH 255 |
 | 14c | T2-B3 | TxDOT Houston: SH 99 Grand Parkway segments E–I (X-21), SH 249 (X-22) | Worker | ☑ | 2 verified (SH 99 X-21: 47 rows incl. segment D's Colonial Pkwy ramps, every main-lane plaza placed, 9 ramp rows not on the map; SH 249 X-22: 4 rows); segment D north of Fry Rd confirmed free |
@@ -229,6 +229,10 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
+**T2-A2 done (2026-12-15).** Toll 49 verified from the owner's rate cards (DECISIONS "Tolls T2-A2"). Owner: keep the two card images in
+`.cache/tolls/netrma/` (`toll-rates-2025.webp`, `toll-rates-2027.jpg`) on any machine that refreshes; a new card (2029) is
+transcribed into `ROWS` in `ops/netrma.mjs` by a worker session.
+
 **T2-D done (2026-12-15).** BATA's seven bridges and the Golden Gate Bridge verified, 91 Express Lanes trucks-prohibited
 (DECISIONS "Tolls T2-D"). TCA and SR 125 moved to T2-D2.
 - **Owner, for T2-D2:** in a browser, save (1) The Toll Roads' current toll rate charts for SR 73 and for SR 133 / 241 / 261
@@ -266,8 +270,6 @@ limitation that absorbs an unpriced neighbour's charge (for QA-2).
 - **For QA-2 (Dallas → Houston):** the Houston end (HCTRA, Grand Parkway E–I) is not priced until T2-B2/T2-B3: expect "Rate unavailable" there.
 
 **T2-A done (2026-12-15, lead).** NTTA's eight facilities verified (DECISIONS "Tolls T2-A"); TEXpress lanes deferred (no published maximum).
-- **Owner, for T2-A2:** open NETRMA's site (netrma.org, Toll 49) in a browser, save its current toll rate schedule (PDF or the rate page as HTML) to
-  `.cache/tolls/netrma/` and start a worker session. Until then Loop 49 shows "Rate unavailable". Later parts may go ahead.
 - **Refresh:** the NTTA rate-table PDF is found on `ntta.org/plan-your-trip` by name; the July 2027 schedule will be a new PDF (add it as a second
   version from 2027-07-01; the parser reads its "EFFECTIVE … THROUGH …" title). A gantry NTTA adds needs a re-run of `node scripts/tolls/ntta-geometry.mjs`
   (read its summary: rows with "NO POINT" and LEFT nodes).
