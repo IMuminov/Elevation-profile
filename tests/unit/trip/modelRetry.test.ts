@@ -42,3 +42,31 @@ describe('the fuel model offline', () => {
     expect(run).toHaveBeenCalledTimes(2);
   }, 10_000);
 });
+
+describe('offline: each failure is said once while the days come in', () => {
+  it('weather and load addresses fail on every recompute, but each message shows once; Refresh may say it again', async () => {
+    toasts.length = 0;
+    const store = new TripStore(memoryDayDb());
+    await store.save([day]);
+    const load = { id: 'L1', pickupAt: new Date(FRI).toISOString(), deliveryAt: new Date(FRI + HOUR).toISOString(), stops: [{ address: '1 Main St, Somewhere, TX' }] };
+    const ctl = createTripController({
+      store: Promise.resolve(store), syncDays: async () => 0,
+      fillups: { all: () => [], subscribe: () => () => undefined },
+      loads: async () => [load as never], search: async () => { throw new Error('offline'); }, showMap: () => undefined,
+      weather: async () => { throw new Error('offline'); },
+      model: { sampler: async (pts: unknown[]) => new Float32Array(pts.length).fill(300), client: { run: () => Promise.reject(new Error('offline')) } },
+      botContext: { botDays: () => null, botDay: () => Promise.reject(new Error('no')) },
+      backfill: false,
+    });
+    for (let i = 0; i < 200 && ctl.get().modelState !== 'failed'; i++) await wait(10);
+    // the phone's days arriving offline: each save works the trip out again
+    for (let i = 0; i < 4; i++) { await store.save([{ ...day, points: day.points.slice(0, day.points.length - i - 1) }]); await wait(150); }
+    const count = (start: string) => toasts.filter((t) => t.startsWith(start)).length;
+    expect(count('The weather could not be loaded')).toBe(1);
+    expect(count('The fuel model could not be run')).toBe(1);
+    expect(count('Some load addresses')).toBeLessThanOrEqual(1);
+    ctl.refresh();
+    await wait(300);
+    expect(count('The weather could not be loaded')).toBe(2);
+  }, 15_000);
+});
