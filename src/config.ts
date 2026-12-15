@@ -296,6 +296,10 @@ export const TOLL_INDEX_URL = './tolls/index.json';
 export const TOLL_NODE_TOL_M = 2000;
 /** A flagged ramp/approach this short, touching a matched ticket facility, is part of that trip. */
 export const TOLL_RAMP_MAX_M = 3000;
+/** A flagged stretch this long or shorter, from where the route leaves a matched ticket road to where the router's
+ *  flags end (or from where they start to where it gets on), is the exit (entry) plaza's maneuver: the router flags
+ *  whole maneuvers. Listed as "No charge" (src/tolls/match.ts exitTails). */
+export const TOLL_EXIT_TAIL_MAX_M = 45_000;
 /** Two uses of the same ticket facility closer than this are one trip (the router sometimes splits them). */
 export const TOLL_MERGE_GAP_M = 8000;
 /** Flagged stretches shorter than this that match no facility are ignored (ramp fragments). */
