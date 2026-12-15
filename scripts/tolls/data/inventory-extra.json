@@ -18,8 +18,9 @@
    "authority": "Elizabeth River Crossings",
    "source": "https://www.driveert.com/",
    "tier": "2",
-   "part": "T2-E",
-   "planned_status": "pending"
+   "part": "T2-E2",
+   "planned_status": "pending",
+   "deferred": "driveert.com serves scripts only an app shell (every path, the JavaScript bundle included, answers the 1.5 kB index page; read 2026-12-15), so ERC's toll schedule cannot be read: needs the owner's download (plan 6.3). Rates vary by time of day and payment (E-ZPass / pay-by-plate), heavy vehicles one class; a new schedule each January 1."
   },
   {
    "id": "X-3",
@@ -65,6 +66,7 @@
    "tier": "2",
    "part": "T2-E",
    "planned_status": "pending",
+   "deferred": "Dynamic pricing with no published minimum or maximum: ride66express.com publishes only toll factors (semi-trucks Toll Class 10, 10x the posted toll in and out of peak; read 2026-12-15) and the posted toll changes with traffic, so it is not priced (plan 5.4, as the TEXpress lanes).",
    "prohibCheck": "Outside the Beltway semi-trucks are allowed: toll class 10, \"Extra Large Commercial Vehicles Semi-Trucks and other vehicles pulling trailers ... 3+ axles\", 10× the toll factor in and out of peak (ride66express.com/pricing/vehicle-classification, checked 2026-12-15). Inside the Beltway is X-15 (banned)."
   },
   {
@@ -311,6 +313,16 @@
    "source": "https://www.mobilityauthority.com/pay-your-toll/rates/calculate/",
    "tier": "2",
    "part": "T2-B2",
+   "planned_status": "pending"
+  },
+  {
+   "id": "X-30",
+   "state": "Virginia",
+   "name": "Powhite Parkway (SR 76, RMTA: James River plaza and Douglasdale Road ramps, Chippenham Parkway to the Downtown Expressway)",
+   "authority": "Richmond Metropolitan Transportation Authority",
+   "source": "https://www.rmtaonline.org/toll-rates/",
+   "tier": "2",
+   "part": "T2-E",
    "planned_status": "pending"
   }
  ],
