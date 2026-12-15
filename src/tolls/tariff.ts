@@ -139,13 +139,14 @@ export function quote(f: Facility, entry: string, exit: string, o: TollOptions, 
   // an estimate: another date's published rates, or a pair the operator does not publish (derived by the adapter)
   const notes: string[] = [];
   if (!inForce) notes.push(`Rates in force from ${v.from.slice(0, 10)} applied to this date (estimate)`);
-  if (isEstimatedPair(v, entry, exit) || (col && v.estimatedCols?.includes(col.key))) {
+  const axles = Math.min(Math.max(o.axles, v.axles[0]!), v.axles[v.axles.length - 1]!);
+  if (isEstimatedPair(v, entry, exit) || (col && v.estimatedCols?.includes(col.key)) || v.estimatedAxles?.includes(axles)) {
     notes.push(v.estimateNote ?? 'Estimated rate (not published by the operator)');
   }
   const ok: RateStatus = notes.length ? 'estimated' : 'verified';
   const why = notes.length ? { reason: notes.join('. ') } : {};
   const pi = col ? v.pay.indexOf(col.key) : -1;
-  const ai = v.axles.indexOf(Math.min(Math.max(o.axles, v.axles[0]!), v.axles[v.axles.length - 1]!));
+  const ai = v.axles.indexOf(axles);
   const arr = v.rates[entry]?.[exit];
   if (!col || pi < 0 || ai < 0 || !arr) {
     return {
