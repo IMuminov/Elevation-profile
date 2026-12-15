@@ -66,8 +66,11 @@ describe('T1-G corridors (recorded Valhalla truck routes)', () => {
     const ez = match('ks-ne').charges.find((c) => c.facility?.id === 'kansas-turnpike')!;
     expect(ez.quote?.amount).toBeNull();
     expect(ez.quote?.status).toBe('unavailable');
-    // the router flags I-70 east of the Eastern Terminal (217) to Kansas City as tolled; the KTA chart has no plaza there (QA)
-    expect(cash.charges.some((c) => c.kind === 'unidentified')).toBe(true);
+    // the router flags I-70 east of the Eastern Terminal (217) to Kansas City as tolled (the maneuver through the terminal
+    // plaza); the KTA chart has no plaza there: "No charge" as the exit plaza's maneuver (QA)
+    expect(cash.charges.some((c) => c.kind === 'unidentified')).toBe(false);
+    expect(cash.charges.find((c) => c.kind === 'no-charge')?.note).toMatch(/starts at exit 217, where the route leaves the Kansas Turnpike/);
+    expect(cash.complete).toBe(true);
   });
 
   it('Oklahoma City → Joplin: Turner + Will Rogers; PIKEPASS, and E-ZPass billed PlatePay; no stray Tulsa tickets', () => {
@@ -81,7 +84,11 @@ describe('T1-G corridors (recorded Valhalla truck routes)', () => {
     const p = priced('ok-heb', { transponder: 'pikepass' });
     expect(p[0]).toEqual(['ota-he-bailey', 16.34]);
     expect(priced('ok-heb')[0]).toEqual(['ota-he-bailey', 37.73]);
-    // the router's last maneuver runs on into Texas, so I-44 south of the turnpike end shows as unidentified (QA)
-    expect(p.slice(1)).toEqual([['unidentified', null]]);
+    // the router's last maneuver runs on into Texas from the turnpike's end (28 km of free I-44 flagged): the exit
+    // plaza's maneuver, "No charge" (QA 2026-12-15)
+    const rest = match('ok-heb').charges.slice(1);
+    expect(rest.map((c) => c.kind)).toEqual(['no-charge']);
+    expect(rest[0]!.note).toMatch(/where the route leaves the H\.E\. Bailey/);
+    expect(match('ok-heb').complete).toBe(true);
   });
 });

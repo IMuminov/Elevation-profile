@@ -5,6 +5,7 @@ import {
   TOLL_POINT_BEARING_DEG,
   TOLL_POINT_TOL_M,
   TOLL_RAMP_MAX_M,
+  TOLL_EXIT_TAIL_MAX_M,
   TOLL_UNCOVERED_MIN_M,
 } from '../config';
 import type { LngLat, TollRun } from '../types';
@@ -115,6 +116,7 @@ export function matchTolls(input: MatchInput): RouteTolls {
   const visits: Visit[] = [];
   const loose: Loose[] = [];
   const released: Charge[] = [];
+  const tails: Array<{ l: Loose; v: Visit; at: 'entry' | 'exit' }> = [];
 
   for (const run of runs) {
     const lo = Math.max(0, run.from);
@@ -159,6 +161,7 @@ export function matchTolls(input: MatchInput): RouteTolls {
     }
     if (b > cursor) piece(cursor, b);
     releaseRamps(run, mine, coords, cum, loose, released);
+    tails.push(...exitTails(mine, a, b, loose));
   }
 
   // one ticket per continuous use of a facility, even when the router splits it
@@ -257,6 +260,25 @@ export function matchTolls(input: MatchInput): RouteTolls {
     }
   }
 
+  // exit tails still unexplained once charge points and zones have claimed theirs
+  for (const { l, v, at } of tails) {
+    const i = loose.indexOf(l);
+    if (i < 0) continue;
+    loose.splice(i, 1);
+    released.push({
+      kind: 'no-charge',
+      facility: null,
+      direction: compass(bearing(coords[indexAt(cum, l.from)]!, coords[indexAt(cum, l.to)]!)),
+      from: l.from,
+      to: l.to,
+      quote: null,
+      names: l.names,
+      note:
+        at === 'exit'
+          ? `The router marks this stretch as tolled because it starts at exit ${v.exit.node.id}, where the route leaves the ${v.f.name}; no toll facility on record is crossed`
+          : `The router marks this stretch as tolled because it ends at ${v.entry.node.id}, where the route gets on the ${v.f.name}; no toll facility on record is crossed`,
+    });
+  }
   charges.push(...released);
   for (const l of loose) {
     charges.push({
@@ -322,6 +344,27 @@ function releaseRamps(run: TollRun, mine: Visit[], coords: LngLat[], cum: Float6
   }
 }
 
+/**
+ * The router flags a whole maneuver when any edge of it is tolled, so the maneuver that leaves a ticket road through
+ * its exit plaza arrives flagged to its end (I-78 west of NJ Turnpike 14, I-376 after PA Turnpike 57, Kellogg Avenue
+ * after Kansas Turnpike 50), and the one that gets on through an entry plaza from its start (I-70 through Kansas City
+ * to the Kansas Turnpike's Eastern Terminal). A flagged stretch that starts where the route leaves a matched ticket
+ * road and ends where the router's flags end (or starts where they start and ends where the route gets on), no
+ * longer than TOLL_EXIT_TAIL_MAX_M, is listed as "No charge". Charge points and
+ * other ticket roads on it are matched on their own (a ticket road there would have covered it; a crossed charge point
+ * or zone claims the stretch first). Released after charge points and zones are matched.
+ */
+function exitTails(mine: Visit[], runStart: number, runEnd: number, loose: Loose[]): Array<{ l: Loose; v: Visit; at: 'entry' | 'exit' }> {
+  const out: Array<{ l: Loose; v: Visit; at: 'entry' | 'exit' }> = [];
+  const used = mine.filter((x) => x.exit.node.id !== x.entry.node.id && x.exit.along > x.entry.along);
+  const tail = loose.find((x) => x.to === runEnd && x.to - x.from <= TOLL_EXIT_TAIL_MAX_M);
+  const ve = tail && used.find((x) => Math.abs(tail.from - x.exit.along - TOLL_NODE_TOL_M) < 1);
+  if (tail && ve) out.push({ l: tail, v: ve, at: 'exit' });
+  const head = loose.find((x) => x.from === runStart && x.to - x.from <= TOLL_EXIT_TAIL_MAX_M);
+  const vs = head && used.find((x) => Math.abs(x.entry.along - TOLL_NODE_TOL_M - head.to) < 1);
+  if (head && vs && head !== tail) out.push({ l: head, v: vs, at: 'entry' });
+  return out;
+}
 
 /**
  * A route the router calls toll-free is checked against the loaded tariffs: it is "verified" free only if it

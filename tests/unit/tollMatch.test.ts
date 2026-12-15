@@ -53,7 +53,7 @@ describe('Youngstown OH → Jersey City NJ (recorded Valhalla truck routes)', ()
     expect(res.complete).toBe(false);
   });
 
-  it('route via the PA Turnpike NE Extension and NJ Turnpike: priced tickets, unidentified stretch keeps it incomplete', () => {
+  it('route via the PA Turnpike NE Extension and NJ Turnpike: priced tickets; flagged I-78 before 14 is "No charge"', () => {
     const res = match(routes[1]!);
     const tickets = res.charges.filter((c) => c.kind === 'ticket');
     expect(tickets.map((c) => [c.facility!.id, c.entry!.id, c.exit!.id, c.quote!.amount])).toEqual([
@@ -63,10 +63,13 @@ describe('Youngstown OH → Jersey City NJ (recorded Valhalla truck routes)', ()
     expect(tickets[0]!.direction).toBe('southbound');
     expect(tickets[1]!.direction).toBe('eastbound');
     expect(res.known).toBeCloseTo(29.49, 10);
-    // the router flags I-78 Express west of interchange 14, which matches no tolled facility: never $0
-    expect(res.complete).toBe(false);
-    expect(res.unpriced).toBe(1);
-    expect(res.charges.find((c) => c.kind === 'unidentified')!.quote).toBeNull();
+    // the router flags I-78 Express west of interchange 14: OSM tags only the ways at the interchange as toll, and the
+    // router flags the whole maneuver that contains them (QA, 2026-12-15): the entry plaza's maneuver, "No charge"
+    expect(res.complete).toBe(true);
+    expect(res.unpriced).toBe(0);
+    const free = res.charges.find((c) => c.kind === 'no-charge')!;
+    expect(free.note).toMatch(/ends at 14, where the route gets on the New Jersey Turnpike/);
+    expect(free.to - free.from).toBeGreaterThan(5000);
   });
 
   it('NJ-issued E-ZPass off-peak lowers only the NJ Turnpike charge', () => {
@@ -223,6 +226,31 @@ describe('ticket matching', () => {
   });
 });
 
+describe('flagged stretch beyond the exit plaza (the router flags whole maneuvers)', () => {
+  // the route leaves the Test Turnpike at exit 4 (km 60) and its flags run on along a free road
+  const tail = (km: number) => {
+    const coords = [...line(-5, 60), ...line(60.5, 60 + km, 0.02)];
+    return m(run(coords, 0, coords.length - 1));
+  };
+  it('up to TOLL_EXIT_TAIL_MAX_M: "No charge" with a note, the route stays fully priced', () => {
+    const res = tail(15);
+    expect(res.charges.map((c) => c.kind)).toEqual(['ticket', 'no-charge']);
+    expect(res.charges[1]!.note).toMatch(/starts at exit 4, where the route leaves the Test Turnpike/);
+    expect(res.complete).toBe(true);
+  });
+  it('longer: unidentified, rate unavailable (never $0)', () => {
+    const res = tail(60);
+    expect(res.charges.map((c) => c.kind)).toEqual(['ticket', 'unidentified']);
+    expect(res.complete).toBe(false);
+  });
+  it('symmetric before the entry: flags from the start of the run up to where the route gets on', () => {
+    const coords = [...line(-40, -0.5, 0.02), ...line(0, 65)];
+    const res = m(run(coords, 0, coords.length - 1));
+    expect(res.charges.map((c) => c.kind)).toEqual(['no-charge', 'ticket']);
+    expect(res.charges[0]!.note).toMatch(/ends at 1, where the route gets on the Test Turnpike/);
+  });
+});
+
 describe('directional charge points', () => {
   it('charged crossing in the charged direction', () => {
     const coords = line(90, 110, 0, 0.1);
@@ -294,6 +322,18 @@ describe('tollRunsOf', () => {
     expect(runs).toEqual([{ from: 0, to: 50, names: ['Thruway', 'Ramp'], ramps: [{ from: 5, to: 50, exit: '16' }], exit: '16' }]);
     // an exit sign on the first maneuver of a run is where the route gets on, not a ramp off a tolled road
     expect(tollRunsOf([man(0, 5, false), man(5, 9, true, ['A'], '3')], 0)[0]!.ramps).toBeUndefined();
+  });
+
+  it('drops signed ramps the route takes and then comes straight back from onto the same road (a pass-through)', () => {
+    // Indiana Toll Road exit 144 in the recorded New Jersey → Chicago route: off at the ramp, back on (QA 2026-12-15)
+    const through = tollRunsOf(
+      [man(0, 5, true, ['I 80', 'I 90']), man(5, 6, true, [], '144'), man(6, 7, true), man(7, 50, true, ['I 90', 'Indiana Toll Road']), man(50, 60, false)],
+      0,
+    );
+    expect(through).toEqual([{ from: 0, to: 50, names: ['I 80', 'I 90', 'Indiana Toll Road'] }]);
+    // a ramp onto a different road stays a ramp (NJ Turnpike 14 → I-78 West)
+    const off = tollRunsOf([man(0, 5, true, ['NJTP']), man(5, 6, true, [], '14'), man(6, 50, true, ['I 78']), man(50, 60, false)], 0);
+    expect(off[0]!.ramps).toEqual([{ from: 5, to: 6, exit: '14' }]);
   });
 
   it('ignores an exit sign on a tolled maneuver that stays on the same road (a fork, e.g. ACE at exit 41)', () => {

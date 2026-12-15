@@ -90,14 +90,14 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 10 | T1-H | Florida's Turnpike | Worker | ☑ | 9 verified (46, 49, 50, 54, 56, 57, 61, 63, 64): gantries as charge points from FTE's region PDFs, each road with its own effective date; Beachline East 47 moved to T2-C (CFX shares its tolls), I-4 Connector 339 split to T1-H2 (see DECISIONS) |
 | 10b | T1-H2 | I-4 Connector (FHWA 339): find which lanes or ramps at its one plaza carry the S, Z and T movements, then price each movement | Worker | ☑ | 1 verified (FHWA 339): S, Z and T movements as lane-group points (8 OSM gantries, 7–9 m radius) from FTE's map definitions; no recorded route yet (see DECISIONS) |
 | 11 | PROHIB | Express lanes: confirm truck bans | Worker | ☑ | 20 prohibited (16 FHWA + X-5, X-7, X-15, X-16; Henry Hudson 175 as a facility, the express lanes as inventory statuses); 5 allowed and moved: I-66 outside the Beltway X-6 → T2-E, Colorado 24, 337, X-8 and Minnesota 113 → T2-F (see DECISIONS) |
-| 12 | QA | Nationwide corridor check | **Lead** | ◐ | |
+| 12 | QA | Nationwide corridor check | **Lead** | ☑ | 7 Tier 1 corridors, every priced charge = the official figure ($0 difference); fixed the Indiana Toll Road cut at exit 144 (≈ $88 silently missing) and free roads past turnpike plazas shown as unidentified; Secaucus → GWB (NJ Eastern Spur 18E position) and earlier parts' calculator checks carried to QA-2 |
 | 13 | T2-A | Dallas–Fort Worth | Worker | ☐ | |
 | 14 | T2-B | Houston, Austin, other Texas | Worker | ☐ | |
 | 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ☐ | |
 | 16 | T2-D | California | Worker | ☐ | |
 | 17 | T2-E | Virginia, Carolinas (now also I-66 Express outside the Beltway, X-6, from PROHIB: semi-trucks allowed, toll class 10, dynamic) | Worker | ☐ | |
 | 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink (now also, from PROHIB: Colorado express lanes 24, US 36 337, C-470 / I-25 South X-8, and Minnesota E-ZPass lanes 113) | Worker | ☐ | |
-| 19 | QA-2 | Repeat the corridor check with Tier 2 corridors (Dallas → Houston, Austin → San Antonio, Miami → Orlando, Bay Area, Norfolk → Richmond) | **Lead** | ☐ | |
+| 19 | QA-2 | Repeat the corridor check with Tier 2 corridors (Dallas → Houston, Austin → San Antonio, Miami → Orlando, Bay Area, Norfolk → Richmond); also the open items QA left (see its handoff note) | **Lead** | ☐ | |
 
 Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ done.
 
@@ -197,6 +197,15 @@ leave it `local` with a reason.
 ## Handoff notes
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+**QA done (2026-12-15, lead).** Seven Tier 1 corridors (`tests/fixtures/valhalla-qa.json`, `tests/unit/tollQaCorridors.test.ts`,
+`tests/e2e/toll-corridors.spec.ts`; table in `docs/TOLLS.md` "Corridor check"). Matcher changes (DECISIONS "Tolls QA"): pass-through
+ramps (`trip.ts`) and plaza maneuvers as "No charge" up to 45 km (`match.ts` `exitTails`). Owner: nothing.
+- **Every tier part from now on:** a ticket road whose exit leads straight onto a toll road the app does not yet know would get
+  "No charge" on that stretch (up to 45 km): when adding a ticket road, check its ends (DECISIONS "Tolls QA", "Why 45 km").
+- **For QA-2 (open items):** NJ Turnpike Eastern Spur 16E → GWB (NJTA's 18E position, `valhalla-crz.json`); and the calculator /
+  route checks listed in the T1-C, T1-E, T1-F2, T1-F3, T1-G2, T1-H, T1-H2 notes below (each needs a calculator that refuses
+  scripts or a route the public router will not give a 13 ft 6 in truck).
 
 **PROHIB done (2026-12-15, lead).** Bans recorded in the tier plan / inventory with the operator's quote and URL (DECISIONS
 "Tolls PROHIB"); `inventory.mjs` turns `planned_status: 'trucks-prohibited'` + `ban` into the row's status. Owner: nothing.

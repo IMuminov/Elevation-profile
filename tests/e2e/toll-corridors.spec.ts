@@ -1,0 +1,74 @@
+// Part QA: the toll panel prices the nationwide corridor fixtures (tests/fixtures/valhalla-qa.json, recorded
+// 2026-12-15). All network is mocked; the tariffs are the app's own public/tolls files. Totals as summed by hand from
+// the official schedules (docs/TOLLS.md "Corridor check"; tests/unit/tollQaCorridors.test.ts).
+import { expect, test, type Page } from '@playwright/test';
+import { parseTrip, type TruckTrip } from '../../src/routing/trip';
+import { fixture, mockMapNetwork, showMode, waitForProfile } from './helpers';
+
+const cors = { 'access-control-allow-origin': '*' };
+const { trips } = JSON.parse(fixture('valhalla-qa.json')) as {
+  trips: Record<string, TruckTrip & { locations: Array<{ lat: number; lon: number }> }>;
+};
+
+// rates depend on the time of entry: leave Wednesday 2026-12-16 at 10:00 Eastern, as the unit test does
+test.use({ timezoneId: 'America/New_York' });
+test.skip(({ isMobile }) => isMobile, 'the toll panel is checked once, in the desktop project');
+
+const CORRIDORS: Array<{ key: string; name: string; total: string; payment?: string }> = [
+  { key: 'nj-chicago', name: 'New Jersey → Chicago', total: '≈ $222' },
+  { key: 'boston-nyc', name: 'Boston → New York', total: '$13' },
+  { key: 'nyc-dc', name: 'New York → Washington', total: '$79' },
+  { key: 'philly-pittsburgh', name: 'Philadelphia → Pittsburgh', total: '$156' },
+  // I-94 / I-65 are free, but central Indiana lies outside every loaded tariff region: not called verified
+  { key: 'chicago-indy', name: 'Chicago → Indianapolis', total: 'No tolls reported (not verified)' },
+  // the Kansas Turnpike publishes cash fares only (a transponder is "unpriced")
+  { key: 'kc-wichita', name: 'Kansas City → Wichita', total: '$37', payment: 'cash' },
+  { key: 'okc-tulsa', name: 'Oklahoma City → Tulsa', total: '$44' },
+];
+
+async function mockCorridor(page: Page, trip: TruckTrip): Promise<void> {
+  await mockMapNetwork(page);
+  // every truck request (standard and toll-avoiding) gets the recorded route; the app drops the duplicate
+  await page.route('**/valhalla1.openstreetmap.de/**', (r) => r.fulfill({ json: { trip }, headers: cors }));
+  // a leg over the router's limit is split along an OSRM guide first: the recorded route's own line
+  const guide = parseTrip(trip);
+  await page.route('**/router.project-osrm.org/**', (r) =>
+    r.fulfill({
+      json: { code: 'Ok', routes: [{ geometry: { type: 'LineString', coordinates: guide.coordinates }, distance: guide.distance, duration: guide.duration, legs: [] }] },
+      headers: cors,
+    }),
+  );
+  await page.route('**/gis1.dot.illinois.gov/**', (r) => r.fulfill({ status: 204, headers: cors }));
+  await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1'));
+}
+
+for (const c of CORRIDORS) {
+  test(`toll corridor: ${c.name} shows ${c.total}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const trip = trips[c.key]!;
+    await mockCorridor(page, trip);
+    await page.goto('/?map&debug');
+    await page.waitForFunction(() => !!window.__store);
+    const [a, b] = [trip.locations[0]!, trip.locations[trip.locations.length - 1]!];
+    await page.evaluate(
+      ([a, b, name]) => {
+        const s = window.__store!;
+        const start = { id: 'a', lngLat: [a.lon, a.lat] as [number, number], label: name.split(' → ')[0]! };
+        const end = { id: 'b', lngLat: [b.lon, b.lat] as [number, number], label: name.split(' → ')[1]! };
+        s.set({ slots: { start, via: [], end }, waypoints: [start, end] });
+      },
+      [a, b, c.name] as const,
+    );
+    await waitForProfile(page, 60_000);
+    await showMode(page, 'tolls');
+    const row = page.locator('.toll-row');
+    await expect(row).toContainText('Estimated tolls:', { timeout: 15_000 });
+    await row.click();
+    await page.getByLabel('Departure').fill('2026-12-16T10:00');
+    await page.getByLabel('Departure').dispatchEvent('change');
+    if (c.payment) await page.getByLabel('Payment').selectOption(c.payment);
+    await expect(row.locator('.toll-row-sum')).toHaveText(`Estimated tolls: ${c.total}`);
+    // nothing on the corridor is left unidentified
+    await expect(page.locator('.toll-charge.toll-unidentified')).toHaveCount(0);
+  });
+}

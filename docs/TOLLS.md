@@ -37,7 +37,13 @@ Rates come only from official published tariffs. A charge that cannot be priced 
    - *Flagged ramps.* The router flags whole maneuvers, so a free road reached from a tolled exit ramp can arrive
      flagged (NY 17 after Thruway exit 16). When a flagged maneuver starts by taking a signed exit where the route
      leaves a matched ticket road, the ticket ends there and the rest of that maneuver (beyond 3 km of ramp) is
-     listed as "No charge" with a note.
+     listed as "No charge" with a note. Signed ramps after which the route comes straight back onto the same road
+     (same street name) are a pass-through, not the exit (the router does this at Indiana Toll Road exit 144).
+   - *Plaza maneuvers.* For the same reason the maneuver through a ticket road's exit plaza arrives flagged to its
+     end (I-78 west of NJ Turnpike 14, I-376 after PA Turnpike 57), and the one through an entry plaza from its start
+     (I-70 through Kansas City to the Kansas Turnpike's Eastern Terminal). A flagged stretch from where the route
+     leaves a matched ticket road to where the flags end (or from where they start to where it gets on), at most
+     45 km (`TOLL_EXIT_TAIL_MAX_M`) and claimed by no charge point or zone, is listed as "No charge" with a note.
    - A route the router calls toll-free is checked against the tariffs (`checkTollFree`). It is reported as "No
      tolls" only if the route lies within the joint extent of the tariff regions it overlaps.
    - Facility status: `trucks-prohibited` shows "Trucks not allowed" and a warning, `local` shows "Local toll, rate
@@ -318,6 +324,28 @@ Values checked against the official calculators or schedules (fixture tests in `
 - Florida's Turnpike, 5 axles SunPass (`tests/unit/tollFlorida.test.ts`, recorded routes): Florida City → Miami Lakes (HEFT) $16.24, TOLL-BY-PLATE
   $20.84; Fort Pierce → Kissimmee $19.20 (Fort Pierce $8.85 and Three Lakes $10.35 plazas); Tampa → Brooksville (Veterans + Suncoast) $18.48.
 
+### Corridor check (Part QA, 2026-12-15)
+
+Public truck-router routes (13 ft 6 in, 80,000 lb) recorded once (`tests/fixtures/valhalla-qa.json`); 5 axles, E-ZPass
+issued by another state, leaving Wednesday 2026-12-16 10:00 ET. "Official" is each charge summed by hand from the
+operator's own schedule or calculator data (the file the adapter reads, read independently of the parser). Unit test:
+`tests/unit/tollQaCorridors.test.ts`; the panel shows the same totals in `tests/e2e/toll-corridors.spec.ts`. Tier 2
+corridors (Dallas → Houston, Austin → San Antonio, Miami → Orlando, Bay Area, Norfolk → Richmond) are Part QA-2.
+
+| Corridor (router's road) | Charges, official | Official total | App | Diff |
+| --- | --- | --- | --- | --- |
+| Carteret NJ → Chicago (NJ Turnpike, I-78, I-80, Ohio and Indiana toll roads, Skyway) | NJ Turnpike 12 → 14 $12.25; Delaware Water Gap (to PA) $32.50; Ohio Turnpike 218 → Indiana line $49.75 (Newton Falls ↔ Swanton $42.50 + Westgate $7.25); Indiana Toll Road Through $94.15 (2027 notice: estimate); Skyway off-peak $33.80 | $222.45 | ≈ $222.45 | $0 |
+| Boston (South Station) → Bronx (Mass Pike, I-84, I-684) | Mass Pike 134 → 78 $12.80 (Pay By Plate $15.20) | $12.80 | $12.80 | $0 |
+| Bronx → Washington (Thruway, I-287, I-295, Delaware Memorial Bridge, SR 1, US 301, US 50) | Yonkers $7.42 and Spring Valley $24.82 (5H non-NY E-ZPass); Delaware Memorial southbound $35.00; SR 1 165 → 148 no plaza; US 301 SR 1 → Stateline $12.00; GWB and Bay Bridge not charged this way | $79.24 | $79.24 | $0 |
+| King of Prussia → Pittsburgh (PA Turnpike, US 30 Breezewood → Bedford) | 326 → 161 $107.12; 146 → 57 $48.64 (2026 E-ZPass 5H; a through 326 → 57 would be $164.68) | $155.76 | $155.76 | $0 |
+| Chicago → Indianapolis (I-94, I-65) | none | $0 | "No tolls reported (not verified)" (central Indiana is outside the loaded regions) | — |
+| Kansas City → Wichita (Kansas Turnpike 217 → 50) | cash $36.50 (cash chart only) | $36.50 cash | cash $36.50; E-ZPass "Rate unavailable" | $0 |
+| Oklahoma City → Tulsa (Turner Turnpike) | PIKEPASS $22.12, PlatePay $44.03 (E-ZPass not accepted) | $44.03 | $44.03 | $0 |
+
+Found and fixed (DECISIONS "Tolls QA"): the Indiana Toll Road was cut at exit 144 (the router's off-and-on ramp) and its
+remaining 145 miles disappeared into the Skyway crossing (≈ $88 too low, silently); free roads beyond turnpike plazas
+(I-78, I-376, Kellogg Avenue, I-70 in Kansas City, I-44 in Texas, US 301 in Maryland) were "unidentified".
+
 ## Refreshing the tariffs
 
 Automatic, twice a year: the GitHub Action `tolls-refresh.yml` runs on Dec 10, Jun 10, Jan 2 and Jul 2 (and on manual
@@ -394,8 +422,11 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
 - **NYSBA bridges:** the rate page prints no effective date (dated 2023-05-01 from the toll history) and embeds a
   CSRF token, so it is excluded from the monthly hash watch; the build parses the visible table and checks the
   fixtures. Charged direction is eastbound by NYSBA's toll history (1970 entry; no later change recorded).
-- Valhalla flags whole maneuvers as tolled. A free road reached from a tolled ramp is released as "No charge" only
-  when the route leaves a matched ticket road at that signed exit; otherwise it shows as an unidentified stretch.
+- Valhalla flags whole maneuvers as tolled. A free road reached from a tolled ramp or plaza is released as "No charge"
+  only next to a matched ticket road (its signed exit, or a flagged stretch of at most 45 km running from its exit or
+  up to its entry); otherwise it shows as an unidentified stretch.
+- **NJ Turnpike Eastern Spur 16E → GWB** (Secaucus → Midtown route): NJTA's calculator places 18E 200 m from 16E, so the
+  trip is "Only one interchange identified — rate unavailable" plus a 4 km unidentified stretch (QA-2).
 - **New Jersey 2026 rates end on 2027-01-01.** NJTA has not published the 2027 class schedules yet (checked
   2026-12-13), so trips from that date get the 2026 NJ rates as an estimate (NJTA announced +3% indexing, so they
   read about 3% low) until Part 0 adds them. Ohio has 2026–2028.
@@ -406,10 +437,10 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
 - **Kansas Turnpike: cash only, 2022 chart.** The owner-saved chart (fares effective 2022-02-01) prints cash fares only; a transponder
   ("up to 25% less" for 5+ axles) and any plate-billed rate are not priced. If KTA has since gone cashless the "cash" fares may no longer
   be a payment option: a current KTA rate page (manual source) would fix both. The router flags I-70 east of the Eastern
-  Terminal (217) into Kansas City as tolled; the chart has no plaza there, so that stretch shows as unidentified (QA).
+  Terminal (217) into Kansas City as tolled (the plaza maneuver): "No charge".
 - **Oklahoma:** the calculator publishes no effective date (version dated by its "rates loaded" date). E-ZPass is not
   accepted (PIKEPASS is interoperable with K-TAG and TxTag), so an E-ZPass driver is quoted PlatePay. The router's last
-  maneuver on I-44 south of the H.E. Bailey runs on into Texas and shows as unidentified (QA).
+  maneuver on I-44 south of the H.E. Bailey runs on into Texas (28 km, the plaza maneuver): "No charge".
 - **PA Turnpike secondary roads (T1-G2):** Toll 376 (Beaver Valley), Turnpike 576 (Southern Beltway with the Findlay
   Connector), Turnpike 66 (Amos K. Hutchinson Bypass) and Turnpike 43 (Mon/Fayette) are ticket facilities whose entry × exit
   tolls are summed from the printed per-gantry tolls (`ops/pennsylvania-secondary.mjs`): mainline toll points both ways, ramp
@@ -439,9 +470,8 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
   (`ChargePoint.radiusM`): 60 m + spread on the mainline, 12–30 m on ramps.
 - **Chicago Skyway:** the toll page prints no start date for the current table (dated 2026-01-01); a missed-toll
   (plate) bill has no published rate, so the posted rate is used.
-- The router flags part of **I-78 Express** west of NJ Turnpike interchange 14 as tolled. It matches no facility,
-  so routes using it stay "unidentified / rate unavailable" rather than $0. This is most likely an OpenStreetMap
-  tagging issue.
+- The router flags **I-78** west of NJ Turnpike interchange 14 as tolled because OpenStreetMap tags the ways at the
+  interchange `toll=yes` (checked 2026-12-15): it is the plaza maneuver, listed as "No charge".
 - Ohio interchange positions come from official mileposts placed along a centreline traced once with Valhalla.
   The error is about 0.5 mi. Matching uses a 2 km tolerance.
 - **Port Authority:** only NY/NJ E-ZPass gets the E-ZPass rates (other issuers pay Tolls by Mail); the Mid-Tier rate (tag not
@@ -484,7 +514,7 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
   the weekend rate is Friday 7 pm to Sunday 11 pm). A trip the grid shows blank crosses no plaza or ramp toll and is priced $0. The ETL
   rate page is undated (treated as in force from 2024-12-01); every E-ZPass pays the E-ZPass rate; plate and cash pay the Video Toll.
   The public router does not route trucks onto the ETL, so it is priced only if a route flags it. US 301 in Maryland (north of
-  Centreville) is flagged as tolled by the router and stays "unidentified".
+  Centreville) is flagged as tolled by the router (the Stateline gantry's maneuver): "No charge" since QA.
 - NJ rule not modelled: leaving at 18W and 19W within 20 minutes charges only the 18W toll. Both are listed
   separately.
 - Entry times are estimated from the route's average speed, so a trip near a time-band boundary may get the other

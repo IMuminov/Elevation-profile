@@ -36,6 +36,9 @@ const signedExit = (m: TripManeuver | undefined, prev?: TripManeuver) => (m && !
 export function tollRunsOf(maneuvers: TripManeuver[], offset: number): TollRun[] {
   const runs: TollRun[] = [];
   let cur: TollRun | null = null;
+  // the road the run is on (last named tolled maneuver that is not a ramp) and how many ramps the run had then
+  let road: string[] = [];
+  let rampsAtRoad = 0;
   maneuvers.forEach((m, i) => {
     if (m.toll) {
       if (cur && m.begin_shape_index + offset <= cur.to) {
@@ -44,12 +47,24 @@ export function tollRunsOf(maneuvers: TripManeuver[], offset: number): TollRun[]
         // a tolled maneuver that takes a signed exit off the tolled road before it (see TollRun.ramps)
         const ex = i > 0 && maneuvers[i - 1]!.toll ? signedExit(m, maneuvers[i - 1]) : undefined;
         if (ex) (cur.ramps ??= []).push({ from: m.begin_shape_index + offset, to: m.end_shape_index + offset, exit: ex });
+        else if (m.street_names?.length) {
+          // back on the same road after signed ramps: they were a pass-through (off and straight back on, as the
+          // router does at Indiana Toll Road exit 144 and Kansas Turnpike 202/204), not the exit
+          if (cur.ramps && cur.ramps.length > rampsAtRoad && m.street_names.some((n) => road.includes(n))) {
+            cur.ramps.splice(rampsAtRoad);
+            if (!cur.ramps.length) delete cur.ramps;
+          }
+          road = m.street_names;
+          rampsAtRoad = cur.ramps?.length ?? 0;
+        }
       } else {
         cur = {
           from: m.begin_shape_index + offset,
           to: m.end_shape_index + offset,
           names: [...(m.street_names ?? [])],
         };
+        road = m.street_names ?? [];
+        rampsAtRoad = 0;
         runs.push(cur);
       }
       return;

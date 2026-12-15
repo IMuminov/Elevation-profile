@@ -101,6 +101,12 @@ describe('T1-F2 recorded routes', () => {
     expect(tickets('us301-nb')).toEqual([['deldot-us301', 'Stateline', 'SR 1', 12], ['deldot-sr1', '148', '156', 0]]);
     expect(tickets('us301-sb')).toEqual([['deldot-sr1', '165B', '148', 0], ['deldot-us301', 'SR 1', 'Stateline', 12]]);
     expect(tickets('us301-nb', { payment: 'plate' })[0]).toEqual(['deldot-us301', 'Stateline', 'SR 1', 14.4]);
+    // US 301 in Maryland (free, 43 km to Centreville) arrives flagged on the maneuver that runs through the Stateline
+    // gantry: "No charge" both ways, so both routes are fully priced (QA 2026-12-15)
+    for (const k of ['us301-nb', 'us301-sb']) {
+      expect(match(k).charges.filter((c) => c.kind === 'no-charge').map((c) => c.note)).toEqual([expect.stringMatching(/Stateline, where the route (gets on|leaves) the/)]);
+      expect(match(k).complete).toBe(true);
+    }
   });
   it('the router does not use the Express Toll Lanes: only the Fort McHenry Tunnel is charged', () => {
     expect(match('etl-nb').charges.map((c) => [c.facility?.id, c.quote?.amount])).toEqual([['mdta-fort-mchenry-tunnel', 24]]);
