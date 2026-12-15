@@ -3065,8 +3065,8 @@
   "tier": "2",
   "part": "T2-B2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ctrma-183a",
+  "status": "verified"
  },
  {
   "id": 257,
@@ -3289,8 +3289,8 @@
   "tier": "2",
   "part": "T2-B2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ctrma-290",
+  "status": "verified"
  },
  {
   "id": 341,
@@ -4352,5 +4352,47 @@
   "facility": "cfx-sr538",
   "status": "verified",
   "source": "https://www.cfxway.com/for-travelers/tolls/toll-rates/"
+ },
+ {
+  "id": "X-27",
+  "state": "Texas",
+  "name": "71 Toll Lane (Bastrop Highway, CTRMA, FM 973 mainline gantry)",
+  "authority": "Central Texas Regional Mobility Authority",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-B2",
+  "planned": "pending",
+  "facility": "ctrma-71",
+  "status": "verified",
+  "source": "https://www.mobilityauthority.com/pay-your-toll/rates/calculate/"
+ },
+ {
+  "id": "X-28",
+  "state": "Texas",
+  "name": "45SW Toll (CTRMA, Bear Creek mainline plaza)",
+  "authority": "Central Texas Regional Mobility Authority",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-B2",
+  "planned": "pending",
+  "facility": "ctrma-45sw",
+  "status": "verified",
+  "source": "https://www.mobilityauthority.com/pay-your-toll/rates/calculate/"
+ },
+ {
+  "id": "X-29",
+  "state": "Texas",
+  "name": "183 Toll (Bergstrom Expressway, CTRMA, US 290 to SH 71)",
+  "authority": "Central Texas Regional Mobility Authority",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-B2",
+  "planned": "pending",
+  "facility": "ctrma-183",
+  "status": "verified",
+  "source": "https://www.mobilityauthority.com/pay-your-toll/rates/calculate/"
  }
 ]

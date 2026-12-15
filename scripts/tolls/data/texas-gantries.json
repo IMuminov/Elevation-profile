@@ -2542,6 +2542,550 @@
    ]
   }
  },
+ "ctrma-183a": {
+  "Lakeline Mainline": {
+   "points": [
+    {
+     "at": [
+      -97.798093,
+      30.471593
+     ],
+     "bearing": 341,
+     "radiusM": 30,
+     "osm": [
+      26546011
+     ]
+    },
+    {
+     "at": [
+      -97.800007,
+      30.475327
+     ],
+     "bearing": 154,
+     "radiusM": 30,
+     "osm": [
+      9908218046
+     ]
+    }
+   ]
+  },
+  "Brushy Creek Ramps": {
+   "points": [
+    {
+     "at": [
+      -97.807735,
+      30.501291
+     ],
+     "bearing": 140,
+     "radiusM": 12,
+     "osm": [
+      8242131583
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.80667,
+      30.50134
+     ],
+     "bearing": 319,
+     "radiusM": 12,
+     "osm": [
+      8242131584
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "Park Street Mainline": {
+   "points": [
+    {
+     "at": [
+      -97.813307,
+      30.514257
+     ],
+     "bearing": 161,
+     "radiusM": 30,
+     "osm": [
+      26546151
+     ]
+    },
+    {
+     "at": [
+      -97.813128,
+      30.51431
+     ],
+     "bearing": 341,
+     "radiusM": 30,
+     "osm": [
+      26546152
+     ]
+    }
+   ]
+  },
+  "Scottsdale Drive Ramps": {
+   "points": [
+    {
+     "at": [
+      -97.816835,
+      30.545079
+     ],
+     "bearing": 354,
+     "radiusM": 12,
+     "osm": [
+      8242250620
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "Crystal Falls Mainline": {
+   "points": [
+    {
+     "at": [
+      -97.818946,
+      30.55253
+     ],
+     "bearing": 348,
+     "radiusM": 30,
+     "osm": [
+      8242131581
+     ]
+    },
+    {
+     "at": [
+      -97.819258,
+      30.552469
+     ],
+     "bearing": 168,
+     "radiusM": 30,
+     "osm": [
+      8242131582
+     ]
+    }
+   ]
+  },
+  "Crystal Falls Ramps": {
+   "points": [
+    {
+     "at": [
+      -97.827773,
+      30.567769
+     ],
+     "bearing": 159,
+     "radiusM": 12,
+     "osm": [
+      8242250621
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.827395,
+      30.568471
+     ],
+     "bearing": 328,
+     "radiusM": 12,
+     "osm": [
+      8242250622
+     ],
+     "ramp": true
+    }
+   ]
+  }
+ },
+ "ctrma-290": {
+  "U.S. 183 Ramps (Direct Connectors)": {
+   "points": [
+    {
+     "at": [
+      -97.666992,
+      30.327108
+     ],
+     "bearing": 75,
+     "radiusM": 12,
+     "osm": [
+      8200754250
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.665743,
+      30.327911
+     ],
+     "bearing": 262,
+     "radiusM": 12,
+     "osm": [
+      8200754251
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "Springdale Road Ramps": {
+   "points": [
+    {
+     "at": [
+      -97.652576,
+      30.32847
+     ],
+     "bearing": 87,
+     "radiusM": 12,
+     "osm": [
+      8200754248
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.652477,
+      30.329012
+     ],
+     "bearing": 262,
+     "radiusM": 12,
+     "osm": [
+      8200754249
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "Giles Lane Ramps": {
+   "points": [
+    {
+     "at": [
+      -97.636856,
+      30.330134
+     ],
+     "bearing": 261,
+     "radiusM": 12,
+     "osm": [
+      3560197533
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.634511,
+      30.329716
+     ],
+     "bearing": 90,
+     "radiusM": 12,
+     "osm": [
+      8200754247
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "Giles Lane Mainline Plaza": {
+   "points": [
+    {
+     "at": [
+      -97.625566,
+      30.330495
+     ],
+     "bearing": 85,
+     "radiusM": 30,
+     "osm": [
+      9908247700
+     ]
+    },
+    {
+     "at": [
+      -97.625593,
+      30.33076
+     ],
+     "bearing": 265,
+     "radiusM": 30,
+     "osm": [
+      9908247701
+     ]
+    }
+   ]
+  },
+  "Harris Branch Parkway Ramps": {
+   "points": [
+    {
+     "at": [
+      -97.61124,
+      30.333966
+     ],
+     "bearing": 257,
+     "radiusM": 12,
+     "osm": [
+      8200754244
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.611294,
+      30.333336
+     ],
+     "bearing": 67,
+     "radiusM": 12,
+     "osm": [
+      8200754245
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "Parmer Lane Mainline Plaza": {
+   "points": [
+    {
+     "at": [
+      -97.578287,
+      30.344705
+     ],
+     "bearing": 76,
+     "radiusM": 30,
+     "osm": [
+      9908247703
+     ]
+    },
+    {
+     "at": [
+      -97.578311,
+      30.344801
+     ],
+     "bearing": 255,
+     "radiusM": 30,
+     "osm": [
+      9908247704
+     ]
+    }
+   ]
+  },
+  "290/130 Flyover": {
+   "points": [
+    {
+     "at": [
+      -97.600409,
+      30.337287
+     ],
+     "bearing": 243,
+     "radiusM": 12,
+     "osm": [
+      9908247702
+     ],
+     "ramp": true
+    }
+   ]
+  }
+ },
+ "ctrma-71": {
+  "FM 973 Mainline": {
+   "points": [
+    {
+     "at": [
+      -97.637367,
+      30.201698
+     ],
+     "bearing": 121,
+     "radiusM": 30,
+     "osm": [
+      4874329669
+     ]
+    },
+    {
+     "at": [
+      -97.637297,
+      30.201809
+     ],
+     "bearing": 301,
+     "radiusM": 30,
+     "osm": [
+      4874329670
+     ]
+    }
+   ]
+  }
+ },
+ "ctrma-45sw": {
+  "Bear Creek Mainline Plaza": {
+   "points": [
+    {
+     "at": [
+      -97.86862,
+      30.1453
+     ],
+     "bearing": 153,
+     "radiusM": 30,
+     "osm": [
+      8201111589
+     ]
+    },
+    {
+     "at": [
+      -97.86844,
+      30.145375
+     ],
+     "bearing": 335,
+     "radiusM": 30,
+     "osm": [
+      8201111590
+     ]
+    }
+   ]
+  }
+ },
+ "ctrma-183": {
+  "51st St Ramps": {
+   "points": [
+    {
+     "at": [
+      -97.661399,
+      30.298638
+     ],
+     "bearing": 12,
+     "radiusM": 12,
+     "osm": [
+      9952878199
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.66193,
+      30.299234
+     ],
+     "bearing": 197,
+     "radiusM": 12,
+     "osm": [
+      9952878201
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "MLK Blvd/51st St ML Plaza": {
+   "points": [
+    {
+     "at": [
+      -97.662634,
+      30.29518
+     ],
+     "bearing": 15,
+     "radiusM": 30,
+     "osm": [
+      8868966664
+     ]
+    },
+    {
+     "at": [
+      -97.665219,
+      30.286923
+     ],
+     "bearing": 192,
+     "radiusM": 30,
+     "osm": [
+      9952878198
+     ]
+    }
+   ]
+  },
+  "MLK Blvd/FM 969 Ramp": {
+   "points": [
+    {
+     "at": [
+      -97.667009,
+      30.278781
+     ],
+     "bearing": 16,
+     "radiusM": 12,
+     "osm": [
+      9024085951
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "Smith Rd Ramps": {
+   "points": [
+    {
+     "at": [
+      -97.676212,
+      30.257238
+     ],
+     "bearing": 32,
+     "radiusM": 12,
+     "osm": [
+      8197150934
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.676905,
+      30.257329
+     ],
+     "bearing": 208,
+     "radiusM": 12,
+     "osm": [
+      8957559906
+     ],
+     "ramp": true
+    }
+   ]
+  },
+  "Thompson Ln ML Plaza": {
+   "points": [
+    {
+     "at": [
+      -97.688205,
+      30.239564
+     ],
+     "bearing": 331,
+     "radiusM": 30,
+     "osm": [
+      6039749471
+     ]
+    },
+    {
+     "at": [
+      -97.685981,
+      30.236017
+     ],
+     "bearing": 145,
+     "radiusM": 30,
+     "osm": [
+      9952878196
+     ]
+    }
+   ]
+  },
+  "Direct Connectors to/from SH 71": {
+   "points": [
+    {
+     "at": [
+      -97.682631,
+      30.227548
+     ],
+     "bearing": 179,
+     "radiusM": 12,
+     "osm": [
+      9854561439
+     ],
+     "ramp": true
+    },
+    {
+     "at": [
+      -97.68251,
+      30.227549
+     ],
+     "bearing": 359,
+     "radiusM": 12,
+     "osm": [
+      9854561440
+     ],
+     "ramp": true
+    }
+   ]
+  }
+ },
  "txdot-sh249": {
   "249-149X": {
    "points": [
