@@ -93,7 +93,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 12 | QA | Nationwide corridor check | **Lead** | ☑ | 7 Tier 1 corridors, every priced charge = the official figure ($0 difference); fixed the Indiana Toll Road cut at exit 144 (≈ $88 silently missing) and free roads past turnpike plazas shown as unidentified; Secaucus → GWB (NJ Eastern Spur 18E position) and earlier parts' calculator checks carried to QA-2 |
 | 13 | T2-A | Dallas–Fort Worth | Worker | ☑ | 8 verified (NTTA: 247, 254, 262, 321, 222, 223, 305 + 360 Tollway X-17), 4 deferred (TEXpress 307, 308, 323, 329: trucks allowed, dynamic with no published maximum); Loop 49 split to T2-A2 |
 | 13b | T2-A2 | Loop 49 / Toll 49, Tyler (FHWA 261; needs the owner's download first) | Worker | ⏸ | Blocked: netrma.org refuses scripts (Cloudflare); owner saves NETRMA's Toll 49 rate schedule |
-| 14 | T2-B | Houston, Austin, other Texas | Worker | ☐ | |
+| 14 | T2-B | Houston, Austin, other Texas | Worker | ◐ | |
 | 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ☐ | |
 | 16 | T2-D | California | Worker | ☐ | |
 | 17 | T2-E | Virginia, Carolinas (now also I-66 Express outside the Beltway, X-6, from PROHIB: semi-trucks allowed, toll class 10, dynamic) | Worker | ☐ | |
