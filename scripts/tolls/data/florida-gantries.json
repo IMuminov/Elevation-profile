@@ -3161,5 +3161,278 @@
    ],
    "charges": "$1.05 $0.53"
   }
+ },
+ "fl-sunshine-skyway": {
+  "6 - SOUTH PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -82.596562,
+      27.583554
+     ],
+     "bearing": 270,
+     "radiusM": 68,
+     "osm": [
+      569728785,
+      10000000363
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  },
+  "15 - NORTH PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -82.678413,
+      27.681108
+     ],
+     "bearing": 177,
+     "radiusM": 68,
+     "osm": [
+      569732567,
+      10000000371
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  }
+ },
+ "fl-alligator-alley": {
+  "100 - WEST TOLL PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -81.668693,
+      26.155543
+     ],
+     "bearing": 102,
+     "radiusM": 60,
+     "osm": [
+      96361516
+     ]
+    }
+   ],
+   "charges": "2.94"
+  },
+  "25 - EAST TOLL PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -80.466905,
+      26.146203
+     ],
+     "bearing": 270,
+     "radiusM": 60,
+     "osm": [
+      447873685
+     ]
+    }
+   ],
+   "charges": "2.94"
+  }
+ },
+ "fl-pinellas-bayway": {
+  "1 - PINELLAS BAYWAY II (WEST PLAZA)": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -82.73243,
+      27.709118
+     ],
+     "bearing": 119,
+     "radiusM": 60,
+     "osm": [
+      99997209
+     ]
+    }
+   ],
+   "charges": "$0.54"
+  },
+  "6 - PINELLAS BAYWAY IV (SOUTH PLAZA)": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -82.717211,
+      27.653914
+     ],
+     "bearing": 164,
+     "radiusM": 60,
+     "osm": [
+      963604917
+     ]
+    }
+   ],
+   "charges": "$0.26"
+  },
+  "3 - PINELLAS BAYWAY I (EAST PLAZA)": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -82.693796,
+      27.719142
+     ],
+     "bearing": 267,
+     "radiusM": 60,
+     "osm": [
+      963636757
+     ]
+    }
+   ],
+   "charges": "0.54"
+  }
+ },
+ "fl-garcon-point": {
+  "5 - GARCON POINT PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -87.095277,
+      30.455731
+     ],
+     "bearing": 208,
+     "radiusM": 60,
+     "osm": [
+      100612286
+     ]
+    },
+    {
+     "at": [
+      -87.095277,
+      30.455731
+     ],
+     "bearing": 28,
+     "radiusM": 60,
+     "osm": [
+      100612286
+     ]
+    }
+   ],
+   "charges": "$2.30"
+  }
+ },
+ "fl-western-beltway-c": {
+  "1A - Sinclair Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.602364,
+      28.293624
+     ],
+     "bearing": 124,
+     "radiusM": 12,
+     "osm": [
+      470093348
+     ]
+    },
+    {
+     "at": [
+      -81.600982,
+      28.294175
+     ],
+     "bearing": 339,
+     "radiusM": 12,
+     "osm": [
+      616901066
+     ]
+    }
+   ],
+   "charges": "$0.26"
+  },
+  "11 - Seidel Road": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.630637,
+      28.41764
+     ],
+     "bearing": 347,
+     "radiusM": 12,
+     "osm": [
+      470112456
+     ]
+    },
+    {
+     "at": [
+      -81.631921,
+      28.417255
+     ],
+     "bearing": 155,
+     "radiusM": 12,
+     "osm": [
+      470112602
+     ]
+    }
+   ],
+   "charges": "$0.62 $0.54"
+  },
+  "6 - US 192": {
+   "plaza": false,
+   "points": [
+    {
+     "at": [
+      -81.616915,
+      28.344996
+     ],
+     "bearing": 168,
+     "radiusM": 12,
+     "osm": [
+      470118732
+     ]
+    },
+    {
+     "at": [
+      -81.615458,
+      28.345241
+     ],
+     "bearing": 7,
+     "radiusM": 12,
+     "osm": [
+      470119066
+     ]
+    }
+   ],
+   "charges": "$0.54 $0.26"
+  },
+  "7 - WESTERN BELTWAY PLAZA": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -81.611967,
+      28.35844
+     ],
+     "bearing": 19,
+     "radiusM": 150,
+     "osm": [
+      616901040,
+      616901064
+     ]
+    },
+    {
+     "at": [
+      -81.611726,
+      28.360318
+     ],
+     "bearing": 199,
+     "radiusM": 150,
+     "osm": [
+      616901045,
+      616901065
+     ]
+    }
+   ],
+   "charges": "$1.07"
+  }
  }
 }

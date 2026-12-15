@@ -163,25 +163,30 @@ Generated 2026-12-15 from `docs/tolls-coverage.json`: 320 rows (298 FHWA T-1, 22
 | T2-B | 9 | 8 |  |  |  | 1 |
 | T2-B2 | 10 |  | 10 |  |  |  |
 | T2-B3 | 2 | 2 |  |  |  |  |
-| T2-C | 23 |  | 23 |  |  |  |
+| T2-C | 23 | 5 | 18 |  |  |  |
 | T2-D | 13 |  | 13 |  |  |  |
 | T2-E | 13 |  | 13 |  |  |  |
 | T2-F | 20 |  | 20 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **320** | **133** | **85** | **22** | **34** | **46** |
+| **All** | **320** | **138** | **80** | **22** | **34** | **46** |
 
 Facilities with a status other than pending:
 
 - `deldot-i95-newark` (verified): FHWA/addition rows 28
 - `deldot-sr1` (verified): FHWA/addition rows 29
 - `drba-delaware-memorial-bridge` (verified): FHWA/addition rows 27
+- `fl-sunshine-skyway` (verified): FHWA/addition rows 30
+- `fl-pinellas-bayway` (verified): FHWA/addition rows 33
+- `fl-garcon-point` (verified): FHWA/addition rows 43
+- `fl-alligator-alley` (verified): FHWA/addition rows 44
 - `fl-turnpike` (verified): FHWA/addition rows 46
 - `fl-beachline-west` (verified): FHWA/addition rows 49
 - `fl-heft` (verified): FHWA/addition rows 50
 - `fl-sawgrass` (verified): FHWA/addition rows 54
 - `fl-veterans` (verified): FHWA/addition rows 56
 - `fl-seminole` (verified): FHWA/addition rows 57
+- `fl-western-beltway-c` (verified): FHWA/addition rows 59
 - `fl-southern-connector` (verified): FHWA/addition rows 61
 - `fl-suncoast` (verified): FHWA/addition rows 63
 - `fl-polk` (verified): FHWA/addition rows 64

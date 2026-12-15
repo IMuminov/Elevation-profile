@@ -10,15 +10,19 @@ import { cents } from '../lib.mjs';
 
 export const RATE_PAGE = 'https://floridasturnpike.com/tolls/toll-rates/';
 
-/** Region PDFs on the rate page that hold T1-H tables (link text is the file name). */
+/** Region PDFs on the rate page that hold T1-H / T2-C tables (link text is the file name). */
 export const REGION_PDFS = [
   ['south', /\/South-Florida[^"/]*\.pdf$/i],
   ['south-central', /\/South-Central-Florida[^"/]*\.pdf$/i],
   ['central', /\/Central-Florida[^"/]*\.pdf$/i],
   ['west-central', /\/West-Central-Florida[^"/]*\.pdf$/i],
+  ['panhandle', /\/Panhandle[^"/]*\.pdf$/i],
 ];
 
-/** Table heading (as printed) → facility id. Only the T1-H facilities; other FDOT tables are skipped. */
+/**
+ * Table heading (as printed) → facility id. The T1-H facilities and the FDOT facilities of T2-C that FTE prints
+ * (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point, Western Beltway Part C); other tables are skipped.
+ */
 export const TABLES = {
   'TURNPIKE MAINLINE - SR 91 (MP 0X - MP 88)': 'fl-turnpike',
   'TURNPIKE MAINLINE - SR 91 (MP 88 - MP 236)': 'fl-turnpike',
@@ -34,6 +38,11 @@ export const TABLES = {
   'SUNCOAST PARKWAY (SR 589)': 'fl-suncoast',
   'POLK PARKWAY (SR 570)': 'fl-polk',
   'I-4 CONNECTOR': 'fl-i4-connector',
+  'SUNSHINE SKYWAY BRIDGE (I - 275)': 'fl-sunshine-skyway',
+  'ALLIGATOR ALLEY (EVERGLADES PARKWAY)': 'fl-alligator-alley',
+  'PINELLAS BAYWAY SYSTEM (SR 682 and SR 679)': 'fl-pinellas-bayway',
+  'GARCON POINT BRIDGE': 'fl-garcon-point',
+  'DANIEL WEBSTER WESTERN BELTWAY, PART C (SR 429)': 'fl-western-beltway-c',
 };
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -101,10 +110,16 @@ export function parseRegion(text) {
       continue;
     }
     if (/\$/.test(head) && /^\d+(?:\.\d+)?[A-Z]?\s*[-–]\s*\S/.test(head)) throw new Error(`Florida rates: bad row "${head}"`);
-    // a label printed on its own line, its values on the next one (I-4 Connector); a "(S-Move)" line after the values
+    // a label printed on its own line, its values on the next one (I-4 Connector, Pinellas Bayway); a "(S-Move)" or
+    // "(WEST PLAZA)" line after the values
     const lone = head.match(/^(\d+(?:\.\d+)?[A-Z]?\s*[-–]\s*[A-Z].*)$/);
     if (lone && !/\$/.test(head)) pending = lone[1];
     else if (/^\([A-Z]-Move\)$/.test(head) && cur.rows.length) cur.rows[cur.rows.length - 1].label += ` ${head}`;
+    else if (/^\([A-Z]+ PLAZA\)$/.test(head) && cur.rows.length) {
+      const row = cur.rows[cur.rows.length - 1];
+      row.label += ` ${head}`;
+      row.plaza = true;
+    }
   }
   for (const t of tables) {
     if (!t.effective) throw new Error(`Florida rates: no effective date after "${t.heading}"`);

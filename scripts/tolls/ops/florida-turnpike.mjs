@@ -4,6 +4,9 @@
 // I-4 Connector (339, T1-H2): one plaza, a toll per movement. FTE's map defines them: "S" = to/from the east on I-4 and the west
 // on the Selmon Expressway, "Z" = to/from the west on I-4 and the east on the Selmon, "T" = both I-4 directions to/from the Port of
 // Tampa (22nd Street). Each movement is its own lane group of OSM gantries (florida-geometry.mjs OVERRIDES), a few metres wide.
+// T2-C: the FDOT facilities FTE prints in the same tables: Sunshine Skyway Bridge I-275 (30), Alligator Alley I-75 (44),
+// Pinellas Bayway System SR 682 / SR 679 (33), Garcon Point Bridge SR 281 (43), Daniel Webster Western Beltway Part C SR 429
+// (59). FTE's maps print the charged direction where a plaza charges one way only (Skyway, Alligator Alley, Bayway).
 // Not here (DECISIONS "Tolls T1-H"): Beachline East (47; FTE prints only its "FDOT portion", the rest is CFX's).
 //
 // Source (official): the region PDFs linked from FTE's toll rate page (ops/florida-rates.mjs parses them). Every table
@@ -39,6 +42,36 @@ const FACILITIES = {
   'fl-suncoast': { fhwa: 63, name: 'Suncoast Parkway (SR 589)', roads: ['Suncoast Parkway', 'SR 589', 'FL 589'] },
   'fl-i4-connector': { fhwa: 339, name: 'I-4 Connector (Selmon Expressway Connector)', roads: ['Crosstown Connector', 'I-4 Connector', 'Selmon Expressway Connector'] },
   'fl-polk': { fhwa: 64, name: 'Polk Parkway (SR 570)', roads: ['Polk Parkway', 'SR 570', 'FL 570'] },
+  'fl-sunshine-skyway': {
+    fhwa: 30,
+    name: 'Sunshine Skyway Bridge (I-275)',
+    roads: ['Sunshine Skyway Bridge', 'Bob Graham Sunshine Skyway Bridge', 'I 275', 'I-275'],
+    note: "One toll per crossing (FTE's map): the North Plaza charges southbound traffic, the South Plaza northbound.",
+  },
+  'fl-alligator-alley': {
+    fhwa: 44,
+    name: 'Alligator Alley (I-75, Everglades Parkway)',
+    roads: ['Alligator Alley', 'Everglades Parkway', 'I 75', 'I-75'],
+    note: "One toll per crossing (FTE's map): the West Plaza (near Naples) charges eastbound traffic, the East Plaza (near Fort Lauderdale) westbound.",
+  },
+  'fl-pinellas-bayway': {
+    fhwa: 33,
+    name: 'Pinellas Bayway System (SR 682, SR 679)',
+    roads: ['Pinellas Bayway', 'Pinellas Bayway South', 'SR 682', 'FL 682', 'SR 679', 'FL 679'],
+    note: "One direction per plaza (FTE's map): West Plaza (Bayway II) eastbound, East Plaza (Bayway I) westbound, South Plaza (Bayway IV, SR 679) southbound.",
+  },
+  'fl-garcon-point': {
+    fhwa: 43,
+    name: 'Garcon Point Bridge (SR 281)',
+    roads: ['Avalon Boulevard', 'Garcon Point Bridge', 'SR 281', 'FL 281'],
+    note: 'One gantry over both lanes; FTE prints no direction, so both directions are charged (as on every FTE facility without a direction on its map).',
+  },
+  'fl-western-beltway-c': {
+    fhwa: 59,
+    name: 'Daniel Webster Western Beltway, Part C (SR 429)',
+    roads: ['Western Beltway', 'Daniel Webster Western Beltway', 'SR 429', 'FL 429'],
+    note: 'Mainline plaza (both directions) and ramp tolls at the Seidel Road, US 192 and Sinclair Road half interchanges.',
+  },
 };
 
 const CLASSES = {
@@ -118,6 +151,7 @@ function build(ctx) {
         ...(id === 'fl-beachline-west' ? ['The mainline plaza total includes the Central Florida Expressway portion of the toll (printed by FTE).'] : []),
         ...(id === 'fl-i4-connector' ? ['Movements (FTE map): S = east I-4 ↔ west Selmon, Z = west I-4 ↔ east Selmon, T = both I-4 directions ↔ Port of Tampa. Each is charged once, by the lane group a route drives through (gantries a few metres apart, both directions).'] : []),
         ...(id === 'fl-turnpike' ? ['Belvedere plaza (MP 98) has no gantry on the map: it is placed where the mainline passes Belvedere Road.'] : []),
+        ...(f.note ? [f.note] : []),
       ],
       sources,
       verified: ctx.today,
@@ -146,5 +180,11 @@ export default {
     { facility: 'fl-i4-connector', entry: 'fl-i4-connector-0-4-mainline-plaza-s-move-1', exit: '*', axles: 5, pay: 'sunpass', at: '2026-12-15T12:00:00-05:00', cents: 452, source: 'West Central Florida, I-4 Connector (eff. 2023-07-01): 0.4 Mainline Plaza S-Move, 5 axles SunPass $4.52' },
     { facility: 'fl-i4-connector', entry: 'fl-i4-connector-0-4-mainline-plaza-z-move-2', exit: '*', axles: 5, pay: 'plate', at: '2026-12-15T12:00:00-05:00', cents: 336, source: 'West Central Florida, I-4 Connector: Z-Move, 5 axles TOLL-BY-PLATE $3.36' },
     { facility: 'fl-i4-connector', entry: 'fl-i4-connector-0-4-mainline-plaza-t-move-1', exit: '*', axles: 5, pay: 'sunpass', at: '2026-12-15T12:00:00-05:00', cents: 113, source: 'West Central Florida, I-4 Connector: T-Move, flat $1.13 for every axle count (no additional-axle charge)' },
+    // T2-C (region PDFs read 2026-12-15)
+    { facility: 'fl-sunshine-skyway', entry: 'fl-sunshine-skyway-15-north-plaza-1', exit: '*', axles: 5, pay: 'sunpass', at: '2026-12-15T12:00:00-05:00', cents: 464, source: 'West Central Florida, Sunshine Skyway Bridge (eff. 2026-04-12): 15 North Plaza, 5 axles SunPass $4.64' },
+    { facility: 'fl-alligator-alley', entry: 'fl-alligator-alley-100-west-toll-plaza-1', exit: '*', axles: 5, pay: 'plate', at: '2026-12-15T12:00:00-05:00', cents: 1404, source: 'South Florida, Alligator Alley (eff. 2026-08-03): 100 West Toll Plaza, 5 axles TOLL-BY-PLATE $14.04' },
+    { facility: 'fl-pinellas-bayway', entry: 'fl-pinellas-bayway-6-pinellas-bayway-iv-south-plaza-1', exit: '*', axles: 5, pay: 'sunpass', at: '2026-12-15T12:00:00-05:00', cents: 112, source: 'West Central Florida, Pinellas Bayway System (eff. 2023-09-22): 6 Pinellas Bayway IV (South Plaza), 5 axles SunPass $1.12' },
+    { facility: 'fl-garcon-point', entry: 'fl-garcon-point-5-garcon-point-plaza-2', exit: '*', axles: 5, pay: 'sunpass', at: '2026-12-15T12:00:00-05:00', cents: 920, source: 'Panhandle, Garcon Point Bridge (eff. 2025-09-28): 5 Garcon Point Plaza, 5 axles SunPass $9.20' },
+    { facility: 'fl-western-beltway-c', entry: 'fl-western-beltway-c-7-western-beltway-plaza-1', exit: '*', axles: 6, pay: 'plate', at: '2026-12-15T12:00:00-05:00', cents: 725, source: 'Central Florida, Western Beltway Part C (eff. 2025-02-21): 7 Western Beltway Plaza, 5 axles TOLL-BY-PLATE $5.80 + additional axle $1.45' },
   ],
 };
