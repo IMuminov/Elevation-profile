@@ -39,7 +39,7 @@ describe('T2-B rate pages', () => {
     const r = parseCtts(CTTS);
     expect(r.effective).toBe('2026-01-01');
     expect(r.roads.map((x) => x.facility)).toEqual(['txdot-loop-1', 'txdot-sh130', 'txdot-sh45n', 'txdot-sh45se']);
-    expect(r.roads[1]!.rows[0]).toEqual({ label: 'Ramps at Tesla Rd.', codes: ['H13-TSLAN', 'H13-TSLAX'], tag: [61, 122, 183, 244, 305], nontag: [92, 184, 276, 368, 460] });
+    expect(r.roads[1]!.rows[0]).toEqual({ label: 'Ramps at Tesla Rd.', segment: null, codes: ['H13-TSLAN', 'H13-TSLAX'], tag: [61, 122, 183, 244, 305], nontag: [92, 184, 276, 368, 460] });
     expect(nMinus1([134, 268, 402, 536, 670])).toEqual([134, 268, 402, 536, 670, 804]);
     expect(() => nMinus1([134, 268, 402, 540, 670])).toThrow(/N-1/);
     expect(() => parseCtts(CTTS.replace('$5.44', '$5.4'))).toThrow(/bad rate/);

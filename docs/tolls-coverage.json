@@ -4274,8 +4274,8 @@
   "tier": "2",
   "part": "T2-B3",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "txdot-sh99",
+  "status": "verified",
   "source": "https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/sh99-grand-parkway-system-toll-rates.html"
  },
  {
@@ -4288,8 +4288,8 @@
   "tier": "2",
   "part": "T2-B3",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "txdot-sh249",
+  "status": "verified",
   "source": "https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/sh249-project-toll-rates.html"
  }
 ]

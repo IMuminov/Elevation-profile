@@ -72,7 +72,7 @@
    "bbox": [
     -97.884552,
     25.869351,
-    -95.401515,
+    -94.7695,
     33.303042
    ],
    "states": [
@@ -95,11 +95,11 @@
   }
  ],
  "coverage": {
-  "verified": 131,
+  "verified": 133,
   "total": 320,
   "byStatus": {
-   "verified": 131,
-   "pending": 87,
+   "verified": 133,
+   "pending": 85,
    "trucks-prohibited": 22,
    "local": 34,
    "out-of-scope": 46
@@ -387,6 +387,13 @@
    "region": "texas",
    "facilities": [
     "ccrma-sh550"
+   ]
+  },
+  "txdot-houston": {
+   "region": "texas",
+   "facilities": [
+    "txdot-sh99",
+    "txdot-sh249"
    ]
   }
  }

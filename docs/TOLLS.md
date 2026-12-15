@@ -162,14 +162,14 @@ Generated 2026-12-15 from `docs/tolls-coverage.json`: 320 rows (298 FHWA T-1, 22
 | T2-A2 | 1 |  | 1 |  |  |  |
 | T2-B | 9 | 8 |  |  |  | 1 |
 | T2-B2 | 10 |  | 10 |  |  |  |
-| T2-B3 | 2 |  | 2 |  |  |  |
+| T2-B3 | 2 | 2 |  |  |  |  |
 | T2-C | 23 |  | 23 |  |  |  |
 | T2-D | 13 |  | 13 |  |  |  |
 | T2-E | 13 |  | 13 |  |  |  |
 | T2-F | 20 |  | 20 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **320** | **131** | **87** | **22** | **34** | **46** |
+| **All** | **320** | **133** | **85** | **22** | **34** | **46** |
 
 Facilities with a status other than pending:
 
@@ -287,6 +287,8 @@ Facilities with a status other than pending:
 - `ntta-360` (verified): FHWA/addition rows X-17
 - `fbctra-fort-bend-parkway` (verified): FHWA/addition rows X-18
 - `fbctra-westpark` (verified): FHWA/addition rows X-19
+- `txdot-sh99` (verified): FHWA/addition rows X-21
+- `txdot-sh249` (verified): FHWA/addition rows X-22
 
 Confirmed truck bans without a facility in the app (the operator's rule, checked on the date shown):
 
@@ -478,7 +480,8 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
   starts on its table's own effective date; the TOLL-BY-PLATE $2.50 invoice charge is not included. Beachline East (CFX shares its tolls) is
   left for T2-C and the I-4 Connector (tolls by movement) for T1-H2: both still show "Rate unavailable".
 - **NTTA (T2-A):** NTTA publishes no coordinates; gantries are placed from OpenStreetMap (`scripts/tolls/ntta-geometry.mjs` → `scripts/tolls/data/ntta-gantries.json`). Five Dallas North Tollway ramp tolls have no gantry on the map and are not detected (Keller Springs Road, Parker Road, Legacy Drive, Main Street, First Street: $0.34–$1.05 for two axles); through trips pay only the main-lane gantries, so they are unaffected. The Sam Rayburn Tollway's "South" and "North" Standridge Drive and Josey Lane rows are read as the side of the Josey main-lane gantry. Rates end on 2027-06-30 (NTTA raises them every other year on July 1); later trips use them as an estimate until the next table is loaded. E-ZPass is not accepted in Texas: an E-ZPass truck is quoted ZipCash.
-- **Austin, Fort Bend, SH 550 (T2-B):** TxDOT's Central Texas Turnpike gantries carry no names in OpenStreetMap; each was assigned to its rate row by hand from its ramp destination or nearest cross street (`scripts/tolls/texas-geometry.mjs` → `scripts/tolls/data/texas-gantries.json`). Not detected (no gantry on the map): the Loop 1 → SH 45 direct connectors (T45-SL1; a trip is charged the same $4.80 at SH 45's O'Connor gantries), SH 130 CR 138 / Gattis ramps (charged as FM 685 / Gattis, same rate), the Westpark → Grand Parkway direct connector and SH 550's direct connector. FBCTRA and CCRMA print no effective date and no 7-axle rate (shown as unavailable); TxDOT's 7-axle rate is 6 × the two-axle rate by its N − 1 rule. E-ZPass is not accepted in Texas: on TxDOT roads an E-ZPass truck is quoted the non-tag rate (+50%), on FBCTRA roads (no pay-by-mail) the invalid-transaction rate (2×), on SH 550 pay-by-mail. Houston's HCTRA roads, CTRMA (183A, 290) and SH 130 south of SH 45 SE are not priced yet (T2-B2, owner downloads); TxDOT's Grand Parkway segments E–I and SH 249 are part T2-B3.
+- **Austin, Fort Bend, SH 550 (T2-B):** TxDOT's Central Texas Turnpike gantries carry no names in OpenStreetMap; each was assigned to its rate row by hand from its ramp destination or nearest cross street (`scripts/tolls/texas-geometry.mjs` → `scripts/tolls/data/texas-gantries.json`). Not detected (no gantry on the map): the Loop 1 → SH 45 direct connectors (T45-SL1; a trip is charged the same $4.80 at SH 45's O'Connor gantries), SH 130 CR 138 / Gattis ramps (charged as FM 685 / Gattis, same rate), the Westpark → Grand Parkway direct connector and SH 550's direct connector. FBCTRA and CCRMA print no effective date and no 7-axle rate (shown as unavailable); TxDOT's 7-axle rate is 6 × the two-axle rate by its N − 1 rule. E-ZPass is not accepted in Texas: on TxDOT roads an E-ZPass truck is quoted the non-tag rate (+50%), on FBCTRA roads (no pay-by-mail) the invalid-transaction rate (2×), on SH 550 pay-by-mail. Houston's HCTRA roads, CTRMA (183A, 290) and SH 130 south of SH 45 SE are not priced yet (T2-B2, owner downloads); TxDOT's Grand Parkway segments E–I and SH 249: see the next item.
+- **Houston, TxDOT (T2-B3):** SH 99 Grand Parkway segments E–I with the Colonial Pkwy ramps of segment D (`txdot-sh99`, X-21) and SH 249 Aggie Expressway (`txdot-sh249`, X-22), from TxDOT's two rate pages (`ops/txdot-houston.mjs`, tag and non-tag, effective 2026-01-01). Every main-lane plaza is placed; ramp gantries are placed where OpenStreetMap has them (assigned by hand in `texas-geometry.mjs`). Not detected (no gantry on the map): ramps at Franz Rd, Mueschke Rd, Gleannloch Forest Dr, Boudreaux Rd (FM 2920), Gosling Rd, the I-45 North direct connectors, Highlands Pkwy, FM 565 (Ave. B) and Kilgore Pkwy; only one of the two ramps is mapped at Colonial Pkwy, Clay Rd and SH 249's FM 149 and FM 1486 ramps. A truck that uses one of those ramps is quoted less than it pays (never more). Segment D north of Fry Rd (Harris County) is free.
 - **TEXpress lanes (LBJ, NTE, DFW Connector, I-30):** trucks may use them (Class 16, four times the posted toll; TxDOT segments N − 1 by axles), but the price is dynamic and no maximum is published, so they stay "Rate unavailable"; the public truck router keeps trucks on the general lanes. **Loop 49 (Tyler)** waits for the owner's download (NETRMA's site refuses scripts).
 - **West Virginia Turnpike:** the North Beckley side toll (Route 19, Exit 48) is not priced; the rate PDF has no printed
   effective date.
