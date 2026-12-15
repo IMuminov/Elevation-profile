@@ -318,9 +318,9 @@
   "authority": "Plenary Roads Denver",
   "table": "TABLE T-1, PART 3",
   "miles": 7,
-  "tier": "—",
-  "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "tier": "2",
+  "part": "T2-F",
+  "planned": "pending",
   "facility": null,
   "status": "pending"
  },
@@ -370,9 +370,9 @@
   "authority": "Plenary Roads Denver",
   "table": "TABLE T-1, PART 4",
   "miles": 11,
-  "tier": "—",
-  "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "tier": "2",
+  "part": "T2-F",
+  "planned": "pending",
   "facility": null,
   "status": "pending"
  },
@@ -866,9 +866,14 @@
   "miles": 7,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"Trucks with three or more axles and trailers are not allowed in the 95 Express lanes unless they are designated as emergency vehicles responding to specific incidents.\"",
+   "url": "https://www.95express.com/faq",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 303,
@@ -944,9 +949,14 @@
   "miles": 9.5,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"Only Two-Axle vehicles, and Buses, are allowed on the Express Lanes. No Trucks are allowed.\"",
+   "url": "https://i595express.com/",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 72,
@@ -1399,9 +1409,9 @@
   "authority": "MN Dept of Trans",
   "table": "TABLE T-1, PART 3",
   "miles": 39,
-  "tier": "—",
-  "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "tier": "2",
+  "part": "T2-F",
+  "planned": "pending",
   "facility": null,
   "status": "pending"
  },
@@ -2175,9 +2185,9 @@
   "miles": 0.7,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
-  "facility": null,
-  "status": "pending"
+  "planned": "trucks-prohibited",
+  "facility": "mta-henry-hudson-bridge",
+  "status": "trucks-prohibited"
  },
  {
   "id": 176,
@@ -3257,9 +3267,14 @@
   "miles": 19.9,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"No trucks with more than two axles or a gross weight capacity of one ton or greater\"; \"Trailer towing is prohibited\" (METRO, I-45, US 59 / I-69 and US 290 lanes)",
+   "url": "https://www.ridemetro.org/riding-metro/faqs/-in-category/topics/using-the-lanes-hov",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 342,
@@ -3270,9 +3285,14 @@
   "miles": 15.5,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"No trucks with more than two axles or a gross weight capacity of one ton or greater\"; \"Trailer towing is prohibited\" (METRO, I-45, US 59 / I-69 and US 290 lanes)",
+   "url": "https://www.ridemetro.org/riding-metro/faqs/-in-category/topics/using-the-lanes-hov",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 343,
@@ -3283,9 +3303,14 @@
   "miles": 14.3,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"No trucks with more than two axles or a gross weight capacity of one ton or greater\"; \"Trailer towing is prohibited\" (METRO, I-45, US 59 / I-69 and US 290 lanes)",
+   "url": "https://www.ridemetro.org/riding-metro/faqs/-in-category/topics/using-the-lanes-hov",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 344,
@@ -3296,9 +3321,14 @@
   "miles": 20.2,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"No trucks with more than two axles or a gross weight capacity of one ton or greater\"; \"Trailer towing is prohibited\" (METRO, I-45, US 59 / I-69 and US 290 lanes)",
+   "url": "https://www.ridemetro.org/riding-metro/faqs/-in-category/topics/using-the-lanes-hov",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 345,
@@ -3309,9 +3339,14 @@
   "miles": 13.5,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"No trucks with more than two axles or a gross weight capacity of one ton or greater\"; \"Trailer towing is prohibited\" (METRO, I-45, US 59 / I-69 and US 290 lanes)",
+   "url": "https://www.ridemetro.org/riding-metro/faqs/-in-category/topics/using-the-lanes-hov",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 226,
@@ -3621,9 +3656,14 @@
   "miles": 61.9,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"Vehicles not Allowed in the Express Lanes\": \"Vehicles with a gross vehicle weight greater than 18,000 lbs\", \"Vehicles pulling trailers\"",
+   "url": "https://connect.udot.utah.gov/public/express-lanes/express-lanes-frequently-asked-questions/",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 268,
@@ -3803,9 +3843,14 @@
   "miles": 14,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"Trucks with more than two axles are not permitted on the I-95, I-395 or I-495 Express Lanes.\" (VDOT); \"trucks with more than two axles can't use the Express Lanes\" (expresslanes.com/faqs)",
+   "url": "https://www.vdot.virginia.gov/travel-traffic/commuters/hov/",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 285,
@@ -3829,9 +3874,14 @@
   "miles": 14.48,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"Trucks weighing over 10,000 pounds GVW cannot use HOV or express toll lanes.\" (WSDOT HOV policy; WAC 468-510-010)",
+   "url": "https://wsdot.wa.gov/travel/roads-bridges/hov-lanes/hov-policy",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 316,
@@ -3950,24 +4000,29 @@
   "miles": null,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending",
-  "source": "https://www.peachpass.com/"
+  "status": "trucks-prohibited",
+  "source": "https://www.peachpass.com/",
+  "ban": {
+   "rule": "\"Vehicles with more than 2 axles or 6 wheels are not allowed in the lanes (except for over-the-road buses).\" \"Vehicles with trailers and tractor-trailer trucks are not allowed in the lanes.\"",
+   "url": "https://peachpass.com/travel-the-express-lanes/i-85-and-i-85-ext/",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": "X-6",
   "state": "Virginia",
-  "name": "I-66 Express Lanes (inside and outside the Beltway)",
-  "authority": "Virginia Department of Transportation; I-66 Express Mobility Partners",
+  "name": "I-66 Express Lanes outside the Beltway (I-495 to Gainesville)",
+  "authority": "I-66 Express Mobility Partners (Virginia Department of Transportation)",
   "table": "Addition (not in FHWA T-1)",
   "miles": null,
-  "tier": "—",
-  "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "tier": "2",
+  "part": "T2-E",
+  "planned": "pending",
   "facility": null,
   "status": "pending",
-  "source": "https://www.66expresslanes.com/"
+  "source": "https://ride66express.com/pricing/vehicle-classification/"
  },
  {
   "id": "X-7",
@@ -3978,10 +4033,15 @@
   "miles": null,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending",
-  "source": "https://www.i77express.com/"
+  "status": "trucks-prohibited",
+  "source": "https://www.i77express.com/",
+  "ban": {
+   "rule": "\"Are tractor-trailers allowed to use I-77 Express? No. Vehicles towing trailers ... cannot exceed a total of three axles\"",
+   "url": "https://www.i77express.com/faq",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": "X-8",
@@ -3990,9 +4050,9 @@
   "authority": "Colorado Department of Transportation (Colorado Transportation Investment Office)",
   "table": "Addition (not in FHWA T-1)",
   "miles": null,
-  "tier": "—",
-  "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "tier": "2",
+  "part": "T2-F",
+  "planned": "pending",
   "facility": null,
   "status": "pending",
   "source": "https://www.codot.gov/programs/expresslanes"
@@ -4080,5 +4140,43 @@
   "facility": "pa-southern-beltway",
   "status": "verified",
   "source": "https://www.paturnpike.com/toll-calculator"
+ },
+ {
+  "id": "X-15",
+  "state": "Virginia",
+  "name": "I-66 Express Lanes inside the Beltway (I-495 to US 29, Rosslyn)",
+  "authority": "Virginia Department of Transportation",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "—",
+  "part": "PROHIB",
+  "planned": "trucks-prohibited",
+  "facility": null,
+  "status": "trucks-prohibited",
+  "source": "https://www.vdot.virginia.gov/travel-traffic/commuters/hov/",
+  "ban": {
+   "rule": "\"Tractor trailer trucks are not permitted on the HOV lanes in the Hampton Roads area or on I-66 inside the Beltway at any time.\"",
+   "url": "https://www.vdot.virginia.gov/travel-traffic/commuters/hov/",
+   "checked": "2026-12-15"
+  }
+ },
+ {
+  "id": "X-16",
+  "state": "Virginia",
+  "name": "I-95 and I-395 Express Lanes (Northern Virginia)",
+  "authority": "Transurban (95 Express Lanes LLC) and Virginia Department of Transportation",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "—",
+  "part": "PROHIB",
+  "planned": "trucks-prohibited",
+  "facility": null,
+  "status": "trucks-prohibited",
+  "source": "https://www.expresslanes.com/",
+  "ban": {
+   "rule": "\"Trucks with more than two axles are not permitted on the I-95, I-395 or I-495 Express Lanes.\"",
+   "url": "https://www.vdot.virginia.gov/travel-traffic/commuters/hov/",
+   "checked": "2026-12-15"
+  }
  }
 ]

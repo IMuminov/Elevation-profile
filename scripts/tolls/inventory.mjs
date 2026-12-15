@@ -40,7 +40,10 @@ export function refreshFhwa(ctx) {
 
 /**
  * Pure: one coverage row per FHWA row and per addition. Status: the facility's own status when an adapter covers
- * the row; otherwise `local` / `out-of-scope` from the tier plan; otherwise `pending`.
+ * the row; otherwise `local` / `out-of-scope` from the tier plan, or `trucks-prohibited` where the plan records a
+ * confirmed ban (`planned_status: 'trucks-prohibited'` with `ban: { rule, url, checked }`, the operator's own rule:
+ * express lanes beside general lanes get no charge point, which would flag every truck on the general lanes);
+ * otherwise `pending`.
  */
 export function coverageRows({ fhwa, extra, notes, tiers, facilities }) {
   const tierOf = new Map(tiers.map((t) => [String(t.id), t]));
@@ -50,7 +53,8 @@ export function coverageRows({ fhwa, extra, notes, tiers, facilities }) {
     const t = tierOf.get(String(e.id)) ?? e;
     const f = byId.get(String(e.id));
     const planned = t.planned_status ?? 'pending';
-    const status = f ? f.status : planned === 'local' || planned === 'out-of-scope' ? planned : 'pending';
+    if (planned === 'trucks-prohibited' && !f && !t.ban?.url) throw new Error(`a confirmed ban needs its official rule: ban.url for ${e.id}`);
+    const status = f ? f.status : ['local', 'out-of-scope', 'trucks-prohibited'].includes(planned) ? planned : 'pending';
     return {
       id: e.id,
       state: e.state,
@@ -65,6 +69,7 @@ export function coverageRows({ fhwa, extra, notes, tiers, facilities }) {
       status,
       ...(source ? { source } : {}),
       ...(notes[String(e.id)] ? { note: notes[String(e.id)] } : {}),
+      ...(t.ban && !f ? { ban: t.ban } : {}),
     };
   };
   const missing = fhwa.filter((e) => !tierOf.has(String(e.id)));
