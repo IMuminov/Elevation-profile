@@ -450,8 +450,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fl-sunshine-skyway",
+  "status": "verified"
  },
  {
   "id": 31,
@@ -489,8 +489,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fl-pinellas-bayway",
+  "status": "verified"
  },
  {
   "id": 34,
@@ -580,8 +580,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fl-garcon-point",
+  "status": "verified"
  },
  {
   "id": 44,
@@ -593,8 +593,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fl-alligator-alley",
+  "status": "verified"
  },
  {
   "id": 45,
@@ -788,8 +788,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fl-western-beltway-c",
+  "status": "verified"
  },
  {
   "id": 60,

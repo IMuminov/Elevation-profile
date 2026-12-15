@@ -26,6 +26,7 @@ import { RATE_PAGE, REGION_PDFS, parseRegion } from './ops/florida-rates.mjs';
 const DIR = '.cache/tolls/florida';
 const OUT = 'scripts/tolls/data/florida-gantries.json';
 const BBOX = '25.3,-82.9,29.0,-80.0'; // s,w,n,e: Homestead to Wildwood, Tampa Bay to the Atlantic
+const BBOX_PANHANDLE = '30.3,-87.3,30.65,-86.85'; // Garcon Point Bridge (T2-C)
 
 /** facility → OSM names of its mainline ways */
 export const ROADS = {
@@ -40,6 +41,12 @@ export const ROADS = {
   'fl-suncoast': ['Suncoast Parkway'],
   'fl-polk': ['Polk Parkway'],
   'fl-i4-connector': ['Crosstown Connector'],
+  // T2-C: FDOT facilities printed in FTE's tables; their gantries are all pinned in OVERRIDES
+  'fl-sunshine-skyway': ['Sunshine Skyway Bridge'],
+  'fl-alligator-alley': ['Alligator Alley'],
+  'fl-pinellas-bayway': ['Pinellas Bayway', 'Pinellas Bayway South'],
+  'fl-garcon-point': ['Avalon Boulevard'],
+  'fl-western-beltway-c': ['Western Beltway'],
 };
 /** Junction refs of a shared road that belong to a facility (the Beachline: West = exits 1–8, East from 31; CFX between). */
 const REF_RANGE = { 'fl-beachline-west': [1, 8], 'fl-beachline-east': [24, 60] };
@@ -84,7 +91,35 @@ export const OVERRIDES = {
   9993915128: null,
   1602862765: null,
   9548510273: null,
+  // T2-C (2026-12-15). Directions from FTE's maps: Skyway North Plaza "Southbound Tolls", South Plaza "Northbound Tolls";
+  // Alligator Alley West Plaza "Eastbound Tolls", East Plaza "Westbound Tolls"; Pinellas Bayway West Plaza "Eastbound", East
+  // Plaza "Westbound", South Plaza (SR 679) "Southbound". Each gantry sits on that carriageway only (oneway ways).
+  569732567: ['fl-sunshine-skyway', '15 - NORTH PLAZA'],
+  10000000371: ['fl-sunshine-skyway', '15 - NORTH PLAZA'], // the plaza's side lanes (a link beside the mainline)
+  569728785: ['fl-sunshine-skyway', '6 - SOUTH PLAZA'],
+  10000000363: ['fl-sunshine-skyway', '6 - SOUTH PLAZA'],
+  96361516: ['fl-alligator-alley', '100 - WEST TOLL PLAZA'],
+  447873685: ['fl-alligator-alley', '25 - EAST TOLL PLAZA'],
+  99997209: ['fl-pinellas-bayway', '1 - PINELLAS BAYWAY II (WEST PLAZA)'],
+  963636757: ['fl-pinellas-bayway', '3 - PINELLAS BAYWAY I (EAST PLAZA)'],
+  963604917: ['fl-pinellas-bayway', '6 - PINELLAS BAYWAY IV (SOUTH PLAZA)'],
+  100612286: ['fl-garcon-point', '5 - GARCON POINT PLAZA'], // one gantry over both lanes of SR 281 (BOTH_WAYS)
+  // Western Beltway Part C: mainline plaza (two gantries, two old cash booths between them) and the three tolled half interchanges;
+  // ramp names from OSM (Seidel Road, US 192 / Kissimmee, Sinclair Road). One Seidel gantry is tagged CFX: FTE prints the only
+  // Seidel Road toll, so both are FTE's (QA).
+  616901064: ['fl-western-beltway-c', '7 - WESTERN BELTWAY PLAZA'],
+  616901065: ['fl-western-beltway-c', '7 - WESTERN BELTWAY PLAZA'],
+  616901040: ['fl-western-beltway-c', '7 - WESTERN BELTWAY PLAZA'],
+  616901045: ['fl-western-beltway-c', '7 - WESTERN BELTWAY PLAZA'],
+  470112602: ['fl-western-beltway-c', '11 - Seidel Road'],
+  470112456: ['fl-western-beltway-c', '11 - Seidel Road'],
+  470118732: ['fl-western-beltway-c', '6 - US 192'],
+  470119066: ['fl-western-beltway-c', '6 - US 192'],
+  616901066: ['fl-western-beltway-c', '1A - Sinclair Road'],
+  470093348: ['fl-western-beltway-c', '1A - Sinclair Road'],
 };
+/** Gantries over a two-way road, charged in both directions: one point per direction. */
+const BOTH_WAYS = new Set([100612286]);
 /** Plazas with no gantry in OSM: [lng, lat] near which the facility's mainline carriageways get a point each. */
 export const SYNTHETIC = {
   // Belvedere plaza (MP 98): no OSM gantry; placed where the mainline passes Belvedere Road, between exits 97 and 98
@@ -163,7 +198,8 @@ export function syntheticPoints(ways, at) {
 
 function main() {
   mkdirSync(DIR, { recursive: true });
-  const g = overpass('gantries', `[out:json][timeout:180];(node["highway"="toll_gantry"](${BBOX});node["barrier"="toll_booth"](${BBOX});)->.g;.g out body;way(bn.g)["highway"];out tags geom;`);
+  const gq = (bbox) => `[out:json][timeout:180];(node["highway"="toll_gantry"](${bbox});node["barrier"="toll_booth"](${bbox});)->.g;.g out body;way(bn.g)["highway"];out tags geom;`;
+  const g = [...overpass('gantries', gq(BBOX)), ...overpass('gantries-panhandle', gq(BBOX_PANHANDLE))];
   const names = [...new Set(Object.values(ROADS).flat())].map((n) => n.replace(/'/g, '.')).join('|');
   const r = overpass('roads', `[out:json][timeout:240];way["highway"="motorway"]["name"~"^(${names})$"](${BBOX})->.w;.w out tags geom;node(w.w)["highway"="motorway_junction"];out body;`);
   const roadWays = r.filter((e) => e.type === 'way');
@@ -200,7 +236,9 @@ function main() {
     let h = bearingOf([a.lon, a.lat], [b.lon, b.lat]);
     if (way.tags.oneway === '-1') h = (h + 180) % 360;
     const charge = n.tags?.['charge:sunpass'] ?? n.tags?.charge ?? '';
-    gantries.push({ id: n.id, at: [r6(n.lon), r6(n.lat)], h, road: main?.tags.name ?? null, link: !main, charge: charge.replace(/\s*USD/, ''), pin: OVERRIDES[n.id] });
+    const item = { id: n.id, at: [r6(n.lon), r6(n.lat)], h, road: main?.tags.name ?? null, link: !main, charge: charge.replace(/\s*USD/, ''), pin: OVERRIDES[n.id] };
+    gantries.push(item);
+    if (BOTH_WAYS.has(n.id)) gantries.push({ ...item, h: (h + 180) % 360 });
   }
 
   const regions = createContext({ today: 'now' });

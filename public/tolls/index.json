@@ -57,10 +57,10 @@
    "id": "florida",
    "file": "florida.2026-12-15.json",
    "bbox": [
-    -82.667155,
+    -87.195277,
     25.375898,
     -80.030398,
-    28.925574
+    30.555731
    ],
    "states": [
     "FL"
@@ -95,11 +95,11 @@
   }
  ],
  "coverage": {
-  "verified": 133,
+  "verified": 138,
   "total": 320,
   "byStatus": {
-   "verified": 133,
-   "pending": 85,
+   "verified": 138,
+   "pending": 80,
    "trucks-prohibited": 22,
    "local": 34,
    "out-of-scope": 46
@@ -350,7 +350,12 @@
     "fl-southern-connector",
     "fl-suncoast",
     "fl-i4-connector",
-    "fl-polk"
+    "fl-polk",
+    "fl-sunshine-skyway",
+    "fl-alligator-alley",
+    "fl-pinellas-bayway",
+    "fl-garcon-point",
+    "fl-western-beltway-c"
    ]
   },
   "ntta": {
