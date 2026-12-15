@@ -38,7 +38,7 @@
    "id": 5,
    "state": "Alaska",
    "name": "Whittier (Anton Anderson Memorial)",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -110,7 +110,7 @@
    "id": 16,
    "state": "California",
    "name": "I-15 Value Pricing Project",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -705,7 +705,7 @@
    "id": 105,
    "state": "Michigan - Ontario, Canada",
    "name": "Sault Ste. Marie",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -713,7 +713,7 @@
    "id": 106,
    "state": "Michigan - Ontario, Canada",
    "name": "Blue Water",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -721,7 +721,7 @@
    "id": 107,
    "state": "Michigan - Ontario, Canada",
    "name": "New Blue Water",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -737,7 +737,7 @@
    "id": 109,
    "state": "Michigan - Ontario, Canada",
    "name": "Ambassador",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -745,7 +745,7 @@
    "id": 110,
    "state": "Michigan - Ontario, Canada",
    "name": "Detroit-Windsor",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -753,7 +753,7 @@
    "id": 112,
    "state": "Minnesota - Ontario, Canada",
    "name": "International Falls",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1162,7 +1162,7 @@
    "id": 167,
    "state": "New York - Ontario, Canada",
    "name": "Thousand Islands",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1170,7 +1170,7 @@
    "id": 168,
    "state": "New York - Ontario, Canada",
    "name": "Lewston-Queenston",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1226,7 +1226,7 @@
    "id": 175,
    "state": "New York",
    "name": "Henry Hudson",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -1255,7 +1255,7 @@
    "id": 178,
    "state": "New York - Ontario, Canada",
    "name": "Peace",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1263,7 +1263,7 @@
    "id": 179,
    "state": "New York - Ontario, Canada",
    "name": "Ogdensburg-Prescott",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1271,7 +1271,7 @@
    "id": 180,
    "state": "New York - Ontario, Canada",
    "name": "Rainbow",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1279,7 +1279,7 @@
    "id": 181,
    "state": "New York - Ontario, Canada",
    "name": "Whirlpool Rapids",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1287,7 +1287,7 @@
    "id": 182,
    "state": "New York - Ontario, Canada",
    "name": "Seaway International (Cornwall-Massena)",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1608,7 +1608,7 @@
    "id": 226,
    "state": "Texas - Mexico",
    "name": "Gateway International",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1616,7 +1616,7 @@
    "id": 227,
    "state": "Texas - Mexico",
    "name": "B & M",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1624,7 +1624,7 @@
    "id": 228,
    "state": "Texas - Mexico",
    "name": "Free Trade",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1632,7 +1632,7 @@
    "id": 229,
    "state": "Texas - Mexico",
    "name": "Veterans International",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1640,7 +1640,7 @@
    "id": 230,
    "state": "Texas - Mexico",
    "name": "Weslaco-Progreso International",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1648,7 +1648,7 @@
    "id": 231,
    "state": "Texas - Mexico",
    "name": "Pharr-Reynosa",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1656,7 +1656,7 @@
    "id": 232,
    "state": "Texas - Mexico",
    "name": "McAllen-Hidalgo-Reynosa",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1664,7 +1664,7 @@
    "id": 233,
    "state": "Texas - Mexico",
    "name": "Rio Grande City-Camargo",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1672,7 +1672,7 @@
    "id": 234,
    "state": "Texas - Mexico",
    "name": "Roma-Ciudad Miguel Aleman",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1680,7 +1680,7 @@
    "id": 235,
    "state": "Texas - Mexico",
    "name": "Juarez-Lincoln",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1688,7 +1688,7 @@
    "id": 236,
    "state": "Texas - Mexico",
    "name": "Gateway to the Americas",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1696,7 +1696,7 @@
    "id": 237,
    "state": "Texas - Mexico",
    "name": "World Trade",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1704,7 +1704,7 @@
    "id": 238,
    "state": "Texas - Mexico",
    "name": "Laredo-Columbia Solidarity",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1712,7 +1712,7 @@
    "id": 239,
    "state": "Texas - Mexico",
    "name": "Eagle Pass # 1",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1720,7 +1720,7 @@
    "id": 240,
    "state": "Texas - Mexico",
    "name": "Camino Real International",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1728,7 +1728,7 @@
    "id": 241,
    "state": "Texas - Mexico",
    "name": "Del Rio-Ciudad Acuna International",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1736,7 +1736,7 @@
    "id": 242,
    "state": "Texas - Mexico",
    "name": "Presidio",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1744,7 +1744,7 @@
    "id": 243,
    "state": "Texas - Mexico",
    "name": "Ysleta-Zaragosa",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1752,7 +1752,7 @@
    "id": 244,
    "state": "Texas - Mexico",
    "name": "Good Neighbor (Stanton St.)",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1760,7 +1760,7 @@
    "id": 245,
    "state": "Texas - Mexico",
    "name": "Paso Del Norte (Santa Fe St)",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -1831,8 +1831,7 @@
    "name": "183-A",
    "tier": "2",
    "part": "T2-B2",
-   "planned_status": "pending",
-   "deferred": "CTRMA's site (mobilityauthority.com) answers scripts with 403 (2026-12-15): needs the owner's download of CTRMA's toll rate schedule (plan 6.3)."
+   "planned_status": "pending"
   },
   {
    "id": 257,
@@ -1896,7 +1895,7 @@
    "id": 267,
    "state": "Utah",
    "name": "Express Lanes (Salt Lake City)",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -2045,7 +2044,7 @@
    "id": 289,
    "state": "Puerto Rico",
    "name": "Teodoro Moscoso",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -2053,7 +2052,7 @@
    "id": 290,
    "state": "Puerto Rico",
    "name": "Luis A. Ferre Expressway (PR-52)",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -2061,31 +2060,31 @@
    "id": 291,
    "state": "Puerto Rico",
    "name": "De Diego Expessway (PR-22)",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
   {
    "id": 292,
    "state": "Puerto Rico",
-   "name": "PR-53 Expressway: Jos\u00c3\u00a9 Celso Barbosa",
-   "tier": "\u2014",
+   "name": "PR-53 Expressway: JosÃ© Celso Barbosa",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
   {
    "id": 293,
    "state": "Puerto Rico",
-   "name": "PR-53 Expressway: Jos\u00c3\u00a9 D\u00c3\u00a1vila Mosanto",
-   "tier": "\u2014",
+   "name": "PR-53 Expressway: JosÃ© DÃ¡vila Mosanto",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
   {
    "id": 294,
    "state": "Puerto Rico",
-   "name": "Rafael Mart\u00ednez Nadal Expressway (PR-20)",
-   "tier": "\u2014",
+   "name": "Rafael Martínez Nadal Expressway (PR-20)",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -2093,15 +2092,15 @@
    "id": 295,
    "state": "Puerto Rico",
    "name": "Expreso Rio Hondo (PR-5)",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
   {
    "id": 296,
    "state": "Puerto Rico",
-   "name": "Roberto S\u00c3\u00a1nchez Vilella Expressway (PR-66)",
-   "tier": "\u2014",
+   "name": "Roberto SÃ¡nchez Vilella Expressway (PR-66)",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -2109,7 +2108,7 @@
    "id": 297,
    "state": "California",
    "name": "I-680 SMART Carpool Lanes",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -2122,7 +2121,7 @@
    "id": 298,
    "state": "California",
    "name": "I-880 / SR 237 Express Connector",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -2159,7 +2158,7 @@
    "id": 302,
    "state": "Florida",
    "name": "I-95 Express",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -2196,7 +2195,7 @@
    "id": 306,
    "state": "Texas - Mexico",
    "name": "Donna International",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -2222,7 +2221,7 @@
    "id": 309,
    "state": "Washington",
    "name": "SR 167 - HOT Lanes",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -2243,7 +2242,7 @@
    "id": 312,
    "state": "Virginia",
    "name": "495 Express Lanes",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -2256,7 +2255,7 @@
    "id": 313,
    "state": "California",
    "name": "I-110 Express Lanes",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -2309,7 +2308,7 @@
    "id": 319,
    "state": "Texas - Mexico",
    "name": "Anzalduas International",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -2317,7 +2316,7 @@
    "id": 320,
    "state": "Texas-Mexico",
    "name": "Tornillo-Guadalupe",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "OUT",
    "planned_status": "out-of-scope"
   },
@@ -2378,8 +2377,7 @@
    "name": "Manor Expressway",
    "tier": "2",
    "part": "T2-B2",
-   "planned_status": "pending",
-   "deferred": "CTRMA's site (mobilityauthority.com) answers scripts with 403 (2026-12-15): needs the owner's download of CTRMA's toll rate schedule (plan 6.3)."
+   "planned_status": "pending"
   },
   {
    "id": 337,
@@ -2394,7 +2392,7 @@
    "id": 338,
    "state": "California",
    "name": "I-10 Express Lanes",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -2415,7 +2413,7 @@
    "id": 340,
    "state": "Florida",
    "name": "I-595 Express",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -2428,7 +2426,7 @@
    "id": 341,
    "state": "Texas",
    "name": "IH 45 North (North Freeway) HOV/HOT Lane",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -2441,7 +2439,7 @@
    "id": 342,
    "state": "Texas",
    "name": "IH 45 South (Gulf Freeway ) HOV/HOT Lane",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -2454,7 +2452,7 @@
    "id": 343,
    "state": "Texas",
    "name": "US 59 (Southwest Freeway) HOV/HOT lane",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -2467,7 +2465,7 @@
    "id": 344,
    "state": "Texas",
    "name": "US 59 (Eastex Freeway) HOV/HOT lane",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -2480,7 +2478,7 @@
    "id": 345,
    "state": "Texas",
    "name": "US 290 (Northwest Freeway) HOV/HOT lane",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {

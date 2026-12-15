@@ -28,6 +28,10 @@
   "https://www.mta.info/document/138931": "27094ab502c584bfbb79a6341a10dedb68dbf883d253073b5458ac051bc9f4c7",
   "https://data.ny.gov/resource/srxy-5nxn.json": "6a76700e493e8369b21530a5a50171531c76589e0d224daec20d6090df4b3f05"
  },
+ "ctrma": {
+  "https://www.mobilityauthority.com/pay-your-toll/rates/calculate/": "566c98c1ff85b3353409cb7ddd449eb2d4c392e76b6cf2addba581d1b6629aa3",
+  "https://www.mobilityauthority.com/wp-content/uploads/2026/01/Resolution-No.-25-059-2026-Toll-Rates.pdf": "51bbbc4549d45eb626d0f6a9f23ed6b8d76a8253474789eab303f81a7cc40cbc"
+ },
  "deldot": {
   "https://deldot.gov/public.ejs?command=PublicTollRateI95": "ea8dd496d119b7a1977824813f72e155528f94110401c4a60a7de6d31242e7f0",
   "https://deldot.gov/Publications/pdfs/DelDOTTollFeeScheduleTollandFeeIncreases.pdf": "e07167b9e0b65f34240bbe4d3571bec52714345c068878ad5310ac9b7430c9b2",
