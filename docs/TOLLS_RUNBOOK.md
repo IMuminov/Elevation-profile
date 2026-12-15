@@ -104,7 +104,10 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 16c | T2-D3 | SR 125 South Bay Expressway (23) (needs the owner's download first) | Worker | ⏸ | Blocked: SR 125 rates only in SANDAG's calculator; owner saves the rate table to `.cache/tolls/sr125/` |
 | 17 | T2-E | Virginia, Carolinas (now also I-66 Express outside the Beltway, X-6, from PROHIB: semi-trucks allowed, toll class 10, dynamic) | Worker | ☑ | 11 verified (Pocahontas 282, Chesapeake 281, Southern Connector 219, RMTA Downtown 277 + Powhite X-30, Powhite Ext. 276, Dulles Toll Road 279, Dulles Greenway 280, Triangle 193); Boulevard Bridge 272 trucks-prohibited; Cross Island 221 and Coleman 275 out of scope (tolls ended); I-66 X-6 pending (dynamic, no published min–max); ERT X-2 split to T2-E2 |
 | 17b | T2-E2 | Elizabeth River Tunnels (X-2) (needs the owner's download first) | Worker | ⏸ | Blocked: driveert.com serves scripts only an app shell; owner saves ERC's toll rates page to `.cache/tolls/ert/` |
-| 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink (now also, from PROHIB: Colorado express lanes 24, US 36 337, C-470 / I-25 South X-8, and Minnesota E-ZPass lanes 113) | Worker | ◐ | |
+| 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink (now also, from PROHIB: Colorado express lanes 24, US 36 337, C-470 / I-25 South X-8, and Minnesota E-ZPass lanes 113) | Worker | ☑ | 8 verified (WSDOT Tacoma Narrows 285, SR 520 316, SR 99 tunnel X-4; Bridge of the Gods 207; Mackinac 104; RiverLink X-3; Causeway 87; LA 1 317), Hood River 284 trucks-prohibited; Colorado → T2-F2, Alabama + Utah → T2-F3, Minnesota → T2-F4 |
+| 18b | T2-F2 | Colorado: E-470 (26), Northwest Parkway (25), express lanes (24, US 36 337, C-470 / I-25 X-8: dynamic + $25 surcharge for 4+ axles) | Worker | ☐ | |
+| 18c | T2-F3 | Alabama toll roads (1–4: American Roads) and Adams Avenue Parkway (268, Utah) (needs the owner's downloads first) | Worker | ⏸ | Blocked: their sites do not answer from the cloud network (proxy 502); owner saves the rate pages |
+| 18d | T2-F4 | Minnesota E-ZPass lanes (113): how to show "free off-peak, no tag for large trucks at peak" | **Lead** | ☐ | |
 | 19 | QA-2 | Repeat the corridor check with Tier 2 corridors (Dallas → Houston, Austin → San Antonio, Miami → Orlando, Bay Area, Norfolk → Richmond); also the open items QA left (see its handoff note) | **Lead** | ☐ | |
 
 Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ done.
@@ -231,6 +234,21 @@ leave it `local` with a reason.
 ## Handoff notes
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+**T2-F done (2026-12-15).** WSDOT, Bridge of the Gods, Mackinac, RiverLink, Causeway, LA 1 verified; Hood River trucks-prohibited
+(DECISIONS "Tolls T2-F").
+- **T2-F2 (Colorado, worker):** `e470.com/toll-rates/` parses (plazas A, C, "B, D and E", toll ramps; ExpressToll 2-axle, 3+ axle
+  9 a.m.–12 p.m. and 12 p.m.–9 a.m. "daily", License Plate Toll; "Each Additional Axle"). Find the effective date (the page has
+  none; the 2024 freeze notice is `/app/uploads/2025/05/2024-toll-rates-frozen_FINAL-REM.pdf`) and place plazas and ramps from OSM.
+  `northwestparkway.org` refuses the TLS handshake from here: try again, else a manual source. Express lanes: follow the
+  T2-F extra instructions (CDOT schedules under `codot.gov/programs/expresslanes/assets/toll-rates/`).
+- **Owner, for T2-F3:** in a browser, save (1) the Alabama toll roads' rate pages (alabamatollroads.com / American Roads: Alabama
+  River Parkway, Black Warrior Parkway, Emerald Mountain Expressway, Foley Beach Express, rates by axle) to `.cache/tolls/alabama/`,
+  (2) the Adams Avenue Parkway (Ogden, Utah) toll page, or a note that it no longer charges, to `.cache/tolls/adams-avenue/`.
+- **Refresh:** WSDOT pages are undated: a changed table fails on `EXPECT` in `ops/wsdot.mjs` (add a version with the Commission's
+  date; the WSDOT SR 99 $8.80 misprint is handled in `TYPOS`). RiverLink: a new card each July 1 (transcribe into `CARD_<year>`,
+  end the old version). LA 1: a changed rate sheet fails on its hash (transcribe `LA1_RATES`).
+- **For QA:** Bridge of the Gods is not on any recorded route (the public truck router avoids it).
 
 **T2-E done (2026-12-15).** Virginia and the Carolinas (DECISIONS "Tolls T2-E").
 - **Owner, for T2-E2:** in a browser, save the Elizabeth River Tunnels' current toll rates (driveert.com, "Toll Rates"; the page as HTML or

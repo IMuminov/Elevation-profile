@@ -179,10 +179,13 @@ Generated 2026-12-15 from `docs/tolls-coverage.json`: 328 rows (298 FHWA T-1, 30
 | T2-D3 | 1 |  | 1 |  |  |  |
 | T2-E | 13 | 9 | 1 | 1 |  | 2 |
 | T2-E2 | 1 |  | 1 |  |  |  |
-| T2-F | 20 |  | 20 |  |  |  |
+| T2-F | 9 | 8 |  | 1 |  |  |
+| T2-F2 | 5 |  | 5 |  |  |  |
+| T2-F3 | 5 |  | 5 |  |  |  |
+| T2-F4 | 1 |  | 1 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **328** | **182** | **40** | **24** | **34** | **48** |
+| **All** | **328** | **190** | **31** | **25** | **34** | **48** |
 
 Facilities with a status other than pending:
 
@@ -233,6 +236,8 @@ Facilities with a status other than pending:
 - `chicago-skyway` (verified): FHWA/addition rows 75
 - `indiana-toll-road` (verified): FHWA/addition rows 78
 - `kansas-turnpike` (verified): FHWA/addition rows 83
+- `lake-pontchartrain-causeway` (verified): FHWA/addition rows 87
+- `la1-expressway` (verified): FHWA/addition rows 317
 - `maine-turnpike` (verified): FHWA/addition rows 90
 - `mdta-nice-middleton-bridge` (verified): FHWA/addition rows 91
 - `mdta-baltimore-harbor-tunnel` (trucks-prohibited): FHWA/addition rows 92
@@ -246,6 +251,7 @@ Facilities with a status other than pending:
 - `massdot-sumner-callahan-tunnels` (verified): FHWA/addition rows 101
 - `massdot-tobin-bridge` (verified): FHWA/addition rows 102
 - `massdot-turnpike` (verified): FHWA/addition rows 103
+- `mackinac-bridge` (verified): FHWA/addition rows 104
 - `nh-blue-star-turnpike` (verified): FHWA/addition rows 117
 - `nh-everett-turnpike` (verified): FHWA/addition rows 118
 - `nh-spaulding-turnpike` (verified): FHWA/addition rows 120
@@ -302,6 +308,7 @@ Facilities with a status other than pending:
 - `ota-creek` (verified): FHWA/addition rows 204
 - `ota-chickasaw` (verified): FHWA/addition rows 205
 - `ota-cherokee` (verified): FHWA/addition rows 206
+- `bridge-of-the-gods` (verified): FHWA/addition rows 207
 - `pa-amos-k-hutchinson` (verified): FHWA/addition rows 214
 - `pa-beaver-valley` (verified): FHWA/addition rows 215
 - `pa-mon-fayette` (verified): FHWA/addition rows 216, 217
@@ -331,8 +338,12 @@ Facilities with a status other than pending:
 - `dulles-greenway` (verified): FHWA/addition rows 280
 - `chesapeake-expressway` (verified): FHWA/addition rows 281
 - `pocahontas-895` (verified): FHWA/addition rows 282
+- `wsdot-tacoma-narrows` (verified): FHWA/addition rows 285
+- `wsdot-sr520` (verified): FHWA/addition rows 316
 - `wv-turnpike` (verified): FHWA/addition rows 288
 - `nyc-congestion-relief-zone` (verified): FHWA/addition rows X-1
+- `riverlink` (verified): FHWA/addition rows X-3
+- `wsdot-sr99-tunnel` (verified): FHWA/addition rows X-4
 - `drjtbc-scudder-falls` (verified): FHWA/addition rows X-9
 - `deldot-us301` (verified): FHWA/addition rows X-10
 - `ota-kickapoo` (verified): FHWA/addition rows X-11
@@ -362,6 +373,7 @@ Confirmed truck bans without a facility in the app (the operator's rule, checked
 - 338 I-10 Express Lanes (California): "Trucks are not allowed (other than 2-axle)" (Metro ExpressLanes Toll Policy, Attachment B, amended 2016-01-28); statewide: Caltrans HOV Guidelines (Feb 2020), Appendix A, Vehicle Code 22406 / 21654: "trucks with three or more axles, or vehicles with trailers, are not allowed to use the HOV lanes" [source](https://libraryarchives.metro.net:443/DB_Attachments/BP-Links/policy-2016-01-28-expressLanes-toll-policy.pdf), 2026-12-15
 - 302 I-95 Express (Florida): "Trucks with three or more axles and trailers are not allowed in the 95 Express lanes unless they are designated as emergency vehicles responding to specific incidents." [source](https://www.95express.com/faq), 2026-12-15
 - 340 I-595 Express (Florida): "Only Two-Axle vehicles, and Buses, are allowed on the Express Lanes. No Trucks are allowed." [source](https://i595express.com/), 2026-12-15
+- 284 Hood River (Oregon - Washington): "WEIGHT RESTRICTED – Effective March 1, 2024 … 32 tons for Type 3S2 and Type 3-3" (Port of Hood River): a 5-axle tractor-trailer may weigh at most 64,000 lb; lanes 9 ft 4¾ in wide, 14 ft 7 in high. [source](https://www.portofhoodriver.com/hood-river-bridge), 2026-12-15
 - 341 IH 45 North (North Freeway) HOV/HOT Lane (Texas): "No trucks with more than two axles or a gross weight capacity of one ton or greater"; "Trailer towing is prohibited" (METRO, I-45, US 59 / I-69 and US 290 lanes) [source](https://www.ridemetro.org/riding-metro/faqs/-in-category/topics/using-the-lanes-hov), 2026-12-15
 - 342 IH 45 South (Gulf Freeway ) HOV/HOT Lane (Texas): "No trucks with more than two axles or a gross weight capacity of one ton or greater"; "Trailer towing is prohibited" (METRO, I-45, US 59 / I-69 and US 290 lanes) [source](https://www.ridemetro.org/riding-metro/faqs/-in-category/topics/using-the-lanes-hov), 2026-12-15
 - 343 US 59 (Southwest Freeway) HOV/HOT lane (Texas): "No trucks with more than two axles or a gross weight capacity of one ton or greater"; "Trailer towing is prohibited" (METRO, I-45, US 59 / I-69 and US 290 lanes) [source](https://www.ridemetro.org/riding-metro/faqs/-in-category/topics/using-the-lanes-hov), 2026-12-15
@@ -495,7 +507,7 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), Florida's Turnpike and eight FTE expressways, the FDOT facilities in FTE's tables (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point Bridge, Western Beltway C, Wekiva Parkway), the Central Florida Expressway Authority roads (SR 408, 414, 417, 429, 453, 528 and Beachline East, 538, 551, Osceola Parkway), the Greater Miami Expressway Agency roads (SR 836, 874, 112, 924, 878), the Selmon Expressway (2-axle rates; trucks ≈ by THEA's per-axle rule), the Card Sound Road toll, the North Texas Tollway Authority roads and bridges, Toll 49 around Tyler (NETRMA), the Austin CTRMA roads (183A, 290, 71 Toll Lane, 45SW, 183 Toll), the seven Bay Area state-owned bridges (BATA), the Golden Gate Bridge, the Orange County toll roads (TCA: SR 73, 133, 241, 261), the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), Florida's Turnpike and eight FTE expressways, the FDOT facilities in FTE's tables (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point Bridge, Western Beltway C, Wekiva Parkway), the Central Florida Expressway Authority roads (SR 408, 414, 417, 429, 453, 528 and Beachline East, 538, 551, Osceola Parkway), the Greater Miami Expressway Agency roads (SR 836, 874, 112, 924, 878), the Selmon Expressway (2-axle rates; trucks ≈ by THEA's per-axle rule), the Card Sound Road toll, the North Texas Tollway Authority roads and bridges, Toll 49 around Tyler (NETRMA), the Austin CTRMA roads (183A, 290, 71 Toll Lane, 45SW, 183 Toll), the seven Bay Area state-owned bridges (BATA), the Golden Gate Bridge, the Orange County toll roads (TCA: SR 73, 133, 241, 261), the Tacoma Narrows Bridge, SR 520 bridge and SR 99 tunnel (WSDOT), the Bridge of the Gods, the Mackinac Bridge, the Louisville RiverLink bridges, the Lake Pontchartrain Causeway, LA 1 at Leeville, the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".

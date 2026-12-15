@@ -10,6 +10,10 @@
  "bcbc": {
   "https://www.bcbridges.org/toll-rates-e-zpass/": "07ae556227adae0096efb98253b99811360022f3b535eae3aa27fe0232cea3be"
  },
+ "bridge-of-the-gods": {
+  "https://www.portofcascadelocks.gov/bridge-of-the-gods": "fb02aa046d2ce16b66398acb89e8e7d8a59e6feb802098b30034c68cb05ccb78",
+  "https://www.portofcascadelocks.gov/june-10-2022-bridge-of-the-gods-tolls-changing-july-1st-2022": "e9f7382e52d2fb75ea5ff6dbeffe941f3e71e7eead2c9ca0d8cdb69c044dcb79"
+ },
  "card-sound": {},
  "cbbt": {
   "https://www.cbbt.com/tolls/": "5597c987eb8c40f4e3745b379e2208802504b7cc9b5b19fa3b60c2b71534a25a",
@@ -97,6 +101,16 @@
  },
  "indiana": {},
  "kansas": {},
+ "louisiana": {
+  "https://thecauseway.us/toll-tags/": "2c7879ffcf446840c7766a7c7f9efbdce2e32ff529bbedec81b9775216fc6986",
+  "https://www.geauxpass.com/la1_toll_rates.html": "bbb3d76ba76d75fff87d65e2c1eae7a7f7833ac98747e897ef6b1d5a9fd91fb5",
+  "https://www.geauxpass.com/assets/files/GeauxPass_Toll_Rates_Sheet_Combined.pdf": "ad26609f28e7e7f938ac83e53a021d2e5befd8e30bb40ec21b3da10d140a55e7",
+  "https://wwwapps.dotd.la.gov/administration/announcements/announcement.aspx?key=31588": "4e677d842d5000781c1054deede12056cd0be6d781cea0bcf49f13396597175b"
+ },
+ "mackinac": {
+  "https://www.mackinacbridge.org/fares-traffic/fare-schedule/": "3be9aa9c10d9d521665d4cee0bc8eb0aec083e655095eadb9e313f94e9d2b2a2",
+  "https://www.mackinacbridge.org/macpass-frequently-asked-questions/": "b2922ac268d01b86f17cdcc1622e7ab4510b80d277341c176d58299fb55df8a3"
+ },
  "maine-turnpike": {},
  "massdot-boston": {
   "https://www.ezdrivema.com/About-EZDriveMA/TollZoneLocations": "c78f28efce810757662cc58104a645afd7cfb16885700565855d30fca14dccb9"
@@ -181,6 +195,11 @@
   "https://www.ritba.org/wp-content/uploads/2021/10/RFP-21-08-Toll-Collection-System-Upgrade.pdf": "69b2bf998e6e3f1865a3c12d8136d740ecf1c8c97508c752d23141b0b17c7268",
   "https://www.ritba.org/wp-content/uploads/2026/07/Official-Statement-RITBA-Taxable-Refunding-Toll-Revenue-Bonds-Series-2019-1.pdf": "8d0aa7718fa82eb6da080e95fba3db3eb1fa4ddf4af8dab35470e343d977cc74"
  },
+ "riverlink": {
+  "https://riverlink.com/tolling-options-rates/": "6d1f1c273194c8701f799be145da67779454ec1a1b91bc42a63518df1899327d",
+  "https://riverlink.com/2026/06/15/reminder-new-toll-rates-effective-july-1-5/": "97e4167cc6c3c46bf63c5e77d0dca7cf8276927261c680332ed8daa312de884f",
+  "https://riverlink.com/about/tolled-bridges/": "94226a18b1378123047c1ddfccb22b4969b96e50040154b4c52b40663039a817"
+ },
  "rmta": {
   "https://www.rmtaonline.org/toll-rates/": "cd0911ae89a87ab2d2193494571d8736b4b0bac76d6e0cf0c33912c137d0bbad"
  },
@@ -201,6 +220,14 @@
  "txdot-houston": {
   "https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/sh99-grand-parkway-system-toll-rates.html": "39dadf77ef1e10e9f5afbed724dfb1109cb6f0824c668fd4986333638604ef29",
   "https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/sh249-project-toll-rates.html": "e0519e9ded0e7f0ce9151efd38d180a20b61530f184d8094b6aac88fa1ee47e1"
+ },
+ "wsdot": {
+  "https://wsdot.wa.gov/travel/roads-bridges/toll-roads-bridges-tunnels/tacoma-narrows-bridge-tolling": "81a7ff4ced18ae102d542ff40260f4b8cfbb2e53ea14a3f0eeba60f0ef5a1b32",
+  "https://wsdot.wa.gov/travel/roads-bridges/toll-roads-bridges-tunnels/sr-520-bridge-tolling": "07f1f609271c755914a004035679b712470b4161220c0281b135227e4bd9ec95",
+  "https://wsdot.wa.gov/travel/roads-bridges/toll-roads-bridges-tunnels/sr-99-tunnel-tolling": "5358a7bd7f42e36c31a45f1f96564ee98924186a6734e442ad50300097d29374",
+  "https://lawfilesext.leg.wa.gov/law/wsr/2022/18/22-18-016.htm": "9213e42c3129ff2729e2e1d0ff110d4dbecc20e75d0cda5d69734cd3eaf939df",
+  "https://lawfilesext.leg.wa.gov/law/wsr/2024/15/24-15-035.htm": "a390f837c0b5f7a61d41fa264aadfe84373d4aacba993c4adadc6fedd07d9665",
+  "https://lawfilesext.leg.wa.gov/law/wsr/2025/11/25-11-070.htm": "5da5507b35e90e296c54b9a9e3b47e73ca7a0e57e10f38cc0429125478a8d5d6"
  },
  "wv-turnpike": {
   "https://turnpike.wv.gov/media/156/download?inline": "78f03f2987beb71b868cbbd054f0d4676a01c05e2a6f14682f61ab61e467b009",

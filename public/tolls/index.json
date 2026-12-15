@@ -40,31 +40,34 @@
   },
   {
    "id": "midwest",
-   "file": "midwest.2026-12-14.json",
+   "file": "midwest.2026-12-15.json",
    "bbox": [
     -89.527084,
-    40.824152,
+    38.164261,
     -80.456831,
-    42.545102
+    45.948317
    ],
    "states": [
     "OH",
     "IL",
-    "IN"
+    "IN",
+    "MI",
+    "KY"
    ]
   },
   {
    "id": "southeast",
    "file": "southeast.2026-12-15.json",
    "bbox": [
-    -82.546795,
-    34.623697,
+    -90.316836,
+    29.158512,
     -78.480512,
     36.004211
    ],
    "states": [
     "SC",
-    "NC"
+    "NC",
+    "LA"
    ]
   },
   {
@@ -111,23 +114,25 @@
    "id": "west",
    "file": "west.2026-12-15.json",
    "bbox": [
-    -122.575658,
+    -122.651041,
     33.469596,
     -117.498409,
-    38.169117
+    47.73701
    ],
    "states": [
-    "CA"
+    "CA",
+    "WA",
+    "OR"
    ]
   }
  ],
  "coverage": {
-  "verified": 182,
+  "verified": 190,
   "total": 328,
   "byStatus": {
-   "verified": 182,
-   "pending": 40,
-   "trucks-prohibited": 24,
+   "verified": 190,
+   "pending": 31,
+   "trucks-prohibited": 25,
    "local": 34,
    "out-of-scope": 48
   }
@@ -555,6 +560,39 @@
    "region": "southeast",
    "facilities": [
     "triangle-expressway"
+   ]
+  },
+  "wsdot": {
+   "region": "west",
+   "facilities": [
+    "wsdot-tacoma-narrows",
+    "wsdot-sr520",
+    "wsdot-sr99-tunnel"
+   ]
+  },
+  "bridge-of-the-gods": {
+   "region": "west",
+   "facilities": [
+    "bridge-of-the-gods"
+   ]
+  },
+  "mackinac": {
+   "region": "midwest",
+   "facilities": [
+    "mackinac-bridge"
+   ]
+  },
+  "riverlink": {
+   "region": "midwest",
+   "facilities": [
+    "riverlink"
+   ]
+  },
+  "louisiana": {
+   "region": "southeast",
+   "facilities": [
+    "lake-pontchartrain-causeway",
+    "la1-expressway"
    ]
   }
  }

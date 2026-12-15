@@ -7,7 +7,7 @@
   "table": "TABLE T-1, PART 2",
   "miles": 1.72,
   "tier": "2",
-  "part": "T2-F",
+  "part": "T2-F3",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -20,7 +20,7 @@
   "table": "TABLE T-1, PART 2",
   "miles": 4.25,
   "tier": "2",
-  "part": "T2-F",
+  "part": "T2-F3",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -33,7 +33,7 @@
   "table": "TABLE T-1, PART 2",
   "miles": 1.75,
   "tier": "2",
-  "part": "T2-F",
+  "part": "T2-F3",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -46,7 +46,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 8.53,
   "tier": "2",
-  "part": "T2-F",
+  "part": "T2-F3",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -349,7 +349,7 @@
   "table": "TABLE T-1, PART 3",
   "miles": 7,
   "tier": "2",
-  "part": "T2-F",
+  "part": "T2-F2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -362,7 +362,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 10,
   "tier": "2",
-  "part": "T2-F",
+  "part": "T2-F2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -375,7 +375,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 47,
   "tier": "2",
-  "part": "T2-F",
+  "part": "T2-F2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -401,7 +401,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 11,
   "tier": "2",
-  "part": "T2-F",
+  "part": "T2-F2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -1128,8 +1128,8 @@
   "tier": "2",
   "part": "T2-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "lake-pontchartrain-causeway",
+  "status": "verified"
  },
  {
   "id": 89,
@@ -1154,8 +1154,8 @@
   "tier": "2",
   "part": "T2-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "la1-expressway",
+  "status": "verified"
  },
  {
   "id": 90,
@@ -1351,8 +1351,8 @@
   "tier": "2",
   "part": "T2-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mackinac-bridge",
+  "status": "verified"
  },
  {
   "id": 108,
@@ -1440,7 +1440,7 @@
   "table": "TABLE T-1, PART 3",
   "miles": 39,
   "tier": "2",
-  "part": "T2-F",
+  "part": "T2-F4",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -2608,8 +2608,8 @@
   "tier": "2",
   "part": "T2-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "bridge-of-the-gods",
+  "status": "verified"
  },
  {
   "id": 284,
@@ -2620,9 +2620,14 @@
   "miles": 0.98,
   "tier": "2",
   "part": "T2-F",
-  "planned": "pending",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"WEIGHT RESTRICTED – Effective March 1, 2024 … 32 tons for Type 3S2 and Type 3-3\" (Port of Hood River): a 5-axle tractor-trailer may weigh at most 64,000 lb; lanes 9 ft 4¾ in wide, 14 ft 7 in high.",
+   "url": "https://www.portofhoodriver.com/hood-river-bridge",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 208,
@@ -3707,7 +3712,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 1,
   "tier": "2",
-  "part": "T2-F",
+  "part": "T2-F3",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -3901,8 +3906,8 @@
   "tier": "2",
   "part": "T2-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "wsdot-tacoma-narrows",
+  "status": "verified"
  },
  {
   "id": 309,
@@ -3932,8 +3937,8 @@
   "tier": "2",
   "part": "T2-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "wsdot-sr520",
+  "status": "verified"
  },
  {
   "id": 288,
@@ -4012,8 +4017,8 @@
   "tier": "2",
   "part": "T2-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "riverlink",
+  "status": "verified",
   "source": "https://riverlink.com/"
  },
  {
@@ -4026,8 +4031,8 @@
   "tier": "2",
   "part": "T2-F",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "wsdot-sr99-tunnel",
+  "status": "verified",
   "source": "https://wsdot.wa.gov/travel/roads-bridges/toll-roads-bridges-tunnels/sr-99-tunnel-tolling"
  },
  {
@@ -4090,7 +4095,7 @@
   "table": "Addition (not in FHWA T-1)",
   "miles": null,
   "tier": "2",
-  "part": "T2-F",
+  "part": "T2-F2",
   "planned": "pending",
   "facility": null,
   "status": "pending",

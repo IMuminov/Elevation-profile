@@ -7,7 +7,7 @@
    "state": "Alabama",
    "name": "Alabama River Parkway",
    "tier": "2",
-   "part": "T2-F",
+   "part": "T2-F3",
    "planned_status": "pending"
   },
   {
@@ -15,7 +15,7 @@
    "state": "Alabama",
    "name": "Black Warrior Parkway",
    "tier": "2",
-   "part": "T2-F",
+   "part": "T2-F3",
    "planned_status": "pending"
   },
   {
@@ -23,7 +23,7 @@
    "state": "Alabama",
    "name": "Emerald Mountain Expressway",
    "tier": "2",
-   "part": "T2-F",
+   "part": "T2-F3",
    "planned_status": "pending"
   },
   {
@@ -31,7 +31,7 @@
    "state": "Alabama",
    "name": "Foley Beach Express",
    "tier": "2",
-   "part": "T2-F",
+   "part": "T2-F3",
    "planned_status": "pending"
   },
   {
@@ -177,7 +177,7 @@
    "state": "Colorado",
    "name": "HOV/Tolled Express Lanes",
    "tier": "2",
-   "part": "T2-F",
+   "part": "T2-F2",
    "planned_status": "pending",
    "prohibCheck": "Colorado: \"4+ axle vehicles can use all Colorado Express Lanes except on I-70 from Idaho Springs to Empire. All 4+ axle vehicles are charged a $25.00 surcharge\" (CDOT, checked 2026-12-15). The I-70 Mountain Express Lanes ban vehicles with more than two axles (codot.gov/programs/expresslanes/enforcementprogram)."
   },
@@ -186,7 +186,7 @@
    "state": "Colorado",
    "name": "Northwest Parkway",
    "tier": "2",
-   "part": "T2-F",
+   "part": "T2-F2",
    "planned_status": "pending"
   },
   {
@@ -194,7 +194,7 @@
    "state": "Colorado",
    "name": "E-470",
    "tier": "2",
-   "part": "T2-F",
+   "part": "T2-F2",
    "planned_status": "pending"
   },
   {
@@ -762,7 +762,7 @@
    "state": "Minnesota",
    "name": "MNPass",
    "tier": "2",
-   "part": "T2-F",
+   "part": "T2-F4",
    "planned_status": "pending",
    "prohibCheck": "Minnesota: large commercial vehicles (more than two axles, over 26,000 lb) are \"discouraged from using the E-ZPass lanes during peak hours and will not be assigned an E-ZPass tag\"; when signed \"open to all traffic\" the lanes are free for all (dot.state.mn.us/ezpassmn/drive.html, checked 2026-12-15). Not a ban: a 5-axle truck pays nothing off-peak and cannot pay at peak."
   },
@@ -1910,7 +1910,7 @@
    "state": "Utah",
    "name": "Adams Avenue Parkway",
    "tier": "2",
-   "part": "T2-F",
+   "part": "T2-F3",
    "planned_status": "pending"
   },
   {
@@ -2017,7 +2017,8 @@
    "name": "Hood River",
    "tier": "2",
    "part": "T2-F",
-   "planned_status": "pending"
+   "planned_status": "trucks-prohibited",
+   "ban": {"rule": "\"WEIGHT RESTRICTED – Effective March 1, 2024 … 32 tons for Type 3S2 and Type 3-3\" (Port of Hood River): a 5-axle tractor-trailer may weigh at most 64,000 lb; lanes 9 ft 4¾ in wide, 14 ft 7 in high.", "url": "https://www.portofhoodriver.com/hood-river-bridge", "checked": "2026-12-15"}
   },
   {
    "id": 285,
@@ -2387,7 +2388,7 @@
    "state": "Colorado",
    "name": "US 36 Bus Rapid Transit/HOV/Express Lanes",
    "tier": "2",
-   "part": "T2-F",
+   "part": "T2-F2",
    "planned_status": "pending",
    "prohibCheck": "Colorado: 4+ axle vehicles allowed with a $25.00 surcharge (CDOT, codot.gov/programs/expresslanes/use, checked 2026-12-15)."
   },
