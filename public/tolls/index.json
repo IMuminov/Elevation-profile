@@ -98,8 +98,8 @@
    "file": "west.2026-12-15.json",
    "bbox": [
     -122.575658,
-    37.435517,
-    -121.651484,
+    33.469596,
+    -117.498409,
     38.169117
    ],
    "states": [
@@ -108,11 +108,11 @@
   }
  ],
  "coverage": {
-  "verified": 170,
+  "verified": 173,
   "total": 327,
   "byStatus": {
-   "verified": 170,
-   "pending": 54,
+   "verified": 173,
+   "pending": 51,
    "trucks-prohibited": 23,
    "local": 34,
    "out-of-scope": 46
@@ -484,6 +484,14 @@
     "ctrma-71",
     "ctrma-45sw",
     "ctrma-183"
+   ]
+  },
+  "tca": {
+   "region": "west",
+   "facilities": [
+    "tca-eastern",
+    "tca-foothill",
+    "tca-sjh"
    ]
   }
  }

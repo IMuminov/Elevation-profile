@@ -141,7 +141,8 @@ tier, part (from `docs/tolls-tiers.json`), planned and actual status. Statuses: 
 | Bay Area Toll Authority: San Francisco-Oakland Bay, Carquinez, Benicia-Martinez, Richmond-San Rafael, Antioch, San Mateo-Hayward, Dumbarton bridges | 8–14 | verified | BATA Resolution 184 (one table per calendar year, 2026 … 2030 from Jan 1): 2, 3, 4, 5, 6, 7+ axles; FasTrak, License Plate Account (+$0.25 from 2027), invoice (+$1.00 from 2027); E-ZPass not read in California → plate rate | one way: eastbound (I-80 east, I-680 north, SR 160 north) at Carquinez, Benicia-Martinez, Antioch; westbound at the other four; positions = OSM plaza gantries |
 | Golden Gate Bridge | 15 | verified | from 2026-07-01 (goldengate.org): 2–7+ axles; FasTrak, License Plate Account / One-Time Payment, toll invoice (= cash, none collected) | southbound only, into San Francisco |
 | Route 91 Express Lanes | 18 | trucks-prohibited | "Can large trucks or vehicles towing trailers use the Express Lanes? Unfortunately, no." (91 Express Lanes FAQ) | — |
-| Orange County toll roads (SR 73, 133, 241, 261), SR 125 South Bay Expressway | 19–21, 23 | pending | thetollroads.com (Incapsula) and SANDAG's FasTrak calculator refuse scripts: part T2-D2, owner downloads | — |
+| The Toll Roads (TCA): Eastern (SR 133, 241 north of the 133, 261), Foothill (SR 241 south), San Joaquin Hills (SR 73) | 19, 20, 21 | verified | rate card "Rates effective July 1, 2026" (owner-saved PDF, parsed): two-axle, three and four-axle, five or more axles; FasTrak account by weekday time band and direction, one weekend rate; Non-Account (= peak rate, E-ZPass billed here) | main-line plazas both ways (Orange Grove, Windy Ridge, Irvine Ranch, Tomato Springs, Oso Bridge, Catalina View), priced ramps only when used; OSM gantries (3 priced ramps not in OSM yet) |
+| SR 125 South Bay Expressway | 23 | pending | rates only in SANDAG's calculator: part T2-D3, owner download | — |
 | other facilities | — | pending | not loaded | — |
 
 ### Coverage by part
@@ -174,12 +175,13 @@ Generated 2026-12-15 from `docs/tolls-coverage.json`: 327 rows (298 FHWA T-1, 29
 | T2-C | 23 | 23 |  |  |  |  |
 | T2-C2 | 4 |  | 4 |  |  |  |
 | T2-D | 9 | 8 |  | 1 |  |  |
-| T2-D2 | 4 |  | 4 |  |  |  |
+| T2-D2 | 3 | 3 |  |  |  |  |
+| T2-D3 | 1 |  | 1 |  |  |  |
 | T2-E | 13 |  | 13 |  |  |  |
 | T2-F | 20 |  | 20 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **327** | **170** | **54** | **23** | **34** | **46** |
+| **All** | **327** | **173** | **51** | **23** | **34** | **46** |
 
 Facilities with a status other than pending:
 
@@ -191,6 +193,9 @@ Facilities with a status other than pending:
 - `bata-san-mateo-hayward` (verified): FHWA/addition rows 13
 - `bata-dumbarton` (verified): FHWA/addition rows 14
 - `golden-gate-bridge` (verified): FHWA/addition rows 15
+- `tca-eastern` (verified): FHWA/addition rows 19
+- `tca-foothill` (verified): FHWA/addition rows 20
+- `tca-sjh` (verified): FHWA/addition rows 21
 - `deldot-i95-newark` (verified): FHWA/addition rows 28
 - `deldot-sr1` (verified): FHWA/addition rows 29
 - `drba-delaware-memorial-bridge` (verified): FHWA/addition rows 27
@@ -479,7 +484,7 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), Florida's Turnpike and eight FTE expressways, the FDOT facilities in FTE's tables (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point Bridge, Western Beltway C, Wekiva Parkway), the Central Florida Expressway Authority roads (SR 408, 414, 417, 429, 453, 528 and Beachline East, 538, 551, Osceola Parkway), the Greater Miami Expressway Agency roads (SR 836, 874, 112, 924, 878), the Selmon Expressway (2-axle rates; trucks ≈ by THEA's per-axle rule), the Card Sound Road toll, the North Texas Tollway Authority roads and bridges, Toll 49 around Tyler (NETRMA), the Austin CTRMA roads (183A, 290, 71 Toll Lane, 45SW, 183 Toll), the seven Bay Area state-owned bridges (BATA) and the Golden Gate Bridge, the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), Florida's Turnpike and eight FTE expressways, the FDOT facilities in FTE's tables (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point Bridge, Western Beltway C, Wekiva Parkway), the Central Florida Expressway Authority roads (SR 408, 414, 417, 429, 453, 528 and Beachline East, 538, 551, Osceola Parkway), the Greater Miami Expressway Agency roads (SR 836, 874, 112, 924, 878), the Selmon Expressway (2-axle rates; trucks ≈ by THEA's per-axle rule), the Card Sound Road toll, the North Texas Tollway Authority roads and bridges, Toll 49 around Tyler (NETRMA), the Austin CTRMA roads (183A, 290, 71 Toll Lane, 45SW, 183 Toll), the seven Bay Area state-owned bridges (BATA), the Golden Gate Bridge, the Orange County toll roads (TCA: SR 73, 133, 241, 261), the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".

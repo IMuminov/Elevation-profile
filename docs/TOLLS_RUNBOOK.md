@@ -100,7 +100,8 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ☑ | 23 verified: FDOT in FTE's tables (30, 33, 43, 44, 59, Wekiva X-23), CFX (47, 48, 53, 58, 60, 301, 303, X-24–X-26), GMX (45, 51, 55, 62, 315), THEA Selmon 52 (3+ axles estimated), Card Sound 31; Mid-Bay 32 and Lee County 40–42 split to T2-C2 (sites refuse scripts) |
 | 15b | T2-C2 | Mid-Bay Bridge (32), Lee County bridges (40 Sanibel, 41 Cape Coral, 42 Midpoint) (needs the owner's downloads first) | Worker | ⏸ | Blocked: mid-bay.com and leegov.com (leefl.gov) answer scripts with 403; owner saves their toll schedules |
 | 16 | T2-D | California | Worker | ☑ | 8 verified (BATA 8–14, Golden Gate 15), 1 prohibited (91 Express Lanes 18); Orange County toll roads 19–21 and SR 125 (23) split to T2-D2 (sites refuse scripts) |
-| 16b | T2-D2 | Orange County toll roads (TCA: SR 73, 133, 241, 261; FHWA 19–21) and SR 125 South Bay Expressway (23) (needs the owner's downloads first) | Worker | ⏸ | Blocked: thetollroads.com (Incapsula) refuses scripts; SR 125 rates only in SANDAG's calculator; owner saves the rate tables |
+| 16b | T2-D2 | Orange County toll roads (TCA: SR 73, 133, 241, 261; FHWA 19–21) and SR 125 South Bay Expressway (23) (needs the owner's downloads first) | Worker | ☑ | 3 verified (TCA Eastern 19, Foothill 20, San Joaquin Hills 21) from the owner-saved FY 2027 rate card (time of day by direction, FasTrak / Non-Account, 2, 3–4, 5+ axles); SR 125 (23) split to T2-D3 |
+| 16c | T2-D3 | SR 125 South Bay Expressway (23) (needs the owner's download first) | Worker | ⏸ | Blocked: SR 125 rates only in SANDAG's calculator; owner saves the rate table to `.cache/tolls/sr125/` |
 | 17 | T2-E | Virginia, Carolinas (now also I-66 Express outside the Beltway, X-6, from PROHIB: semi-trucks allowed, toll class 10, dynamic) | Worker | ☐ | |
 | 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink (now also, from PROHIB: Colorado express lanes 24, US 36 337, C-470 / I-25 South X-8, and Minnesota E-ZPass lanes 113) | Worker | ☐ | |
 | 19 | QA-2 | Repeat the corridor check with Tier 2 corridors (Dallas → Houston, Austin → San Antonio, Miami → Orlando, Bay Area, Norfolk → Richmond); also the open items QA left (see its handoff note) | **Lead** | ☐ | |
@@ -168,7 +169,7 @@ Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ don
   on the county's page). Place the plazas from OSM (`pinned-geometry.mjs`; the Panhandle and Fort Myers boxes are outside the
   Florida Overpass cache, query them like `gantries-panhandle` in `florida-geometry.mjs`). Lee County's off-peak discount for
   prepaid accounts applies to two-axle cars only (check).
-- **T2-D2**: Read each owner-saved file with `ctx.manual('<op>', '<name>', url)`: TCA (`tca`: The Toll Roads' toll rate
+- **T2-D2 / T2-D3** (TCA done in T2-D2; T2-D3 is SR 125 only): Read each owner-saved file with `ctx.manual('<op>', '<name>', url)`: TCA (`tca`: The Toll Roads' toll rate
   charts for SR 73, 133, 241 and 261, every toll point by axle class (2, 3, 4, 5+), FasTrak and pay-by-plate, with any
   weekday peak / off-peak / weekend columns and the effective date (rates change each July 1)); SR 125 (`sr125`: SANDAG's
   South Bay Expressway rate table or the toll calculator's 2-axle results for each plaza / ramp, FasTrak and pay-by-plate).
@@ -233,6 +234,15 @@ leave it `local` with a reason.
 **T2-A2 done (2026-12-15).** Toll 49 verified from the owner's rate cards (DECISIONS "Tolls T2-A2"). Owner: keep the two card images in
 `.cache/tolls/netrma/` (`toll-rates-2025.webp`, `toll-rates-2027.jpg`) on any machine that refreshes; a new card (2029) is
 transcribed into `ROWS` in `ops/netrma.mjs` by a worker session.
+
+**T2-D2 done (2026-12-15).** The Toll Roads (SR 73, 133, 241, 261) verified from the owner's FY 2027 rate card (DECISIONS "Tolls T2-D2").
+- **Owner, for T2-D3:** save the South Bay Expressway (SR 125) toll rates (myfastrak.511sd.com "Fee Schedule" / "Toll Calculator", or ask
+  SANDAG at (619) 661-7070 for the rate table) to `.cache/tolls/sr125/`. Then start a worker session.
+- **Owner, each June:** TCA's rate card changes every July 1. Save the new card (thetollroads.com, "Rate Card" PDF) to `.cache/tolls/tca/`; a
+  worker adds it as a new version in `ops/tca.mjs` (file name, `FROM`, and `to` of the FY 2027 version). Keep `rate-card-fy27.pdf` on any machine
+  that refreshes (the build reports MANUAL without it and keeps the data).
+- **Refresh:** a ramp gantry added to OSM for an UNPLACED row (Irvine Blvd - West NB On, Portola Pkwy - West SB On, Portola Pkwy - South) goes into
+  `SITES` in `ops/tca.mjs` with its direction.
 
 **T2-D done (2026-12-15).** BATA's seven bridges and the Golden Gate Bridge verified, 91 Express Lanes trucks-prohibited
 (DECISIONS "Tolls T2-D"). TCA and SR 125 moved to T2-D2.
