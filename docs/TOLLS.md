@@ -165,15 +165,23 @@ Generated 2026-12-15 from `docs/tolls-coverage.json`: 324 rows (298 FHWA T-1, 26
 | T2-B3 | 2 | 2 |  |  |  |  |
 | T2-C | 23 | 23 |  |  |  |  |
 | T2-C2 | 4 |  | 4 |  |  |  |
-| T2-D | 13 |  | 13 |  |  |  |
+| T2-D | 13 | 8 | 5 |  |  |  |
 | T2-E | 13 |  | 13 |  |  |  |
 | T2-F | 20 |  | 20 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **324** | **156** | **66** | **22** | **34** | **46** |
+| **All** | **324** | **164** | **58** | **22** | **34** | **46** |
 
 Facilities with a status other than pending:
 
+- `bata-bay-bridge` (verified): FHWA/addition rows 8
+- `bata-carquinez` (verified): FHWA/addition rows 9
+- `bata-benicia-martinez` (verified): FHWA/addition rows 10
+- `bata-richmond-san-rafael` (verified): FHWA/addition rows 11
+- `bata-antioch` (verified): FHWA/addition rows 12
+- `bata-san-mateo-hayward` (verified): FHWA/addition rows 13
+- `bata-dumbarton` (verified): FHWA/addition rows 14
+- `golden-gate-bridge` (verified): FHWA/addition rows 15
 - `deldot-i95-newark` (verified): FHWA/addition rows 28
 - `deldot-sr1` (verified): FHWA/addition rows 29
 - `drba-delaware-memorial-bridge` (verified): FHWA/addition rows 27

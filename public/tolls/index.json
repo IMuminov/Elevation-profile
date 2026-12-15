@@ -92,14 +92,27 @@
     "KS",
     "OK"
    ]
+  },
+  {
+   "id": "west",
+   "file": "west.2026-12-15.json",
+   "bbox": [
+    -122.575658,
+    37.435517,
+    -121.651484,
+    38.169117
+   ],
+   "states": [
+    "CA"
+   ]
   }
  ],
  "coverage": {
-  "verified": 156,
+  "verified": 164,
   "total": 324,
   "byStatus": {
-   "verified": 156,
-   "pending": 66,
+   "verified": 164,
+   "pending": 58,
    "trucks-prohibited": 22,
    "local": 34,
    "out-of-scope": 46
@@ -437,6 +450,24 @@
    "facilities": [
     "txdot-sh99",
     "txdot-sh249"
+   ]
+  },
+  "bata": {
+   "region": "west",
+   "facilities": [
+    "bata-bay-bridge",
+    "bata-carquinez",
+    "bata-benicia-martinez",
+    "bata-richmond-san-rafael",
+    "bata-antioch",
+    "bata-san-mateo-hayward",
+    "bata-dumbarton"
+   ]
+  },
+  "golden-gate": {
+   "region": "west",
+   "facilities": [
+    "golden-gate-bridge"
    ]
   }
  }
