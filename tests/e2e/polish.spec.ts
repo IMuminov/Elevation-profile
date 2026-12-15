@@ -6,9 +6,9 @@ import { mockGeocodeAndRoute, mockMapNetwork, openDataItem } from './helpers';
 // scroll, nothing cut off inside a row or card, every button at least 44 px tall, the bottom bar's labels on one line,
 // and no axe violations. With AFTER_SHOTS=1 it also writes the "after" pictures to docs/review/fuel-finance/after/.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
-const base = { broker: 'TRAFFIX', weight: null, equipment: null, commodity: null, text: 'Load# x', addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
+const base = { broker: 'MADE-UP FREIGHT', weight: null, equipment: null, commodity: null, text: 'Load# x', addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
 const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
-const STORY = { ...base, id: 'T01770893', loadNo: 'T01770893', rate: 2400, pickup: stopOf('12-08-2026 08:00', '80 COUNTY RD JERSEY CITY, NJ 07097', '07097'), delivery: stopOf('12-10-2026 18:00', '2201 E COLLEGE AVE OAK CREEK, WI 53154', '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
+const STORY = { ...base, id: 'MADE-LOAD-1', loadNo: 'MADE-LOAD-1', rate: 2400, pickup: stopOf('12-08-2026 08:00', '100 TEST RD JERSEY CITY, NJ 07097', '07097'), delivery: stopOf('12-10-2026 18:00', '500 E SAMPLE AVE OAK CREEK, WI 53154', '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
 const NEXT = { ...base, id: 'T2', loadNo: 'T2', rate: 1000, pickup: stopOf('12-11-2026', '10 MAIN ST DALLAS, TX 75201', '75201'), delivery: stopOf('12-12-2026', '500 PEACHTREE ST ATLANTA, GA 30303', '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
 const LAST = { ...base, id: 'T3', loadNo: 'T3', rate: 1500, pickup: stopOf('12-02-2026 08:00', '10 MAIN ST DALLAS, TX 75201', '75201'), delivery: stopOf('12-03-2026 09:00', '500 PEACHTREE ST ATLANTA, GA 30303', '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
 
@@ -63,8 +63,8 @@ const SCREENS: Screen[] = [
     open: async (p) => {
       await freshWeeks(p);
       await p.locator(WEEKS).getByRole('tab', { name: 'Trips', exact: true }).click();
-      await p.locator(`${WEEKS} .wk-card[data-trip="T01770893"]`).click();
-      await p.locator(`${WEEKS} .wk-trip[data-trip="T01770893"]`).waitFor({ state: 'visible' });
+      await p.locator(`${WEEKS} .wk-card[data-trip="MADE-LOAD-1"]`).click();
+      await p.locator(`${WEEKS} .wk-trip[data-trip="MADE-LOAD-1"]`).waitFor({ state: 'visible' });
     },
   },
   { id: 'settings', scope: '.ns-page[data-page="settings"]', open: async (p) => { await go(p, 'settings'); await p.locator('.ns-page[data-page="settings"]').waitFor({ state: 'visible' }); } },

@@ -10,7 +10,7 @@ import { buildFacts } from '../unit/work/factsKit';
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const base = { broker: 'Example Broker', weight: null, equipment: null, commodity: null, text: 'Load# x', addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
 const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
-const LIVE = { ...base, id: 'W1', loadNo: 'W1', rate: 2400, pickup: stopOf('12-08-2026 08:00', '80 COUNTY RD JERSEY CITY, NJ 07097', '07097'), delivery: stopOf('12-10-2026 18:00', '2201 E COLLEGE AVE OAK CREEK, WI 53154', '53154'), miles: { deadhead: 40, loaded: 870, total: 910 } };
+const LIVE = { ...base, id: 'W1', loadNo: 'W1', rate: 2400, pickup: stopOf('12-08-2026 08:00', '100 TEST RD JERSEY CITY, NJ 07097', '07097'), delivery: stopOf('12-10-2026 18:00', '500 E SAMPLE AVE OAK CREEK, WI 53154', '53154'), miles: { deadhead: 40, loaded: 870, total: 910 } };
 const LAST = { ...base, id: 'W3', loadNo: 'W3', rate: 1500, pickup: stopOf('12-02-2026 08:00', '10 MAIN ST DALLAS, TX 75201', '75201'), delivery: stopOf('12-03-2026 09:00', '500 PEACHTREE ST ATLANTA, GA 30303', '30303'), miles: { deadhead: 20, loaded: 780, total: 800 } };
 const FACTS = buildFacts({
   device: 'E2E-PHONE', start: '2026-12-08T12:00:00Z', lng: -74.07, lat: 40.7, zones: [['2026-12-08T00:00:00Z', 'America/New_York']],

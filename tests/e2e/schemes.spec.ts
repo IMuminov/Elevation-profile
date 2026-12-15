@@ -7,10 +7,10 @@ const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const SCHEMES = ['instrument', 'paper', 'roadsign', 'carnival', 'ink'] as const;
 // the four pages, and Weeks' screens that hold what the Trips and Money pages held (docs/WEEKS_TRIPS_PLAN.md Part 12)
 const PAGES = ['today', 'weeks', 'weeks-trip', 'weeks-data', 'settings', 'map'] as const;
-const base = { broker: 'TRAFFIX', weight: null, equipment: null, commodity: null, addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
+const base = { broker: 'MADE-UP FREIGHT', weight: null, equipment: null, commodity: null, addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
 const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
-const JC = '80 COUNTY RD JERSEY CITY, NJ 07097';
-const OC = '2201 E COLLEGE AVE OAK CREEK, WI 53154';
+const JC = '100 TEST RD JERSEY CITY, NJ 07097';
+const OC = '500 E SAMPLE AVE OAK CREEK, WI 53154';
 const LIVE = { ...base, id: 'T1', loadNo: 'T1', rate: 2400, pickup: stopOf('12-08-2026 08:00', JC, '07097'), delivery: stopOf('12-10-2026 18:00', OC, '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
 const NORATE = { ...base, id: 'T2', loadNo: 'T2', rate: null, pickup: stopOf('12-11-2026', OC, '53154'), delivery: stopOf('12-12-2026', JC, '07097'), miles: { deadhead: 0, loaded: 870, total: 870 } };
 

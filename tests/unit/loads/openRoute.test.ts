@@ -6,16 +6,16 @@ import { createStore, defaultState } from '../../../src/state/store';
 
 const load: Load = {
   id: 'L1', loadNo: 'L1', broker: null, rate: 1000, weight: null, equipment: null, commodity: null,
-  pickup: { when: null, address: '80 COUNTY RD JERSEY CITY, NJ 07097', zip: '07097' },
-  delivery: { when: null, address: '2201 E COLLEGE AVE OAK CREEK, WI 53154', zip: null },
+  pickup: { when: null, address: '100 TEST RD JERSEY CITY, NJ 07097', zip: '07097' },
+  delivery: { when: null, address: '500 E SAMPLE AVE OAK CREEK, WI 53154', zip: null },
   miles: { deadhead: null, loaded: null, total: null },
 };
 const hit = (lng: number, lat: number, label = 'x, Somewhere, New Jersey'): Place => ({ label, lngLat: [lng, lat], kind: 'address' });
 
 describe('stopQueries', () => {
   it('tries the address, then the ZIP', () => {
-    expect(stopQueries(load.pickup)).toEqual(['80 COUNTY RD JERSEY CITY, NJ 07097', 'Jersey City, NJ', '07097']);
-    expect(stopQueries(load.delivery)).toEqual(['2201 E COLLEGE AVE OAK CREEK, WI 53154', 'Oak Creek, WI', '53154']);
+    expect(stopQueries(load.pickup)).toEqual(['100 TEST RD JERSEY CITY, NJ 07097', 'Jersey City, NJ', '07097']);
+    expect(stopQueries(load.delivery)).toEqual(['500 E SAMPLE AVE OAK CREEK, WI 53154', 'Oak Creek, WI', '53154']);
     const read = { when: null, address: '1200 W 5TH ST SALT LAKE CITY, UT 84104', street: '1200 W 5TH ST', city: 'Salt Lake City', state: 'UT', zip: '84104' };
     expect(stopQueries(read)).toEqual(['1200 W 5TH ST, Salt Lake City, UT 84104', 'Salt Lake City, UT', '84104']);
     expect(stopQueries(null)).toEqual([]);
@@ -29,7 +29,7 @@ describe('openLoadRoute', () => {
     return { store, deps };
   };
   it('sets the waypoints from the two stops, marks the route as the load\'s and shows the map', async () => {
-    const { store, deps } = setup(async (q) => [q.startsWith('80') ? hit(-74.1, 40.7) : hit(-87.9, 43.0, 'x, Oak Creek, Wisconsin')]);
+    const { store, deps } = setup(async (q) => [q.startsWith('100 ') ? hit(-74.1, 40.7) : hit(-87.9, 43.0, 'x, Oak Creek, Wisconsin')]);
     expect(await openLoadRoute(load, deps)).toBe(true);
     const s = store.get();
     expect(s.waypoints.map((w) => w.lngLat)).toEqual([[-74.1, 40.7], [-87.9, 43.0]]);
@@ -38,7 +38,7 @@ describe('openLoadRoute', () => {
     expect(deps.showMap).toHaveBeenCalledOnce();
   });
   it('falls back to the ZIP when the address is not found', async () => {
-    const { store, deps } = setup(async (q) => (/^\d{5}$/.test(q) ? [hit(-74, 40)] : q.startsWith('2201') ? [hit(-87, 43, 'x, Wisconsin')] : []));
+    const { store, deps } = setup(async (q) => (/^\d{5}$/.test(q) ? [hit(-74, 40)] : q.startsWith('500 ') ? [hit(-87, 43, 'x, Wisconsin')] : []));
     expect(await openLoadRoute(load, deps)).toBe(true);
     expect(store.get().waypoints[0]!.lngLat).toEqual([-74, 40]);
   });

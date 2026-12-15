@@ -6,16 +6,16 @@ import { goTab, mockGeocodeAndRoute, mockMapNetwork, openDataItem, openSettings,
 // docs/WEEKS_TRIPS_PLAN.md Part 12 they are the Weeks trips (the old ?tab=loads address opens Weeks).
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const base = {
-  broker: 'TRAFFIX', weight: null, equipment: null, commodity: null, text: 'Broker: TRAFFIX\nLoad# T01770893',
+  broker: 'MADE-UP FREIGHT', weight: null, equipment: null, commodity: null, text: 'Broker: MADE-UP FREIGHT\nLoad# MADE-LOAD-1',
   addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z',
 };
-const JC = '80 COUNTY RD JERSEY CITY, NJ 07097';
-const OC = '2201 E COLLEGE AVE OAK CREEK, WI 53154';
+const JC = '100 TEST RD JERSEY CITY, NJ 07097';
+const OC = '500 E SAMPLE AVE OAK CREEK, WI 53154';
 const DAL = '10 MAIN ST DALLAS, TX 75201';
 const ATL = '500 PEACHTREE ST ATLANTA, GA 30303';
 const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
 // "now" in these tests is Wed 2026-12-09 10:00 in New York (15:00Z); the week is Mon Dec 7 – Sun Dec 13
-const LIVE = { ...base, id: 'T01770893', loadNo: 'T01770893', rate: 2400, pickup: stopOf('12-08-2026 08:00', JC, '07097'), delivery: stopOf('12-10-2026 18:00', OC, '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
+const LIVE = { ...base, id: 'MADE-LOAD-1', loadNo: 'MADE-LOAD-1', rate: 2400, pickup: stopOf('12-08-2026 08:00', JC, '07097'), delivery: stopOf('12-10-2026 18:00', OC, '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };
 const NEXT = { ...base, id: 'T2', loadNo: 'T2', rate: 1000, pickup: stopOf('12-11-2026', DAL, '75201'), delivery: stopOf('12-12-2026', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
 // Saturday pickup, Monday delivery: counts in LAST week
 const SATMON = { ...base, id: 'T3', loadNo: 'T3', rate: 1500, pickup: stopOf('12-05-2026 08:00', DAL, '75201'), delivery: stopOf('12-07-2026 09:00', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
@@ -66,11 +66,11 @@ test('log in with Telegram, then the bot\'s loads', async ({ page }) => {
   const p = weeksPage(page);
   await expect(p.getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible(); // the old Loads address opens Weeks, which holds the login
   await p.getByRole('button', { name: 'Log in as @my_loads_bot' }).click();
-  await expect(card(page, 'T01770893')).toBeVisible();
-  await expect(card(page, 'T01770893')).toContainText('$2,400 gross');
+  await expect(card(page, 'MADE-LOAD-1')).toBeVisible();
+  await expect(card(page, 'MADE-LOAD-1')).toContainText('$2,400 gross');
   // the trip's screen: the load number and broker under the title
-  const trip = await openTrip(page, 'T01770893');
-  await expect(trip).toContainText('T01770893 · TRAFFIX');
+  const trip = await openTrip(page, 'MADE-LOAD-1');
+  await expect(trip).toContainText('MADE-LOAD-1 · MADE-UP FREIGHT');
   expect(auths.at(-1)).toMatch(/^tg [\w-]+$/);
   // stays logged in after a reload; Log out (on Settings → Account) returns to the login
   await page.reload();
@@ -100,7 +100,7 @@ test('Weeks · Week: the week\'s trips, the loaded one first; the Sat→Mon load
   // the week in order: the loaded trip, then the booked one
   const cards = p.locator('.wk-card');
   await expect(cards).toHaveCount(2);
-  await expect(cards.first()).toHaveAttribute('data-trip', 'T01770893');
+  await expect(cards.first()).toHaveAttribute('data-trip', 'MADE-LOAD-1');
   await expect(cards.first().locator('.wk-chip')).toHaveText('Loaded');
   await expect(cards.nth(1).locator('.wk-chip')).toHaveText('Booked');
   // last week: the Sat→Mon load is there (a Monday delivery of a Saturday pickup), the no-rate one says so
@@ -110,11 +110,11 @@ test('Weeks · Week: the week\'s trips, the loaded one first; the Sat→Mon load
   await expect(p.locator('.wk-card[data-trip="T3"]')).toContainText('Mon');
   await expect(p.locator('.wk-card[data-trip="T0001"]')).toContainText('no rate');
   await p.getByRole('button', { name: 'Newer week' }).click();
-  await expect(card(page, 'T01770893').locator('.wk-chip')).toHaveText('Loaded');
+  await expect(card(page, 'MADE-LOAD-1').locator('.wk-chip')).toHaveText('Loaded');
   // +35 h = Fri 02:00Z: the delivery (Thu 18:00 Wisconsin) is over: the trip is no longer loaded
   await page.clock.fastForward('35:00:00');
   await page.clock.runFor(31_000);
-  await expect(card(page, 'T01770893').locator('.wk-chip')).not.toHaveText('Loaded', { timeout: 40_000 });
+  await expect(card(page, 'MADE-LOAD-1').locator('.wk-chip')).not.toHaveText('Loaded', { timeout: 40_000 });
 });
 
 test('phone: a trip opens its screen, with Open the route on the Map', async ({ page }) => {
@@ -139,7 +139,7 @@ test('opened from the bot\'s button in Telegram: logged in with no extra step', 
   // the login link opens Weeks, with the loads it read
   await expect(weeksPage(page)).toBeVisible();
   await expect(weeksPage(page).locator('.wk-hero').first()).toBeVisible();
-  await expect(card(page, 'T01770893')).toContainText('Jersey City, NJ → Oak Creek, WI');
+  await expect(card(page, 'MADE-LOAD-1')).toContainText('Jersey City, NJ → Oak Creek, WI');
   expect(auths.at(-1)).toBe(`tma ${init}`);
   expect(page.url()).not.toContain('tgWebAppData');
   expect(page.url()).not.toContain('finance=1');
@@ -152,7 +152,7 @@ test('a trip\'s screen: layout and accessibility on phone and iPad', async ({ pa
     localStorage.setItem('ep:safety-ack', '1');
   });
   await boot(page);
-  const trip = await openTrip(page, 'T01770893');
+  const trip = await openTrip(page, 'MADE-LOAD-1');
   for (const [w, h, name] of [[390, 844, 'phone'], [1180, 820, 'ipad-landscape']] as const) {
     await page.setViewportSize({ width: w, height: h });
     await expect(trip).toBeVisible(); // the open trip survives the resize

@@ -3,7 +3,7 @@ import type { Load, Stop } from './api';
 
 export interface Place { city: string; state: string; zip: string | null }
 
-// Words that end a street address ("80 COUNTY RD JERSEY CITY" → the city starts after "RD").
+// Words that end a street address ("100 TEST RD JERSEY CITY" → the city starts after "RD").
 const STREET_END = new Set([
   'ST', 'STREET', 'RD', 'ROAD', 'AVE', 'AV', 'AVENUE', 'BLVD', 'BOULEVARD', 'DR', 'DRIVE', 'LN', 'LANE', 'HWY', 'HIGHWAY', 'PKWY', 'PARKWAY',
   'WAY', 'CT', 'COURT', 'PL', 'PLACE', 'CIR', 'CIRCLE', 'TRL', 'TRAIL', 'RTE', 'ROUTE', 'PIKE', 'TPKE', 'TURNPIKE', 'EXPY', 'EXPWY', 'FWY', 'LOOP', 'PLZ', 'PLAZA',
@@ -11,7 +11,7 @@ const STREET_END = new Set([
 
 const titleCase = (s: string): string => s.toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
 
-/** "80 COUNTY RD JERSEY CITY, NJ 07097" → { city: 'Jersey City', state: 'NJ', zip: '07097' }; null when no "ST" is found. */
+/** "100 TEST RD JERSEY CITY, NJ 07097" → { city: 'Jersey City', state: 'NJ', zip: '07097' }; null when no "ST" is found. */
 export function placeOf(stop: Stop | null | undefined): Place | null {
   if (stop?.city && stop.state) return { city: stop.city, state: stop.state.toUpperCase(), zip: stop.zip ?? null }; // read by the bot
   const address = stop?.address?.replace(/\s+/g, ' ').trim();

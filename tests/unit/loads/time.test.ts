@@ -48,8 +48,8 @@ describe('wallToEpoch', () => {
 });
 
 describe('stopInstant', () => {
-  const nj = '80 COUNTY RD JERSEY CITY, NJ 07097';
-  const wi = '2201 E COLLEGE AVE OAK CREEK, WI 53154';
+  const nj = '100 TEST RD JERSEY CITY, NJ 07097';
+  const wi = '500 E SAMPLE AVE OAK CREEK, WI 53154';
   it('uses the stop\'s own time zone, 00:00 for a pickup date and 23:59 for a delivery date', () => {
     expect(stopInstant(stop('12-06-2026 asap', nj), 'start')).toBe(Date.UTC(2026, 11, 6, 5, 0));
     expect(stopInstant(stop('12-06-2026 18:30', wi), 'end')).toBe(Date.UTC(2026, 11, 7, 0, 30));

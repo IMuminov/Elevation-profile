@@ -1,5 +1,25 @@
-import { defineConfig } from 'vite';
+import { createHash } from 'node:crypto';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { buildCsp } from './src/security/csp';
+
+/** The Content-Security-Policy in the built index.html (src/security/csp.ts), with the hashes of its inline scripts. */
+function cspMeta(): Plugin {
+  return {
+    name: 'csp-meta',
+    apply: 'build', // the dev server injects its own scripts; the policy is for what GitHub Pages serves
+    transformIndexHtml: {
+      order: 'post',
+      handler(html: string): string {
+        const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+          .map((m) => `sha256-${createHash('sha256').update(m[1] ?? '').digest('base64')}`);
+        const meta = `<meta http-equiv="Content-Security-Policy" content="${buildCsp(hashes)}" />`;
+        if (!/<meta charset="UTF-8" \/>/.test(html)) throw new Error('csp-meta: <meta charset> not found in index.html');
+        return html.replace(/<meta charset="UTF-8" \/>/, (m) => `${m}\n    ${meta}`);
+      },
+    },
+  };
+}
 import { BASEMAP_CACHE, BASEMAP_META_CACHE, BASEMAP_META_URL, BASEMAP_TILE_URL, DEM_CACHE, IMAGERY_CACHE } from './src/config';
 
 export default defineConfig({
@@ -106,5 +126,6 @@ export default defineConfig({
         ],
       },
     }),
+    cspMeta(), // last, so it hashes the final inline scripts
   ],
 });

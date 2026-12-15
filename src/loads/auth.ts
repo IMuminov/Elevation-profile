@@ -29,6 +29,34 @@ export function fromLocation(hash: string): LoadsAuth | null {
   return data && /(^|&)hash=/.test(data) && /(^|&)user=/.test(data) ? { kind: 'tma', value: data } : null;
 }
 
+/** The Telegram user id inside a 'tg' or 'tma' login (null for 'dev' or anything unreadable). */
+export function telegramUserId(a: LoadsAuth): string | null {
+  try {
+    if (a.kind === 'tma') {
+      const user = JSON.parse(new URLSearchParams(a.value).get('user') ?? 'null') as { id?: unknown } | null;
+      return user && (typeof user.id === 'number' || typeof user.id === 'string') ? String(user.id) : null;
+    }
+    if (a.kind === 'tg') {
+      const text = new TextDecoder().decode(Uint8Array.from(atob(a.value.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
+      const user = JSON.parse(text) as { id?: unknown };
+      return typeof user.id === 'number' || typeof user.id === 'string' ? String(user.id) : null;
+    }
+  } catch { /* unreadable */ }
+  return null;
+}
+
+/**
+ * Should a login that came in a link (Telegram's 🌐 Open Finance) replace the saved one? Only when nothing is saved, or
+ * when it is the same Telegram account (a fresher copy). Otherwise someone else's link could log the owner out
+ * (Phase 20 of elevation-android).
+ */
+export function takeLinkLogin(saved: LoadsAuth | null, incoming: LoadsAuth): boolean {
+  if (!saved) return true;
+  if (saved.kind === 'dev') return false;
+  const a = telegramUserId(saved), b = telegramUserId(incoming);
+  return a !== null && a === b;
+}
+
 export const authHeader = (a: LoadsAuth): string => `${a.kind} ${a.value}`;
 
 /** How this device is logged in, in words for the Account row. */

@@ -6,8 +6,8 @@ import { makeWaypoint } from '../../../src/state/waypoints';
 
 const mk = (id: string, pickup: string, delivery: string): Load => ({
   id, loadNo: id, broker: null, rate: 1, weight: null, equipment: null, commodity: null,
-  pickup: { when: pickup, address: '80 COUNTY RD JERSEY CITY, NJ 07097', zip: null },
-  delivery: { when: delivery, address: '2201 E COLLEGE AVE OAK CREEK, WI 53154', zip: null },
+  pickup: { when: pickup, address: '100 TEST RD JERSEY CITY, NJ 07097', zip: null },
+  delivery: { when: delivery, address: '500 E SAMPLE AVE OAK CREEK, WI 53154', zip: null },
   miles: { deadhead: null, loaded: null, total: null },
 });
 const LIVE = mk('live', '12-08-2026 08:00', '12-10-2026 18:00');

@@ -1,16 +1,17 @@
-// The login code the bot gives (/app): 8 digits, typed as "1234 5678". Pure helpers.
+// The login code the bot gives (/app): 12 digits, typed as "1234 5678 9012" (an older bot: 8). Pure helpers.
 import { LOADS } from '../config';
 
 /** Digits only, at most CODE_DIGITS. */
 export const cleanCode = (input: string): string => input.replace(/\D/g, '').slice(0, LOADS.codeDigits);
 
-/** "12345678" → "1234 5678" (a partial code is grouped as far as it goes). */
-export function formatCode(input: string): string {
-  const d = cleanCode(input);
-  return d.length > 4 ? `${d.slice(0, 4)} ${d.slice(4)}` : d;
-}
+/** "123456789012" → "1234 5678 9012" (a partial code is grouped as far as it goes). */
+export const formatCode = (input: string): string => cleanCode(input).match(/.{1,4}/g)?.join(' ') ?? '';
 
-export const isCompleteCode = (input: string): boolean => cleanCode(input).length === LOADS.codeDigits;
+/** 12 digits, or 8 (an older bot's code). */
+export const isCompleteCode = (input: string): boolean => {
+  const n = cleanCode(input).length;
+  return n === LOADS.codeDigits || n === LOADS.oldCodeDigits;
+};
 
 /** The name the bot lists this device under (/devices). */
 export function deviceName(userAgent: string, isNative: boolean): string {

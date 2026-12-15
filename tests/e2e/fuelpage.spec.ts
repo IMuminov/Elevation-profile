@@ -7,8 +7,8 @@ import { mockGeocodeAndRoute, mockMapNetwork, openDataItem, openFuelNow, openSet
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const base = { broker: 'B', weight: null, equipment: null, commodity: null, addedAt: '2026-12-08T15:00:00Z' };
 const stop = (when: string, address: string, zip: string) => ({ when, address, zip });
-const JC = '80 COUNTY RD JERSEY CITY, NJ 07097';
-const OC = '2201 E COLLEGE AVE OAK CREEK, WI 53154';
+const JC = '100 TEST RD JERSEY CITY, NJ 07097';
+const OC = '500 E SAMPLE AVE OAK CREEK, WI 53154';
 const DAL = '10 MAIN ST DALLAS, TX 75201';
 const ATL = '500 PEACHTREE ST ATLANTA, GA 30303';
 const A = { ...base, id: 'A', loadNo: 'A', rate: 2400, pickup: stop('12-08-2026 08:00', JC, '07097'), delivery: stop('12-10-2026 18:00', OC, '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };

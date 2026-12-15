@@ -5,8 +5,8 @@ import type { Load } from '../../../src/loads/api';
 import { isLive } from '../../../src/loads/live';
 import { groupByWeek, mondayOf, weekKeyOf, weekLabel } from '../../../src/loads/weeks';
 
-const NJ = '80 COUNTY RD JERSEY CITY, NJ 07097';
-const WI = '2201 E COLLEGE AVE OAK CREEK, WI 53154';
+const NJ = '100 TEST RD JERSEY CITY, NJ 07097';
+const WI = '500 E SAMPLE AVE OAK CREEK, WI 53154';
 const mk = (id: string, pickup: string | null, delivery: string | null, rate: number | null = 1000, extra: Partial<Load> = {}): Load => ({
   id, loadNo: id, broker: null, rate, weight: null, equipment: null, commodity: null,
   pickup: pickup === null ? null : { when: pickup, address: NJ, zip: null },
