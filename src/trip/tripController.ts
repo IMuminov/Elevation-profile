@@ -132,6 +132,14 @@ export function createTripController(deps: TripControllerDeps): TripController {
   let model: TripModelRun | null = null;
   let modelState: ModelState = 'loading';
   let modelKey = '';
+  // A failure is said once: the trip is worked out again whenever a day is saved (offline that is several times as the
+  // phone's days come in), and the same news must not pile up. It is said again only after that part has worked.
+  const said = new Set<string>();
+  const once = (what: string, message: string, type: 'info' | 'error'): void => {
+    if (said.has(what)) return;
+    said.add(what);
+    toast(message, { type });
+  };
   let modelAbort: AbortController | null = null;
   const modelCache = newSegmentCache();
   let modelClient: Pick<TripModelClient, 'run'> | null = null;
@@ -231,7 +239,8 @@ export function createTripController(deps: TripControllerDeps): TripController {
     const p = geoLock.then(() => buildLoadPlaces(near, deps.search, geo));
     geoLock = p.catch(() => undefined);
     const out = await p;
-    if (out.failed && !quiet) toast('Some load addresses could not be looked up, so those loads are not matched to stops. Try again later.', { type: 'error' });
+    if (!out.failed) said.delete('places');
+    else if (!quiet) once('places', 'Some load addresses could not be looked up, so those loads are not matched to stops. Try again later.', 'error');
     return out.places;
   };
 
@@ -325,15 +334,16 @@ export function createTripController(deps: TripControllerDeps): TripController {
       const field = await getWeather(steps, ctl.signal);
       if (my !== run) return;
       fields.set(key, field);
+      said.delete('weather');
       use(field);
     } catch {
       if (ctl.signal.aborted || my !== run) return;
       if (live.length) {
         use(null);
-        toast('The weather history could not be loaded. The phone\'s own readings are used where it has them.', { type: 'info' });
+        once('weather', 'The weather history could not be loaded. The phone\'s own readings are used where it has them.', 'info');
       } else {
         wxState = 'failed';
-        toast('The weather could not be loaded. The trip is shown without it.', { type: 'error' });
+        once('weather', 'The weather could not be loaded. The trip is shown without it.', 'error');
       }
     }
     if (result) draw(result, lastPlaces);
@@ -351,13 +361,13 @@ export function createTripController(deps: TripControllerDeps): TripController {
     const my = run;
     runTripModel(r, wx, modelDeps(), ctl.signal, mass?.at).then((m) => {
       if (ctl.signal.aborted || my !== run || !m) return;
-      model = m; modelState = 'ready';
+      model = m; modelState = 'ready'; said.delete('model');
       saveIntervals(calib, m, r, priorProfile(), Date.now()); // the calibration collects every usable interval it models
       if (result) draw(result, lastPlaces);
     }, () => {
       if (ctl.signal.aborted || my !== run) return;
-      modelState = 'failed'; modelKey = '';
-      toast('The fuel model could not be run. The trip is shown without it.', { type: 'error' });
+      modelState = 'failed'; // the key stays: the same inputs are not tried again until Try again (retryModel) or a change
+      once('model', 'The fuel model could not be run. The trip is shown without it.', 'error');
       if (result) draw(result, lastPlaces);
     });
   }
@@ -430,10 +440,10 @@ export function createTripController(deps: TripControllerDeps): TripController {
       state = null;
       void recompute();
     },
-    refresh() { loadsCache = null; botCtx.reset(); botAnalysed.clear(); void refreshList(); void syncDays(); },
+    refresh() { said.clear(); loadsCache = null; botCtx.reset(); botAnalysed.clear(); void refreshList(); void syncDays(); },
     sync() { void syncDays(); },
-    retryWeather() { if (result) { void startWeather(result, run); draw(result, lastPlaces); } },
-    retryModel() { modelKey = ''; if (result) { ensureModel(result); draw(result, lastPlaces); } },
+    retryWeather() { said.delete('weather'); if (result) { void startWeather(result, run); draw(result, lastPlaces); } },
+    retryModel() { said.delete('model'); modelKey = ''; if (result) { ensureModel(result); draw(result, lastPlaces); } },
     showOnMap() {
       const merged = mergedDay((result?.days ?? []).map((d) => d.day));
       if (!merged?.points.length) { toast('The selected days have no GPS fixes to draw.', { type: 'info' }); return; }
