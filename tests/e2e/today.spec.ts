@@ -112,6 +112,8 @@ test('the live card counts the money: net profit and estimated MPG; by the clock
   const counters = today(page).getByRole('group', { name: 'This load so far' });
   await expect(counters).toContainText('Net profit');
   await expect(counters).toContainText('Est. MPG');
+  await expect(counters).toContainText('ETA');
+  await expect(counters).toContainText('Avg speed');
   await expect(today(page).locator('.td-ct-note')).toContainText('Live tracking is off');
   const earned = today(page).locator('.td-ct-v').first();
   const before = await earned.textContent();

@@ -107,7 +107,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   let card: LiveCardParts | null = null;
   // the card's load as last drawn, its loaded miles (the work model's) and whether the tracker follows it
   let shown: { load: Load; miles: number | null; tracked: boolean } | null = null;
-  // what the live counters read 10×/s; set by render() while a live load with a rate is on the card
+  // what the live counters read 1×/s; set by render() while a live load with a rate is on the card
   let live: { load: Load; fuelUsd: number | null; fuelGal: number | null; miles: number | null; counters: Counters; meter: HTMLElement | null; line: HTMLElement; tracked: boolean; pickupAt: number | null; deliveryAt: number | null } | null = null;
   let counters: Counters | null = null;
   // the tracker's last update and when it came (to move on smoothly between updates); the furthest distance shown, per load
@@ -215,7 +215,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     stampSlot.show(stampsKey(loads, now()), () => stampsGroup(loads, now()));
   }
 
-  /** The live counters, 10×/s: the tracker's distance (moved on at the current speed), else the clock. */
+  /** The live counters, 1×/s: the tracker's distance (moved on at the current speed), else the clock. */
   function tickCounters(): void {
     if (!live || !isOpen) return;
     const s = deps.store.get();
@@ -260,7 +260,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   });
   deps.fuel?.subscribe(() => render());
   deps.store.subscribe(['routeSource', 'liveMode', 'profile'], render);
-  // progress (about 1×/s) only moves the meter and the miles line: the counters do it 10×/s for a load with a rate, this
+  // progress (about 1×/s) only moves the meter and the miles line: the counters do it 1×/s for a load with a rate, this
   // for one without; a full render only when the tracker starts or stops following the card's load
   deps.store.subscribe(['progress'], () => {
     if (!isOpen || !shown || !work) return;

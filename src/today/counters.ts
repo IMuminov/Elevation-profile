@@ -1,7 +1,7 @@
-// The four live money tiles inside the Today live card (net profit, estimated MPG). Built once; `set()`
-// rewrites only their text, so redrawing 10×/s keeps focus and costs little.
+// The four live money tiles inside the Today live card (net profit, estimated MPG, ETA, average speed). Built once; `set()`
+// rewrites only their text, so redrawing 1×/s keeps focus and costs little.
 import { formatUzs, type FxRate } from '../money/fx';
-import { usdCents } from '../money/summary';
+import { usdWhole } from '../money/summary';
 import { LOADS_UI } from '../config';
 import { h } from '../ui/dom';
 import type { Earnings } from './earnings';
@@ -14,14 +14,21 @@ export interface Counters {
   set(e: Earnings, cur: Currency): void;
 }
 
-/** One amount in the chosen currency: dollars with cents, UZS in whole so'm (`11,329,000 UZS`). */
-export const moneyIn = (usd: number, cur: Currency): string => (cur.kind === 'usd' ? usdCents(usd) : formatUzs(usd * cur.rate.uzsPerUsd));
+/** One amount in the chosen currency: whole dollars, UZS in whole so'm (`11,329,000 UZS`). */
+export const moneyIn = (usd: number, cur: Currency): string => (cur.kind === 'usd' ? usdWhole(usd) : formatUzs(usd * cur.rate.uzsPerUsd));
 
 /** `1 $ = 12,172.12 UZS · Central Bank of Uzbekistan, 12.12.2026`. */
 export function rateLine(r: FxRate): string {
   const [y, m, d] = r.date.split('-');
   const n = r.uzsPerUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return `1 $ = ${n} UZS · ${r.source === 'CBU' ? 'Central Bank of Uzbekistan' : 'open.er-api.com'}, ${d}.${m}.${y}`;
+}
+
+/** Arrival time in the device's local time: `3:40 PM`, with the weekday when it is not today. */
+export function etaText(at: number, now: number): string {
+  const d = new Date(at);
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return d.toDateString() === new Date(now).toDateString() ? time : `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${time}`;
 }
 
 function counterTile(label: string, cls: string): { el: HTMLElement; value: HTMLElement; sub: HTMLElement } {
@@ -33,10 +40,12 @@ function counterTile(label: string, cls: string): { el: HTMLElement; value: HTML
 export function createCounters(): Counters {
   const profit = counterTile('Net profit', 'td-ct-up');
   const mpg = counterTile('Est. MPG', '');
+  const eta = counterTile('ETA', '');
+  const speed = counterTile('Avg speed', '');
   const note = h('p', { class: 'td-ct-note', hidden: true }, 'Live tracking is off · still counting by the clock from pickup to delivery');
   const fx = h('p', { class: 'td-ct-fx', hidden: true });
   const el = h('div', { class: 'td-counters' },
-    h('div', { class: 'td-ct-grid', role: 'group', 'aria-label': 'This load so far' }, profit.el, mpg.el),
+    h('div', { class: 'td-ct-grid', role: 'group', 'aria-label': 'This load so far' }, profit.el, mpg.el, eta.el, speed.el),
     note, fx);
   const put = (n: HTMLElement, text: string): void => { if (n.textContent !== text) n.textContent = text; };
 
@@ -48,6 +57,11 @@ export function createCounters(): Counters {
       put(profit.sub, e.keptUsd === null || e.projectedProfitUsd === null ? 'no fuel estimate yet' : `of ${$(e.projectedProfitUsd)} · gross − ${LOADS_UI.companyCutPercent}% − fuel`);
       put(mpg.value, e.estMpg === null ? '—' : e.estMpg.toFixed(1));
       put(mpg.sub, e.estMpg === null ? 'no fuel estimate yet' : `for this trip${e.milesDone === null ? '' : ` · ${Math.round(e.milesDone)} mi done`}`);
+      const hoursLeft = e.etaAt === null ? null : Math.max(e.etaAt - e.now, 0) / 3_600_000;
+      put(eta.value, e.etaAt === null ? '—' : etaText(e.etaAt, e.now));
+      put(eta.sub, [e.milesLeft === null ? '' : `${Math.round(e.milesLeft)} mi left`, hoursLeft === null ? '' : `${hoursLeft.toFixed(1)} h`].filter(Boolean).join(' · ') || 'no route length yet');
+      put(speed.value, e.avgMph === null ? '—' : `${e.avgMph.toFixed(1)} mph`);
+      put(speed.sub, e.avgMph === null ? 'since pickup' : `${Math.round(e.milesDone ?? 0)} mi since pickup`);
       note.hidden = e.source !== 'clock';
       fx.hidden = cur.kind !== 'uzs';
       if (cur.kind === 'uzs') put(fx, rateLine(cur.rate));

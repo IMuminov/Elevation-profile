@@ -73,7 +73,7 @@ describe('so\'m text', () => {
   });
   it('converts a dollar amount at the rate, or keeps dollars', () => {
     expect(moneyIn(100, { kind: 'uzs', rate })).toBe('1,217,212 UZS');
-    expect(moneyIn(100, { kind: 'usd' })).toBe('$100.00');
+    expect(moneyIn(100, { kind: 'usd' })).toBe('$100');
   });
   it('names the rate, its source and day', () => {
     expect(rateLine(rate)).toBe("1 $ = 12,172.12 UZS · Central Bank of Uzbekistan, 12.12.2026");
