@@ -1569,7 +1569,8 @@
    "name": "Cross Island Parkway (US 278)",
    "tier": "2",
    "part": "T2-E",
-   "planned_status": "pending"
+   "planned_status": "out-of-scope",
+   "deferred": "Tolls ended: \"Toll collections to end on Hilton Head's Cross Island Parkway June 30, 2021\" (SCDOT press release, scdot.org/inside/SCDOTPress/2021/Post3148.html, read 2026-12-15)."
   },
   {
    "id": 222,
@@ -1942,7 +1943,8 @@
    "name": "Boulevard (SR 161)",
    "tier": "2",
    "part": "T2-E",
-   "planned_status": "pending"
+   "planned_status": "trucks-prohibited",
+   "ban": {"rule": "\"The following height and weight restrictions apply on the Boulevard Bridge at all times: 11’6” height and 7,500 pounds\" (RMTA toll rates page): a loaded 5-axle truck may not cross.", "url": "https://www.rmtaonline.org/toll-rates/", "checked": "2026-12-15"}
   },
   {
    "id": 274,
@@ -1958,7 +1960,8 @@
    "name": "George P. Coleman (US 17)",
    "tier": "2",
    "part": "T2-E",
-   "planned_status": "pending"
+   "planned_status": "out-of-scope",
+   "deferred": "Tolls ended: VDOT stopped toll collection on the George P. Coleman Bridge on August 8, 2025, ahead of the January 1, 2026 deadline in the state budget (Governor of Virginia news release, August 2025; CTB resolution October 2025 removing the toll schedule; read 2026-12-15)."
   },
   {
    "id": 276,

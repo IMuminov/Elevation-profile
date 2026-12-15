@@ -25,7 +25,7 @@
    "file": "midatlantic.2026-12-15.json",
    "bbox": [
     -81.574901,
-    36.907193,
+    36.508561,
     -73.936,
     41.581246
    ],
@@ -51,6 +51,19 @@
     "OH",
     "IL",
     "IN"
+   ]
+  },
+  {
+   "id": "southeast",
+   "file": "southeast.2026-12-15.json",
+   "bbox": [
+    -82.546795,
+    34.623697,
+    -82.215135,
+    34.850996
+   ],
+   "states": [
+    "SC"
    ]
   },
   {
@@ -108,14 +121,14 @@
   }
  ],
  "coverage": {
-  "verified": 173,
-  "total": 327,
+  "verified": 179,
+  "total": 328,
   "byStatus": {
-   "verified": 173,
-   "pending": 51,
-   "trucks-prohibited": 23,
+   "verified": 179,
+   "pending": 43,
+   "trucks-prohibited": 24,
    "local": 34,
-   "out-of-scope": 46
+   "out-of-scope": 48
   }
  },
  "ops": {
@@ -492,6 +505,37 @@
     "tca-eastern",
     "tca-foothill",
     "tca-sjh"
+   ]
+  },
+  "pocahontas": {
+   "region": "midatlantic",
+   "facilities": [
+    "pocahontas-895"
+   ]
+  },
+  "chesapeake-expressway": {
+   "region": "midatlantic",
+   "facilities": [
+    "chesapeake-expressway"
+   ]
+  },
+  "southern-connector": {
+   "region": "southeast",
+   "facilities": [
+    "southern-connector"
+   ]
+  },
+  "rmta": {
+   "region": "midatlantic",
+   "facilities": [
+    "rmta-powhite",
+    "rmta-downtown"
+   ]
+  },
+  "powhite-extension": {
+   "region": "midatlantic",
+   "facilities": [
+    "powhite-extension"
    ]
   }
  }
