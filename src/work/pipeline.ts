@@ -72,6 +72,25 @@ export function daysToRead(bot: readonly BotDayInfo[], facts: readonly DayFacts[
   return [...best.values()].filter((b) => (rows.get(b.date) ?? -1) < b.points).sort((a, b) => b.date.localeCompare(a.date));
 }
 
+/**
+ * Recent days the bot has (from `from`, within the newest `keep` days up to `today`) with no copy saved on this device,
+ * newest first. A day's facts can come from another device (the bot keeps them), and then its copy was never saved
+ * here; but Weeks → Data → Recorded days lists the copies saved on this device, so the phone and the website listed
+ * different days. Fetching these keeps the same recent days on every device. Pure.
+ */
+export function rawToFetch(bot: readonly BotDayInfo[], raw: readonly DaySummary[], from: string, today: string, keep: number = WORK.pipeline.keepRawDays): BotDayInfo[] {
+  const oldest = addDays(today, -(keep - 1));
+  const lo = from > oldest ? from : oldest;
+  const have = new Set(raw.filter((d) => d.points > 0).map((d) => `${d.deviceId}\u0001${d.date}`));
+  const best = new Map<string, BotDayInfo>();
+  for (const b of bot) {
+    if (b.date < lo || b.date > today || b.points <= 0) continue;
+    const x = best.get(b.date);
+    if (!x || b.points > x.points) best.set(b.date, b);
+  }
+  return [...best.values()].filter((b) => !have.has(`${b.device}\u0001${b.date}`)).sort((a, b) => b.date.localeCompare(a.date));
+}
+
 /** Raw copies from the bot that are older than the newest `keep` days and have facts: dropped (the bot keeps them). */
 export function rawToDrop(raw: readonly DaySummary[], facts: readonly DayFacts[], today: string, keep: number = WORK.pipeline.keepRawDays): string[] {
   const oldest = addDays(today, -(keep - 1));
@@ -119,7 +138,12 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
 
   async function readDay(b: BotDayInfo, raw: readonly DaySummary[], keepFrom: string, remote: readonly RemoteFacts[]): Promise<DayFacts> {
     const kept = await remoteDay(b, remote);
-    if (kept) return kept;
+    if (kept) {
+      // the facts were worked out on another device; a recent day still gets its copy here, or Weeks → Data →
+      // Recorded days on this device would miss it while the other device lists it
+      if (b.date >= keepFrom && !raw.some((d) => d.date === b.date && d.deviceId === b.device && d.points > 0)) await deps.raw.save([await deps.botDay(b.date, b.device)]);
+      return kept;
+    }
     const local = raw.find((d) => d.date === b.date && d.deviceId === b.device && d.points >= b.points);
     let day = local ? await deps.raw.get(local.deviceId, local.date) : null;
     if (!day) {
@@ -167,19 +191,28 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
     let n = 0, more = false;
     if (listing && first !== null) {
       const today = deps.today();
-      const todo = daysToRead(await listing, await deps.facts.all(), deps.dateOf(first), today).filter((b) => !chainSeen.has(b.date));
+      const days = await listing;
+      const todo = daysToRead(days, await deps.facts.all(), deps.dateOf(first), today).filter((b) => !chainSeen.has(b.date));
       const batch = todo.slice(0, WORK.pipeline.daysPerRun);
-      more = todo.length > batch.length;
-      const total = chainDone + todo.length;
       const keepFrom = addDays(today, -(WORK.pipeline.keepRawDays - 1));
       const raw = await deps.raw.list();
+      // then the recent days whose facts are here but whose copy is not (worked out on another device), in the same budget
+      const copies = rawToFetch(days, raw, deps.dateOf(first), today).filter((b) => !chainSeen.has(`copy ${b.date}`) && !todo.some((x) => x.date === b.date));
+      const fetch = copies.slice(0, Math.max(0, WORK.pipeline.daysPerRun - batch.length));
+      more = todo.length > batch.length || copies.length > fetch.length;
+      const total = chainDone + todo.length + copies.length;
       const remote = batch.length && deps.remote ? await deps.remote.list().catch(() => []) : [];
       for (const [i, b] of batch.entries()) {
         chainSeen.add(b.date);
         set({ state: 'reading', text: readingText(b.date, chainDone + i + 1, total), done: chainDone + i, total });
         try { await readDay(b, raw, keepFrom, remote); n++; } catch { more = false; /* read again next time */ }
       }
-      chainDone += batch.length;
+      for (const [i, b] of fetch.entries()) {
+        chainSeen.add(`copy ${b.date}`);
+        set({ state: 'reading', text: readingText(b.date, chainDone + batch.length + i + 1, total), done: chainDone + batch.length + i, total });
+        try { await deps.raw.save([await deps.botDay(b.date, b.device)]); n++; } catch { more = false; /* read again next time */ }
+      }
+      chainDone += batch.length + fetch.length;
       for (const key of rawToDrop(await deps.raw.list(), await deps.facts.all(), today)) await deps.raw.remove(key).catch(() => undefined);
     }
     if (!more) {

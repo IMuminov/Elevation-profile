@@ -10,7 +10,7 @@ import { prepareDay } from '../../../src/trip/tripData';
 import type { DaySummary, RecordedDay } from '../../../src/trip/types';
 import { addDays } from '../../../src/work/clock';
 import type { DayFacts } from '../../../src/work/dayFacts';
-import { createPipeline, daysToRead, firstTripTs, LOOKING_TEXT, PAUSED_TEXT, rawToDrop, readingText, type PipelineDeps } from '../../../src/work/pipeline';
+import { createPipeline, daysToRead, firstTripTs, LOOKING_TEXT, PAUSED_TEXT, rawToDrop, rawToFetch, readingText, type PipelineDeps } from '../../../src/work/pipeline';
 import { FIXTURE_FACTS, load } from './helpers';
 
 const bot = (date: string, device = 'P1', points = 100): BotDayInfo => ({ date, device, points, motion: 0, events: 0, vibration: 0, weather: 0, distanceM: 0, firstTs: null, lastTs: null });
@@ -38,6 +38,16 @@ describe('which days are read', () => {
     expect(rawToDrop(raw, have, today)).toEqual([`trip:day:P1:${old}`]);
   });
 
+  it('recent days with no copy saved here are fetched (their facts may come from another device); older ones are not', () => {
+    const today = '2026-12-15';
+    const list = [bot('2026-12-15'), bot('2026-12-14'), bot('2026-12-11', 'P1', 50), bot('2026-12-11', 'P2', 80), bot('2026-12-10'), bot('2026-11-20'), bot('2026-12-09', 'P1', 0)];
+    const raw = [summary('2026-12-14'), summary('2026-12-15', 'P1', 0)];
+    expect(rawToFetch(list, raw, '2026-12-09', today).map((b) => `${b.date} ${b.device}`))
+      .toEqual(['2026-12-15 P1', '2026-12-11 P2', '2026-12-10 P1']);
+    // nothing before the first trip
+    expect(rawToFetch(list, raw, '2026-12-11', today).map((b) => b.date)).toEqual(['2026-12-15', '2026-12-11']);
+  });
+
   it('the first trip\'s start is the earliest first moment of any load, a day early', () => {
     const loads = [load('A', '12-07-2026 07:00', '12-07-2026 12:00'), load('B', '12-01-2026 07:00', '12-02-2026 12:00'), load('U', null, null)];
     expect(firstTripTs(loads)).toBe(Date.parse('2026-12-01T12:00:00Z') - 86_400_000);
@@ -62,7 +72,8 @@ function fakes(over: Partial<PipelineDeps> = {}) {
     facts: { all: async () => stored, put: async (f) => { const i = stored.findIndex((x) => x.date === f.date && x.deviceId === f.deviceId); if (i >= 0) stored.splice(i, 1); stored.push(f); } },
     raw: {
       list: async () => raw, get: async (d, date) => (raw.some((r) => r.deviceId === d && r.date === date) ? rawDay(date, d) : null),
-      save: async (days) => { for (const d of days) saved.push(d.date); }, remove: async (k) => { removed.push(k); },
+      // like the real store: a saved day is listed afterwards
+      save: async (days) => { for (const d of days) { saved.push(d.date); if (!raw.some((r) => r.deviceId === d.deviceId && r.date === d.date)) raw.push(summary(d.date, d.deviceId, d.points.length)); } }, remove: async (k) => { removed.push(k); },
     },
     prepare: prepareDay,
     loads: () => [load('A', '12-02-2026 07:00', '12-03-2026 12:00')],
@@ -121,8 +132,9 @@ describe('a run', () => {
     await createPipeline(f.deps).run();
     await settle();
     expect(got).toEqual(['2026-12-05']);
-    expect(f.read).toEqual(['2026-12-04']);
-    expect(f.saved).toEqual(['2026-12-04']); // no raw copy for the day that came as facts
+    // the day that came as facts is still saved here (so Recorded days lists the same days on every device)
+    expect(f.read).toEqual(['2026-12-05', '2026-12-04']);
+    expect(f.saved).toEqual(['2026-12-05', '2026-12-04']);
     expect(f.stored.map((x) => x.date).sort()).toEqual(['2026-12-04', '2026-12-05']);
     const g = fakes({ botDays: () => Promise.resolve([bot('2026-12-05')]), remote: { list: () => Promise.reject(new Error('404')), get: async () => null } });
     await createPipeline(g.deps).run();
