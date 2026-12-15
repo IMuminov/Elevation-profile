@@ -810,8 +810,8 @@ export const TODAY_UI = {
   attentionMax: 8,
   /** The live card re-reads the clock this often (ms). */
   tickMs: 30_000,
-  /** The live money counters (earned, fuel, kept, per hour) redraw this often (ms): 10×/s. */
-  counterTickMs: 100,
+  /** The live money counters (net profit, est. MPG, ETA, average speed) redraw this often (ms): once a second. */
+  counterTickMs: 1000,
   /** Between tracker updates the counters move on at the current speed for at most this long (ms). */
   counterExtrapolateMaxMs: 1000,
   /** Per hour shows only from this many hours after pickup (a few minutes in, it is noise). */
@@ -822,6 +822,8 @@ export const TODAY_UI = {
    */
   perHourMaxRatio: 3,
   perHourMaxUsd: 500,
+  /** Average speed shows only while it is believable (mph); above this the tracker is ahead of the clock. */
+  avgMphMax: 90,
   /** From this page width (px) Today shows two columns (live card and week | attention and fuel); src/styles/today.css. */
   wideMinPx: 1000,
 } as const;

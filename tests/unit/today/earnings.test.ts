@@ -98,3 +98,31 @@ describe('perHourSoFar', () => {
     expect(perHourSoFar(2_285, 1, null)).toBeNull();
   });
 });
+
+describe('net profit and estimated MPG', () => {
+  it('projects gross − cut − fuel and estimates MPG from miles over gallons', () => {
+    const e = liveEarnings({ ...base, fuelGal: 400, loadMiles: 2_400 });
+    expect(e?.projectedProfitUsd).toBeCloseTo(10_000 * 0.88 - 1_600);
+    expect(e?.estMpg).toBeCloseTo(6);
+  });
+  it('is null without fuel', () => {
+    const e = liveEarnings({ ...base, fuelUsd: null, fuelGal: null });
+    expect(e?.projectedProfitUsd).toBeNull();
+    expect(e?.estMpg).toBeNull();
+  });
+});
+
+describe('average speed and ETA', () => {
+  it('is miles driven over hours since pickup; ETA is the miles left at that speed', () => {
+    const e = liveEarnings({ ...base, loadMiles: 2_400, routeM: null, alongM: null });
+    // clock mode: 3 h of 40 h → 180 mi done in 3 h = 60 mph; 2,220 mi left → 37 h
+    expect(e?.avgMph).toBeCloseTo(60);
+    expect(e?.milesLeft).toBeCloseTo(2_220);
+    expect(e?.etaAt).toBeCloseTo(base.now + 37 * H, -3);
+  });
+  it('has no speed in the first minutes and falls back to the scheduled delivery', () => {
+    const e = liveEarnings({ ...base, now: PICKUP + 60_000 });
+    expect(e?.avgMph).toBeNull();
+    expect(e?.etaAt).toBe(PICKUP + 40 * H);
+  });
+});

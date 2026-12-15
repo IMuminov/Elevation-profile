@@ -107,8 +107,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   let card: LiveCardParts | null = null;
   // the card's load as last drawn, its loaded miles (the work model's) and whether the tracker follows it
   let shown: { load: Load; miles: number | null; tracked: boolean } | null = null;
-  // what the live counters read 10×/s; set by render() while a live load with a rate is on the card
-  let live: { load: Load; fuelUsd: number | null; miles: number | null; counters: Counters; meter: HTMLElement | null; line: HTMLElement; tracked: boolean; pickupAt: number | null; deliveryAt: number | null } | null = null;
+  // what the live counters read 1×/s; set by render() while a live load with a rate is on the card
+  let live: { load: Load; fuelUsd: number | null; fuelGal: number | null; miles: number | null; counters: Counters; meter: HTMLElement | null; line: HTMLElement; tracked: boolean; pickupAt: number | null; deliveryAt: number | null } | null = null;
   let counters: Counters | null = null;
   // the tracker's last update and when it came (to move on smoothly between updates); the furthest distance shown, per load
   let lastProgress: unknown = null;
@@ -203,7 +203,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     shown = trip ? { load: trip.load, miles: milesOf(m, trip.id), tracked: model?.fraction !== null } : null;
     live = card && counters && trip
       // the counters run the trip's fuel plan (the saved estimate) along the route; its measured fuel comes with fill-ups
-      ? { load: trip.load, fuelUsd: fuelPlanOf(records?.get(trip.id))?.usd ?? null, miles: milesOf(m, trip.id), counters, meter: card.meter, line: card.line, tracked: model?.fraction !== null,
+      ? { load: trip.load, fuelUsd: fuelPlanOf(records?.get(trip.id))?.usd ?? null, fuelGal: fuelPlanOf(records?.get(trip.id))?.gal ?? null, miles: milesOf(m, trip.id), counters, meter: card.meter, line: card.line, tracked: model?.fraction !== null,
         pickupAt: trip.phases.find((p) => p.kind === 'loaded')?.startTs ?? trip.startTs, deliveryAt: trip.delivery.depart?.ts ?? null }
       : null;
     tickCounters();
@@ -215,7 +215,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     stampSlot.show(stampsKey(loads, now()), () => stampsGroup(loads, now()));
   }
 
-  /** The live counters, 10×/s: the tracker's distance (moved on at the current speed), else the clock. */
+  /** The live counters, 1×/s: the tracker's distance (moved on at the current speed), else the clock. */
   function tickCounters(): void {
     if (!live || !isOpen) return;
     const s = deps.store.get();
@@ -233,7 +233,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       shownAlong.set(live.load.id, alongM);
     }
     const out = liveEarnings({
-      rate: live.load.rate, cutPercent: LOADS_UI.companyCutPercent, fuelUsd: live.fuelUsd,
+      rate: live.load.rate, cutPercent: LOADS_UI.companyCutPercent, fuelUsd: live.fuelUsd, fuelGal: live.fuelGal,
       pickupAt: live.pickupAt, deliveryAt: live.deliveryAt, now: t,
       routeM: own, alongM, loadMiles: live.miles,
     });
@@ -260,7 +260,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   });
   deps.fuel?.subscribe(() => render());
   deps.store.subscribe(['routeSource', 'liveMode', 'profile'], render);
-  // progress (about 1×/s) only moves the meter and the miles line: the counters do it 10×/s for a load with a rate, this
+  // progress (about 1×/s) only moves the meter and the miles line: the counters do it 1×/s for a load with a rate, this
   // for one without; a full render only when the tracker starts or stops following the card's load
   deps.store.subscribe(['progress'], () => {
     if (!isOpen || !shown || !work) return;

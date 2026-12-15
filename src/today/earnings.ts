@@ -11,6 +11,8 @@ export interface EarningsInput {
   cutPercent: number;
   /** The load's whole fuel cost (measured, else the saved estimate); null when not known yet. */
   fuelUsd: number | null;
+  /** The load's whole fuel plan in gallons (for the estimated MPG); null when not known. */
+  fuelGal?: number | null;
   /** Pickup start and delivery end (epoch ms). */
   pickupAt: number | null;
   deliveryAt: number | null;
@@ -40,6 +42,18 @@ export interface Earnings {
   fuelPerMile: number | null;
   /** Earned minus fuel burned; null while the fuel is unknown. */
   keptUsd: number | null;
+  /** The load's whole net profit: gross − company cut − fuel cost; null while the fuel is unknown. */
+  projectedProfitUsd: number | null;
+  /** The clock the figures were computed at (epoch ms). */
+  now: number;
+  /** Miles driven over the hours since pickup (mph); null in the first minutes, before pickup and when not believable. */
+  avgMph: number | null;
+  /** Miles of the load still to drive. */
+  milesLeft: number | null;
+  /** Estimated arrival (epoch ms): miles left at the average speed from now, else the scheduled delivery; null when neither is known. */
+  etaAt: number | null;
+  /** Estimated MPG of the trip: its miles over its planned fuel gallons; null when either is unknown. */
+  estMpg: number | null;
   /**
    * Earned so far over the hours since pickup; null for the first minutes (too noisy), before pickup, and when it is not
    * believable (over `perHourMaxRatio` × planned or `perHourMaxUsd`: the tracker is far ahead of the clock).
@@ -77,6 +91,12 @@ export function liveEarnings(i: EarningsInput): Earnings | null {
   const earnedUsd = netUsd * fraction;
   const fuelUsd = i.fuelUsd === null ? null : i.fuelUsd * fraction;
   const plannedPerHour = window === null ? null : netUsd / (window / 3_600_000);
+  const milesDone = miles === null ? null : miles * fraction;
+  const hours = (i.now - i.pickupAt) / 3_600_000;
+  const mph = milesDone !== null && hours >= TODAY_UI.perHourMinHours ? milesDone / hours : null;
+  const avgMph = mph !== null && mph > 0 && mph <= TODAY_UI.avgMphMax ? mph : null;
+  const milesLeft = miles === null ? null : miles - (milesDone ?? 0);
+  const etaAt = avgMph !== null && milesLeft !== null ? i.now + (milesLeft / avgMph) * 3_600_000 : i.deliveryAt;
   return {
     source: gps ? 'gps' : 'clock',
     fraction,
@@ -86,14 +106,20 @@ export function liveEarnings(i: EarningsInput): Earnings | null {
     fuelUsd,
     fuelPerMile: i.fuelUsd === null || miles === null ? null : i.fuelUsd / miles,
     keptUsd: fuelUsd === null ? null : earnedUsd - fuelUsd,
+    projectedProfitUsd: i.fuelUsd === null ? null : netUsd - i.fuelUsd,
+    estMpg: miles !== null && i.fuelGal != null && i.fuelGal > 0 ? miles / i.fuelGal : null,
     perHour: perHourSoFar(earnedUsd, (i.now - i.pickupAt) / 3_600_000, plannedPerHour),
     plannedPerHour,
-    milesDone: miles === null ? null : miles * fraction,
+    milesDone,
+    now: i.now,
+    avgMph,
+    milesLeft,
+    etaAt,
   };
 }
 
 /**
- * Between tracker updates, move the distance on at the current speed so the counters tick smoothly (10×/s); never past
+ * Between tracker updates, move the distance on at the current speed so the counters tick smoothly (1×/s); never past
  * `maxMs` after the last update, never past the end of the route.
  */
 export function extrapolateAlong(alongM: number, speedMps: number | null, sinceMs: number, maxMs: number, routeM: number): number {
