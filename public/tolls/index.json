@@ -70,9 +70,9 @@
    "id": "texas",
    "file": "texas.2026-12-15.json",
    "bbox": [
-    -97.533304,
-    32.300429,
-    -96.452082,
+    -97.884552,
+    25.869351,
+    -95.401515,
     33.303042
    ],
    "states": [
@@ -95,14 +95,14 @@
   }
  ],
  "coverage": {
-  "verified": 123,
-  "total": 315,
+  "verified": 131,
+  "total": 320,
   "byStatus": {
-   "verified": 123,
-   "pending": 91,
+   "verified": 131,
+   "pending": 87,
    "trucks-prohibited": 22,
    "local": 34,
-   "out-of-scope": 45
+   "out-of-scope": 46
   }
  },
  "ops": {
@@ -364,6 +364,29 @@
     "ntta-aatt",
     "ntta-mclb",
     "ntta-lltb"
+   ]
+  },
+  "txdot-ctts": {
+   "region": "texas",
+   "facilities": [
+    "txdot-loop-1",
+    "txdot-sh130",
+    "txdot-sh45n",
+    "txdot-sh45se"
+   ]
+  },
+  "fbctra": {
+   "region": "texas",
+   "facilities": [
+    "fbctra-fort-bend-parkway",
+    "fbctra-grand-parkway",
+    "fbctra-westpark"
+   ]
+  },
+  "ccrma": {
+   "region": "texas",
+   "facilities": [
+    "ccrma-sh550"
    ]
   }
  }

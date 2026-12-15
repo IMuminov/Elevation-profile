@@ -2939,7 +2939,7 @@
   "table": "TABLE T-1, PART 2",
   "miles": 3,
   "tier": "2",
-  "part": "T2-B",
+  "part": "T2-B2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -2965,7 +2965,7 @@
   "table": "TABLE T-1, PART 3",
   "miles": 12,
   "tier": "2",
-  "part": "T2-B",
+  "part": "T2-B2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -2991,7 +2991,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 67,
   "tier": "2",
-  "part": "T2-B",
+  "part": "T2-B2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -3004,7 +3004,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 24,
   "tier": "2",
-  "part": "T2-B",
+  "part": "T2-B2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -3017,10 +3017,11 @@
   "table": "TABLE T-1, PART 4",
   "miles": 19,
   "tier": "2",
-  "part": "T2-B",
+  "part": "T2-B2",
   "planned": "pending",
   "facility": null,
-  "status": "pending"
+  "status": "pending",
+  "note": "Harris County part (HCTRA). The Fort Bend County part is addition X-19 (FBCTRA, priced in T2-B)."
  },
  {
   "id": 254,
@@ -3043,11 +3044,11 @@
   "table": "TABLE T-1, PART 4",
   "miles": 22.5,
   "tier": "2",
-  "part": "T2-B",
+  "part": "T2-B2",
   "planned": "pending",
   "facility": null,
   "status": "pending",
-  "note": "Bought by TxDOT and renumbered SH 255; verify in T2-B whether tolls are still collected."
+  "note": "Bought by TxDOT and renumbered SH 255. T2-B (2026-12-15): TxDOT's toll-road pages list no SH 255 rates and OSM marks most of it toll=no; whether tolls are still collected is unverified (T2-B2)."
  },
  {
   "id": 256,
@@ -3057,7 +3058,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 10.2,
   "tier": "2",
-  "part": "T2-B",
+  "part": "T2-B2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -3070,10 +3071,11 @@
   "table": "TABLE T-1, PART 4",
   "miles": 8.2,
   "tier": "2",
-  "part": "T2-B",
+  "part": "T2-B2",
   "planned": "pending",
   "facility": null,
-  "status": "pending"
+  "status": "pending",
+  "note": "Harris County part (HCTRA, Beltway 8 to US 90A). The Fort Bend County part is addition X-18 (FBCTRA, priced in T2-B)."
  },
  {
   "id": 258,
@@ -3085,8 +3087,8 @@
   "tier": "2",
   "part": "T2-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "txdot-sh45n",
+  "status": "verified"
  },
  {
   "id": 259,
@@ -3098,8 +3100,8 @@
   "tier": "2",
   "part": "T2-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "txdot-sh45se",
+  "status": "verified"
  },
  {
   "id": 260,
@@ -3111,8 +3113,9 @@
   "tier": "2",
   "part": "T2-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "txdot-sh130",
+  "status": "verified",
+  "note": "T2-B: segments 1-4 (TxDOT Central Texas Turnpike System, Georgetown to SH 45 SE) are priced; segments 5-6 (private SH 130 Concession Company) are addition X-20 (T2-B2)."
  },
  {
   "id": 261,
@@ -3150,8 +3153,8 @@
   "tier": "2",
   "part": "T2-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "txdot-loop-1",
+  "status": "verified"
  },
  {
   "id": 305,
@@ -3228,8 +3231,8 @@
   "tier": "2",
   "part": "T2-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fbctra-grand-parkway",
+  "status": "verified"
  },
  {
   "id": 328,
@@ -3240,9 +3243,10 @@
   "miles": 8.9,
   "tier": "2",
   "part": "T2-B",
-  "planned": "pending",
+  "planned": "out-of-scope",
   "facility": null,
-  "status": "pending"
+  "status": "out-of-scope",
+  "note": "Tolls removed: \"The tolls have been removed from the Cesar Chavez Express Toll Lanes. That means that there is no charge to use the stretch of Loop 375 from roughly US54 headed east to the Zaragoza Port of Entry\" (Camino Real RMA, crrma.org, read 2026-12-15)."
  },
  {
   "id": 329,
@@ -3267,8 +3271,8 @@
   "tier": "2",
   "part": "T2-B",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ccrma-sh550",
+  "status": "verified"
  },
  {
   "id": 331,
@@ -3278,7 +3282,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 6.2,
   "tier": "2",
-  "part": "T2-B",
+  "part": "T2-B2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -4217,5 +4221,75 @@
   "facility": "ntta-360",
   "status": "verified",
   "source": "https://www.ntta.org/360-tollway"
+ },
+ {
+  "id": "X-18",
+  "state": "Texas",
+  "name": "Fort Bend Parkway Toll Road (Fort Bend County: Beltway 8 to Sienna Parkway)",
+  "authority": "Fort Bend County Toll Road Authority",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-B",
+  "planned": "pending",
+  "facility": "fbctra-fort-bend-parkway",
+  "status": "verified",
+  "source": "https://www.fbctra.com/toll-roads/"
+ },
+ {
+  "id": "X-19",
+  "state": "Texas",
+  "name": "Fort Bend Westpark Tollway (Fort Bend County: county line to Spring Green Road)",
+  "authority": "Fort Bend County Toll Road Authority",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-B",
+  "planned": "pending",
+  "facility": "fbctra-westpark",
+  "status": "verified",
+  "source": "https://www.fbctra.com/toll-roads/"
+ },
+ {
+  "id": "X-20",
+  "state": "Texas",
+  "name": "SH 130 segments 5-6 (Mustang Ridge to Seguin)",
+  "authority": "SH 130 Concession Company",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-B2",
+  "planned": "pending",
+  "facility": null,
+  "status": "pending",
+  "source": "https://www.mysh130.com/"
+ },
+ {
+  "id": "X-21",
+  "state": "Texas",
+  "name": "SH 99 Grand Parkway System, segments E, F-1, F-2, G, H, I-1, I-2 (TxDOT, Houston)",
+  "authority": "Texas Department of Transportation / Grand Parkway Transportation Corporation",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-B3",
+  "planned": "pending",
+  "facility": null,
+  "status": "pending",
+  "source": "https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/sh99-grand-parkway-system-toll-rates.html"
+ },
+ {
+  "id": "X-22",
+  "state": "Texas",
+  "name": "SH 249 Aggie Expressway, segment 1 (TxDOT, Montgomery and Grimes counties)",
+  "authority": "Texas Department of Transportation",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-B3",
+  "planned": "pending",
+  "facility": null,
+  "status": "pending",
+  "source": "https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/sh249-project-toll-rates.html"
  }
 ]

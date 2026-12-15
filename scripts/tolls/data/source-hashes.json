@@ -12,6 +12,9 @@
   "https://www.cbbt.com/wp-content/uploads/2026/01/CBBT-Toll-Benchmarkeff010126.pdf": "5a1cd2f05b2eac082009613c7082c58b73722f5a1b4d6082fbee13cf1d06c9dc",
   "https://www.cbbt.com/regulations/": "314eca2e280d0795ede006c3f4033d69ef8598f1060eec60b9bfec75260e25c3"
  },
+ "ccrma": {
+  "https://ccrma.org/wp-content/uploads/2026/08/CCRMA-Toll-Rates.pdf": "d940e37ade09d4a3b8f3553a1ef35733b6e90a878bb07f6da5465f3303c2b0fa"
+ },
  "chicago-skyway": {
   "https://www.chicagoskyway.org/toll-information/": "836fa9503cbce294e4944f419eea09dbb59ce061f2c9b383135351048049b8b3"
  },
@@ -51,6 +54,9 @@
   "https://www.drpa.org/news/news.asp?param=2&num=9660": "d5cf9000d46cc939a35f80f588b222e1684b8d4f4becf879284e26a86bf291c6",
   "https://www.drpa.org/travel/truck-permit.html": "9ef445a6c27ab6999d1b5dce97c97ca4e32c2f39fe211f03ab0328b556416533",
   "https://www.drpa.org/bridges/commodore-barry-bridge.asp": "db43f0582f896f443699a15f6bddc2a7c5b4c11a5853df33ca151aa23139e755"
+ },
+ "fbctra": {
+  "https://www.fbctra.com/toll-roads/": "ec68004fa696073d818a7650b8e0b9e3441a3789231b7919a52169895ebc41d0"
  },
  "florida-turnpike": {},
  "garden-state-parkway": {
@@ -143,6 +149,9 @@
   "https://www.ritba.org/wp-content/uploads/2024/10/FY2024-Audit.pdf": "a833c8574a16e2dcb7c7881097d34a473ab86127d093b2c68b74a16997bc8bba",
   "https://www.ritba.org/wp-content/uploads/2021/10/RFP-21-08-Toll-Collection-System-Upgrade.pdf": "69b2bf998e6e3f1865a3c12d8136d740ecf1c8c97508c752d23141b0b17c7268",
   "https://www.ritba.org/wp-content/uploads/2026/07/Official-Statement-RITBA-Taxable-Refunding-Toll-Revenue-Bonds-Series-2019-1.pdf": "8d0aa7718fa82eb6da080e95fba3db3eb1fa4ddf4af8dab35470e343d977cc74"
+ },
+ "txdot-ctts": {
+  "https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/central-texas-turnpike-system-toll-rates.html": "6f6b9cc124be837d676875280f28b94d7202d881f1282827b1a430865ade8290"
  },
  "wv-turnpike": {
   "https://turnpike.wv.gov/media/156/download?inline": "78f03f2987beb71b868cbbd054f0d4676a01c05e2a6f14682f61ab61e467b009",
