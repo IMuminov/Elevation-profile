@@ -17,7 +17,6 @@
 // Mainline gantries stand on the two-way main lanes (a point for each direction); each ramp pair is one entry and one exit
 // ramp, both charged at the row's rate (small radius, so the main lanes beside them are not charged).
 import { axleMap } from '../classes.mjs';
-import { AXLES } from '../lib.mjs';
 
 const SITE = 'https://www.netrma.org';
 const OPERATOR = 'North East Texas Regional Mobility Authority (NETRMA)';
@@ -47,6 +46,7 @@ const slugOf = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$
 /** Pure: the rows → points (mainline: both directions, 30 m; ramps: the ramp's direction, 20 m) and per-version rates. */
 export function facilityParts(rows = ROWS) {
   const points = [];
+  /** @type {Record<number, Record<string, Record<string, { tag: number[], mail: number[] }>>>} */
   const rates = { 2025: {}, 2027: {} };
   for (const [label, kind, base, nodes] of rows) {
     const sites = kind === 'main' ? nodes.flatMap(([lng, lat, b]) => [[lng, lat, b], [lng, lat, (b + 180) % 360]]) : nodes;
