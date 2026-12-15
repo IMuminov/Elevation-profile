@@ -5,8 +5,8 @@ import { addressesHash, buildFuelRecord, isOutdated, loadGrossLb, parseFuelRecor
 
 const load = (over: Partial<Load> = {}): Load => ({
   id: 'L1', loadNo: null, broker: null, rate: 1000, weight: null, equipment: null, commodity: null,
-  pickup: { when: null, address: '100 TEST RD, Jersey City, NJ 07097', zip: '07097' },
-  delivery: { when: null, address: '500 E SAMPLE AVE, Oak Creek, WI 53154', zip: '53154' },
+  pickup: { when: null, address: '100 Test Rd, Jersey City, NJ 07097', zip: '07097' },
+  delivery: { when: null, address: '500 E Sample Ave, Oak Creek, WI 53154', zip: '53154' },
   miles: { deadhead: 20, loaded: 870, total: 890 }, ...over,
 });
 const sim = { speedMph: 65, fuelGal: 120.5, distanceM: 870 * 1609.344, reducedFidelity: false, terrainUsableFraction: 1 };
@@ -17,7 +17,7 @@ const input = (over: Partial<Parameters<typeof buildFuelRecord>[0]> = {}) => ({
 describe('addressesHash', () => {
   it('ignores case and spacing but changes with an address or ZIP', () => {
     const a = addressesHash(load());
-    expect(addressesHash(load({ pickup: { when: 'x', address: '80  COUNTY RD, jersey city, nj 07097', zip: '07097' } }))).toBe(a);
+    expect(addressesHash(load({ pickup: { when: 'x', address: '100  TEST RD, jersey city, nj 07097', zip: '07097' } }))).toBe(a);
     expect(addressesHash(load({ delivery: { when: null, address: '1 Other St, Oak Creek, WI 53154', zip: '53154' } }))).not.toBe(a);
     expect(addressesHash(load({ pickup: { when: null, address: null, zip: '07097' } }))).not.toBe(a);
   });

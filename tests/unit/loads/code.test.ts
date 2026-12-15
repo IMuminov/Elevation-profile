@@ -4,13 +4,17 @@ import { authHeader, authHow, loadAuth, saveAuth } from '../../../src/loads/auth
 import { cleanCode, deviceName, formatCode, isCompleteCode } from '../../../src/loads/code';
 
 describe('login code helpers', () => {
-  it('cleans to at most 8 digits and formats 4 + 4', () => {
-    expect(cleanCode('12ab 34-56 7890')).toBe('12345678');
+  it('cleans to at most 12 digits and formats in groups of 4', () => {
+    expect(cleanCode('12ab 34-56 7890 1234 99')).toBe('123456789012');
     expect(formatCode('1234')).toBe('1234');
     expect(formatCode('12345')).toBe('1234 5');
-    expect(formatCode('1234 5678 99')).toBe('1234 5678');
-    expect(isCompleteCode('1234 5678')).toBe(true);
+    expect(formatCode('1234 5678 99')).toBe('1234 5678 99');
+    expect(formatCode('1234 5678 9012 34')).toBe('1234 5678 9012');
+    expect(formatCode('')).toBe('');
+    expect(isCompleteCode('1234 5678 9012')).toBe(true);
+    expect(isCompleteCode('1234 5678')).toBe(true); // an older bot's 8-digit code
     expect(isCompleteCode('1234 567')).toBe(false);
+    expect(isCompleteCode('1234 5678 901')).toBe(false);
   });
   it('names the device', () => {
     expect(deviceName('anything', true)).toBe('Phone app');
