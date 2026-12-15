@@ -177,12 +177,12 @@ Generated 2026-12-15 from `docs/tolls-coverage.json`: 328 rows (298 FHWA T-1, 30
 | T2-D | 9 | 8 |  | 1 |  |  |
 | T2-D2 | 3 | 3 |  |  |  |  |
 | T2-D3 | 1 |  | 1 |  |  |  |
-| T2-E | 13 | 6 | 4 | 1 |  | 2 |
+| T2-E | 13 | 9 | 1 | 1 |  | 2 |
 | T2-E2 | 1 |  | 1 |  |  |  |
 | T2-F | 20 |  | 20 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **328** | **179** | **43** | **24** | **34** | **48** |
+| **All** | **328** | **182** | **40** | **24** | **34** | **48** |
 
 Facilities with a status other than pending:
 
@@ -290,6 +290,7 @@ Facilities with a status other than pending:
 - `mta-marine-parkway-bridge` (verified): FHWA/addition rows 176
 - `mta-cross-bay-bridge` (verified): FHWA/addition rows 177
 - `ny-thruway-new-rochelle` (verified): FHWA/addition rows 186
+- `triangle-expressway` (verified): FHWA/addition rows 193
 - `ohio-turnpike` (verified): FHWA/addition rows 196
 - `ota-turner` (verified): FHWA/addition rows 197
 - `ota-will-rogers` (verified): FHWA/addition rows 198
@@ -326,6 +327,8 @@ Facilities with a status other than pending:
 - `cbbt` (verified): FHWA/addition rows 274
 - `powhite-extension` (verified): FHWA/addition rows 276
 - `rmta-downtown` (verified): FHWA/addition rows 277
+- `dulles-toll-road` (verified): FHWA/addition rows 279
+- `dulles-greenway` (verified): FHWA/addition rows 280
 - `chesapeake-expressway` (verified): FHWA/addition rows 281
 - `pocahontas-895` (verified): FHWA/addition rows 282
 - `wv-turnpike` (verified): FHWA/addition rows 288

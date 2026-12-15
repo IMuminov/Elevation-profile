@@ -68,6 +68,12 @@
   "https://www.drpa.org/travel/truck-permit.html": "9ef445a6c27ab6999d1b5dce97c97ca4e32c2f39fe211f03ab0328b556416533",
   "https://www.drpa.org/bridges/commodore-barry-bridge.asp": "db43f0582f896f443699a15f6bddc2a7c5b4c11a5853df33ca151aa23139e755"
  },
+ "dulles-greenway": {
+  "https://www.dullesgreenway.com/wp-content/themes/dulles-greenway/resources/assets/json/tolls-2025-08-01.json": "6f036ae483b5c7f86631f7d42517e0b2bf54e708c3dd80b460aee1effae55c40"
+ },
+ "dulles-toll-road": {
+  "https://www.dullestollroad.com/sites/dullestollroad.com/files/inline-images/DTR%20Rates%202_0.jpg": "e96c9284dbe893a1b732c92404ecf5d32a9d3df3eaa5f9222bef705988478d3b"
+ },
  "fbctra": {
   "https://www.fbctra.com/toll-roads/": "ec68004fa696073d818a7650b8e0b9e3441a3789231b7919a52169895ebc41d0"
  },
@@ -185,6 +191,9 @@
  "tca": {},
  "thea": {
   "https://tampa-xway.com/wp-content/uploads/2026/02/THEA-ACFR_2025_DRAFT_V5_26.02.11_PAGES.pdf": "2068e913f37b1c5c52bd83e03b0e382608a357c604cdf00bfa244cf333c8704a"
+ },
+ "triangle-expressway": {
+  "https://www.ncdot.gov/about-us/board-offices/boards/turnpike-authority/Documents/2025-11-20-turnpike-finance-committee-meeting-presentation.pdf": "fccce872d2c323e205d2209dbbcde046823730cd8588d7541e6d147f40eb4885"
  },
  "txdot-ctts": {
   "https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/central-texas-turnpike-system-toll-rates.html": "6f6b9cc124be837d676875280f28b94d7202d881f1282827b1a430865ade8290"

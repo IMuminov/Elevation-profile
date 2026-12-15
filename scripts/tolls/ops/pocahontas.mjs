@@ -21,7 +21,7 @@ axleMap(CLASSES);
 const SITES = [
   { label: 'Main Toll Plaza', name: 'Pocahontas Parkway main toll plaza', nodes: [[-77.407878, 37.445667, 242], [-77.407761, 37.445486, 62]], radiusM: 40 },
   { label: 'Laburnum Ave.', name: 'Pocahontas Parkway Laburnum Ave. ramp', nodes: [[-77.384836, 37.460406, 326], [-77.38468, 37.458745, 165]], radiusM: 15 },
-  { label: 'Airport Drive', name: 'Pocahontas Parkway Airport Drive ramp', nodes: [[-77.339627, 37.480421, 339], [-77.339845, 37.47802, 177]], radiusM: 15 },
+  { label: 'Airport Drive', name: 'Pocahontas Parkway Airport Drive ramp', nodes: [[-77.339627, 37.480421, 339], [-77.339845, 37.47802, 177]], radiusM: 30 },
 ];
 
 /** Pure: the rates page → { effective, rows: { [axles]: cents per plaza (PLAZAS order) } }. */
