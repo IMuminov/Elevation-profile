@@ -1,8 +1,10 @@
 // Florida's Turnpike Enterprise (T1-H): Turnpike mainline SR 91 (FHWA 46), Homestead Extension SR 821 (50), Beachline
 // West SR 528 (49), Sawgrass Expressway SR 869 (54), Veterans Expressway SR 589 (56), Seminole Expressway SR 417 (57),
 // Southern Connector Extension SR 417 (61), Suncoast Parkway SR 589 (63), Polk Parkway SR 570 (64).
-// Not here (DECISIONS "Tolls T1-H"): Beachline East (47; FTE prints only its "FDOT portion", the rest is CFX's) and the
-// I-4 Connector (339; one plaza charging by movement, S/Z/T, with no way to tell the lanes apart).
+// I-4 Connector (339, T1-H2): one plaza, a toll per movement. FTE's map defines them: "S" = to/from the east on I-4 and the west
+// on the Selmon Expressway, "Z" = to/from the west on I-4 and the east on the Selmon, "T" = both I-4 directions to/from the Port of
+// Tampa (22nd Street). Each movement is its own lane group of OSM gantries (florida-geometry.mjs OVERRIDES), a few metres wide.
+// Not here (DECISIONS "Tolls T1-H"): Beachline East (47; FTE prints only its "FDOT portion", the rest is CFX's).
 //
 // Source (official): the region PDFs linked from FTE's toll rate page (ops/florida-rates.mjs parses them). Every table
 // row is one toll location: a mainline PLAZA (gantries across both carriageways) or an interchange whose ramps carry
@@ -35,6 +37,7 @@ const FACILITIES = {
   'fl-seminole': { fhwa: 57, name: 'Seminole Expressway (SR 417)', roads: ['Seminole Expressway', 'SR 417', 'FL 417'] },
   'fl-southern-connector': { fhwa: 61, name: 'Southern Connector Extension (SR 417)', roads: ['Southern Connector Extension', 'SR 417', 'FL 417'] },
   'fl-suncoast': { fhwa: 63, name: 'Suncoast Parkway (SR 589)', roads: ['Suncoast Parkway', 'SR 589', 'FL 589'] },
+  'fl-i4-connector': { fhwa: 339, name: 'I-4 Connector (Selmon Expressway Connector)', roads: ['Crosstown Connector', 'I-4 Connector', 'Selmon Expressway Connector'] },
   'fl-polk': { fhwa: 64, name: 'Polk Parkway (SR 570)', roads: ['Polk Parkway', 'SR 570', 'FL 570'] },
 };
 
@@ -113,6 +116,7 @@ function build(ctx) {
         `Rates in force: ${mine.map((t) => `${t.heading} from ${t.effective}`).join('; ')}.`,
         ...(unplaced.length ? [`Toll locations with no gantry on the map (not detected): ${unplaced.join(', ')}.`] : []),
         ...(id === 'fl-beachline-west' ? ['The mainline plaza total includes the Central Florida Expressway portion of the toll (printed by FTE).'] : []),
+        ...(id === 'fl-i4-connector' ? ['Movements (FTE map): S = east I-4 ↔ west Selmon, Z = west I-4 ↔ east Selmon, T = both I-4 directions ↔ Port of Tampa. Each is charged once, by the lane group a route drives through (gantries a few metres apart, both directions).'] : []),
         ...(id === 'fl-turnpike' ? ['Belvedere plaza (MP 98) has no gantry on the map: it is placed where the mainline passes Belvedere Road.'] : []),
       ],
       sources,
@@ -139,5 +143,8 @@ export default {
     { facility: 'fl-turnpike', entry: 'fl-turnpike-236-three-lakes-plaza-1', exit: '*', axles: 5, pay: 'sunpass', at: '2026-12-15T12:00:00-05:00', cents: 1035, source: 'Central Florida, Turnpike Mainline MP 236–309 (eff. 2026-08-14): 236 Three Lakes Plaza, 5 axles SunPass $10.35' },
     { facility: 'fl-heft', entry: 'fl-heft-22-bird-road-plaza-1', exit: '*', axles: 5, pay: 'plate', at: '2026-12-15T12:00:00-05:00', cents: 580, source: 'South Florida, Turnpike Mainline SR 821 (eff. 2026-04-21): 22 Bird Road Plaza, 5 axles TOLL-BY-PLATE $5.80' },
     { facility: 'fl-seminole', entry: 'fl-seminole-47-lake-jesup-plaza-1', exit: '*', axles: 6, pay: 'sunpass', at: '2026-12-15T12:00:00-05:00', cents: 1150, source: 'Central Florida, Seminole Expressway (eff. 2024-06-01): 47 Lake Jesup Plaza, 5 axles $9.20 + additional axle $2.30' },
+    { facility: 'fl-i4-connector', entry: 'fl-i4-connector-0-4-mainline-plaza-s-move-1', exit: '*', axles: 5, pay: 'sunpass', at: '2026-12-15T12:00:00-05:00', cents: 452, source: 'West Central Florida, I-4 Connector (eff. 2023-07-01): 0.4 Mainline Plaza S-Move, 5 axles SunPass $4.52' },
+    { facility: 'fl-i4-connector', entry: 'fl-i4-connector-0-4-mainline-plaza-z-move-2', exit: '*', axles: 5, pay: 'plate', at: '2026-12-15T12:00:00-05:00', cents: 336, source: 'West Central Florida, I-4 Connector: Z-Move, 5 axles TOLL-BY-PLATE $3.36' },
+    { facility: 'fl-i4-connector', entry: 'fl-i4-connector-0-4-mainline-plaza-t-move-1', exit: '*', axles: 5, pay: 'sunpass', at: '2026-12-15T12:00:00-05:00', cents: 113, source: 'West Central Florida, I-4 Connector: T-Move, flat $1.13 for every axle count (no additional-axle charge)' },
   ],
 };

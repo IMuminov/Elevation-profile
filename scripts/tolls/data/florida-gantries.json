@@ -3083,5 +3083,83 @@
    ],
    "charges": "$0.28"
   }
+ },
+ "fl-i4-connector": {
+  "0.4 - MAINLINE PLAZA (Z-Move)": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -82.425539,
+      27.957755
+     ],
+     "bearing": 1,
+     "radiusM": 9,
+     "osm": [
+      962810390,
+      3018236868
+     ]
+    },
+    {
+     "at": [
+      -82.425999,
+      27.957721
+     ],
+     "bearing": 179,
+     "radiusM": 7,
+     "osm": [
+      2829418016
+     ]
+    }
+   ],
+   "charges": "$0.53"
+  },
+  "0.4 - MAINLINE PLAZA (S-Move)": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -82.426334,
+      27.957718
+     ],
+     "bearing": 179,
+     "radiusM": 7,
+     "osm": [
+      962810723
+     ]
+    },
+    {
+     "at": [
+      -82.425771,
+      27.957755
+     ],
+     "bearing": 0,
+     "radiusM": 9,
+     "osm": [
+      2829436353,
+      3018236860
+     ]
+    }
+   ],
+   "charges": "$1.05"
+  },
+  "0.4 - MAINLINE PLAZA (T-Move)": {
+   "plaza": true,
+   "points": [
+    {
+     "at": [
+      -82.426178,
+      27.957724
+     ],
+     "bearing": 181,
+     "radiusM": 9,
+     "osm": [
+      3018236210,
+      3018236775
+     ]
+    }
+   ],
+   "charges": "$1.05 $0.53"
+  }
  }
 }

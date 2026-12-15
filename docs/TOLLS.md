@@ -146,7 +146,7 @@ Generated 2026-12-15 from `docs/tolls-coverage.json`: 312 rows (298 FHWA T-1, 14
 | T1-G | 15 | 15 |  |  |  |  |
 | T1-G2 | 6 | 6 |  |  |  |  |
 | T1-H | 9 | 9 |  |  |  |  |
-| T1-H2 | 1 |  | 1 |  |  |  |
+| T1-H2 | 1 | 1 |  |  |  |  |
 | PROHIB | 23 |  | 23 |  |  |  |
 | T2-A | 12 |  | 12 |  |  |  |
 | T2-B | 16 |  | 16 |  |  |  |
@@ -156,7 +156,7 @@ Generated 2026-12-15 from `docs/tolls-coverage.json`: 312 rows (298 FHWA T-1, 14
 | T2-F | 16 |  | 16 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **312** | **114** | **117** | **2** | **34** | **45** |
+| **All** | **312** | **115** | **116** | **2** | **34** | **45** |
 
 Facilities with a status other than pending:
 
@@ -172,6 +172,7 @@ Facilities with a status other than pending:
 - `fl-southern-connector` (verified): FHWA/addition rows 61
 - `fl-suncoast` (verified): FHWA/addition rows 63
 - `fl-polk` (verified): FHWA/addition rows 64
+- `fl-i4-connector` (verified): FHWA/addition rows 339
 - `illinois-tollway` (verified): FHWA/addition rows 72, 73, 74, 76, 77
 - `chicago-skyway` (verified): FHWA/addition rows 75
 - `indiana-toll-road` (verified): FHWA/addition rows 78

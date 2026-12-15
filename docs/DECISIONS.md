@@ -1856,3 +1856,12 @@ Safari engine reportedly does so by default since Safari 26 (not confirmed on th
 | **Beachline West:** the "MAINLINE PLAZA TOTAL" row includes CFX's portion ($3.11 of $6.55 for 5 axles). T2-C must not add a CFX charge at that plaza. | Footnote of the table. |
 | **Route checks** (`tests/fixtures/valhalla-t1h.json`, `tests/unit/tollFlorida.test.ts`, 5 axles, SunPass/E-ZPass, 2026-12-15): Florida City → Miami Lakes on the HEFT $16.24 (Homestead, Bird Road, Okeechobee plazas + NW 57th Avenue exit; plate $20.84); Fort Pierce → Kissimmee $19.20 (Fort Pierce and Three Lakes plazas; exit 242 has no toll); Tampa → Brooksville $18.48 (Veterans Anderson and Sugarwood, Suncoast Anclote and Spring Hill, SR 50 exit). | |
 | **QA to do:** (1) ramp gantries are matched to the nearest junction: at system interchanges (Turnpike/HEFT, Turnpike/Sawgrass, Veterans/Suncoast) check a few ramps with the SunPass calculator (`floridasturnpike.com/TollCalc`); (2) the Belvedere position; (3) the Miami → Orlando corridor. | |
+
+## 2026-12-15 — Tolls T1-H2 (lead): I-4 Connector (FHWA 339)
+
+| Decision | Why |
+|---|---|
+| **Movements from FTE's own map** (West Central Florida PDF, I-4 Connector page, "TOLLED MOVEMENTS"): **S** = to/from the east on I-4 and the west on the Selmon Expressway, **Z** = to/from the west on I-4 and the east on the Selmon, **T** = both I-4 directions to/from the Port of Tampa (22nd Street). 5 axles SunPass: S $4.52, Z $2.28, T $1.13 (flat, no additional-axle charge); plate $5.64 / $3.36 / $1.41. Table dated 2023-07-01. | Official definitions; no guessing. |
+| **Eight OSM gantries pinned to the three movements** (`OVERRIDES` in `florida-geometry.mjs`): S = southbound to Downtown/West Selmon and the two northbound lanes to East I-4 (old 2-axle $1.05); Z = southbound from West I-4 and the two northbound ones to West I-4 (old $0.53); T = the two southbound Port of Tampa ramps. Points are `bearing`-directed, 7–9 m radius (lanes are 13–17 m apart), so only the lane group a route drives through is charged. | The lanes of each movement are separate OSM ways. |
+| **Both Port ramp gantries are T**, though OSM tags one with the old Z-like $0.53. | FTE prints one flat T rate for both I-4 directions. |
+| **QA to do:** no recorded route through the plaza (the public router was not asked); check a Selmon ↔ I-4 trip and a Port of Tampa trip. |  |

@@ -932,8 +932,8 @@
   "tier": "1",
   "part": "T1-H2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fl-i4-connector",
+  "status": "verified"
  },
  {
   "id": 340,

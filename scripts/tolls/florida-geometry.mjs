@@ -39,6 +39,7 @@ export const ROADS = {
   'fl-southern-connector': ['Southern Connector Extension'],
   'fl-suncoast': ['Suncoast Parkway'],
   'fl-polk': ['Polk Parkway'],
+  'fl-i4-connector': ['Crosstown Connector'],
 };
 /** Junction refs of a shared road that belong to a facility (the Beachline: West = exits 1–8, East from 31; CFX between). */
 const REF_RANGE = { 'fl-beachline-west': [1, 8], 'fl-beachline-east': [24, 60] };
@@ -46,6 +47,17 @@ const REF_RANGE = { 'fl-beachline-west': [1, 8], 'fl-beachline-east': [24, 60] }
 const FOREIGN = /Central Florida Expressway|Miami-Dade|Tampa Hillsborough|Lee County|Universal|DEP/i;
 /** OSM node id → [facility, row label] to pin, or null to leave the node out. Read from the summary (2026-12-15). */
 export const OVERRIDES = {
+  // I-4 Connector plaza: one gantry per lane group, movement by FTE's map ("S" east I-4 <-> west Selmon, "Z" west I-4 <-> east
+  // Selmon, "T" both I-4 directions -> Port of Tampa). Old 2-axle charge: $1.05 = S, $0.53 = Z. Both Port-ramp gantries are
+  // T (OSM has $0.53 on the second; FTE prints one flat T rate for both I-4 directions).
+  962810723: ['fl-i4-connector', '0.4 - MAINLINE PLAZA (S-Move)'], // southbound, Downtown / West Selmon
+  2829436353: ['fl-i4-connector', '0.4 - MAINLINE PLAZA (S-Move)'], // northbound, to East I-4 (Orlando)
+  3018236860: ['fl-i4-connector', '0.4 - MAINLINE PLAZA (S-Move)'],
+  2829418016: ['fl-i4-connector', '0.4 - MAINLINE PLAZA (Z-Move)'], // southbound, from West I-4 to East Selmon
+  962810390: ['fl-i4-connector', '0.4 - MAINLINE PLAZA (Z-Move)'], // northbound, to West I-4 (Tampa Airport)
+  3018236868: ['fl-i4-connector', '0.4 - MAINLINE PLAZA (Z-Move)'],
+  3018236210: ['fl-i4-connector', '0.4 - MAINLINE PLAZA (T-Move)'], // southbound Port of Tampa ramps
+  3018236775: ['fl-i4-connector', '0.4 - MAINLINE PLAZA (T-Move)'],
   // mainline gantries 4 mi north of MP 236 (the junction pair 240/242 skews the interpolated milepost)
   9573975262: ['fl-turnpike', '236 - THREE LAKES PLAZA'],
   9573975263: ['fl-turnpike', '236 - THREE LAKES PLAZA'],
@@ -201,6 +213,8 @@ function main() {
 
   const plazaPoints = (items) => group(items, 2000).map((c) => ({ at: c.at, bearing: c.bearing, radiusM: Math.min(150, 60 + c.spread), osm: c.osm }));
   const rampPoints = (items) => group(items, 80).map((c) => ({ at: c.at, bearing: c.bearing, radiusM: Math.min(30, 12 + c.spread), osm: c.osm }));
+  // the I-4 Connector's movements are lanes 13–17 m apart: a point must not reach the next lane
+  const lanePoints = (items) => group(items, 80).map((c) => ({ at: c.at, bearing: c.bearing, radiusM: Math.min(9, 7 + c.spread), osm: c.osm }));
   const charges = (items) => [...new Set(items.map((x) => x.charge))].join(' ');
   const out = {};
   const used = new Set();
@@ -215,7 +229,7 @@ function main() {
       const row = rows.find((y) => y.label === label);
       if (!row) throw new Error(`${fac}: pinned row "${label}" is not in the rate tables`);
       items.forEach((x) => used.add(x.id));
-      res[label] = { plaza: row.plaza, points: row.plaza ? plazaPoints(items) : rampPoints(items), charges: charges(items) };
+      res[label] = { plaza: row.plaza, points: fac === 'fl-i4-connector' ? lanePoints(items) : row.plaza ? plazaPoints(items) : rampPoints(items), charges: charges(items) };
     }
     for (const [label, at] of Object.entries(SYNTHETIC[fac] ?? {})) {
       res[label] = { plaza: true, synthetic: true, points: syntheticPoints(roadWays.filter((w) => roadNames.includes(w.tags.name)), at), charges: '' };
