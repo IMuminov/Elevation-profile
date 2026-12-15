@@ -74,8 +74,8 @@
   "tier": "2",
   "part": "T2-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "bata-bay-bridge",
+  "status": "verified"
  },
  {
   "id": 9,
@@ -87,8 +87,8 @@
   "tier": "2",
   "part": "T2-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "bata-carquinez",
+  "status": "verified"
  },
  {
   "id": 10,
@@ -100,8 +100,8 @@
   "tier": "2",
   "part": "T2-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "bata-benicia-martinez",
+  "status": "verified"
  },
  {
   "id": 11,
@@ -113,8 +113,8 @@
   "tier": "2",
   "part": "T2-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "bata-richmond-san-rafael",
+  "status": "verified"
  },
  {
   "id": 12,
@@ -126,8 +126,8 @@
   "tier": "2",
   "part": "T2-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "bata-antioch",
+  "status": "verified"
  },
  {
   "id": 13,
@@ -139,8 +139,8 @@
   "tier": "2",
   "part": "T2-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "bata-san-mateo-hayward",
+  "status": "verified"
  },
  {
   "id": 14,
@@ -152,8 +152,8 @@
   "tier": "2",
   "part": "T2-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "bata-dumbarton",
+  "status": "verified"
  },
  {
   "id": 15,
@@ -165,8 +165,8 @@
   "tier": "2",
   "part": "T2-D",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "golden-gate-bridge",
+  "status": "verified"
  },
  {
   "id": 16,
