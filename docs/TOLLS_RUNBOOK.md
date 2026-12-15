@@ -96,7 +96,8 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 14 | T2-B | Houston, Austin, other Texas | Worker | ☑ | 8 verified (TxDOT Central Texas Turnpike 258, 259, 260 seg. 1–4, 263; FBCTRA Grand Parkway D 324 + Fort Bend Parkway X-18 + Westpark X-19; SH 550 330); Cesar Chavez 328 out of scope (tolls removed); HCTRA, CTRMA, SH 130 seg. 5–6 (X-20), Camino Colombia split to T2-B2; Houston TxDOT roads to T2-B3 |
 | 14b | T2-B2 | HCTRA (224, 246, 248, 252, 253, 257), CTRMA (256, 331), SH 130 segments 5–6 (X-20), Camino Colombia (255) (needs the owner's downloads first) | Worker | ⏸ | Blocked: hctra.org (reCAPTCHA), mobilityauthority.com and mysh130.com (403) refuse scripts; owner saves their rate schedules and asks TxDOT about SH 255 |
 | 14c | T2-B3 | TxDOT Houston: SH 99 Grand Parkway segments E–I (X-21), SH 249 (X-22) | Worker | ☑ | 2 verified (SH 99 X-21: 47 rows incl. segment D's Colonial Pkwy ramps, every main-lane plaza placed, 9 ramp rows not on the map; SH 249 X-22: 4 rows); segment D north of Fry Rd confirmed free |
-| 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ◐ | in progress: FHWA 30, 33, 43, 44, 45, 47, 48, 51, 52, 53, 55, 58, 59, 60, 62, 301, 303, 315 + X-23–X-26 verified; Card Sound, Mid-Bay, Lee County left (handoff notes) |
+| 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ☑ | 23 verified: FDOT in FTE's tables (30, 33, 43, 44, 59, Wekiva X-23), CFX (47, 48, 53, 58, 60, 301, 303, X-24–X-26), GMX (45, 51, 55, 62, 315), THEA Selmon 52 (3+ axles estimated), Card Sound 31; Mid-Bay 32 and Lee County 40–42 split to T2-C2 (sites refuse scripts) |
+| 15b | T2-C2 | Mid-Bay Bridge (32), Lee County bridges (40 Sanibel, 41 Cape Coral, 42 Midpoint) (needs the owner's downloads first) | Worker | ⏸ | Blocked: mid-bay.com and leegov.com (leefl.gov) answer scripts with 403; owner saves their toll schedules |
 | 16 | T2-D | California | Worker | ☐ | |
 | 17 | T2-E | Virginia, Carolinas (now also I-66 Express outside the Beltway, X-6, from PROHIB: semi-trucks allowed, toll class 10, dynamic) | Worker | ☐ | |
 | 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink (now also, from PROHIB: Colorado express lanes 24, US 36 337, C-470 / I-25 South X-8, and Minnesota E-ZPass lanes 113) | Worker | ☐ | |
@@ -157,6 +158,14 @@ Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ don
   - Compare the app's 5-axle E-ZPass total with the official calculators summed by hand, and record both in
     `docs/TOLLS.md`. Explain or fix any facility difference over $1.
   - Add the Playwright check with all network mocked (`npm run e2e -- --trace off`).
+- **T2-C2**: Read each owner-saved file with `ctx.manual('<op>', '<name>', url)`: Mid-Bay Bridge Authority (`mid-bay`: the
+  "Bridge Toll Schedule" and "Parkway toll schedule" pages of mid-bay.com; FDOT's FY 2023 annual report, Appendix A, last
+  printed them: bridge mainline plaza $3.00 / $8.00 / $12.00 / $16.00 for 2–5 axles SunPass, Spence Parkway plaza $1.50 /
+  $4.00 / $6.00 / $8.00, "effective October 1, 2015" — use it only to check the owner's file), Lee County (`lee-county`:
+  leegov.com/tolls/cost, "Standard Toll Fares" by axle; Sanibel, Cape Coral and Midpoint plazas, one direction each — find it
+  on the county's page). Place the plazas from OSM (`pinned-geometry.mjs`; the Panhandle and Fort Myers boxes are outside the
+  Florida Overpass cache, query them like `gantries-panhandle` in `florida-geometry.mjs`). Lee County's off-peak discount for
+  prepaid accounts applies to two-axle cars only (check).
 - **T2-B2**: Read each owner-saved file with `ctx.manual('<op>', '<name>', url)`: HCTRA (`hctra`, its toll rate schedule:
   plazas and ramps by axle count, EZ TAG and pay-by-mail), CTRMA (`ctrma`, 183A and 290 / Manor, tag and pay-by-mail), SH 130
   Concession (`sh130`, segments 5–6). Place gantries like `scripts/tolls/texas-geometry.mjs` (HCTRA's OSM gantries carry names; CTRMA's
@@ -211,15 +220,13 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
-**T2-C in progress (2026-12-15), parts 1–3 done.** Verified: FDOT facilities in FTE's PDFs (Skyway 30, Bayway 33, Garcon 43,
-Alligator 44, Western Beltway C 59, Wekiva FDOT X-23) and CFX (`ops/cfx.mjs`: 48, 53, 58, 60, 301, 303, X-24–X-26,
-Beachline East 47). See DECISIONS "Tolls T2-C (part 1 of 2)". Left, in this order:
-- **GMX done** (`ops/gmx.mjs`, `gmx-geometry.mjs`; DECISIONS "Tolls T2-C (part 2)").
-- **THEA done** (`ops/thea.mjs`, `thea-geometry.mjs`; DECISIONS "Tolls T2-C (part 3)").
-- **Card Sound Road (31, Miami-Dade County)**, **Mid-Bay Bridge (32; not in FTE's
-  Panhandle PDF — Mid-Bay Bridge Authority)**, **Lee County bridges (40 Sanibel, 41 Cape Coral, 42 Midpoint)**.
-- Also consider the Gateway Expressway SR 690/686A (FTE's "PINELLAS BAYWAY SYSTEM (SR 690 and SR 686A)" table; add
-  an extra id) — it is already parsed, only positions and the facility entry are missing.
+**T2-C done (2026-12-15).** FDOT facilities, CFX, GMX, THEA and Card Sound verified (DECISIONS "Tolls T2-C" parts 1–4).
+Mid-Bay and Lee County moved to T2-C2 (owner downloads). Open ends: the Gateway Expressway SR 690/686A (FTE's "PINELLAS BAYWAY
+SYSTEM (SR 690 and SR 686A)" table is parsed; it needs an inventory addition, positions and the facility entry) and the matcher
+limitation that absorbs an unpriced neighbour's charge (for QA-2).
+- **Owner, for T2-C2:** in a browser, save (1) the Mid-Bay Bridge Authority's bridge and Spence Parkway toll schedules
+  (mid-bay.com) to `.cache/tolls/mid-bay/`, (2) Lee County's "Standard Toll Fares" page (leegov.com/tolls/cost) to
+  `.cache/tolls/lee-county/`; HTML or PDF, any name (the worker reads them with `ctx.manual`).
 
 **T2-B3 done (2026-12-15).** TxDOT SH 99 Grand Parkway E–I and SH 249 verified (DECISIONS "Tolls T2-B3"). Owner: nothing.
 - **Refresh:** both TxDOT pages are read each run (`ops/txdot-houston.mjs`); a changed number of segment tables fails loudly. A ramp gantry
