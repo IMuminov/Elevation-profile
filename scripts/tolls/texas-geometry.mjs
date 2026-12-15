@@ -20,7 +20,7 @@ import { bearingOf, dist, group, hdiff, key } from './ntta-geometry.mjs';
 const DIR = '.cache/tolls/texas';
 const OUT = 'scripts/tolls/data/texas-gantries.json';
 /** area → s,w,n,e */
-const AREAS = { austin: '29.95,-97.95,30.70,-97.50', fortbend: '29.50,-95.85,29.75,-95.45', sh550: '25.90,-97.60,26.10,-97.35' };
+const AREAS = { austin: '29.95,-97.95,30.70,-97.50', fortbend: '29.50,-95.85,29.75,-95.45', sh550: '25.90,-97.60,26.10,-97.35', houston: '29.60,-95.95,30.50,-94.85' };
 /** facility → test of its own carriageway (parent way tags) */
 const MAINLINE = {
   'txdot-loop-1': (t) => /Loop 1 Toll/.test(t.ref ?? ''),
@@ -31,6 +31,8 @@ const MAINLINE = {
   'fbctra-grand-parkway': (t) => /TX 99 Toll/.test(t.ref ?? ''),
   'fbctra-westpark': (t) => t.ref === 'WPT',
   'ccrma-sh550': (t) => /TX 550 Toll/.test(t.ref ?? ''),
+  'txdot-sh99': (t) => /TX 99 Toll/.test(t.ref ?? ''),
+  'txdot-sh249': (t) => /TX 249 Toll/.test(t.ref ?? '') && t.name === 'Aggie Expressway',
 };
 
 /** row key (first statement code, or the printed label) → OSM node ids, by facility */
@@ -105,6 +107,56 @@ export const ASSIGN = {
     'Paredes Line Road': [4872221624, 4872221625, 1321503202, 1321503255], // ramps (destination "Paredes Line Road") and main lanes by Paredes Line Rd
     'Port Spur': [2254865789, 2330245422], // main lanes at the east end
   },
+  // T2-B3 (read 2026-12-15). Ramp nodes by the cross street their link leads to or from (traced through the link ways);
+  // main-lane plazas by the landmark TxDOT prints ("south of FM 529", "east of Hardy Toll Rd."). Rows with no OSM
+  // gantry (Franz, Mueschke, Gleannloch Forest, Boudreaux, Gosling, I-45 connectors, Highlands, FM 565 / Ave. B,
+  // Kilgore) are left out; several ramp pairs have only one of their two ramps mapped.
+  'txdot-sh99': {
+    'GPW-CLPX': [8608338459], // Segment D: entrance to the northbound main lanes between I-10 and Colonial Pkwy
+    'GPW-SPNML': [4860725677, 12558994977], // Spencer ML, by Stockdick School Rd (south of FM 529)
+    'GPW-NWML': [4860725708, 12558994976], // Northwest ML, between N. Bridgeland Lake Pkwy and Jack Rd (south of US 290)
+    'GPW-MRTX': [5402650014, 5402650015], // destination "Morton Ranch Road" and the entrance from that frontage road
+    'GPW-CLYX': [13422420799], // destination "Clay Road" (exit only mapped)
+    'GPW-529N': [13422427804, 13422427846], // FM 529 exit and entrance
+    'GPW-WESTN': [3558059287, 3558059289], // destination "West Road" and the entrance from it
+    'GPW-BCPX': [13422427810, 8961904132], // destination "Bridgeland Creek Parkway" and the entrance from it
+    'GPW-NBLPX': [13422427807, 13422427806], // destination "North Bridgeland Lake Parkway" and the entrance from it
+    'GPW-JCKN': [12558994969, 12558994968], // destination "Jack Road" and the entrance from that frontage road
+    'GPW-CMBML': [4860725713, 8059204211], // Cumberland/Mason ML, by Schiel Rd (north of US 290)
+    'GPW-OBML': [4860725738, 3688095362], // Old Boudreaux ML, west of SH 249
+    'GPW-CRDX': [3992347806, 8059204217], // destination "Cumberland Ridge Drive" and the entrance from that frontage road
+    'GPW-TELGX': [152609304, 8038284114], // entrance from and exit to Telge Rd
+    'GPW-CFML': [7156917798, 4860725763], // Champions Forest ML (west of FM 2920)
+    'GPW-MOKML': [3992491219, 3688124963], // Mossy Oaks ML (west of I-45)
+    'GPW-RFZML': [7156838056, 4860725924], // Riley Fuzzel ML: between I-45 and the Hardy Toll Road crossing (−95.415)
+    'GPW-HRDML': [3688125013, 3688125012], // Hardy ML: east of the Hardy Toll Road crossing
+    'GPW-VRML': [4860725949, 7156822566], // Valley Ranch ML (west of I-69)
+    'GPW-1314X': [5970394082, 7156822568], // destination "FM 1314" and the entrance from it
+    'GPW-RAYN': [9765262449, 9765262448], // destination "Riley Fuzzel Road" and the entrance from it, 340 m from Rayford Rd (the only ramp pair between Hardy ML and FM 1314)
+    'GPW-1485ML': [9917770170, 9917770171], // 1485 ML (west of FM 1485)
+    'GPW-GLXYN': [9917770173, 9917770172], // destination "Galaxy Boulevard; Wilderness Road" (FM 1485) and the entrance from FM 1485
+    'GPW-MWILX': [9917770174, 9917770175], // destination "Miller Wilson Road" and the entrance from Town Center Dr
+    'GPW-COMX': [9917770176, 9917770177], // destination "Community Drive" and the entrance from it
+    'GPW-WLFML': [10186279240], // Wolf Trot ML: one node on the two-way main road (both directions)
+    'GPW-WLFN': [9880313330, 7229015785], // destination "Wolf Trot Road" and the entrance from it
+    'GPW-KINGX': [10186279236, 10186279235], // destination "Kingwood Drive" and the entrance from it
+    'GPW-686N': [10186279227, 10186279228], // FM 686 exit and entrance
+    'GPW-1960N': [9758662418, 10186279221], // FM 1960 exit and the entrance from Texaco Rd / the frontage road
+    'GPW-1413X': [9880313357, 8535680702], // FM 1413 exit and entrance
+    'GPW-146ML': [8410054891], // SH 146 ML: one node on the two-way main road north of SH 146 (both directions)
+    'GPW-146NT': [10186264705, 9880313395], // SH 146 exit (destination "Mont Belvieu; Dayton") and entrance
+    'GPW-565X': [5397759035, 5397759036], // FM 565 / FM 2354 exit ("Cove; Beach City") and entrance, north of FM 565
+    'GPW-CLPML': [480384570, 499649687], // Cotton Lake Plaza ML (south of FM 565)
+    'GPW-JGJDN': [12569148556, 12569148557], // ramp pair between Cotton Lake ML and FM 1405 ML (cross street unnamed in OSM; TxDOT's order)
+    'GPW-1405M': [9945814253, 9945814252], // FM 1405 ML
+    'GPW-146BE': [9945814257, 9945814256], // SH 146 Bus. ML (west of SH 146)
+  },
+  'txdot-sh249': {
+    '249-149X': [12536553785], // entrance from the frontage road south of FM 149 (only ramp mapped)
+    '249-148ML': [9765333177, 9765333178], // OSM "FM 1486 MLG", between FM 149 and FM 1488 (north of FM 149)
+    '249-148X': [12536563437], // entrance from FM 1486 (only ramp mapped)
+    '249-174ML': [9947740481, 9947740482], // OSM "FM 1774 MLG", between FM 1486 and the north end
+  },
 };
 
 const sh = (args) => execFileSync('curl', ['-sSf', '--retry', '2', '-m', '300', '-A', 'toll tariff build', ...args]).toString();
@@ -152,7 +204,7 @@ function main() {
           continue;
         }
         const parents = parentsOf.get(key(n.lon, n.lat)) ?? [];
-        const main = parents.find((w) => w.tags.highway === 'motorway' && MAINLINE[fac](w.tags));
+        const main = parents.find((w) => /^(motorway|trunk)$/.test(w.tags.highway) && MAINLINE[fac](w.tags));
         const way = main ?? parents.find((w) => /_link$/.test(w.tags.highway)) ?? parents[0];
         if (!way) throw new Error(`${id}: no parent way`);
         const i = way.geometry.findIndex((p) => key(p.lon, p.lat) === key(n.lon, n.lat));
@@ -161,6 +213,8 @@ function main() {
         let h = bearingOf([a.lon, a.lat], [b.lon, b.lat]);
         if (way.tags.oneway === '-1') h = (h + 180) % 360;
         items.push({ id, at: [r6(n.lon), r6(n.lat)], h, main: Boolean(main) });
+        // a gantry on a two-way main road (SH 99 east of US 59 is a trunk road with one gantry for both directions)
+        if (main && !['yes', '-1'].includes(main.tags.oneway ?? '') && main.tags.highway !== 'motorway') items.push({ id, at: [r6(n.lon), r6(n.lat)], h: (h + 180) % 360, main: true });
       }
       const beside = (x) => !x.main && items.some((m) => m.main && dist(m.at, x.at) <= 60 && hdiff(m.h, x.h) <= 40);
       const mains = items.filter((x) => x.main || beside(x));

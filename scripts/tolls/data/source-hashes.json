@@ -153,6 +153,10 @@
  "txdot-ctts": {
   "https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/central-texas-turnpike-system-toll-rates.html": "6f6b9cc124be837d676875280f28b94d7202d881f1282827b1a430865ade8290"
  },
+ "txdot-houston": {
+  "https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/sh99-grand-parkway-system-toll-rates.html": "39dadf77ef1e10e9f5afbed724dfb1109cb6f0824c668fd4986333638604ef29",
+  "https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/sh249-project-toll-rates.html": "e0519e9ded0e7f0ce9151efd38d180a20b61530f184d8094b6aac88fa1ee47e1"
+ },
  "wv-turnpike": {
   "https://turnpike.wv.gov/media/156/download?inline": "78f03f2987beb71b868cbbd054f0d4676a01c05e2a6f14682f61ab61e467b009",
   "https://turnpike.wv.gov/media/170/download?inline": "4024609a9aac6759c37404530b493e619bee549ef8945297c3434726e4215f67",

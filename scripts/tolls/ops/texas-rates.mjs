@@ -5,6 +5,8 @@ import { cents } from '../lib.mjs';
 export const CTTS_PAGE = 'https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/central-texas-turnpike-system-toll-rates.html';
 export const FBCTRA_PAGE = 'https://www.fbctra.com/toll-roads/';
 export const CCRMA_PDF = 'https://ccrma.org/wp-content/uploads/2026/08/CCRMA-Toll-Rates.pdf';
+export const SH99_PAGE = 'https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/sh99-grand-parkway-system-toll-rates.html';
+export const SH249_PAGE = 'https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/sh249-project-toll-rates.html';
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const strip = (s) =>
@@ -39,24 +41,31 @@ const money = (s, what) => {
 };
 
 /** CTTS road → facility id, recognised by the statement-code prefix of its first row. */
-const CTTS = [
+export const CTTS = [
   ['LOP-', 'txdot-loop-1'],
   ['H13-', 'txdot-sh130'],
   ['T45-', 'txdot-sh45n'],
   ['S45-', 'txdot-sh45se'],
 ];
 
+/** SH 99 Grand Parkway System (segments D–I, one table pair each) and SH 249 (sections 1A and 1B). */
+export const SH99 = [['GPW-', 'txdot-sh99']];
+export const SH249 = [['249-', 'txdot-sh249']];
+
 /**
- * Pure: TxDOT's "Central Texas Turnpike System toll rates" page → { effective, roads }.
- * Each road prints a "Tag rates" table and a "Non-tag rates" table (Description | Statement Code | 2- … 6-Axle), in that order.
- * Row: { label, codes: string[], tag: cents[5], nontag: cents[5] } for 2–6 axles.
+ * Pure: a TxDOT toll-rate page in the Central Texas Turnpike layout → { effective, roads }.
+ * Each road (or segment) prints a "Tag rates" table and a "Non-tag rates" table (Description | Statement Code | 2- … 6-Axle),
+ * in that order. `list` maps a statement-code prefix to a facility; `pairs` is the number of table pairs the page must
+ * have (a changed layout fails). Several pairs of one facility (SH 99 segments) are merged in page order.
+ * Row: { label, segment, codes: string[], tag: cents[5], nontag: cents[5] } for 2–6 axles; `segment` is the heading
+ * before the tag table ("Segment E", "Section 1A") or null.
  */
-export function parseCtts(html) {
+export function parseCtts(html, list = CTTS, pairs = CTTS.length) {
   const eff = strip(html).match(/Toll rates shown below are effective ([A-Z][a-z]{2})[a-z]*\.? (\d{1,2}), (\d{4})/);
   if (!eff || !MONTHS.includes(eff[1].toLowerCase())) throw new Error('CTTS: no "Toll rates shown below are effective …" line');
   const effective = `${eff[3]}-${String(MONTHS.indexOf(eff[1].toLowerCase()) + 1).padStart(2, '0')}-${eff[2].padStart(2, '0')}`;
   const tables = htmlTables(html).filter((t) => t.rows[0]?.[1] === 'Statement Code');
-  if (tables.length !== 2 * CTTS.length) throw new Error(`CTTS: ${tables.length} rate tables, expected ${2 * CTTS.length}`);
+  if (tables.length !== 2 * pairs) throw new Error(`CTTS: ${tables.length} rate tables, expected ${2 * pairs}`);
   const roads = [];
   for (let i = 0; i < tables.length; i += 2) {
     const [tag, non] = [tables[i], tables[i + 1]];
@@ -66,17 +75,19 @@ export function parseCtts(html) {
     const nbody = non.rows.slice(1);
     if (body.length !== nbody.length) throw new Error('CTTS: tag and non-tag tables differ in length');
     const codes = (s) => s.split('/').map((c) => c.replace(/\s+/g, ''));
-    const road = CTTS.find(([p]) => codes(body[0][1])[0].startsWith(p));
-    if (!road || roads.some((r) => r.facility === road[1])) throw new Error(`CTTS: unknown or repeated road at ${body[0][1]}`);
-    roads.push({
-      facility: road[1],
-      rows: body.map((r, j) => {
-        const n = nbody[j];
-        if (codes(n[1]).join('/') !== codes(r[1]).join('/')) throw new Error(`CTTS: non-tag row ${n[1]} does not match ${r[1]}`);
-        return { label: r[0], codes: codes(r[1]), tag: r.slice(2, 7).map((v) => money(v, 'CTTS')), nontag: n.slice(2, 7).map((v) => money(v, 'CTTS')) };
-      }),
+    const road = list.find(([p]) => codes(body[0][1])[0].startsWith(p));
+    if (!road || (list.length > 1 && roads.some((r) => r.facility === road[1]))) throw new Error(`CTTS: unknown or repeated road at ${body[0][1]}`);
+    const segment = tag.before.match(/((?:Segment|Section) [A-Z0-9-]+) Tag rates/)?.[1] ?? null;
+    const rows = body.map((r, j) => {
+      const n = nbody[j];
+      if (codes(n[1]).join('/') !== codes(r[1]).join('/')) throw new Error(`CTTS: non-tag row ${n[1]} does not match ${r[1]}`);
+      return { label: r[0], segment, codes: codes(r[1]), tag: r.slice(2, 7).map((v) => money(v, 'CTTS')), nontag: n.slice(2, 7).map((v) => money(v, 'CTTS')) };
     });
+    const have = roads.find((r) => r.facility === road[1]);
+    if (have) have.rows.push(...rows);
+    else roads.push({ facility: road[1], rows });
   }
+  if (roads.length !== list.length) throw new Error(`CTTS: ${roads.length} roads, expected ${list.length}`);
   return { effective, roads };
 }
 
