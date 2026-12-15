@@ -232,6 +232,20 @@ export const FUEL_UI = {
   /** Days: the list and the Day screen sit side by side from this page width (px), and never on a phone. */
   splitMinWidth: 640,
 } as const;
+/** Pull to refresh (src/ui/pullRefresh.ts): drag a page down from its top, let go past the threshold. */
+export const PULL_REFRESH = {
+  /** The finger must travel this far (px) before the page follows it (a tap or a wobble is not a pull). */
+  startPx: 10,
+  /** Past this much pull (px of the indicator's travel) letting go refreshes. */
+  thresholdPx: 64,
+  /** The indicator never goes further than this (px): the pull gets heavier the further it goes. */
+  maxPx: 110,
+  /** The spinner stays at least this long (ms), so a quick answer still reads as a refresh. */
+  minSpinMs: 700,
+  /** A new web version is waited for this long (ms) after the check before the pull gives up on it. */
+  updateWaitMs: 6000,
+} as const;
+
 export const NATIVE = {
   /** A back swipe starts within this many px of the left edge and must travel at least this far (and further across than down). */
   edgeSwipeStartPx: 24,

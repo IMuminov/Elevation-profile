@@ -228,3 +228,27 @@ for (const theme of ['light', 'dark'] as const) {
     expect(r.violations).toEqual([]);
   });
 }
+
+test('pull down on Today refreshes: the bot is asked again; a short pull does nothing', async ({ page }, info) => {
+  test.skip(!info.project.name.startsWith('mobile'), 'a touch drag');
+  let reads = 0;
+  page.on('request', (r) => { if (r.url().startsWith(`${API}/loads`) && r.method() === 'GET') reads++; });
+  await boot(page, [LIVE]);
+  await expect(today(page).getByRole('region', { name: 'Live load' })).toBeVisible();
+  const before = reads;
+  const cdp = await page.context().newCDPSession(page);
+  const drag = async (to: number): Promise<void> => {
+    const x = 200, y0 = 160;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
+    for (let d = 10; d <= to; d += 10) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + d }] });
+    if (to >= 80) await expect(page.locator('.ns-page[data-page="today"] .ns-ptr')).toBeVisible();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  await drag(30); // too short
+  await page.clock.runFor(2_000);
+  expect(reads).toBe(before);
+  await drag(260);
+  await expect.poll(() => reads).toBeGreaterThan(before);
+  await page.clock.runFor(2_000);
+  await expect(page.locator('.ns-page[data-page="today"] .ns-ptr')).toBeHidden();
+});

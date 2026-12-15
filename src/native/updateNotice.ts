@@ -27,6 +27,11 @@ async function check(): Promise<void> {
   if (c?.newer && c.latest && c.latest.versionCode !== dismissed) showUpdateNotice(c.latest);
 }
 
+/** Pull to refresh: looks for a newer app now (inside the Android app only) and shows the notice if there is one. */
+export async function checkAppNow(): Promise<void> {
+  if (isNative()) await check().catch(() => undefined);
+}
+
 /** Starts the checks (once). Nothing in a browser. */
 export function startUpdateNotice(): void {
   if (!isNative()) return;

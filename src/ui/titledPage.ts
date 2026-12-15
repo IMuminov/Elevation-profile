@@ -1,5 +1,7 @@
 import { h } from './dom';
 import { createLargeTitle } from './largeTitle';
+import { refreshApp } from './appRefresh';
+import { attachPullToRefresh } from './pullRefresh';
 import { createStack, type Stack } from './stack';
 
 export interface TitledPage {
@@ -21,6 +23,7 @@ export function createTitledPage(opts: { page: string; title: string; actions?: 
   const content = h('div', { class: 'ns-content' });
   const scroller = h('div', { class: 'ns-scroll' }, lt.bar, lt.heading, content);
   const stack = createStack(scroller);
+  attachPullToRefresh(scroller, stack.el, refreshApp); // pull the page down: the loads again, and a newer app if there is one
   const el = h('section', { class: 'ns-page', 'data-page': opts.page, 'aria-label': opts.title, hidden: true }, stack.el);
   return {
     el, content, stack,

@@ -24,7 +24,7 @@ import type { ProfileSync } from './map/profileSync';
 import { warmMapNetwork } from './map/warmup';
 import { loadUPlot } from './chart/profileChart';
 import { opensElevation, resolvePage, tabFromUrl } from './nav/tabs';
-import { registerServiceWorker } from './pwa';
+import { registerServiceWorker, updateWebApp } from './pwa';
 import { sharedFx } from './money/fx';
 import { startRoutingController } from './routing/controller';
 import { startPersistence } from './state/persist';
@@ -44,7 +44,8 @@ import { mountRoutePanel } from './ui/routePanel';
 import { createTollPanel } from './ui/tollPanel';
 import { sharedTextOf } from './entry/loadText';
 import { onEvent } from './native/bridge';
-import { startUpdateNotice } from './native/updateNotice';
+import { checkAppNow, startUpdateNotice } from './native/updateNotice';
+import { setAppRefresh } from './ui/appRefresh';
 import type { ChangeKind } from './sync/types';
 import { loadsCopy, onOutboxSent, sharedOutbox, startSync } from './sync/shared';
 import { startTollController } from './tolls/controller';
@@ -126,6 +127,11 @@ let syncP: Promise<import('./work/sync').WorkSync> | null = null;
 const workSync = () => (syncP ??= import('./work/appSync').then((m) => m.createAppSync()));
 const loadsSvc = () => (loadsP ??= Promise.all([import('./loads/service'), ensureFuel(), workSync()]).then(([m, fuel, sync]) =>
   m.createLoadsService({ fuel, work: { hydrate: (w) => { void sync.hydrate(w).catch(() => undefined); } }, cache: loadsCopy, outbox: sharedOutbox() })));
+// Pull to refresh on any page: the loads again from the bot, and a newer web version (reloads into it) or app build
+setAppRefresh(async () => {
+  const [, reloading] = await Promise.all([loadsSvc().then((s) => s.refresh()), updateWebApp()]);
+  if (!reloading) await checkAppNow();
+});
 const savedLoads = async (): Promise<import('./loads/api').Load[]> => (await loadsSvc()).ready();
 const loggedIn = (): Promise<boolean> => import('./loads/auth').then((a) => a.loadAuth() !== null);
 let truckApp: Promise<import('./truck/ui/mount').TruckApp> | null = null;

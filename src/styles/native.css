@@ -193,3 +193,14 @@
 .ns-scheme-strips { display: flex; flex-direction: column; gap: 4px; }
 .ns-swatches { display: flex; border-radius: 6px; overflow: hidden; border: 1px solid var(--c-border); }
 .ns-swatch { width: 16px; height: 16px; }
+
+/* ---- pull to refresh (src/ui/pullRefresh.ts) ---- */
+.ns-ptr { position: absolute; left: 50%; top: 0; z-index: 4; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--c-panel, var(--c-bg)); color: var(--c-muted);
+  border: 1px solid var(--c-border); box-shadow: var(--shadow-sm); pointer-events: none; will-change: transform; }
+.ns-ptr[hidden] { display: none; }
+.ns-ptr-ready { color: var(--c-primary); }
+.ns-ptr-spin { color: var(--c-primary); transition: transform .15s ease-out; }
+.ns-ptr-spin .ns-ptr-ring { animation: ns-ptr-turn .8s linear infinite; }
+.ns-ptr-ring { display: grid; place-items: center; }
+@keyframes ns-ptr-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ns-ptr-spin .ns-ptr-ring { animation-duration: 2.4s; } }
