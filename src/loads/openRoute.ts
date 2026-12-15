@@ -34,7 +34,7 @@ export function hitInState(label: string, state: string): boolean {
 }
 
 /** The first hit that is really in the stop's state: a street number alone must never pull a stop into another state. */
-async function locate(stop: Stop | null, search: OpenRouteDeps['search']): Promise<{ at: LngLat; label: string } | null> {
+export async function locate(stop: Stop | null, search: OpenRouteDeps['search']): Promise<{ at: LngLat; label: string } | null> {
   const place = placeOf(stop);
   for (const q of stopQueries(stop)) {
     try {

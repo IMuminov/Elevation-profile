@@ -5,13 +5,16 @@ import { usdWhole } from '../money/summary';
 import { LOADS_UI } from '../config';
 import { h } from '../ui/dom';
 import type { Earnings } from './earnings';
+import type { TrafficEta } from './etaApi';
+import { trafficArrival } from './trafficEta';
 
 /** US dollars, or Uzbek so'm (UZS) at the given rate. */
 export type Currency = { kind: 'usd' } | { kind: 'uzs'; rate: FxRate };
 
 export interface Counters {
   el: HTMLElement;
-  set(e: Earnings, cur: Currency): void;
+  /** `traffic`: the bot's TomTom ETA while fresh; the ETA tile then shows it, with the average-speed ETA under it. */
+  set(e: Earnings, cur: Currency, traffic?: TrafficEta | null): void;
 }
 
 /** One amount in the chosen currency: whole dollars, UZS in whole so'm (`11,329,000 UZS`). */
@@ -51,15 +54,22 @@ export function createCounters(): Counters {
 
   return {
     el,
-    set(e, cur) {
+    set(e, cur, traffic = null) {
       const $ = (usd: number): string => moneyIn(usd, cur);
       put(profit.value, e.keptUsd === null ? '—' : $(e.keptUsd));
       put(profit.sub, e.keptUsd === null || e.projectedProfitUsd === null ? 'no fuel estimate yet' : `of ${$(e.projectedProfitUsd)} · gross − ${LOADS_UI.companyCutPercent}% − fuel`);
       put(mpg.value, e.estMpg === null ? '—' : e.estMpg.toFixed(1));
       put(mpg.sub, e.estMpg === null ? 'no fuel estimate yet' : `for this trip${e.milesDone === null ? '' : ` · ${Math.round(e.milesDone)} mi done`}`);
-      const hoursLeft = e.etaAt === null ? null : Math.max(e.etaAt - e.now, 0) / 3_600_000;
-      put(eta.value, e.etaAt === null ? '—' : etaText(e.etaAt, e.now));
-      put(eta.sub, [e.milesLeft === null ? '' : `${Math.round(e.milesLeft)} mi left`, hoursLeft === null ? '' : `${hoursLeft.toFixed(1)} h`].filter(Boolean).join(' · ') || 'no route length yet');
+      if (traffic) {
+        const delayMin = Math.round(traffic.trafficDelayS / 60);
+        put(eta.value, etaText(trafficArrival(traffic), e.now));
+        put(eta.sub, [delayMin >= 1 ? `traffic +${delayMin} min` : 'traffic clear', traffic.lengthM === null ? '' : `${Math.round(traffic.lengthM / 1609.344)} mi left`,
+          e.etaAt === null ? '' : `avg speed ${etaText(e.etaAt, e.now)}`].filter(Boolean).join(' · '));
+      } else {
+        const hoursLeft = e.etaAt === null ? null : Math.max(e.etaAt - e.now, 0) / 3_600_000;
+        put(eta.value, e.etaAt === null ? '—' : etaText(e.etaAt, e.now));
+        put(eta.sub, [e.milesLeft === null ? '' : `${Math.round(e.milesLeft)} mi left`, hoursLeft === null ? '' : `${hoursLeft.toFixed(1)} h`].filter(Boolean).join(' · ') || 'no route length yet');
+      }
       put(speed.value, e.avgMph === null ? '—' : `${e.avgMph.toFixed(1)} mph`);
       put(speed.sub, e.avgMph === null ? 'since pickup' : `${Math.round(e.milesDone ?? 0)} mi since pickup`);
       note.hidden = e.source !== 'clock';
