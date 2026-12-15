@@ -130,6 +130,16 @@
    "tier": "1",
    "part": "T1-G",
    "planned_status": "pending"
+  },
+  {
+   "id": "X-14",
+   "state": "Pennsylvania",
+   "name": "Southern Beltway (PA Turnpike 576), US 22 to I-79",
+   "authority": "Pennsylvania Turnpike Commission",
+   "source": "https://www.paturnpike.com/toll-calculator",
+   "tier": "1",
+   "part": "T1-G2",
+   "planned_status": "pending"
   }
  ],
  "fhwaNotes": {

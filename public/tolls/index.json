@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-14",
+ "generated": "2026-12-15",
  "regions": [
   {
    "id": "northeast",
@@ -22,7 +22,7 @@
   },
   {
    "id": "midatlantic",
-   "file": "midatlantic.2026-12-14.json",
+   "file": "midatlantic.2026-12-15.json",
    "bbox": [
     -81.574901,
     36.907193,
@@ -69,11 +69,11 @@
   }
  ],
  "coverage": {
-  "verified": 99,
-  "total": 311,
+  "verified": 105,
+  "total": 312,
   "byStatus": {
-   "verified": 99,
-   "pending": 131,
+   "verified": 105,
+   "pending": 126,
    "trucks-prohibited": 2,
    "local": 34,
    "out-of-scope": 45
@@ -89,7 +89,11 @@
   "pennsylvania": {
    "region": "midatlantic",
    "facilities": [
-    "pa-turnpike"
+    "pa-turnpike",
+    "pa-mon-fayette",
+    "pa-amos-k-hutchinson",
+    "pa-beaver-valley",
+    "pa-southern-beltway"
    ]
   },
   "new-jersey": {
