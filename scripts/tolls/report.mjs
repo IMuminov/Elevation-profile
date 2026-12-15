@@ -25,6 +25,10 @@ export function coverageMarkdown(rows, generated) {
     ...[...new Map(rows.filter((r) => r.facility && r.status !== 'pending').map((r) => [r.facility, r])).values()].map(
       (r) => `- \`${r.facility}\` (${r.status}): FHWA/addition rows ${rows.filter((x) => x.facility === r.facility).map((x) => x.id).join(', ')}`,
     ),
+    ...(rows.some((r) => r.ban)
+      ? ['', 'Confirmed truck bans without a facility in the app (the operator\'s rule, checked on the date shown):', '',
+        ...rows.filter((r) => r.ban).map((r) => `- ${r.id} ${r.name} (${r.state}): ${r.ban.rule} [source](${r.ban.url}), ${r.ban.checked}`)]
+      : []),
   ];
   return lines.join('\n');
 }

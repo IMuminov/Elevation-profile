@@ -1,6 +1,8 @@
 // MTA Bridges and Tunnels (Triborough Bridge and Tunnel Authority): Bronx-Whitestone (FHWA 162), Throgs Neck (163),
 // Verrazzano-Narrows (164), Queens Midtown Tunnel (165), Hugh L. Carey / Brooklyn Battery Tunnel (166), Marine Parkway-
-// Gil Hodges Memorial (176), Cross Bay Veterans Memorial (177) and RFK / Triborough (161).
+// Gil Hodges Memorial (176), Cross Bay Veterans Memorial (177) and RFK / Triborough (161); the Henry Hudson Bridge (175)
+// is listed as trucks-prohibited (parkway: "Only vehicles authorized to use parkways are authorized to use the Henry
+// Hudson Bridge", on the same truck page; PROHIB, 2026-12-15).
 //
 // Sources (official):
 //  - the truck toll page, parsed on every refresh: https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks
@@ -111,13 +113,49 @@ const CROSSINGS = [
   ['mta-cross-bay-bridge', 177, 'Cross Bay Veterans Memorial Bridge', 'minor', ['Cross Bay Veterans Memorial Bridge', 'Cross Bay Bridge', 'Cross Bay Boulevard'], H_STD, null, [['Rockaway-bound', -73.82016, 40.59285, 168], ['Queens-bound', -73.81987, 40.59229, 348]]],
 ];
 
+/** The page's sentence that bars trucks from the Henry Hudson Bridge; the build fails if it disappears. */
+const HENRY_HUDSON_RULE = /Only vehicles authorized to use parkways are authorized to use the Henry Hudson Bridge/;
+
+/**
+ * Henry Hudson Bridge (FHWA 175): no price, a warning. One point per deck (upper deck southbound, lower deck
+ * northbound), at the midpoint of each OSM carriageway over Spuyten Duyvil Creek (Overpass, 2026-12-15); a 60 m radius
+ * keeps the Broadway Bridge and the rail bridge nearby out.
+ */
+function henryHudson(html, sources) {
+  if (!HENRY_HUDSON_RULE.test(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '))) throw new Error('MTA truck page: the Henry Hudson Bridge parkway rule is missing');
+  return {
+    id: 'mta-henry-hudson-bridge',
+    name: 'Henry Hudson Bridge',
+    operator: SRC.operator,
+    states: ['NY'],
+    kind: 'point',
+    fhwaIds: [175],
+    status: 'trucks-prohibited',
+    roads: ['Henry Hudson Bridge', 'Henry Hudson Parkway'],
+    restrictions: { trucksProhibited: true },
+    points: [
+      { id: 'mta-henry-hudson-bridge-0', name: 'Henry Hudson Bridge (southbound, upper deck)', at: [-73.92195, 40.87792], bearing: 229, radiusM: 60 },
+      { id: 'mta-henry-hudson-bridge-1', name: 'Henry Hudson Bridge (northbound, lower deck)', at: [-73.92212, 40.87782], bearing: 49, radiusM: 60 },
+    ],
+    notes: [
+      'Parkway bridge: only vehicles authorized to use parkways may use it, so trucks are not allowed (MTA truck toll page; NYC DOT: commercial vehicles are not permitted on the Henry Hudson Parkway north of 59th Street).',
+    ],
+    sources: [
+      sources[0],
+      { title: 'NYC DOT parkway restrictions (commercial vehicles not permitted)', url: 'https://www.nyc.gov/html/dot/html/motorist/parkway-restrictions.shtml' },
+    ],
+    versions: [],
+  };
+}
+
 function build(ctx) {
-  const tables = parseRates(ctx.text(SRC.rates));
+  const html = ctx.text(SRC.rates);
+  const tables = parseRates(html);
   const sources = [
     { title: 'MTA Bridges and Tunnels truck toll rates (effective January 4, 2026)', url: SRC.rates },
     { title: 'MTA Bridges and Tunnels Crossing Charge Schedule, Board action 2025-09-30 (21 NYCRR 1021.1)', url: SRC.schedule },
   ];
-  return CROSSINGS.map(([id, fhwa, name, group, roads, heightIn, hazmat, dirs, kind]) => {
+  return [...CROSSINGS.map(([id, fhwa, name, group, roads, heightIn, hazmat, dirs, kind]) => {
     const t = tables[group];
     const points = dirs.map(([label, lng, lat, bearing], i) => ({ id: `${id}-${i}`, name: `${name} (${label})`, at: [lng, lat], bearing }));
     const col = Object.fromEntries(['ezpass', 'mail'].map((k) => [k, ratesFor(t, k)]));
@@ -145,14 +183,14 @@ function build(ctx) {
       sources,
       versions: SRC.versions.map((v) => ({ id: v.id, from: v.from, to: v.to, sources, rates: Object.fromEntries(points.map((p) => [p.id, { '*': col }])) })),
     };
-  });
+  }), henryHudson(html, sources)];
 }
 
 export default {
   id: 'mta',
   operator: SRC.operator,
   region: 'northeast',
-  fhwaIds: [161, 162, 163, 164, 165, 166, 176, 177],
+  fhwaIds: [161, 162, 163, 164, 165, 166, 175, 176, 177],
   sources: [SRC.rates, SRC.schedule],
   versions: () => SRC.versions.map((v) => v.id),
   classes: CLASSES,

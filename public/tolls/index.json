@@ -4,7 +4,7 @@
  "regions": [
   {
    "id": "northeast",
-   "file": "northeast.2026-12-14.json",
+   "file": "northeast.2026-12-15.json",
    "bbox": [
     -79.84435,
     40.42441,
@@ -83,11 +83,11 @@
  ],
  "coverage": {
   "verified": 115,
-  "total": 312,
+  "total": 314,
   "byStatus": {
    "verified": 115,
-   "pending": 116,
-   "trucks-prohibited": 2,
+   "pending": 103,
+   "trucks-prohibited": 17,
    "local": 34,
    "out-of-scope": 45
   }
@@ -212,7 +212,8 @@
     "mta-queens-midtown-tunnel",
     "mta-hugh-l-carey-tunnel",
     "mta-marine-parkway-bridge",
-    "mta-cross-bay-bridge"
+    "mta-cross-bay-bridge",
+    "mta-henry-hudson-bridge"
    ]
   },
   "congestion-relief-zone": {

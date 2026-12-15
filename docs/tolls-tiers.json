@@ -166,9 +166,10 @@
    "id": 24,
    "state": "Colorado",
    "name": "HOV/Tolled Express Lanes",
-   "tier": "\u2014",
-   "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending",
+   "prohibCheck": "Colorado: \"4+ axle vehicles can use all Colorado Express Lanes except on I-70 from Idaho Springs to Empire. All 4+ axle vehicles are charged a $25.00 surcharge\" (CDOT, checked 2026-12-15). The I-70 Mountain Express Lanes ban vehicles with more than two axles (codot.gov/programs/expresslanes/enforcementprogram)."
   },
   {
    "id": 25,
@@ -750,9 +751,10 @@
    "id": 113,
    "state": "Minnesota",
    "name": "MNPass",
-   "tier": "\u2014",
-   "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending",
+   "prohibCheck": "Minnesota: large commercial vehicles (more than two axles, over 26,000 lb) are \"discouraged from using the E-ZPass lanes during peak hours and will not be assigned an E-ZPass tag\"; when signed \"open to all traffic\" the lanes are free for all (dot.state.mn.us/ezpassmn/drive.html, checked 2026-12-15). Not a ban: a 5-axle truck pays nothing off-peak and cannot pay at peak."
   },
   {
    "id": 114,
@@ -1216,7 +1218,12 @@
    "name": "Henry Hudson",
    "tier": "\u2014",
    "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "Parkway bridge: \"Only vehicles authorized to use parkways are authorized to use the Henry Hudson Bridge.\" (facility mta-henry-hudson-bridge)",
+    "url": "https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks",
+    "checked": "2026-12-15"
+   }
   },
   {
    "id": 176,
@@ -1872,7 +1879,12 @@
    "name": "Express Lanes (Salt Lake City)",
    "tier": "\u2014",
    "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"Vehicles not Allowed in the Express Lanes\": \"Vehicles with a gross vehicle weight greater than 18,000 lbs\", \"Vehicles pulling trailers\"",
+    "url": "https://connect.udot.utah.gov/public/express-lanes/express-lanes-frequently-asked-questions/",
+    "checked": "2026-12-15"
+   }
   },
   {
    "id": 268,
@@ -2120,7 +2132,12 @@
    "name": "I-95 Express",
    "tier": "\u2014",
    "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"Trucks with three or more axles and trailers are not allowed in the 95 Express lanes unless they are designated as emergency vehicles responding to specific incidents.\"",
+    "url": "https://www.95express.com/faq",
+    "checked": "2026-12-15"
+   }
   },
   {
    "id": 303,
@@ -2176,7 +2193,12 @@
    "name": "SR 167 - HOT Lanes",
    "tier": "\u2014",
    "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"Trucks weighing over 10,000 pounds GVW cannot use HOV or express toll lanes.\" (WSDOT HOV policy; WAC 468-510-010)",
+    "url": "https://wsdot.wa.gov/travel/roads-bridges/hov-lanes/hov-policy",
+    "checked": "2026-12-15"
+   }
   },
   {
    "id": 311,
@@ -2192,7 +2214,12 @@
    "name": "495 Express Lanes",
    "tier": "\u2014",
    "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"Trucks with more than two axles are not permitted on the I-95, I-395 or I-495 Express Lanes.\" (VDOT); \"trucks with more than two axles can't use the Express Lanes\" (expresslanes.com/faqs)",
+    "url": "https://www.vdot.virginia.gov/travel-traffic/commuters/hov/",
+    "checked": "2026-12-15"
+   }
   },
   {
    "id": 313,
@@ -2318,9 +2345,10 @@
    "id": 337,
    "state": "Colorado",
    "name": "US 36 Bus Rapid Transit/HOV/Express Lanes",
-   "tier": "\u2014",
-   "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending",
+   "prohibCheck": "Colorado: 4+ axle vehicles allowed with a $25.00 surcharge (CDOT, codot.gov/programs/expresslanes/use, checked 2026-12-15)."
   },
   {
    "id": 338,
@@ -2344,7 +2372,12 @@
    "name": "I-595 Express",
    "tier": "\u2014",
    "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"Only Two-Axle vehicles, and Buses, are allowed on the Express Lanes. No Trucks are allowed.\"",
+    "url": "https://i595express.com/",
+    "checked": "2026-12-15"
+   }
   },
   {
    "id": 341,
@@ -2352,7 +2385,12 @@
    "name": "IH 45 North (North Freeway) HOV/HOT Lane",
    "tier": "\u2014",
    "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"No trucks with more than two axles or a gross weight capacity of one ton or greater\"; \"Trailer towing is prohibited\" (METRO, I-45, US 59 / I-69 and US 290 lanes)",
+    "url": "https://www.ridemetro.org/riding-metro/faqs/-in-category/topics/using-the-lanes-hov",
+    "checked": "2026-12-15"
+   }
   },
   {
    "id": 342,
@@ -2360,7 +2398,12 @@
    "name": "IH 45 South (Gulf Freeway ) HOV/HOT Lane",
    "tier": "\u2014",
    "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"No trucks with more than two axles or a gross weight capacity of one ton or greater\"; \"Trailer towing is prohibited\" (METRO, I-45, US 59 / I-69 and US 290 lanes)",
+    "url": "https://www.ridemetro.org/riding-metro/faqs/-in-category/topics/using-the-lanes-hov",
+    "checked": "2026-12-15"
+   }
   },
   {
    "id": 343,
@@ -2368,7 +2411,12 @@
    "name": "US 59 (Southwest Freeway) HOV/HOT lane",
    "tier": "\u2014",
    "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"No trucks with more than two axles or a gross weight capacity of one ton or greater\"; \"Trailer towing is prohibited\" (METRO, I-45, US 59 / I-69 and US 290 lanes)",
+    "url": "https://www.ridemetro.org/riding-metro/faqs/-in-category/topics/using-the-lanes-hov",
+    "checked": "2026-12-15"
+   }
   },
   {
    "id": 344,
@@ -2376,7 +2424,12 @@
    "name": "US 59 (Eastex Freeway) HOV/HOT lane",
    "tier": "\u2014",
    "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"No trucks with more than two axles or a gross weight capacity of one ton or greater\"; \"Trailer towing is prohibited\" (METRO, I-45, US 59 / I-69 and US 290 lanes)",
+    "url": "https://www.ridemetro.org/riding-metro/faqs/-in-category/topics/using-the-lanes-hov",
+    "checked": "2026-12-15"
+   }
   },
   {
    "id": 345,
@@ -2384,7 +2437,12 @@
    "name": "US 290 (Northwest Freeway) HOV/HOT lane",
    "tier": "\u2014",
    "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"No trucks with more than two axles or a gross weight capacity of one ton or greater\"; \"Trailer towing is prohibited\" (METRO, I-45, US 59 / I-69 and US 290 lanes)",
+    "url": "https://www.ridemetro.org/riding-metro/faqs/-in-category/topics/using-the-lanes-hov",
+    "checked": "2026-12-15"
+   }
   }
  ]
 }

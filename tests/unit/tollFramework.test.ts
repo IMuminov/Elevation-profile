@@ -80,6 +80,14 @@ describe('inventory statuses', () => {
     const rows = coverageRows({ fhwa, extra: [], notes: {}, tiers, facilities: [] });
     expect(rows.find((r) => r.id === 4)).toMatchObject({ planned: 'trucks-prohibited?', status: 'pending' });
   });
+  it('a ban confirmed in the tier plan needs its official rule and becomes the status', () => {
+    const ban = { rule: 'No trucks with 3 or more axles.', url: 'https://example.org/rules', checked: '2026-12-15' };
+    const confirmed = tiers.map((t) => (t.id === 4 ? { ...t, planned_status: 'trucks-prohibited', ban } : t));
+    const rows = coverageRows({ fhwa, extra: [], notes: {}, tiers: confirmed, facilities: [] });
+    expect(rows.find((r) => r.id === 4)).toMatchObject({ status: 'trucks-prohibited', facility: null, ban });
+    const noRule = tiers.map((t) => (t.id === 4 ? { ...t, planned_status: 'trucks-prohibited' } : t));
+    expect(() => coverageRows({ fhwa, extra: [], notes: {}, tiers: noRule, facilities: [] })).toThrow(/ban.url for 4/);
+  });
   it('every FHWA row needs a tier', () => {
     expect(() => coverageRows({ fhwa, extra: [], notes: {}, tiers: tiers.slice(1), facilities: [] })).toThrow(/FHWA 1/);
   });

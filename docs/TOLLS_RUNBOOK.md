@@ -95,8 +95,8 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 14 | T2-B | Houston, Austin, other Texas | Worker | ☐ | |
 | 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ☐ | |
 | 16 | T2-D | California | Worker | ☐ | |
-| 17 | T2-E | Virginia, Carolinas | Worker | ☐ | |
-| 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink | Worker | ☐ | |
+| 17 | T2-E | Virginia, Carolinas (now also I-66 Express outside the Beltway, X-6, from PROHIB: semi-trucks allowed, toll class 10, dynamic) | Worker | ☐ | |
+| 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink (now also, from PROHIB: Colorado express lanes 24, US 36 337, C-470 / I-25 South X-8, and Minnesota E-ZPass lanes 113) | Worker | ☐ | |
 | 19 | QA-2 | Repeat the corridor check with Tier 2 corridors (Dallas → Houston, Austin → San Antonio, Miami → Orlando, Bay Area, Norfolk → Richmond) | **Lead** | ☐ | |
 
 Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ done.
@@ -159,7 +159,17 @@ Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ don
 - **T2-D**: Confirm the truck bans on the 91 Express and Bay Area express lanes, and record the charged direction of
   each Bay Area bridge.
 - **T2-E**: Also cover the Elizabeth River Tunnels (inventory addition).
+  - I-66 Express outside the Beltway (X-6): semi-trucks are toll class 10, 10× the posted toll factor in and out of
+    peak (`ride66express.com/pricing/vehicle-classification/`); dynamic pricing with the published min–max. Inside the
+    Beltway (X-15) and the I-95/I-395/495 Express Lanes are banned (done in PROHIB).
 - **T2-F**: Also cover Louisville RiverLink and the Seattle SR 99 tunnel (inventory additions).
+  - Colorado express lanes (24, 337, X-8): 4+ axle vehicles pay the dynamic toll plus a $25.00 surcharge (CDOT
+    `codot.gov/programs/expresslanes/use`); model as dynamic pricing. The I-70 Mountain Express Lanes (Idaho Springs to
+    Empire) ban more than two axles: if FHWA 24 covers them, give them their own `trucks-prohibited` facility. Express
+    lanes beside general lanes must not get a charge point on the general lanes (see DECISIONS "Tolls PROHIB").
+  - Minnesota 113: off-peak free and open to all; at peak a large truck gets no tag (MnDOT
+    `dot.state.mn.us/ezpassmn/drive.html`). Decide how to show it (probably "No charge" off-peak, not usable at peak);
+    a decision the plan does not cover goes to the lead.
 
 ---
 

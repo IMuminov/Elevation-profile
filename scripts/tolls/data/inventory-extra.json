@@ -49,17 +49,23 @@
    "source": "https://www.peachpass.com/",
    "tier": "\u2014",
    "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"Vehicles with more than 2 axles or 6 wheels are not allowed in the lanes (except for over-the-road buses).\" \"Vehicles with trailers and tractor-trailer trucks are not allowed in the lanes.\"",
+    "url": "https://peachpass.com/travel-the-express-lanes/i-85-and-i-85-ext/",
+    "checked": "2026-12-15"
+   }
   },
   {
    "id": "X-6",
    "state": "Virginia",
-   "name": "I-66 Express Lanes (inside and outside the Beltway)",
-   "authority": "Virginia Department of Transportation; I-66 Express Mobility Partners",
-   "source": "https://www.66expresslanes.com/",
-   "tier": "\u2014",
-   "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "name": "I-66 Express Lanes outside the Beltway (I-495 to Gainesville)",
+   "authority": "I-66 Express Mobility Partners (Virginia Department of Transportation)",
+   "source": "https://ride66express.com/pricing/vehicle-classification/",
+   "tier": "2",
+   "part": "T2-E",
+   "planned_status": "pending",
+   "prohibCheck": "Outside the Beltway semi-trucks are allowed: toll class 10, \"Extra Large Commercial Vehicles Semi-Trucks and other vehicles pulling trailers ... 3+ axles\", 10\u00d7 the toll factor in and out of peak (ride66express.com/pricing/vehicle-classification, checked 2026-12-15). Inside the Beltway is X-15 (banned)."
   },
   {
    "id": "X-7",
@@ -69,7 +75,12 @@
    "source": "https://www.i77express.com/",
    "tier": "\u2014",
    "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"Are tractor-trailers allowed to use I-77 Express? No. Vehicles towing trailers ... cannot exceed a total of three axles\"",
+    "url": "https://www.i77express.com/faq",
+    "checked": "2026-12-15"
+   }
   },
   {
    "id": "X-8",
@@ -77,9 +88,10 @@
    "name": "C-470 and I-25 Express Lanes",
    "authority": "Colorado Department of Transportation (Colorado Transportation Investment Office)",
    "source": "https://www.codot.gov/programs/expresslanes",
-   "tier": "\u2014",
-   "part": "PROHIB",
-   "planned_status": "trucks-prohibited?"
+   "tier": "2",
+   "part": "T2-F",
+   "planned_status": "pending",
+   "prohibCheck": "Colorado: 4+ axle vehicles allowed with a $25.00 surcharge (CDOT, codot.gov/programs/expresslanes/use, checked 2026-12-15)."
   },
   {
    "id": "X-9",
@@ -140,6 +152,36 @@
    "tier": "1",
    "part": "T1-G2",
    "planned_status": "pending"
+  },
+  {
+   "id": "X-15",
+   "state": "Virginia",
+   "name": "I-66 Express Lanes inside the Beltway (I-495 to US 29, Rosslyn)",
+   "authority": "Virginia Department of Transportation",
+   "source": "https://www.vdot.virginia.gov/travel-traffic/commuters/hov/",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"Tractor trailer trucks are not permitted on the HOV lanes in the Hampton Roads area or on I-66 inside the Beltway at any time.\"",
+    "url": "https://www.vdot.virginia.gov/travel-traffic/commuters/hov/",
+    "checked": "2026-12-15"
+   }
+  },
+  {
+   "id": "X-16",
+   "state": "Virginia",
+   "name": "I-95 and I-395 Express Lanes (Northern Virginia)",
+   "authority": "Transurban (95 Express Lanes LLC) and Virginia Department of Transportation",
+   "source": "https://www.expresslanes.com/",
+   "tier": "\u2014",
+   "part": "PROHIB",
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"Trucks with more than two axles are not permitted on the I-95, I-395 or I-495 Express Lanes.\"",
+    "url": "https://www.vdot.virginia.gov/travel-traffic/commuters/hov/",
+    "checked": "2026-12-15"
+   }
   }
  ],
  "fhwaNotes": {
