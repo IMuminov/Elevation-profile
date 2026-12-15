@@ -70,7 +70,7 @@
    "id": "texas",
    "file": "texas.2026-12-15.json",
    "bbox": [
-    -97.884552,
+    -97.96862,
     25.869351,
     -94.7695,
     33.303042
@@ -92,15 +92,28 @@
     "KS",
     "OK"
    ]
+  },
+  {
+   "id": "west",
+   "file": "west.2026-12-15.json",
+   "bbox": [
+    -122.575658,
+    33.469596,
+    -117.498409,
+    38.169117
+   ],
+   "states": [
+    "CA"
+   ]
   }
  ],
  "coverage": {
-  "verified": 156,
-  "total": 324,
+  "verified": 173,
+  "total": 327,
   "byStatus": {
-   "verified": 156,
-   "pending": 66,
-   "trucks-prohibited": 22,
+   "verified": 173,
+   "pending": 51,
+   "trucks-prohibited": 23,
    "local": 34,
    "out-of-scope": 46
   }
@@ -437,6 +450,48 @@
    "facilities": [
     "txdot-sh99",
     "txdot-sh249"
+   ]
+  },
+  "bata": {
+   "region": "west",
+   "facilities": [
+    "bata-bay-bridge",
+    "bata-carquinez",
+    "bata-benicia-martinez",
+    "bata-richmond-san-rafael",
+    "bata-antioch",
+    "bata-san-mateo-hayward",
+    "bata-dumbarton"
+   ]
+  },
+  "golden-gate": {
+   "region": "west",
+   "facilities": [
+    "golden-gate-bridge"
+   ]
+  },
+  "netrma": {
+   "region": "texas",
+   "facilities": [
+    "netrma-toll-49"
+   ]
+  },
+  "ctrma": {
+   "region": "texas",
+   "facilities": [
+    "ctrma-183a",
+    "ctrma-290",
+    "ctrma-71",
+    "ctrma-45sw",
+    "ctrma-183"
+   ]
+  },
+  "tca": {
+   "region": "west",
+   "facilities": [
+    "tca-eastern",
+    "tca-foothill",
+    "tca-sjh"
    ]
   }
  }

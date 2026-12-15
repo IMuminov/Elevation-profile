@@ -3,6 +3,10 @@
   "https://www.sjta.com/all-electronic-tolling": "37633cb256c14871e7b168ee8ae7b90363e7a12daa8b8f169a2e46d758c8ba2b",
   "https://www.sjta.com/faq": "89002314f2f84a5d76624d9b1a7c27f00462320d0836012812cab6aeb62cd442"
  },
+ "bata": {
+  "https://www.bayareafastrak.org/en/common/docs/BATA-Resolution-0184_approved-2024.pdf": "d30f8da58307d3f10647157a227eb0de1864661cc1f2998e9369d0bcbddb5fd5",
+  "https://mtc.ca.gov/about-mtc/authorities/bay-area-toll-authority/2026-toll-increase-high-occupancy-vehicle-hov-policy-updates": "15e105926811a506bd66fea9836d49814d72761e1607515bce7146ca302c78e9"
+ },
  "bcbc": {
   "https://www.bcbridges.org/toll-rates-e-zpass/": "07ae556227adae0096efb98253b99811360022f3b535eae3aa27fe0232cea3be"
  },
@@ -23,6 +27,10 @@
  "congestion-relief-zone": {
   "https://www.mta.info/document/138931": "27094ab502c584bfbb79a6341a10dedb68dbf883d253073b5458ac051bc9f4c7",
   "https://data.ny.gov/resource/srxy-5nxn.json": "6a76700e493e8369b21530a5a50171531c76589e0d224daec20d6090df4b3f05"
+ },
+ "ctrma": {
+  "https://www.mobilityauthority.com/pay-your-toll/rates/calculate/": "566c98c1ff85b3353409cb7ddd449eb2d4c392e76b6cf2addba581d1b6629aa3",
+  "https://www.mobilityauthority.com/wp-content/uploads/2026/01/Resolution-No.-25-059-2026-Toll-Rates.pdf": "51bbbc4549d45eb626d0f6a9f23ed6b8d76a8253474789eab303f81a7cc40cbc"
  },
  "deldot": {
   "https://deldot.gov/public.ejs?command=PublicTollRateI95": "ea8dd496d119b7a1977824813f72e155528f94110401c4a60a7de6d31242e7f0",
@@ -70,6 +78,10 @@
  "gmx": {
   "https://gmx-way.com/pdf/Toll_Rate_Schedule.pdf?2": "b3cb8525ebdb2aa57344dd86826055eab01744a22a8fd1ae8d8dba20d5c79e88"
  },
+ "golden-gate": {
+  "https://www.goldengate.org/bridge/tolls-payment/": "3915bacc2fd3e9e4a251e749274a3c09482d019fdbedff53bf0445ef4b85c82d",
+  "https://www.goldengate.org/golden-gate-bridge-toll-rates-increase-july-1-2026/": "819e0e64ae3c87313ebb0c9d0f719185bda5e8726fbec938d6f12621c27abdee"
+ },
  "illinois": {
   "https://agency.illinoistollway.com/documents/d/guest/2026tollrateincrease-multipage_1125": "bf983c4ae74cbce192380b88aecb00e329c7bad85d648026199bf8fc4462b524",
   "https://agency.illinoistollway.com/documents/d/guest/2026-06_proposedrates": "fd397b4ccd63e88a83201b4811e27645ce77f0c3f0683f688e41010a676719d1"
@@ -95,6 +107,7 @@
   "https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks": "2e766d76b611e92878eb126159458286e327973ecb8a1deb586f3aea06286536",
   "https://www.mta.info/document/186876": "36ce392ad165ebb6adfdbbdef3c0d8c991ac41479552a87a44898c72a678bd72"
  },
+ "netrma": {},
  "new-jersey": {
   "https://www.njta.gov/wp-json/njta/v1/partials?slug=map/mode/toll-calculator": "6557797f235e1f7261e4f1e947f960aa97d3c27f932bf23d91c7619451f294e4",
   "https://www.njta.gov/document/2026-turnpike-class-2-2-axle-trucks/": "473da88364bca0f391b4bff8332cd937e4868f1d66bd3f8075bb61ee96a6988d",
@@ -155,6 +168,7 @@
   "https://www.ritba.org/wp-content/uploads/2021/10/RFP-21-08-Toll-Collection-System-Upgrade.pdf": "69b2bf998e6e3f1865a3c12d8136d740ecf1c8c97508c752d23141b0b17c7268",
   "https://www.ritba.org/wp-content/uploads/2026/07/Official-Statement-RITBA-Taxable-Refunding-Toll-Revenue-Bonds-Series-2019-1.pdf": "8d0aa7718fa82eb6da080e95fba3db3eb1fa4ddf4af8dab35470e343d977cc74"
  },
+ "tca": {},
  "thea": {
   "https://tampa-xway.com/wp-content/uploads/2026/02/THEA-ACFR_2025_DRAFT_V5_26.02.11_PAGES.pdf": "2068e913f37b1c5c52bd83e03b0e382608a357c604cdf00bfa244cf333c8704a"
  },
