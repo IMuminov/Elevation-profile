@@ -58,7 +58,7 @@
    "file": "florida.2026-12-15.json",
    "bbox": [
     -87.195277,
-    25.375898,
+    25.191045,
     -80.030398,
     30.555731
    ],
@@ -95,11 +95,11 @@
   }
  ],
  "coverage": {
-  "verified": 155,
+  "verified": 156,
   "total": 324,
   "byStatus": {
-   "verified": 155,
-   "pending": 67,
+   "verified": 156,
+   "pending": 66,
    "trucks-prohibited": 22,
    "local": 34,
    "out-of-scope": 46
@@ -388,6 +388,12 @@
    "region": "florida",
    "facilities": [
     "thea-selmon"
+   ]
+  },
+  "card-sound": {
+   "region": "florida",
+   "facilities": [
+    "card-sound"
    ]
   },
   "ntta": {

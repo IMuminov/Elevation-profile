@@ -237,7 +237,7 @@
    "state": "Florida",
    "name": "Mid-Bay",
    "tier": "2",
-   "part": "T2-C",
+   "part": "T2-C2",
    "planned_status": "pending"
   },
   {
@@ -277,7 +277,7 @@
    "state": "Florida",
    "name": "Sanibel",
    "tier": "2",
-   "part": "T2-C",
+   "part": "T2-C2",
    "planned_status": "pending"
   },
   {
@@ -285,7 +285,7 @@
    "state": "Florida",
    "name": "Cape Coral",
    "tier": "2",
-   "part": "T2-C",
+   "part": "T2-C2",
    "planned_status": "pending"
   },
   {
@@ -293,7 +293,7 @@
    "state": "Florida",
    "name": "Midpoint Memorial",
    "tier": "2",
-   "part": "T2-C",
+   "part": "T2-C2",
    "planned_status": "pending"
   },
   {

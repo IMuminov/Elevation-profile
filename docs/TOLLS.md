@@ -163,13 +163,14 @@ Generated 2026-12-15 from `docs/tolls-coverage.json`: 324 rows (298 FHWA T-1, 26
 | T2-B | 9 | 8 |  |  |  | 1 |
 | T2-B2 | 10 |  | 10 |  |  |  |
 | T2-B3 | 2 | 2 |  |  |  |  |
-| T2-C | 27 | 22 | 5 |  |  |  |
+| T2-C | 23 | 23 |  |  |  |  |
+| T2-C2 | 4 |  | 4 |  |  |  |
 | T2-D | 13 |  | 13 |  |  |  |
 | T2-E | 13 |  | 13 |  |  |  |
 | T2-F | 20 |  | 20 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **324** | **155** | **67** | **22** | **34** | **46** |
+| **All** | **324** | **156** | **66** | **22** | **34** | **46** |
 
 Facilities with a status other than pending:
 
@@ -177,6 +178,7 @@ Facilities with a status other than pending:
 - `deldot-sr1` (verified): FHWA/addition rows 29
 - `drba-delaware-memorial-bridge` (verified): FHWA/addition rows 27
 - `fl-sunshine-skyway` (verified): FHWA/addition rows 30
+- `card-sound` (verified): FHWA/addition rows 31
 - `fl-pinellas-bayway` (verified): FHWA/addition rows 33
 - `fl-garcon-point` (verified): FHWA/addition rows 43
 - `fl-alligator-alley` (verified): FHWA/addition rows 44
@@ -453,7 +455,7 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), Florida's Turnpike and eight FTE expressways, the FDOT facilities in FTE's tables (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point Bridge, Western Beltway C, Wekiva Parkway), the Central Florida Expressway Authority roads (SR 408, 414, 417, 429, 453, 528 and Beachline East, 538, 551, Osceola Parkway), the Greater Miami Expressway Agency roads (SR 836, 874, 112, 924, 878), the Selmon Expressway (2-axle rates; trucks ≈ by THEA's per-axle rule), the North Texas Tollway Authority roads and bridges, the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), Florida's Turnpike and eight FTE expressways, the FDOT facilities in FTE's tables (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point Bridge, Western Beltway C, Wekiva Parkway), the Central Florida Expressway Authority roads (SR 408, 414, 417, 429, 453, 528 and Beachline East, 538, 551, Osceola Parkway), the Greater Miami Expressway Agency roads (SR 836, 874, 112, 924, 878), the Selmon Expressway (2-axle rates; trucks ≈ by THEA's per-axle rule), the Card Sound Road toll, the North Texas Tollway Authority roads and bridges, the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".
@@ -499,8 +501,15 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
 - **Florida's Turnpike (T1-H):** FTE publishes no coordinates; gantries are placed from OpenStreetMap
   (`scripts/tolls/florida-geometry.mjs` → `scripts/tolls/data/florida-gantries.json`). Not detected (no gantry on the map): HEFT NW 170th
   Street, Suncoast SR 44, Polk Braddock Road ramps; Belvedere plaza (MP 98) is placed by assumption at Belvedere Road. Each road's version
-  starts on its table's own effective date; the TOLL-BY-PLATE $2.50 invoice charge is not included. Beachline East (CFX shares its tolls) is
-  left for T2-C and the I-4 Connector (tolls by movement) for T1-H2: both still show "Rate unavailable".
+  starts on its table's own effective date; the TOLL-BY-PLATE $2.50 invoice charge is not included. Beachline East is priced with CFX (T2-C).
+- **Florida expressways and bridges (T2-C):** gantries are OSM nodes pinned to the operators' rows by hand (`florida-geometry.mjs`,
+  `cfx-geometry.mjs`, `gmx-geometry.mjs`, `thea-geometry.mjs`). Not detected: the Wekiva Parkway Orange plaza, the westbound
+  Plant Ave exit on the Selmon, the westbound GMX ramp to SR 826 south / Flagler St (a gantry not in GMX's schedule). CFX's Mercy
+  Drive ramp shows "Rate unavailable" (no published rate); CFX's McCoy / Jetport and Card Sound's frequent-user rebates are not
+  modelled. Selmon Expressway rates for 3+ axles are estimates ((axles − 1) × the printed 2-axle rate). GMX's schedule is undated
+  (file of 2022; the same rates in GMX's 2025 financial report). Mid-Bay Bridge and the Lee County bridges wait for T2-C2 (owner
+  downloads). Where an unpriced toll road meets a priced one, the unpriced stretch's charge can disappear without a
+  warning (matcher limitation, DECISIONS "Tolls T2-C (part 1 of 2)").
 - **NTTA (T2-A):** NTTA publishes no coordinates; gantries are placed from OpenStreetMap (`scripts/tolls/ntta-geometry.mjs` → `scripts/tolls/data/ntta-gantries.json`). Five Dallas North Tollway ramp tolls have no gantry on the map and are not detected (Keller Springs Road, Parker Road, Legacy Drive, Main Street, First Street: $0.34–$1.05 for two axles); through trips pay only the main-lane gantries, so they are unaffected. The Sam Rayburn Tollway's "South" and "North" Standridge Drive and Josey Lane rows are read as the side of the Josey main-lane gantry. Rates end on 2027-06-30 (NTTA raises them every other year on July 1); later trips use them as an estimate until the next table is loaded. E-ZPass is not accepted in Texas: an E-ZPass truck is quoted ZipCash.
 - **Austin, Fort Bend, SH 550 (T2-B):** TxDOT's Central Texas Turnpike gantries carry no names in OpenStreetMap; each was assigned to its rate row by hand from its ramp destination or nearest cross street (`scripts/tolls/texas-geometry.mjs` → `scripts/tolls/data/texas-gantries.json`). Not detected (no gantry on the map): the Loop 1 → SH 45 direct connectors (T45-SL1; a trip is charged the same $4.80 at SH 45's O'Connor gantries), SH 130 CR 138 / Gattis ramps (charged as FM 685 / Gattis, same rate), the Westpark → Grand Parkway direct connector and SH 550's direct connector. FBCTRA and CCRMA print no effective date and no 7-axle rate (shown as unavailable); TxDOT's 7-axle rate is 6 × the two-axle rate by its N − 1 rule. E-ZPass is not accepted in Texas: on TxDOT roads an E-ZPass truck is quoted the non-tag rate (+50%), on FBCTRA roads (no pay-by-mail) the invalid-transaction rate (2×), on SH 550 pay-by-mail. Houston's HCTRA roads, CTRMA (183A, 290) and SH 130 south of SH 45 SE are not priced yet (T2-B2, owner downloads); TxDOT's Grand Parkway segments E–I and SH 249: see the next item.
 - **Houston, TxDOT (T2-B3):** SH 99 Grand Parkway segments E–I with the Colonial Pkwy ramps of segment D (`txdot-sh99`, X-21) and SH 249 Aggie Expressway (`txdot-sh249`, X-22), from TxDOT's two rate pages (`ops/txdot-houston.mjs`, tag and non-tag, effective 2026-01-01). Every main-lane plaza is placed; ramp gantries are placed where OpenStreetMap has them (assigned by hand in `texas-geometry.mjs`). Not detected (no gantry on the map): ramps at Franz Rd, Mueschke Rd, Gleannloch Forest Dr, Boudreaux Rd (FM 2920), Gosling Rd, the I-45 North direct connectors, Highlands Pkwy, FM 565 (Ave. B) and Kilgore Pkwy; only one of the two ramps is mapped at Colonial Pkwy, Clay Rd and SH 249's FM 149 and FM 1486 ramps. A truck that uses one of those ramps is quoted less than it pays (never more). Segment D north of Fry Rd (Harris County) is free.

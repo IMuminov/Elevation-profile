@@ -463,8 +463,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "card-sound",
+  "status": "verified"
  },
  {
   "id": 32,
@@ -474,7 +474,7 @@
   "table": "TABLE T-1, PART 2",
   "miles": 14.6,
   "tier": "2",
-  "part": "T2-C",
+  "part": "T2-C2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -539,7 +539,7 @@
   "table": "TABLE T-1, PART 2",
   "miles": 2,
   "tier": "2",
-  "part": "T2-C",
+  "part": "T2-C2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -552,7 +552,7 @@
   "table": "TABLE T-1, PART 2",
   "miles": 1.1,
   "tier": "2",
-  "part": "T2-C",
+  "part": "T2-C2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -565,7 +565,7 @@
   "table": "TABLE T-1, PART 2",
   "miles": 1.25,
   "tier": "2",
-  "part": "T2-C",
+  "part": "T2-C2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
