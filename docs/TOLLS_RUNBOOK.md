@@ -92,14 +92,17 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 11 | PROHIB | Express lanes: confirm truck bans | Worker | ☑ | 20 prohibited (16 FHWA + X-5, X-7, X-15, X-16; Henry Hudson 175 as a facility, the express lanes as inventory statuses); 5 allowed and moved: I-66 outside the Beltway X-6 → T2-E, Colorado 24, 337, X-8 and Minnesota 113 → T2-F (see DECISIONS) |
 | 12 | QA | Nationwide corridor check | **Lead** | ☑ | 7 Tier 1 corridors, every priced charge = the official figure ($0 difference); fixed the Indiana Toll Road cut at exit 144 (≈ $88 silently missing) and free roads past turnpike plazas shown as unidentified; Secaucus → GWB (NJ Eastern Spur 18E position) and earlier parts' calculator checks carried to QA-2 |
 | 13 | T2-A | Dallas–Fort Worth | Worker | ☑ | 8 verified (NTTA: 247, 254, 262, 321, 222, 223, 305 + 360 Tollway X-17), 4 deferred (TEXpress 307, 308, 323, 329: trucks allowed, dynamic with no published maximum); Loop 49 split to T2-A2 |
-| 13b | T2-A2 | Loop 49 / Toll 49, Tyler (FHWA 261; needs the owner's download first) | Worker | ⏸ | Blocked: netrma.org refuses scripts (Cloudflare); owner saves NETRMA's Toll 49 rate schedule |
+| 13b | T2-A2 | Loop 49 / Toll 49, Tyler (FHWA 261; needs the owner's download first) | Worker | ☑ | 1 verified (FHWA 261): nine gantry rows from the owner's 2025 and 2027 rate cards (images, transcribed), 2025 in force until 2027-01-01 |
 | 14 | T2-B | Houston, Austin, other Texas | Worker | ☑ | 8 verified (TxDOT Central Texas Turnpike 258, 259, 260 seg. 1–4, 263; FBCTRA Grand Parkway D 324 + Fort Bend Parkway X-18 + Westpark X-19; SH 550 330); Cesar Chavez 328 out of scope (tolls removed); HCTRA, CTRMA, SH 130 seg. 5–6 (X-20), Camino Colombia split to T2-B2; Houston TxDOT roads to T2-B3 |
-| 14b | T2-B2 | HCTRA (224, 246, 248, 252, 253, 257), CTRMA (256, 331), SH 130 segments 5–6 (X-20), Camino Colombia (255) (needs the owner's downloads first) | Worker | ⏸ | Blocked: hctra.org (reCAPTCHA), mobilityauthority.com and mysh130.com (403) refuse scripts; owner saves their rate schedules and asks TxDOT about SH 255 |
+| 14b | T2-B2 | HCTRA (224, 246, 248, 252, 253, 257), CTRMA (256, 331), SH 130 segments 5–6 (X-20), Camino Colombia (255) (needs the owner's downloads first) | Worker | ☑ | CTRMA verified from its live 2026 rates page (256, 331 + additions X-27 71 Toll Lane, X-28 45SW, X-29 183 Toll); HCTRA (owner file is the 2015 schedule, out of date), SH 130 5–6 and SH 255 split to T2-B4 |
+| 14c | T2-B4 | HCTRA (224, 246, 248, 252, 253, 257), SH 130 segments 5–6 (X-20), Camino Colombia (255) (needs the owner's current downloads) | Worker | ⏸ | Blocked: owner saves HCTRA's current schedule (post-2023), SH 130 segments 5–6 rates, and TxDOT's answer on SH 255 |
 | 14c | T2-B3 | TxDOT Houston: SH 99 Grand Parkway segments E–I (X-21), SH 249 (X-22) | Worker | ☑ | 2 verified (SH 99 X-21: 47 rows incl. segment D's Colonial Pkwy ramps, every main-lane plaza placed, 9 ramp rows not on the map; SH 249 X-22: 4 rows); segment D north of Fry Rd confirmed free |
 | 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ☑ | 23 verified: FDOT in FTE's tables (30, 33, 43, 44, 59, Wekiva X-23), CFX (47, 48, 53, 58, 60, 301, 303, X-24–X-26), GMX (45, 51, 55, 62, 315), THEA Selmon 52 (3+ axles estimated), Card Sound 31; Mid-Bay 32 and Lee County 40–42 split to T2-C2 (sites refuse scripts) |
 | 15b | T2-C2 | Mid-Bay Bridge (32), Lee County bridges (40 Sanibel, 41 Cape Coral, 42 Midpoint) (needs the owner's downloads first) | Worker | ⏸ | Blocked: mid-bay.com and leegov.com (leefl.gov) answer scripts with 403; owner saves their toll schedules |
-| 16 | T2-D | California | Worker | ◐ | |
-| 17 | T2-E | Virginia, Carolinas (now also I-66 Express outside the Beltway, X-6, from PROHIB: semi-trucks allowed, toll class 10, dynamic) | Worker | ☐ | |
+| 16 | T2-D | California | Worker | ☑ | 8 verified (BATA 8–14, Golden Gate 15), 1 prohibited (91 Express Lanes 18); Orange County toll roads 19–21 and SR 125 (23) split to T2-D2 (sites refuse scripts) |
+| 16b | T2-D2 | Orange County toll roads (TCA: SR 73, 133, 241, 261; FHWA 19–21) and SR 125 South Bay Expressway (23) (needs the owner's downloads first) | Worker | ☑ | 3 verified (TCA Eastern 19, Foothill 20, San Joaquin Hills 21) from the owner-saved FY 2027 rate card (time of day by direction, FasTrak / Non-Account, 2, 3–4, 5+ axles); SR 125 (23) split to T2-D3 |
+| 16c | T2-D3 | SR 125 South Bay Expressway (23) (needs the owner's download first) | Worker | ⏸ | Blocked: SR 125 rates only in SANDAG's calculator; owner saves the rate table to `.cache/tolls/sr125/` |
+| 17 | T2-E | Virginia, Carolinas (now also I-66 Express outside the Beltway, X-6, from PROHIB: semi-trucks allowed, toll class 10, dynamic) | Worker | ◐ | |
 | 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink (now also, from PROHIB: Colorado express lanes 24, US 36 337, C-470 / I-25 South X-8, and Minnesota E-ZPass lanes 113) | Worker | ☐ | |
 | 19 | QA-2 | Repeat the corridor check with Tier 2 corridors (Dallas → Houston, Austin → San Antonio, Miami → Orlando, Bay Area, Norfolk → Richmond); also the open items QA left (see its handoff note) | **Lead** | ☐ | |
 
@@ -166,7 +169,15 @@ Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ don
   on the county's page). Place the plazas from OSM (`pinned-geometry.mjs`; the Panhandle and Fort Myers boxes are outside the
   Florida Overpass cache, query them like `gantries-panhandle` in `florida-geometry.mjs`). Lee County's off-peak discount for
   prepaid accounts applies to two-axle cars only (check).
-- **T2-B2**: Read each owner-saved file with `ctx.manual('<op>', '<name>', url)`: HCTRA (`hctra`, its toll rate schedule:
+- **T2-D2 / T2-D3** (TCA done in T2-D2; T2-D3 is SR 125 only): Read each owner-saved file with `ctx.manual('<op>', '<name>', url)`: TCA (`tca`: The Toll Roads' toll rate
+  charts for SR 73, 133, 241 and 261, every toll point by axle class (2, 3, 4, 5+), FasTrak and pay-by-plate, with any
+  weekday peak / off-peak / weekend columns and the effective date (rates change each July 1)); SR 125 (`sr125`: SANDAG's
+  South Bay Expressway rate table or the toll calculator's 2-axle results for each plaza / ramp, FasTrak and pay-by-plate).
+  SR 125 trucks: "Vehicles with 3-4 axles pay two times the 2-axle toll rate, and vehicles with 5 axles pay three times"
+  (Caltrans, `dot.ca.gov/programs/traffic-operations/legal-truck-access/tolls`); 6+ axles are not stated (check). Place
+  gantries from OSM like `bata.mjs` (Overpass mirror `maps.mail.ru`); TCA's are open-road gantries (mainline and ramps,
+  `radiusM` small for ramps). Payment: FasTrak only (`accepts: ['fastrak']`), as in `bata.mjs`.
+- **T2-B2 / T2-B4** (CTRMA done in T2-B2): Read each owner-saved file with `ctx.manual('<op>', '<name>', url)`: HCTRA (`hctra`, its toll rate schedule:
   plazas and ramps by axle count, EZ TAG and pay-by-mail), CTRMA (`ctrma`, 183A and 290 / Manor, tag and pay-by-mail), SH 130
   Concession (`sh130`, segments 5–6). Place gantries like `scripts/tolls/texas-geometry.mjs` (HCTRA's OSM gantries carry names; CTRMA's
   are "183A Toll Gantry" and need the cross-street table; SH 130 segment 5–6 nodes carry refs such as ML11, R59–R70). SH 255: price it
@@ -220,6 +231,32 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
+**T2-A2 done (2026-12-15).** Toll 49 verified from the owner's rate cards (DECISIONS "Tolls T2-A2"). Owner: keep the two card images in
+`.cache/tolls/netrma/` (`toll-rates-2025.webp`, `toll-rates-2027.jpg`) on any machine that refreshes; a new card (2029) is
+transcribed into `ROWS` in `ops/netrma.mjs` by a worker session.
+
+**T2-D2 done (2026-12-15).** The Toll Roads (SR 73, 133, 241, 261) verified from the owner's FY 2027 rate card (DECISIONS "Tolls T2-D2").
+- **Owner, for T2-D3:** save the South Bay Expressway (SR 125) toll rates (myfastrak.511sd.com "Fee Schedule" / "Toll Calculator", or ask
+  SANDAG at (619) 661-7070 for the rate table) to `.cache/tolls/sr125/`. Then start a worker session.
+- **Owner, each June:** TCA's rate card changes every July 1. Save the new card (thetollroads.com, "Rate Card" PDF) to `.cache/tolls/tca/`; a
+  worker adds it as a new version in `ops/tca.mjs` (file name, `FROM`, and `to` of the FY 2027 version). Keep `rate-card-fy27.pdf` on any machine
+  that refreshes (the build reports MANUAL without it and keeps the data).
+- **Refresh:** a ramp gantry added to OSM for an UNPLACED row (Irvine Blvd - West NB On, Portola Pkwy - West SB On, Portola Pkwy - South) goes into
+  `SITES` in `ops/tca.mjs` with its direction.
+
+**T2-D done (2026-12-15).** BATA's seven bridges and the Golden Gate Bridge verified, 91 Express Lanes trucks-prohibited
+(DECISIONS "Tolls T2-D"). TCA and SR 125 moved to T2-D2.
+- **Owner, for T2-D2:** in a browser, save (1) The Toll Roads' current toll rate charts for SR 73 and for SR 133 / 241 / 261
+  (thetollroads.com, "Toll Rates"; PDF or the page as HTML) to `.cache/tolls/tca/`, (2) the South Bay Expressway (SR 125)
+  toll rates (myfastrak.511sd.com "Fee Schedule" / "Toll Calculator", or ask SANDAG at (619) 661-7070 for the rate table) to
+  `.cache/tolls/sr125/`. Then start a worker session.
+- **Refresh:** BATA's PDF already holds 2026–2030; a new resolution needs its URL in `ops/bata.mjs`. Golden Gate: the page's
+  "Toll rates are effective …" date becomes the version id; when July 2027 rates appear, keep the 2026 version too (add it
+  as a fixed version with `to: 2027-07-01`).
+- **For QA-2 (Bay Area corridor):** routes over the Bay Bridge, Golden Gate, Carquinez and San Mateo-Hayward are recorded
+  (`tests/fixtures/valhalla-bay-area.json`); Richmond-San Rafael, Benicia-Martinez, Antioch and Dumbarton positions are not
+  yet on a recorded route.
+
 **T2-C done (2026-12-15).** FDOT facilities, CFX, GMX, THEA and Card Sound verified (DECISIONS "Tolls T2-C" parts 1–4).
 Mid-Bay and Lee County moved to T2-C2 (owner downloads). Open ends: the Gateway Expressway SR 690/686A (FTE's "PINELLAS BAYWAY
 SYSTEM (SR 690 and SR 686A)" table is parsed; it needs an inventory addition, positions and the facility entry) and the matcher
@@ -227,6 +264,14 @@ limitation that absorbs an unpriced neighbour's charge (for QA-2).
 - **Owner, for T2-C2:** in a browser, save (1) the Mid-Bay Bridge Authority's bridge and Spence Parkway toll schedules
   (mid-bay.com) to `.cache/tolls/mid-bay/`, (2) Lee County's "Standard Toll Fares" page (leegov.com/tolls/cost) to
   `.cache/tolls/lee-county/`; HTML or PDF, any name (the worker reads them with `ctx.manual`).
+
+**T2-B2 done (2026-12-15).** CTRMA's five roads verified from the live 2026 rates page (DECISIONS "Tolls T2-B2").
+- **Owner, for T2-B4:** in a browser, save (1) HCTRA's *current* toll rate schedule (hctra.org, "Toll Rates"; the file saved so far says
+  "Rates Effective September 12, 2015", and HCTRA cut rates in September 2023) to `.cache/tolls/hctra/`, (2) SH 130 segments 5–6 toll rates
+  (mysh130.com) to `.cache/tolls/sh130/`; and ask TxDOT whether Camino Colombia (SH 255, Laredo) still charges tolls. Then start a worker session.
+- **Refresh:** the CTRMA page is read each run; a new January table changes its "effective as of" line: keep the old version (end it at the new
+  date) and add the new one. A 183A Phase III gantry (San Gabriel, Whitewing) added to OSM needs an `ASSIGN` entry in `texas-geometry.mjs`.
+- **For QA-2 (Dallas → Houston):** HCTRA (Beltway 8, Hardy, Westpark, Katy managed lanes) still shows "Rate unavailable" until T2-B4.
 
 **T2-B3 done (2026-12-15).** TxDOT SH 99 Grand Parkway E–I and SH 249 verified (DECISIONS "Tolls T2-B3"). Owner: nothing.
 - **Refresh:** both TxDOT pages are read each run (`ops/txdot-houston.mjs`); a changed number of segment tables fails loudly. A ramp gantry
@@ -244,8 +289,6 @@ limitation that absorbs an unpriced neighbour's charge (for QA-2).
 - **For QA-2 (Dallas → Houston):** the Houston end (HCTRA, Grand Parkway E–I) is not priced until T2-B2/T2-B3: expect "Rate unavailable" there.
 
 **T2-A done (2026-12-15, lead).** NTTA's eight facilities verified (DECISIONS "Tolls T2-A"); TEXpress lanes deferred (no published maximum).
-- **Owner, for T2-A2:** open NETRMA's site (netrma.org, Toll 49) in a browser, save its current toll rate schedule (PDF or the rate page as HTML) to
-  `.cache/tolls/netrma/` and start a worker session. Until then Loop 49 shows "Rate unavailable". Later parts may go ahead.
 - **Refresh:** the NTTA rate-table PDF is found on `ntta.org/plan-your-trip` by name; the July 2027 schedule will be a new PDF (add it as a second
   version from 2027-07-01; the parser reads its "EFFECTIVE … THROUGH …" title). A gantry NTTA adds needs a re-run of `node scripts/tolls/ntta-geometry.mjs`
   (read its summary: rows with "NO POINT" and LEFT nodes).

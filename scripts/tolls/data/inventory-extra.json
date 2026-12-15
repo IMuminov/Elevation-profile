@@ -47,7 +47,7 @@
    "name": "Georgia Express Lanes (I-75, I-85, I-575)",
    "authority": "State Road and Tollway Authority (Peach Pass)",
    "source": "https://www.peachpass.com/",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -65,7 +65,7 @@
    "tier": "2",
    "part": "T2-E",
    "planned_status": "pending",
-   "prohibCheck": "Outside the Beltway semi-trucks are allowed: toll class 10, \"Extra Large Commercial Vehicles Semi-Trucks and other vehicles pulling trailers ... 3+ axles\", 10\u00d7 the toll factor in and out of peak (ride66express.com/pricing/vehicle-classification, checked 2026-12-15). Inside the Beltway is X-15 (banned)."
+   "prohibCheck": "Outside the Beltway semi-trucks are allowed: toll class 10, \"Extra Large Commercial Vehicles Semi-Trucks and other vehicles pulling trailers ... 3+ axles\", 10× the toll factor in and out of peak (ride66express.com/pricing/vehicle-classification, checked 2026-12-15). Inside the Beltway is X-15 (banned)."
   },
   {
    "id": "X-7",
@@ -73,7 +73,7 @@
    "name": "I-77 Express Lanes (Charlotte)",
    "authority": "I-77 Mobility Partners",
    "source": "https://www.i77express.com/",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -159,7 +159,7 @@
    "name": "I-66 Express Lanes inside the Beltway (I-495 to US 29, Rosslyn)",
    "authority": "Virginia Department of Transportation",
    "source": "https://www.vdot.virginia.gov/travel-traffic/commuters/hov/",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -174,7 +174,7 @@
    "name": "I-95 and I-395 Express Lanes (Northern Virginia)",
    "authority": "Transurban (95 Express Lanes LLC) and Virginia Department of Transportation",
    "source": "https://www.expresslanes.com/",
-   "tier": "\u2014",
+   "tier": "—",
    "part": "PROHIB",
    "planned_status": "trucks-prohibited",
    "ban": {
@@ -220,7 +220,7 @@
    "authority": "SH 130 Concession Company",
    "source": "https://www.mysh130.com/",
    "tier": "2",
-   "part": "T2-B2",
+   "part": "T2-B4",
    "planned_status": "pending"
   },
   {
@@ -282,6 +282,36 @@
    "tier": "2",
    "part": "T2-C",
    "planned_status": "pending"
+  },
+  {
+   "id": "X-27",
+   "state": "Texas",
+   "name": "71 Toll Lane (Bastrop Highway, CTRMA, FM 973 mainline gantry)",
+   "authority": "Central Texas Regional Mobility Authority",
+   "source": "https://www.mobilityauthority.com/pay-your-toll/rates/calculate/",
+   "tier": "2",
+   "part": "T2-B2",
+   "planned_status": "pending"
+  },
+  {
+   "id": "X-28",
+   "state": "Texas",
+   "name": "45SW Toll (CTRMA, Bear Creek mainline plaza)",
+   "authority": "Central Texas Regional Mobility Authority",
+   "source": "https://www.mobilityauthority.com/pay-your-toll/rates/calculate/",
+   "tier": "2",
+   "part": "T2-B2",
+   "planned_status": "pending"
+  },
+  {
+   "id": "X-29",
+   "state": "Texas",
+   "name": "183 Toll (Bergstrom Expressway, CTRMA, US 290 to SH 71)",
+   "authority": "Central Texas Regional Mobility Authority",
+   "source": "https://www.mobilityauthority.com/pay-your-toll/rates/calculate/",
+   "tier": "2",
+   "part": "T2-B2",
+   "planned_status": "pending"
   }
  ],
  "fhwaNotes": {
@@ -293,11 +323,11 @@
   "166": "Renamed the Hugh L. Carey Tunnel (2012).",
   "187": "Appears to duplicate row 184 (Berkshire Section); verify in T1-A.",
   "188": "Garden State Parkway connector of the Thruway; verify in T1-A.",
-  "255": "Bought by TxDOT and renumbered SH 255. T2-B (2026-12-15): TxDOT's toll-road pages list no SH 255 rates and OSM marks most of it toll=no; whether tolls are still collected is unverified (T2-B2).",
+  "255": "Bought by TxDOT and renumbered SH 255. T2-B (2026-12-15): TxDOT's toll-road pages list no SH 255 rates and OSM marks most of it toll=no; whether tolls are still collected is unverified (T2-B4).",
   "136": "Trenton-Morrisville (Route 1) Toll Bridge. The Scudder Falls (I-295) Toll Bridge upstream (tolled since 2019-07-14, same operator) is missing from FHWA: addition X-9.",
   "97": "Collapsed 2024-03-26 after a ship strike; MDTA is rebuilding it (reopening expected about 2028). The MDTA rate table still lists it with the harbor crossings ($24 for 5 axles, E-ZPass). Deferred in Part T1-F: add a point once the new bridge opens.",
   "92": "Vehicles over 96 in wide and all double trailers are banned (MDTA), so a standard 102-inch tractor-trailer may not use it: trucks-prohibited (Part T1-F).",
-  "260": "T2-B: segments 1-4 (TxDOT Central Texas Turnpike System, Georgetown to SH 45 SE) are priced; segments 5-6 (private SH 130 Concession Company) are addition X-20 (T2-B2).",
+  "260": "T2-B: segments 1-4 (TxDOT Central Texas Turnpike System, Georgetown to SH 45 SE) are priced; segments 5-6 (private SH 130 Concession Company) are addition X-20 (T2-B4).",
   "253": "Harris County part (HCTRA). The Fort Bend County part is addition X-19 (FBCTRA, priced in T2-B).",
   "257": "Harris County part (HCTRA, Beltway 8 to US 90A). The Fort Bend County part is addition X-18 (FBCTRA, priced in T2-B).",
   "328": "Tolls removed: \"The tolls have been removed from the Cesar Chavez Express Toll Lanes. That means that there is no charge to use the stretch of Loop 375 from roughly US54 headed east to the Zaragoza Port of Entry\" (Camino Real RMA, crrma.org, read 2026-12-15)."

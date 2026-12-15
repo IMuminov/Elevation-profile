@@ -37,5 +37,10 @@ import txdotCtts from './txdot-ctts.mjs';
 import fbctra from './fbctra.mjs';
 import ccrma from './ccrma.mjs';
 import txdotHouston from './txdot-houston.mjs';
+import bata from './bata.mjs';
+import goldenGate from './golden-gate.mjs';
+import netrma from './netrma.mjs';
+import ctrma from './ctrma.mjs';
+import tca from './tca.mjs';
 
-export const ADAPTERS = [ohio, pennsylvania, newJersey, gardenStateParkway, atlanticCityExpressway, drjtbc, drpa, bcbc, drba, deldot, mdta, cbbt, portAuthority, mta, congestionReliefZone, nyThruway, nysba, massdotBoston, massdotPike, nhTurnpikes, ritba, maineTurnpike, chicagoSkyway, illinois, indiana, wvTurnpike, kansas, ota, floridaTurnpike, cfx, gmx, thea, cardSound, ntta, txdotCtts, fbctra, ccrma, txdotHouston];
+export const ADAPTERS = [ohio, pennsylvania, newJersey, gardenStateParkway, atlanticCityExpressway, drjtbc, drpa, bcbc, drba, deldot, mdta, cbbt, portAuthority, mta, congestionReliefZone, nyThruway, nysba, massdotBoston, massdotPike, nhTurnpikes, ritba, maineTurnpike, chicagoSkyway, illinois, indiana, wvTurnpike, kansas, ota, floridaTurnpike, cfx, gmx, thea, cardSound, ntta, txdotCtts, fbctra, ccrma, txdotHouston, bata, goldenGate, netrma, ctrma, tca];

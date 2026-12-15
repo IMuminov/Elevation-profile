@@ -33,6 +33,11 @@ const MAINLINE = {
   'ccrma-sh550': (t) => /TX 550 Toll/.test(t.ref ?? ''),
   'txdot-sh99': (t) => /TX 99 Toll/.test(t.ref ?? ''),
   'txdot-sh249': (t) => /TX 249 Toll/.test(t.ref ?? '') && t.name === 'Aggie Expressway',
+  'ctrma-183a': (t) => t.ref === '183A Toll',
+  'ctrma-290': (t) => t.ref === '290 Toll',
+  'ctrma-71': (t) => t.ref === 'TX 71 Toll',
+  'ctrma-45sw': (t) => t.ref === '45 Toll',
+  'ctrma-183': (t) => t.ref === '183 Toll',
 };
 
 /** row key (first statement code, or the printed label) → OSM node ids, by facility */
@@ -150,6 +155,36 @@ export const ASSIGN = {
     'GPW-JGJDN': [12569148556, 12569148557], // ramp pair between Cotton Lake ML and FM 1405 ML (cross street unnamed in OSM; TxDOT's order)
     'GPW-1405M': [9945814253, 9945814252], // FM 1405 ML
     'GPW-146BE': [9945814257, 9945814256], // SH 146 Bus. ML (west of SH 146)
+  },
+  // T2-B2 CTRMA (read 2026-12-15): rows as CTRMA's rate page names them, nodes by CTRMA's stick maps (183A 2019, 290,
+  // 183 Toll final configuration) and the ramps' `destination`. 183A north of Crystal Falls (San Gabriel, Whitewing) has no
+  // OSM gantry: those rows are left out. Only one of the two Scottsdale ramps is a gantry (the 2019 map shows one).
+  'ctrma-183a': {
+    'Lakeline Mainline': [26546011, 9908218046],
+    'Brushy Creek Ramps': [8242131583, 8242131584],
+    'Park Street Mainline': [26546151, 26546152],
+    'Scottsdale Drive Ramps': [8242250620],
+    'Crystal Falls Mainline': [8242131581, 8242131582],
+    'Crystal Falls Ramps': [8242250621, 8242250622],
+  },
+  'ctrma-290': {
+    'U.S. 183 Ramps (Direct Connectors)': [8200754250, 8200754251],
+    'Springdale Road Ramps': [8200754248, 8200754249],
+    'Giles Lane Ramps': [3560197533, 8200754247], // west of the Giles plaza (stick map)
+    'Giles Lane Mainline Plaza': [9908247700, 9908247701],
+    'Harris Branch Parkway Ramps': [8200754244, 8200754245], // east of the Giles plaza; OSM destination "Giles Lane"
+    'Parmer Lane Mainline Plaza': [9908247703, 9908247704],
+    '290/130 Flyover': [9908247702], // the westbound link from SH 130, west of the SH 130 interchange
+  },
+  'ctrma-71': { 'FM 973 Mainline': [4874329669, 4874329670] },
+  'ctrma-45sw': { 'Bear Creek Mainline Plaza': [8201111589, 8201111590] },
+  'ctrma-183': {
+    '51st St Ramps': [9952878199, 9952878201],
+    'MLK Blvd/51st St ML Plaza': [8868966664, 9952878198],
+    'MLK Blvd/FM 969 Ramp': [9024085951],
+    'Smith Rd Ramps': [8197150934, 8957559906],
+    'Thompson Ln ML Plaza': [6039749471, 9952878196],
+    'Direct Connectors to/from SH 71': [9854561439, 9854561440],
   },
   'txdot-sh249': {
     '249-149X': [12536553785], // entrance from the frontage road south of FM 149 (only ramp mapped)
