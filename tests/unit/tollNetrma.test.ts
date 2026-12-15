@@ -21,9 +21,9 @@ const priced = (k: string, o: Partial<TollOptions> = {}) => {
 describe('Toll 49 rate cards', () => {
   it('multi-axle and Pay by Mail cells follow the card multipliers', () => {
     const { rates } = facilityParts();
-    expect(rates[2025]['netrma-prairie-creek-mainline-1']!['*'].tag).toEqual([252, 504, 756, 1008, 1260, 1260]);
-    expect(rates[2025]['netrma-prairie-creek-mainline-1']!['*'].mail).toEqual([378, 756, 1134, 1512, 1890, 1890]);
-    expect(rates[2027]['netrma-saline-creek-plaza-mainline-1']!['*'].mail[3]).toBe(816);
+    expect(rates[2025]!['netrma-prairie-creek-mainline-1']!['*']!.tag).toEqual([252, 504, 756, 1008, 1260, 1260]);
+    expect(rates[2025]!['netrma-prairie-creek-mainline-1']!['*']!.mail).toEqual([378, 756, 1134, 1512, 1890, 1890]);
+    expect(rates[2027]!['netrma-saline-creek-plaza-mainline-1']!['*']!.mail[3]).toBe(816);
     expect(MULT).toEqual([1, 2, 3, 4, 5, 5]);
   });
   it('mainline gantries charge both directions, ramps their own', () => {
