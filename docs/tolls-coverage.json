@@ -2452,8 +2452,8 @@
   "tier": "2",
   "part": "T2-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "triangle-expressway",
+  "status": "verified"
  },
  {
   "id": 196,
@@ -3831,8 +3831,8 @@
   "tier": "2",
   "part": "T2-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "dulles-toll-road",
+  "status": "verified"
  },
  {
   "id": 280,
@@ -3844,8 +3844,8 @@
   "tier": "2",
   "part": "T2-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "dulles-greenway",
+  "status": "verified"
  },
  {
   "id": 281,

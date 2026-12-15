@@ -59,11 +59,12 @@
    "bbox": [
     -82.546795,
     34.623697,
-    -82.215135,
-    34.850996
+    -78.480512,
+    36.004211
    ],
    "states": [
-    "SC"
+    "SC",
+    "NC"
    ]
   },
   {
@@ -121,11 +122,11 @@
   }
  ],
  "coverage": {
-  "verified": 179,
+  "verified": 182,
   "total": 328,
   "byStatus": {
-   "verified": 179,
-   "pending": 43,
+   "verified": 182,
+   "pending": 40,
    "trucks-prohibited": 24,
    "local": 34,
    "out-of-scope": 48
@@ -536,6 +537,24 @@
    "region": "midatlantic",
    "facilities": [
     "powhite-extension"
+   ]
+  },
+  "dulles-toll-road": {
+   "region": "midatlantic",
+   "facilities": [
+    "dulles-toll-road"
+   ]
+  },
+  "dulles-greenway": {
+   "region": "midatlantic",
+   "facilities": [
+    "dulles-greenway"
+   ]
+  },
+  "triangle-expressway": {
+   "region": "southeast",
+   "facilities": [
+    "triangle-expressway"
    ]
   }
  }
