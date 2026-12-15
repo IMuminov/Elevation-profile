@@ -2944,7 +2944,7 @@
   "table": "TABLE T-1, PART 2",
   "miles": 3,
   "tier": "2",
-  "part": "T2-B2",
+  "part": "T2-B4",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -2970,7 +2970,7 @@
   "table": "TABLE T-1, PART 3",
   "miles": 12,
   "tier": "2",
-  "part": "T2-B2",
+  "part": "T2-B4",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -2996,7 +2996,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 67,
   "tier": "2",
-  "part": "T2-B2",
+  "part": "T2-B4",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -3009,7 +3009,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 24,
   "tier": "2",
-  "part": "T2-B2",
+  "part": "T2-B4",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -3022,7 +3022,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 19,
   "tier": "2",
-  "part": "T2-B2",
+  "part": "T2-B4",
   "planned": "pending",
   "facility": null,
   "status": "pending",
@@ -3049,11 +3049,11 @@
   "table": "TABLE T-1, PART 4",
   "miles": 22.5,
   "tier": "2",
-  "part": "T2-B2",
+  "part": "T2-B4",
   "planned": "pending",
   "facility": null,
   "status": "pending",
-  "note": "Bought by TxDOT and renumbered SH 255. T2-B (2026-12-15): TxDOT's toll-road pages list no SH 255 rates and OSM marks most of it toll=no; whether tolls are still collected is unverified (T2-B2)."
+  "note": "Bought by TxDOT and renumbered SH 255. T2-B (2026-12-15): TxDOT's toll-road pages list no SH 255 rates and OSM marks most of it toll=no; whether tolls are still collected is unverified (T2-B4)."
  },
  {
   "id": 256,
@@ -3076,7 +3076,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 8.2,
   "tier": "2",
-  "part": "T2-B2",
+  "part": "T2-B4",
   "planned": "pending",
   "facility": null,
   "status": "pending",
@@ -3120,7 +3120,7 @@
   "planned": "pending",
   "facility": "txdot-sh130",
   "status": "verified",
-  "note": "T2-B: segments 1-4 (TxDOT Central Texas Turnpike System, Georgetown to SH 45 SE) are priced; segments 5-6 (private SH 130 Concession Company) are addition X-20 (T2-B2)."
+  "note": "T2-B: segments 1-4 (TxDOT Central Texas Turnpike System, Georgetown to SH 45 SE) are priced; segments 5-6 (private SH 130 Concession Company) are addition X-20 (T2-B4)."
  },
  {
   "id": 261,
@@ -4263,7 +4263,7 @@
   "table": "Addition (not in FHWA T-1)",
   "miles": null,
   "tier": "2",
-  "part": "T2-B2",
+  "part": "T2-B4",
   "planned": "pending",
   "facility": null,
   "status": "pending",

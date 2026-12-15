@@ -48,6 +48,7 @@ export function parsePage(html) {
   const effective = `${eff[3]}-${String(MONTHS.indexOf(eff[1]) + 1).padStart(2, '0')}-${eff[2].padStart(2, '0')}`;
   const year = eff[3];
   const heads = Object.values(FACILITIES).map((f) => f.heading);
+  /** @type {Record<string, { label: string, tag: number[], mail: number[] }[]>} */
   const roads = {};
   for (const h of heads) {
     const start = t.indexOf(`${h}: ${year} Rates`);

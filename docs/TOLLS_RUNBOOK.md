@@ -94,7 +94,8 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 13 | T2-A | Dallas–Fort Worth | Worker | ☑ | 8 verified (NTTA: 247, 254, 262, 321, 222, 223, 305 + 360 Tollway X-17), 4 deferred (TEXpress 307, 308, 323, 329: trucks allowed, dynamic with no published maximum); Loop 49 split to T2-A2 |
 | 13b | T2-A2 | Loop 49 / Toll 49, Tyler (FHWA 261; needs the owner's download first) | Worker | ☑ | 1 verified (FHWA 261): nine gantry rows from the owner's 2025 and 2027 rate cards (images, transcribed), 2025 in force until 2027-01-01 |
 | 14 | T2-B | Houston, Austin, other Texas | Worker | ☑ | 8 verified (TxDOT Central Texas Turnpike 258, 259, 260 seg. 1–4, 263; FBCTRA Grand Parkway D 324 + Fort Bend Parkway X-18 + Westpark X-19; SH 550 330); Cesar Chavez 328 out of scope (tolls removed); HCTRA, CTRMA, SH 130 seg. 5–6 (X-20), Camino Colombia split to T2-B2; Houston TxDOT roads to T2-B3 |
-| 14b | T2-B2 | HCTRA (224, 246, 248, 252, 253, 257), CTRMA (256, 331), SH 130 segments 5–6 (X-20), Camino Colombia (255) (needs the owner's downloads first) | Worker | ⏸ | Blocked: hctra.org (reCAPTCHA), mobilityauthority.com and mysh130.com (403) refuse scripts; owner saves their rate schedules and asks TxDOT about SH 255 |
+| 14b | T2-B2 | HCTRA (224, 246, 248, 252, 253, 257), CTRMA (256, 331), SH 130 segments 5–6 (X-20), Camino Colombia (255) (needs the owner's downloads first) | Worker | ☑ | CTRMA verified from its live 2026 rates page (256, 331 + additions X-27 71 Toll Lane, X-28 45SW, X-29 183 Toll); HCTRA (owner file is the 2015 schedule, out of date), SH 130 5–6 and SH 255 split to T2-B4 |
+| 14c | T2-B4 | HCTRA (224, 246, 248, 252, 253, 257), SH 130 segments 5–6 (X-20), Camino Colombia (255) (needs the owner's current downloads) | Worker | ⏸ | Blocked: owner saves HCTRA's current schedule (post-2023), SH 130 segments 5–6 rates, and TxDOT's answer on SH 255 |
 | 14c | T2-B3 | TxDOT Houston: SH 99 Grand Parkway segments E–I (X-21), SH 249 (X-22) | Worker | ☑ | 2 verified (SH 99 X-21: 47 rows incl. segment D's Colonial Pkwy ramps, every main-lane plaza placed, 9 ramp rows not on the map; SH 249 X-22: 4 rows); segment D north of Fry Rd confirmed free |
 | 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ☑ | 23 verified: FDOT in FTE's tables (30, 33, 43, 44, 59, Wekiva X-23), CFX (47, 48, 53, 58, 60, 301, 303, X-24–X-26), GMX (45, 51, 55, 62, 315), THEA Selmon 52 (3+ axles estimated), Card Sound 31; Mid-Bay 32 and Lee County 40–42 split to T2-C2 (sites refuse scripts) |
 | 15b | T2-C2 | Mid-Bay Bridge (32), Lee County bridges (40 Sanibel, 41 Cape Coral, 42 Midpoint) (needs the owner's downloads first) | Worker | ⏸ | Blocked: mid-bay.com and leegov.com (leefl.gov) answer scripts with 403; owner saves their toll schedules |
@@ -175,7 +176,7 @@ Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ don
   (Caltrans, `dot.ca.gov/programs/traffic-operations/legal-truck-access/tolls`); 6+ axles are not stated (check). Place
   gantries from OSM like `bata.mjs` (Overpass mirror `maps.mail.ru`); TCA's are open-road gantries (mainline and ramps,
   `radiusM` small for ramps). Payment: FasTrak only (`accepts: ['fastrak']`), as in `bata.mjs`.
-- **T2-B2**: Read each owner-saved file with `ctx.manual('<op>', '<name>', url)`: HCTRA (`hctra`, its toll rate schedule:
+- **T2-B2 / T2-B4** (CTRMA done in T2-B2): Read each owner-saved file with `ctx.manual('<op>', '<name>', url)`: HCTRA (`hctra`, its toll rate schedule:
   plazas and ramps by axle count, EZ TAG and pay-by-mail), CTRMA (`ctrma`, 183A and 290 / Manor, tag and pay-by-mail), SH 130
   Concession (`sh130`, segments 5–6). Place gantries like `scripts/tolls/texas-geometry.mjs` (HCTRA's OSM gantries carry names; CTRMA's
   are "183A Toll Gantry" and need the cross-street table; SH 130 segment 5–6 nodes carry refs such as ML11, R59–R70). SH 255: price it
@@ -253,6 +254,14 @@ limitation that absorbs an unpriced neighbour's charge (for QA-2).
 - **Owner, for T2-C2:** in a browser, save (1) the Mid-Bay Bridge Authority's bridge and Spence Parkway toll schedules
   (mid-bay.com) to `.cache/tolls/mid-bay/`, (2) Lee County's "Standard Toll Fares" page (leegov.com/tolls/cost) to
   `.cache/tolls/lee-county/`; HTML or PDF, any name (the worker reads them with `ctx.manual`).
+
+**T2-B2 done (2026-12-15).** CTRMA's five roads verified from the live 2026 rates page (DECISIONS "Tolls T2-B2").
+- **Owner, for T2-B4:** in a browser, save (1) HCTRA's *current* toll rate schedule (hctra.org, "Toll Rates"; the file saved so far says
+  "Rates Effective September 12, 2015", and HCTRA cut rates in September 2023) to `.cache/tolls/hctra/`, (2) SH 130 segments 5–6 toll rates
+  (mysh130.com) to `.cache/tolls/sh130/`; and ask TxDOT whether Camino Colombia (SH 255, Laredo) still charges tolls. Then start a worker session.
+- **Refresh:** the CTRMA page is read each run; a new January table changes its "effective as of" line: keep the old version (end it at the new
+  date) and add the new one. A 183A Phase III gantry (San Gabriel, Whitewing) added to OSM needs an `ASSIGN` entry in `texas-geometry.mjs`.
+- **For QA-2 (Dallas → Houston):** HCTRA (Beltway 8, Hardy, Westpark, Katy managed lanes) still shows "Rate unavailable" until T2-B4.
 
 **T2-B3 done (2026-12-15).** TxDOT SH 99 Grand Parkway E–I and SH 249 verified (DECISIONS "Tolls T2-B3"). Owner: nothing.
 - **Refresh:** both TxDOT pages are read each run (`ops/txdot-houston.mjs`); a changed number of segment tables fails loudly. A ramp gantry

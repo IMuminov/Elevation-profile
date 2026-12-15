@@ -1592,9 +1592,9 @@
    "state": "Texas",
    "name": "Sam Houston Ship Channel",
    "tier": "2",
-   "part": "T2-B2",
+   "part": "T2-B4",
    "planned_status": "pending",
-   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15): needs the owner's download of HCTRA's toll rate schedule (plan 6.3)."
+   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15). The owner-saved schedule is headed \"Rates Effective September 12, 2015\" and is out of date (HCTRA cut most rates 10 % from 2023-09-04): needs HCTRA's current toll rate schedule (plan 6.3)."
   },
   {
    "id": 225,
@@ -1769,9 +1769,9 @@
    "state": "Texas",
    "name": "Katy Managed Lanes",
    "tier": "2",
-   "part": "T2-B2",
+   "part": "T2-B4",
    "planned_status": "pending",
-   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15): needs the owner's download of HCTRA's toll rate schedule (plan 6.3)."
+   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15). The owner-saved schedule is headed \"Rates Effective September 12, 2015\" and is out of date (HCTRA cut most rates 10 % from 2023-09-04): needs HCTRA's current toll rate schedule (plan 6.3)."
   },
   {
    "id": 247,
@@ -1786,27 +1786,27 @@
    "state": "Texas",
    "name": "Sam Houston Tollway - East",
    "tier": "2",
-   "part": "T2-B2",
+   "part": "T2-B4",
    "planned_status": "pending",
-   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15): needs the owner's download of HCTRA's toll rate schedule (plan 6.3)."
+   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15). The owner-saved schedule is headed \"Rates Effective September 12, 2015\" and is out of date (HCTRA cut most rates 10 % from 2023-09-04): needs HCTRA's current toll rate schedule (plan 6.3)."
   },
   {
    "id": 252,
    "state": "Texas",
    "name": "Hardy Toll Road",
    "tier": "2",
-   "part": "T2-B2",
+   "part": "T2-B4",
    "planned_status": "pending",
-   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15): needs the owner's download of HCTRA's toll rate schedule (plan 6.3)."
+   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15). The owner-saved schedule is headed \"Rates Effective September 12, 2015\" and is out of date (HCTRA cut most rates 10 % from 2023-09-04): needs HCTRA's current toll rate schedule (plan 6.3)."
   },
   {
    "id": 253,
    "state": "Texas",
    "name": "Westpark Tollway",
    "tier": "2",
-   "part": "T2-B2",
+   "part": "T2-B4",
    "planned_status": "pending",
-   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15): needs the owner's download of HCTRA's toll rate schedule (plan 6.3)."
+   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15). The owner-saved schedule is headed \"Rates Effective September 12, 2015\" and is out of date (HCTRA cut most rates 10 % from 2023-09-04): needs HCTRA's current toll rate schedule (plan 6.3)."
   },
   {
    "id": 254,
@@ -1821,7 +1821,7 @@
    "state": "Texas",
    "name": "Camino Colombia",
    "tier": "2",
-   "part": "T2-B2",
+   "part": "T2-B4",
    "planned_status": "pending",
    "deferred": "No published SH 255 rate: TxDOT's toll-road pages list none and OSM marks most of the road toll=no (2026-12-15). Owner: check with TxDOT whether SH 255 still charges tolls, and where its rates are published."
   },
@@ -1838,9 +1838,9 @@
    "state": "Texas",
    "name": "Fort Bend Parkway Extension",
    "tier": "2",
-   "part": "T2-B2",
+   "part": "T2-B4",
    "planned_status": "pending",
-   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15): needs the owner's download of HCTRA's toll rate schedule (plan 6.3)."
+   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15). The owner-saved schedule is headed \"Rates Effective September 12, 2015\" and is out of date (HCTRA cut most rates 10 % from 2023-09-04): needs HCTRA's current toll rate schedule (plan 6.3)."
   },
   {
    "id": 258,
