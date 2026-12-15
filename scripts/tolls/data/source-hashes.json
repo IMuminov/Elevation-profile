@@ -21,6 +21,9 @@
   "https://ccrma.org/wp-content/uploads/2026/08/CCRMA-Toll-Rates.pdf": "d940e37ade09d4a3b8f3553a1ef35733b6e90a878bb07f6da5465f3303c2b0fa"
  },
  "cfx": {},
+ "chesapeake-expressway": {
+  "https://www.cityofchesapeake.net/2982/Chesapeake-Expressway/toll-rates": "aa2ac5bf5448b6a231b034b91581dde0e316be70f04f72bc0ff4019972c67489"
+ },
  "chicago-skyway": {
   "https://www.chicagoskyway.org/toll-information/": "836fa9503cbce294e4944f419eea09dbb59ce061f2c9b383135351048049b8b3"
  },
@@ -159,14 +162,25 @@
   "https://files.paturnpike.com/production/docs/default-source/resources/tolls/toll-schedule-2027/2027-e-zpass.pdf?sfvrsn=76a5f4fc_4": "9234a2594b5e7ff0c4d44284370488ef073d28673272ff4de420c6b7bb726e43",
   "https://files.paturnpike.com/production/docs/default-source/resources/tolls/toll-schedule-2027/2027-toll-by-plate.pdf?sfvrsn=78ef8e68_4": "5dca22e662ce3ff1eb0f79fe83f43d17b9976ad9a7ebd78138d21f0cf5c7315f"
  },
+ "pocahontas": {
+  "https://pocahontas895.com/toll-rates/": "33d89f7897f8fcbb362f0f454f20aaba3eae32329f33498212eb6f6ae23f8ab7"
+ },
  "port-authority": {
   "https://www.panynj.gov/bridges-tunnels/en/tolls/july-2026-tolls.model.json": "fe2f5d7927c3d3c93a6ecd5d498c96d087a37f2bd7d5e85e9cd4979fa0ca092e",
   "https://www.panynj.gov/content/dam/bridges-tunnels/truckers-guides/Truckers%20Guide_Eng_Apr%202026.pdf": "c39397a26dca90642f14108c70e95e5d41d5efd54edb2ee722e79a334a22f298"
  },
+ "powhite-extension": {},
  "ritba": {
   "https://www.ritba.org/wp-content/uploads/2024/10/FY2024-Audit.pdf": "a833c8574a16e2dcb7c7881097d34a473ab86127d093b2c68b74a16997bc8bba",
   "https://www.ritba.org/wp-content/uploads/2021/10/RFP-21-08-Toll-Collection-System-Upgrade.pdf": "69b2bf998e6e3f1865a3c12d8136d740ecf1c8c97508c752d23141b0b17c7268",
   "https://www.ritba.org/wp-content/uploads/2026/07/Official-Statement-RITBA-Taxable-Refunding-Toll-Revenue-Bonds-Series-2019-1.pdf": "8d0aa7718fa82eb6da080e95fba3db3eb1fa4ddf4af8dab35470e343d977cc74"
+ },
+ "rmta": {
+  "https://www.rmtaonline.org/toll-rates/": "cd0911ae89a87ab2d2193494571d8736b4b0bac76d6e0cf0c33912c137d0bbad"
+ },
+ "southern-connector": {
+  "https://www.southernconnector.com/rates-palpass.html": "d3e030b1bb2410a3a67bce85647f5176cec981bfccf5966b11b109dbbcfb0185",
+  "https://www.southernconnector.com/rates-cash.html": "466892e0b8bd8466a10afaf9d8d591e33f9a642870a5ad3eef677669f3ec6d4e"
  },
  "tca": {},
  "thea": {

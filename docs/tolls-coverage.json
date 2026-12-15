@@ -2894,8 +2894,8 @@
   "tier": "2",
   "part": "T2-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "southern-connector",
+  "status": "verified"
  },
  {
   "id": 221,
@@ -2906,9 +2906,9 @@
   "miles": 7.5,
   "tier": "2",
   "part": "T2-E",
-  "planned": "pending",
+  "planned": "out-of-scope",
   "facility": null,
-  "status": "pending"
+  "status": "out-of-scope"
  },
  {
   "id": 222,
@@ -3760,9 +3760,14 @@
   "miles": 0.36,
   "tier": "2",
   "part": "T2-E",
-  "planned": "pending",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"The following height and weight restrictions apply on the Boulevard Bridge at all times: 11’6” height and 7,500 pounds\" (RMTA toll rates page): a loaded 5-axle truck may not cross.",
+   "url": "https://www.rmtaonline.org/toll-rates/",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 274,
@@ -3786,9 +3791,9 @@
   "miles": 1,
   "tier": "2",
   "part": "T2-E",
-  "planned": "pending",
+  "planned": "out-of-scope",
   "facility": null,
-  "status": "pending"
+  "status": "out-of-scope"
  },
  {
   "id": 276,
@@ -3800,8 +3805,8 @@
   "tier": "2",
   "part": "T2-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "powhite-extension",
+  "status": "verified"
  },
  {
   "id": 277,
@@ -3813,8 +3818,8 @@
   "tier": "2",
   "part": "T2-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "rmta-downtown",
+  "status": "verified"
  },
  {
   "id": 279,
@@ -3852,8 +3857,8 @@
   "tier": "2",
   "part": "T2-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "chesapeake-expressway",
+  "status": "verified"
  },
  {
   "id": 282,
@@ -3865,8 +3870,8 @@
   "tier": "2",
   "part": "T2-E",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "pocahontas-895",
+  "status": "verified"
  },
  {
   "id": 312,
@@ -3991,7 +3996,7 @@
   "table": "Addition (not in FHWA T-1)",
   "miles": null,
   "tier": "2",
-  "part": "T2-E",
+  "part": "T2-E2",
   "planned": "pending",
   "facility": null,
   "status": "pending",
@@ -4394,5 +4399,19 @@
   "facility": "ctrma-183",
   "status": "verified",
   "source": "https://www.mobilityauthority.com/pay-your-toll/rates/calculate/"
+ },
+ {
+  "id": "X-30",
+  "state": "Virginia",
+  "name": "Powhite Parkway (SR 76, RMTA: James River plaza and Douglasdale Road ramps, Chippenham Parkway to the Downtown Expressway)",
+  "authority": "Richmond Metropolitan Transportation Authority",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-E",
+  "planned": "pending",
+  "facility": "rmta-powhite",
+  "status": "verified",
+  "source": "https://www.rmtaonline.org/toll-rates/"
  }
 ]
