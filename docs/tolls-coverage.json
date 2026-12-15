@@ -349,7 +349,7 @@
   "table": "TABLE T-1, PART 3",
   "miles": 7,
   "tier": "2",
-  "part": "T2-F2",
+  "part": "T2-F6",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -362,7 +362,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 10,
   "tier": "2",
-  "part": "T2-F2",
+  "part": "T2-F5",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -377,8 +377,8 @@
   "tier": "2",
   "part": "T2-F2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "e470",
+  "status": "verified"
  },
  {
   "id": 299,
@@ -401,7 +401,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 11,
   "tier": "2",
-  "part": "T2-F2",
+  "part": "T2-F6",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -4095,7 +4095,7 @@
   "table": "Addition (not in FHWA T-1)",
   "miles": null,
   "tier": "2",
-  "part": "T2-F2",
+  "part": "T2-F6",
   "planned": "pending",
   "facility": null,
   "status": "pending",

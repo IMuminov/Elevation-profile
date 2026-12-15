@@ -55,5 +55,6 @@ import bridgeOfTheGods from './bridge-of-the-gods.mjs';
 import mackinac from './mackinac.mjs';
 import riverlink from './riverlink.mjs';
 import louisiana from './louisiana.mjs';
+import e470 from './e470.mjs';
 
-export const ADAPTERS = [ohio, pennsylvania, newJersey, gardenStateParkway, atlanticCityExpressway, drjtbc, drpa, bcbc, drba, deldot, mdta, cbbt, portAuthority, mta, congestionReliefZone, nyThruway, nysba, massdotBoston, massdotPike, nhTurnpikes, ritba, maineTurnpike, chicagoSkyway, illinois, indiana, wvTurnpike, kansas, ota, floridaTurnpike, cfx, gmx, thea, cardSound, ntta, txdotCtts, fbctra, ccrma, txdotHouston, bata, goldenGate, netrma, ctrma, tca, pocahontas, chesapeakeExpressway, southernConnector, rmta, powhiteExtension, dullesTollRoad, dullesGreenway, triangleExpressway, wsdot, bridgeOfTheGods, mackinac, riverlink, louisiana];
+export const ADAPTERS = [ohio, pennsylvania, newJersey, gardenStateParkway, atlanticCityExpressway, drjtbc, drpa, bcbc, drba, deldot, mdta, cbbt, portAuthority, mta, congestionReliefZone, nyThruway, nysba, massdotBoston, massdotPike, nhTurnpikes, ritba, maineTurnpike, chicagoSkyway, illinois, indiana, wvTurnpike, kansas, ota, floridaTurnpike, cfx, gmx, thea, cardSound, ntta, txdotCtts, fbctra, ccrma, txdotHouston, bata, goldenGate, netrma, ctrma, tca, pocahontas, chesapeakeExpressway, southernConnector, rmta, powhiteExtension, dullesTollRoad, dullesGreenway, triangleExpressway, wsdot, bridgeOfTheGods, mackinac, riverlink, louisiana, e470];

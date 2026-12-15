@@ -98,16 +98,17 @@
   },
   {
    "id": "plains",
-   "file": "plains.2026-12-14.json",
+   "file": "plains.2026-12-15.json",
    "bbox": [
-    -98.6043,
+    -105.064197,
     33.92658,
     -94.518,
-    39.170745
+    40.077381
    ],
    "states": [
     "KS",
-    "OK"
+    "OK",
+    "CO"
    ]
   },
   {
@@ -127,11 +128,11 @@
   }
  ],
  "coverage": {
-  "verified": 190,
+  "verified": 191,
   "total": 328,
   "byStatus": {
-   "verified": 190,
-   "pending": 31,
+   "verified": 191,
+   "pending": 30,
    "trucks-prohibited": 25,
    "local": 34,
    "out-of-scope": 48
@@ -593,6 +594,12 @@
    "facilities": [
     "lake-pontchartrain-causeway",
     "la1-expressway"
+   ]
+  },
+  "e470": {
+   "region": "plains",
+   "facilities": [
+    "e470"
    ]
   }
  }

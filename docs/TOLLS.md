@@ -180,12 +180,14 @@ Generated 2026-12-15 from `docs/tolls-coverage.json`: 328 rows (298 FHWA T-1, 30
 | T2-E | 13 | 9 | 1 | 1 |  | 2 |
 | T2-E2 | 1 |  | 1 |  |  |  |
 | T2-F | 9 | 8 |  | 1 |  |  |
-| T2-F2 | 5 |  | 5 |  |  |  |
+| T2-F2 | 1 | 1 |  |  |  |  |
 | T2-F3 | 5 |  | 5 |  |  |  |
 | T2-F4 | 1 |  | 1 |  |  |  |
+| T2-F5 | 1 |  | 1 |  |  |  |
+| T2-F6 | 3 |  | 3 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **328** | **190** | **31** | **25** | **34** | **48** |
+| **All** | **328** | **191** | **30** | **25** | **34** | **48** |
 
 Facilities with a status other than pending:
 
@@ -200,6 +202,7 @@ Facilities with a status other than pending:
 - `tca-eastern` (verified): FHWA/addition rows 19
 - `tca-foothill` (verified): FHWA/addition rows 20
 - `tca-sjh` (verified): FHWA/addition rows 21
+- `e470` (verified): FHWA/addition rows 26
 - `deldot-i95-newark` (verified): FHWA/addition rows 28
 - `deldot-sr1` (verified): FHWA/addition rows 29
 - `drba-delaware-memorial-bridge` (verified): FHWA/addition rows 27
@@ -507,7 +510,7 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), Florida's Turnpike and eight FTE expressways, the FDOT facilities in FTE's tables (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point Bridge, Western Beltway C, Wekiva Parkway), the Central Florida Expressway Authority roads (SR 408, 414, 417, 429, 453, 528 and Beachline East, 538, 551, Osceola Parkway), the Greater Miami Expressway Agency roads (SR 836, 874, 112, 924, 878), the Selmon Expressway (2-axle rates; trucks ≈ by THEA's per-axle rule), the Card Sound Road toll, the North Texas Tollway Authority roads and bridges, Toll 49 around Tyler (NETRMA), the Austin CTRMA roads (183A, 290, 71 Toll Lane, 45SW, 183 Toll), the seven Bay Area state-owned bridges (BATA), the Golden Gate Bridge, the Orange County toll roads (TCA: SR 73, 133, 241, 261), the Tacoma Narrows Bridge, SR 520 bridge and SR 99 tunnel (WSDOT), the Bridge of the Gods, the Mackinac Bridge, the Louisville RiverLink bridges, the Lake Pontchartrain Causeway, LA 1 at Leeville, the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), Florida's Turnpike and eight FTE expressways, the FDOT facilities in FTE's tables (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point Bridge, Western Beltway C, Wekiva Parkway), the Central Florida Expressway Authority roads (SR 408, 414, 417, 429, 453, 528 and Beachline East, 538, 551, Osceola Parkway), the Greater Miami Expressway Agency roads (SR 836, 874, 112, 924, 878), the Selmon Expressway (2-axle rates; trucks ≈ by THEA's per-axle rule), the Card Sound Road toll, the North Texas Tollway Authority roads and bridges, Toll 49 around Tyler (NETRMA), the Austin CTRMA roads (183A, 290, 71 Toll Lane, 45SW, 183 Toll), the seven Bay Area state-owned bridges (BATA), the Golden Gate Bridge, the Orange County toll roads (TCA: SR 73, 133, 241, 261), the Tacoma Narrows Bridge, SR 520 bridge and SR 99 tunnel (WSDOT), the Bridge of the Gods, the Mackinac Bridge, the Louisville RiverLink bridges, the Lake Pontchartrain Causeway, LA 1 at Leeville, E-470 (Colorado), the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".
@@ -627,6 +630,11 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
   rate page is undated (treated as in force from 2024-12-01); every E-ZPass pays the E-ZPass rate; plate and cash pay the Video Toll.
   The public router does not route trucks onto the ETL, so it is priced only if a route flags it. US 301 in Maryland (north of
   Centreville) is flagged as tolled by the router (the Stateline gantry's maneuver): "No charge" since QA.
+- **E-470 (T2-F2):** the rate page is undated (2024 rates frozen; in force from 2026-12-15 as first read). Plazas A–E charge
+  both directions; 30 of the 40 tolled ramps have an OSM gantry; the other 10 (Gartrell Road, 38th Avenue, Sable Boulevard,
+  Quebec Street) are not charged, so a trip using them is under-priced by $1.25 ($2.05 by plate) each. Only Colorado and
+  Kansas / Oklahoma / Texas / Florida tags are read; E-ZPass pays the License Plate Toll. Northwest Parkway (T2-F5) and the
+  Colorado express lanes (T2-F6) are still "Rate unavailable".
 - NJ rule not modelled: leaving at 18W and 19W within 20 minutes charges only the 18W toll. Both are listed
   separately.
 - Entry times are estimated from the route's average speed, so a trip near a time-band boundary may get the other

@@ -78,6 +78,12 @@
  "dulles-toll-road": {
   "https://www.dullestollroad.com/sites/dullestollroad.com/files/inline-images/DTR%20Rates%202_0.jpg": "e96c9284dbe893a1b732c92404ecf5d32a9d3df3eaa5f9222bef705988478d3b"
  },
+ "e470": {
+  "https://e470.com/toll-rates/": "755bf9dab9a52d6ce20194cd68c6c0eca356d1f5abe5b95e89de5ca75fd26206",
+  "https://e470.com/e470-3-axle-pilot-program/": "a59f9c69ddeec8b5aa7839de1293119a6317f347b325a64984b24addf27fe95d",
+  "https://e470.com/how-tolling-works/faqs/": "111f5e1267fa7350e2436e8fbf7fa3d560f5af34c7d5b80c94eed4addf7afadc",
+  "https://e470.com/app/themes/fru_timber/calculator/data.json": "848bebc8447c5cafc9a4ecf8ccff95f330f5ecb07159c64e6442bef9d91d5a99"
+ },
  "fbctra": {
   "https://www.fbctra.com/toll-roads/": "ec68004fa696073d818a7650b8e0b9e3441a3789231b7919a52169895ebc41d0"
  },

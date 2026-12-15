@@ -359,6 +359,7 @@ export const TRANSPONDERS: ReadonlyArray<readonly [string, string]> = [
   ['pikepass', 'PikePass'],
   ['nc-quickpass', 'NC Quick Pass'],
   ['good-to-go', 'Good To Go!'],
+  ['expresstoll', 'ExpressToll'],
 ];
 /** The truck checked against published restrictions (plan §5.3): 5-axle tractor-trailer, 80,000 lb, 13 ft 6 in. */
 export const TOLL_TRUCK = { weightLb: 80_000, heightIn: 162 } as const;
