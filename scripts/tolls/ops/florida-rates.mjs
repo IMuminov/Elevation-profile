@@ -21,7 +21,8 @@ export const REGION_PDFS = [
 
 /**
  * Table heading (as printed) → facility id. The T1-H facilities and the FDOT facilities of T2-C that FTE prints
- * (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point, Western Beltway Part C); other tables are skipped.
+ * (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point, Western Beltway Part C, Wekiva Parkway); other tables
+ * are skipped.
  */
 export const TABLES = {
   'TURNPIKE MAINLINE - SR 91 (MP 0X - MP 88)': 'fl-turnpike',
@@ -43,6 +44,7 @@ export const TABLES = {
   'PINELLAS BAYWAY SYSTEM (SR 682 and SR 679)': 'fl-pinellas-bayway',
   'GARCON POINT BRIDGE': 'fl-garcon-point',
   'DANIEL WEBSTER WESTERN BELTWAY, PART C (SR 429)': 'fl-western-beltway-c',
+  'WEKIVA PARKWAY (SR 429)': 'fl-wekiva',
 };
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
