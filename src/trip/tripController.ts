@@ -356,7 +356,7 @@ export function createTripController(deps: TripControllerDeps): TripController {
       if (result) draw(result, lastPlaces);
     }, () => {
       if (ctl.signal.aborted || my !== run) return;
-      modelState = 'failed'; modelKey = '';
+      modelState = 'failed'; // the key stays: the same inputs are not tried again until Try again (retryModel) or a change
       toast('The fuel model could not be run. The trip is shown without it.', { type: 'error' });
       if (result) draw(result, lastPlaces);
     });
