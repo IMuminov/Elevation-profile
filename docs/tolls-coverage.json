@@ -594,8 +594,8 @@
   "tier": "1",
   "part": "T1-H",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fl-turnpike",
+  "status": "verified"
  },
  {
   "id": 47,
@@ -604,8 +604,8 @@
   "authority": "FL Turnpike Enterprise",
   "table": "TABLE T-1, PART 4",
   "miles": 21.8,
-  "tier": "1",
-  "part": "T1-H",
+  "tier": "2",
+  "part": "T2-C",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -633,8 +633,8 @@
   "tier": "1",
   "part": "T1-H",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fl-beachline-west",
+  "status": "verified"
  },
  {
   "id": 50,
@@ -646,8 +646,8 @@
   "tier": "1",
   "part": "T1-H",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fl-heft",
+  "status": "verified"
  },
  {
   "id": 51,
@@ -698,8 +698,8 @@
   "tier": "1",
   "part": "T1-H",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fl-sawgrass",
+  "status": "verified"
  },
  {
   "id": 55,
@@ -724,8 +724,8 @@
   "tier": "1",
   "part": "T1-H",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fl-veterans",
+  "status": "verified"
  },
  {
   "id": 57,
@@ -737,8 +737,8 @@
   "tier": "1",
   "part": "T1-H",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fl-seminole",
+  "status": "verified"
  },
  {
   "id": 58,
@@ -789,8 +789,8 @@
   "tier": "1",
   "part": "T1-H",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fl-southern-connector",
+  "status": "verified"
  },
  {
   "id": 62,
@@ -815,8 +815,8 @@
   "tier": "1",
   "part": "T1-H",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fl-suncoast",
+  "status": "verified"
  },
  {
   "id": 64,
@@ -828,8 +828,8 @@
   "tier": "1",
   "part": "T1-H",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "fl-polk",
+  "status": "verified"
  },
  {
   "id": 300,
@@ -930,7 +930,7 @@
   "table": "TABLE T-1, PART 2",
   "miles": 1,
   "tier": "1",
-  "part": "T1-H",
+  "part": "T1-H2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
