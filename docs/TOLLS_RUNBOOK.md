@@ -87,7 +87,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 8c | T1-F3 | MDTA ICC / MD 200 (FHWA 99): per-mile gantry tolls as estimates | Worker | ☑ | 1 estimated (ICC 99): per-mile rates × OSM road miles, 10 interchanges, 2-axle example fixtures exact; 5 axles = 6 × the 2-axle rate (2015 notice) |
 | 9 | T1-G | Kansas, Oklahoma, WV Turnpike | Worker | ☑ | 15 verified: WV Turnpike 288; Kansas 83 (cash only, 2022 chart); Oklahoma 197–206 + X-11–X-13 from OTA's calculator; PA secondary roads split to T1-G2 (see DECISIONS) |
 | 9b | T1-G2 | PA Turnpike secondary roads: Beaver Valley 376, Southern Beltway 576 (with the Findlay Connector), Amos K. Hutchinson Bypass 66, Mon/Fayette 43 (FHWA 214–217, 311): per-gantry charge points in the existing PA adapter | Worker | ☑ | 6 verified (FHWA 214–217, 311 + X-14): four ticket facilities, entry × exit tolls summed from the printed gantry tolls (2026 maps, 2027 tables) |
-| 10 | T1-H | Florida's Turnpike | Worker | ☐ | |
+| 10 | T1-H | Florida's Turnpike | Worker | ◐ | |
 | 11 | PROHIB | Express lanes: confirm truck bans | Worker | ☐ | |
 | 12 | QA | Nationwide corridor check | **Lead** | ☐ | |
 | 13 | T2-A | Dallas–Fort Worth | Worker | ☐ | |
@@ -293,7 +293,7 @@ version's `from` date to `SRC.versions` then. Reference for route checks: `tests
 **Part 0 (checked 2026-12-13): BLOCKED, waiting for NJTA. Later parts may go ahead; rerun Part 0 as soon as NJTA publishes.**
 - NJTA's 2026 class PDFs were posted on 2025-12-31, so the 2027 ones will probably appear in the last days of December.
   They are not listed yet on `https://www.njta.gov/travel-resources/toll-calculator/toll-schedules-new-jersey-turnpike/`,
-  and the guessed URLs `https://www.njta.gov/document/2027-turnpike-class-N-N-axle-trucks/` return 404. Re-checked 2026-12-15: still only the 2026 class PDFs in the document API.
+  and the guessed URLs `https://www.njta.gov/document/2027-turnpike-class-N-N-axle-trucks/` return 404. Re-checked 2026-12-15 (twice): still only the 2026 class PDFs in the document API.
 - Official statement (2027 Budget in Brief, Dec 2026): 3.0% toll indexing takes effect 2027-01-01. Do **not** multiply
   2026 rates by 1.03: NJTA rounds per entry/exit pair, and the app uses only published tariffs.
 - To finish: find the new document links on that page (or via
