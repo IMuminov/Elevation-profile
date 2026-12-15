@@ -86,7 +86,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 8b | T1-F2 | Delaware SR 1 (29) and US 301 (X-10) entry × exit grids; MDTA I-95 Express Toll Lanes (98) and ICC / MD 200 (99) | Worker | ☑ | 4 verified: SR 1 (29) and US 301 (X-10) from DelDOT's entry × exit pages, I-95 ETL (98) from MDTA's tables as two directional ticket facilities; ICC (99) split to T1-F3 |
 | 8c | T1-F3 | MDTA ICC / MD 200 (FHWA 99): per-mile gantry tolls as estimates | Worker | ☑ | 1 estimated (ICC 99): per-mile rates × OSM road miles, 10 interchanges, 2-axle example fixtures exact; 5 axles = 6 × the 2-axle rate (2015 notice) |
 | 9 | T1-G | Kansas, Oklahoma, WV Turnpike | Worker | ☑ | 15 verified: WV Turnpike 288; Kansas 83 (cash only, 2022 chart); Oklahoma 197–206 + X-11–X-13 from OTA's calculator; PA secondary roads split to T1-G2 (see DECISIONS) |
-| 9b | T1-G2 | PA Turnpike secondary roads: Beaver Valley 376, Southern Beltway 576 (with the Findlay Connector), Amos K. Hutchinson Bypass 66, Mon/Fayette 43 (FHWA 214–217, 311): per-gantry charge points in the existing PA adapter | Worker | ☐ | |
+| 9b | T1-G2 | PA Turnpike secondary roads: Beaver Valley 376, Southern Beltway 576 (with the Findlay Connector), Amos K. Hutchinson Bypass 66, Mon/Fayette 43 (FHWA 214–217, 311): per-gantry charge points in the existing PA adapter | Worker | ◐ | |
 | 10 | T1-H | Florida's Turnpike | Worker | ☐ | |
 | 11 | PROHIB | Express lanes: confirm truck bans | Worker | ☐ | |
 | 12 | QA | Nationwide corridor check | **Lead** | ☐ | |
@@ -296,7 +296,7 @@ version's `from` date to `SRC.versions` then. Reference for route checks: `tests
 **Part 0 (checked 2026-12-13): BLOCKED, waiting for NJTA. Later parts may go ahead; rerun Part 0 as soon as NJTA publishes.**
 - NJTA's 2026 class PDFs were posted on 2025-12-31, so the 2027 ones will probably appear in the last days of December.
   They are not listed yet on `https://www.njta.gov/travel-resources/toll-calculator/toll-schedules-new-jersey-turnpike/`,
-  and the guessed URLs `https://www.njta.gov/document/2027-turnpike-class-N-N-axle-trucks/` return 404.
+  and the guessed URLs `https://www.njta.gov/document/2027-turnpike-class-N-N-axle-trucks/` return 404. Re-checked 2026-12-15: still only the 2026 class PDFs in the document API.
 - Official statement (2027 Budget in Brief, Dec 2026): 3.0% toll indexing takes effect 2027-01-01. Do **not** multiply
   2026 rates by 1.03: NJTA rounds per entry/exit pair, and the app uses only published tariffs.
 - To finish: find the new document links on that page (or via
