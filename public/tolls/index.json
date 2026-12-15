@@ -132,10 +132,11 @@
   "total": 328,
   "byStatus": {
    "verified": 191,
-   "pending": 30,
+   "pending": 29,
    "trucks-prohibited": 25,
    "local": 34,
-   "out-of-scope": 48
+   "out-of-scope": 48,
+   "no-truck-toll": 1
   }
  },
  "ops": {

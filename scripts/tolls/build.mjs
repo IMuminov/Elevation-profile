@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { TRACTOR_TRAILER, axleMap, classesFor } from './classes.mjs';
-import { STATUSES, coverageRows, loadInventory, refreshFhwa } from './inventory.mjs';
+import { FACILITY_STATUSES, STATUSES, coverageRows, loadInventory, refreshFhwa } from './inventory.mjs';
 import { ManualSourceMissing, bboxOf, compact, createContext, fixtureCents, sha256 } from './lib.mjs';
 import { ADAPTERS } from './ops/index.mjs';
 import { MAX_GZIP_KIB, REGION_PAD_DEG, REGIONS } from './regions.mjs';
@@ -44,7 +44,7 @@ function validate(a, facilities) {
     axleMap(a.classes);
   }
   for (const f of facilities) {
-    if (!STATUSES.includes(f.status)) throw new Error(`${f.id}: bad status ${f.status}`);
+    if (!FACILITY_STATUSES.includes(f.status)) throw new Error(`${f.id}: bad status ${f.status}`);
     if (!inOrder(f.versions)) throw new Error(`${f.id}: versions overlap or are out of order`);
     if (f.status === 'verified' && !f.versions.length) throw new Error(`${f.id}: verified without rates`);
   }

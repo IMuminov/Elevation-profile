@@ -88,6 +88,14 @@ describe('inventory statuses', () => {
     const noRule = tiers.map((t) => (t.id === 4 ? { ...t, planned_status: 'trucks-prohibited' } : t));
     expect(() => coverageRows({ fhwa, extra: [], notes: {}, tiers: noRule, facilities: [] })).toThrow(/ban.url for 4/);
   });
+  it('no-truck-toll: the operator\'s rule that never charges a 5-axle truck, recorded in the tier plan (no facility)', () => {
+    const noToll = { rule: 'Free when open to all traffic; no tag for large trucks at peak.', url: 'https://example.org/lanes', checked: '2026-12-15' };
+    const set = tiers.map((t) => (t.id === 1 ? { ...t, planned_status: 'no-truck-toll', noToll } : t));
+    const rows = coverageRows({ fhwa, extra: [], notes: {}, tiers: set, facilities: [] });
+    expect(rows.find((r) => r.id === 1)).toMatchObject({ status: 'no-truck-toll', facility: null, noToll });
+    const noRule = tiers.map((t) => (t.id === 1 ? { ...t, planned_status: 'no-truck-toll' } : t));
+    expect(() => coverageRows({ fhwa, extra: [], notes: {}, tiers: noRule, facilities: [] })).toThrow(/noToll.url for 1/);
+  });
   it('every FHWA row needs a tier', () => {
     expect(() => coverageRows({ fhwa, extra: [], notes: {}, tiers: tiers.slice(1), facilities: [] })).toThrow(/FHWA 1/);
   });

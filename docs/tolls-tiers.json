@@ -763,7 +763,8 @@
    "name": "MNPass",
    "tier": "2",
    "part": "T2-F4",
-   "planned_status": "pending",
+   "planned_status": "no-truck-toll",
+   "noToll": {"rule": "\"When the overhead sign says, ‘open to all traffic,’ the lanes are free for all drivers\"; \"Large commercial vehicles that have more than two axles and weigh more than 26,000 pounds are discouraged from using the E-ZPass lanes during peak hours and will not be assigned an E-ZPass tag\"; \"Solo motorists without an E-ZPass tag cannot use the E-ZPass lane\"; \"The I-394 reversible lanes are tolled any time the lanes are open.\" A 5-axle truck pays nothing when the lanes are open to all and cannot use them when they are tolled.", "url": "https://www.dot.state.mn.us/ezpassmn/drive.html", "checked": "2026-12-15"},
    "prohibCheck": "Minnesota: large commercial vehicles (more than two axles, over 26,000 lb) are \"discouraged from using the E-ZPass lanes during peak hours and will not be assigned an E-ZPass tag\"; when signed \"open to all traffic\" the lanes are free for all (dot.state.mn.us/ezpassmn/drive.html, checked 2026-12-15). Not a ban: a 5-axle truck pays nothing off-peak and cannot pay at peak."
   },
   {

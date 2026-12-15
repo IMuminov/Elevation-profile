@@ -29,6 +29,10 @@ export function coverageMarkdown(rows, generated) {
       ? ['', 'Confirmed truck bans without a facility in the app (the operator\'s rule, checked on the date shown):', '',
         ...rows.filter((r) => r.ban).map((r) => `- ${r.id} ${r.name} (${r.state}): ${r.ban.rule} [source](${r.ban.url}), ${r.ban.checked}`)]
       : []),
+    ...(rows.some((r) => r.noToll)
+      ? ['', 'Never charged to a 5-axle truck (no-truck-toll; the operator\'s rule, checked on the date shown):', '',
+        ...rows.filter((r) => r.noToll).map((r) => `- ${r.id} ${r.name} (${r.state}): ${r.noToll.rule} [source](${r.noToll.url}), ${r.noToll.checked}`)]
+      : []),
   ];
   return lines.join('\n');
 }

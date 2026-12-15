@@ -183,7 +183,8 @@ export interface TariffIndex {
   schema: number;
   generated: string;
   regions: Array<{ id: string; file: string; bbox: [number, number, number, number]; states: string[] }>;
-  coverage: { verified: number; total: number; byStatus?: Partial<Record<FacilityStatus, number>> };
+  /** byStatus also counts `no-truck-toll`: coverage rows whose operator never charges a 5-axle truck (no facility) */
+  coverage: { verified: number; total: number; byStatus?: Partial<Record<FacilityStatus | 'no-truck-toll', number>> };
   /** per adapter: its region and facility ids (build bookkeeping) */
   ops?: Record<string, { region: string; facilities: string[] }>;
 }
