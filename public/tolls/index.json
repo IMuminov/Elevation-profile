@@ -82,11 +82,11 @@
   }
  ],
  "coverage": {
-  "verified": 114,
+  "verified": 115,
   "total": 312,
   "byStatus": {
-   "verified": 114,
-   "pending": 117,
+   "verified": 115,
+   "pending": 116,
    "trucks-prohibited": 2,
    "local": 34,
    "out-of-scope": 45
@@ -335,6 +335,7 @@
     "fl-seminole",
     "fl-southern-connector",
     "fl-suncoast",
+    "fl-i4-connector",
     "fl-polk"
    ]
   }
