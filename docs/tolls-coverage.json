@@ -177,9 +177,14 @@
   "miles": 8,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "Caltrans HOV Guidelines (Feb 2020), Appendix A, Vehicle Code 22406 / 21654: \"trucks with three or more axles, or vehicles with trailers, are not allowed to use the HOV lanes\" (SANDAG prints no truck rule of its own)",
+   "url": "https://dot.ca.gov/-/media/dot-media/programs/traffic-operations/documents/hov/hov-guidelines-2020-a11y.pdf",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 17,
@@ -268,9 +273,14 @@
   "miles": 14,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"Larger trucks or cars towing a trailer (three or more total axles) may not drive in the express lanes, even if they qualify for carpool.\" (Alameda CTC); statewide: Caltrans HOV Guidelines (Feb 2020), Appendix A, Vehicle Code 22406 / 21654: \"trucks with three or more axles, or vehicles with trailers, are not allowed to use the HOV lanes\"",
+   "url": "https://www.alamedactc.org/programs-projects/expresslanesops",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 298,
@@ -281,9 +291,14 @@
   "miles": 4,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "Caltrans HOV Guidelines (Feb 2020), Appendix A, Vehicle Code 22406 / 21654: \"trucks with three or more axles, or vehicles with trailers, are not allowed to use the HOV lanes\" (VTA prints no truck rule of its own)",
+   "url": "https://dot.ca.gov/-/media/dot-media/programs/traffic-operations/documents/hov/hov-guidelines-2020-a11y.pdf",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 313,
@@ -294,9 +309,14 @@
   "miles": 11,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"Trucks are not allowed (other than 2-axle)\" (Metro ExpressLanes Toll Policy, Attachment B, amended 2016-01-28); statewide: Caltrans HOV Guidelines (Feb 2020), Appendix A, Vehicle Code 22406 / 21654: \"trucks with three or more axles, or vehicles with trailers, are not allowed to use the HOV lanes\"",
+   "url": "https://libraryarchives.metro.net:443/DB_Attachments/BP-Links/policy-2016-01-28-expressLanes-toll-policy.pdf",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 338,
@@ -307,9 +327,14 @@
   "miles": 14,
   "tier": "—",
   "part": "PROHIB",
-  "planned": "trucks-prohibited?",
+  "planned": "trucks-prohibited",
   "facility": null,
-  "status": "pending"
+  "status": "trucks-prohibited",
+  "ban": {
+   "rule": "\"Trucks are not allowed (other than 2-axle)\" (Metro ExpressLanes Toll Policy, Attachment B, amended 2016-01-28); statewide: Caltrans HOV Guidelines (Feb 2020), Appendix A, Vehicle Code 22406 / 21654: \"trucks with three or more axles, or vehicles with trailers, are not allowed to use the HOV lanes\"",
+   "url": "https://libraryarchives.metro.net:443/DB_Attachments/BP-Links/policy-2016-01-28-expressLanes-toll-policy.pdf",
+   "checked": "2026-12-15"
+  }
  },
  {
   "id": 24,
