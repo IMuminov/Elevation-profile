@@ -632,8 +632,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "cfx-beachline-east",
+  "status": "verified"
  },
  {
   "id": 48,
@@ -645,8 +645,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "cfx-sr528",
+  "status": "verified"
  },
  {
   "id": 49,
@@ -710,8 +710,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "cfx-sr408",
+  "status": "verified"
  },
  {
   "id": 54,
@@ -775,8 +775,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "cfx-sr417",
+  "status": "verified"
  },
  {
   "id": 59,
@@ -801,8 +801,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "cfx-sr522",
+  "status": "verified"
  },
  {
   "id": 61,
@@ -879,8 +879,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "cfx-sr551",
+  "status": "verified"
  },
  {
   "id": 302,
@@ -910,8 +910,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "cfx-sr414",
+  "status": "verified"
  },
  {
   "id": 314,
@@ -4291,5 +4291,61 @@
   "facility": "txdot-sh249",
   "status": "verified",
   "source": "https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/sh249-project-toll-rates.html"
+ },
+ {
+  "id": "X-23",
+  "state": "Florida",
+  "name": "Wekiva Parkway, FDOT section (SR 429: Mount Plymouth, Wekiva River and Orange plazas, SR 46 ramps)",
+  "authority": "Florida's Turnpike Enterprise (FDOT)",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-C",
+  "planned": "pending",
+  "facility": "fl-wekiva",
+  "status": "verified",
+  "source": "https://floridasturnpike.com/tolls/toll-rates/"
+ },
+ {
+  "id": "X-24",
+  "state": "Florida",
+  "name": "SR 429 Western Beltway and Wekiva Parkway, CFX section (Seidel Road to Mount Plymouth)",
+  "authority": "Central Florida Expressway Authority",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-C",
+  "planned": "pending",
+  "facility": "cfx-sr429",
+  "status": "verified",
+  "source": "https://www.cfxway.com/for-travelers/tolls/toll-rates/"
+ },
+ {
+  "id": "X-25",
+  "state": "Florida",
+  "name": "SR 453 (CFX, Coronado gantry)",
+  "authority": "Central Florida Expressway Authority",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-C",
+  "planned": "pending",
+  "facility": "cfx-sr453",
+  "status": "verified",
+  "source": "https://www.cfxway.com/for-travelers/tolls/toll-rates/"
+ },
+ {
+  "id": "X-26",
+  "state": "Florida",
+  "name": "SR 538 Poinciana Parkway (CFX, Marigold and Koa gantries)",
+  "authority": "Central Florida Expressway Authority",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-C",
+  "planned": "pending",
+  "facility": "cfx-sr538",
+  "status": "verified",
+  "source": "https://www.cfxway.com/for-travelers/tolls/toll-rates/"
  }
 ]

@@ -6,7 +6,7 @@
 // Tampa (22nd Street). Each movement is its own lane group of OSM gantries (florida-geometry.mjs OVERRIDES), a few metres wide.
 // T2-C: the FDOT facilities FTE prints in the same tables: Sunshine Skyway Bridge I-275 (30), Alligator Alley I-75 (44),
 // Pinellas Bayway System SR 682 / SR 679 (33), Garcon Point Bridge SR 281 (43), Daniel Webster Western Beltway Part C SR 429
-// (59). FTE's maps print the charged direction where a plaza charges one way only (Skyway, Alligator Alley, Bayway).
+// (59), and the FDOT section of the Wekiva Parkway SR 429 (addition X-23). FTE's maps print the charged direction where a plaza charges one way only (Skyway, Alligator Alley, Bayway).
 // Not here (DECISIONS "Tolls T1-H"): Beachline East (47; FTE prints only its "FDOT portion", the rest is CFX's).
 //
 // Source (official): the region PDFs linked from FTE's toll rate page (ops/florida-rates.mjs parses them). Every table
@@ -72,6 +72,12 @@ const FACILITIES = {
     roads: ['Western Beltway', 'Daniel Webster Western Beltway', 'SR 429', 'FL 429'],
     note: 'Mainline plaza (both directions) and ramp tolls at the Seidel Road, US 192 and Sinclair Road half interchanges.',
   },
+  'fl-wekiva': {
+    extra: 'X-23',
+    name: 'Wekiva Parkway, FDOT section (SR 429)',
+    roads: ['Wekiva Parkway', 'SR 429', 'FL 429'],
+    note: "FDOT's section east of CFX's Mount Plymouth gantry (CFX's own Wekiva gantries are in the CFX facility). Orange Plaza (MP 53, toward I-4) has no gantry on the map.",
+  },
 };
 
 const CLASSES = {
@@ -132,7 +138,8 @@ function build(ctx) {
       name: f.name,
       operator: OPERATOR,
       states: ['FL'],
-      fhwaIds: [f.fhwa],
+      fhwaIds: f.fhwa ? [f.fhwa] : [],
+      ...(f.extra ? { extraIds: [f.extra] } : {}),
       kind: 'point',
       status: 'verified',
       roads: f.roads,
@@ -165,7 +172,7 @@ export default {
   id: 'florida-turnpike',
   operator: OPERATOR,
   region: 'florida',
-  fhwaIds: Object.values(FACILITIES).map((f) => f.fhwa),
+  fhwaIds: Object.values(FACILITIES).flatMap((f) => (f.fhwa ? [f.fhwa] : [])),
   sources: [RATE_PAGE],
   /** the rate page embeds per-request script names; the PDF names change with every new schedule (refresh re-reads them) */
   volatile: [RATE_PAGE],

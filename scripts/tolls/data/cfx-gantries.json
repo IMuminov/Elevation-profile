@@ -1,0 +1,1687 @@
+{
+ "432": {
+  "name": "Mount Plymouth Main Plaza",
+  "road": "Wekiva Parkway",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.541876,
+     28.77569
+    ],
+    "bearing": 89,
+    "radiusM": 60,
+    "osm": [
+     7104526494
+    ]
+   },
+   {
+    "at": [
+     -81.541256,
+     28.775942
+    ],
+    "bearing": 269,
+    "radiusM": 60,
+    "osm": [
+     7104526495
+    ]
+   }
+  ]
+ },
+ "434": {
+  "name": "Ponkan Main Plaza",
+  "road": "Wekiva Parkway",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.562701,
+     28.721205
+    ],
+    "bearing": 354,
+    "radiusM": 60,
+    "osm": [
+     7104526488
+    ]
+   },
+   {
+    "at": [
+     -81.563171,
+     28.721333
+    ],
+    "bearing": 173,
+    "radiusM": 60,
+    "osm": [
+     7104526489
+    ]
+   }
+  ]
+ },
+ "435": {
+  "name": "Forest Lake Main Plaza",
+  "road": "SR 429 (Western Beltway)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.536594,
+     28.614862
+    ],
+    "bearing": 4,
+    "radiusM": 60,
+    "osm": [
+     616904502
+    ]
+   },
+   {
+    "at": [
+     -81.536851,
+     28.614984
+    ],
+    "bearing": 184,
+    "radiusM": 60,
+    "osm": [
+     616904515
+    ]
+   }
+  ]
+ },
+ "436": {
+  "name": "Independence Main Plaza",
+  "road": "SR 429 (Western Beltway)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.616894,
+     28.498869
+    ],
+    "bearing": 36,
+    "radiusM": 60,
+    "osm": [
+     616902379
+    ]
+   },
+   {
+    "at": [
+     -81.617127,
+     28.499029
+    ],
+    "bearing": 216,
+    "radiusM": 60,
+    "osm": [
+     616902381
+    ]
+   }
+  ]
+ },
+ "438": {
+  "name": "Coronado Main Plaza",
+  "road": "SR 453",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.580429,
+     28.793778
+    ],
+    "bearing": 335,
+    "radiusM": 60,
+    "osm": [
+     9989679400
+    ]
+   },
+   {
+    "at": [
+     -81.580896,
+     28.79419
+    ],
+    "bearing": 155,
+    "radiusM": 60,
+    "osm": [
+     9989679401
+    ]
+   }
+  ]
+ },
+ "440": {
+  "name": "Beachline Main Plaza",
+  "road": "SR 528 (Beachline Expressway)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.209526,
+     28.451723
+    ],
+    "bearing": 269,
+    "radiusM": 70,
+    "osm": [
+     616814475,
+     4844628391
+    ]
+   },
+   {
+    "at": [
+     -81.209475,
+     28.451338
+    ],
+    "bearing": 90,
+    "radiusM": 70,
+    "osm": [
+     616814476,
+     2859286211
+    ]
+   }
+  ]
+ },
+ "441": {
+  "name": "Dallas Main Plaza",
+  "road": "SR 528 (Beachline Expressway)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.057943,
+     28.451833
+    ],
+    "bearing": 89,
+    "radiusM": 74,
+    "osm": [
+     1740570126,
+     1740570132
+    ]
+   },
+   {
+    "at": [
+     -81.057902,
+     28.452287
+    ],
+    "bearing": 269,
+    "radiusM": 74,
+    "osm": [
+     1740570136,
+     1740570146
+    ]
+   }
+  ]
+ },
+ "442": {
+  "name": "Hiawassee Main Plaza",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.492165,
+     28.548141
+    ],
+    "bearing": 260,
+    "radiusM": 60,
+    "osm": [
+     503294699
+    ]
+   },
+   {
+    "at": [
+     -81.492122,
+     28.547989
+    ],
+    "bearing": 80,
+    "radiusM": 60,
+    "osm": [
+     616083265
+    ]
+   }
+  ]
+ },
+ "443": {
+  "name": "Pine Hills Main Plaza",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.440012,
+     28.548242
+    ],
+    "bearing": 90,
+    "radiusM": 60,
+    "osm": [
+     616083245
+    ]
+   },
+   {
+    "at": [
+     -81.440012,
+     28.548404
+    ],
+    "bearing": 270,
+    "radiusM": 60,
+    "osm": [
+     616083248
+    ]
+   }
+  ]
+ },
+ "445": {
+  "name": "Dean Main Plaza",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.234608,
+     28.54742
+    ],
+    "bearing": 269,
+    "radiusM": 72,
+    "osm": [
+     291212500,
+     616084952
+    ]
+   },
+   {
+    "at": [
+     -81.234592,
+     28.547039
+    ],
+    "bearing": 90,
+    "radiusM": 72,
+    "osm": [
+     291212502,
+     616084945
+    ]
+   }
+  ]
+ },
+ "446": {
+  "name": "Conway Main Plaza",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.318137,
+     28.539638
+    ],
+    "bearing": 92,
+    "radiusM": 74,
+    "osm": [
+     616083075,
+     1609673389
+    ]
+   },
+   {
+    "at": [
+     -81.324412,
+     28.539599
+    ],
+    "bearing": 258,
+    "radiusM": 76,
+    "osm": [
+     616083083,
+     1609673240
+    ]
+   }
+  ]
+ },
+ "447": {
+  "name": "Coral Hills Main Plaza",
+  "road": "SR 414 (Apopka Expressway)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.507528,
+     28.644019
+    ],
+    "bearing": 112,
+    "radiusM": 60,
+    "osm": [
+     475188624
+    ]
+   },
+   {
+    "at": [
+     -81.507455,
+     28.644171
+    ],
+    "bearing": 292,
+    "radiusM": 60,
+    "osm": [
+     475189137
+    ]
+   }
+  ]
+ },
+ "449": {
+  "name": "John Young Main Plaza",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.459717,
+     28.355676
+    ],
+    "bearing": 256,
+    "radiusM": 71,
+    "osm": [
+     475073346,
+     7069432212
+    ]
+   },
+   {
+    "at": [
+     -81.459595,
+     28.355292
+    ],
+    "bearing": 76,
+    "radiusM": 72,
+    "osm": [
+     475073440,
+     7069432213
+    ]
+   }
+  ]
+ },
+ "450": {
+  "name": "Boggy Creek Main Plaza",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.335295,
+     28.367734
+    ],
+    "bearing": 95,
+    "radiusM": 72,
+    "osm": [
+     511987402,
+     616840524
+    ]
+   },
+   {
+    "at": [
+     -81.33526,
+     28.368155
+    ],
+    "bearing": 275,
+    "radiusM": 74,
+    "osm": [
+     616840523,
+     616840528
+    ]
+   }
+  ]
+ },
+ "451": {
+  "name": "Curry Ford Main Plaza",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.241882,
+     28.487969
+    ],
+    "bearing": 347,
+    "radiusM": 72,
+    "osm": [
+     616853761,
+     616853807
+    ]
+   },
+   {
+    "at": [
+     -81.242294,
+     28.487902
+    ],
+    "bearing": 168,
+    "radiusM": 72,
+    "osm": [
+     616853778,
+     616853795
+    ]
+   }
+  ]
+ },
+ "452": {
+  "name": "University Main Plaza",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.25531,
+     28.587435
+    ],
+    "bearing": 36,
+    "radiusM": 70,
+    "osm": [
+     54728282,
+     616856538
+    ]
+   },
+   {
+    "at": [
+     -81.255617,
+     28.587631
+    ],
+    "bearing": 215,
+    "radiusM": 72,
+    "osm": [
+     616856534,
+     616856550
+    ]
+   }
+  ]
+ },
+ "454": {
+  "name": "Goldenrod Main Plaza",
+  "road": "SR 551 (Goldenrod Road)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.285924,
+     28.45461
+    ],
+    "bearing": 184,
+    "radiusM": 60,
+    "osm": [
+     602692930
+    ]
+   },
+   {
+    "at": [
+     -81.285733,
+     28.454599
+    ],
+    "bearing": 3,
+    "radiusM": 60,
+    "osm": [
+     602692956
+    ]
+   }
+  ]
+ },
+ "455": {
+  "name": "Shingle Creek Main Plaza",
+  "road": "SR 522 (Osceola Parkway)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.439028,
+     28.344527
+    ],
+    "bearing": 123,
+    "radiusM": 60,
+    "osm": [
+     13652769228
+    ]
+   },
+   {
+    "at": [
+     -81.438915,
+     28.344702
+    ],
+    "bearing": 303,
+    "radiusM": 60,
+    "osm": [
+     13652792218
+    ]
+   }
+  ]
+ },
+ "456": {
+  "name": "Marigold Main Plaza",
+  "road": "SR 538 (Poinciana Parkway)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.508063,
+     28.202924
+    ],
+    "bearing": 1,
+    "radiusM": 60,
+    "osm": [
+     5332344276
+    ]
+   },
+   {
+    "at": [
+     -81.508291,
+     28.202965
+    ],
+    "bearing": 181,
+    "radiusM": 60,
+    "osm": [
+     7079738664
+    ]
+   }
+  ]
+ },
+ "457": {
+  "name": "KOA Mainline Plaza",
+  "road": "SR 538 (Poinciana Parkway)",
+  "kind": "plaza",
+  "points": [
+   {
+    "at": [
+     -81.503765,
+     28.166852
+    ],
+    "bearing": 359,
+    "radiusM": 64,
+    "osm": [
+     5332344106,
+     7079738649
+    ]
+   },
+   {
+    "at": [
+     -81.504032,
+     28.16687
+    ],
+    "bearing": 180,
+    "radiusM": 60,
+    "osm": [
+     13773636791
+    ]
+   }
+  ]
+ },
+ "1381": {
+  "name": "Ocoee Apopka Rd.",
+  "road": "SR 429 (Western Beltway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.542446,
+     28.635806
+    ],
+    "bearing": 321,
+    "radiusM": 12,
+    "osm": [
+     1448579945
+    ]
+   },
+   {
+    "at": [
+     -81.543411,
+     28.635682
+    ],
+    "bearing": 161,
+    "radiusM": 12,
+    "osm": [
+     5827548985
+    ]
+   }
+  ]
+ },
+ "1382": {
+  "name": "West Rd.",
+  "road": "SR 429 (Western Beltway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.545302,
+     28.601476
+    ],
+    "bearing": 247,
+    "radiusM": 12,
+    "osm": [
+     470131298
+    ]
+   },
+   {
+    "at": [
+     -81.544379,
+     28.600704
+    ],
+    "bearing": 71,
+    "radiusM": 12,
+    "osm": [
+     470131376
+    ]
+   }
+  ]
+ },
+ "1383": {
+  "name": "E. Plant St.",
+  "road": "SR 429 (Western Beltway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.55872,
+     28.573309
+    ],
+    "bearing": 359,
+    "radiusM": 12,
+    "osm": [
+     616904548
+    ]
+   },
+   {
+    "at": [
+     -81.55656,
+     28.57327
+    ],
+    "bearing": 359,
+    "radiusM": 12,
+    "osm": [
+     12081629669
+    ]
+   }
+  ]
+ },
+ "1385": {
+  "name": "Winter Garden Vineland Rd.",
+  "road": "SR 429 (Western Beltway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.582373,
+     28.520635
+    ],
+    "bearing": 238,
+    "radiusM": 12,
+    "osm": [
+     470109627
+    ]
+   },
+   {
+    "at": [
+     -81.58296,
+     28.518927
+    ],
+    "bearing": 39,
+    "radiusM": 12,
+    "osm": [
+     616902376
+    ]
+   }
+  ]
+ },
+ "1386": {
+  "name": "New Independence Pkwy.",
+  "road": "SR 429 (Western Beltway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.632597,
+     28.472885
+    ],
+    "bearing": 167,
+    "radiusM": 12,
+    "osm": [
+     616902378
+    ]
+   },
+   {
+    "at": [
+     -81.630581,
+     28.472988
+    ],
+    "bearing": 14,
+    "radiusM": 12,
+    "osm": [
+     616902387
+    ]
+   }
+  ]
+ },
+ "1387": {
+  "name": "Schofield Rd.",
+  "road": "SR 429 (Western Beltway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.64051,
+     28.447579
+    ],
+    "bearing": 359,
+    "radiusM": 12,
+    "osm": [
+     7104522772
+    ]
+   },
+   {
+    "at": [
+     -81.643223,
+     28.447685
+    ],
+    "bearing": 178,
+    "radiusM": 12,
+    "osm": [
+     7104522773
+    ]
+   }
+  ]
+ },
+ "1398": {
+  "name": "Boggy Creek Rd.",
+  "road": "SR 528 (Beachline Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.342964,
+     28.451008
+    ],
+    "bearing": 271,
+    "radiusM": 12,
+    "osm": [
+     5317730225
+    ]
+   },
+   {
+    "at": [
+     -81.347194,
+     28.450315
+    ],
+    "bearing": 74,
+    "radiusM": 12,
+    "osm": [
+     5317730244
+    ]
+   }
+  ]
+ },
+ "1399": {
+  "name": "Tradeport Dr.",
+  "road": "SR 528 (Beachline Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.331189,
+     28.450871
+    ],
+    "bearing": 71,
+    "radiusM": 12,
+    "osm": [
+     4094951758
+    ]
+   },
+   {
+    "at": [
+     -81.33073,
+     28.452652
+    ],
+    "bearing": 312,
+    "radiusM": 12,
+    "osm": [
+     5317730205
+    ]
+   }
+  ]
+ },
+ "1403": {
+  "name": "Innovation Way. / ICP Blvd.",
+  "road": "SR 528 (Beachline Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.169157,
+     28.450512
+    ],
+    "bearing": 65,
+    "radiusM": 12,
+    "osm": [
+     5285164372
+    ]
+   },
+   {
+    "at": [
+     -81.168353,
+     28.453171
+    ],
+    "bearing": 313,
+    "radiusM": 12,
+    "osm": [
+     9984426368
+    ]
+   }
+  ]
+ },
+ "1404": {
+  "name": "Dallas Blvd.",
+  "road": "SR 528 (Beachline Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.096535,
+     28.452254
+    ],
+    "bearing": 257,
+    "radiusM": 12,
+    "osm": [
+     9987310235
+    ]
+   },
+   {
+    "at": [
+     -81.096693,
+     28.450985
+    ],
+    "bearing": 101,
+    "radiusM": 12,
+    "osm": [
+     9987310241
+    ]
+   }
+  ]
+ },
+ "1415": {
+  "name": "Good Homes Rd.",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.505968,
+     28.54649
+    ],
+    "bearing": 251,
+    "radiusM": 12,
+    "osm": [
+     471266893
+    ]
+   },
+   {
+    "at": [
+     -81.503693,
+     28.545148
+    ],
+    "bearing": 269,
+    "radiusM": 12,
+    "osm": [
+     616083266
+    ]
+   }
+  ]
+ },
+ "1416": {
+  "name": "N. Hiawassee Rd.",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.473869,
+     28.547876
+    ],
+    "bearing": 87,
+    "radiusM": 12,
+    "osm": [
+     503296115
+    ]
+   },
+   {
+    "at": [
+     -81.473991,
+     28.548831
+    ],
+    "bearing": 269,
+    "radiusM": 12,
+    "osm": [
+     616083251
+    ]
+   }
+  ]
+ },
+ "1419": {
+  "name": "Mercy Dr.",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.429059,
+     28.54556
+    ],
+    "bearing": 88,
+    "radiusM": 12,
+    "osm": [
+     503338875
+    ]
+   }
+  ]
+ },
+ "1420": {
+  "name": "N. John Young Pkwy.",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.41228,
+     28.54112
+    ],
+    "bearing": 123,
+    "radiusM": 12,
+    "osm": [
+     503343395
+    ]
+   },
+   {
+    "at": [
+     -81.412208,
+     28.541902
+    ],
+    "bearing": 316,
+    "radiusM": 12,
+    "osm": [
+     616083235
+    ]
+   }
+  ]
+ },
+ "1422": {
+  "name": "S. Orange Blossom Tr.",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.39595,
+     28.535498
+    ],
+    "bearing": 273,
+    "radiusM": 12,
+    "osm": [
+     503349971
+    ]
+   },
+   {
+    "at": [
+     -81.39617,
+     28.534875
+    ],
+    "bearing": 83,
+    "radiusM": 12,
+    "osm": [
+     616083200
+    ]
+   }
+  ]
+ },
+ "1425": {
+  "name": "S. Mills Ave.",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.365757,
+     28.536837
+    ],
+    "bearing": 96,
+    "radiusM": 12,
+    "osm": [
+     542892116
+    ]
+   }
+  ]
+ },
+ "1426": {
+  "name": "S. Bumby Ave.",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.353552,
+     28.538554
+    ],
+    "bearing": 264,
+    "radiusM": 12,
+    "osm": [
+     542892997
+    ]
+   },
+   {
+    "at": [
+     -81.354501,
+     28.537972
+    ],
+    "bearing": 91,
+    "radiusM": 12,
+    "osm": [
+     583468986
+    ]
+   }
+  ]
+ },
+ "1428": {
+  "name": "S. Conway Rd.",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.332689,
+     28.538012
+    ],
+    "bearing": 97,
+    "radiusM": 12,
+    "osm": [
+     99451435
+    ]
+   }
+  ]
+ },
+ "1429": {
+  "name": "Andes Ave. (to SR 436)",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.32316,
+     28.539182
+    ],
+    "bearing": 88,
+    "radiusM": 12,
+    "osm": [
+     599439757
+    ]
+   }
+  ]
+ },
+ "1433": {
+  "name": "N. Dean Rd.",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.245382,
+     28.546771
+    ],
+    "bearing": 95,
+    "radiusM": 12,
+    "osm": [
+     291215369
+    ]
+   },
+   {
+    "at": [
+     -81.2456,
+     28.547863
+    ],
+    "bearing": 269,
+    "radiusM": 12,
+    "osm": [
+     291215370
+    ]
+   }
+  ]
+ },
+ "1434": {
+  "name": "Rouse Rd.",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.221733,
+     28.54694
+    ],
+    "bearing": 77,
+    "radiusM": 12,
+    "osm": [
+     291212497
+    ]
+   },
+   {
+    "at": [
+     -81.22304,
+     28.549348
+    ],
+    "bearing": 267,
+    "radiusM": 12,
+    "osm": [
+     6991438646
+    ]
+   }
+  ]
+ },
+ "1437": {
+  "name": "S.R. 436 / S. Semoran Blvd.",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.309181,
+     28.540261
+    ],
+    "bearing": 322,
+    "radiusM": 12,
+    "osm": [
+     542893200
+    ]
+   },
+   {
+    "at": [
+     -81.304669,
+     28.539256
+    ],
+    "bearing": 90,
+    "radiusM": 12,
+    "osm": [
+     542893216
+    ]
+   }
+  ]
+ },
+ "1439": {
+  "name": "Old Winter Garden Rd.",
+  "road": "SR 408 (East-West Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.424958,
+     28.546162
+    ],
+    "bearing": 270,
+    "radiusM": 12,
+    "osm": [
+     616083229
+    ]
+   }
+  ]
+ },
+ "1441": {
+  "name": "E. Keene Rd.",
+  "road": "SR 414 (Apopka Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.495572,
+     28.639229
+    ],
+    "bearing": 180,
+    "radiusM": 12,
+    "osm": [
+     600076621
+    ]
+   },
+   {
+    "at": [
+     -81.494987,
+     28.638712
+    ],
+    "bearing": 333,
+    "radiusM": 12,
+    "osm": [
+     14089455432
+    ]
+   }
+  ]
+ },
+ "1442": {
+  "name": "Hiawassee Rd.",
+  "road": "SR 414 (Apopka Expressway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.474347,
+     28.633853
+    ],
+    "bearing": 90,
+    "radiusM": 12,
+    "osm": [
+     600088225
+    ]
+   },
+   {
+    "at": [
+     -81.473914,
+     28.634489
+    ],
+    "bearing": 271,
+    "radiusM": 12,
+    "osm": [
+     600088227
+    ]
+   }
+  ]
+ },
+ "1450": {
+  "name": "S. John Young Pkwy.",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.421285,
+     28.375068
+    ],
+    "bearing": 254,
+    "radiusM": 12,
+    "osm": [
+     469557853
+    ]
+   },
+   {
+    "at": [
+     -81.424384,
+     28.372759
+    ],
+    "bearing": 45,
+    "radiusM": 12,
+    "osm": [
+     475074288
+    ]
+   }
+  ]
+ },
+ "1451": {
+  "name": "S. Orange Blossom Tr.",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.406181,
+     28.371693
+    ],
+    "bearing": 277,
+    "radiusM": 12,
+    "osm": [
+     475075544
+    ]
+   },
+   {
+    "at": [
+     -81.405881,
+     28.375346
+    ],
+    "bearing": 89,
+    "radiusM": 12,
+    "osm": [
+     475075713
+    ]
+   }
+  ]
+ },
+ "1453": {
+  "name": "Landstar Blvd.",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.369643,
+     28.368958
+    ],
+    "bearing": 253,
+    "radiusM": 12,
+    "osm": [
+     475078003
+    ]
+   },
+   {
+    "at": [
+     -81.369809,
+     28.367844
+    ],
+    "bearing": 90,
+    "radiusM": 12,
+    "osm": [
+     475078039
+    ]
+   }
+  ]
+ },
+ "1454": {
+  "name": "Boggy Creek Rd.",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.300578,
+     28.370719
+    ],
+    "bearing": 72,
+    "radiusM": 22,
+    "osm": [
+     475081646,
+     5297018322
+    ]
+   },
+   {
+    "at": [
+     -81.302016,
+     28.37122
+    ],
+    "bearing": 261,
+    "radiusM": 12,
+    "osm": [
+     512547681
+    ]
+   },
+   {
+    "at": [
+     -81.307841,
+     28.370319
+    ],
+    "bearing": 258,
+    "radiusM": 12,
+    "osm": [
+     512547687
+    ]
+   }
+  ]
+ },
+ "1455": {
+  "name": "Lake Nona Blvd.",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.275556,
+     28.380386
+    ],
+    "bearing": 248,
+    "radiusM": 12,
+    "osm": [
+     506911092
+    ]
+   },
+   {
+    "at": [
+     -81.275785,
+     28.378839
+    ],
+    "bearing": 43,
+    "radiusM": 12,
+    "osm": [
+     506912406
+    ]
+   }
+  ]
+ },
+ "1456": {
+  "name": "Narcossee Rd.",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.243015,
+     28.401913
+    ],
+    "bearing": 239,
+    "radiusM": 12,
+    "osm": [
+     475082904
+    ]
+   },
+   {
+    "at": [
+     -81.242698,
+     28.400456
+    ],
+    "bearing": 48,
+    "radiusM": 12,
+    "osm": [
+     507358512
+    ]
+   }
+  ]
+ },
+ "1457": {
+  "name": "Moss Park Rd.",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.226244,
+     28.413336
+    ],
+    "bearing": 180,
+    "radiusM": 12,
+    "osm": [
+     616848928
+    ]
+   },
+   {
+    "at": [
+     -81.229442,
+     28.415998
+    ],
+    "bearing": 181,
+    "radiusM": 12,
+    "osm": [
+     616849031
+    ]
+   }
+  ]
+ },
+ "1458": {
+  "name": "Innovation Way",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.226056,
+     28.426429
+    ],
+    "bearing": 179,
+    "radiusM": 12,
+    "osm": [
+     616852073
+    ]
+   },
+   {
+    "at": [
+     -81.230693,
+     28.42936
+    ],
+    "bearing": 180,
+    "radiusM": 12,
+    "osm": [
+     616852116
+    ]
+   }
+  ]
+ },
+ "1459": {
+  "name": "Lee Vista Blvd.",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.238395,
+     28.475993
+    ],
+    "bearing": 2,
+    "radiusM": 12,
+    "osm": [
+     474847995
+    ]
+   },
+   {
+    "at": [
+     -81.239691,
+     28.475834
+    ],
+    "bearing": 157,
+    "radiusM": 12,
+    "osm": [
+     512872129
+    ]
+   }
+  ]
+ },
+ "1460": {
+  "name": "Curry Ford Rd.",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.247607,
+     28.511293
+    ],
+    "bearing": 321,
+    "radiusM": 12,
+    "osm": [
+     616856552
+    ]
+   },
+   {
+    "at": [
+     -81.249601,
+     28.512046
+    ],
+    "bearing": 167,
+    "radiusM": 12,
+    "osm": [
+     616856556
+    ]
+   }
+  ]
+ },
+ "1461": {
+  "name": "E. Colonial Rd.",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.265521,
+     28.566276
+    ],
+    "bearing": 47,
+    "radiusM": 12,
+    "osm": [
+     551098977
+    ]
+   },
+   {
+    "at": [
+     -81.267801,
+     28.570063
+    ],
+    "bearing": 0,
+    "radiusM": 12,
+    "osm": [
+     616856551
+    ]
+   }
+  ]
+ },
+ "1462": {
+  "name": "University Blvd.",
+  "road": "SR 417 (Central FL GreeneWay)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.249056,
+     28.599787
+    ],
+    "bearing": 302,
+    "radiusM": 12,
+    "osm": [
+     551108829
+    ]
+   },
+   {
+    "at": [
+     -81.252177,
+     28.599253
+    ],
+    "bearing": 202,
+    "radiusM": 12,
+    "osm": [
+     616856531
+    ]
+   }
+  ]
+ },
+ "1474": {
+  "name": "Poinciana Blvd / S.R. 535",
+  "road": "SR 522 (Osceola Parkway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.486691,
+     28.339867
+    ],
+    "bearing": 92,
+    "radiusM": 12,
+    "osm": [
+     469528230
+    ]
+   },
+   {
+    "at": [
+     -81.486861,
+     28.34057
+    ],
+    "bearing": 264,
+    "radiusM": 12,
+    "osm": [
+     617523584
+    ]
+   }
+  ]
+ },
+ "1519": {
+  "name": "Stoneybrook Parkway",
+  "road": "SR 429 (Western Beltway)",
+  "kind": "ramps",
+  "points": [
+   {
+    "at": [
+     -81.602273,
+     28.512938
+    ],
+    "bearing": 44,
+    "radiusM": 12,
+    "osm": [
+     12788681939
+    ]
+   },
+   {
+    "at": [
+     -81.601644,
+     28.514296
+    ],
+    "bearing": 255,
+    "radiusM": 12,
+    "osm": [
+     12788681940
+    ]
+   }
+  ]
+ }
+}

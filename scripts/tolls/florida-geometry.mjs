@@ -47,6 +47,7 @@ export const ROADS = {
   'fl-pinellas-bayway': ['Pinellas Bayway', 'Pinellas Bayway South'],
   'fl-garcon-point': ['Avalon Boulevard'],
   'fl-western-beltway-c': ['Western Beltway'],
+  'fl-wekiva': ['Wekiva Parkway'],
 };
 /** Junction refs of a shared road that belong to a facility (the Beachline: West = exits 1–8, East from 31; CFX between). */
 const REF_RANGE = { 'fl-beachline-west': [1, 8], 'fl-beachline-east': [24, 60] };
@@ -117,6 +118,15 @@ export const OVERRIDES = {
   470119066: ['fl-western-beltway-c', '6 - US 192'],
   616901066: ['fl-western-beltway-c', '1A - Sinclair Road'],
   470093348: ['fl-western-beltway-c', '1A - Sinclair Road'],
+  // Wekiva Parkway, FDOT section (east of CFX's Mount Plymouth gantry; CFX's manual: "Next Mainline Plaza: Mt. Plymouth Mainline
+  // (Turnpike)"). Mileposts rise eastward to SR 46 (MP 52): the pair 2.2 mi west of Wekiva River is Mount Plymouth (old 2-axle
+  // $0.76, now $0.82), the next Wekiva River ($1.00, now $1.08). Orange Plaza (MP 53) has no gantry on the map.
+  2179497659: ['fl-wekiva', '43 - MOUNT PLYMOUTH PLAZA'],
+  9016777518: ['fl-wekiva', '43 - MOUNT PLYMOUTH PLAZA'],
+  9492934622: ['fl-wekiva', '46 - WEKIVA RIVER PLAZA'],
+  9989686692: ['fl-wekiva', '46 - WEKIVA RIVER PLAZA'],
+  8999196122: ['fl-wekiva', '52 - SR 46'],
+  9054252670: ['fl-wekiva', '52 - SR 46'],
 };
 /** Gantries over a two-way road, charged in both directions: one point per direction. */
 const BOTH_WAYS = new Set([100612286]);

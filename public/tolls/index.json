@@ -95,11 +95,11 @@
   }
  ],
  "coverage": {
-  "verified": 138,
-  "total": 320,
+  "verified": 149,
+  "total": 324,
   "byStatus": {
-   "verified": 138,
-   "pending": 80,
+   "verified": 149,
+   "pending": 73,
    "trucks-prohibited": 22,
    "local": 34,
    "out-of-scope": 46
@@ -355,7 +355,23 @@
     "fl-alligator-alley",
     "fl-pinellas-bayway",
     "fl-garcon-point",
-    "fl-western-beltway-c"
+    "fl-western-beltway-c",
+    "fl-wekiva"
+   ]
+  },
+  "cfx": {
+   "region": "florida",
+   "facilities": [
+    "cfx-sr408",
+    "cfx-sr414",
+    "cfx-sr417",
+    "cfx-sr429",
+    "cfx-sr453",
+    "cfx-sr528",
+    "cfx-beachline-east",
+    "cfx-sr538",
+    "cfx-sr551",
+    "cfx-sr522"
    ]
   },
   "ntta": {

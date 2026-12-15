@@ -30,11 +30,11 @@ describe('T1-H rate tables', () => {
     '                            $1.13    $2.26     $3.39    $4.52    $1.13   $1.41    $2.82    $4.23    $5.64    $1.41',
     '(S-Move)',
     '                                FDOT Toll Rates - Effective July 1, 2023',
-    head('WEKIVA PARKWAY (SR 429)'), // not a T1-H table
+    head('PINELLAS BAYWAY SYSTEM (SR 690 and SR 686A)'), // not a table the app reads (Gateway Expressway)
     '43 - MOUNT PLYMOUTH PLAZA $1.00 $1.00 $1.00 $1.00 $1.00 $1.00 $1.00 $1.00 $1.00 $1.00',
   ].join('\n');
 
-  it('reads every T1-H table with its own effective date; other FDOT tables are skipped', () => {
+  it('reads every mapped table with its own effective date; other FDOT tables are skipped', () => {
     const t = parseRegion(text);
     expect(t.map((x) => [x.facility, x.effective, x.rows.length])).toEqual([
       ['fl-heft', '2026-04-21', 2],
