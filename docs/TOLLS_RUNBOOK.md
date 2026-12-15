@@ -91,7 +91,8 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 10b | T1-H2 | I-4 Connector (FHWA 339): find which lanes or ramps at its one plaza carry the S, Z and T movements, then price each movement | Worker | ☑ | 1 verified (FHWA 339): S, Z and T movements as lane-group points (8 OSM gantries, 7–9 m radius) from FTE's map definitions; no recorded route yet (see DECISIONS) |
 | 11 | PROHIB | Express lanes: confirm truck bans | Worker | ☑ | 20 prohibited (16 FHWA + X-5, X-7, X-15, X-16; Henry Hudson 175 as a facility, the express lanes as inventory statuses); 5 allowed and moved: I-66 outside the Beltway X-6 → T2-E, Colorado 24, 337, X-8 and Minnesota 113 → T2-F (see DECISIONS) |
 | 12 | QA | Nationwide corridor check | **Lead** | ☑ | 7 Tier 1 corridors, every priced charge = the official figure ($0 difference); fixed the Indiana Toll Road cut at exit 144 (≈ $88 silently missing) and free roads past turnpike plazas shown as unidentified; Secaucus → GWB (NJ Eastern Spur 18E position) and earlier parts' calculator checks carried to QA-2 |
-| 13 | T2-A | Dallas–Fort Worth | Worker | ◐ | |
+| 13 | T2-A | Dallas–Fort Worth | Worker | ☑ | 8 verified (NTTA: 247, 254, 262, 321, 222, 223, 305 + 360 Tollway X-17), 4 deferred (TEXpress 307, 308, 323, 329: trucks allowed, dynamic with no published maximum); Loop 49 split to T2-A2 |
+| 13b | T2-A2 | Loop 49 / Toll 49, Tyler (FHWA 261; needs the owner's download first) | Worker | ⏸ | Blocked: netrma.org refuses scripts (Cloudflare); owner saves NETRMA's Toll 49 rate schedule |
 | 14 | T2-B | Houston, Austin, other Texas | Worker | ☐ | |
 | 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ☐ | |
 | 16 | T2-D | California | Worker | ☐ | |
@@ -154,6 +155,8 @@ Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ don
   - Compare the app's 5-axle E-ZPass total with the official calculators summed by hand, and record both in
     `docs/TOLLS.md`. Explain or fix any facility difference over $1.
   - Add the Playwright check with all network mocked (`npm run e2e -- --trace off`).
+- **T2-A2**: Loop 49. Read the owner-saved file with `ctx.manual('netrma', '<name>', url)`; add facility `netrma-toll-49`
+  (charge points from OSM like `ntta-geometry.mjs`; Texas tags pay the tag rate, E-ZPass not accepted).
 - **T2-A**: Confirm whether 5-axle trucks are allowed on the TEXpress lanes. If yes, model them as dynamic pricing with
   the published min–max.
 - **T2-D**: Confirm the truck bans on the 91 Express and Bay Area express lanes, and record the charged direction of
@@ -197,6 +200,14 @@ leave it `local` with a reason.
 ## Handoff notes
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+**T2-A done (2026-12-15, lead).** NTTA's eight facilities verified (DECISIONS "Tolls T2-A"); TEXpress lanes deferred (no published maximum).
+- **Owner, for T2-A2:** open NETRMA's site (netrma.org, Toll 49) in a browser, save its current toll rate schedule (PDF or the rate page as HTML) to
+  `.cache/tolls/netrma/` and start a worker session. Until then Loop 49 shows "Rate unavailable". Later parts may go ahead.
+- **Refresh:** the NTTA rate-table PDF is found on `ntta.org/plan-your-trip` by name; the July 2027 schedule will be a new PDF (add it as a second
+  version from 2027-07-01; the parser reads its "EFFECTIVE … THROUGH …" title). A gantry NTTA adds needs a re-run of `node scripts/tolls/ntta-geometry.mjs`
+  (read its summary: rows with "NO POINT" and LEFT nodes).
+- **For QA-2 (Dallas → Houston):** NTTA is checked; the Houston side is T2-B.
 
 **QA done (2026-12-15, lead).** Seven Tier 1 corridors (`tests/fixtures/valhalla-qa.json`, `tests/unit/tollQaCorridors.test.ts`,
 `tests/e2e/toll-corridors.spec.ts`; table in `docs/TOLLS.md` "Corridor check"). Matcher changes (DECISIONS "Tolls QA"): pass-through

@@ -67,6 +67,19 @@
    ]
   },
   {
+   "id": "texas",
+   "file": "texas.2026-12-15.json",
+   "bbox": [
+    -97.533304,
+    32.300429,
+    -96.452082,
+    33.303042
+   ],
+   "states": [
+    "TX"
+   ]
+  },
+  {
    "id": "plains",
    "file": "plains.2026-12-14.json",
    "bbox": [
@@ -82,11 +95,11 @@
   }
  ],
  "coverage": {
-  "verified": 115,
-  "total": 314,
+  "verified": 123,
+  "total": 315,
   "byStatus": {
-   "verified": 115,
-   "pending": 98,
+   "verified": 123,
+   "pending": 91,
    "trucks-prohibited": 22,
    "local": 34,
    "out-of-scope": 45
@@ -338,6 +351,19 @@
     "fl-suncoast",
     "fl-i4-connector",
     "fl-polk"
+   ]
+  },
+  "ntta": {
+   "region": "texas",
+   "facilities": [
+    "ntta-dnt",
+    "ntta-pgbt",
+    "ntta-srt",
+    "ntta-ctp",
+    "ntta-360",
+    "ntta-aatt",
+    "ntta-mclb",
+    "ntta-lltb"
    ]
   }
  }

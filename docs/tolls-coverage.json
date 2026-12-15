@@ -2915,8 +2915,8 @@
   "tier": "2",
   "part": "T2-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ntta-aatt",
+  "status": "verified"
  },
  {
   "id": 223,
@@ -2928,8 +2928,8 @@
   "tier": "2",
   "part": "T2-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ntta-mclb",
+  "status": "verified"
  },
  {
   "id": 224,
@@ -2980,8 +2980,8 @@
   "tier": "2",
   "part": "T2-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ntta-dnt",
+  "status": "verified"
  },
  {
   "id": 248,
@@ -3032,8 +3032,8 @@
   "tier": "2",
   "part": "T2-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ntta-pgbt",
+  "status": "verified"
  },
  {
   "id": 255,
@@ -3122,7 +3122,7 @@
   "table": "TABLE T-1, PART 4",
   "miles": 25.56,
   "tier": "2",
-  "part": "T2-A",
+  "part": "T2-A2",
   "planned": "pending",
   "facility": null,
   "status": "pending"
@@ -3137,8 +3137,8 @@
   "tier": "2",
   "part": "T2-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ntta-srt",
+  "status": "verified"
  },
  {
   "id": 263,
@@ -3163,8 +3163,8 @@
   "tier": "2",
   "part": "T2-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ntta-lltb",
+  "status": "verified"
  },
  {
   "id": 307,
@@ -3202,8 +3202,8 @@
   "tier": "2",
   "part": "T2-A",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "ntta-ctp",
+  "status": "verified"
  },
  {
   "id": 323,
@@ -4203,5 +4203,19 @@
    "url": "https://www.vdot.virginia.gov/travel-traffic/commuters/hov/",
    "checked": "2026-12-15"
   }
+ },
+ {
+  "id": "X-17",
+  "state": "Texas",
+  "name": "360 Tollway (SH 360, Mansfield to US 287)",
+  "authority": "North Texas Tollway Authority",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-A",
+  "planned": "pending",
+  "facility": "ntta-360",
+  "status": "verified",
+  "source": "https://www.ntta.org/360-tollway"
  }
 ]

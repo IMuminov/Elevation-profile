@@ -1859,8 +1859,9 @@
    "state": "Texas",
    "name": "Loop 49",
    "tier": "2",
-   "part": "T2-A",
-   "planned_status": "pending"
+   "part": "T2-A2",
+   "planned_status": "pending",
+   "deferred": "NETRMA's site (netrma.org) answers scripts with Cloudflare 403 (2026-12-15) and neither NTTA (which bills Toll 49) nor TxDOT publishes its rates: needs the owner's download of NETRMA's Toll 49 rate schedule (plan 6.3)."
   },
   {
    "id": 262,
@@ -2192,7 +2193,8 @@
    "name": "I-635 LBJ Managed Lanes, Dallas/ Fort Worth",
    "tier": "2",
    "part": "T2-A",
-   "planned_status": "pending"
+   "planned_status": "pending",
+   "deferred": "Deferred (T2-A, 2026-12-15): trucks are allowed but no maximum toll is published. LBJ, NTE and NTE 35W (private operators): \"A Large or Extra-Large Truck pulling no more than one trailer\" = Class 16, base toll x 4; dynamic pricing, \"typical\" 15-35 cents a mile off-peak and 45-90 cents at rush hour, a CPI-adjusted 90-cent soft cap that congestion pricing may exceed; hazmat banned on LBJ (texpresslanes.com/pricing/classifications, /pricing/dynamic-pricing, /use/faqs). TxDOT segments (I-30, I-35E, SH 114, SH 183, Loop 12, I-635E): axle-based, base x (N-1), only minimum two-axle rates published (txdot.gov TxDOT TEXpress Lanes toll rates). Plan 5.4 needs a published min-max; the public truck router keeps trucks off the lanes (I-635 route, tests/unit/tollNtta.test.ts)."
   },
   {
    "id": 308,
@@ -2200,7 +2202,8 @@
    "name": "North Tarrant Express - Segments 1 & 2W",
    "tier": "2",
    "part": "T2-A",
-   "planned_status": "pending"
+   "planned_status": "pending",
+   "deferred": "Deferred (T2-A, 2026-12-15): trucks are allowed but no maximum toll is published. LBJ, NTE and NTE 35W (private operators): \"A Large or Extra-Large Truck pulling no more than one trailer\" = Class 16, base toll x 4; dynamic pricing, \"typical\" 15-35 cents a mile off-peak and 45-90 cents at rush hour, a CPI-adjusted 90-cent soft cap that congestion pricing may exceed; hazmat banned on LBJ (texpresslanes.com/pricing/classifications, /pricing/dynamic-pricing, /use/faqs). TxDOT segments (I-30, I-35E, SH 114, SH 183, Loop 12, I-635E): axle-based, base x (N-1), only minimum two-axle rates published (txdot.gov TxDOT TEXpress Lanes toll rates). Plan 5.4 needs a published min-max; the public truck router keeps trucks off the lanes (I-635 route, tests/unit/tollNtta.test.ts)."
   },
   {
    "id": 309,
@@ -2319,7 +2322,8 @@
    "name": "DFW Connector",
    "tier": "2",
    "part": "T2-A",
-   "planned_status": "pending"
+   "planned_status": "pending",
+   "deferred": "Deferred (T2-A, 2026-12-15): trucks are allowed but no maximum toll is published. LBJ, NTE and NTE 35W (private operators): \"A Large or Extra-Large Truck pulling no more than one trailer\" = Class 16, base toll x 4; dynamic pricing, \"typical\" 15-35 cents a mile off-peak and 45-90 cents at rush hour, a CPI-adjusted 90-cent soft cap that congestion pricing may exceed; hazmat banned on LBJ (texpresslanes.com/pricing/classifications, /pricing/dynamic-pricing, /use/faqs). TxDOT segments (I-30, I-35E, SH 114, SH 183, Loop 12, I-635E): axle-based, base x (N-1), only minimum two-axle rates published (txdot.gov TxDOT TEXpress Lanes toll rates). Plan 5.4 needs a published min-max; the public truck router keeps trucks off the lanes (I-635 route, tests/unit/tollNtta.test.ts)."
   },
   {
    "id": 324,
@@ -2343,7 +2347,8 @@
    "name": "Tom Landry Expressway (I-30)",
    "tier": "2",
    "part": "T2-A",
-   "planned_status": "pending"
+   "planned_status": "pending",
+   "deferred": "Deferred (T2-A, 2026-12-15): trucks are allowed but no maximum toll is published. LBJ, NTE and NTE 35W (private operators): \"A Large or Extra-Large Truck pulling no more than one trailer\" = Class 16, base toll x 4; dynamic pricing, \"typical\" 15-35 cents a mile off-peak and 45-90 cents at rush hour, a CPI-adjusted 90-cent soft cap that congestion pricing may exceed; hazmat banned on LBJ (texpresslanes.com/pricing/classifications, /pricing/dynamic-pricing, /use/faqs). TxDOT segments (I-30, I-35E, SH 114, SH 183, Loop 12, I-635E): axle-based, base x (N-1), only minimum two-axle rates published (txdot.gov TxDOT TEXpress Lanes toll rates). Plan 5.4 needs a published min-max; the public truck router keeps trucks off the lanes (I-635 route, tests/unit/tollNtta.test.ts)."
   },
   {
    "id": 330,
