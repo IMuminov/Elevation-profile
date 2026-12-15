@@ -94,3 +94,73 @@ test('in the app: recorded days are read from the phone with the bot down, and t
   await tripsView(page, 'Recorded');
   await expect(day).toContainText('Saved here · on this phone');
 });
+
+/** The app at 141 inside, logged in with a device token; the bot has `latest` (null: none uploaded). */
+async function bootForUpdate(page: Page, latest: number | null) {
+  const asked: string[] = [];
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization, Content-Type' };
+  await installFakeApp(page, {
+    'app.info': { versionCode: 141, versionName: '0.5.41', bridge: 1, methods: ['app.info', 'app.ready', 'app.installUpdate', 'recorder.status'] },
+    'app.installUpdate': { started: true },
+  });
+  await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'dev', value: 'D'.repeat(43) })));
+  await page.clock.install();
+  await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
+  await page.route(`${BOT}/**`, (r) => {
+    const u = new URL(r.request().url());
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    asked.push(u.pathname);
+    if (u.pathname.endsWith('/app/latest')) {
+      return latest === null
+        ? r.fulfill({ status: 404, contentType: 'application/json', headers: cors, body: '{"error":"none"}' })
+        : r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ versionCode: latest, versionName: `0.5.${latest - 100}`, sha256: 'c'.repeat(64), size: 1234, at: 1 }) });
+    }
+    if (u.pathname.endsWith('/loads')) return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: [], fuelups: [], fuel: {}, settlements: [] }) });
+    return r.fulfill({ status: 404, contentType: 'application/json', headers: cors, body: '{"error":"not_found"}' });
+  });
+  await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await mockMapNetwork(page);
+  await page.goto('/?tab=settings');
+  await page.clock.fastForward(10_000); // past the start-up delay of the first check
+  return asked;
+}
+
+test('in the app: a newer build waiting → the notice; Update asks the app to install it with the login', async ({ page }) => {
+  const asked = await bootForUpdate(page, 144);
+  const notice = page.locator('.toast-app-update');
+  await expect(notice).toContainText('A new version of the app is ready');
+  expect(asked).toContain('/api/app/latest');
+  await page.screenshot({ path: 'tests/e2e/shots/app-update-notice.png' });
+  await notice.getByRole('button', { name: 'Update' }).click();
+  const req = () => page.evaluate(() => (window as unknown as { __nativeCalls: { method: string; params?: Record<string, unknown> }[] }).__nativeCalls.find((c) => c.method === 'app.installUpdate')?.params ?? null);
+  await expect.poll(req).not.toBeNull();
+  const p = (await req())!;
+  expect(p.url).toBe(`${BOT}/app/apk/144`);
+  expect(p.sha256).toBe('c'.repeat(64));
+  expect(p.versionCode).toBe(144);
+  expect(String(p.authorization)).toMatch(/^dev /);
+  await expect(notice).toHaveCount(0);
+  // Settings → This phone shows the waiting version while it downloads
+  await expect(page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /App version/ })).toContainText('Downloading…');
+});
+
+test('in the app: the bot\'s latest is the installed version → no notice; the row says up to date', async ({ page }) => {
+  await bootForUpdate(page, 141);
+  const pg = page.locator('.ns-page[data-page="settings"]');
+  await expect(pg.getByRole('button', { name: /App version/ })).toContainText('0.5.41 · up to date');
+  await page.clock.fastForward(5_000);
+  await expect(page.locator('.toast-app-update')).toHaveCount(0);
+});
+
+test('in a browser: no update check and no notice', async ({ page }) => {
+  const asked: string[] = [];
+  await page.route(`${BOT}/**`, (r) => { asked.push(new URL(r.request().url()).pathname); return r.fulfill({ status: 404, body: '{}' }); });
+  await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'dev', value: 'D'.repeat(43) })));
+  await page.clock.install();
+  await mockMapNetwork(page);
+  await page.goto('/?tab=settings');
+  await page.clock.fastForward(10_000);
+  await expect(page.locator('.ns-page[data-page="settings"]').getByRole('heading', { name: 'Fuel model' })).toBeVisible();
+  expect(asked).not.toContain('/api/app/latest');
+  await expect(page.locator('.toast-app-update')).toHaveCount(0);
+});

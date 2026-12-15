@@ -7,6 +7,7 @@ export function registerServiceWorker(): void {
   if (!('serviceWorker' in navigator) || import.meta.env.DEV) return;
   const update = registerSW({
     onNeedRefresh() {
+      document.querySelector('.toast-app-update')?.remove(); // the website's reload wins over the app's update notice
       if (document.querySelector('.toast-update')) return; // one is enough
       const el = toast('', { timeoutMs: 0 });
       el.classList.add('toast-update');
