@@ -29,10 +29,11 @@ import kansas from './kansas.mjs';
 import ota from './ota.mjs';
 import floridaTurnpike from './florida-turnpike.mjs';
 import cfx from './cfx.mjs';
+import gmx from './gmx.mjs';
 import ntta from './ntta.mjs';
 import txdotCtts from './txdot-ctts.mjs';
 import fbctra from './fbctra.mjs';
 import ccrma from './ccrma.mjs';
 import txdotHouston from './txdot-houston.mjs';
 
-export const ADAPTERS = [ohio, pennsylvania, newJersey, gardenStateParkway, atlanticCityExpressway, drjtbc, drpa, bcbc, drba, deldot, mdta, cbbt, portAuthority, mta, congestionReliefZone, nyThruway, nysba, massdotBoston, massdotPike, nhTurnpikes, ritba, maineTurnpike, chicagoSkyway, illinois, indiana, wvTurnpike, kansas, ota, floridaTurnpike, cfx, ntta, txdotCtts, fbctra, ccrma, txdotHouston];
+export const ADAPTERS = [ohio, pennsylvania, newJersey, gardenStateParkway, atlanticCityExpressway, drjtbc, drpa, bcbc, drba, deldot, mdta, cbbt, portAuthority, mta, congestionReliefZone, nyThruway, nysba, massdotBoston, massdotPike, nhTurnpikes, ritba, maineTurnpike, chicagoSkyway, illinois, indiana, wvTurnpike, kansas, ota, floridaTurnpike, cfx, gmx, ntta, txdotCtts, fbctra, ccrma, txdotHouston];

@@ -96,7 +96,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 14 | T2-B | Houston, Austin, other Texas | Worker | ☑ | 8 verified (TxDOT Central Texas Turnpike 258, 259, 260 seg. 1–4, 263; FBCTRA Grand Parkway D 324 + Fort Bend Parkway X-18 + Westpark X-19; SH 550 330); Cesar Chavez 328 out of scope (tolls removed); HCTRA, CTRMA, SH 130 seg. 5–6 (X-20), Camino Colombia split to T2-B2; Houston TxDOT roads to T2-B3 |
 | 14b | T2-B2 | HCTRA (224, 246, 248, 252, 253, 257), CTRMA (256, 331), SH 130 segments 5–6 (X-20), Camino Colombia (255) (needs the owner's downloads first) | Worker | ⏸ | Blocked: hctra.org (reCAPTCHA), mobilityauthority.com and mysh130.com (403) refuse scripts; owner saves their rate schedules and asks TxDOT about SH 255 |
 | 14c | T2-B3 | TxDOT Houston: SH 99 Grand Parkway segments E–I (X-21), SH 249 (X-22) | Worker | ☑ | 2 verified (SH 99 X-21: 47 rows incl. segment D's Colonial Pkwy ramps, every main-lane plaza placed, 9 ramp rows not on the map; SH 249 X-22: 4 rows); segment D north of Fry Rd confirmed free |
-| 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ◐ | part 1 done: FHWA 30, 33, 43, 44, 47, 48, 53, 58, 59, 60, 301, 303 + X-23–X-26 verified; GMX, THEA, Card Sound, Mid-Bay, Lee County left (handoff notes) |
+| 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ◐ | in progress: FHWA 30, 33, 43, 44, 45, 47, 48, 51, 53, 55, 58, 59, 60, 62, 301, 303, 315 + X-23–X-26 verified; THEA, Card Sound, Mid-Bay, Lee County left (handoff notes) |
 | 16 | T2-D | California | Worker | ☐ | |
 | 17 | T2-E | Virginia, Carolinas (now also I-66 Express outside the Beltway, X-6, from PROHIB: semi-trucks allowed, toll class 10, dynamic) | Worker | ☐ | |
 | 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink (now also, from PROHIB: Colorado express lanes 24, US 36 337, C-470 / I-25 South X-8, and Minnesota E-ZPass lanes 113) | Worker | ☐ | |
@@ -211,21 +211,10 @@ leave it `local` with a reason.
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
 
-**T2-C in progress (2026-12-15), part 1 done.** Verified: FDOT facilities in FTE's PDFs (Skyway 30, Bayway 33, Garcon 43,
+**T2-C in progress (2026-12-15), parts 1–2 done.** Verified: FDOT facilities in FTE's PDFs (Skyway 30, Bayway 33, Garcon 43,
 Alligator 44, Western Beltway C 59, Wekiva FDOT X-23) and CFX (`ops/cfx.mjs`: 48, 53, 58, 60, 301, 303, X-24–X-26,
 Beachline East 47). See DECISIONS "Tolls T2-C (part 1 of 2)". Left, in this order:
-- **GMX (Greater Miami Expressway Agency; FHWA 45 Dolphin SR 836, 51 Don Shula SR 874, 55 Airport Expwy SR 112,
-  62 Gratigny SR 924, 315 Snapper Creek SR 878).** Rates: `https://gmx-way.com/pdf/Toll_Rate_Schedule.pdf?2` (linked
-  as "Toll Rates" from `https://gmx-way.com/help/toll-inquiries`; gmxway.com is a parked domain, mdxway.com redirects).
-  7 pages, footer "Toll Rate Schedule for Web 5.3.22", PDF ModDate 2024-01-22; one row per gantry ("SR836 @97th Ave",
-  "SR924 @57th Ave", ramps "107th Ave NB" …) with SunPass and Toll-By-Plate for 2/3/4/5 axles + each additional axle;
-  mainline gantries charge "Eastbound and Westbound". Confirm the schedule is still in force (look for a newer
-  schedule or board notice) before using 2022 as the effective date; log it. Positions: OSM toll gantries with
-  `operator=Miami-Dade Expressway Authority` in `.cache/tolls/florida/gantries.json` (about 50 nodes, paired by
-  direction; their 2-axle `charge` tags match the plate column, e.g. 1.32 at SR 836 mainline, 0.94 Gratigny).
-  Miami's grid: avenue N ≈ longitude −80.1937 − N × 0.001645, which names each gantry's cross avenue. Write
-  `ops/gmx.mjs` (+ a small geometry step like `cfx-geometry.mjs`), fixtures from printed cells, recorded routes
-  (rec script pattern: Valhalla truck, `directions_type: maneuvers`, ≥1.1 s apart).
+- **GMX done** (`ops/gmx.mjs`, `gmx-geometry.mjs`; DECISIONS "Tolls T2-C (part 2)").
 - **THEA Selmon Expressway (52)**, **Card Sound Road (31, Miami-Dade County)**, **Mid-Bay Bridge (32; not in FTE's
   Panhandle PDF — Mid-Bay Bridge Authority)**, **Lee County bridges (40 Sanibel, 41 Cape Coral, 42 Midpoint)**.
 - Also consider the Gateway Expressway SR 690/686A (FTE's "PINELLAS BAYWAY SYSTEM (SR 690 and SR 686A)" table; add

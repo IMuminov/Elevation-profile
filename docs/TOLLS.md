@@ -163,13 +163,13 @@ Generated 2026-12-15 from `docs/tolls-coverage.json`: 324 rows (298 FHWA T-1, 26
 | T2-B | 9 | 8 |  |  |  | 1 |
 | T2-B2 | 10 |  | 10 |  |  |  |
 | T2-B3 | 2 | 2 |  |  |  |  |
-| T2-C | 27 | 16 | 11 |  |  |  |
+| T2-C | 27 | 21 | 6 |  |  |  |
 | T2-D | 13 |  | 13 |  |  |  |
 | T2-E | 13 |  | 13 |  |  |  |
 | T2-F | 20 |  | 20 |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |
 | OUT | 45 |  |  |  |  | 45 |
-| **All** | **324** | **149** | **73** | **22** | **34** | **46** |
+| **All** | **324** | **154** | **68** | **22** | **34** | **46** |
 
 Facilities with a status other than pending:
 
@@ -180,23 +180,28 @@ Facilities with a status other than pending:
 - `fl-pinellas-bayway` (verified): FHWA/addition rows 33
 - `fl-garcon-point` (verified): FHWA/addition rows 43
 - `fl-alligator-alley` (verified): FHWA/addition rows 44
+- `gmx-sr836` (verified): FHWA/addition rows 45
 - `fl-turnpike` (verified): FHWA/addition rows 46
 - `cfx-beachline-east` (verified): FHWA/addition rows 47
 - `cfx-sr528` (verified): FHWA/addition rows 48
 - `fl-beachline-west` (verified): FHWA/addition rows 49
 - `fl-heft` (verified): FHWA/addition rows 50
+- `gmx-sr874` (verified): FHWA/addition rows 51
 - `cfx-sr408` (verified): FHWA/addition rows 53
 - `fl-sawgrass` (verified): FHWA/addition rows 54
+- `gmx-sr112` (verified): FHWA/addition rows 55
 - `fl-veterans` (verified): FHWA/addition rows 56
 - `fl-seminole` (verified): FHWA/addition rows 57
 - `cfx-sr417` (verified): FHWA/addition rows 58
 - `fl-western-beltway-c` (verified): FHWA/addition rows 59
 - `cfx-sr522` (verified): FHWA/addition rows 60
 - `fl-southern-connector` (verified): FHWA/addition rows 61
+- `gmx-sr924` (verified): FHWA/addition rows 62
 - `fl-suncoast` (verified): FHWA/addition rows 63
 - `fl-polk` (verified): FHWA/addition rows 64
 - `cfx-sr551` (verified): FHWA/addition rows 301
 - `cfx-sr414` (verified): FHWA/addition rows 303
+- `gmx-sr878` (verified): FHWA/addition rows 315
 - `fl-i4-connector` (verified): FHWA/addition rows 339
 - `illinois-tollway` (verified): FHWA/addition rows 72, 73, 74, 76, 77
 - `chicago-skyway` (verified): FHWA/addition rows 75
@@ -447,7 +452,7 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), Florida's Turnpike and eight FTE expressways, the FDOT facilities in FTE's tables (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point Bridge, Western Beltway C, Wekiva Parkway), the Central Florida Expressway Authority roads (SR 408, 414, 417, 429, 453, 528 and Beachline East, 538, 551, Osceola Parkway), the North Texas Tollway Authority roads and bridges, the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), Florida's Turnpike and eight FTE expressways, the FDOT facilities in FTE's tables (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point Bridge, Western Beltway C, Wekiva Parkway), the Central Florida Expressway Authority roads (SR 408, 414, 417, 429, 453, 528 and Beachline East, 538, 551, Osceola Parkway), the Greater Miami Expressway Agency roads (SR 836, 874, 112, 924, 878), the North Texas Tollway Authority roads and bridges, the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".

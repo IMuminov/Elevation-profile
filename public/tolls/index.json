@@ -95,11 +95,11 @@
   }
  ],
  "coverage": {
-  "verified": 149,
+  "verified": 154,
   "total": 324,
   "byStatus": {
-   "verified": 149,
-   "pending": 73,
+   "verified": 154,
+   "pending": 68,
    "trucks-prohibited": 22,
    "local": 34,
    "out-of-scope": 46
@@ -372,6 +372,16 @@
     "cfx-sr538",
     "cfx-sr551",
     "cfx-sr522"
+   ]
+  },
+  "gmx": {
+   "region": "florida",
+   "facilities": [
+    "gmx-sr836",
+    "gmx-sr874",
+    "gmx-sr112",
+    "gmx-sr924",
+    "gmx-sr878"
    ]
   },
   "ntta": {

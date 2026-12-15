@@ -606,8 +606,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "gmx-sr836",
+  "status": "verified"
  },
  {
   "id": 46,
@@ -684,8 +684,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "gmx-sr874",
+  "status": "verified"
  },
  {
   "id": 52,
@@ -736,8 +736,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "gmx-sr112",
+  "status": "verified"
  },
  {
   "id": 56,
@@ -827,8 +827,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "gmx-sr924",
+  "status": "verified"
  },
  {
   "id": 63,
@@ -936,8 +936,8 @@
   "tier": "2",
   "part": "T2-C",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "gmx-sr878",
+  "status": "verified"
  },
  {
   "id": 318,
