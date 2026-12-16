@@ -113,11 +113,11 @@
   },
   {
    "id": "west",
-   "file": "west.2026-12-15.json",
+   "file": "west.2026-12-16.json",
    "bbox": [
     -122.651041,
-    33.469596,
-    -117.498409,
+    32.4604,
+    -116.8447,
     47.73701
    ],
    "states": [
@@ -128,11 +128,11 @@
   }
  ],
  "coverage": {
-  "verified": 202,
+  "verified": 203,
   "total": 329,
   "byStatus": {
-   "verified": 202,
-   "pending": 18,
+   "verified": 203,
+   "pending": 17,
    "trucks-prohibited": 25,
    "local": 34,
    "out-of-scope": 49,
@@ -544,6 +544,12 @@
     "tca-eastern",
     "tca-foothill",
     "tca-sjh"
+   ]
+  },
+  "sr125-south-bay": {
+   "region": "west",
+   "facilities": [
+    "sr125-south-bay"
    ]
   },
   "pocahontas": {

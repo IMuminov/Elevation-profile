@@ -102,7 +102,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 15b | T2-C2 | Mid-Bay Bridge (32), Lee County bridges (40 Sanibel, 41 Cape Coral, 42 Midpoint) (needs the owner's downloads first) | Worker | ☑ | 4 verified from the owner's transcriptions (Mid-Bay bridge plaza + Spence Parkway 32; Lee County Sanibel 40, Cape Coral 41, Midpoint 42): 5 axles $16 + $8; $15 / $8 / $8, one direction each; Spence and the three Lee bridges reproduced on recorded routes, the Mid-Bay plaza only on an OSM-built path (the router never crosses the bridge) |
 | 16 | T2-D | California | Worker | ☑ | 8 verified (BATA 8–14, Golden Gate 15), 1 prohibited (91 Express Lanes 18); Orange County toll roads 19–21 and SR 125 (23) split to T2-D2 (sites refuse scripts) |
 | 16b | T2-D2 | Orange County toll roads (TCA: SR 73, 133, 241, 261; FHWA 19–21) and SR 125 South Bay Expressway (23) (needs the owner's downloads first) | Worker | ☑ | 3 verified (TCA Eastern 19, Foothill 20, San Joaquin Hills 21) from the owner-saved FY 2027 rate card (time of day by direction, FasTrak / Non-Account, 2, 3–4, 5+ axles); SR 125 (23) split to T2-D3 |
-| 16c | T2-D3 | SR 125 South Bay Expressway (23) (needs the owner's download first) | Worker | ☐ | Owner summary received 2026-12-16 (2-axle rates × 3) |
+| 16c | T2-D3 | SR 125 South Bay Expressway (23) (needs the owner's download first) | Worker | ☑ | 1 verified (SR 125 23): full length SR 905 ↔ SR 54 only, 5 axles $8.25 FasTrak / $10.50 cash (2-axle calculator × 3); partial trips, 6–7 axles unpriced; plate = cash + $2 (estimate) |
 | 17 | T2-E | Virginia, Carolinas (now also I-66 Express outside the Beltway, X-6, from PROHIB: semi-trucks allowed, toll class 10, dynamic) | Worker | ☑ | 11 verified (Pocahontas 282, Chesapeake 281, Southern Connector 219, RMTA Downtown 277 + Powhite X-30, Powhite Ext. 276, Dulles Toll Road 279, Dulles Greenway 280, Triangle 193); Boulevard Bridge 272 trucks-prohibited; Cross Island 221 and Coleman 275 out of scope (tolls ended); I-66 X-6 pending (dynamic, no published min–max); ERT X-2 split to T2-E2 |
 | 17b | T2-E2 | Elizabeth River Tunnels (X-2) (needs the owner's download first) | Worker | ☐ | Owner summary received 2026-12-16; site moved to driveerc.com |
 | 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink (now also, from PROHIB: Colorado express lanes 24, US 36 337, C-470 / I-25 South X-8, and Minnesota E-ZPass lanes 113) | Worker | ☑ | 8 verified (WSDOT Tacoma Narrows 285, SR 520 316, SR 99 tunnel X-4; Bridge of the Gods 207; Mackinac 104; RiverLink X-3; Causeway 87; LA 1 317), Hood River 284 trucks-prohibited; Colorado → T2-F2, Alabama + Utah → T2-F3, Minnesota → T2-F4 |
@@ -237,6 +237,9 @@ leave it `local` with a reason.
 ## Handoff notes
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+**T2-D3 done (2026-12-16).** SR 125 full length verified (DECISIONS "Tolls T2-D3").
+- **Optional follow-up (worker):** price the partial trips (East H St, Birch Rd, Otay Lakes Rd) once the OSM exits 1, 5, 6, 7 are tied to street names (the router's maneuver signs or SANDAG's map), and add them as pairs in `ops/sr125.mjs`.
 
 **T2-C2 done (2026-12-16).** Mid-Bay and Lee County verified (DECISIONS "Tolls T2-C2").
 - **Owner (optional):** the operators' pages carry no effective date; if either shows one, or the rates change, save the page to

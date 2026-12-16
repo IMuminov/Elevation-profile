@@ -266,8 +266,8 @@
   "tier": "2",
   "part": "T2-D3",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "sr125-south-bay",
+  "status": "verified"
  },
  {
   "id": 297,

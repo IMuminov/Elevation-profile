@@ -2152,3 +2152,15 @@ Wed 2026-12-16 10:00 ET, each summed by hand from the operator's own schedule or
 
 
 | 2026-12-16 · Traffic ETA: where it is to, and the truck's speed | Owner saw three different ETAs (TomTom, Google, average speed). The ETA tile now names the end point it routed to ("to Oak Creek, WI"), and says "(city centre: address not found)" / "(ZIP centre: …)" when the delivery's street address could not be found (`locate` now reports which query matched), so a wrong end point shows. TomTom's truck speeds are capped at the truck's "Normal cruising speed" setting (`maxMph` → TomTom `vehicleMaxSpeed`; bot 2026-12-16a; an older bot ignores it). | Owner's report. |
+
+## 2026-12-16 — Tolls T2-D3: SR 125 South Bay Expressway (23)
+
+| Decision | Why |
+|---|---|
+| **Verified for the full length only, from the owner's transcription** (`ops/sr125.mjs`, `.cache/tolls/sr125/owner-summary-2026-12-15.pdf`, copy in `docs/tolls-owner-files/`). The build parses the row "Otay Mainline Plaza → SR 54 (full length)" (2 axles $2.75 FasTrak / $3.50 cash) and fails unless the 5-axle columns are 3× those and the $2 Pay-by-Plate fee is still stated. | SANDAG's calculator is a JavaScript app and its schedule PDF is a 404 (plan §6.3). |
+| **Classes:** 2 axles = the calculator; 3–4 axles 2× and 5 axles 3× (Caltrans' rule, quoted in the summary); **6 and 7 axles are not stated, so not priced.** | Never guess a class. |
+| **Partial trips are not priced.** The summary lists three more pairs (to East H St, Birch Rd, Otay Lakes Rd, Birch → Otay Lakes, Birch → SR 54), three of them from SANDAG's 2016 model report. OSM's SR 125 ramps carry no names, so the exits (OSM refs 1, 5, 6, 7, 8) cannot be tied to those street names, and a wrong tie would price a trip wrongly. The interchanges are nodes only, so a partial trip is recognised and shows "Rate unavailable" (Indiana's method, T1-B2). A follow-up can add the pairs once someone identifies the exits. | A wrong pair is worse than none. |
+| **Pay-by-Plate = cash + $2** per trip, marked estimated (`estimatedCols: ['plate']`): the summary says the fee is not stated by axle class. FasTrak only; E-ZPass is not read in California. | Owner's estimate rule (about 5–10 %). |
+| **Version** from 2012-06-30 ("effective 06/30/2012, unchanged since"), no end. | The calculator's own date. |
+| **Positions:** the toll road's last exit is signed "8" by the router (the free ramp to SR 54), so SR 54 = exit 8 and the south end is the SR 905 junction. Recorded routes (`tests/fixtures/valhalla-t2d3.json`, `tests/unit/tollT2d3.test.ts`): full length both ways $8.25 (FasTrak) / $10.50 (cash); a trip from the middle to SR 54 is unpriced; 6 axles unpriced. | |
+
