@@ -131,6 +131,8 @@ rule means a 5-axle truck is never charged (recorded with the rule in the tier p
 | Delaware Turnpike (I-95), Newark Toll Plaza | 28 | verified | from 2025-08-15: 2–6 axles, cash = E-ZPass (any issuer) | both |
 | Chesapeake Bay Bridge-Tunnel | 274 | verified | from 2024-01-01: Classes 9–13 (2–6 axles), all payment types alike | both (each one-way crossing) |
 | Florida's Turnpike Enterprise: Turnpike mainline (SR 91), Homestead Extension (SR 821), Beachline West, Sawgrass, Veterans, Seminole, Southern Connector Extension, Suncoast, Polk | 46, 49, 50, 54, 56, 57, 61, 63, 64 | verified | FTE region PDFs, each table with its own effective date (2023-07-01 … 2026-08-14): 2–5 axles + additional axle; SunPass (any accepted transponder, E-ZPass included), TOLL-BY-PLATE | every gantry both ways: mainline plazas and tolled ramps (OSM gantries) |
+| Mid-Bay Bridge Authority: Mid-Bay Bridge and Walter Francis Spence Parkway (Niceville / Destin) | 32 | verified | owner's transcription of mid-bay.com (the site refuses scripts; no effective date, first read 2026-12-15): 2 axles, 3 axles, + $4.00 (bridge) / $2.00 (parkway) per additional axle: 5 axles $16.00 + $8.00; SunPass, cash (bridge) or Toll-By-Plate; E-ZPass not named, so billed as a plate | bridge plaza booths and parkway gantries, both directions (OSM) |
+| Lee County: Sanibel Causeway, Cape Coral Bridge, Midpoint Memorial Bridge | 40, 41, 42 | verified | owner's transcription of leegov.com/tolls/cost (the site refuses scripts; no effective date, first read 2026-12-15): 5 axles $15.00 Sanibel, $8.00 Cape Coral and Midpoint; transponder, or pay-by-plate + $3.00 per toll; the prepaid off-peak discount is not applied | one gantry per bridge, only Fort Myers → Cape Coral / Sanibel (the return trip is free: "No charge"); OSM gantries |
 | Henry Hudson Bridge | 175 | trucks-prohibited | parkway: only vehicles authorized on parkways (MTA truck page); NYC DOT bars commercial vehicles from the Henry Hudson Parkway | — |
 | Express lanes (FL, VA, GA, NC, Houston, UT, WA, CA): PROHIB rows | see "Confirmed truck bans" below | trucks-prohibited | inventory status only, no charge points (the lanes run beside the general lanes; the router does not use HOV/HOT ways) | — |
 | North Texas Tollway Authority: Dallas North Tollway, President George Bush Turnpike, Sam Rayburn Tollway, Chisholm Trail Parkway, 360 Tollway, Addison Airport Toll Tunnel, Mountain Creek Lake Bridge, Lewisville Lake Toll Bridge | 247, 254, 262, 321, X-17, 222, 223, 305 | verified | rate tables effective 2025-07-01 through 2027-06-30: 2, 3, 4, 5 and 6+ axles (7 axles pay 6+); TollTag (TxTag, EZ TAG, K-TAG, PIKEPASS, ExpressToll, SunPass) and ZipCash (twice TollTag; E-ZPass is not accepted, so it is billed ZipCash) | every gantry: main lanes both ways, ramp gantries only when the route uses the ramp (OSM gantries) |
@@ -143,6 +145,8 @@ rule means a 5-axle truck is never charged (recorded with the rule in the tier p
 | TEXpress lanes (LBJ, North Tarrant Express, DFW Connector / SH 114, I-30) | 307, 308, 323, 329 | pending | trucks allowed (Class 16, base × 4) but dynamic with no published maximum: not priced (plan §5.4) | — |
 | Holland Tunnel | 124 | trucks-prohibited | no tractor-trailers or trucks with 4+ axles (Port Authority Truckers' Guide) | — |
 | Bay Area Toll Authority: San Francisco-Oakland Bay, Carquinez, Benicia-Martinez, Richmond-San Rafael, Antioch, San Mateo-Hayward, Dumbarton bridges | 8–14 | verified | BATA Resolution 184 (one table per calendar year, 2026 … 2030 from Jan 1): 2, 3, 4, 5, 6, 7+ axles; FasTrak, License Plate Account (+$0.25 from 2027), invoice (+$1.00 from 2027); E-ZPass not read in California → plate rate | one way: eastbound (I-80 east, I-680 north, SR 160 north) at Carquinez, Benicia-Martinez, Antioch; westbound at the other four; positions = OSM plaza gantries |
+| Elizabeth River Tunnels (Downtown and Midtown, Norfolk – Portsmouth), Elizabeth River Crossings | X-2 | verified | owner's transcription of driveerc.com (a JavaScript app): heavy vehicles (3+ axles) 2026 and from 2027-01-01, E-ZPass $13.59 / $7.25 (2027 $14.07 / $7.50), Pay by Plate incl. the processing fee; peak 5:30–9:00 a.m. and 2:30–7:00 p.m. Monday–Friday, weekends off-peak; holidays not modelled; 2 axles not priced | both tunnels, both directions (OSM gantries) |
+| SR 125 South Bay Expressway (SANDAG, San Diego) | 23 | verified | owner's transcription of SANDAG's calculator (2-axle $2.75 FasTrak / $3.50 cash, "effective 06/30/2012") × Caltrans' rule (3–4 axles 2×, 5 axles 3×): full length SR 905 ↔ SR 54 only ($8.25 / $10.50 for 5 axles); Pay-by-Plate = cash + $2 (estimate); 6–7 axles and shorter trips "Rate unavailable"; FasTrak, E-ZPass billed by plate | ticket facility: the interchanges are nodes (OSM), so a partial trip stays unpriced |
 | Golden Gate Bridge | 15 | verified | from 2026-07-01 (goldengate.org): 2–7+ axles; FasTrak, License Plate Account / One-Time Payment, toll invoice (= cash, none collected) | southbound only, into San Francisco |
 | Minnesota E-ZPass lanes (I-35E, I-35W, I-394, with the I-394 reversible lanes) | 113 | no-truck-toll | MnDOT: free for all when signed "open to all traffic"; large trucks (more than two axles, over 26,000 lb) get no E-ZPass tag, so they cannot use the lanes when tolled (peak hours; the I-394 reversible lanes whenever open). No facility, no charge points: the lanes run beside the general lanes, and the router keeps trucks off them (I-394, I-35W, I-35E routes recorded) | — |
 | Route 91 Express Lanes | 18 | trucks-prohibited | "Can large trucks or vehicles towing trailers use the Express Lanes? Unfortunately, no." (91 Express Lanes FAQ) | — |
@@ -179,12 +183,12 @@ Generated 2026-12-16 from `docs/tolls-coverage.json`: 329 rows (298 FHWA T-1, 31
 | T2-B4 | 7 | 6 | 1 |  |  |  |  |
 | T2-B5 | 2 | 1 |  |  |  | 1 |  |
 | T2-C | 23 | 23 |  |  |  |  |  |
-| T2-C2 | 4 |  | 4 |  |  |  |  |
+| T2-C2 | 4 | 4 |  |  |  |  |  |
 | T2-D | 9 | 8 |  | 1 |  |  |  |
 | T2-D2 | 3 | 3 |  |  |  |  |  |
-| T2-D3 | 1 |  | 1 |  |  |  |  |
+| T2-D3 | 1 | 1 |  |  |  |  |  |
 | T2-E | 13 | 9 | 1 | 1 |  | 2 |  |
-| T2-E2 | 1 |  | 1 |  |  |  |  |
+| T2-E2 | 1 | 1 |  |  |  |  |  |
 | T2-F | 9 | 8 |  | 1 |  |  |  |
 | T2-F2 | 1 | 1 |  |  |  |  |  |
 | T2-F3 | 5 |  | 5 |  |  |  |  |
@@ -193,7 +197,7 @@ Generated 2026-12-16 from `docs/tolls-coverage.json`: 329 rows (298 FHWA T-1, 31
 | T2-F6 | 3 |  | 3 |  |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |  |
 | OUT | 45 |  |  |  |  | 45 |  |
-| **All** | **329** | **198** | **22** | **25** | **34** | **49** | **1** |
+| **All** | **329** | **204** | **16** | **25** | **34** | **49** | **1** |
 
 Facilities with a status other than pending:
 
@@ -208,13 +212,18 @@ Facilities with a status other than pending:
 - `tca-eastern` (verified): FHWA/addition rows 19
 - `tca-foothill` (verified): FHWA/addition rows 20
 - `tca-sjh` (verified): FHWA/addition rows 21
+- `sr125-south-bay` (verified): FHWA/addition rows 23
 - `e470` (verified): FHWA/addition rows 26
 - `deldot-i95-newark` (verified): FHWA/addition rows 28
 - `deldot-sr1` (verified): FHWA/addition rows 29
 - `drba-delaware-memorial-bridge` (verified): FHWA/addition rows 27
 - `fl-sunshine-skyway` (verified): FHWA/addition rows 30
 - `card-sound` (verified): FHWA/addition rows 31
+- `mid-bay` (verified): FHWA/addition rows 32
 - `fl-pinellas-bayway` (verified): FHWA/addition rows 33
+- `lee-sanibel` (verified): FHWA/addition rows 40
+- `lee-cape-coral` (verified): FHWA/addition rows 41
+- `lee-midpoint` (verified): FHWA/addition rows 42
 - `fl-garcon-point` (verified): FHWA/addition rows 43
 - `fl-alligator-alley` (verified): FHWA/addition rows 44
 - `gmx-sr836` (verified): FHWA/addition rows 45
@@ -356,6 +365,7 @@ Facilities with a status other than pending:
 - `wsdot-sr520` (verified): FHWA/addition rows 316
 - `wv-turnpike` (verified): FHWA/addition rows 288
 - `nyc-congestion-relief-zone` (verified): FHWA/addition rows X-1
+- `elizabeth-river-tunnels` (verified): FHWA/addition rows X-2
 - `riverlink` (verified): FHWA/addition rows X-3
 - `wsdot-sr99-tunnel` (verified): FHWA/addition rows X-4
 - `drjtbc-scudder-falls` (verified): FHWA/addition rows X-9
@@ -527,7 +537,7 @@ toll gantries/booths from Overpass, cached in `.cache/tolls/osm/`, at most one r
 The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `docs/tolls-tiers.json`).
 
 
-- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), Florida's Turnpike and eight FTE expressways, the FDOT facilities in FTE's tables (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point Bridge, Western Beltway C, Wekiva Parkway), the Central Florida Expressway Authority roads (SR 408, 414, 417, 429, 453, 528 and Beachline East, 538, 551, Osceola Parkway), the Greater Miami Expressway Agency roads (SR 836, 874, 112, 924, 878), the Selmon Expressway (2-axle rates; trucks ≈ by THEA's per-axle rule), the Card Sound Road toll, the North Texas Tollway Authority roads and bridges, Toll 49 around Tyler (NETRMA), the Austin CTRMA roads (183A, 290, 71 Toll Lane, 45SW, 183 Toll), the seven Bay Area state-owned bridges (BATA), the Golden Gate Bridge, the Orange County toll roads (TCA: SR 73, 133, 241, 261), the Tacoma Narrows Bridge, SR 520 bridge and SR 99 tunnel (WSDOT), the Bridge of the Gods, the Mackinac Bridge, the Louisville RiverLink bridges, the Lake Pontchartrain Causeway, LA 1 at Leeville, E-470 (Colorado), the NY Thruway (mainline, Berkshire, Yonkers,
+- Verified tariffs: Ohio, Pennsylvania and New Jersey turnpikes, the Garden State Parkway (south of 105), the Atlantic City Expressway, the Port Authority bridges and the Lincoln Tunnel, the eight MTA crossings, the NYC congestion relief zone, the Delaware River bridges and the Delaware Memorial Bridge, the Maryland bridges and tunnels (MDTA) and, as estimates by miles, the Intercounty Connector, the Delaware I-95 Newark plaza, the Chesapeake Bay Bridge-Tunnel, the Maine Turnpike, the Boston tunnels and Tobin Bridge, the Newport Pell Bridge, the West Virginia Turnpike, the Kansas Turnpike (cash), the Oklahoma turnpikes, the PA Turnpike secondary roads (Toll 376, Southern Beltway 576, Turnpike 66, Mon/Fayette 43), Florida's Turnpike and eight FTE expressways, the FDOT facilities in FTE's tables (Sunshine Skyway, Alligator Alley, Pinellas Bayway, Garcon Point Bridge, Western Beltway C, Wekiva Parkway), the Central Florida Expressway Authority roads (SR 408, 414, 417, 429, 453, 528 and Beachline East, 538, 551, Osceola Parkway), the Greater Miami Expressway Agency roads (SR 836, 874, 112, 924, 878), the Selmon Expressway (2-axle rates; trucks ≈ by THEA's per-axle rule), the Card Sound Road toll, the Mid-Bay Bridge and Spence Parkway, the Lee County bridges, the North Texas Tollway Authority roads and bridges, Toll 49 around Tyler (NETRMA), the Austin CTRMA roads (183A, 290, 71 Toll Lane, 45SW, 183 Toll), the seven Bay Area state-owned bridges (BATA), the Golden Gate Bridge, the Orange County toll roads (TCA: SR 73, 133, 241, 261), the Tacoma Narrows Bridge, SR 520 bridge and SR 99 tunnel (WSDOT), the Bridge of the Gods, the Mackinac Bridge, the Louisville RiverLink bridges, the Lake Pontchartrain Causeway, LA 1 at Leeville, E-470 (Colorado), the NY Thruway (mainline, Berkshire, Yonkers,
   Harriman, New Rochelle, Grand Island bridges, Mario Cuomo Bridge, Spring Valley; current rates and the 2027 rates
   from 2027-01-01) and the five NY State Bridge Authority bridges. Every other facility
   (see the coverage table) shows "Rate unavailable".
@@ -579,8 +589,7 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
   Plant Ave exit on the Selmon, the westbound GMX ramp to SR 826 south / Flagler St (a gantry not in GMX's schedule). CFX's Mercy
   Drive ramp shows "Rate unavailable" (no published rate); CFX's McCoy / Jetport and Card Sound's frequent-user rebates are not
   modelled. Selmon Expressway rates for 3+ axles are estimates ((axles − 1) × the printed 2-axle rate). GMX's schedule is undated
-  (file of 2022; the same rates in GMX's 2025 financial report). Mid-Bay Bridge and the Lee County bridges wait for T2-C2 (owner
-  downloads). Where an unpriced toll road meets a priced one, the unpriced stretch's charge can disappear without a
+  (file of 2022; the same rates in GMX's 2025 financial report). Mid-Bay Bridge and the Lee County bridges are priced from the owner's transcriptions (T2-C2). Where an unpriced toll road meets a priced one, the unpriced stretch's charge can disappear without a
   warning (matcher limitation, DECISIONS "Tolls T2-C (part 1 of 2)").
 - **NTTA (T2-A):** NTTA publishes no coordinates; gantries are placed from OpenStreetMap (`scripts/tolls/ntta-geometry.mjs` → `scripts/tolls/data/ntta-gantries.json`). Five Dallas North Tollway ramp tolls have no gantry on the map and are not detected (Keller Springs Road, Parker Road, Legacy Drive, Main Street, First Street: $0.34–$1.05 for two axles); through trips pay only the main-lane gantries, so they are unaffected. The Sam Rayburn Tollway's "South" and "North" Standridge Drive and Josey Lane rows are read as the side of the Josey main-lane gantry. Rates end on 2027-06-30 (NTTA raises them every other year on July 1); later trips use them as an estimate until the next table is loaded. E-ZPass is not accepted in Texas: an E-ZPass truck is quoted ZipCash.
 - **Austin, Fort Bend, SH 550 (T2-B):** TxDOT's Central Texas Turnpike gantries carry no names in OpenStreetMap; each was assigned to its rate row by hand from its ramp destination or nearest cross street (`scripts/tolls/texas-geometry.mjs` → `scripts/tolls/data/texas-gantries.json`). Not detected (no gantry on the map): the Loop 1 → SH 45 direct connectors (T45-SL1; a trip is charged the same $4.80 at SH 45's O'Connor gantries), SH 130 CR 138 / Gattis ramps (charged as FM 685 / Gattis, same rate), the Westpark → Grand Parkway direct connector and SH 550's direct connector. FBCTRA and CCRMA print no effective date and no 7-axle rate (shown as unavailable); TxDOT's 7-axle rate is 6 × the two-axle rate by its N − 1 rule. E-ZPass is not accepted in Texas: on TxDOT roads an E-ZPass truck is quoted the non-tag rate (+50%), on FBCTRA roads (no pay-by-mail) the invalid-transaction rate (2×), on SH 550 pay-by-mail. Houston's HCTRA roads, CTRMA (183A, 290) and SH 130 south of SH 45 SE are not priced yet (T2-B2, owner downloads); TxDOT's Grand Parkway segments E–I and SH 249: see the next item.

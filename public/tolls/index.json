@@ -22,7 +22,7 @@
   },
   {
    "id": "midatlantic",
-   "file": "midatlantic.2026-12-15.json",
+   "file": "midatlantic.2026-12-16.json",
    "bbox": [
     -81.574901,
     36.508561,
@@ -72,12 +72,12 @@
   },
   {
    "id": "florida",
-   "file": "florida.2026-12-15.json",
+   "file": "florida.2026-12-16.json",
    "bbox": [
     -87.195277,
     25.191045,
     -80.030398,
-    30.555731
+    30.61947
    ],
    "states": [
     "FL"
@@ -113,11 +113,11 @@
   },
   {
    "id": "west",
-   "file": "west.2026-12-15.json",
+   "file": "west.2026-12-16.json",
    "bbox": [
     -122.651041,
-    33.469596,
-    -117.498409,
+    32.4604,
+    -116.8447,
     47.73701
    ],
    "states": [
@@ -128,11 +128,11 @@
   }
  ],
  "coverage": {
-  "verified": 198,
+  "verified": 204,
   "total": 329,
   "byStatus": {
-   "verified": 198,
-   "pending": 22,
+   "verified": 204,
+   "pending": 16,
    "trucks-prohibited": 25,
    "local": 34,
    "out-of-scope": 49,
@@ -430,6 +430,20 @@
     "card-sound"
    ]
   },
+  "mid-bay": {
+   "region": "florida",
+   "facilities": [
+    "mid-bay"
+   ]
+  },
+  "lee-county": {
+   "region": "florida",
+   "facilities": [
+    "lee-sanibel",
+    "lee-cape-coral",
+    "lee-midpoint"
+   ]
+  },
   "ntta": {
    "region": "texas",
    "facilities": [
@@ -530,6 +544,18 @@
     "tca-eastern",
     "tca-foothill",
     "tca-sjh"
+   ]
+  },
+  "sr125-south-bay": {
+   "region": "west",
+   "facilities": [
+    "sr125-south-bay"
+   ]
+  },
+  "elizabeth-river-tunnels": {
+   "region": "midatlantic",
+   "facilities": [
+    "elizabeth-river-tunnels"
    ]
   },
   "pocahontas": {

@@ -266,8 +266,8 @@
   "tier": "2",
   "part": "T2-D3",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "sr125-south-bay",
+  "status": "verified"
  },
  {
   "id": 297,
@@ -481,8 +481,8 @@
   "tier": "2",
   "part": "T2-C2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "mid-bay",
+  "status": "verified"
  },
  {
   "id": 33,
@@ -546,8 +546,8 @@
   "tier": "2",
   "part": "T2-C2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "lee-sanibel",
+  "status": "verified"
  },
  {
   "id": 41,
@@ -559,8 +559,8 @@
   "tier": "2",
   "part": "T2-C2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "lee-cape-coral",
+  "status": "verified"
  },
  {
   "id": 42,
@@ -572,8 +572,8 @@
   "tier": "2",
   "part": "T2-C2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "lee-midpoint",
+  "status": "verified"
  },
  {
   "id": 43,
@@ -4008,8 +4008,8 @@
   "tier": "2",
   "part": "T2-E2",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "elizabeth-river-tunnels",
+  "status": "verified",
   "source": "https://www.driveert.com/"
  },
  {
