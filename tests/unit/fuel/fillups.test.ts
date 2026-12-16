@@ -148,6 +148,16 @@ describe('FillupStore', () => {
     s.merge([], T2); // an empty answer deletes nothing
     expect(s.all()).toHaveLength(3);
   });
+  it('drops the fill-ups the bot lists as deleted (on another device or in the chat), and never brings them back', () => {
+    const kv = mem();
+    const s = new FillupStore(kv);
+    s.merge(parseFillups([rec({ id: 'A', when: '2026-12-01' }), rec({ id: 'B', when: '2026-12-02' })]), T1);
+    s.merge(parseFillups([rec({ id: 'A', when: '2026-12-01' })]), T2, new Set(['B']));
+    expect(s.all().map((f) => f.id)).toEqual(['A']);
+    expect(new FillupStore(kv).all().map((f) => f.id)).toEqual(['A']); // saved on the device too
+    s.merge(parseFillups([rec({ id: 'B', when: '2026-12-02' })]), T2, new Set(['B'])); // a stale copy listed as deleted
+    expect(s.all().map((f) => f.id)).toEqual(['A']);
+  });
   it('notifies subscribers, and survives unreadable or hostile storage', () => {
     const kv = mem();
     const s = new FillupStore(kv);
@@ -169,7 +179,7 @@ describe('FillupStore', () => {
 });
 
 describe('receipts: pump price, receipt number, savings', () => {
-  const receipt = (over: Record<string, unknown> = {}) => rec({ id: 'R5550001', gallons: 120, pricePerGal: 4.2, totalUsd: 492, retailPerGal: 5.05, receiptNo: '5550001', when: '2026-12-04', odometer: null, ...over });
+  const receipt = (over: Record<string, unknown> = {}) => rec({ id: 'R5550001', gallons: 120, pricePerGal: 4.1, totalUsd: 492, retailPerGal: 5.05, receiptNo: '5550001', when: '2026-12-03', odometer: null, ...over });
   it('reads the optional fields and ignores bad ones', () => {
     const [a] = parseFillups([receipt()]);
     expect([a!.retailPerGal, a!.receiptNo]).toEqual([5.05, '5550001']);
@@ -179,24 +189,24 @@ describe('receipts: pump price, receipt number, savings', () => {
     expect(parseFillups([receipt({ retailPerGal: -1 })])[0]!.retailPerGal).toBeNull();
   });
   it('works out the savings to the cent', () => {
-    const list = parseFillups([receipt(), receipt({ id: 'R5550002', gallons: 130, pricePerGal: 3.92, retailPerGal: 5, receiptNo: '5550002', when: '2026-12-09' })]);
+    const list = parseFillups([receipt(), receipt({ id: 'R5550002', gallons: 130, pricePerGal: 3.9, retailPerGal: 5, receiptNo: '5550002', when: '2026-12-08' })]);
     const a = list.find((f) => f.id === 'R5550001')!;
     const b = list.find((f) => f.id === 'R5550002')!;
     expect(list[0]).toBe(b); // newest first
-    expect(savingsUsd(a)).toBe(122.6);
-    expect(savingsUsd(b)).toBe(142.2);
+    expect(savingsUsd(a)).toBe(114);
+    expect(savingsUsd(b)).toBe(143);
     expect(savingsUsd({ gallons: 100, pricePerGal: 4, retailPerGal: null })).toBeNull();
     expect(savingsUsd({ gallons: 100, pricePerGal: 4, retailPerGal: 4 })).toBeNull();
-    expect(fillupTotals([a, b]).savedUsd).toBe(264.8);
-    expect(receiptLine(a)).toBe('Pump $5.08/gal · saved $122.60 · receipt #5550001');
+    expect(fillupTotals([a, b]).savedUsd).toBe(257);
+    expect(receiptLine(a)).toBe('Pump $5.05/gal · saved $114.00 · receipt #5550001');
     expect(receiptLine(parseFillups([rec()])[0]!)).toBe('');
     expect(receiptLine(parseFillups([rec({ receiptNo: '9' })])[0]!)).toBe('receipt #9');
   });
   it('shows the total saved in the week, and the receipt in the fill-up\'s sheet', () => {
     const el = renderFillups({ now: NOW, openLoads: () => undefined, syncedAt: null, botReached: true, loggedIn: true, fillups: parseFillups([receipt(), rec()]), weekKey: '2026-11-30' });
-    expect([...el.querySelectorAll('.ns-fig')].map((f) => f.textContent)).toContain('Saved$123');
+    expect([...el.querySelectorAll('.ns-fig')].map((f) => f.textContent)).toContain('Saved$114');
     el.querySelector<HTMLElement>('.ns-row-btn')!.click();
-    expect(document.body.textContent).toContain('Pump $5.08/gal · saved $122.60 · receipt #5550001');
+    expect(document.body.textContent).toContain('Pump $5.05/gal · saved $114.00 · receipt #5550001');
     const thisWeek = renderFillups({ now: NOW, openLoads: () => undefined, syncedAt: null, botReached: true, loggedIn: true, fillups: parseFillups([receipt(), rec()]) });
     thisWeek.querySelector('.fp-charts')!.remove(); // the charts span all weeks; the week itself has no receipt
     expect(thisWeek.textContent).not.toContain('Pump');

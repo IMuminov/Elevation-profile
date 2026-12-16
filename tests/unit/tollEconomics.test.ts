@@ -62,6 +62,17 @@ describe('rankCandidates', () => {
   const none: RouteTolls = { charges: [], known: 0, knownMax: 0, ranged: 0, prohibited: [], complete: true, unpriced: 0 };
   const checked = { free: true, checked: true, suspect: [] };
 
+  it('compares terrain predictions only for a complete set and keeps unknown tolls separate', () => {
+    const routes=[r(400,6),r(430,6.5)];
+    const estimate=(route: Route) => route===routes[0] ? 40 : 60;
+    const modeled=rankCandidates(routes,[priced(20),none],[null,checked],0,f,estimate);
+    expect(modeled.best).toBe(0);
+    expect(modeled.rows[1]?.savings).toBe(-60);
+    expect(modeled.rows[0]?.modeledGallons).toBe(40);
+    expect(rankCandidates(routes,[priced(20),none],[null,checked],0,f,x=>x===routes[0]?40:null).best).toBe(1);
+    expect(rankCandidates(routes,[priced(null),none],[null,checked],0,f,estimate).rows[0]?.trip).toBeNull();
+  });
+
   it('ranks only fully priced routes and states the tradeoff', () => {
     const res = rankCandidates([r(400, 6), r(430, 6.5)], [priced(20), none], [null, checked], 0, f);
     expect(res.best).toBe(1);

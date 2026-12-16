@@ -336,9 +336,11 @@ test.describe('addresses', () => {
 async function swipe(page: Page, fromX: number, toX: number, y = 500) {
   const cdp = await page.context().newCDPSession(page);
   const at = (x: number) => [{ x, y, id: 1 }];
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(fromX) });
-  for (let k = 1; k <= 6; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(fromX + ((toX - fromX) * k) / 6) });
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  // Keep the synthetic gesture duration independent of the CDP round-trip time under load.
+  const start = Date.now() / 1000;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', timestamp: start, touchPoints: at(fromX) });
+  for (let k = 1; k <= 6; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', timestamp: start + k * 0.04, touchPoints: at(fromX + ((toX - fromX) * k) / 6) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', timestamp: start + 0.28, touchPoints: [] });
   await cdp.detach();
 }
 

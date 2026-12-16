@@ -104,6 +104,24 @@ export function selectBehavior(history: readonly HistoryTrip[], context: Behavio
     tripCount: source === 'lane' ? lane.length : pool.length,
     matchedMiles,
     meanMovingMps: blend(pace),
+    movingMps: blend((r) =>
+      r.distanceM && r.loadedTime?.movingS ? r.distanceM / r.loadedTime.movingS : null,
+    ),
+    stopsPerM: blend((r) =>
+      r.distanceM && r.stopCount != null && r.loadedTime?.unrecordedS === 0
+        ? r.stopCount / r.distanceM
+        : null,
+    ),
+    accelerationJPerKgM: blend((r) =>
+      r.distanceM && r.segments.every((s) => s.accelerationJPerKg != null)
+        ? r.segments.reduce((n, s) => n + s.accelerationJPerKg!, 0) / r.distanceM
+        : null,
+    ),
+    brakingJPerKgM: blend((r) =>
+      r.distanceM && r.segments.every((s) => s.brakingJPerKg != null)
+        ? r.segments.reduce((n, s) => n + s.brakingJPerKg!, 0) / r.distanceM
+        : null,
+    ),
     engineIdleSPerM: blend(rate('idleS')),
     stoppedSPerM: blend(rate('stoppedS')),
   };

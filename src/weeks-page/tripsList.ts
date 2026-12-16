@@ -1,6 +1,8 @@
 // Weeks → Trips (docs/WEEKS_TRIPS_PLAN.md §6.4): every trip, newest first under week headers (week name, net), with
 // sort chips Newest · Gross per mile · Per hour · MPG · Earned (any sort but Newest is one ranked list). Undated loads
 // at the end. Gaps are not listed here. `sortTrips` and `groupTrips` are pure.
+import { repeats } from '../history/panel';
+import { preferences } from '../history/scope';
 import { currentHistory } from '../history/context';
 import { WORK } from '../config';
 import type { Load } from '../loads/api';
@@ -69,10 +71,14 @@ export function tripsList(d: TripsListDeps): HTMLElement {
     const date = h('input',{type:'date','aria-label':'Trips since',class:'wk-sort'});
     const kind = h('select',{'aria-label':'Trip section',class:'wk-sort'},
       h('option',{value:'loaded'},'Loaded'),h('option',{value:'gap'},'Before pickup'));
+    const prefs = preferences();
+    const facility = h('select',{'aria-label':'Recurring facility',class:'wk-sort',style:{maxWidth:'100%'}},
+      h('option',{value:''},'All facilities'),...repeats(history.trips).filter(x => !prefs.hidden.includes(x.key))
+        .map(x => h('option',{value:x.key},prefs.labels[x.key] || x.label)));
     const filter = () => {
       const items = sortTrips(model.trips,'history').flatMap(t => {
         const x = rows.get(t.id);
-        if (!x || !x.distanceM || (date.value && x.startTs < date.valueAsNumber)
+        if (!x || (facility.value && !x.facilities?.some(f => f.key === facility.value)) || (kind.value === 'loaded' && !x.distanceM) || (date.value && x.startTs < date.valueAsNumber)
           || !(routeTitle(t.load)+' '+(t.load.loadNo ?? '')).toLowerCase().includes(search.value.trim().toLowerCase())) return [];
         if (kind.value === 'gap') return x.gap ? [row({ title:'Before '+routeTitle(t.load),
           subtitle:x.gap.miles === null ? 'Unknown distance' : `${Math.round(x.gap.miles)} empty mi`,onClick:() => d.openTrip(t,kind) })] : [];
@@ -80,9 +86,9 @@ export function tripsList(d: TripsListDeps): HTMLElement {
       });
       list.replaceChildren(...(items.length ? items : [h('p',{class:'ns-note'},'No matching completed trips with recorded driving.')]));
     };
-    for (const input of [search,date,kind]) input.addEventListener('input',filter);
+    for (const input of [search,date,kind,facility]) input.addEventListener('input',filter);
     filter();
-    return h('div',{class:'wk-trips'},chips,h('div',{class:'wk-sorts',style:{flexWrap:'wrap'}},search,date,kind),list);
+    return h('div',{class:'wk-trips'},chips,h('div',{class:'wk-sorts',style:{flexWrap:'wrap'}},search,date,kind,facility),list);
   }
   const weeks = new Map(model.weeks.map((w) => [w.key, w]));
   const body = d.sort === 'newest'

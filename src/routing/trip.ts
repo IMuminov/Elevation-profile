@@ -102,6 +102,24 @@ function decodeShape(shape: string): LngLat[] {
   return coords;
 }
 
+/**
+ * Append a leg's toll runs. A stop on a tolled road ends one leg's run and starts the next leg's at the shared
+ * coordinate `base`; the truck drives straight on, so the two are one run (one ticket, not an exit and a re-entry).
+ */
+export function joinRuns(runs: TollRun[], next: TollRun[], base: number): void {
+  const prev = runs.at(-1);
+  const first = next[0];
+  if (prev && first && prev.to === base && first.from === base) {
+    prev.to = first.to;
+    for (const n of first.names) if (!prev.names.includes(n)) prev.names.push(n);
+    if (first.ramps) (prev.ramps ??= []).push(...first.ramps);
+    if (first.exit) prev.exit = first.exit;
+    else delete prev.exit;
+    next = next.slice(1);
+  }
+  runs.push(...next);
+}
+
 export function parseTrip(trip?: TruckTrip): Route {
   if (!trip?.legs.length) throw new RoutingError('NO_ROUTE', 'No driving route found between those points');
   const route: Route = { coordinates: [], distance: 0, duration: 0, provider: 'valhalla' };
@@ -112,7 +130,7 @@ export function parseTrip(trip?: TruckTrip): Route {
   const runs: TollRun[] = [];
   for (const leg of trip.legs) {
     const base = route.coordinates.length ? route.coordinates.length - 1 : 0;
-    if (leg.maneuvers) runs.push(...tollRunsOf(leg.maneuvers, base));
+    if (leg.maneuvers) joinRuns(runs, tollRunsOf(leg.maneuvers, base), base);
     else tollData = false;
     const coords = decodeShape(leg.shape);
     if (coords.length < 2) throw new Error('Incomplete truck route');

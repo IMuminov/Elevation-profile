@@ -7,10 +7,11 @@ import { pairedMetrics } from './validation';
 import type { HistoryTrip } from './types';
 
 export function repeats(trips: HistoryTrip[]) {
-  const sites = new Map<string, { label: string; visits: Map<string, number> }>();
+  const sites = new Map<string, { label: string; last: number; visits: Map<string, number> }>();
   for (const t of trips)
     for (const f of t.facilities ?? []) {
-      const site = sites.get(f.key) ?? { label: f.label, visits: new Map<string, number>() };
+      const site = sites.get(f.key) ?? { label: f.label, last: 0, visits: new Map<string, number>() };
+      site.last = Math.max(site.last, t.endTs);
       site.visits.set(t.id, (site.visits.get(t.id) ?? 0) + f.seconds);
       sites.set(f.key, site);
     }
@@ -18,7 +19,9 @@ export function repeats(trips: HistoryTrip[]) {
     const times = [...site.visits.values()].sort((a, b) => a - b);
     const n = times.length;
     const median = (times[Math.floor(n / 2)]! + times[Math.floor((n - 1) / 2)]!) / 2;
-    return n < 2 ? [] : [{ key, label: site.label, count: n, minutes: Math.round(median / 60) }];
+    return n < 2
+      ? []
+      : [{ key, label: site.label, last: site.last, count: n, minutes: Math.round(median / 60) }];
   });
 }
 export function historyPanel() {
@@ -32,7 +35,14 @@ export function historyPanel() {
       state = currentHistory(),
       m = pairedMetrics(state.scores);
     const change = (patch: Partial<Preferences>) => {
-      savePreferences({ ...preferences(), ...patch });
+      try {
+        savePreferences({ ...preferences(), ...patch });
+      } catch {
+        if (!el.querySelector('[role="alert"]')) {
+          el.prepend(h('p', { role: 'alert' }, 'Could not save the change. Check available device storage.'));
+        }
+        return;
+      }
       rebuildHistory();
       render();
     };
@@ -83,7 +93,7 @@ export function historyPanel() {
       row({
         title: 'Prospective validation',
         value: `${m.count} of ${m.total}`,
-        subtitle: 'Full fill-up intervals with aligned paired forecasts',
+        subtitle: `${Math.round(m.coverage * 100)}% coverage · ${Math.round(m.miles)} ground mi · ${m.measured.toFixed(1)} measured gal`,
       }),
       row({ title: 'Generic model', subtitle: stats(m.generic) }),
       row({ title: 'Personalized model', subtitle: stats(m.personalized) }),
@@ -97,7 +107,7 @@ export function historyPanel() {
       .map((x) =>
         row({
           title: p.labels[x.key] || x.label,
-          subtitle: `${x.count} trips · median dwell ${x.minutes} min · edit or hide`,
+          subtitle: `${x.count} trips · median dwell ${x.minutes} min · last ${new Date(x.last).toLocaleDateString()} · edit or hide`,
           onClick: () => {
             const label = window
               .prompt('Edit facility name or clear to hide', p.labels[x.key] || x.label)
@@ -108,6 +118,19 @@ export function historyPanel() {
         }),
       );
     el.replaceChildren(rowGroup(items, { heading: 'Driving history and fuel' }));
+    if (state.scores.length) {
+      const gallons = (v: number | null | undefined) => (v == null ? '—' : v.toFixed(1) + ' gal');
+      const intervals = [...state.scores].reverse().map((x) =>
+        row({
+          title: new Date(x.fromTs!).toLocaleDateString() + ' – ' + new Date(x.toTs!).toLocaleDateString(),
+          value: gallons(x.measuredGal),
+          subtitle: `Measured at pumps · Recorded estimate ${gallons(x.replayGal)} · ${x.exclusion ?? 'Generic ' + gallons(x.genericGal) + ' · Personalized ' + gallons(x.personalizedGal)}`,
+        }),
+      );
+      el.append(
+        h('details', {}, h('summary', { class: 'ns-row' }, 'Full-to-full results'), rowGroup(intervals)),
+      );
+    }
     if (sites.length) el.append(rowGroup(sites, { heading: 'Repeat facilities' }));
   }
   observeHistory(render);

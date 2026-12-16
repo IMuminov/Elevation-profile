@@ -6,6 +6,7 @@ import type { PriceBasis } from '../fuel/dieselPrice';
 import type { Load } from './api';
 
 export interface FuelRecord {
+  forecastId?: string;
   /** 2: with the planned route's climb, descent and highest point (Weeks Part 9). 1 is still read. */
   v: 1 | 2;
   loadId: string;
@@ -38,6 +39,7 @@ export interface RouteTerrain { climbM: number; descentM: number; maxElevM: numb
 
 /** What the simulator reports for the reference (normal cruising speed) scenario. */
 export interface SimSummary {
+  forecastId?: string;
   idleGalPerMile?: number;
   speedMph: number;
   fuelGal: number;
@@ -107,6 +109,7 @@ export function buildFuelRecord(i: FuelInputs): FuelRecord {
   const t = i.terrain && [i.terrain.climbM, i.terrain.descentM, i.terrain.maxElevM].every(Number.isFinite) ? i.terrain : null;
   return {
     v: t ? 2 : 1,
+    ...(i.sim.forecastId ? {forecastId:i.sim.forecastId} : {}),
     loadId: i.load.id,
     addressesHash: addressesHash(i.load),
     gallons: round(p.gallons, 3),
@@ -139,6 +142,7 @@ export function parseFuelRecord(x: unknown): FuelRecord | null {
   const v2 = r.v === 2;
   if (v2 && !(isNum(r.climbM) && r.climbM >= 0 && isNum(r.descentM) && r.descentM >= 0 && isElev(r.maxElevM))) return null;
   return {
+    ...(typeof r.forecastId === 'string' ? {forecastId:r.forecastId} : {}),
     v: v2 ? 2 : 1, loadId: r.loadId, addressesHash: r.addressesHash, gallons: r.gallons, loadedMiles: r.loadedMiles,
     deadheadMiles: r.deadheadMiles, mpg: r.mpg, pricePerGal: r.pricePerGal, costUsd: r.costUsd, cruiseMph: r.cruiseMph,
     weightLb: r.weightLb, modelVersion: r.modelVersion, approximate: r.approximate, calculatedAt: r.calculatedAt,

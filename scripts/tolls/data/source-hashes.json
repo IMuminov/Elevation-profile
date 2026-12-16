@@ -117,6 +117,7 @@
  },
  "indiana": {},
  "kansas": {},
+ "lane-tolls": {},
  "lee-county": {},
  "louisiana": {
   "https://thecauseway.us/toll-tags/": "2c7879ffcf446840c7766a7c7f9efbdce2e32ff529bbedec81b9775216fc6986",
@@ -225,6 +226,7 @@
   "https://www.rmtaonline.org/toll-rates/": "cd0911ae89a87ab2d2193494571d8736b4b0bac76d6e0cf0c33912c137d0bbad"
  },
  "sh130-concession": {},
+ "snjb": {},
  "southern-connector": {
   "https://www.southernconnector.com/rates-palpass.html": "d3e030b1bb2410a3a67bce85647f5176cec981bfccf5966b11b109dbbcfb0185",
   "https://www.southernconnector.com/rates-cash.html": "466892e0b8bd8466a10afaf9d8d591e33f9a642870a5ad3eef677669f3ec6d4e"

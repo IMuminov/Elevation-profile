@@ -65,6 +65,12 @@ test('simulator drives the route and the ahead panel updates', async ({ page }) 
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
   expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('off');
   expect(await page.evaluate(() => window.__store!.get().progress)).toBeNull();
+  // The simulator must never create a departure candidate or a real driver profile.
+  expect(await page.evaluate(async () => {
+    const names = (await indexedDB.databases()).map(db => db.name);
+    return { owner: localStorage.getItem('ep:loads-auth'), departure: names.includes('ep-departure-forecasts'),
+      prefs: Object.keys(localStorage).filter(k => k.startsWith('history:')) };
+  })).toEqual({ owner: null, departure: false, prefs: [] });
   expect(errors).toEqual([]);
 });
 

@@ -1,4 +1,6 @@
 // History is derived from the existing work model and persisted day facts, not a second trip database.
+import type { FactSample } from '../work/dayFacts';
+import { bearing, haversine } from '../util/geo';
 import { HISTORY } from '../config';
 import { lbToKg } from '../truck/physics/units';
 import { hashOf } from '../truck/simulation/simulationCache';
@@ -16,7 +18,7 @@ export function corridorCells(points: readonly LngLat[]): string[] {
     const [a, b] = prev ?? point;
     const n = Math.max(1, Math.ceil((Math.max(Math.abs(x - a), Math.abs(y - b)) * 4) / c));
     // A missing long section must not manufacture thousands of matching cells.
-    for (let i = n > 200 ? n : 1; i <= n; i++) {
+    for (let i = n > 1000 ? n : 1; i <= n; i++) {
       const lng = i === n ? x : a + ((x - a) * i) / n,
         lat = i === n ? y : b + ((y - b) * i) / n;
       cells.push(`${Math.floor(lng / c)},${Math.floor(lat / c)}`);
@@ -55,6 +57,36 @@ export function directionalOverlap(a: readonly string[], b: readonly string[]): 
   return tails.length / Math.max(a.length, b.length);
 }
 
+// Existing driving modes already stop at recorded stops and large holes. Never draw
+// a corridor across a hole or combine opposite approaches into one driving segment.
+export function motionRuns(samples: readonly FactSample[]) {
+  const runs: { start: number; end: number; points: LngLat[] }[] = [];
+  let heading: number | undefined;
+  for (const s of samples) {
+    if (!(s.mv > 0) || s.t1 <= s.t0) continue;
+    const point: LngLat = [s.lng, s.lat];
+    const run = runs.at(-1);
+    if (!run || run.end !== s.t0) {
+      runs.push({ start: s.t0, end: s.t1, points: [point] });
+      heading = undefined;
+      continue;
+    }
+    const previous = run.points.at(-1)!;
+    if (haversine(previous, point) >= 50) {
+      const next = bearing(previous, point);
+      const turn = heading != null && Math.abs(((next - heading + 540) % 360) - 180) >= 90;
+      heading = next;
+      if (turn) {
+        runs.push({ start: s.t0, end: s.t1, points: [previous, point] });
+        continue;
+      }
+    }
+    run.points.push(point);
+    run.end = s.t1;
+  }
+  return runs;
+}
+
 function sumTime(trip: Trip): TimeSplit {
   const sum = (key: keyof TimeSplit) => {
     const vals = trip.phases.map((p) => p.time[key]);
@@ -88,31 +120,75 @@ export function deriveHistory(
     if (!loaded || loaded.endTs === null) return [];
     const lo = loaded.startTs,
       hi = loaded.endTs;
+    const samples = (model.track?.samples ?? []).filter((s) => s.t0 >= lo && s.t1 <= hi && s.mv > 0);
+    const runs = motionRuns(samples);
+    const lanes = runs.flatMap((run) => corridorCells(run.points));
+    let runIndex = 0;
     const segments: HistorySegment[] = (model.track?.segments ?? []).flatMap((s) => {
       const start = Math.max(lo, s.startTs),
         end = Math.min(hi, s.endTs);
       if (end <= start || !(s.movingS > 0) || !(s.distanceM > 0) || !Number.isFinite(s.meanSpeedMps))
         return [];
-      const share = (end - start) / (s.endTs - s.startTs);
-      return [
-        {
+      while (runIndex < runs.length && runs[runIndex]!.end <= start) runIndex++;
+      const parts: HistorySegment[] = [];
+      for (let i = runIndex; i < runs.length && runs[i]!.start < end; i++) {
+        const run = runs[i]!;
+        const startTs = Math.max(start, run.start),
+          endTs = Math.min(end, run.end);
+        if (endTs <= startTs) continue;
+        const share = (endTs - startTs) / (s.endTs - s.startTs);
+        parts.push({
           tripId: trip.id,
-          startTs: start,
-          endTs: end,
+          startTs,
+          endTs,
           mode: s.mode,
           distanceM: s.distanceM * share,
           movingS: s.movingS * share,
           meanMps: s.meanSpeedMps,
           accelerationJPerKg: s.posAccelJPerKg == null ? null : s.posAccelJPerKg * share,
-        },
-      ];
+        });
+      }
+      return parts;
     });
-    const samples = (model.track?.samples ?? []).filter((s) => s.t0 >= lo && s.t1 <= hi && s.mv > 0);
-    const lanes = corridorCells(samples.map((s) => [s.lng, s.lat]));
     const time = sumTime(trip);
     const distanceM = segments.length ? segments.reduce((a, s) => a + s.distanceM, 0) : null;
     const massKg = lbToKg(trip.weight.grossLb.v);
     const massSource = trip.weight.grossLb.est ? ('assumed' as const) : ('recorded' as const);
+    let along = 0,
+      cursor = 0;
+    for (const segment of segments) {
+      segment.startM = along;
+      along += segment.distanceM;
+      segment.endM = along;
+      segment.massKg = massKg;
+      segment.massSource = massSource;
+      while (cursor < samples.length && samples[cursor]!.t1 <= segment.startTs) cursor++;
+      let end = cursor;
+      while (end < samples.length && samples[end]!.t0 < segment.endTs) end++;
+      const local = samples.slice(cursor, end);
+      segment.corridor = corridorCells(local.map((s) => [s.lng, s.lat]))[0] ?? null;
+      let braking = 0,
+        observed = false;
+      for (let j = 1; j < local.length; j++) {
+        const a = local[j - 1]!,
+          b = local[j]!;
+        if (
+          a.t1 !== b.t0 ||
+          a.t0 >= a.t1 ||
+          b.t0 >= b.t1 ||
+          a.mv < a.dt ||
+          b.mv < b.dt ||
+          !Number.isFinite(a.v + b.v) ||
+          a.v < 0 ||
+          b.v < 0 ||
+          Math.max(a.v, b.v) > HISTORY.maxObservedMps
+        )
+          continue;
+        braking += Math.max(0, (a.v * a.v - b.v * b.v) / 2);
+        observed = true;
+      }
+      segment.brakingJPerKg = observed ? braking : null;
+    }
     const sourceRevision = hashOf([
       startTs,
       endTs,
@@ -138,6 +214,10 @@ export function deriveHistory(
         massKg,
         massSource,
         time,
+        phases: trip.phases,
+        quality: trip.notes.map((n) => n.text),
+        weather: trip.weather,
+        stopCount: trip.stops.filter((s) => s.startTs >= lo && s.endTs <= hi).length,
         terrain: trip.terrain,
         recordedGal: recorded(trip.id),
         lanes,

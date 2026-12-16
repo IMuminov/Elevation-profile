@@ -1,6 +1,19 @@
-// The driver's direction of travel, for the live camera (src/map/liveLayer.ts). Pure.
+// The driver's direction of travel and place on screen, for the live camera (src/map/liveLayer.ts). Pure.
 import { bearing } from '../util/geo';
 import type { LngLat } from '../types';
+
+/** The map's padding (MapLibre's `getPadding()`; its type leaves sides optional, a missing side is 0). */
+export interface Padding { top?: number; bottom?: number; left?: number; right?: number }
+
+/**
+ * How far below the visible map's centre (px) the follow camera puts the truck. The map's padding already centres the
+ * camera on the part you can see (between the planner card and the bottom sheet on a phone), so the offset is a share
+ * of that part's height, never of the whole map: 25 % of the whole map put the truck under the sheet on a phone.
+ */
+export function followOffsetY(mapHeight: number, padding: Padding, fraction: number): number {
+  const visible = mapHeight - (padding.top ?? 0) - (padding.bottom ?? 0);
+  return visible > 0 ? Math.round(visible * fraction) : 0;
+}
 
 export interface TravelState {
   position: { lngLat: LngLat; heading: number | null } | null;

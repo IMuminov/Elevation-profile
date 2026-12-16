@@ -12,7 +12,7 @@ const EMPTY_FC: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
 export interface ProfileSync {
   flyToDistance(d: number): void;
-  fitSection(seg: Segment): void;
+  fitSection(seg: Pick<Segment,'startD' | 'endD'>): void;
 }
 
 export function mountProfileSync(map: MlMap, store: Store): ProfileSync {

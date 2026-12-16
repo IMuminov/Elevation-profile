@@ -130,7 +130,7 @@ export function savingsUsd(f: Pick<Fillup, 'gallons' | 'pricePerGal' | 'retailPe
   return (Math.round(f.gallons * f.retailPerGal * 100) - Math.round(f.gallons * f.pricePerGal * 100)) / 100;
 }
 
-/** "Pump $5.05/gal · saved $122.60 · receipt #5550001" (whatever parts are known); '' when none. */
+/** "Pump $5.05/gal · saved $114.00 · receipt #5550001" (whatever parts are known); '' when none. */
 export function receiptLine(f: Fillup): string {
   const saved = savingsUsd(f);
   return [f.retailPerGal !== null ? `Pump ${pricePerGal(f.retailPerGal)}/gal` : '', saved !== null ? `saved ${usd(saved)}` : '', f.receiptNo ? `receipt #${f.receiptNo}` : ''].filter(Boolean).join(' · ');

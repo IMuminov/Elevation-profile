@@ -1,3 +1,4 @@
+import type { RouteFuelSource } from '../fuel/routeFuelSource';
 import type { Store } from '../state/store';
 import type { Charge } from '../tolls/match';
 import { rankCandidates, type CandidateRow, type Ranking } from '../tolls/rank';
@@ -123,7 +124,7 @@ function candidate(r: CandidateRow, rk: Ranking, store: Store, depart: number): 
       h('dd', null, mi(r.miles)),
       h('dt', null, 'ETA'),
       h('dd', null, `${clock(depart + r.route.duration * 1000)} (${formatDuration(r.route.duration)})`),
-      h('dt', null, 'Fuel'),
+      h('dt', null, r.modeledGallons ? `Fuel · ${r.modeledGallons.toFixed(1)} gal` : 'Fuel · planning MPG'),
       h('dd', null, usd(r.fuel)),
       h('dt', null, 'Est. tolls'),
       h('dd', { class: `toll-kind-${r.tollKind}` }, tollText(r)),
@@ -140,7 +141,7 @@ function candidate(r: CandidateRow, rk: Ranking, store: Store, depart: number): 
  * "Compare tolls" row under the route list, opening a comparison of every candidate (distance, ETA, fuel,
  * estimated tolls, totals, tradeoff), the selected route's individual charges, and the inputs.
  */
-export function createTollPanel(store: Store, tolls: TollStore): HTMLElement {
+export function createTollPanel(store: Store, tolls: TollStore, source?: RouteFuelSource): HTMLElement {
   let open = false;
   const toggle = h('button', { type: 'button', class: 'toll-row', 'aria-expanded': 'false', 'aria-controls': 'toll-body' });
   const body = h('div', { class: 'toll-body', id: 'toll-body', hidden: true });
@@ -163,7 +164,7 @@ export function createTollPanel(store: Store, tolls: TollStore): HTMLElement {
     const t = tolls.get();
     root.hidden = s.routeStatus !== 'ready' || s.routes.length === 0;
     if (root.hidden) return;
-    const rk = rankCandidates(s.routes, t.results, t.free, s.activeRouteIndex, t.settings);
+    const rk = rankCandidates(s.routes, t.results, t.free, s.activeRouteIndex, t.settings, source?.gallons);
     const sel = rk.rows[s.activeRouteIndex];
     const summary =
       t.status === 'loading' ? 'Pricing tolls…' : t.status === 'error' ? 'Toll prices unavailable' : sel ? `Estimated tolls: ${tollText(sel)}` : '';
@@ -194,6 +195,7 @@ export function createTollPanel(store: Store, tolls: TollStore): HTMLElement {
 
   store.subscribe(['routes', 'routeStatus', 'activeRouteIndex'], render);
   tolls.subscribe(render);
+  source?.subscribe(render);
   render();
   return root;
 }

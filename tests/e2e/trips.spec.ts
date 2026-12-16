@@ -36,7 +36,7 @@ function openMeteoBody(url: string): unknown[] {
   }));
 }
 
-async function boot(page: Page, opts: { geocoder?: 'ok' | 'down'; weather?: 'ok' | 'down' } = {}): Promise<string[]> {
+async function boot(page: Page, opts: { withHistory?: boolean; geocoder?: 'ok' | 'down'; weather?: 'ok' | 'down' } = {}): Promise<string[]> {
   const asked: string[] = [];
   const weatherCalls: string[] = [];
   await page.route('**open-meteo.com/**', (r) => {
@@ -66,7 +66,7 @@ async function boot(page: Page, opts: { geocoder?: 'ok' | 'down'; weather?: 'ok'
   await page.route('**/nominatim.openstreetmap.org/**', (r) => r.fulfill({ status: 500, body: 'down', headers: cors }));
   // the ZIP centres too: "the geocoder is down" means no lookup answers (this one was reaching the real service)
   await page.route('**/api.zippopotam.us/**', (r) => r.fulfill({ status: 500, body: 'down', headers: cors }));
-  await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
+  await page.addInitScript((withHistory) => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: withHistory ? btoa(JSON.stringify({ id: '810' })) : 'abc' })), !!opts.withHistory);
   return asked;
 }
 
@@ -636,4 +636,33 @@ test.describe('iPad', () => {
     await axe(page);
     await page.screenshot({ path: 'tests/e2e/shots/trips-ipad-dark-day.png' });
   });
+});
+
+test('an imported day builds a scoped history entry without inventing a departure forecast', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await boot(page,{withHistory:true});
+  await openTrips(page,false);
+  await openSettings(page);
+  const history=page.locator('.history-settings');
+  await expect(history).toContainText(/1 closed trip/, {timeout:15000});
+  await expect(history).toContainText('No eligible intervals yet');
+  await history.getByRole('button',{name:/Rebuild history/}).click();
+  await page.reload();
+  await openSettings(page);
+  await expect(history).toContainText(/1 closed trip/, {timeout:15000});
+  const count=await page.evaluate(async () => {
+    const db=await new Promise<IDBDatabase>((resolve,reject)=>{
+      const req=indexedDB.open('ep-departure-forecasts');
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error);
+    });
+    try {
+      return await new Promise<number>((resolve,reject)=>{
+        const req=db.transaction('originals').objectStore('originals').count();
+        req.onsuccess=()=>resolve(req.result);
+        req.onerror=()=>reject(req.error);
+      });
+    } finally { db.close(); }
+  });
+  expect(count).toBe(0);
 });

@@ -98,6 +98,12 @@ export const CITY_LABEL = { minMoveM: 1500, minGapMs: 15_000 } as const;
 /** Never extrapolate further than this past the last GPS fix. */
 export const LIVE_EXTRAPOLATE_MAX_MS = 4000;
 export const FOLLOW_PAUSE_MS = 10000;
+/**
+ * Live follow: the truck sits this fraction of the *visible* map's height below its centre, so more road ahead shows.
+ * Visible = the map minus what the planner card and the bottom sheet cover (the map's padding); 0.25 puts the truck
+ * three quarters of the way down the part of the map you can see.
+ */
+export const FOLLOW_AHEAD_FRACTION = 0.25;
 
 /** Camera tilt (degrees) whenever the app tilts the map into 3D: the 3D button, live follow, chart jumps. */
 export const MAP_TILT = 45;
@@ -324,6 +330,12 @@ export const TOLL_POINT_TOL_M = 250;
 export const TOLL_POINT_BEARING_DEG = 60;
 /** A flagged approach this close to a charge point it does not cross is explained by it (no charge). */
 export const TOLL_AREA_TOL_M = 3000;
+/** Lane-only tolls: the route follows a listed roadway within this distance (m)… */
+export const TOLL_LANE_TOL_M = 15;
+/** …for at least this length (m) of a flagged stretch: the flag is the truck-banned lane's, "No charge". */
+export const TOLL_LANE_MIN_M = 200;
+/** …and the flagged stretch is no longer than the roadway followed plus this (m): the router flags a whole maneuver. */
+export const TOLL_LANE_SLACK_M = 5000;
 /** Area charges (NYC congestion relief zone): the route is sampled at least this often (m)… */
 export const TOLL_ZONE_STEP_M = 10;
 /** …a sample outside the zone's polygons but this close to one is on an excluded roadway between them (FDR Drive, West Side Highway)… */
@@ -607,10 +619,10 @@ export const TRIP = {
      *  src/truck/config.ts). The fill-up's odometer is the dash TRIP counter, reset at every fill-up: never in doubt. */
     groundMilesPerDashMile: 33 / 34.5,
     /** Fill-ups whose trip miles were worked out on a map, so they are ground miles already (no dash → ground factor).
-     *  Owner, 2026-12-12: the 1,024 mi Columbus, OH → Grand Island, NE (Dec 10) came from Google Maps, not the dash. */
+     *  Owner, 2026-12-12: one fill-up's trip miles were taken off a map, not the dash. */
     groundTripMilesIds: ['F1796903241521'] as readonly string[],
-    /** Fill-ups that did not fill the tank (their gallons go to the next full fill-up). Owner, 2026-12-12: 21.5 gal at
-     *  Harrisburg, PA (Dec 6), enough to reach cheaper diesel in Ohio. New ones are marked in the bot ("21.5 partial"). */
+    /** Fill-ups that did not fill the tank (their gallons go to the next full fill-up). Owner, 2026-12-12: one small top-up
+     *  before cheaper diesel. New ones are marked in the bot ("<gallons> partial"). */
     partialFillIds: ['F1797052041215'] as readonly string[],
     /** Out-of-the-ordinary rule: a fill-up under this many gallons, not marked partial, whose interval has no MPG to
      *  confirm it (with miles, a partial fill shows as MPG above mpgHigh instead). */
@@ -1041,6 +1053,7 @@ export const ENTRY = {
 
 /** Driving history: conservative defaults; evidence remains in shadow mode until validated. */
 export const HISTORY = {
+  maxObservedMps: 50,
   maxMissingFraction: 0.1,
   alignmentToleranceMs: 2000,
   distanceTolerance: 0.08,
@@ -1052,8 +1065,8 @@ export const HISTORY = {
   minOverlap: 0.7,
   maxTripWeightShare: 0.4,
   minProspectiveIntervals: 10,
-  corridorCellDegrees: 0.005,
+  corridorCellDegrees: 0.001,
   massToleranceFraction: 0.2,
-  modelVersion: 'history-1',
+  modelVersion: 'history-2',
   departureDbName: 'ep-departure-forecasts',
 } as const;

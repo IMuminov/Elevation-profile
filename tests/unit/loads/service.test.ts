@@ -131,6 +131,22 @@ describe('offline copy', () => {
     expect(down.status().stale).toBe(true);
     expect(down.status().asOf).toBe(NOW.getTime());
   });
+  it('a fresh refresh (after a change was sent) does not reuse a read that started before it', async () => {
+    saveAuth({ kind: 'tg', value: 'x' });
+    let release: (d: LoadsData) => void = () => {};
+    const fetch = vi.fn<() => Promise<LoadsData>>()
+      .mockImplementationOnce(() => new Promise<LoadsData>((r) => { release = r; }))
+      .mockResolvedValueOnce(data('new'));
+    const svc = createLoadsService({ fetch, now: () => NOW });
+    const old = svc.refresh();
+    expect(svc.refresh()).toBe(old); // an ordinary refresh shares it
+    await svc.refresh({ fresh: true });
+    release(data('old')); // the older answer comes in late and is dropped (its request was aborted)
+    await old;
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(svc.current().map((l) => l.id)).toEqual(['new']);
+  });
+
   it('forgets the copy on logout', async () => {
     saveAuth({ kind: 'tg', value: 'x' });
     const cache = memory();

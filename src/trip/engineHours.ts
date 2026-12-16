@@ -130,7 +130,7 @@ export function applyEngineHours(stops: readonly Stop[], times: ReadonlyArray<{ 
 const hm = (sec: number): string => { const m = Math.round(sec / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 const MODE_TEXT: Record<DriveMode, string> = { cruise: 'highway cruise', 'highway-slow': 'slow highway', city: 'city', creep: 'creeping' };
 
-/** "Engine hours 16:20: driving 8:57 (6:10 highway cruise, …; 1:47 for 103 mi without track at 58 mph), idle 8:41 (6:02 at stops, 2:39 while the phone recorded nothing)." */
+/** "Engine hours 16:20: driving 9:05 (6:15 highway cruise, …; 1:40 for 95 mi without track at 57 mph), idle 7:15 (5:30 at stops, 1:45 while the phone recorded nothing)." */
 export function engineText(t: EngineTime): string {
   const modes = DRIVE_MODES.filter((m) => t.modeS[m] >= 60).map((m) => `${hm(t.modeS[m])} ${MODE_TEXT[m]}`);
   if (t.untrackedDrivingS >= 60) {

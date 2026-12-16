@@ -63,9 +63,13 @@ test.describe('grade sign', () => {
     expect(Math.abs(Number(shown) - now)).toBeLessThan(1.5);
 
     // no elevation at the truck: the sign stays, with a dash
-    await page.evaluate(() => window.__store!.set({ lookahead: null }));
-    await expect(mapSign).toHaveAttribute('data-state', 'unknown');
-    await expect(mapSign.locator('.gs-num')).toHaveText('–');
+    // Read both fields on the same render before the next simulator position restores the grade.
+    const missing = await mapSign.evaluate(async (el) => {
+      window.__store!.set({ lookahead: null });
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      return [el.getAttribute('data-state'), el.querySelector('.gs-num')?.textContent];
+    });
+    expect(missing).toEqual(['unknown', '–']);
 
     await showMode(page, 'elevation');
     const chartSign = page.locator('.gs-chart');

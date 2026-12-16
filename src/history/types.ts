@@ -14,6 +14,10 @@ export interface HistoryTrip {
   massKg: number | null;
   massSource: 'assumed' | 'recorded' | 'unknown';
   time: TimeSplit;
+  phases?: import('../work/types').Phase[];
+  quality?: string[];
+  stopCount?: number;
+  weather?: import('../work/types').TripWeatherSum | null;
   terrain: TripTerrain | null;
   recordedGal: number | null;
   lanes: string[];
@@ -31,6 +35,12 @@ export interface HistorySegment {
   distanceM: number;
   movingS: number;
   meanMps: number;
+  massKg?: number;
+  massSource?: HistoryTrip['massSource'];
+  startM?: number;
+  endM?: number;
+  corridor?: string | null;
+  brakingJPerKg?: number | null;
   accelerationJPerKg: number | null;
 }
 export interface BehaviorProfile {
@@ -40,6 +50,10 @@ export interface BehaviorProfile {
   tripCount: number;
   matchedMiles: number;
   meanMovingMps: number | null;
+  movingMps?: number | null;
+  stopsPerM?: number | null;
+  accelerationJPerKgM?: number | null;
+  brakingJPerKgM?: number | null;
   stoppedSPerM?: number | null;
   engineIdleSPerM: number | null;
 }
