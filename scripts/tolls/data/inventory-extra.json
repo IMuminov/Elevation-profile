@@ -324,6 +324,16 @@
    "tier": "2",
    "part": "T2-E",
    "planned_status": "pending"
+  },
+  {
+   "id": "X-31",
+   "state": "Texas",
+   "name": "Tomball Tollway (SH 249, HCTRA, Spring Cypress Road to the Grand Parkway)",
+   "authority": "Harris County Toll Road Authority",
+   "source": "https://www.hctra.org/TollRates",
+   "tier": "2",
+   "part": "T2-B4",
+   "planned_status": "pending"
   }
  ],
  "fhwaNotes": {

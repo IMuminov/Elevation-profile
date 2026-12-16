@@ -128,11 +128,11 @@
   }
  ],
  "coverage": {
-  "verified": 192,
-  "total": 328,
+  "verified": 198,
+  "total": 329,
   "byStatus": {
-   "verified": 192,
-   "pending": 27,
+   "verified": 198,
+   "pending": 22,
    "trucks-prohibited": 25,
    "local": 34,
    "out-of-scope": 49,
@@ -501,6 +501,17 @@
    "region": "texas",
    "facilities": [
     "sh130-concession"
+   ]
+  },
+  "hctra": {
+   "region": "texas",
+   "facilities": [
+    "hctra-sam-houston",
+    "hctra-ship-channel",
+    "hctra-hardy",
+    "hctra-westpark",
+    "hctra-fort-bend-extension",
+    "hctra-tomball"
    ]
   },
   "ctrma": {

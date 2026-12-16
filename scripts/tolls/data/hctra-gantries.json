@@ -1,0 +1,1228 @@
+{
+ "Airport Connector | Airport Connector Plaza Gantry | East | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.367397,
+   29.957409
+  ],
+  "bearing": 97,
+  "radiusM": 30,
+  "osm": 314080286,
+  "offsetM": 1
+ },
+ "Airport Connector | Airport Connector Plaza Gantry | West | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.36738,
+   29.957516
+  ],
+  "bearing": 277,
+  "radiusM": 30,
+  "osm": 314080471,
+  "offsetM": 1
+ },
+ "Dr. Richard A. Tapia Bridge | Dr. Richard A. Tapia Bridge Gantry | North | Tolling Zone": {
+  "at": [
+   -95.145966,
+   29.758202
+  ],
+  "bearing": 359,
+  "radiusM": 30,
+  "osm": 12597546798,
+  "offsetM": 2
+ },
+ "Dr. Richard A. Tapia Bridge | Dr. Richard A. Tapia Bridge Gantry | South | Tolling Zone": {
+  "at": [
+   -95.146252,
+   29.7582
+  ],
+  "bearing": 179,
+  "radiusM": 30,
+  "osm": 12597546799,
+  "offsetM": 1
+ },
+ "Fort Bend Parkway Extension | Fort Bend Parkway Extension Plaza Canopy (Northbound) | North | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.489224,
+   29.621804
+  ],
+  "bearing": 24,
+  "radiusM": 30,
+  "osm": 595259218,
+  "offsetM": 3
+ },
+ "Fort Bend Parkway Extension | Fort Bend Parkway Extension Plaza Canopy (Southbound) | South | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.489358,
+   29.621855
+  ],
+  "bearing": 204,
+  "radiusM": 30,
+  "osm": 595259219,
+  "offsetM": 1
+ },
+ "Hardy Toll Rd | Aldine Mail Rt - Aldine Bender Rd | North | Paid Off Ramp": {
+  "at": [
+   -95.37086,
+   29.895949
+  ],
+  "bearing": 349,
+  "radiusM": 5,
+  "osm": 314077956,
+  "clearM": 10
+ },
+ "Hardy Toll Rd | Aldine Mail Rt | South | Paid On Ramp": {
+  "at": [
+   -95.372011,
+   29.897876
+  ],
+  "bearing": 165,
+  "radiusM": 7,
+  "osm": 314077967,
+  "clearM": 16
+ },
+ "Hardy Toll Rd | FM 1960 - West Hardy St | North | Paid Off Ramp": {
+  "at": [
+   -95.404057,
+   30.024426
+  ],
+  "bearing": 11,
+  "radiusM": 10,
+  "osm": 151705164,
+  "movedM": 25,
+  "clearM": 25
+ },
+ "Hardy Toll Rd | FM 1960 | South | Paid On Ramp": {
+  "at": [
+   -95.404663,
+   30.025748
+  ],
+  "bearing": 165,
+  "radiusM": 10,
+  "osm": 151626094,
+  "movedM": 155,
+  "clearM": 25
+ },
+ "Hardy Toll Rd | Hardy South Plaza Gantry | North | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.378929,
+   29.929985
+  ],
+  "bearing": 348,
+  "radiusM": 30,
+  "osm": 314078704,
+  "offsetM": 247
+ },
+ "Hardy Toll Rd | Hardy South Plaza Gantry | South | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.379156,
+   29.929942
+  ],
+  "bearing": 168,
+  "radiusM": 30,
+  "osm": 314078703,
+  "offsetM": 246
+ },
+ "Hardy Toll Rd | Intercontinental Airport - Central Green Blvd - Greens Rd | North | Paid Off Ramp": {
+  "at": [
+   -95.378359,
+   29.957256
+  ],
+  "bearing": 86,
+  "radiusM": 10,
+  "osm": 314080391,
+  "clearM": 152
+ },
+ "Hardy Toll Rd | Little York Rd - Gulf Bank Rd | North | Paid Off Ramp": {
+  "at": [
+   -95.362947,
+   29.86429
+  ],
+  "bearing": 349,
+  "radiusM": 5,
+  "osm": 151558177,
+  "clearM": 11
+ },
+ "Hardy Toll Rd | Little York Rd | South | Paid On Ramp": {
+  "at": [
+   -95.363496,
+   29.863032
+  ],
+  "bearing": 160,
+  "radiusM": 10,
+  "osm": 151558234,
+  "clearM": 32
+ },
+ "Hardy Toll Rd | North Hardy Plaza Gantry | North | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.404537,
+   30.056744
+  ],
+  "bearing": 348,
+  "radiusM": 30,
+  "osm": 153453564,
+  "offsetM": 1
+ },
+ "Hardy Toll Rd | North Hardy Plaza Gantry | South | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.404681,
+   30.056692
+  ],
+  "bearing": 168,
+  "radiusM": 30,
+  "osm": 153452340,
+  "offsetM": 4
+ },
+ "Hardy Toll Rd | Rankin Rd | North | Paid Off Ramp": {
+  "at": [
+   -95.379608,
+   29.960273
+  ],
+  "bearing": 353,
+  "radiusM": 10,
+  "osm": 151751054,
+  "movedM": 444,
+  "clearM": 25
+ },
+ "Hardy Toll Rd | Rankin Rd | South | Paid On Ramp": {
+  "at": [
+   -95.380301,
+   29.964393
+  ],
+  "bearing": 179,
+  "radiusM": 8,
+  "osm": 314081432,
+  "clearM": 18
+ },
+ "Hardy Toll Rd | Richey Rd - East Hardy St | South | Paid On Ramp": {
+  "at": [
+   -95.396883,
+   29.994731
+  ],
+  "bearing": 167,
+  "radiusM": 5,
+  "osm": 151947256,
+  "clearM": 12
+ },
+ "Hardy Toll Rd | Richey Rd | North | Paid Off Ramp": {
+  "at": [
+   -95.396411,
+   29.994783
+  ],
+  "bearing": 348,
+  "radiusM": 6,
+  "osm": 151752202,
+  "clearM": 13
+ },
+ "Hardy Toll Rd | Tidewell Rd | South | Paid On Ramp": {
+  "at": [
+   -95.358887,
+   29.844816
+  ],
+  "bearing": 160,
+  "radiusM": 10,
+  "osm": 153142151,
+  "clearM": 26
+ },
+ "Hardy Toll Rd | Tidwell Rd - Parker Rd | North | Paid Off Ramp": {
+  "at": [
+   -95.35723,
+   29.841429
+  ],
+  "bearing": 347,
+  "radiusM": 6,
+  "osm": 151385360,
+  "clearM": 12
+ },
+ "Sam Houston | Alternate 90A - S Main St | West | Paid On Ramp": {
+  "at": [
+   -95.524844,
+   29.632593
+  ],
+  "bearing": 306,
+  "radiusM": 10,
+  "osm": 12597552974,
+  "movedM": 123,
+  "clearM": 25
+ },
+ "Sam Houston | Bellaire Blvd | South | Paid On Ramp": {
+  "unplaced": "OSM gantry 151999922 heads null°, HCTRA says South"
+ },
+ "Sam Houston | Briar Forest Dr | North | Paid Off Ramp": {
+  "at": [
+   -95.557311,
+   29.740175
+  ],
+  "bearing": 5,
+  "radiusM": 10,
+  "osm": 12597552968,
+  "movedM": 20,
+  "clearM": 25
+ },
+ "Sam Houston | Briar Forest Dr | South | Paid On Ramp": {
+  "at": [
+   -95.55808,
+   29.741284
+  ],
+  "bearing": 174,
+  "radiusM": 10,
+  "osm": 12597552967,
+  "clearM": 31
+ },
+ "Sam Houston | Clay Rd - Tanner Rd | North | Paid Off Ramp": {
+  "at": [
+   -95.563402,
+   29.828497
+  ],
+  "bearing": 6,
+  "radiusM": 10,
+  "osm": 12597552959,
+  "movedM": 138,
+  "clearM": 25
+ },
+ "Sam Houston | Clay Rd | South | Paid On Ramp": {
+  "at": [
+   -95.564151,
+   29.829558
+  ],
+  "bearing": 148,
+  "radiusM": 10,
+  "osm": 12597552958,
+  "movedM": 149,
+  "clearM": 25
+ },
+ "Sam Houston | Cullen Blvd | West | Paid On Ramp": {
+  "unplaced": "no OSM toll gantry within 40 m"
+ },
+ "Sam Houston | Deerwood Dr - Briar Forest Dr | South | Paid Off Ramp": {
+  "at": [
+   -95.558677,
+   29.760095
+  ],
+  "bearing": 177,
+  "radiusM": 10,
+  "osm": 12597552962,
+  "clearM": 55
+ },
+ "Sam Houston | FM 521 - Almeda Rd | East | Paid Off Ramp": {
+  "at": [
+   -95.437798,
+   29.596161
+  ],
+  "bearing": 96,
+  "radiusM": 10,
+  "osm": 12597552979,
+  "movedM": 224,
+  "clearM": 25
+ },
+ "Sam Houston | FM 521 - Almeda Rd | West | Paid On Ramp": {
+  "at": [
+   -95.435135,
+   29.596768
+  ],
+  "bearing": 267,
+  "radiusM": 10,
+  "osm": 12597552980,
+  "movedM": 374,
+  "clearM": 25
+ },
+ "Sam Houston | FM 865 - Cullen Blvd | East | Paid Off Ramp": {
+  "unplaced": "no OSM toll gantry within 40 m"
+ },
+ "Sam Houston | Fairmont Pkwy Genoa- Red Bluff | South | Paid Off Ramp": {
+  "at": [
+   -95.156822,
+   29.652915
+  ],
+  "bearing": 202,
+  "radiusM": 10,
+  "osm": 12597546793,
+  "clearM": 62
+ },
+ "Sam Houston | Fairmont Pkwy | North | Paid On Ramp": {
+  "at": [
+   -95.155764,
+   29.652423
+  ],
+  "bearing": 350,
+  "radiusM": 10,
+  "osm": 12597546792,
+  "clearM": 27
+ },
+ "Sam Houston | Fallbrook Dr Windfern Rd | North | Paid Off Ramp": {
+  "at": [
+   -95.55561,
+   29.92116
+  ],
+  "bearing": 15,
+  "radiusM": 10,
+  "osm": 12597552939,
+  "clearM": 28
+ },
+ "Sam Houston | Fallbrook Dr | South | Paid On Ramp": {
+  "at": [
+   -95.556418,
+   29.920865
+  ],
+  "bearing": 179,
+  "radiusM": 10,
+  "osm": 12597552944,
+  "movedM": 100,
+  "clearM": 25
+ },
+ "Sam Houston | Garrett Road | North | Paid Off Ramp": {
+  "at": [
+   -95.194655,
+   29.879879
+  ],
+  "bearing": 331,
+  "radiusM": 10,
+  "osm": 12597552902,
+  "clearM": 31
+ },
+ "Sam Houston | Garrett Road | South | Paid On Ramp": {
+  "at": [
+   -95.195987,
+   29.880375
+  ],
+  "bearing": 137,
+  "radiusM": 10,
+  "osm": 12597552903,
+  "movedM": 50,
+  "clearM": 25
+ },
+ "Sam Houston | Generation Pkwy | North | Paid Off Ramp": {
+  "at": [
+   -95.202786,
+   29.901091
+  ],
+  "bearing": 8,
+  "radiusM": 10,
+  "osm": 12597552904,
+  "movedM": 68,
+  "clearM": 25
+ },
+ "Sam Houston | Generation Pkwy | South | Paid On Ramp": {
+  "at": [
+   -95.203175,
+   29.903584
+  ],
+  "bearing": 178,
+  "radiusM": 10,
+  "osm": 12597552905,
+  "movedM": 56,
+  "clearM": 25
+ },
+ "Sam Houston | Gessner Rd - Fairbanks N Houston | East | Paid Off Ramp": {
+  "at": [
+   -95.546743,
+   29.928487
+  ],
+  "bearing": 76,
+  "radiusM": 10,
+  "osm": 12597552929,
+  "movedM": 68,
+  "clearM": 25
+ },
+ "Sam Houston | Gessner Rd | South | Paid On Ramp": {
+  "at": [
+   -95.546969,
+   29.929108
+  ],
+  "bearing": 239,
+  "radiusM": 10,
+  "osm": 12597552930,
+  "movedM": 61,
+  "clearM": 25
+ },
+ "Sam Houston | Hammerly Blvd - Kempwood Dr | North | Paid Off Ramp": {
+  "at": [
+   -95.563304,
+   29.809029
+  ],
+  "bearing": 6,
+  "radiusM": 10,
+  "osm": 12597552960,
+  "movedM": 114,
+  "clearM": 25
+ },
+ "Sam Houston | Hammerly Blvd | South | Paid On Ramp": {
+  "at": [
+   -95.563905,
+   29.807538
+  ],
+  "bearing": 180,
+  "radiusM": 6,
+  "osm": 12597552961,
+  "clearM": 13
+ },
+ "Sam Houston | Harwin Dr - Richmond Ave - Bellaire Blvd - West Park Dr | North | Paid Off Ramp": {
+  "at": [
+   -95.556872,
+   29.702151
+  ],
+  "bearing": 0,
+  "radiusM": 10,
+  "osm": 12597552971,
+  "movedM": 95,
+  "clearM": 25
+ },
+ "Sam Houston | Hwy 249 (Northbound and Southbound) | West | Paid On Ramp": {
+  "at": [
+   -95.525922,
+   29.936812
+  ],
+  "bearing": 260,
+  "radiusM": 10,
+  "osm": 12597552925,
+  "movedM": 15,
+  "clearM": 25
+ },
+ "Sam Houston | Hwy 249 - Hollister Rd - Bammell N Houston Rd - Antoine Dr | East | Paid Off Ramp": {
+  "at": [
+   -95.524929,
+   29.936284
+  ],
+  "bearing": 86,
+  "radiusM": 10,
+  "osm": 12597552918,
+  "movedM": 10,
+  "clearM": 25
+ },
+ "Sam Houston | Hwy 249 South | West | Paid On Ramp": {
+  "at": [
+   -95.522932,
+   29.936999
+  ],
+  "bearing": 258,
+  "radiusM": 10,
+  "osm": 12597552933,
+  "movedM": 272,
+  "clearM": 25
+ },
+ "Sam Houston | Hwy 35 - Telephone Rd | East | Paid On Ramp": {
+  "at": [
+   -95.274155,
+   29.599844
+  ],
+  "bearing": 81,
+  "radiusM": 10,
+  "osm": 12597553000,
+  "movedM": 81,
+  "clearM": 25
+ },
+ "Sam Houston | John Ralston Road | East | Paid Off Ramp": {
+  "at": [
+   -95.229562,
+   29.933788
+  ],
+  "bearing": 94,
+  "radiusM": 10,
+  "osm": 12597552911,
+  "clearM": 26
+ },
+ "Sam Houston | John Ralston Road | West | Paid On Ramp": {
+  "at": [
+   -95.229345,
+   29.934429
+  ],
+  "bearing": 263,
+  "radiusM": 10,
+  "osm": 12597552910,
+  "movedM": 5,
+  "clearM": 25
+ },
+ "Sam Houston | Pearland Pkwy - Future Monroe Rd | East | Paid On Ramp": {
+  "at": [
+   -95.255182,
+   29.600181
+  ],
+  "bearing": 88,
+  "radiusM": 10,
+  "osm": 12597553002,
+  "clearM": 26
+ },
+ "Sam Houston | Pearland Pkwy - Future Monroe Rd | West | Paid Off Ramp": {
+  "at": [
+   -95.253409,
+   29.600783
+  ],
+  "bearing": 270,
+  "radiusM": 10,
+  "osm": 12597553003,
+  "clearM": 26
+ },
+ "Sam Houston | Red Bluff Rd - Pasadena Blvd | South | Paid Off Ramp": {
+  "at": [
+   -95.153792,
+   29.695713
+  ],
+  "bearing": 181,
+  "radiusM": 9,
+  "osm": 12597546797,
+  "clearM": 20
+ },
+ "Sam Houston | SH 3 - Old Galveston Rd | North | Paid On Ramp": {
+  "at": [
+   -95.175407,
+   29.625866
+  ],
+  "bearing": 47,
+  "radiusM": 10,
+  "osm": 12597553008,
+  "movedM": 130,
+  "clearM": 25
+ },
+ "Sam Houston | SH 3 - Old Galveston Rd | South | Paid Off Ramp": {
+  "at": [
+   -95.17224,
+   29.629332
+  ],
+  "bearing": 227,
+  "radiusM": 10,
+  "osm": 12597553009,
+  "clearM": 27
+ },
+ "Sam Houston | Sam Houston Central Plaza Canopy | North | Tolling Zone": {
+  "at": [
+   -95.563822,
+   29.857295
+  ],
+  "bearing": 359,
+  "radiusM": 30,
+  "osm": 330755479,
+  "offsetM": 1
+ },
+ "Sam Houston | Sam Houston Central Plaza Canopy | South | Tolling Zone": {
+  "at": [
+   -95.564154,
+   29.857296
+  ],
+  "bearing": 179,
+  "radiusM": 30,
+  "osm": 9797895902,
+  "offsetM": 16
+ },
+ "Sam Houston | Sam Houston East Plaza Canopy | East | Tolling Zone": {
+  "at": [
+   -95.176894,
+   29.62511
+  ],
+  "bearing": 51,
+  "radiusM": 30,
+  "osm": 12597553004,
+  "offsetM": 3
+ },
+ "Sam Houston | Sam Houston East Plaza Canopy | West | Tolling Zone": {
+  "at": [
+   -95.177152,
+   29.625342
+  ],
+  "bearing": 230,
+  "radiusM": 30,
+  "osm": 12597553007,
+  "offsetM": 3
+ },
+ "Sam Houston | Sam Houston North Plaza Canopy | East | Tolling Zone": {
+  "at": [
+   -95.471671,
+   29.937353
+  ],
+  "bearing": 89,
+  "radiusM": 30,
+  "osm": 12597552917,
+  "offsetM": 6
+ },
+ "Sam Houston | Sam Houston North Plaza Canopy | West | Tolling Zone": {
+  "at": [
+   -95.471667,
+   29.937661
+  ],
+  "bearing": 269,
+  "radiusM": 30,
+  "osm": 12597552915,
+  "offsetM": 7
+ },
+ "Sam Houston | Sam Houston Northeast Gantry | North | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.200813,
+   29.9156
+  ],
+  "bearing": 8,
+  "radiusM": 30,
+  "osm": 12597552906,
+  "offsetM": 2
+ },
+ "Sam Houston | Sam Houston Northeast Gantry | South | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.201049,
+   29.915623
+  ],
+  "bearing": 187,
+  "radiusM": 30,
+  "osm": 12597552907,
+  "offsetM": 2
+ },
+ "Sam Houston | Sam Houston South Plaza Canopy | North | Tolling Zone": {
+  "at": [
+   -95.557692,
+   29.755316
+  ],
+  "bearing": 359,
+  "radiusM": 30,
+  "osm": 13357135355,
+  "offsetM": 2
+ },
+ "Sam Houston | Sam Houston South Plaza Canopy | South | Tolling Zone": {
+  "at": [
+   -95.55817,
+   29.75531
+  ],
+  "bearing": 179,
+  "radiusM": 30,
+  "osm": 330754809,
+  "offsetM": 7
+ },
+ "Sam Houston | Sam Houston Southeast Plaza Canopy | East | Tolling Zone": {
+  "at": [
+   -95.329294,
+   29.600005
+  ],
+  "bearing": 89,
+  "radiusM": 30,
+  "osm": 8777705081,
+  "offsetM": 7
+ },
+ "Sam Houston | Sam Houston Southeast Plaza Canopy | West | Tolling Zone": {
+  "at": [
+   -95.3293,
+   29.600422
+  ],
+  "bearing": 268,
+  "radiusM": 30,
+  "osm": 12597552987,
+  "offsetM": 5
+ },
+ "Sam Houston | Sam Houston Southwest Plaza Canopy | East | Tolling Zone": {
+  "at": [
+   -95.411385,
+   29.596604
+  ],
+  "bearing": 86,
+  "radiusM": 30,
+  "osm": 12597552983,
+  "offsetM": 7
+ },
+ "Sam Houston | Sam Houston Southwest Plaza Canopy | West | Tolling Zone": {
+  "at": [
+   -95.411387,
+   29.596882
+  ],
+  "bearing": 267,
+  "radiusM": 30,
+  "osm": 12597552981,
+  "offsetM": 6
+ },
+ "Sam Houston | South Main St - Alt 90 - Fondren Rd | East | Paid Off Ramp": {
+  "at": [
+   -95.528008,
+   29.634449
+  ],
+  "bearing": 134,
+  "radiusM": 8,
+  "osm": 12597552973,
+  "clearM": 17
+ },
+ "Sam Houston | South Wayside Dr | East | Paid On Ramp": {
+  "at": [
+   -95.305679,
+   29.599996
+  ],
+  "bearing": 84,
+  "radiusM": 10,
+  "osm": 12597552998,
+  "clearM": 43
+ },
+ "Sam Houston | South Wayside Dr | West | Paid Off Ramp": {
+  "at": [
+   -95.304393,
+   29.600875
+  ],
+  "bearing": 273,
+  "radiusM": 10,
+  "osm": 12597552999,
+  "clearM": 38
+ },
+ "Sam Houston | Spencer Hwy - Vista Rd | South | Paid Off Ramp": {
+  "at": [
+   -95.156278,
+   29.670025
+  ],
+  "bearing": 184,
+  "radiusM": 10,
+  "osm": 12597546795,
+  "movedM": 210,
+  "clearM": 25
+ },
+ "Sam Houston | Spencer Hwy | North | Paid On Ramp": {
+  "at": [
+   -95.155741,
+   29.671625
+  ],
+  "bearing": 0,
+  "radiusM": 7,
+  "osm": 12597546794,
+  "clearM": 14
+ },
+ "Sam Houston | St Augustine - Ramsey | North | Paid On Ramp": {
+  "at": [
+   -95.153268,
+   29.695612
+  ],
+  "bearing": 0,
+  "radiusM": 7,
+  "osm": 12597546796,
+  "clearM": 15
+ },
+ "Sam Houston | Tanner Rd | North | Paid Off Ramp": {
+  "unplaced": "no OSM toll gantry within 40 m"
+ },
+ "Sam Houston | Tanner Rd | South | Paid On Ramp": {
+  "unplaced": "no OSM toll gantry within 40 m"
+ },
+ "Sam Houston | Telephone Rd | West | Paid Off Ramp": {
+  "at": [
+   -95.273364,
+   29.600417
+  ],
+  "bearing": 272,
+  "radiusM": 10,
+  "osm": 12597553001,
+  "movedM": 92,
+  "clearM": 25
+ },
+ "Sam Houston | Tidwell Road | North | Paid Off Ramp": {
+  "at": [
+   -95.186566,
+   29.850126
+  ],
+  "bearing": 7,
+  "radiusM": 10,
+  "osm": 12597546800,
+  "movedM": 101,
+  "clearM": 25
+ },
+ "Sam Houston | Tidwell Road | South | Paid On Ramp": {
+  "at": [
+   -95.187341,
+   29.850399
+  ],
+  "bearing": 172,
+  "radiusM": 10,
+  "osm": 12597552901,
+  "movedM": 110,
+  "clearM": 25
+ },
+ "Sam Houston | W Lake Houston Road | North | Paid On Ramp": {
+  "at": [
+   -95.200719,
+   29.927416
+  ],
+  "bearing": 325,
+  "radiusM": 10,
+  "osm": 12597552908,
+  "movedM": 90,
+  "clearM": 25
+ },
+ "Sam Houston | W Lake Houston Road | South | Paid Off Ramp": {
+  "at": [
+   -95.20233,
+   29.928276
+  ],
+  "bearing": 138,
+  "radiusM": 10,
+  "osm": 12597552909,
+  "clearM": 26
+ },
+ "Sam Houston | West Fuqua St - S Post Oak Rd | East | Paid Off Ramp": {
+  "at": [
+   -95.481549,
+   29.607459
+  ],
+  "bearing": 121,
+  "radiusM": 10,
+  "osm": 12597552977,
+  "clearM": 26
+ },
+ "Sam Houston | West Fuqua St | West | Paid On Ramp": {
+  "at": [
+   -95.47926,
+   29.607143
+  ],
+  "bearing": 295,
+  "radiusM": 10,
+  "osm": 12597552978,
+  "movedM": 72,
+  "clearM": 25
+ },
+ "Sam Houston | West Hillcroft | East | Paid Off Ramp": {
+  "at": [
+   -95.504903,
+   29.618847
+  ],
+  "bearing": 117,
+  "radiusM": 11,
+  "osm": 12597552975,
+  "clearM": 24
+ },
+ "Sam Houston | West Hillcroft | West | Paid On Ramp": {
+  "at": [
+   -95.49686,
+   29.615386
+  ],
+  "bearing": 296,
+  "radiusM": 10,
+  "osm": 12597552976,
+  "movedM": 148,
+  "clearM": 25
+ },
+ "Sam Houston | West Rd | North | Paid Off Ramp": {
+  "at": [
+   -95.549523,
+   29.899558
+  ],
+  "bearing": 355,
+  "radiusM": 10,
+  "osm": 12597552949,
+  "movedM": 53,
+  "clearM": 25
+ },
+ "Sam Houston | West Rd | South | Paid On Ramp": {
+  "at": [
+   -95.549803,
+   29.893734
+  ],
+  "bearing": 179,
+  "radiusM": 6,
+  "osm": 12597552950,
+  "clearM": 14
+ },
+ "Sam Houston | Westhiemer Rd | North | Paid Off Ramp": {
+  "at": [
+   -95.557197,
+   29.731976
+  ],
+  "bearing": 359,
+  "radiusM": 10,
+  "osm": 12597552969,
+  "clearM": 25
+ },
+ "Sam Houston | Westhiemer Rd | South | Paid On Ramp": {
+  "at": [
+   -95.558065,
+   29.732467
+  ],
+  "bearing": 174,
+  "radiusM": 10,
+  "osm": 12597552970,
+  "clearM": 36
+ },
+ "Sam Houston | Westpark Tollway (Eastbound and Westbound) | North | Paid Off Ramp": {
+  "at": [
+   -95.557043,
+   29.716685
+  ],
+  "bearing": 2,
+  "radiusM": 9,
+  "osm": 1568686475,
+  "clearM": 18
+ },
+ "Sam Houston | Westpark Tollway To Sam Houston Tollway Tolled Entrance Ramp | South | Paid On Ramp": {
+  "at": [
+   -95.559041,
+   29.717861
+  ],
+  "bearing": 108,
+  "radiusM": 10,
+  "osm": 1546743338,
+  "clearM": 26
+ },
+ "Sam Houston | Westpark Tollway from westbound Westpark Tollway | South | Paid On Ramp": {
+  "at": [
+   -95.558946,
+   29.71949
+  ],
+  "bearing": 299,
+  "radiusM": 10,
+  "osm": 1546743345,
+  "clearM": 134
+ },
+ "Sam Houston | Wilson Oates Road | East | Paid Off Ramp": {
+  "at": [
+   -95.253741,
+   29.934322
+  ],
+  "bearing": 97,
+  "radiusM": 10,
+  "osm": 12597552913,
+  "movedM": 40,
+  "clearM": 25
+ },
+ "Sam Houston | Wilson Oates Road | West | Paid On Ramp": {
+  "at": [
+   -95.253412,
+   29.934952
+  ],
+  "bearing": 264,
+  "radiusM": 10,
+  "osm": 12597552912,
+  "movedM": 130,
+  "clearM": 25
+ },
+ "Tomball Tollway | Brown Rd | North | Paid On Ramp": {
+  "at": [
+   -95.640489,
+   30.108612
+  ],
+  "bearing": 327,
+  "radiusM": 10,
+  "osm": 9765333173,
+  "movedM": 139,
+  "clearM": 25
+ },
+ "Tomball Tollway | Business SH 249 / Holderrieth Rd | North | Paid On Ramp": {
+  "at": [
+   -95.6267,
+   30.070212
+  ],
+  "bearing": 298,
+  "radiusM": 10,
+  "osm": 3992595325,
+  "movedM": 172,
+  "clearM": 25
+ },
+ "Tomball Tollway | Business SH 249 / Holderrieth Rd | South | Paid Off Ramp": {
+  "at": [
+   -95.62913,
+   30.071802
+  ],
+  "bearing": 155,
+  "radiusM": 10,
+  "osm": 12536583048,
+  "movedM": 159,
+  "clearM": 25
+ },
+ "Tomball Tollway | FM2920 | North | Paid On Ramp": {
+  "at": [
+   -95.636804,
+   30.098021
+  ],
+  "bearing": 331,
+  "radiusM": 10,
+  "osm": 7707948591,
+  "movedM": 214,
+  "clearM": 25
+ },
+ "Tomball Tollway | FM2920 | South | Paid Off Ramp": {
+  "at": [
+   -95.637407,
+   30.097664
+  ],
+  "bearing": 163,
+  "radiusM": 10,
+  "osm": 9765333172,
+  "movedM": 157,
+  "clearM": 25
+ },
+ "Tomball Tollway | Grand Parkway 99 / Boudreaux Rd | North | Paid On Ramp": {
+  "at": [
+   -95.615589,
+   30.053955
+  ],
+  "bearing": 338,
+  "radiusM": 10,
+  "osm": 12536583046,
+  "movedM": 70,
+  "clearM": 25
+ },
+ "Tomball Tollway | Grand Parkway 99 / Boudreaux Rd | South | Paid Off Ramp": {
+  "at": [
+   -95.617081,
+   30.056293
+  ],
+  "bearing": 172,
+  "radiusM": 10,
+  "osm": 12536583047,
+  "movedM": 93,
+  "clearM": 25
+ },
+ "Tomball Tollway | Hardin Store Rd | North | Paid Off Ramp": {
+  "at": [
+   -95.64731,
+   30.122205
+  ],
+  "bearing": 336,
+  "radiusM": 10,
+  "osm": 7707903377,
+  "clearM": 271
+ },
+ "Tomball Tollway | Hardin Store Rd | South | Paid On Ramp": {
+  "at": [
+   -95.64764,
+   30.12177
+  ],
+  "bearing": 149,
+  "radiusM": 10,
+  "osm": 9765333174,
+  "clearM": 243
+ },
+ "Tomball Tollway | Tomball Tollway Gantry | North | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.607879,
+   30.04174
+  ],
+  "bearing": 326,
+  "radiusM": 30,
+  "osm": 5402297115,
+  "offsetM": 5
+ },
+ "Tomball Tollway | Tomball Tollway Gantry | South | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.608071,
+   30.041654
+  ],
+  "bearing": 146,
+  "radiusM": 30,
+  "osm": 5402297116,
+  "offsetM": 3
+ },
+ "Westpark Tollway | Cook Rd | East | Paid Off Ramp": {
+  "at": [
+   -95.598921,
+   29.714636
+  ],
+  "bearing": 84,
+  "radiusM": 6,
+  "osm": 12552416532,
+  "clearM": 13
+ },
+ "Westpark Tollway | Fondren East Mainlane | East | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.516572,
+   29.721461
+  ],
+  "bearing": 84,
+  "radiusM": 30,
+  "osm": 1546743350,
+  "offsetM": 2
+ },
+ "Westpark Tollway | Fondren Rd | East | Paid Off Ramp": {
+  "at": [
+   -95.524843,
+   29.720573
+  ],
+  "bearing": 96,
+  "radiusM": 10,
+  "osm": 1209424669,
+  "movedM": 60,
+  "clearM": 25
+ },
+ "Westpark Tollway | Fondren Rd | East | Paid On Ramp": {
+  "at": [
+   -95.516572,
+   29.721461
+  ],
+  "bearing": 84,
+  "radiusM": 15,
+  "osm": 1546743350,
+  "clearM": 0
+ },
+ "Westpark Tollway | Gessner Rd | East | Paid Off Ramp": {
+  "at": [
+   -95.541752,
+   29.719402
+  ],
+  "bearing": 85,
+  "radiusM": 5,
+  "osm": 1546743340,
+  "clearM": 11
+ },
+ "Westpark Tollway | Gessner Rd | West | Paid On Ramp": {
+  "at": [
+   -95.539787,
+   29.719823
+  ],
+  "bearing": 266,
+  "radiusM": 5,
+  "osm": 1546743348,
+  "clearM": 11
+ },
+ "Westpark Tollway | Hwy 6 North | West | Paid On Ramp": {
+  "at": [
+   -95.643415,
+   29.71241
+  ],
+  "bearing": 91,
+  "radiusM": 10,
+  "osm": 1546743329,
+  "clearM": 140
+ },
+ "Westpark Tollway | S Post Oak | East | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.46357,
+   29.726149
+  ],
+  "bearing": 85,
+  "radiusM": 10,
+  "osm": 1546743361,
+  "clearM": 457
+ },
+ "Westpark Tollway | South Rice | West | Paid On Ramp": {
+  "at": [
+   -95.471859,
+   29.725425
+  ],
+  "bearing": 265,
+  "radiusM": 15,
+  "osm": 1546743358,
+  "clearM": 0
+ },
+ "Westpark Tollway | West Hillcroft Mainlane | West | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.501748,
+   29.722781
+  ],
+  "bearing": 265,
+  "radiusM": 30,
+  "osm": 1546743355,
+  "offsetM": 1
+ },
+ "Westpark Tollway | Westpark | East | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.465384,
+   29.725666
+  ],
+  "bearing": 85,
+  "radiusM": 10,
+  "osm": 1546743360,
+  "clearM": 276
+ },
+ "Westpark Tollway | Wilcrest East Mainlane | East | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.566973,
+   29.717431
+  ],
+  "bearing": 82,
+  "radiusM": 30,
+  "osm": 1546743337,
+  "offsetM": 1
+ },
+ "Westpark Tollway | Wilcrest West Mainlane | West | EZ TAG Only Tolling Zone": {
+  "at": [
+   -95.575839,
+   29.716773
+  ],
+  "bearing": 264,
+  "radiusM": 30,
+  "osm": 1546743331,
+  "offsetM": 3
+ }
+}

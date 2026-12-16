@@ -1595,8 +1595,7 @@
    "name": "Sam Houston Ship Channel",
    "tier": "2",
    "part": "T2-B4",
-   "planned_status": "pending",
-   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15). The owner-saved schedule is headed \"Rates Effective September 12, 2015\" and is out of date (HCTRA cut most rates 10 % from 2023-09-04): needs HCTRA's current toll rate schedule (plan 6.3)."
+   "planned_status": "pending"
   },
   {
    "id": 225,
@@ -1773,7 +1772,7 @@
    "tier": "2",
    "part": "T2-B4",
    "planned_status": "pending",
-   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15). The owner-saved schedule is headed \"Rates Effective September 12, 2015\" and is out of date (HCTRA cut most rates 10 % from 2023-09-04): needs HCTRA's current toll rate schedule (plan 6.3)."
+   "deferred": "HCTRA's map service (the rate source for its other HCTRA roads, T2-B4) carries no Katy Managed Lanes rates, and HCTRA's Katy schedule PDF is not reachable (hctra.org serves an app shell to scripts). The owner's summary quotes $7.00 per plaza for 3+ axles from that PDF, but the plazas sit in the I-10 median beside the general lanes, where a charge point would also charge trucks on the general lanes (DECISIONS Tolls PROHIB). Pending."
   },
   {
    "id": 247,
@@ -1789,8 +1788,7 @@
    "name": "Sam Houston Tollway - East",
    "tier": "2",
    "part": "T2-B4",
-   "planned_status": "pending",
-   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15). The owner-saved schedule is headed \"Rates Effective September 12, 2015\" and is out of date (HCTRA cut most rates 10 % from 2023-09-04): needs HCTRA's current toll rate schedule (plan 6.3)."
+   "planned_status": "pending"
   },
   {
    "id": 252,
@@ -1798,8 +1796,7 @@
    "name": "Hardy Toll Road",
    "tier": "2",
    "part": "T2-B4",
-   "planned_status": "pending",
-   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15). The owner-saved schedule is headed \"Rates Effective September 12, 2015\" and is out of date (HCTRA cut most rates 10 % from 2023-09-04): needs HCTRA's current toll rate schedule (plan 6.3)."
+   "planned_status": "pending"
   },
   {
    "id": 253,
@@ -1807,8 +1804,7 @@
    "name": "Westpark Tollway",
    "tier": "2",
    "part": "T2-B4",
-   "planned_status": "pending",
-   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15). The owner-saved schedule is headed \"Rates Effective September 12, 2015\" and is out of date (HCTRA cut most rates 10 % from 2023-09-04): needs HCTRA's current toll rate schedule (plan 6.3)."
+   "planned_status": "pending"
   },
   {
    "id": 254,
@@ -1841,8 +1837,7 @@
    "name": "Fort Bend Parkway Extension",
    "tier": "2",
    "part": "T2-B4",
-   "planned_status": "pending",
-   "deferred": "HCTRA's rate pages (hctra.org) are a reCAPTCHA-protected app whose rate data the build cannot read (2026-12-15). The owner-saved schedule is headed \"Rates Effective September 12, 2015\" and is out of date (HCTRA cut most rates 10 % from 2023-09-04): needs HCTRA's current toll rate schedule (plan 6.3)."
+   "planned_status": "pending"
   },
   {
    "id": 258,

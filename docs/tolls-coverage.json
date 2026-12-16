@@ -2956,8 +2956,8 @@
   "tier": "2",
   "part": "T2-B4",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "hctra-ship-channel",
+  "status": "verified"
  },
  {
   "id": 225,
@@ -3008,8 +3008,8 @@
   "tier": "2",
   "part": "T2-B4",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "hctra-sam-houston",
+  "status": "verified"
  },
  {
   "id": 252,
@@ -3021,8 +3021,8 @@
   "tier": "2",
   "part": "T2-B4",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "hctra-hardy",
+  "status": "verified"
  },
  {
   "id": 253,
@@ -3034,8 +3034,8 @@
   "tier": "2",
   "part": "T2-B4",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "hctra-westpark",
+  "status": "verified",
   "note": "Harris County part (HCTRA). The Fort Bend County part is addition X-19 (FBCTRA, priced in T2-B)."
  },
  {
@@ -3088,8 +3088,8 @@
   "tier": "2",
   "part": "T2-B4",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "hctra-fort-bend-extension",
+  "status": "verified",
   "note": "Harris County part (HCTRA, Beltway 8 to US 90A). The Fort Bend County part is addition X-18 (FBCTRA, priced in T2-B)."
  },
  {
@@ -4423,5 +4423,19 @@
   "facility": "rmta-powhite",
   "status": "verified",
   "source": "https://www.rmtaonline.org/toll-rates/"
+ },
+ {
+  "id": "X-31",
+  "state": "Texas",
+  "name": "Tomball Tollway (SH 249, HCTRA, Spring Cypress Road to the Grand Parkway)",
+  "authority": "Harris County Toll Road Authority",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-B4",
+  "planned": "pending",
+  "facility": "hctra-tomball",
+  "status": "verified",
+  "source": "https://www.hctra.org/TollRates"
  }
 ]

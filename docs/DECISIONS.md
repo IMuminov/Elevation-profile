@@ -2107,3 +2107,32 @@ Wed 2026-12-16 10:00 ET, each summed by hand from the operator's own schedule or
 | **Route checks** (`tests/fixtures/valhalla-t2b5.json`, `tests/unit/tollT2b5.test.ts`, 5 axles, recorded 2026-12-16): Austin airport → Seguin southbound and back: Skyline $13.88 + Bluebonnet $30.32 = $44.20 (the operator's "Seguin – Mustang Ridge/Buda"), $50.68 by mail; Lockhart (SH 142) → Seguin: Bluebonnet only, $30.32 (the operator's "Seguin – Lockhart"). No unidentified stretch. | |
 | **Camino Colombia (SH 255) → out of scope**: the owner's answer says the tolls ended on September 1, 2017 (state legislation; TxDOT's list of the toll roads it operates does not include it). That answer cites news reports, not a TxDOT document; recorded with that caveat, as the T2-B4 instructions allow ("mark it no toll with the owner's source"). | Same treatment as Cesar Chavez (328, T2-B). |
 
+
+## 2026-12-16 — Tolls T2-B4: HCTRA (224, 248, 252, 253, 257, X-31); Katy Managed Lanes (246) pending
+- **Source:** HCTRA's own system map service (`gismaps.hctra.org/portal-ags/…/ExternalOnlineMap/SystemMap/MapServer`,
+  layers 1 "Tolling Locations - Mainlane" and 2 "Ramps"). It is what `hctra.org/TollRoadMap` draws, needs no key, and gives every
+  tolling location with a point, a road, a direction and its tag and non-tag rates for 2–8 axles. It replaces the plan's
+  "schedule PDF" (HCTRA no longer issues one). The owner's screen captures of `hctra.org/TollRates` (2026-12-15) are the
+  fixtures: Tapia Bridge 5 axles $8.00, Sam Houston North 7 axles $10.50, two ramps. All match (4/4). This settles the 2015
+  conflict noted earlier: the 2015 date belonged to an old PDF, not to the rates.
+- **Columns:** `tag` = the service's "other TAG" 2-axle rate and AxleRate3–7; `nontag` (plate, cash) = its NoTAG columns. HCTRA's
+  own EZ TAG 2-axle discount (`EZ_Rate`) is not modelled: the app has no EZ TAG transponder, and 2-axle trucks are not the target.
+  `accepts ['txtag']` (TxTag, EZ TAG, TollTag are interoperable); other transponders pay the plate rate, as elsewhere in Texas.
+- **Facilities:** Sam Houston Tollway (with the Airport Connector → Hardy), Ship Channel (Tapia) Bridge, Hardy, Westpark, Fort
+  Bend Parkway Extension, and the Tomball Tollway as addition X-31 (FHWA has no row for it). Roads in the service that belong to
+  other agencies (Grand Parkway, SH 130, SH 45, SH 288, Fort Bend Parkway, Westpark Extension…) are skipped: they are priced
+  by their own adapters.
+- **Positions** (`scripts/tolls/hctra-geometry.mjs` → `scripts/tolls/data/hctra-gantries.json`, one-off): each location takes the
+  nearest OSM `toll_gantry` (≤40 m; main lanes also by name ≤400 m) and its parent way's heading. Main lanes must agree with
+  HCTRA's direction within 80°; radius 30 m. Ramp gantries mostly stand at the gore, 10–20 m from the main lanes, where a
+  through truck would be charged (a first Hardy route was charged five off-ramps). So 41 ramp points are moved along their own
+  ramp to the first spot ≥25 m from every HCTRA main carriageway (radius 10). Where the ramp forks first, the point stays at
+  the gantry with a radius of half its clearance (3 m minimum). 5 locations have no OSM gantry and are listed in the notes,
+  not charged: Tanner Rd N/S, Cullen Blvd W, FM 865–Cullen E, Bellaire Blvd S.
+- **Katy Managed Lanes (246) stays pending:** the service lists its six plazas with no rates, and HCTRA's `Katy_Toll_Sched.pdf`
+  does not download from here. The owner summary's "$7.00 per plaza for 3+ axles" is not an operator document.
+- **Recorded routes** (`tests/fixtures/valhalla-t2b4.json`): Ship Channel, Beltway west, Hardy, Westpark → Fort Bend, Tomball. On
+  the Tomball route the router leaves the tollway, runs the frontage road and rejoins by the FM 2920 on ramp; its $3 is real.
+- **For QA-2:** HCTRA's service also carries SH 130 rates, uniformly about 5.8% below the owner's 2026-11-11 figures (Bluebonnet
+  $28.66 vs $30.32, Skyline $13.12 vs $13.88). That is consistent with last year's rates before the November increase, so
+  T2-B5 keeps the owner's figures.
