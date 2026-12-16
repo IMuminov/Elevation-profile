@@ -981,6 +981,8 @@ export const NATIVE_APP = {
   base64ChunkBytes: 0x6000,
   /** Where the app says files are saved (shown in the toast). */
   downloadsFolder: 'Downloads/Elevation',
+  /** The app saves a file of at most 20 MB (elevation-android FileRules.MAX_BYTES): a bigger export is cut into parts of this. */
+  saveMaxBytes: 19 * 1024 * 1024,
   /** App updates (src/native/appUpdate.ts): the bot's latest build is checked at most this often, unless asked. */
   updateCheckEveryMs: 6 * 3_600_000,
   /** When the last check found nothing newer (localStorage). */

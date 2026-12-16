@@ -275,7 +275,7 @@ const shell = mountShell({
     weeks: lazyPage('Weeks', weeksPage),
     // deferred: on the first show the shell calls this while main.ts is still running
     map: { show: () => { queueMicrotask(startMap); mapRef?.resize(); }, hide: () => undefined },
-    settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app'), { showMoney: () => shell.go('weeks') }))),
+    settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app'), { showMoney: () => shell.go('weeks'), work: () => loggedIn().then((yes) => (yes ? workSvc().then((w) => w.get()) : null)) }))),
   },
   onMapShown: () => { requestAnimationFrame(() => mapRef?.resize()); autoLiveRoute(); },
   // a phone showing the graph over the map: the Map item brings the map back

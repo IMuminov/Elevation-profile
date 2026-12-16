@@ -12,6 +12,7 @@ import { createAccountGroup } from './accountGroup';
 import { createAppearanceGroup } from './appearanceGroup';
 import { createBackupGroup } from './backupGroup';
 import { demo } from './demo';
+import { createExportGroup } from './exportGroup';
 import { createNativeGroup } from './nativeGroup';
 import { createRecorderGroup } from './recorderGroup';
 import { createTruckGroup } from './truckGroup';
@@ -21,6 +22,8 @@ export interface SettingsPageDeps {
   showMoney(): void;
   settings?: SettingsStore;
   calib?: CalibStore;
+  /** The work model, for the data export (none: the export has no trips). */
+  work?: () => Promise<unknown>;
 }
 
 /** The Settings page: Truck, Fuel model, Appearance and Account, as grouped lists. (The recorded days are on Trips.) */
@@ -38,6 +41,7 @@ export function mountSettingsPage(app: HTMLElement, deps: SettingsPageDeps): { o
   if (phone) page.content.append(phone.el);
   page.content.append(truck.el, truck.holder, recorder.el, history.el, createAppearanceGroup(), account.el, createBackupGroup());
   if (/[?&]debug\b/.test(location.search)) page.content.append(demo(page.stack));
+  page.content.append(createExportGroup(deps.work ?? null)); // the very bottom
   app.append(page.el);
   return {
     open() { page.open(); history.render(); phone?.refresh(); recorder.refresh(); account.refresh(); },

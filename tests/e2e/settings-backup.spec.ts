@@ -55,3 +55,28 @@ test('Load settings: a wrong file gives a message and changes nothing', async ({
   await expect(page.getByText('That is not a settings file from this app.')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('Export all data: the last row of Settings saves a zip with the guide, the settings and the databases, never the login', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('ep:truck:settings:v1', '{"made":"up"}');
+    localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'dev', value: 'NOT-FOR-THE-FILE' }));
+  });
+  await boot(page);
+  await page.goto('/?tab=settings');
+  const last = settings(page).locator('section.ns-group').last();
+  await expect(last).toContainText('Export all data');
+  const download = page.waitForEvent('download');
+  await settings(page).getByRole('button', { name: /Export all data/ }).click();
+  const d = await download;
+  expect(d.suggestedFilename()).toMatch(/^elevation-data-\d{4}-\d{2}-\d{2}-\d{4}\.zip$/);
+  const bytes = new Uint8Array(await (await import('node:fs/promises')).readFile((await d.path())!));
+  const { unzip } = await import('../../src/trip/zip');
+  const { inflateRawSync } = await import('node:zlib');
+  const files = await unzip(bytes, () => true, async (b) => new Uint8Array(inflateRawSync(b)));
+  const names = [...files.keys()];
+  expect(names.slice(0, 3)).toEqual(['README.md', 'manifest.json', 'device/local-storage.json']);
+  expect(names.some((n) => n.startsWith('device/indexeddb/'))).toBe(true);
+  const all = [...files.values()].map((b) => new TextDecoder().decode(b)).join('\n');
+  expect(all).toContain('"ep:truck:settings:v1"');
+  expect(all).not.toContain('NOT-FOR-THE-FILE');
+});
