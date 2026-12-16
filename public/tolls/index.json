@@ -131,11 +131,11 @@
  ],
  "coverage": {
   "verified": 210,
-  "total": 332,
+  "total": 333,
   "byStatus": {
    "verified": 210,
    "pending": 11,
-   "trucks-prohibited": 26,
+   "trucks-prohibited": 27,
    "local": 34,
    "out-of-scope": 50,
    "no-truck-toll": 1
@@ -564,6 +564,12 @@
    "region": "midatlantic",
    "facilities": [
     "snjb"
+   ]
+  },
+  "lane-tolls": {
+   "region": "midatlantic",
+   "facilities": [
+    "hampton-roads-express-lanes"
    ]
   },
   "pocahontas": {

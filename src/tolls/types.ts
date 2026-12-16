@@ -133,6 +133,21 @@ export interface RateVersion {
   estimateNote?: string;
 }
 
+/**
+ * A roadway whose OSM toll tag belongs to one lane (an HOV / express lane on the same way as the general lanes) that a
+ * 5-axle truck may not use: the router flags the whole roadway, but a truck in the general lanes pays nothing.
+ */
+export interface LaneToll {
+  /** e.g. the OSM way id ("way/123061056") */
+  id: string;
+  name: string;
+  /** the roadway's line [lng, lat], in its direction of travel */
+  line: LngLat[];
+  /** the operator's rule that keeps the truck out of the lane, quoted */
+  rule: string;
+  url: string;
+}
+
 export interface Facility {
   id: string;
   name: string;
@@ -141,7 +156,7 @@ export interface Facility {
   fhwaIds: number[];
   /** inventory additions not in FHWA T-1 (X-1, X-2, …; docs/tolls-coverage.json) */
   extraIds?: string[];
-  kind: 'ticket' | 'point' | 'zone';
+  kind: 'ticket' | 'point' | 'zone' | 'lane';
   status: FacilityStatus;
   roads: string[];
   vehicleClass?: { scheme: string; note: string };
@@ -165,6 +180,8 @@ export interface Facility {
   points?: ChargePoint[];
   /** kind 'zone' only */
   zone?: ZoneRule;
+  /** kind 'lane' only: roadways the router flags as tolled because of a lane trucks may not use (never charged) */
+  lanes?: LaneToll[];
   notes: string[];
   sources: SourceRef[];
   verified: string;

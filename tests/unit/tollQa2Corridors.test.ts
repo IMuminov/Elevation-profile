@@ -83,13 +83,13 @@ describe('QA-2 corridors (recorded Valhalla truck routes, official totals summed
     expect(charges('oakland-sf')).toEqual([['bata-bay-bridge', 'bata-bay-bridge-wb', 30.5]]);
   });
 
-  it('Norfolk → Richmond: no toll for a truck; the High Rise Bridge express-lane flag stays "rate unavailable" (never $0)', () => {
-    // OSM tags the whole I-64 eastbound carriageway at the High Rise Bridge toll=yes for its HOV/express lane, which
-    // tractor-trailers may not use (VDOT); the app has no lane-level rule, so the stretch is unidentified (DECISIONS "Tolls QA-2")
+  it('Norfolk → Richmond: no toll for a truck; the High Rise Bridge express-lane flag is "No charge" (QA-3 lane rule)', () => {
+    // OSM tags the whole I-64 roadway at the High Rise Bridge toll=yes for its HOV/express lane, which tractor-trailers
+    // may not use (VDOT); kind 'lane' facility X-35 explains the flag (DECISIONS "Tolls QA-3")
     const m = match('norfolk-richmond');
-    expect(m.charges.map((c) => c.kind)).toEqual(['unidentified']);
-    expect([m.known, m.complete]).toEqual([0, false]);
-    expect(m.charges[0]!.names).toEqual(['I 64 East', 'US 17', 'Hampton Roads Beltway']);
+    expect(m.charges.map((c) => [c.kind, c.facility?.id])).toEqual([['no-charge', 'hampton-roads-express-lanes']]);
+    expect(m.charges[0]!.note).toMatch(/Tractor trailer trucks are not permitted on the HOV lanes in the Hampton Roads area/);
+    expect([m.known, m.complete]).toEqual([0, true]);
   });
 
   it('Norfolk → Portsmouth: the router takes VA 337, the South Norfolk Jordan Bridge, $7.30 off-peak (not "No charge at Midtown Tunnel")', () => {

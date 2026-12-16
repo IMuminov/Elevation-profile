@@ -13,6 +13,7 @@ import { bearing, cumulativeDistances, haversine } from '../util/geo';
 import { nearestPointOnPolyline } from '../util/polyline';
 import { quote, type RateQuote } from './tariff';
 import type { ChargePoint, Facility, TollNode, TollOptions } from './types';
+import { matchLanes } from './lane';
 import { indexAt, matchZones, traceZone } from './zone';
 
 export type ChargeKind = 'ticket' | 'point' | 'zone' | 'unidentified' | 'no-charge';
@@ -260,6 +261,9 @@ export function matchTolls(input: MatchInput): RouteTolls {
     }
   }
 
+  // a roadway flagged only for a lane trucks may not use (an express lane on the same OSM way)
+  matchLanes(facilities, coords, cum, loose, charges);
+
   // exit tails still unexplained once charge points and zones have claimed theirs
   for (const { l, v, at } of tails) {
     const i = loose.indexOf(l);
@@ -373,7 +377,7 @@ function exitTails(mine: Visit[], runStart: number, runEnd: number, loose: Loose
 export function checkTollFree(coords: LngLat[], facilities: Facility[]): { free: boolean; suspect: string[] } {
   const suspect: string[] = [];
   for (const f of facilities) {
-    if (f.status === 'out-of-scope') continue;
+    if (f.status === 'out-of-scope' || f.kind === 'lane') continue;
     if (f.kind === 'zone') {
       const cum = cumulativeDistances(coords);
       if (f.zone && traceZone(coords, cum, f.zone.polygons).visits.length) suspect.push(f.name);

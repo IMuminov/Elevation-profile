@@ -372,6 +372,21 @@
    "tier": "2",
    "part": "QA-2",
    "planned_status": "pending"
+  },
+  {
+   "id": "X-35",
+   "state": "Virginia",
+   "name": "Hampton Roads Express Lanes (I-64 and I-664 express / HOV lanes, Hampton Roads)",
+   "authority": "Virginia Department of Transportation",
+   "source": "https://www.vdot.virginia.gov/travel-traffic/commuters/hov/",
+   "tier": "—",
+   "part": "QA-3",
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"Tractor trailer trucks are not permitted on the HOV lanes in the Hampton Roads area or on I-66 inside the Beltway at any time.\"",
+    "url": "https://www.vdot.virginia.gov/travel-traffic/commuters/hov/",
+    "checked": "2026-12-16"
+   }
   }
  ],
  "fhwaNotes": {

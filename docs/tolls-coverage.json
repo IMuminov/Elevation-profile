@@ -4484,5 +4484,19 @@
   "facility": "snjb",
   "status": "verified",
   "source": "https://snjb.net/tolling/"
+ },
+ {
+  "id": "X-35",
+  "state": "Virginia",
+  "name": "Hampton Roads Express Lanes (I-64 and I-664 express / HOV lanes, Hampton Roads)",
+  "authority": "Virginia Department of Transportation",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "—",
+  "part": "QA-3",
+  "planned": "trucks-prohibited",
+  "facility": "hampton-roads-express-lanes",
+  "status": "trucks-prohibited",
+  "source": "https://www.vdot.virginia.gov/travel-traffic/commuters/hov/"
  }
 ]

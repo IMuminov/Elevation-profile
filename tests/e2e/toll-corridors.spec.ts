@@ -33,8 +33,8 @@ const CORRIDORS: Array<{ key: string; name: string; total: string; payment?: str
   { file: 'valhalla-qa2.json', key: 'austin-sanantonio-sh130', name: 'Georgetown → San Antonio', total: '$104' },
   { file: 'valhalla-qa2.json', key: 'miami-orlando', name: 'Miami → Orlando', total: '$44' },
   { file: 'valhalla-qa2.json', key: 'oakland-sf', name: 'Oakland → San Francisco', total: '$31' },
-  // the High Rise Bridge express-lane flag (trucks banned from the lane) stays unpriced: never $0
-  { file: 'valhalla-qa2.json', key: 'norfolk-richmond', name: 'Norfolk → Richmond', total: '$0 + 1 unpriced', unidentified: 1 },
+  // the High Rise Bridge express-lane flag (trucks banned from the lane): "No charge" since QA-3's lane rule
+  { file: 'valhalla-qa2.json', key: 'norfolk-richmond', name: 'Norfolk → Richmond', total: 'No tolls' },
   { file: 'valhalla-qa2.json', key: 'norfolk-portsmouth', name: 'Norfolk → Portsmouth', total: '$7' },
 ];
 

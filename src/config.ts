@@ -324,6 +324,12 @@ export const TOLL_POINT_TOL_M = 250;
 export const TOLL_POINT_BEARING_DEG = 60;
 /** A flagged approach this close to a charge point it does not cross is explained by it (no charge). */
 export const TOLL_AREA_TOL_M = 3000;
+/** Lane-only tolls: the route follows a listed roadway within this distance (m)… */
+export const TOLL_LANE_TOL_M = 15;
+/** …for at least this length (m) of a flagged stretch: the flag is the truck-banned lane's, "No charge". */
+export const TOLL_LANE_MIN_M = 200;
+/** …and the flagged stretch is no longer than the roadway followed plus this (m): the router flags a whole maneuver. */
+export const TOLL_LANE_SLACK_M = 5000;
 /** Area charges (NYC congestion relief zone): the route is sampled at least this often (m)… */
 export const TOLL_ZONE_STEP_M = 10;
 /** …a sample outside the zone's polygons but this close to one is on an excluded roadway between them (FDR Drive, West Side Highway)… */
