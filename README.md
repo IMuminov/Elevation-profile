@@ -75,6 +75,13 @@ npm run e2e -- --trace off   # Playwright (mocked network)
 See `CLAUDE.md` for conventions, `docs/PLAN.md` for the specification, `docs/DECISIONS.md` for deviations and
 `docs/QA.md` for the manual checklist.
 
+## Android app
+
+The site also runs inside an Android app that is kept in a separate, private repository (its manual, phone test list
+and architecture notes are there). Inside the app the page gets a few extra features through a small native bridge
+(`src/native/`): the phone's recorded trip days, saving files to the phone, keeping the screen on, and app updates.
+Every one of them is optional: the page checks what the app offers (`app.info`) and works the same in a plain browser.
+
 ## Deployment
 
 GitHub Actions builds and deploys `dist/` to GitHub Pages on every push to `main`. One-time setup:
