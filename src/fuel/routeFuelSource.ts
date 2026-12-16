@@ -1,14 +1,13 @@
 // What the Map's Route card needs for its fuel line: the truck model's forecast once it is loaded (attached later, the
 // truck code is its own chunk), the planning MPG and idle from the fill-ups, and the fill-up price. Recomputed on read.
-import { TRUCK } from '../truck/config';
-import { monthSurfaceTempC } from '../truck/physics/atmosphere';
-import { idleTempFactor } from '../truck/physics/idle';
+import { budget } from '../history/budget';
+import { observeHistory } from '../history/context';
 import type { Forecast } from '../truck/ui/forecast';
 import { currentDieselPrice } from './currentPrice';
 import { sharedFillups, type FillupStore } from './fillupStore';
-import { planningFuel } from './measuredMpg';
+
 import { routeFuel, routeFuelNote, routeFuelText, type ModelFuel } from './routeFuel';
-import { recalledRunMph } from './runSpeed';
+
 
 export interface RouteFuelLine { text: string; note: string }
 
@@ -25,6 +24,7 @@ export function createRouteFuelSource(fillups: FillupStore = sharedFillups(), no
   const emit = (): void => { for (const fn of [...subs]) fn(); };
   let forecast: Forecast | null = null;
   fillups.subscribe(emit);
+  observeHistory(emit);
 
   const model = (): { model: ModelFuel | null; pending: boolean } => {
     if (!forecast) return { model: null, pending: true };
@@ -37,8 +37,8 @@ export function createRouteFuelSource(fillups: FillupStore = sharedFillups(), no
   return {
     line(distanceM) {
       // idle at this month's rate and the truck's own running speed, as the loads' estimates (src/loads/fuelService.ts)
-      const idleGalPerH = TRUCK.priors.idleFuelGalPerH * idleTempFactor(monthSurfaceTempC(new Date(now())));
-      const planning = planningFuel(fillups.all(), idleGalPerH, recalledRunMph(typeof localStorage === 'undefined' ? null : localStorage));
+      const costs = budget(fillups.all(),now(),forecast?.get().scenario);
+      const planning = { ...costs.plan, idleGalPerMile: costs.idleGalPerMile };
       const price = currentDieselPrice(now())?.pricePerGal ?? null;
       const m = model();
       const f = routeFuel({ distanceM, model: m.model, planning, pricePerGal: price });

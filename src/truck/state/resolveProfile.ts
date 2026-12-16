@@ -17,4 +17,11 @@ export function resolveProfile(settings: TruckSettings, calibration: CalibStore)
   };
 }
 
-export const resolveSharedProfile = () => resolveProfile(sharedSettings().get(), sharedCalibStore());
+let cached: { settings: TruckSettings; saved: ReturnType<CalibStore['get']>; result: ReturnType<typeof resolveProfile> } | undefined;
+export function resolveSharedProfile() {
+  const settings = sharedSettings().get(), calibration = sharedCalibStore(), saved = calibration.get();
+  if (!cached || cached.settings !== settings || cached.saved !== saved) {
+    cached = { settings,saved,result:resolveProfile(settings,calibration) };
+  }
+  return cached.result;
+}

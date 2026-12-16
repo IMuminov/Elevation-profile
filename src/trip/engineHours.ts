@@ -61,7 +61,7 @@ export function engineTime(i: FillupInterval, segments: readonly Segment[], stop
     const len = (s.endTs - s.startTs) / 1000;
     const c = clip(s.startTs, s.endTs, from, to) / 1000;
     if (c <= 0 || len <= 0) continue;
-    modeS[s.mode] += c;
+    modeS[s.mode] += s.movingS * (c / len);
     distM += s.distanceM * (c / len);
     movingS += s.movingS * (c / len);
   }

@@ -63,9 +63,16 @@ export function createAheadPanel(store: Store, opts: AheadPanelOptions): AheadPa
       : !hill ? 'No significant grades ahead'
       : `${hill.gradePct >= 0 ? 'Climb' : 'Descent'} ${distance > 0 ? `in ${formatDistance(distance, u)}` : 'now'} · ${hill.gradePct >= 0 ? '+' : ''}${hill.gradePct.toFixed(1)}% for ${formatDistance(hill.endM - Math.max(hill.startM, prog.distanceAlong), u)}`;
     const near = !!hill && distance <= ALERT_DISTANCE_M;
-    cards.replaceChildren(h('div', { class: `ahead-card steep${near ? ' near' : ''}` },
-      h('span', { class: 'ahead-label' }, 'Next hill'),
+    const reliable = !prog.offRoute && !stale && !(s.profile.missingFraction ?? 0);
+    const elevation = (m: number) => reliable && Number.isFinite(m) ? formatElevation(m,u) : '—';
+    cards.replaceChildren(
+      h('div',{class:'ahead-card'},h('span',{class:'ahead-label'},'Current elevation'),h('strong',{class:'ahead-med'},elevation(la.currentElevation))),
+      h('div',{class:'ahead-card'},h('span',{class:'ahead-label'},'Climb ahead'),h('strong',{class:'ahead-med'},elevation(la.totalClimb))),
+      h('div', { class: `ahead-card steep${near ? ' near' : ''}` },
+      h('span', { class: 'ahead-label' }, 'Next steep hill'),
       h('strong', { class: 'ahead-med' }, text),
+      hill ? h('button', { type:'button', class:'pp-btn', onclick: () => store.set({ hoverDistance: (hill.startM+hill.endM)/2 }) }, 'Highlight on map and profile') : null,
+      hill?.flatFuelGal !== undefined ? h('small',null,`${(hill.fuelGal-hill.flatFuelGal).toFixed(2)} gal vs flat · ${Math.round(hill.timeS/60)} min`) : null,
       hill ? h('small', null, `Model: ${hill.fuelGal.toFixed(1)} gal over entire hill · ${formatElevation(Math.abs(hill.elevationDeltaM), u)} elevation change · low speed ${Math.round(hill.minimumMps * (u === 'metric' ? 3.6 : 2.236936))} ${u === 'metric' ? 'km/h' : 'mph'} (estimate)`) : null));
 
   };

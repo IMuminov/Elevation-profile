@@ -22,6 +22,7 @@ export interface TruckSettings {
   /** Advanced: treat typical MPG at normal cruise as a measured flat-road reference and calibrate to it. */
   flatReference: boolean;
   /** Fixed measurement; null means an invalid or absent measurement. */
+  rejectedReference?: unknown;
   flatMeasurement?: FlatRoadReference | null;
   /** Advanced: value of one hour of driving ($/h) for the balanced comparison. */
   hourlyTimeValue: number | null;
@@ -108,6 +109,10 @@ export function parseSettings(raw: unknown): TruckSettings {
   if (!('flatMeasurement' in r) && out.flatReference &&
       num(r.weightLb, 'weightLb') !== null && num(r.typicalMpg, 'typicalMpg') !== null && num(r.cruiseMph, 'cruiseMph') !== null) {
     out.flatMeasurement = referenceFrom(out, 'migrated');
+  }
+  if ('rejectedReference' in r) out.rejectedReference = r.rejectedReference;
+  else if (!out.flatMeasurement && (out.flatReference || r.flatMeasurement != null)) {
+    out.rejectedReference = r.flatMeasurement ?? { weightLb: r.weightLb, typicalMpg: r.typicalMpg, cruiseMph: r.cruiseMph };
   }
   if (out.minSpeedMph >= out.maxSpeedMph) { out.minSpeedMph = d.minSpeedMph; out.maxSpeedMph = d.maxSpeedMph; }
   out.selectedMph = Math.min(out.maxSpeedMph, Math.max(out.minSpeedMph, out.selectedMph));

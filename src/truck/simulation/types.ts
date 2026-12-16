@@ -19,6 +19,7 @@ export interface SimOptions {
   /** Speed to be reached at the end of the route (default: no end constraint beyond the target/limits). */
   endSpeedMps?: number;
   massKg?: number;
+  massSchedule?: readonly { startM: number; massKg: number }[];
   /** Explicit scenario engagement; unknown assumes idle when coasting. */
   drivetrainEngaged?: boolean;
   /** Sea-level temperature (°C) for the air density along the route (model audit M2); default the standard 15 °C. */
@@ -51,6 +52,7 @@ export interface SimCoverage {
 }
 
 export interface RouteSimulation {
+  hills?: import('../../history/hills').HillForecast[];
   status: SimStatus;
   reason?: string;
   /** Node arrays (length = nodes reached; node 0 = route start). Meters, seconds, gallons, m/s. */

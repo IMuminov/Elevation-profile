@@ -13,13 +13,13 @@ export interface Remaining {
 }
 
 /** Remaining forecast from the map-matched progress (m from the route start), interpolated inside the segment. */
-export function remainingForecast(sim: RouteSimulation, progressM: number): Remaining | null {
+export function remainingForecast(sim: RouteSimulation, progressM: number, idlePerM = 0, stopPerM = 0): Remaining | null {
   if (sim.distance.length < 2 || !Number.isFinite(progressM)) return null;
   const here = simAt(sim, progressM);
   if (!here) return null;
   return {
-    remainingFuelGal: Math.max(0, sim.totals.fuelGal - here.fuelGal),
-    remainingTimeS: Math.max(0, sim.totals.movingTimeS - here.timeS),
+    remainingFuelGal: Math.max(0, sim.totals.fuelGal - here.fuelGal + idlePerM * (sim.totals.distanceM - here.distanceM)),
+    remainingTimeS: Math.max(0, sim.totals.movingTimeS - here.timeS + stopPerM * (sim.totals.distanceM - here.distanceM)),
     remainingDistanceM: Math.max(0, sim.totals.distanceM - here.distanceM),
     covered: !here.clamped || sim.status === 'complete',
   };
@@ -28,6 +28,7 @@ export function remainingForecast(sim: RouteSimulation, progressM: number): Rema
 export interface TrackedTrip {
   fuelGal: number;
   distanceM: number;
+  routeBaseM?: number;
   coveredS: number;
   gapS: number;
 }
@@ -50,8 +51,8 @@ export interface UpdatedForecast {
  * time, (b) tracked distance matches the map-matched progress, and (c) the simulated terrain coverage is adequate.
  * Otherwise the route forecast and the partial trip are reported separately.
  */
-export function updatedForecast(sim: RouteSimulation, trip: TrackedTrip, progressM: number): UpdatedForecast | null {
-  const remaining = remainingForecast(sim, progressM);
+export function updatedForecast(sim: RouteSimulation, trip: TrackedTrip, progressM: number, idlePerM = 0, stopPerM = 0): UpdatedForecast | null {
+  const remaining = remainingForecast(sim, progressM, idlePerM, stopPerM);
   if (!remaining) return null;
   const elapsed = trip.coveredS + trip.gapS;
   const trackedCoverage = elapsed > 0 ? trip.coveredS / elapsed : 0;
@@ -60,7 +61,7 @@ export function updatedForecast(sim: RouteSimulation, trip: TrackedTrip, progres
   else if (sim.coverage.terrainUsableFraction < TRUCK_SIM.minTerrainCoverage) withheld = 'route elevation coverage is too low';
   else if (!(trip.fuelGal >= 0) || !Number.isFinite(trip.fuelGal)) withheld = 'tracked fuel is invalid';
   else if (trackedCoverage < TRUCK_SIM.minTrackedCoverage) withheld = 'GPS tracking has too many gaps';
-  else if (Math.abs(trip.distanceM - progressM) > Math.max(1000, 0.1 * progressM)) {
+  else if (Math.abs(trip.distanceM - (trip.routeBaseM ?? 0) - progressM) > Math.max(1000, 0.1 * progressM)) {
     withheld = 'tracked distance does not match route progress';
   }
   const total = withheld === null ? trip.fuelGal + remaining.remainingFuelGal : null;

@@ -17,6 +17,10 @@ export interface HistoryTrip {
   terrain: TripTerrain | null;
   recordedGal: number | null;
   lanes: string[];
+  revisionKey?: string;
+  facilities?: { key: string; label: string; seconds: number }[];
+  gap?: { id: string; miles: number | null; pieces: TimeSplit[] };
+  loadedTime?: TimeSplit;
   segments: HistorySegment[];
 }
 export interface HistorySegment {
@@ -36,5 +40,6 @@ export interface BehaviorProfile {
   tripCount: number;
   matchedMiles: number;
   meanMovingMps: number | null;
+  stoppedSPerM?: number | null;
   engineIdleSPerM: number | null;
 }

@@ -11,13 +11,15 @@ import { sharedSettings } from '../truck/state/sharedSettings';
 import type { Load } from './api';
 import { createFuelJob, type FuelJob, type FuelState } from './fuelJob';
 import { sharedFillups } from '../fuel/fillupStore';
-import { planningFuel } from '../fuel/measuredMpg';
-import { recalledRunMph } from '../fuel/runSpeed';
-import { TRUCK } from '../truck/config';
-import { idleTempFactor } from '../truck/physics/idle';
-import { monthSurfaceTempC } from '../truck/physics/atmosphere';
+import { budget } from '../history/budget';
+import { currentHistory, observeHistory, scenarioFor } from '../history/context';
+import { corridorCells } from '../history/derive';
+import { sharedCalibStore } from '../trip/calibStore';
+import { resolveSharedProfile } from '../truck/state/resolveProfile';
+import { M_PER_MILE } from '../truck/physics/units';
 import type { FuelRecord } from './fuelRecord';
 import { priceRecord } from './fuelPrice';
+import { stopInstant } from './time';
 import { loadAuth } from './auth';
 import { postFuel } from './api';
 import { BotFuelStore } from './botFuelStore';
@@ -74,31 +76,47 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
       const [{ lbToKg }, { monthSeaLevelTempC }] = await Promise.all([import('../truck/physics/units'), import('../truck/physics/atmosphere')]);
       client ??= new SimulationClient(createRouteWorker);
       const resolved = resolveSharedProfile();
+      const now = Date.now();
+      const load = loads.get(loadId);
+      const before = inputs();
+      const scenario = scenarioFor(route.coordinates,lbToKg(weightLb),cruiseMph,now);
+      const costs = budget(fillups.all(),now,scenario);
+      const speedsMph = [...new Set([cruiseMph,scenario.speed])];
       const sims = await client.run({
         terrain: terrainFromProfile(profile), profile: resolved.effective,
-        drivetrain: defaultDrivetrain(), base: { massKg: lbToKg(weightLb), seaLevelTempC: monthSeaLevelTempC(new Date()) }, speedsMph: [cruiseMph],
+        drivetrain: defaultDrivetrain(), base: { massKg: lbToKg(weightLb), seaLevelTempC: monthSeaLevelTempC(new Date()) }, speedsMph,
       });
-      const sim = sims?.[0];
-      if (!sim) return null;
-      if (scope && scope === historyScope()) {
+      const generic = sims?.[0], personal = sims?.[1] ?? generic;
+      if (before !== inputs() || !generic || !personal || generic.status !== 'complete' || personal.status !== 'complete'
+        || resolved.signature !== resolveSharedProfile().signature || settings.get().cruiseMph !== cruiseMph
+        || scope !== historyScope() || hashOf([load]) !== hashOf([loads.get(loadId)])) return null;
+      const sim = scenario.promoted ? personal : generic;
+      if (scope && load) {
         const routeSignature = hashOf([route.coordinates, profile.points]);
-        const candidate = forecastCandidate({ id: hashOf([routeSignature, resolved.signature, weightLb, cruiseMph, monthSeaLevelTempC(new Date())]),
-          tripId: loadId, scope, routeSignature, modelSignature: resolved.signature, now: Date.now(),
-          pricePerGal: currentDieselPrice()?.pricePerGal ?? null, sim, simulationMode: appStore.get().liveMode === 'sim' });
-        if (candidate) void sharedDepartureDb().then((db) => db.putCandidate(candidate)).catch(() => undefined);
+        const deadhead = load.miles.deadhead;
+        const paired = {
+          personal: { distanceM: personal.distance, timeS: personal.timeS, fuelGal: personal.fuelGal },
+          genericIdlePerM: costs.generic, personalIdlePerM: costs.personal,
+          deadheadGal: deadhead === null ? null : deadhead / costs.deadheadMpg,
+          deadheadM: deadhead === null ? null : deadhead * M_PER_MILE,
+          lanes: corridorCells(route.coordinates), evidenceTrips: scenario.behavior.source === 'default' ? 0 : scenario.behavior.tripCount,
+          stopS: scenario.behavior.stoppedSPerM == null ? null : scenario.behavior.stoppedSPerM * sim.totals.distanceM,
+          promoted: scenario.promoted,
+        };
+        const version = load.pickedUpAt || load.deliveredAt ? 'late' : 'planned';
+        const candidate = forecastCandidate({ id: hashOf([routeSignature,resolved.signature,weightLb,cruiseMph,scenario.speed,
+          costs.generic,costs.personal,paired.deadheadGal,paired.evidenceTrips,paired.promoted,version,monthSeaLevelTempC(new Date())]),
+          tripId: loadId, scope, routeSignature, modelSignature: resolved.signature, now: Date.now(), version, paired,
+          pricePerGal: currentDieselPrice()?.pricePerGal ?? null, sim:generic, simulationMode: appStore.get().liveMode === 'sim' });
+        if (candidate) await sharedDepartureDb().then(db => db.putCandidate(candidate)).catch(() => undefined);
       }
       return {
-        speedMph: cruiseMph, fuelGal: sim.totals.fuelGal, distanceM: sim.totals.distanceM,
+        speedMph: scenario.reference, idleGalPerMile: costs.idleGalPerMile, fuelGal: sim.totals.fuelGal, distanceM: sim.totals.distanceM,
         reducedFidelity: sim.coverage.reducedFidelity, terrainUsableFraction: sim.coverage.terrainUsableFraction,
       };
     },
     now: Date.now,
-    planning: () => {
-      // idle priced at this month's rate (heater / A/C), driving time at the truck's own running speed (model audit M5, M10)
-      const idleGalPerH = TRUCK.priors.idleFuelGalPerH * idleTempFactor(monthSurfaceTempC(new Date()));
-      const p = planningFuel(fillups.all(), idleGalPerH, recalledRunMph(typeof localStorage === 'undefined' ? null : localStorage));
-      return { deadheadMpg: p.mpg, idleGalPerMile: p.idleGalPerMile };
-    },
+    planning: () => budget(fillups.all(),Date.now()),
     setTimer: (fn, ms) => window.setTimeout(fn, ms),
     clearTimer: (id) => window.clearTimeout(id),
     isVisible: () => document.visibilityState === 'visible',
@@ -108,6 +126,21 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
     gapMs: LOADS_UI.fuelGapMs,
   });
 
+  const inputs = () => {
+    const b = budget(fillups.all(),Date.now());
+    const { trips,scores } = currentHistory();
+    return hashOf([historyScope(),trips.map(t=>t.sourceRevision),scores,settings.get().cruiseMph,resolveSharedProfile().signature,b.deadheadMpg,b.idleGalPerMile]);
+  };
+  let last = inputs();
+  const refresh = () => {
+    const next = inputs();
+    if (last === next) return;
+    last = next;
+    for (const l of loads.values()) if (!l.deliveredAt && !l.settlementId && (stopInstant(l.delivery,'end') ?? Infinity) >= Date.now()) job.recalculate(l.id);
+  };
+  const subscriptions = [settings.subscribe(refresh),sharedCalibStore().subscribe(refresh),fillups.subscribe(refresh),observeHistory(refresh)];
+  const dispose = job.dispose;
+  job.dispose = () => { subscriptions.forEach(fn => fn()); dispose(); };
   return {
     job,
     lookup: pricedAll,

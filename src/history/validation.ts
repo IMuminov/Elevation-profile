@@ -17,13 +17,13 @@ export interface FuelValidation {
 }
 export function validateInterval(interval: FillupInterval, slices: readonly ForecastSlice[]): FuelValidation {
   const result: FuelValidation = { id: `${interval.fromFillupId}>${interval.toFillupId}`, measuredGal: interval.gallonsMeasured,
-    correctedMiles: interval.milesOdometer, genericGal: null, personalizedGal: null, exclusion: null };
+    correctedMiles: interval.milesOdometer ?? interval.milesGps, genericGal: null, personalizedGal: null, exclusion: null };
   const reject = (exclusion: string) => ({ ...result, exclusion });
-  if (!interval.usable || !(interval.gallonsMeasured > 0) || interval.flags.some((f) => OUT_OF_ORDINARY.has(f.kind))) return reject('Ineligible pump interval');
+  if (!Number.isFinite(interval.gallonsMeasured) || !(interval.toTs > interval.fromTs) || !interval.usable || !(interval.gallonsMeasured > 0) || interval.flags.some((f) => OUT_OF_ORDINARY.has(f.kind))) return reject('Ineligible pump interval');
   const relevant = slices.filter((s) => s.toTs > interval.fromTs && s.fromTs < interval.toTs).sort((a, b) => a.fromTs - b.fromTs);
   let cursor = interval.fromTs, genericGal = 0, personalizedGal = 0;
   for (const s of relevant) {
-    if (!s.aligned || s.knownAtTs > s.fromTs || s.fromTs !== cursor || s.toTs <= cursor || s.toTs > interval.toTs) return reject('Unaligned, missing or overlapping forecast coverage');
+    if (!Number.isFinite(s.knownAtTs) || !s.aligned || s.knownAtTs > s.fromTs || s.fromTs !== cursor || s.toTs <= cursor || s.toTs > interval.toTs) return reject('Unaligned, missing or overlapping forecast coverage');
     if (![s.genericGal, s.personalizedGal].every((v) => Number.isFinite(v) && v >= 0)) return reject('Invalid forecast gallons');
     cursor = s.toTs; genericGal += s.genericGal; personalizedGal += s.personalizedGal;
   }

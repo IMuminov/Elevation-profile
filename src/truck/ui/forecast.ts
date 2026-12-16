@@ -1,3 +1,4 @@
+import { observeHistory, scenarioFor } from '../../history/context';
 import { hillForecasts, type HillForecast } from '../../history/hills';
 import type { Store } from '../../state/store';
 import type { Profile, Route } from '../../types';
@@ -29,6 +30,7 @@ export interface ForecastState {
   impact: TerrainImpact | null;
   routeLengthM: number;
   hills?: readonly HillForecast[];
+  scenario?: ReturnType<typeof scenarioFor>;
   forecastId?: string;
 }
 
@@ -110,7 +112,8 @@ export function createForecast(deps: ForecastDeps): Forecast {
       routeId: routeKey(route), elevationVersion: elevationVersion(prof), profileHash: hashOf(profile),
       settings: hashOf({ w: profile.massKg, t: seaLevelTempC }),
     };
-    const speeds = [...new Set([set.cruiseMph, ...TRUCK_OPT.cachedSpeedsMph.filter(inRange)])];
+    const scenario = scenarioFor(route.coordinates,profile.massKg,set.cruiseMph);
+    const speeds = [...new Set([set.cruiseMph, scenario.speed, ...TRUCK_OPT.cachedSpeedsMph.filter(inRange)])];
     const sel = range.includes(set.selectedMph) ? set.selectedMph : Math.round(set.selectedMph);
     const run = (t: TruckTerrain) => (mph: number[]) =>
       client.run({ terrain: t, profile, drivetrain: dt, base: { seaLevelTempC }, speedsMph: mph });
@@ -120,11 +123,11 @@ export function createForecast(deps: ForecastDeps): Forecast {
     try {
       const main = await computeScenarios({ keyBase: base, speedsMph: speeds, cache, run: run(terrain) });
       if (my !== token || !main) return;
-      const reference = main.find((x) => x.speedMph === set.cruiseMph) ?? null;
+      const reference = main.find((x) => x.speedMph === scenario.reference) ?? null;
       let impact = state.impact;
       if (!withSelected || !impact) {
         const flat = await computeScenarios({
-          keyBase: { ...base, routeId: `${base.routeId}#flat` }, speedsMph: [set.cruiseMph], cache, run: run(flatTerrain(terrain)),
+          keyBase: { ...base, routeId: `${base.routeId}#flat` }, speedsMph: [scenario.reference], cache, run: run(flatTerrain(terrain)),
         });
         if (my !== token || !flat) return;
         const f: RouteSimulation | undefined = flat[0]?.sim;
@@ -133,7 +136,7 @@ export function createForecast(deps: ForecastDeps): Forecast {
       const have = main.find((x) => x.speedMph === sel) ?? null;
       emit({
         status: 'ready', message: null, scenarios: main, reference, selected: have,
-        hills: reference ? hillForecasts(terrain, reference.sim) : [], forecastId: hashOf([base, set.cruiseMph]),
+        scenario, hills: reference ? reference.sim.hills ?? hillForecasts(terrain, reference.sim) : [], forecastId: hashOf([base, scenario.reference]),
         selectedPending: have === null, impact, routeLengthM: length,
       });
       if (have === null) {
@@ -164,7 +167,7 @@ export function createForecast(deps: ForecastDeps): Forecast {
     });
     if (my !== token || !all) return;
     emit({
-      status: 'ready', message: null, hills: state.hills, forecastId: state.forecastId, scenarios: all, reference: all.find((x) => x.speedMph === reference?.speedMph) ?? reference,
+      status: 'ready', message: null, scenario: state.scenario, hills: state.hills, forecastId: state.forecastId, scenarios: all, reference: all.find((x) => x.speedMph === reference?.speedMph) ?? reference,
       selected: all.find((x) => x.speedMph === sel) ?? null, selectedPending: false, impact, routeLengthM: length,
     });
   }
@@ -181,6 +184,12 @@ export function createForecast(deps: ForecastDeps): Forecast {
   let lastSettingsKey = settingsKey(settings.get());
   let lastSelected = settings.get().selectedMph;
 
+  const unsubHistory = observeHistory(() => {
+    const s = store.get(), r = s.routes[s.activeRouteIndex];
+    if (!r || !state.scenario) return;
+    const next = scenarioFor(r.coordinates,deps.getProfile().massKg,settings.get().cruiseMph,state.scenario.behavior.cutoffTs);
+    if (hashOf(next) !== hashOf(state.scenario)) schedule(true);
+  });
   const unsubStore = store.subscribe(['routes', 'activeRouteIndex', 'profile', 'profileStatus'], () => schedule(true));
   const unsubSettings = settings.subscribe((s) => {
     const key = settingsKey(s);
@@ -200,6 +209,7 @@ export function createForecast(deps: ForecastDeps): Forecast {
       token++;
       client.cancel();
       if (timer !== null) clrT(timer);
+      unsubHistory();
       unsubStore();
       unsubSettings();
       subs.clear();

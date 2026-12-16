@@ -65,3 +65,10 @@ describe('engine hours → driving and idle', () => {
     expect(engineTime(iv({ engineMinutes: null }), segs, stops)).toBeNull();
   });
 });
+
+it('only counts moving seconds of a clipped mixed driving and stop segment', () => {
+  const mixed = { ...seg(0,2,30), movingS:3600 };
+  const t = engineTime(iv({ toTs:T0+H,engineMinutes:60,milesGps:30,milesOdometer:30 }),[mixed],[])!;
+  expect(t.modeS.cruise).toBe(1800);
+  expect(t.idleS).toBe(1800);
+});

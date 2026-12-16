@@ -5,7 +5,7 @@ import { currentDieselPrice } from './currentPrice';
 import '../styles/fuel.css';
 import type { Load } from '../loads/api';
 import { routeTitle } from '../loads/format';
-import { loadGrossLb } from '../loads/fuelRecord';
+import { addressesHash, isOutdated, loadGrossLb } from '../loads/fuelRecord';
 import { lbToKg } from '../truck/physics/units';
 import type { FuelView } from '../loads/fuelService';
 import { isLive } from '../loads/live';
@@ -30,6 +30,7 @@ import type { SimulationClient } from '../truck/worker/simulationClient';
 import { sharedFillups, type FillupStore } from './fillupStore';
 import { placeText, usd as usdCents, whenLabel } from './fillups';
 import { createTripCards } from './tripCards';
+import { budget } from '../history/budget';
 import { savedMetrics } from './savedMetrics';
 
 export interface FuelNowDeps {
@@ -99,6 +100,9 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
     void deps.loads().then((l) => { const old = getProfile().massKg; loads = l; loadsAsked = true; if (getProfile().massKg !== old) { syncProfile(); forecast.refresh(); } schedule(); }, () => { loadsAsked = true; });
   };
 
+  const summary = h('p',{class:'ns-note',hidden:true});
+  el.prepend(summary);
+  let rerouteId = '';
   let queued = false;
   const render = (): void => {
     queued = false;
@@ -106,12 +110,17 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
     const s = store.get();
     const t = truck.get();
     const price = currentDieselPrice()?.pricePerGal ?? null; // the fill-ups of the last 7 days
-    const ref = f.reference;
+    const idle = budget(fillupStore.all(),Date.now(),f.scenario).selected;
+    const stop = f.scenario?.promoted ? f.scenario.behavior.stoppedSPerM ?? 0 : 0;
+    const raw = f.reference;
+    const distance = raw?.sim.totals.distanceM ?? 0;
+    const gal = (raw?.fuelGal ?? 0) + distance * idle;
+    const ref = raw && gal > 0 ? { ...raw, fuelGal:gal, mpg:distance/M_PER_MILE/gal } : raw;
     const prog = s.progress?.distanceAlong ?? null;
     const liveOn = s.liveMode !== 'off';
-    const remaining = ref && prog !== null && liveOn ? remainingForecast(ref.sim, prog) : null;
+    const remaining = ref && prog !== null && liveOn ? remainingForecast(ref.sim, prog,idle,stop) : null;
     const updated = t.tracking && ref && prog !== null
-      ? updatedForecast(ref.sim, { fuelGal: t.trip.fuelGal, distanceM: t.trip.distanceM, coveredS: t.trip.coveredS, gapS: t.trip.gapS }, prog)
+      ? updatedForecast(ref.sim, { fuelGal: t.trip.fuelGal, distanceM: t.trip.distanceM, coveredS: t.trip.coveredS, gapS: t.trip.gapS, routeBaseM:t.trip.routeBaseM }, prog,idle,stop)
       : null;
     const src = s.routeSource;
     const load = src.kind === 'load' ? loads.find((l) => l.id === src.loadId) ?? null : null;
@@ -120,7 +129,22 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
       reference: ref, impact: f.impact, live: t.live, liveOn, updated, remaining, dieselPrice: price,
       computing: f.status === 'computing' || f.status === 'noProfile',
     });
-    metrics.update(saved && s.routes.length ? savedMetrics(base, saved) : base, qualityIndicator(ref, t.live));
+    const showSaved = saved && !liveOn && load && !isOutdated(saved,load) && saved.addressesHash === addressesHash(load)
+      && saved.cruiseMph === settings.get().cruiseMph && s.routes.length && s.tripPlannedM === null && s.activeRouteIndex === 0;
+    metrics.update(showSaved ? savedMetrics(base,saved) : base, qualityIndicator(ref, t.live));
+    const scenario = f.scenario;
+    const stops = scenario?.behavior.stoppedSPerM;
+    const stopText = stops == null ? 'Stop duration unknown' : `Estimated stops ${Math.round(stops * distance / 60)} min`;
+    const arrival = ref && stops != null && !liveOn ? new Date(Date.now() + (ref.timeS + stops * distance)*1000).toLocaleString() : null;
+    summary.hidden = !ref?.complete;
+    summary.textContent = showSaved ? `Saved plan · all miles including ${saved.deadheadMiles.toFixed(0)} empty mi`
+      : `${scenario?.promoted ? 'Personalized' : 'Generic'} route · ${(idle*distance).toFixed(1)} gal planned idle · ${stopText}${arrival ? ' · Leaving now, estimated arrival ' + arrival : ''}`;
+    if (s.tripPlannedM !== null && s.liveMode === 'gps' && load && ref?.complete && f.forecastId && f.forecastId !== rerouteId) {
+      const id = rerouteId = f.forecastId;
+      const modelSignature = resolveProfile(settings.get(),calib).signature;
+      const now = Date.now();
+      void import('../history/reroute').then(m => m.recordReroute(load.id,id,modelSignature,ref.sim,price,now)).catch(() => undefined);
+    }
     speed.update(f);
     compare.update(f);
     diag.update(t.live, f, t.profile, dt);

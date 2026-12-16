@@ -1,7 +1,7 @@
 // The fuel estimate saved with a load: pure helpers. The gallons maths is `previewEstimate` (src/finance/fuelEstimate.ts).
-import { FINANCE, TRIP } from '../config';
+import { FINANCE } from '../config';
 import { previewEstimate } from '../finance/fuelEstimate';
-import { parseCargoLb } from '../trip/loadMass';
+import { weightOf } from '../work/weight';
 import type { PriceBasis } from '../fuel/dieselPrice';
 import type { Load } from './api';
 
@@ -38,6 +38,7 @@ export interface RouteTerrain { climbM: number; descentM: number; maxElevM: numb
 
 /** What the simulator reports for the reference (normal cruising speed) scenario. */
 export interface SimSummary {
+  idleGalPerMile?: number;
   speedMph: number;
   fuelGal: number;
   distanceM: number;
@@ -75,13 +76,13 @@ function fnv(text: string): string {
  * The truck's gross weight while hauling this load (model audit M1): the tare (tractor + empty trailer) plus the cargo
  * read from the load's weight text, else plus the typical cargo (`assumed`). The same rule the trip model uses.
  */
-export function loadGrossLb(load: Pick<Load, 'weight'>): { lb: number; assumed: boolean } {
-  const cargo = parseCargoLb(load.weight);
-  return { lb: TRIP.calib.tareLb + (cargo ?? TRIP.calib.typicalCargoLb), assumed: cargo === null };
+export function loadGrossLb(load: Pick<Load, 'weight' | 'scaleLbs'>): { lb: number; assumed: boolean } {
+  const { grossLb } = weightOf(load);
+  return { lb: grossLb.v, assumed: grossLb.est };
 }
 
 /** A saved estimate that the current model would not reproduce: another weight for the load, or an older model. */
-export const isOutdated = (r: Pick<FuelRecord, 'weightLb' | 'modelVersion'>, load: Pick<Load, 'weight'>): boolean =>
+export const isOutdated = (r: Pick<FuelRecord, 'weightLb' | 'modelVersion'>, load: Pick<Load, 'weight' | 'scaleLbs'>): boolean =>
   r.weightLb !== loadGrossLb(load).lb || r.modelVersion !== FINANCE.fuelModelVersion;
 
 /** Identity of the two stops' addresses; a change means the saved estimate no longer describes the load. */
@@ -100,7 +101,7 @@ export function buildFuelRecord(i: FuelInputs): FuelRecord {
   const p = previewEstimate({
     loadRevision: 0, routeRef: '', sim: i.sim, truck: { weightLb: i.weightLb, cruiseMph: i.cruiseMph },
     deadheadMiles, dieselPriceUsd: null, priceSource: '', priceDate: '', zipOnly: i.zipOnly,
-    deadheadMpg: i.planning?.deadheadMpg, idleGalPerMile: i.planning?.idleGalPerMile,
+    deadheadMpg: i.planning?.deadheadMpg, idleGalPerMile: i.sim.idleGalPerMile ?? i.planning?.idleGalPerMile,
   });
   const miles = p.loadedMiles + deadheadMiles;
   const t = i.terrain && [i.terrain.climbM, i.terrain.descentM, i.terrain.maxElevM].every(Number.isFinite) ? i.terrain : null;

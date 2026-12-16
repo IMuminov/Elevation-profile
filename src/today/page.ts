@@ -208,7 +208,13 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const forecastRecord = model?.load ? records?.get(model.load.id) : null;
     forecastSlot.show(JSON.stringify(forecastRecord ?? null), () => forecastRecord ? rowGroup([
       row({ title: 'Planned fuel (all miles)', subtitle: `${forecastRecord.gallons.toFixed(1)} gal · ${forecastRecord.mpg.toFixed(1)} mpg${forecastRecord.costUsd === null ? '' : ` · $${Math.round(forecastRecord.costUsd)}`}`,
-        icon: 'fuelPump' }),
+        icon: 'fuelPump', onClick: () => {
+          const src = deps.store.get().routeSource;
+          if (src.kind === 'load' && src.loadId === forecastRecord.loadId) return openFuelNow();
+          if (model?.load && deps.fuelNow) void import('../loads/openRoute').then(r => r.openLoadRoute(model.load!, {
+            store: deps.store, search: q => searchPlaces(q), showMap: openFuelNow, toast: m => toast(m, { type: 'error' }),
+          }));
+        } }),
     ]) : null);
     shown = trip ? { load: trip.load, miles: milesOf(m, trip.id), tracked: model?.fraction !== null } : null;
     live = card && counters && trip

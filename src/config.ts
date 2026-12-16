@@ -464,7 +464,7 @@ export const STATE_ZONES: Readonly<Record<string, string>> = {
 /** A load's fuel estimate (src/finance/fuelEstimate.ts; payload documented in docs/FINANCE.md). */
 export const FINANCE = {
   /** Fuel model identity saved with every estimate; bump when the simulator changes. */
-  fuelModelVersion: 'truck-sim-3',
+  fuelModelVersion: 'truck-sim-4',
   /** Mixed-trip MPG for deadhead miles that the route simulation does not cover, used only until the fill-ups give a
    *  measured one (src/fuel/measuredMpg.ts): an old 8.1 dash-mpg trip in ground miles. */
   deadheadMpg: 7.75,
@@ -1041,6 +1041,9 @@ export const ENTRY = {
 
 /** Driving history: conservative defaults; evidence remains in shadow mode until validated. */
 export const HISTORY = {
+  maxMissingFraction: 0.1,
+  alignmentToleranceMs: 2000,
+  distanceTolerance: 0.08,
   windowDays: 90,
   halfLifeDays: 30,
   minLaneTrips: 3,

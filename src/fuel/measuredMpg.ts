@@ -29,6 +29,7 @@ export interface PlanningFuel {
  */
 export function planningFuel(
   fillups: readonly Fillup[], idleGalPerH: number = TRUCK.priors.idleFuelGalPerH, runMph: number | null = null,
+  engine?: ReadonlyMap<string, import('../trip/engineHours').EngineTime>,
 ): PlanningFuel {
   const mph = runMph !== null && runMph > 0 ? runMph : TRIP.engineHours.fallbackRunMph;
   const ints = fillupIntervals(fillups, [], null)
@@ -38,7 +39,10 @@ export function planningFuel(
   const gallons = ints.reduce((t, i) => t + i.gallonsMeasured, 0);
   const withHours = ints.filter((i) => i.engineMinutes !== null);
   const hMiles = withHours.reduce((t, i) => t + i.milesOdometer!, 0);
-  const idleH = withHours.reduce((t, i) => t + Math.max(0, i.engineMinutes! / 60 - i.milesOdometer! / mph), 0);
+  const idleH = withHours.reduce((t, i) => {
+    const own = engine?.get(`${i.fromFillupId}>${i.toFillupId}`);
+    return t + (own ? own.idleS / 3600 : Math.max(0, i.engineMinutes! / 60 - i.milesOdometer! / mph));
+  }, 0);
   const idle = { idleGalPerMile: hMiles > 0 ? (idleH * idleGalPerH) / hMiles : 0, idleIntervals: withHours.length };
   if (!(miles > 0 && gallons > 0)) return { mpg: FINANCE.deadheadMpg, source: 'assumed', intervals: 0, miles: 0, gallons: 0, ...idle };
   return { mpg: miles / gallons, source: 'measured', intervals: ints.length, miles, gallons, ...idle };

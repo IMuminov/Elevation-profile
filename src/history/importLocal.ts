@@ -23,7 +23,8 @@ export async function indexLocalDays(
     if (!day) continue;
     if (signal?.aborted) break;
     await facts.put(factsOf(prepareDay(day), Math.max(Date.now(), d.savedAt)));
-    progress?.(++count, days.length);
+    count++;
+    progress?.(count, days.length);
     if (count % WORK.pipeline.daysPerRun === 0) await new Promise<void>((resolve) => setTimeout(resolve, 0));
   }
   return count;

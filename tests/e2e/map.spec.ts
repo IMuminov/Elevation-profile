@@ -1,3 +1,4 @@
+import { mockMapNetwork } from './helpers';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
@@ -9,6 +10,7 @@ const style = {
 };
 
 test('map and 3D toggle work with mocked network', async ({ page }) => {
+  await mockMapNetwork(page);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {

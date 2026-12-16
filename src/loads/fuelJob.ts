@@ -55,6 +55,7 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
   let loads = new Map<string, Load>();
   let order: string[] = []; // oldest saved first
   const failures = new Map<string, Failure>();
+  const revisions = new Map<string, number>();
   const forced = new Set<string>(); // loads the user asked to recalculate
   const subs = new Set<() => void>();
   let running: string | null = null;
@@ -65,13 +66,15 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
   const emit = (): void => { for (const fn of [...subs]) fn(); };
   const record = (id: string): FuelRecord | null => deps.store.get(id);
 
+  const stale = (r: FuelRecord, l: Load) => isOutdated(r,l) || (!l.deliveredAt && !l.settlementId &&
+    (r.deadheadMiles !== Math.max(0,l.miles.deadhead ?? 0) || r.cruiseMph !== deps.settings.get().cruiseMph));
   const wanted = (id: string): boolean => {
     const l = loads.get(id);
     if (!l || !hasStops(l)) return false;
     if (forced.has(id)) return true;
     const r = record(id);
     // a saved estimate made at another weight or with an older model is redone once, on its own (model audit M1)
-    return r === null || (r.addressesHash === addressesHash(l) && isOutdated(r, l));
+    return r === null || (r.addressesHash === addressesHash(l) && stale(r, l));
   };
 
   function state(id: string): FuelState {
@@ -81,7 +84,7 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     if (running === id) return 'running';
     if (r && forced.has(id)) return failures.get(id)?.gaveUp ? 'failed' : 'queued';
     if (r && r.addressesHash !== addressesHash(l)) return 'stale';
-    if (r && isOutdated(r, l)) return failures.get(id)?.gaveUp ? 'failed' : 'queued';
+    if (r && stale(r, l)) return failures.get(id)?.gaveUp ? 'failed' : 'queued';
     if (r) return 'done';
     if (!hasStops(l)) return 'none';
     return failures.get(id)?.gaveUp ? 'failed' : 'queued';
@@ -140,16 +143,19 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     if (!l) return;
     running = id;
     const mine = ++runToken;
+    const revision = revisions.get(id);
     emit();
     const replace = forced.has(id) || record(id) !== null;
     try {
       const r = await calculate(l);
       if (disposed || mine !== runToken) return;
+      const current = loads.get(id);
+      if (!current || revision !== revisions.get(id) || addressesHash(current) !== r.addressesHash || stale(r, current)) return;
       await deps.store.put(r, { replace });
       failures.delete(id);
-      forced.delete(id);
+      if (revision === revisions.get(id)) forced.delete(id);
     } catch {
-      if (disposed || mine !== runToken) return;
+      if (disposed || mine !== runToken || revision !== revisions.get(id)) return;
       const f = failures.get(id) ?? { count: 0, nextAt: 0, gaveUp: false };
       f.count += 1;
       if (f.count > deps.retries) f.gaveUp = true;
@@ -181,6 +187,7 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     },
     recalculate(id) {
       if (!loads.has(id)) return;
+      revisions.set(id, (revisions.get(id) ?? 0) + 1);
       forced.add(id);
       failures.delete(id);
       emit();

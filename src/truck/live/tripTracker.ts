@@ -17,6 +17,7 @@ export interface TripState {
   /** Timestamp of the last accepted event, used to detect and measure gaps (also across reloads). */
   lastSeenMs: number | null;
   prev: TripPrev | null;
+  routeBaseM?: number;
   distanceM: number;
   /** Seconds covered by valid integrated intervals. */
   coveredS: number;
@@ -80,7 +81,7 @@ export function reduceTrip(t: TripState, e: TripEvent): TripState {
       return t;
     case 'reroute':
       // Accumulated totals stay; distance baseline is re-established from the new route's progress.
-      return { ...t, reroutes: t.reroutes + 1, routeKey: e.routeKey, prev: t.prev ? { ...t.prev, distanceAlongM: null } : null };
+      return { ...t, routeBaseM: t.distanceM, reroutes: t.reroutes + 1, routeKey: e.routeKey, prev: t.prev ? { ...t.prev, distanceAlongM: null } : null };
     case 'sample':
       return applySample(t, e, C);
   }
@@ -167,6 +168,7 @@ export function parseTrip(raw: unknown): TripState | null {
     startedAtMs: startedAtMs as number,
     lastSeenMs: lastSeen,
     prev: null, // after reopening, the next valid sample re-baselines and the elapsed time counts as a gap
+    ...(num('routeBaseM') !== null ? { routeBaseM: num('routeBaseM')! } : {}),
     distanceM: distanceM as number,
     coveredS: coveredS as number,
     gapS: gapS as number,

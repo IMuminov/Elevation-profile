@@ -1,6 +1,8 @@
+import { mockMapNetwork } from './helpers';
 import { expect, test } from '@playwright/test';
 
 test('app shell loads without console errors', async ({ page }) => {
+  await mockMapNetwork(page);
   const errors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());

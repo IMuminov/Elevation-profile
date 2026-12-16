@@ -179,7 +179,7 @@ export function buildWork(input: WorkInput): WorkModel {
   return {
     trips, gaps, weeks, undated: ordered.undated, intervals: fuel.intervals, current: live[live.length - 1] ?? null,
     openGap: gaps.find((g) => g.endTs === null) ?? null, today,
-    track: track ? { samples: track.samples, segments: track.segments } : null, fillTs: fuel.fillTs, profiles,
+    engine: track?.engine, track: track ? { samples: track.samples, segments: track.segments } : null, fillTs: fuel.fillTs, profiles,
   };
 }
 

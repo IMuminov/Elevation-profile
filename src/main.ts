@@ -168,30 +168,8 @@ const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('
       settlements: { get: () => settlements.all(), subscribe: (fn) => settlements.subscribe(fn) },
       estimates: { get: () => fuel.lookupRecords(), subscribe: (fn) => fuel.subscribe(fn) },
     });
-    // Freeze the earliest valid saved prediction when the same work model identifies a real departure.
-    void import('./history/departureStore').then(async (d) => {
-      const { historyScope } = await import('./history/scope');
-      const db = await d.sharedDepartureDb();
-      let busy = false;
-      let pending = false;
-      const lock = () => {
-        pending = true;
-        if (busy) return;
-        busy = true;
-        void (async () => {
-          while (pending) {
-            pending = false;
-            const scope = historyScope();
-            if (!scope) continue;
-            for (const t of work.get().trips) if (t.pickup.depart && t.pickup.depart.ts <= Date.now()) {
-              await d.lockDeparture(db, scope, t.id, t.pickup.depart);
-            }
-          }
-        })().catch(() => undefined).finally(() => { busy = false; });
-      };
-      work.subscribe(lock);
-      lock();
-    }).catch(() => undefined);
+    void import('./history/runtime').then(({ startHistory }) =>
+      startHistory(work, () => pipe.facts.current(), () => fillups.all(), id => enrich.all()['trip:' + id]?.parts?.total ?? null));
     // Part 9: the fuel model, terrain and weather of each closed trip and gap, in the background (its own chunk)
     void import('./work/appEnrich').then((m) => m.startEnrich({ work, pipe, store: enrich, fillups })).catch(() => undefined);
     return work;

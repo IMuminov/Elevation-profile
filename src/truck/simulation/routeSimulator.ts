@@ -104,7 +104,13 @@ export function simulateRoute(
   if (!(opts.targetSpeedMps > 0) || !Number.isFinite(opts.targetSpeedMps)) {
     return emptyResult('invalid', 'target speed must be positive', opts);
   }
-  const mass = opts.massKg ?? profile.massKg;
+  const schedule = opts.massSchedule ?? [];
+  if (schedule.some((m,i) => !Number.isFinite(m.massKg + m.startM) || m.massKg <= 0 || m.startM < 0 || (i && m.startM <= schedule[i-1]!.startM))) {
+    return emptyResult('invalid','invalid mass schedule',opts);
+  }
+  let change = 0;
+  let mass = opts.massKg ?? profile.massKg;
+  if (schedule[0]?.startM === 0) mass = schedule[change++]!.massKg;
   const maxDt = Math.max(0.02, Math.min(opts.maxDtS ?? TRUCK_SIM.maxDtS, 1));
   const nSeg = n - 1;
   const segLen = new Float64Array(nSeg);
@@ -142,6 +148,7 @@ export function simulateRoute(
 
   outer: for (let i = 0; i < nSeg; i++) {
     if (opts.signal?.aborted) { status = 'aborted'; reason = 'cancelled'; break; }
+    while (change < schedule.length && schedule[change]!.startM <= terrain.distance[i]! - terrain.distance[0]!) mass = schedule[change++]!.massKg;
     const g = segmentGrade(terrain, i);
     const qa = terrain.quality[i]!;
     const qb = terrain.quality[i + 1]!;

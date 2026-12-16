@@ -79,6 +79,7 @@ export interface WorkModel { trips: Trip[]; gaps: Gap[]; weeks: Week[]; undated:
   /** Every closed fill-up interval and what each trip and gap piece got of it (§4.4, I2). */ intervals: import('./fuelAlloc').IntervalAlloc[];
   /** The trip under way, or null between loads. */ current: Trip | null; openGap: Gap | null; today: string;
   /** The recorded track the model stands on: the trip chart and the map track read it (Part 8); null without day facts. */
+  engine?: ReadonlyMap<string, import('../trip/engineHours').EngineTime>;
   track: { samples: FactSample[]; segments: Segment[] } | null;
   /** The times of the full fill-ups that cut the fuel timeline, as the model read them (the enrichment cuts at them). */
   fillTs: number[];

@@ -19,8 +19,8 @@ const CORRIDORS: Array<{ key: string; name: string; total: string; payment?: str
   { key: 'boston-nyc', name: 'Boston → New York', total: '$13' },
   { key: 'nyc-dc', name: 'New York → Washington', total: '$79' },
   { key: 'philly-pittsburgh', name: 'Philadelphia → Pittsburgh', total: '$156' },
-  // I-94 / I-65 are free, but central Indiana lies outside every loaded tariff region: not called verified
-  { key: 'chicago-indy', name: 'Chicago → Indianapolis', total: 'No tolls reported (not verified)' },
+  // I-94 / I-65 are verified free with the current tariff regions (tollQaCorridors.test.ts)
+  { key: 'chicago-indy', name: 'Chicago → Indianapolis', total: 'No tolls' },
   // the Kansas Turnpike publishes cash fares only (a transponder is "unpriced")
   { key: 'kc-wichita', name: 'Kansas City → Wichita', total: '$37', payment: 'cash' },
   { key: 'okc-tulsa', name: 'Oklahoma City → Tulsa', total: '$44' },

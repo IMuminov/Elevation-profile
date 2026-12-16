@@ -5,6 +5,7 @@ import { simAt } from '../truck/simulation/lookup';
 
 export interface HillForecast {
   startM: number; endM: number; lengthM: number; gradePct: number; elevationDeltaM: number;
+  flatFuelGal?: number;
   fuelGal: number; timeS: number; entryMps: number; minimumMps: number; exitMps: number;
 }
 
@@ -15,15 +16,16 @@ export function hillForecasts(terrain: TruckTerrain, sim: RouteSimulation): Hill
     terrain.quality[i] === 'reliable' || terrain.quality[i] === 'estimated' ? g * 100 : 0);
   const sections = findSteepSections(terrain.distance, grade, terrain.elevation);
   const out: HillForecast[] = [];
+  let cursor = 0;
   for (const s of sections) {
     if (!(s.endD > s.startD) || !Number.isFinite(s.gain)) continue;
     let valid = true;
     const a = simAt(sim, s.startD), b = simAt(sim, s.endD);
     if (!a || !b || a.clamped || b.clamped) continue;
     let minimumMps = Math.min(a.speedMps, b.speedMps);
-    for (let i = 0; i < terrain.distance.length; i++) {
+    while (cursor < terrain.distance.length && terrain.distance[cursor]! < s.startD) cursor++;
+    for (let i = cursor; i < terrain.distance.length; i++) {
       const d = terrain.distance[i]!;
-      if (d < s.startD) continue;
       if (d > s.endD) break;
       if (terrain.quality[i] === 'low' || terrain.quality[i] === 'unavailable') { valid = false; break; }
       const point = simAt(sim, d);

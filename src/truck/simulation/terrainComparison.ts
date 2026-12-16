@@ -32,7 +32,7 @@ export function flatKey(t: TruckTerrain, profile: TruckProfile, o: SimOptions): 
   const n = t.distance.length;
   return JSON.stringify([
     n, t.stepM, t.distance[n - 1] ?? 0, profile, o.targetSpeedMps, o.initialSpeedMps ?? null, o.endSpeedMps ?? null,
-    o.massKg ?? null, o.maxDtS ?? null, o.seaLevelTempC ?? null, o.descentOverspeedMps ?? null,
+    o.massKg ?? null, o.massSchedule ?? null, o.maxDtS ?? null, o.seaLevelTempC ?? null, o.descentOverspeedMps ?? null,
     o.drivetrainEngaged ?? null, Array.from(t.distance), Array.from(t.elevation), hashLimits(o),
   ]);
 }
@@ -58,7 +58,7 @@ export class FlatCache {
 export function flatEquivalent(
   t: TruckTerrain, profile: TruckProfile, dt: Drivetrain, opts: SimOptions, cache?: FlatCache,
 ): RouteSimulation {
-  const key = cache ? flatKey(t, profile, opts) : '';
+  const key = cache ? flatKey(t, profile, opts) + JSON.stringify(dt) : '';
   const hit = cache?.get(key);
   if (hit) return hit;
   const sim = simulateRoute(flatTerrain(t), profile, dt, opts);

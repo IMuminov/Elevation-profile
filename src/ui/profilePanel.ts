@@ -215,7 +215,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     const units = store.get().units;
     unitsBtn.textContent = units === 'imperial' ? 'mi · ft' : 'km · m';
     const to = units === 'imperial' ? 'metric (km, m)' : 'imperial (mi, ft)';
-    unitsBtn.setAttribute('aria-label', `Units: ${units}. Switch to ${to}`);
+    unitsBtn.setAttribute('aria-label', unitsBtn.textContent);
     unitsBtn.title = `Switch to ${to}`;
     const steps = spanSteps();
     spanBar.hidden = total() <= 0;
