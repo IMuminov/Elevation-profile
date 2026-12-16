@@ -36,8 +36,9 @@ export function parseTrafficEta(body: unknown, askedAt: number): TrafficEta | nu
   };
 }
 
-export async function fetchTrafficEta(auth: LoadsAuth, from: LngLat, to: LngLat, weightKg: number, signal?: AbortSignal, now: () => number = Date.now): Promise<TrafficEta> {
-  const q = `from=${ll(from)}&to=${ll(to)}&weightKg=${Math.round(weightKg)}`;
+export async function fetchTrafficEta(auth: LoadsAuth, from: LngLat, to: LngLat, weightKg: number, maxMph: number | null, signal?: AbortSignal, now: () => number = Date.now): Promise<TrafficEta> {
+  // maxMph: the truck's cruising speed caps TomTom's speeds (an older bot ignores it)
+  const q = `from=${ll(from)}&to=${ll(to)}&weightKg=${Math.round(weightKg)}${maxMph === null ? '' : `&maxMph=${Math.round(maxMph)}`}`;
   const askedAt = now();
   let r: Response;
   try {

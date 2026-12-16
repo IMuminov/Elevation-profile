@@ -14,16 +14,24 @@ export interface OpenRouteDeps {
   toast(message: string): void;
 }
 
-/** The queries to try for one stop, best first: the full address, "City, ST", then the ZIP centre. */
-export function stopQueries(stop: Stop | null): string[] {
-  const out: string[] = [];
+/** How exact a found stop is: its street address, only its city, or only its ZIP's centre. */
+export type StopFound = 'address' | 'city' | 'zip';
+
+/** The queries to try for one stop, best first, each with how exact a hit for it is. */
+export function stopQueryList(stop: Stop | null): { q: string; kind: StopFound }[] {
+  const out: { q: string; kind: StopFound }[] = [];
   const place = placeOf(stop);
   const zip = stop?.zip ?? place?.zip ?? null;
-  if (stop?.street && place) out.push(`${stop.street}, ${place.city}, ${place.state}${zip ? ` ${zip}` : ''}`);
-  else if (stop?.address) out.push(stop.address.replace(/\s+/g, ' ').trim());
-  if (place) out.push(`${place.city}, ${place.state}`);
-  if (zip) out.push(zip);
-  return out.filter((q, i) => out.indexOf(q) === i);
+  if (stop?.street && place) out.push({ q: `${stop.street}, ${place.city}, ${place.state}${zip ? ` ${zip}` : ''}`, kind: 'address' });
+  else if (stop?.address) out.push({ q: stop.address.replace(/\s+/g, ' ').trim(), kind: 'address' });
+  if (place) out.push({ q: `${place.city}, ${place.state}`, kind: 'city' });
+  if (zip) out.push({ q: zip, kind: 'zip' });
+  return out.filter((x, i) => out.findIndex((y) => y.q === x.q) === i);
+}
+
+/** The queries to try for one stop, best first: the full address, "City, ST", then the ZIP centre. */
+export function stopQueries(stop: Stop | null): string[] {
+  return stopQueryList(stop).map((x) => x.q);
 }
 
 /** True when a search hit is in the state the stop says (full name or code in its label); unknown labels do not pass. */
@@ -34,13 +42,13 @@ export function hitInState(label: string, state: string): boolean {
 }
 
 /** The first hit that is really in the stop's state: a street number alone must never pull a stop into another state. */
-export async function locate(stop: Stop | null, search: OpenRouteDeps['search']): Promise<{ at: LngLat; label: string } | null> {
+export async function locate(stop: Stop | null, search: OpenRouteDeps['search']): Promise<{ at: LngLat; label: string; found: StopFound } | null> {
   const place = placeOf(stop);
-  for (const q of stopQueries(stop)) {
+  for (const { q, kind } of stopQueryList(stop)) {
     try {
       const hits = await search(q);
       const hit = place ? hits.find((h) => hitInState(h.label, place.state)) : hits[0];
-      if (hit) return { at: hit.lngLat, label: place ? placeName(place) : hit.label };
+      if (hit) return { at: hit.lngLat, label: place ? placeName(place) : hit.label, found: kind };
     } catch {
       /* try the next query */
     }

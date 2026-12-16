@@ -268,6 +268,7 @@ test('the ETA tile shows the bot\'s traffic ETA (TomTom) once the truck\'s posit
   await page.evaluate(() => window.__store!.set({ position: { lngLat: [-88.2, 42.6], accuracy: 5, heading: null, speed: 25, timestamp: Date.now() } }));
   await expect(eta).toContainText('traffic +15 min', { timeout: 15_000 });
   await expect(eta).toContainText('100 mi left');
+  await expect(eta).toContainText(/to [A-Z][a-z]/); // where the ETA is to, so a wrong end point shows
   // two hours from now, in the browser's own time zone
   const want = await page.evaluate(() => new Date(Date.now() + 7_200_000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
   await expect(eta.locator('.td-ct-v')).toHaveText(want);
@@ -275,6 +276,7 @@ test('the ETA tile shows the bot\'s traffic ETA (TomTom) once the truck\'s posit
   const u = new URL(asked[0]!);
   expect(u.searchParams.get('from')).toBe('-88.20000,42.60000');
   expect(Number(u.searchParams.get('weightKg'))).toBeGreaterThan(10_000);
+  expect(u.searchParams.get('maxMph')).toBe('69'); // the truck's normal cruising speed (Settings) caps TomTom's speeds
   await page.clock.runFor(5 * 60_000); // not asked again before 10 minutes
   expect(asked).toHaveLength(1);
 });
