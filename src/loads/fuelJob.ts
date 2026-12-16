@@ -21,7 +21,7 @@ export interface FuelJobDeps {
   route(from: LngLat, to: LngLat): Promise<Route | null>;
   profile(route: Route): Promise<Profile>;
   /** The reference scenario (normal cruising speed) at the load's gross weight. Null when the run was superseded. */
-  simulate(route: Route, profile: Profile, cruiseMph: number, weightLb: number): Promise<SimSummary | null>;
+  simulate(route: Route, profile: Profile, cruiseMph: number, weightLb: number, loadId: string): Promise<SimSummary | null>;
   now(): number;
   /** Deadhead MPG and idle gallons per loaded mile learned from the fill-ups (src/fuel/measuredMpg.ts); absent: the old guesses. */
   planning?(): { deadheadMpg: number; idleGalPerMile: number };
@@ -106,7 +106,7 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     const profile = await deps.profile(route);
     const set = deps.settings.get();
     const weightLb = loadGrossLb(l).lb;
-    const sim = await deps.simulate(route, profile, set.cruiseMph, weightLb);
+    const sim = await deps.simulate(route, profile, set.cruiseMph, weightLb, l.id);
     if (!sim) throw new Error('simulation superseded');
     return buildFuelRecord({
       load: l, sim, weightLb, cruiseMph: set.cruiseMph,

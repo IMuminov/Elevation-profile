@@ -2,6 +2,8 @@
 // tiles, the receipt, the trip in time and its phases, the load, miles, fuel, what this stands on, and the actions.
 // The trip chart, stops and driving read the Trip Logger's track (Part 8); road, weather and where the fuel went, the
 // fuel model's run over the trip's days (Part 9). A section without its data draws `—` and the reason, so the page has one shape. Every figure is the work model's (I5); the card prints the same ones.
+import { sharedDepartureDb } from '../history/departureStore';
+import { historyScope } from '../history/scope';
 import type { Fillup } from '../fuel/fillups';
 import { usdCents, usdWhole } from '../money/summary';
 import { h } from '../ui/dom';
@@ -77,6 +79,19 @@ export function tripScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
   top.classList.add('wk-trip-hero');
   const tiles = h('div', { class: 'ns-tiles wk-tiles' }, ...tripTiles(t, now).map((x) => h('div', { class: 'ns-tile' }, h('span', { class: 'ns-tile-l' }, x.label), h('span', { class: 'ns-tile-v' }, x.value))));
   const stands = standsOn(t);
+  const departureForecast = h('div', { hidden: true });
+  const scope = historyScope();
+  if (scope) void sharedDepartureDb().then((db) => db.original(scope, t.id)).then((record) => {
+    if (!record || historyScope() !== scope) return;
+    const gal = record.curve.fuelGal.at(-1);
+    const seconds = record.curve.timeS.at(-1);
+    if (gal === undefined || seconds === undefined) return;
+    departureForecast.replaceChildren(rowGroup([
+      row({ title: 'Original departure forecast', value: `${gal.toFixed(1)} gal`, subtitle: 'Loaded route, moving fuel only; not measured consumption' }),
+      row({ title: 'Predicted moving time', value: `${(seconds / 3600).toFixed(1)} h` }),
+    ], { heading: 'Departure forecast' }));
+    departureForecast.hidden = false;
+  }).catch(() => undefined);
   const actions: HTMLElement[] = [
     row({ title: 'Open the route on the Map', icon: 'foldedMap', onClick: () => deps.openRoute(t) }),
     row({ title: WORDS.showTrack, subtitle: deps.track ? 'From the Trip Logger' : `— ${WORDS.noRecording}`, icon: 'foldedMap', onClick: () => deps.showTrack(t) }),
@@ -110,6 +125,7 @@ export function tripScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
     }), { heading: 'Load' }),
     rowGroup(tripMilesRows(t).map((x) => row({ title: x.label, value: x.value })), { heading: 'Miles' }),
     tripFuelSection(t, deps.fillups, new Date(now)),
+    departureForecast,
     deps.fuelStatus?.(t) ?? null,
     roadSection(t, deps.profile),
     weatherSection(t),

@@ -1,5 +1,10 @@
 // Wires the fuel job to the real app: the geocoder, the user's router, the elevation profile and the truck simulator.
 // The heavy modules are imported when the first estimate runs, so Today and Money themselves stay light.
+import { forecastCandidate } from '../history/departure';
+import { sharedDepartureDb } from '../history/departureStore';
+import { historyScope } from '../history/scope';
+import { hashOf } from '../truck/simulation/simulationCache';
+import { currentDieselPrice } from '../fuel/currentPrice';
 import { LOADS_UI } from '../config';
 import type { Store } from '../state/store';
 import { sharedSettings } from '../truck/state/sharedSettings';
@@ -60,19 +65,28 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
       return (await getRouter(appStore.get()).route([from, to], { alternatives: false }))[0] ?? null;
     },
     profile: async (route) => (await import('../profile/buildProfile')).buildProfile(route),
-    simulate: async (_route, profile, cruiseMph, weightLb) => {
+    simulate: async (route, profile, cruiseMph, weightLb, loadId) => {
+      const scope = historyScope();
       const [{ SimulationClient }, { createRouteWorker }, { terrainFromProfile }, { resolveSharedProfile }, { defaultDrivetrain }] = await Promise.all([
         import('../truck/worker/simulationClient'), import('../truck/worker/createWorker'), import('../truck/live/liveController'),
         import('../truck/state/resolveProfile'), import('../truck/physics/transmissionModel'),
       ]);
       const [{ lbToKg }, { monthSeaLevelTempC }] = await Promise.all([import('../truck/physics/units'), import('../truck/physics/atmosphere')]);
       client ??= new SimulationClient(createRouteWorker);
+      const resolved = resolveSharedProfile();
       const sims = await client.run({
-        terrain: terrainFromProfile(profile), profile: resolveSharedProfile().effective,
+        terrain: terrainFromProfile(profile), profile: resolved.effective,
         drivetrain: defaultDrivetrain(), base: { massKg: lbToKg(weightLb), seaLevelTempC: monthSeaLevelTempC(new Date()) }, speedsMph: [cruiseMph],
       });
       const sim = sims?.[0];
       if (!sim) return null;
+      if (scope && scope === historyScope()) {
+        const routeSignature = hashOf([route.coordinates, profile.points]);
+        const candidate = forecastCandidate({ id: hashOf([routeSignature, resolved.signature, weightLb, cruiseMph, monthSeaLevelTempC(new Date())]),
+          tripId: loadId, scope, routeSignature, modelSignature: resolved.signature, now: Date.now(),
+          pricePerGal: currentDieselPrice()?.pricePerGal ?? null, sim, simulationMode: appStore.get().liveMode === 'sim' });
+        if (candidate) void sharedDepartureDb().then((db) => db.putCandidate(candidate)).catch(() => undefined);
+      }
       return {
         speedMph: cruiseMph, fuelGal: sim.totals.fuelGal, distanceM: sim.totals.distanceM,
         reducedFidelity: sim.coverage.reducedFidelity, terrainUsableFraction: sim.coverage.terrainUsableFraction,

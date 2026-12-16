@@ -1052,4 +1052,5 @@ export const HISTORY = {
   corridorCellDegrees: 0.005,
   massToleranceFraction: 0.2,
   modelVersion: 'history-1',
+  departureDbName: 'ep-departure-forecasts',
 } as const;
