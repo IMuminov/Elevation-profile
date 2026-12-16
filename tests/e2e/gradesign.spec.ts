@@ -41,7 +41,7 @@ const LABEL = /^(Uphill grade|Downhill grade|Road level, grade) \d+ percent, you
 test.describe('grade sign', () => {
   test.skip(({ isMobile }) => isMobile, 'sizes are set in each test; run once');
 
-  test('phone: the grade and the speed on the map, a dash where it is not known, and on the graph', async ({ page }) => {
+  test('phone: the grade and the speed on the map, a dash where it is not known, none on the graph', async ({ page }) => {
     test.slow();
     await page.setViewportSize({ width: 390, height: 844 });
     await drive(page);
@@ -67,34 +67,28 @@ test.describe('grade sign', () => {
     await expect(mapSign).toHaveAttribute('data-state', 'unknown');
     await expect(mapSign.locator('.gs-num')).toHaveText('–');
 
+    // the elevation graph has no sign of its own (owner request, 2026-12-16)
     await showMode(page, 'elevation');
-    const chartSign = page.locator('.gs-chart');
-    await expect(chartSign).toBeVisible();
-    expect(await uncovered(page, '.gs-chart')).toBe(true);
+    await expect(page.locator('.pp-chart-wrap')).toBeVisible();
+    await expect(page.locator('.pp-chart-wrap .gs-sign')).toHaveCount(0);
     await page.screenshot({ path: 'tests/e2e/shots/gradesign-graph-phone.png' });
 
-    // stopping live navigation hides it
+    // stopping live navigation hides the map's sign
+    await showMode(page, 'route');
     await page.evaluate(() => window.__store!.set({ liveMode: 'off' }));
-    await expect(chartSign).toBeHidden();
+    await expect(mapSign).toBeHidden();
   });
 
-  test('iPad: one sign only, on the graph, while the map and the graph are both on show; the map\'s when the graph is folded', async ({ page }) => {
+  test('iPad: the sign on the map while the map and the graph are both on show; none on the graph', async ({ page }) => {
     test.slow();
     await page.setViewportSize({ width: 1180, height: 820 });
     await drive(page);
     await page.evaluate(() => window.__store!.set({ mapMode: 'route' })); // map and graph side by side
-    const chartSign = page.locator('.gs-chart');
     const mapSign = page.locator('.gs-map');
-    await expect(chartSign).toHaveAttribute('data-state', 'grade', { timeout: 15_000 });
-    await expect(mapSign).toBeHidden();
-    expect((await chartSign.boundingBox())!.width).toBeGreaterThanOrEqual(74);
-    await page.screenshot({ path: 'tests/e2e/shots/gradesign-map-ipad.png' });
-
-    // no graph on screen (here: its panel hidden): the map's sign takes over
-    await page.evaluate(() => { document.querySelector<HTMLElement>('.profile-panel')!.style.display = 'none'; window.dispatchEvent(new Event('resize')); });
-    await expect(mapSign).toBeVisible();
-    await expect(chartSign).toBeHidden();
+    await expect(mapSign).toHaveAttribute('data-state', 'grade', { timeout: 15_000 });
+    expect((await mapSign.boundingBox())!.width).toBeGreaterThanOrEqual(74);
     expect(await uncovered(page, '.gs-map')).toBe(true);
-    await page.screenshot({ path: 'tests/e2e/shots/gradesign-map-only-ipad.png' });
+    await expect(page.locator('.pp-chart-wrap .gs-sign')).toHaveCount(0);
+    await page.screenshot({ path: 'tests/e2e/shots/gradesign-map-ipad.png' });
   });
 });
