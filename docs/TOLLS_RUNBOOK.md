@@ -95,20 +95,21 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 13b | T2-A2 | Loop 49 / Toll 49, Tyler (FHWA 261; needs the owner's download first) | Worker | ☑ | 1 verified (FHWA 261): nine gantry rows from the owner's 2025 and 2027 rate cards (images, transcribed), 2025 in force until 2027-01-01 |
 | 14 | T2-B | Houston, Austin, other Texas | Worker | ☑ | 8 verified (TxDOT Central Texas Turnpike 258, 259, 260 seg. 1–4, 263; FBCTRA Grand Parkway D 324 + Fort Bend Parkway X-18 + Westpark X-19; SH 550 330); Cesar Chavez 328 out of scope (tolls removed); HCTRA, CTRMA, SH 130 seg. 5–6 (X-20), Camino Colombia split to T2-B2; Houston TxDOT roads to T2-B3 |
 | 14b | T2-B2 | HCTRA (224, 246, 248, 252, 253, 257), CTRMA (256, 331), SH 130 segments 5–6 (X-20), Camino Colombia (255) (needs the owner's downloads first) | Worker | ☑ | CTRMA verified from its live 2026 rates page (256, 331 + additions X-27 71 Toll Lane, X-28 45SW, X-29 183 Toll); HCTRA (owner file is the 2015 schedule, out of date), SH 130 5–6 and SH 255 split to T2-B4 |
-| 14c | T2-B4 | HCTRA (224, 246, 248, 252, 253, 257), SH 130 segments 5–6 (X-20), Camino Colombia (255) (needs the owner's current downloads) | Worker | ⏸ | Blocked: owner saves HCTRA's current schedule (post-2023), SH 130 segments 5–6 rates, and TxDOT's answer on SH 255 |
+| 14c | T2-B4 | HCTRA (224, 246, 248, 252, 253, 257) (needs the owner's current download) | Worker | ⏸ | Blocked: the owner summary (2026-12-16) conflicts with the 2015 schedule; owner saves HCTRA's current schedule itself (see notes). Later parts may go ahead |
+| 14e | T2-B5 | SH 130 segments 5–6 (X-20) and Camino Colombia (255), from the owner summary (`docs/tolls-owner-files/T2-B4 …`) | Worker | ☐ | |
 | 14c | T2-B3 | TxDOT Houston: SH 99 Grand Parkway segments E–I (X-21), SH 249 (X-22) | Worker | ☑ | 2 verified (SH 99 X-21: 47 rows incl. segment D's Colonial Pkwy ramps, every main-lane plaza placed, 9 ramp rows not on the map; SH 249 X-22: 4 rows); segment D north of Fry Rd confirmed free |
 | 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ☑ | 23 verified: FDOT in FTE's tables (30, 33, 43, 44, 59, Wekiva X-23), CFX (47, 48, 53, 58, 60, 301, 303, X-24–X-26), GMX (45, 51, 55, 62, 315), THEA Selmon 52 (3+ axles estimated), Card Sound 31; Mid-Bay 32 and Lee County 40–42 split to T2-C2 (sites refuse scripts) |
-| 15b | T2-C2 | Mid-Bay Bridge (32), Lee County bridges (40 Sanibel, 41 Cape Coral, 42 Midpoint) (needs the owner's downloads first) | Worker | ⏸ | Blocked: mid-bay.com and leegov.com (leefl.gov) answer scripts with 403; owner saves their toll schedules |
+| 15b | T2-C2 | Mid-Bay Bridge (32), Lee County bridges (40 Sanibel, 41 Cape Coral, 42 Midpoint) (needs the owner's downloads first) | Worker | ☐ | Owner summary received 2026-12-16 (sites still 403 from here) |
 | 16 | T2-D | California | Worker | ☑ | 8 verified (BATA 8–14, Golden Gate 15), 1 prohibited (91 Express Lanes 18); Orange County toll roads 19–21 and SR 125 (23) split to T2-D2 (sites refuse scripts) |
 | 16b | T2-D2 | Orange County toll roads (TCA: SR 73, 133, 241, 261; FHWA 19–21) and SR 125 South Bay Expressway (23) (needs the owner's downloads first) | Worker | ☑ | 3 verified (TCA Eastern 19, Foothill 20, San Joaquin Hills 21) from the owner-saved FY 2027 rate card (time of day by direction, FasTrak / Non-Account, 2, 3–4, 5+ axles); SR 125 (23) split to T2-D3 |
-| 16c | T2-D3 | SR 125 South Bay Expressway (23) (needs the owner's download first) | Worker | ⏸ | Blocked: SR 125 rates only in SANDAG's calculator; owner saves the rate table to `.cache/tolls/sr125/` |
+| 16c | T2-D3 | SR 125 South Bay Expressway (23) (needs the owner's download first) | Worker | ☐ | Owner summary received 2026-12-16 (2-axle rates × 3) |
 | 17 | T2-E | Virginia, Carolinas (now also I-66 Express outside the Beltway, X-6, from PROHIB: semi-trucks allowed, toll class 10, dynamic) | Worker | ☑ | 11 verified (Pocahontas 282, Chesapeake 281, Southern Connector 219, RMTA Downtown 277 + Powhite X-30, Powhite Ext. 276, Dulles Toll Road 279, Dulles Greenway 280, Triangle 193); Boulevard Bridge 272 trucks-prohibited; Cross Island 221 and Coleman 275 out of scope (tolls ended); I-66 X-6 pending (dynamic, no published min–max); ERT X-2 split to T2-E2 |
-| 17b | T2-E2 | Elizabeth River Tunnels (X-2) (needs the owner's download first) | Worker | ⏸ | Blocked: driveert.com serves scripts only an app shell; owner saves ERC's toll rates page to `.cache/tolls/ert/` |
+| 17b | T2-E2 | Elizabeth River Tunnels (X-2) (needs the owner's download first) | Worker | ☐ | Owner summary received 2026-12-16; site moved to driveerc.com |
 | 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink (now also, from PROHIB: Colorado express lanes 24, US 36 337, C-470 / I-25 South X-8, and Minnesota E-ZPass lanes 113) | Worker | ☑ | 8 verified (WSDOT Tacoma Narrows 285, SR 520 316, SR 99 tunnel X-4; Bridge of the Gods 207; Mackinac 104; RiverLink X-3; Causeway 87; LA 1 317), Hood River 284 trucks-prohibited; Colorado → T2-F2, Alabama + Utah → T2-F3, Minnesota → T2-F4 |
 | 18b | T2-F2 | Colorado: E-470 (26), Northwest Parkway (25), express lanes (24, US 36 337, C-470 / I-25 X-8: dynamic + $25 surcharge for 4+ axles) | Worker | ☑ | E-470 26 verified (plazas A–E, 30 of 40 tolled ramps, 3+ axle 9 a.m.–12 p.m. discount); Northwest Parkway → T2-F5, express lanes → T2-F6 |
-| 18c | T2-F3 | Alabama toll roads (1–4: American Roads) and Adams Avenue Parkway (268, Utah) (needs the owner's downloads first) | Worker | ⏸ | Blocked: their sites do not answer from the cloud network (proxy 502); owner saves the rate pages |
+| 18c | T2-F3 | Alabama toll roads (1–4: American Roads) and Adams Avenue Parkway (268, Utah) (needs the owner's downloads first) | Worker | ☐ | Unblocked 2026-12-16: the three Alabama rate pages and aaptoll.com now answer (checked against the owner summary: they match) |
 | 18d | T2-F4 | Minnesota E-ZPass lanes (113): how to show "free off-peak, no tag for large trucks at peak" | **Lead** | ☑ | 113 → new coverage status `no-truck-toll` (MnDOT rule quoted; no facility, no charge points); 3 recorded Twin Cities truck routes: no toll stretch |
-| 18e | T2-F5 | Northwest Parkway (25, Colorado) (needs the owner's download first) | Worker | ⏸ | Blocked: northwestparkway.org refuses the TLS handshake from the cloud network; owner saves the rates page |
+| 18e | T2-F5 | Northwest Parkway (25, Colorado) (needs the owner's download first) | Worker | ☐ | Unblocked 2026-12-16: the operator moved to nwpky.com, which answers (checked against the owner summary: it matches) |
 | 18f | T2-F6 | Colorado express lanes (24, US 36 337, C-470 / I-25 X-8): CDOT toll-rate schedules by segment and time, plus the $25 surcharge for 4+ axles; I-70 Mountain Express Lanes ban more than 2 axles | Worker | ☐ | |
 | 19 | QA-2 | Repeat the corridor check with Tier 2 corridors (Dallas → Houston, Austin → San Antonio, Miami → Orlando, Bay Area, Norfolk → Richmond); also the open items QA left (see its handoff note) | **Lead** | ☐ | |
 
@@ -236,6 +237,30 @@ leave it `local` with a reason.
 ## Handoff notes
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+**Owner files received (2026-12-16): T2-B4, T2-C2, T2-D3, T2-E2, T2-F3, T2-F5.** The owner sent six PDFs, one per blocked part.
+Each is a **compiled summary** of 5-axle rates with the operator pages it was read from, not the operator's own document. Originals
+are in git at `docs/tolls-owner-files/`; working copies are at `.cache/tolls/<op>/owner-summary-2026-12-15.pdf` (`hctra`, `sh130`,
+`camino-colombia`, `mid-bay`, `lee-county`, `sr125`, `ert`, `alabama`, `adams-avenue`, `northwest-parkway`). Rules for using them:
+- **Use the live official page wherever it answers**, and use the summary only to cross-check it. Checked from here on 2026-12-16:
+  `nwpky.com/driver-information/` (Northwest Parkway; new domain, the old one refuses TLS), `montgomeryexpressway.com/toll-rates`,
+  `tuscaloosabypass.com/toll-rates`, `emeraldmountainexpressway.com/toll-rates` (Commercial table, "effective 11/9/2026") and
+  `aaptoll.com` all answer to plain `curl` and match the summaries. Saved copies are next to the summaries.
+- **Where the site still refuses scripts** (mysh130.com, mid-bay.com, leegov.com: 403; SANDAG calculator and driveerc.com: JS apps;
+  ERC's rendered page shows the 2026 date and the $4.83 Pay by Plate fee but not the table), read the summary with
+  `ctx.manual('<op>', 'owner-summary-2026-12-15.pdf', <operator url it cites>)`. Log in DECISIONS that the figures are the owner's
+  transcription of that page, and pin 2–3 of them as fixtures.
+- **Not official, do not use as a rate source:** items the summary takes from news, Wikipedia or tollguru (SH 255's 2017 toll removal;
+  Foley Beach Express toll-free since 2024; the Bestpass note). SH 255: mark it out of scope with the owner's statement as the source,
+  as the T2-B4 instructions already allow. Foley Beach Express: confirm on an official ALDOT or Baldwin County page, or leave it pending.
+- **HCTRA (T2-B4) stays blocked:** the summary says HCTRA's 5-axle rates are "the same as the saved Sept 12, 2015 schedule", but its
+  figures differ from that file (Ship Channel Bridge $8.00 vs $7.00 in 2015; Westpark Drive East $2.00 vs $2.10), and an earlier note
+  says HCTRA cut rates in September 2023. **Owner:** save HCTRA's current schedule itself (hctra.org → Toll Rates, the PDF or the
+  page printed to PDF). SH 130 segments 5–6 and SH 255 can be done without it (split them off if needed).
+- **Per part:** T2-D3 uses SANDAG's 2-axle figures × 3 (Caltrans' rule, already in the T2-D3 instructions); its pair rates beyond the
+  full length come from SANDAG's 2016 model report (an official SANDAG document). The Pay by Plate $2 fee per trip is not stated by
+  axle class, so leave it out or mark it estimated. T2-E2: 2026 and 2027 tables (2027 from 2027-01-01) with peak bands 5:30–9:00 and
+  14:30–19:00 on weekdays, off-peak on weekends and the 7 listed holidays. T2-F5: 5 axles = base + 3 × additional axle.
 
 **T2-F4 done (2026-12-15, lead).** Minnesota 113 is `no-truck-toll` (DECISIONS "Tolls T2-F4"). Owner: nothing.
 - **Every part from now on:** a facility a 5-axle truck can use but is never charged on (free to trucks by the operator's rule)
