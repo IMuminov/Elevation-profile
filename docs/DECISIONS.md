@@ -2303,3 +2303,13 @@ close it), which then ran to this morning and pushed every later trip onto the s
 | Decision | Why |
 |---|---|
 | `attentionView` (`src/today/view.ts`) is a `<details>`, closed by default, titled "Needs attention (N)", and `attentionSlot` is now the last block of the Today page (under both columns, full width). It stays open over redraws once the owner opened it. It appears only on Today. | Owner: don't need it in the way; keep it at the bottom, collapsed. The e2e tests open it first. |
+
+## 2026-12-16 — Exact pickup and delivery pins (owner: "accurate to the pin")
+
+| Decision | Why |
+|---|---|
+| **The bot finds each stop's pin once and saves it on the load** (load-board-bot `src/pin.js`): OpenStreetMap's structured search, accepted only with the same house number, street and state; else the US Census geocoder's block holding the house number; else the city or ZIP centre. Looked up right after a load is saved and every 10 minutes for older loads, and again only when the address changes. | The website's search could rank a street of the same name, or a nearby one, first. The Census geocoder cannot be called from a browser (no CORS), and doing it once in the bot means no device looks old loads up again. |
+| **The website uses an exact pin (house or block) when the stop has one for its current address** (`src/loads/pin.ts`): Show route on map, the Today ETA, the fuel estimate's truck route, and the Trip Logger matching. Otherwise it looks the address up as before. An older bot sends no pins, and everything works as before. | Compatibility order: the bot first. |
+| **A saved fuel estimate is redone once, by itself, when both pins arrive** (`pinsHash` on the record). | Older loads get route-accurate gallons and climb once, then never again. |
+| **Miles do not change**: loaded miles stay the board's, empty miles stay the load's deadhead. | Owner's choice. |
+| The fuel estimate's own lookups (no pin yet) now also stay in the stop's state, like Show route on map. | It took the first search hit anywhere. |

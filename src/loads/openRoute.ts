@@ -5,6 +5,7 @@ import { commitSlots, makeWaypoint } from '../state/waypoints';
 import type { LngLat } from '../types';
 import type { Load, Stop } from './api';
 import { STATE_NAMES } from '../geocode/states';
+import { exactPinOf } from './pin';
 import { placeName, placeOf } from './summary';
 
 export interface OpenRouteDeps {
@@ -41,9 +42,12 @@ export function hitInState(label: string, state: string): boolean {
   return parts.some((x) => x === state.toLowerCase() || x === name?.toLowerCase());
 }
 
-/** The first hit that is really in the stop's state: a street number alone must never pull a stop into another state. */
+/** The bot's exact pin of the address when it has one; otherwise the first hit that is really in the stop's state: a street
+ *  number alone must never pull a stop into another state. */
 export async function locate(stop: Stop | null, search: OpenRouteDeps['search']): Promise<{ at: LngLat; label: string; found: StopFound } | null> {
   const place = placeOf(stop);
+  const pin = exactPinOf(stop);
+  if (pin) return { at: pin.at, label: place ? placeName(place) : (stop?.address ?? 'Stop'), found: 'address' };
   for (const { q, kind } of stopQueryList(stop)) {
     try {
       const hits = await search(q);

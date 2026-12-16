@@ -3,6 +3,7 @@ import { TRIP } from '../config';
 import type { Place } from '../geocode/photon';
 import type { Load, Stop as LoadStop } from '../loads/api';
 import { hitInState, stopQueries } from '../loads/openRoute';
+import { exactPinOf } from '../loads/pin';
 import { placeName, placeOf } from '../loads/summary';
 import { stopInstant, zoneForState } from '../loads/time';
 import type { LngLat } from '../types';
@@ -38,6 +39,8 @@ function precisionOf(stop: LoadStop | null, q: string): PlacePrecision {
  * put a shipper on a street of that name in another state, where no recorded stop would ever be near it (Part 13 audit).
  */
 async function locate(stop: LoadStop | null, search: Search, cache: GeoCache, failed: { n: number }): Promise<{ at: LngLat; precision: PlacePrecision } | null> {
+  const pin = exactPinOf(stop); // the bot's exact pin of the address: no lookup
+  if (pin) return { at: pin.at, precision: 'street' };
   const state = placeOf(stop)?.state ?? null;
   for (const q of stopQueries(stop)) {
     if (cache.has(q)) { const hit = cache.get(q)!; if (hit) return { at: hit, precision: precisionOf(stop, q) }; continue; }

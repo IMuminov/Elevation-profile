@@ -7,6 +7,8 @@ import { authHeader, type LoadsAuth } from './auth';
 export interface Stop {
   when: string | null; address: string | null; zip: string | null;
   street?: string | null; city?: string | null; state?: string | null; issues?: string[];
+  /** The exact point the bot found for this address (bot 2026-12-16d). Unchecked: read it only through `pinOf` (src/loads/pin.ts). */
+  pin?: unknown;
 }
 export interface Load {
   id: string; loadNo: string | null; broker: string | null;

@@ -4,6 +4,7 @@ import { previewEstimate } from '../finance/fuelEstimate';
 import { weightOf } from '../work/weight';
 import type { PriceBasis } from '../fuel/dieselPrice';
 import type { Load } from './api';
+import { pinsHash } from './pin';
 
 export interface FuelRecord {
   forecastId?: string;
@@ -12,6 +13,8 @@ export interface FuelRecord {
   loadId: string;
   /** Hash of the pickup and delivery address/ZIP text the estimate was calculated for. */
   addressesHash: string;
+  /** The bot's exact pickup and delivery pins the route ran between (src/loads/pin.ts); missing when it used a lookup. */
+  pinsHash?: string;
   gallons: number;
   loadedMiles: number;
   deadheadMiles: number;
@@ -112,6 +115,7 @@ export function buildFuelRecord(i: FuelInputs): FuelRecord {
     ...(i.sim.forecastId ? {forecastId:i.sim.forecastId} : {}),
     loadId: i.load.id,
     addressesHash: addressesHash(i.load),
+    ...(pinsHash(i.load) !== null ? { pinsHash: pinsHash(i.load)! } : {}),
     gallons: round(p.gallons, 3),
     loadedMiles: round(p.loadedMiles, 1),
     deadheadMiles,
@@ -147,5 +151,6 @@ export function parseFuelRecord(x: unknown): FuelRecord | null {
     deadheadMiles: r.deadheadMiles, mpg: r.mpg, pricePerGal: r.pricePerGal, costUsd: r.costUsd, cruiseMph: r.cruiseMph,
     weightLb: r.weightLb, modelVersion: r.modelVersion, approximate: r.approximate, calculatedAt: r.calculatedAt,
     ...(v2 ? { climbM: r.climbM as number, descentM: r.descentM as number, maxElevM: r.maxElevM as number } : {}),
+    ...(typeof r.pinsHash === 'string' && r.pinsHash.length <= 128 ? { pinsHash: r.pinsHash } : {}),
   };
 }

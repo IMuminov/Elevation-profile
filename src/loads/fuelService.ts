@@ -67,18 +67,21 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
   const job = createFuelJob({
     store,
     settings,
-    search: async (q) => {
+    search: async (q, state) => {
       const scope = historyScope();
       if (owner !== scope) {
         locations.clear();
         owner = scope;
       }
-      const cached = locations.get(q);
+      const key = `${q}|${state ?? ''}`;
+      const cached = locations.get(key);
       if (cached) return cached;
-      const found = (await (await import('../geocode/photon')).searchPlaces(q))[0]?.lngLat ?? null;
+      const [{ searchPlaces }, { hitInState }] = await Promise.all([import('../geocode/photon'), import('./openRoute')]);
+      const hits = await searchPlaces(q);
+      const found = (state ? hits.find((h) => hitInState(h.label, state)) : hits[0])?.lngLat ?? null;
       if (found && scope === historyScope()) {
         if (locations.size >= 128) locations.delete(locations.keys().next().value!);
-        locations.set(q, found);
+        locations.set(key, found);
       }
       return found;
     },

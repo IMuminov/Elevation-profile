@@ -6,6 +6,8 @@ import type { Load, Stop } from './api';
 import { addressesHash, buildFuelRecord, isOutdated, loadGrossLb, type FuelRecord, type SimSummary } from './fuelRecord';
 import type { FuelStore } from './fuelStore';
 import { stopQueries } from './openRoute';
+import { exactPinOf, pinsHash } from './pin';
+import { placeOf } from './summary';
 
 /** none: nothing to do (no addresses); queued/running: calculating; failed: gave up, offers Retry; stale: addresses changed. */
 export type FuelState = 'none' | 'queued' | 'running' | 'failed' | 'stale' | 'done';
@@ -17,7 +19,8 @@ export interface FuelJobDeps {
   store: FuelStore;
   settings: { get(): FuelSettings };
   /** The first match for a query, null when there is none. Throws on a network failure. */
-  search(query: string): Promise<LngLat | null>;
+  /** The first hit for the query; with `state` (a two-letter code), the first hit in that state. */
+  search(query: string, state?: string | null): Promise<LngLat | null>;
   route(from: LngLat, to: LngLat): Promise<Route | null>;
   profile(route: Route): Promise<Profile>;
   /** The reference scenario (normal cruising speed) at the load's gross weight. Null when the run was superseded. */
@@ -68,13 +71,15 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
 
   const stale = (r: FuelRecord, l: Load) => isOutdated(r,l) || (!l.deliveredAt && !l.settlementId &&
     (r.deadheadMiles !== Math.max(0,l.miles.deadhead ?? 0) || r.cruiseMph !== deps.settings.get().cruiseMph));
+  const newPins = (r: FuelRecord, l: Load): boolean => { const h = pinsHash(l); return h !== null && r.pinsHash !== h; };
   const wanted = (id: string): boolean => {
     const l = loads.get(id);
     if (!l || !hasStops(l)) return false;
     if (forced.has(id)) return true;
     const r = record(id);
-    // a saved estimate made at another weight or with an older model is redone once, on its own (model audit M1)
-    return r === null || (r.addressesHash === addressesHash(l) && stale(r, l));
+    // a saved estimate made at another weight or with an older model is redone once, on its own (model audit M1);
+    // so is one made before the bot found the exact pickup and delivery pins (2026-12-16)
+    return r === null || (r.addressesHash === addressesHash(l) && (stale(r, l) || newPins(r, l)));
   };
 
   function state(id: string): FuelState {
@@ -84,16 +89,19 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     if (running === id) return 'running';
     if (r && forced.has(id)) return failures.get(id)?.gaveUp ? 'failed' : 'queued';
     if (r && r.addressesHash !== addressesHash(l)) return 'stale';
-    if (r && stale(r, l)) return failures.get(id)?.gaveUp ? 'failed' : 'queued';
+    if (r && (stale(r, l) || newPins(r, l))) return failures.get(id)?.gaveUp ? 'failed' : 'queued';
     if (r) return 'done';
     if (!hasStops(l)) return 'none';
     return failures.get(id)?.gaveUp ? 'failed' : 'queued';
   }
 
   async function locate(stop: Stop | null): Promise<{ at: LngLat; zip: boolean } | null> {
+    const pin = exactPinOf(stop); // the bot's exact pin of the address
+    if (pin) return { at: pin.at, zip: false };
     const queries = stopQueries(stop);
+    const state = placeOf(stop)?.state ?? null; // never a street of the same name in another state
     for (let i = 0; i < queries.length; i++) {
-      const at = await deps.search(queries[i]!);
+      const at = await deps.search(queries[i]!, state);
       if (at) return { at, zip: i > 0 || !stop?.address };
     }
     return null;
