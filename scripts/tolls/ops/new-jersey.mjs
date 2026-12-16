@@ -98,12 +98,21 @@ const CLASSES = {
 const CLASS_OF = axleMap(CLASSES);
 const CLASS_FOR_AXLES = AXLES.map((a) => Number(CLASS_OF[a]));
 
+/**
+ * Positions the calculator gets wrong (Part QA-3). It puts 18E at 40.7782, −74.0576, beside 16E in Secaucus, but 18E is
+ * the end of the tolled Eastern Spur in Ridgefield Park: OpenStreetMap's `toll=yes` on the spur ends at node
+ * (−74.026735, 40.825196) northbound (way 1505437029 → 315632748) and starts at (−74.025876, 40.827598) southbound
+ * (way 60256691), read 2026-12-16.
+ */
+export const AT_OVERRIDE = { '18E': [[-74.026735, 40.825196], [-74.025876, 40.827598]] };
+
 function build(ctx) {
   const html = ctx.text(SRC.interchanges);
   const sel = html.split('id="exit"')[0];
   const nodes = [...sel.matchAll(/value="([^"]+)"\s+data-lat="([^"]+)"\s+data-lng="([^"]+)"\s+data-milemarker="([^"]*)"[\s\S]*?>\s*([^<]+?)\s*</g)].map(
     (m) => ({ id: NJ_ID(m[1]), name: m[5].replace(/^\w+:\s*/, ''), road: 'New Jersey Turnpike', mp: Number(m[4]), at: [[r6(+m[3]), r6(+m[2])]] }),
   );
+  for (const n of nodes) if (AT_OVERRIDE[n.id]) n.at = AT_OVERRIDE[n.id];
   const versions = SRC.versions.map((v) => {
     const byClass = Object.fromEntries(Object.entries(v.classes).map(([c, url]) => [c, parseNjClass(ctx, url)]));
     const rates = {};
@@ -119,6 +128,14 @@ function build(ctx) {
         if (any) (rates[en.id] ??= {})[ex.id] = row;
       }
     }
+    // 17 ↔ 18E (Part QA-3): the schedule prints only "17 → 17", the toll of the Interchange 17 plaza on the NJ 495
+    // ramps, and no 16E ↔ 18E toll, so no other toll point is passed between 17 and 18E. The pair pays the 17 toll
+    // (an estimate: NJTA prints no 17 → 18E figure).
+    const t17 = rates['17']?.['17'];
+    if (t17) {
+      (rates['17'] ??= {})['18E'] = t17;
+      (rates['18E'] ??= {})['17'] = t17;
+    }
     return {
       id: v.id,
       from: v.from,
@@ -126,6 +143,13 @@ function build(ctx) {
       pricing: 'time-of-day',
       sources: Object.entries(v.classes).map(([c, url]) => ({ title: `NJ Turnpike ${v.id} toll schedule, class ${c}`, url })),
       rates,
+      ...(rates['17']?.['18E']
+        ? {
+            estimated: { 17: ['18E'], '18E': ['17'] },
+            estimateNote:
+              'NJTA prints no 17 ↔ 18E toll: the Interchange 17 toll (the only toll point between them) is charged.',
+          }
+        : {}),
     };
   });
   return [
@@ -154,7 +178,7 @@ function build(ctx) {
       notes: [
         'Off-peak E-ZPass discount applies to NJ-issued E-ZPass only; peak = Mon–Fri 7–9 am and 4:30–6:30 pm, all day Sat–Sun (time of entry).',
         'When a vehicle exits at 18W and 19W within 20 minutes only the 18W toll is charged (not modelled; both are listed separately).',
-        'Interchange coordinates and mileposts from the official NJTA toll calculator.',
+        'Interchange coordinates and mileposts from the official NJTA toll calculator, except 18E (the calculator puts it beside 16E): placed where OpenStreetMap ends the tolled Eastern Spur in Ridgefield Park.',
       ],
       sources: [{ title: 'NJTA toll calculator interchanges', url: SRC.interchanges }],
       verified: ctx.today,

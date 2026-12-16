@@ -1,4 +1,4 @@
-// Parts QA and QA-2: the toll panel prices the nationwide corridor fixtures (tests/fixtures/valhalla-qa.json, recorded
+// Parts QA, QA-2 and QA-3: the toll panel prices the nationwide corridor fixtures (tests/fixtures/valhalla-qa.json, recorded
 // 2026-12-15; tests/fixtures/valhalla-qa2.json, Tier 2, recorded 2026-12-16). All network is mocked; the tariffs are the app's own public/tolls files. Totals as summed by hand from
 // the official schedules (docs/TOLLS.md "Corridor check"; tests/unit/tollQaCorridors.test.ts, tollQa2Corridors.test.ts).
 import { expect, test, type Page } from '@playwright/test';
@@ -10,6 +10,7 @@ type Recorded = Record<string, TruckTrip & { locations: Array<{ lat: number; lon
 const trips: Record<string, Recorded> = {
   'valhalla-qa.json': (JSON.parse(fixture('valhalla-qa.json')) as { trips: Recorded }).trips,
   'valhalla-qa2.json': (JSON.parse(fixture('valhalla-qa2.json')) as { trips: Recorded }).trips,
+  'valhalla-qa3.json': (JSON.parse(fixture('valhalla-qa3.json')) as { trips: Recorded }).trips,
 };
 
 // rates depend on the time of entry: leave Wednesday 2026-12-16 at 10:00 Eastern, as the unit test does
@@ -36,6 +37,8 @@ const CORRIDORS: Array<{ key: string; name: string; total: string; payment?: str
   // the High Rise Bridge express-lane flag (trucks banned from the lane): "No charge" since QA-3's lane rule
   { file: 'valhalla-qa2.json', key: 'norfolk-richmond', name: 'Norfolk → Richmond', total: 'No tolls' },
   { file: 'valhalla-qa2.json', key: 'norfolk-portsmouth', name: 'Norfolk → Portsmouth', total: '$7' },
+  // Part QA-3: two stops on the ICC still make one trip (3 → 19)
+  { file: 'valhalla-qa3.json', key: 'icc-gaithersburg-laurel', name: 'Gaithersburg → Laurel', total: '≈ $16' },
 ];
 
 async function mockCorridor(page: Page, trip: TruckTrip): Promise<void> {

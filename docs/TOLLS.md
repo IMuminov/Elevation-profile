@@ -8,8 +8,9 @@ Rates come only from official published tariffs. A charge that cannot be priced 
 
 1. **Router flags.** The truck router (FOSSGIS Valhalla, `directions_type: 'maneuvers'`) marks which maneuvers use
    a toll road, with their street names and the signed exit where the route leaves. `src/routing/trip.ts`
-   (`tollRunsOf`) turns these into continuous *toll runs* (coordinate index ranges). The map shows them in amber at
-   once, before any tariff is loaded.
+   (`tollRunsOf`) turns these into continuous *toll runs* (coordinate index ranges). A stop placed on a toll road ends
+   one leg's run and starts the next one's at the same point; `joinRuns` makes them one run (the truck drives straight
+   on: one ticket, not an exit and a re-entry). The map shows them in amber at once, before any tariff is loaded.
 2. **Tariffs, loaded lazily.** `src/tolls/load.ts` reads `public/tolls/index.json` and fetches only the regional
    files (`northeast`, `midatlantic`, `midwest`, `southeast`, `florida`, `texas`, `plains`, `west`; only regions with
    facilities exist) whose bounding box, padded by 0.1°, overlaps the routes. Nothing is precached: the service worker
@@ -32,6 +33,12 @@ Rates come only from official published tariffs. A charge that cannot be priced 
      crossed within 3 km before the route reaches the zone area (or within 3 km after it leaves); the largest one
      applies. Streets the router flags inside the zone belong to the entry's charge (or are "No charge" when the route
      started inside).
+   - *Lanes trucks may not use* (kind `lane`, `src/tolls/lane.ts`). Where OpenStreetMap tags a whole carriageway
+     `toll=yes` because one of its lanes is an express / HOT lane that bans tractor-trailers, the router flags the
+     general lanes too. A flagged stretch that no facility explains and that runs at least 200 m along such a lane's
+     line (within 15 m, same direction), and is at most 5 km longer than that overlap, is "No charge" with the
+     operator's ban quoted. The lanes are listed by hand (`ops/lane-tolls.mjs`): today the Hampton Roads Express Lane
+     at the I-64 High Rise Bridge (X-35). OSM tags cannot find them in general (DECISIONS "Tolls QA-3").
    - *Unidentified.* A flagged stretch longer than 1 km that matches no facility on record is listed with
      "Rate unavailable".
    - *Flagged ramps.* The router flags whole maneuvers, so a free road reached from a tolled exit ramp can arrive
@@ -145,6 +152,7 @@ rule means a 5-axle truck is never charged (recorded with the rule in the tier p
 | TEXpress lanes (LBJ, North Tarrant Express, DFW Connector / SH 114, I-30) | 307, 308, 323, 329 | pending | trucks allowed (Class 16, base × 4) but dynamic with no published maximum: not priced (plan §5.4) | — |
 | Colorado express lanes: I-25 Central, US 36, C-470, I-25 North and South Gap, Central 70 | 24, 337, X-8, X-33 | pending | trucks (4+ axles) allowed: CDOT's posted toll + $25.00 per zone; schedules published, but the lanes are optional and the truck router never uses them (`hov=designated` ways): no facility, no charge points | — |
 | I-70 Mountain Express Lanes (Idaho Springs – Empire) | X-32 | trucks-prohibited | more than two axles banned (CDOT) | — |
+| Hampton Roads Express Lanes (I-64 and I-664 express / HOV lanes) | X-35 | trucks-prohibited | VDOT: trucks with more than two axles may not use the express lanes. Listed as a `lane` facility so the router's flag on the I-64 High Rise Bridge general lanes reads "No charge" | the eastbound High Rise Bridge express lane (OSM way 123061056) |
 | Holland Tunnel | 124 | trucks-prohibited | no tractor-trailers or trucks with 4+ axles (Port Authority Truckers' Guide) | — |
 | Bay Area Toll Authority: San Francisco-Oakland Bay, Carquinez, Benicia-Martinez, Richmond-San Rafael, Antioch, San Mateo-Hayward, Dumbarton bridges | 8–14 | verified | BATA Resolution 184 (one table per calendar year, 2026 … 2030 from Jan 1): 2, 3, 4, 5, 6, 7+ axles; FasTrak, License Plate Account (+$0.25 from 2027), invoice (+$1.00 from 2027); E-ZPass not read in California → plate rate | one way: eastbound (I-80 east, I-680 north, SR 160 north) at Carquinez, Benicia-Martinez, Antioch; westbound at the other four; positions = OSM plaza gantries |
 | Elizabeth River Tunnels (Downtown and Midtown, Norfolk – Portsmouth), Elizabeth River Crossings | X-2 | verified | owner's transcription of driveerc.com (a JavaScript app): heavy vehicles (3+ axles) 2026 and from 2027-01-01, E-ZPass $13.59 / $7.25 (2027 $14.07 / $7.50), Pay by Plate incl. the processing fee; peak 5:30–9:00 a.m. and 2:30–7:00 p.m. Monday–Friday, weekends off-peak; holidays not modelled; 2 axles not priced | both tunnels, both directions (OSM gantries) |
@@ -505,7 +513,7 @@ parser). Unit test `tests/unit/tollQa2Corridors.test.ts`; the panel shows the sa
 | Georgetown → San Antonio via SH 130 (via point at Skyline Plaza) | TxDOT Mustang Creek, Cameron, Decker Creek, Airport plazas non-tag $13.44 each; SH 130 Concession Class D Pay by Mail Skyline $17.12, Bluebonnet $33.56 (= the concession's posted "I-35 to I-10, full 91 mi" $104.44; TxTag $80.04) | $104.44 | $104.44 (TxTag $80.04) | $0 |
 | Miami → Orlando (I-95, Florida's Turnpike Golden Glades → 259, I-4, SR 408 → Mills Ave) | FTE SunPass 5 axles: Golden Glades $4.64, Pompano Beach $4.64, Lantana $1.50, Forest Blvd $0.90, Belvedere $0.70, 45th Street $1.75, PGA Blvd $0.70, Jupiter $1.50, Stuart $3.70, Becker Road $1.10, Port St. Lucie $0.90, Midway Road $2.15, Fort Pierce $8.85, Three Lakes $10.35 (no charge leaving at 259: its ramp gantries stand on the entrance ramps); CFX Mills Avenue $0.70 | $44.08 | $44.08 | $0 |
 | Oakland → San Francisco (I-80, Bay Bridge westbound) | BATA 2026, 5 axles $30.50 | $30.50 | $30.50 | $0 |
-| Norfolk → Richmond (I-464, I-64 High Rise Bridge, I-664, I-64) | none for a tractor-trailer | $0 | "$0 + 1 unpriced" (the High Rise Bridge express-lane flag, see below) | explained |
+| Norfolk → Richmond (I-464, I-64 High Rise Bridge, I-664, I-64) | none for a tractor-trailer | $0 | "$0 + 1 unpriced" (the High Rise Bridge express-lane flag, see below); since QA-3 "No tolls" | explained, fixed in QA-3 |
 | Norfolk → Portsmouth (VA 337, South Norfolk Jordan Bridge) | SNJB 3+ axles E-ZPass off-peak $7.30 | $7.30 | $7.30 (was "No charge at Midtown Tunnel", $0) | $0 |
 | Niceville → Destin (round by Fort Walton Beach) | none (the router does not cross the Mid-Bay Bridge) | $0 | "No tolls" (verified) | — |
 
@@ -513,7 +521,25 @@ Found and fixed (DECISIONS "Tolls QA-2"): the South Norfolk Jordan Bridge (priva
 router's VA 337 toll flag was explained as "No charge at Midtown Tunnel" (an undercount of $7.30–$19.10 per crossing,
 with the route called complete); now addition X-34, priced. Explained, not changed: the I-64 High Rise Bridge carriageway
 is `toll=yes` in OSM for its HOV/express lane, which tractor-trailers may not use, so the app shows "Rate unavailable" for
-1.3 km where the true cost is $0 (never a wrong price).
+1.3 km where the true cost is $0 (never a wrong price). Part QA-3 releases it as "No charge" (lane rule above).
+
+### Open checks (Part QA-3, 2026-12-16)
+
+The Tier 1 items QA and QA-2 left open. Routes recorded once from the public truck router
+(`tests/fixtures/valhalla-qa3.json`; Secaucus → Midtown is `valhalla-crz.json`), checked in `tests/unit/tollQa3.test.ts`;
+5 axles, E-ZPass, Wed 2026-12-16 10:00 ET.
+
+| Item | Finding | Result |
+| --- | --- | --- |
+| ICC (MD 200) route | Gaithersburg → Laurel with two stops on the ICC: the router uses it. A stop on a toll road split the trip into two runs, so the first recording (a stop just off the ICC) read 3 → 10 and 13 → 19, and stops on the ICC read as one exit and re-entry. Fixed: `joinRuns` | 3 → 19, 15.74 mi × $1.02 off-peak = $16.06 (estimate, as every ICC trip) |
+| I-4 Connector movement | Tampa (I-275 → I-4 east) → Connector → Selmon east: FTE's Z movement (west I-4 ↔ east Selmon) | Z, $2.28 SunPass = FTE's table |
+| NJ Turnpike Eastern Spur 18E | NJTA's calculator puts 18E beside 16E in Secaucus. OSM ends the tolled spur in Ridgefield Park (−74.0267, 40.8252 northbound): 18E moved there. NJTA prints no 17 ↔ 18E toll, only "17 → 17" (the Interchange 17 plaza) and no 16E ↔ 18E toll | Secaucus → Midtown: 17 → 18E ≈ $8.13 (the 17 toll, estimate), route complete; was "Only one interchange identified" + 4 km unidentified |
+| Colorado express lanes | Denver → Fort Collins (I-25) and Denver → Silverthorne (I-70): OSM maps the lanes as separate roads; no flags | "No tolls" (verified); no lane rule needed |
+| Lane-level rule | Added (kind `lane`, X-35); see "How a route is priced" | Norfolk → Richmond "No tolls" |
+| Maine Turnpike south of Wells, I-95 Express Toll Lanes | The router still avoids both (Portsmouth → Portland keeps to US 1 the whole way, even with a stop placed near Ogunquit; Baltimore → Aberdeen takes the Fort McHenry Tunnel, $24, and the I-95 general lanes) | open: no route to check |
+| Southern Beltway both ways; Florida system-interchange ramps | Need the PA Turnpike / FTE calculators, which this session may not script | open |
+| Belvedere (Florida's Turnpike) | OSM has no gantry between exits 97 (SR 80) and 98; FTE's table lists it with the mainline gantries (Forest Blvd, 45th Street), so the placement at Belvedere Road stays an assumption | open (position) |
+| BCBC date | The rate page is undated; the version starts on the day it was first read. It only matters for trips dated before that day | accepted, no change |
 
 ## Refreshing the tariffs
 
@@ -594,8 +620,10 @@ The plan to cover all 48 states is `docs/TOLLS_NATIONWIDE_PLAN.md` (tiers in `do
 - Valhalla flags whole maneuvers as tolled. A free road reached from a tolled ramp or plaza is released as "No charge"
   only next to a matched ticket road (its signed exit, or a flagged stretch of at most 45 km running from its exit or
   up to its entry); otherwise it shows as an unidentified stretch.
-- **NJ Turnpike Eastern Spur 16E → GWB** (Secaucus → Midtown route): NJTA's calculator places 18E 200 m from 16E, so the
-  trip is "Only one interchange identified — rate unavailable" plus a 4 km unidentified stretch (QA-2).
+- **NJ Turnpike 17 ↔ 18E** is an estimate (the Interchange 17 toll): NJTA prints no figure for the pair. 18E is placed
+  where OSM ends the tolled Eastern Spur, not where NJTA's calculator puts it (QA-3).
+- **Lanes trucks may not use** are released only where listed by hand (`ops/lane-tolls.mjs`); another carriageway tagged
+  toll for its express lane shows "Rate unavailable" until it is added.
 - **New Jersey 2026 rates end on 2027-01-01.** NJTA has not published the 2027 class schedules yet (checked
   2026-12-13), so trips from that date get the 2026 NJ rates as an estimate (NJTA announced +3% indexing, so they
   read about 3% low) until Part 0 adds them. Ohio has 2026–2028.

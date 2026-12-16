@@ -132,8 +132,8 @@ describe('Secaucus → Midtown (recorded route, entry across 60th Street)', () =
     expect(z).toHaveLength(1);
     expect(z[0]!.quote).toMatchObject({ amount: 21.6, status: 'verified' });
     expect(z[0]!.note).toBeUndefined();
-    // Columbus Avenue is flagged by the router; it belongs to the zone charge (the NJ Turnpike Eastern Spur stretch in
-    // New Jersey is a separate, pre-existing matter: see the QA notes)
+    // Columbus Avenue is flagged by the router; it belongs to the zone charge (the NJ Turnpike Eastern Spur 17 → 18E
+    // stretch in New Jersey is checked in tollQa3.test.ts)
     expect(r.charges.filter((c) => c.kind === 'unidentified' && c.names.includes('Columbus Avenue'))).toEqual([]);
     expect(r.charges.filter((c) => c.from > z[0]!.from - 5000 && c.kind !== 'zone')).toEqual([]);
   });
