@@ -2136,3 +2136,5 @@ Wed 2026-12-16 10:00 ET, each summed by hand from the operator's own schedule or
 - **For QA-2:** HCTRA's service also carries SH 130 rates, uniformly about 5.8% below the owner's 2026-11-11 figures (Bluebonnet
   $28.66 vs $30.32, Skyline $13.12 vs $13.88). That is consistent with last year's rates before the November increase, so
   T2-B5 keeps the owner's figures.
+
+| 2026-12-16 · Traffic ETA: where it is to, and the truck's speed | Owner saw three different ETAs (TomTom, Google, average speed). The ETA tile now names the end point it routed to ("to Oak Creek, WI"), and says "(city centre: address not found)" / "(ZIP centre: …)" when the delivery's street address could not be found (`locate` now reports which query matched), so a wrong end point shows. TomTom's truck speeds are capped at the truck's "Normal cruising speed" setting (`maxMph` → TomTom `vehicleMaxSpeed`; bot 2026-12-16a; an older bot ignores it). | Owner's report. |

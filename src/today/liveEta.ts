@@ -8,32 +8,38 @@ import type { Place } from '../geocode/photon';
 import type { Store } from '../state/store';
 import type { LngLat } from '../types';
 import { fetchTrafficEta, type TrafficEta } from './etaApi';
-import { createTrafficEtaClock } from './trafficEta';
+import { sharedSettings } from '../truck/state/sharedSettings';
+import { createTrafficEtaClock, destinationText } from './trafficEta';
 
 const KG_PER_LB = 0.45359237;
 
 export interface LiveEta {
   /** Called with every counter tick while a load is live: asks the bot when due (every 10 minutes). */
   tick(load: Load): void;
-  current(loadId: string): TrafficEta | null;
+  /** The answer while fresh, with where it is to in words. */
+  current(loadId: string): { eta: TrafficEta; to: string } | null;
 }
+
+type Dest = { at: LngLat; text: string };
 
 export function createLiveEta(deps: { store: Store; search(q: string): Promise<Place[]>; now(): number }): LiveEta {
   const clock = createTrafficEtaClock({
-    ask: (from, to, weightKg) => {
+    ask: (from, to, weightKg, maxMph) => {
       const auth = loadAuth();
-      return auth ? fetchTrafficEta(auth, from, to, weightKg, undefined, deps.now) : Promise.reject(new Error('Not logged in'));
+      return auth ? fetchTrafficEta(auth, from, to, weightKg, maxMph, undefined, deps.now) : Promise.reject(new Error('Not logged in'));
     },
     now: deps.now,
   });
   // the delivery's place, looked up once per load (null: not found; a promise: being looked up)
-  const places = new Map<string, LngLat | null | Promise<void>>();
-  const destination = (load: Load): LngLat | null => {
+  const places = new Map<string, Dest | null | Promise<void>>();
+  // the end point last asked about, per load: shown with the answer
+  const askedTo = new Map<string, string>();
+  const destination = (load: Load): Dest | null => {
     const s = deps.store.get();
-    if (s.routeSource.kind === 'load' && s.routeSource.loadId === load.id && s.slots.end) return s.slots.end.lngLat;
+    if (s.routeSource.kind === 'load' && s.routeSource.loadId === load.id && s.slots.end) return { at: s.slots.end.lngLat, text: destinationText(s.slots.end.label, 'map') };
     const p = places.get(load.id);
     if (p === undefined) {
-      places.set(load.id, locate(load.delivery, deps.search).then((r) => { places.set(load.id, r?.at ?? null); }, () => { places.delete(load.id); }));
+      places.set(load.id, locate(load.delivery, deps.search).then((r) => { places.set(load.id, r ? { at: r.at, text: destinationText(r.label, r.found) } : null); }, () => { places.delete(load.id); }));
       return null;
     }
     return p instanceof Promise ? null : p;
@@ -41,8 +47,11 @@ export function createLiveEta(deps: { store: Store; search(q: string): Promise<P
   return {
     tick(load) {
       if (!loadAuth()) return;
-      clock.update({ loadId: load.id, from: deps.store.get().position?.lngLat ?? null, to: destination(load), weightKg: loadGrossLb(load).lb * KG_PER_LB });
+      const to = destination(load);
+      if (to) askedTo.set(load.id, to.text);
+      const cruise = sharedSettings().get().cruiseMph;
+      clock.update({ loadId: load.id, from: deps.store.get().position?.lngLat ?? null, to: to?.at ?? null, weightKg: loadGrossLb(load).lb * KG_PER_LB, maxMph: Number.isFinite(cruise) ? cruise : null });
     },
-    current: (id) => clock.current(id),
+    current: (id) => { const eta = clock.current(id); return eta ? { eta, to: askedTo.get(id) ?? '' } : null; },
   };
 }
