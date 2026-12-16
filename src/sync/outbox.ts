@@ -37,6 +37,8 @@ export function createOutbox(d: OutboxDeps): Outbox {
   let q: Change[] = [];
   let loaded: Promise<void> | null = null;
   let running: Promise<void> | null = null;
+  /** The change whose request is out right now (never compacted away under it). */
+  let sending: string | null = null;
   const subs = new Set<() => void>();
   const lastTry = new Map<string, number>();
   const emit = (): void => { for (const fn of [...subs]) fn(); };
@@ -59,7 +61,8 @@ export function createOutbox(d: OutboxDeps): Outbox {
       if (!auth || !c || !d.online()) break;
       if (d.now() - (lastTry.get(c.id) ?? -Infinity) < backoffMs(c.tries)) break;
       lastTry.set(c.id, d.now());
-      const r = await d.send(c, auth);
+      sending = c.id;
+      const r = await d.send(c, auth).finally(() => { sending = null; });
       const o = outcomeOf(r.status, r.message);
       const before = q;
       q = settle(q, c.id, o);
@@ -77,7 +80,7 @@ export function createOutbox(d: OutboxDeps): Outbox {
       await load();
       const before = q;
       const id = uuid();
-      q = compact(enqueue(q, { id, kind, path, body, createdAt: d.now(), tries: 0, state: 'waiting' }));
+      q = compact(enqueue(q, { id, kind, path, body, createdAt: d.now(), tries: 0, state: 'waiting' }), sending);
       await persist(before);
       emit();
       void self.flush();

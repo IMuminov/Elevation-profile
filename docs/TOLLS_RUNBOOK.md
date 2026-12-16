@@ -49,6 +49,11 @@ The owner starts every session with one of two short prompts:
    - anything the owner must do by hand (e.g. download a blocked file);
    - **the next part, and whether it needs a Lead or a Worker session.**
 
+### Trucks only (owner's rule, 2026-12-16)
+The app prices tolls for **trucks only**. Do not add toll counting for cars or other non-trucks (car-only facilities,
+passenger-car discounts, HOV / carpool pricing, motorcycle rates): drivers of small cars use Google Maps for that. A rate
+table's 2-axle column may stay where an adapter already reads it (2-axle trucks pay it), but no part spends work on it.
+
 ### Estimates (owner's rule, 2026-12-14)
 Show a number rather than "Rate unavailable" whenever official material lets you derive one within about 5–10%
 (plan §1.1): mark it with the version's `estimated` / `estimatedCols` and an `estimateNote`, and log the method in
@@ -111,7 +116,8 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 18d | T2-F4 | Minnesota E-ZPass lanes (113): how to show "free off-peak, no tag for large trucks at peak" | **Lead** | ☑ | 113 → new coverage status `no-truck-toll` (MnDOT rule quoted; no facility, no charge points); 3 recorded Twin Cities truck routes: no toll stretch |
 | 18e | T2-F5 | Northwest Parkway (25, Colorado) (needs the owner's download first) | Worker | ☑ | 1 verified (FHWA 25): mainline both directions + Dillon Road / US 287 and Sheridan ramps, 6 am–9 pm and 9 pm–6 am, from nwpky.com (live page); plate = tag + $1.35 processing fee; 5 axles $30.00 / $14.00 mainline, $15.15 / $7.65 ramps |
 | 18f | T2-F6 | Colorado express lanes (24, US 36 337, C-470 / I-25 X-8): CDOT toll-rate schedules by segment and time, plus the $25 surcharge for 4+ axles; I-70 Mountain Express Lanes ban more than 2 axles | Worker | ☑ | 0 verified, 1 prohibited (I-70 Mountain Express Lanes, new X-32), 4 deferred (24, 337, X-8, new Central 70 X-33: trucks allowed for the toll + $25 per zone and every schedule published, but optional HOV-designated lanes the router never uses; rates recorded in `deferred`); 10 recorded routes, no toll stretch |
-| 19 | QA-2 | Repeat the corridor check with Tier 2 corridors (Dallas → Houston, Austin → San Antonio, Miami → Orlando, Bay Area, Norfolk → Richmond); also the open items QA left (see its handoff note) | **Lead** | ◐ | |
+| 19 | QA-2 | Repeat the corridor check with Tier 2 corridors (Dallas → Houston, Austin → San Antonio, Miami → Orlando, Bay Area, Norfolk → Richmond); also the open items QA left (see its handoff note) | **Lead** | ☑ | 9 recorded routes (5 corridors + SH 130 via, Plano → Port Houston, Mid-Bay, VA 337), every priced charge = the official figure ($0 difference); South Norfolk Jordan Bridge added and priced (X-34: VA 337 was "No charge at Midtown Tunnel"); High Rise Bridge HOT-lane flag explained ("Rate unavailable", truth $0); Tier 1 calculator checks carried to QA-3 |
+| 20 | QA-3 | Open checks: the Tier 1 calculator / route items QA and QA-2 could not reach (NJ Eastern Spur 18E, Maine south of Wells, I-95 ETL, ICC, Southern Beltway, Florida system-interchange ramps and Belvedere, I-4 Connector, BCBC date), and whether to add a lane-level rule for tolled lanes trucks may not use (I-64 High Rise Bridge, Colorado express lanes) | **Lead** | ☑ | Lane rule added (kind `lane`, by hand; X-35 Hampton Roads Express Lanes: Norfolk → Richmond now "No tolls"); stops on a toll road now keep one ticket (`joinRuns`); ICC 3 → 19 $16.06 checked; I-4 Connector Z movement checked; NJ 18E moved to the spur's end, 17 → 18E ≈ $8.13; Colorado needs no lane rule; still open: Maine south of Wells and I-95 ETL (router avoids them), Southern Beltway and Florida ramps (calculators), Belvedere position |
 
 Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ done.
 
@@ -237,6 +243,24 @@ leave it `local` with a reason.
 ## Handoff notes
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+**QA-3 done (2026-12-16, lead).** Open Tier 1 checks and the lane rule (`tests/fixtures/valhalla-qa3.json`,
+`tests/unit/tollQa3.test.ts`, `tests/unit/tollLane.test.ts`; table in `docs/TOLLS.md` "Open checks (Part QA-3)"; DECISIONS
+"Tolls QA-3"). Owner: nothing.
+- **Trucks only:** see "Trucks only" above; no part prices cars.
+- **Adding a lane trucks may not use:** when a route shows "Rate unavailable" on a free road whose OSM carriageway is
+  `toll=yes` only for an express / HOT lane that bans tractor-trailers, add the lane to `ops/lane-tolls.mjs` (the OSM
+  way's nodes in travel order, the operator's ban quoted with its URL) and a test. Never for a lane trucks may use.
+- **Still open (no route or calculator):** Maine Turnpike south of Wells, I-95 Express Toll Lanes, Southern Beltway both
+  ways, Florida system-interchange ramps, Belvedere's position. Pick them up only if a route in the app shows a problem.
+
+**QA-2 done (2026-12-16, lead).** Tier 2 corridors (`tests/fixtures/valhalla-qa2.json`, `tests/unit/tollQa2Corridors.test.ts`,
+`tests/e2e/toll-corridors.spec.ts`; table in `docs/TOLLS.md` "Corridor check (Part QA-2)"; DECISIONS "Tolls QA-2"). New adapter
+`ops/snjb.mjs` (South Norfolk Jordan Bridge, X-34). No matcher change. Owner: nothing.
+- **Refresh, each January:** snjb.net shows a new year's card as an image: the build fails on the changed heading; a worker
+  transcribes it into `ops/snjb.mjs` (`CARD_<year>`, a new version from Jan 1).
+- **Running Playwright in a cloud session:** `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test … --trace off`
+  (the project's Playwright wants a headless shell the container does not have).
 
 **T2-F6 done (2026-12-16).** Colorado express lanes pending with their published rates, I-70 Mountain Express Lanes trucks-prohibited
 (DECISIONS "Tolls T2-F6"). Owner: nothing.

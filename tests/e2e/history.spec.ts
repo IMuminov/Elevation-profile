@@ -32,7 +32,12 @@ test('driving history controls persist and stay scoped to the account', async ({
   await panel.getByRole('button', { name: /^Truck/ }).click();
   await expect(panel).toContainText('Truck 42');
   await expect(panel).toContainText('No eligible intervals yet');
-  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  for (const [width, height] of [[390,844],[844,390],[1024,1366],[1366,1024]] as const) {
+    await page.setViewportSize({width,height});
+    await expect(panel).toBeVisible();
+    await expect.poll(() => panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
   await panel.screenshot({ path: info.outputPath('history-settings.png') });
   await page.evaluate(() => sessionStorage.setItem('owner', '202'));
   await page.reload();

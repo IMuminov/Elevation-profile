@@ -51,9 +51,14 @@ export class FillupStore {
   /** When the bot was last read successfully (ISO), or null. */
   syncedAt(): string | null { return this.synced; }
 
-  /** The bot's list, merged in. Saves and notifies once; records only the bot has are kept as they were. */
-  merge(fromBot: readonly Fillup[], nowIso: string): void {
-    for (const f of fromBot) this.map.set(f.id, f);
+  /**
+   * The bot's list, merged in. Saves and notifies once. Records the bot lacks are kept (a fill-up is a record of
+   * something that happened), except those the bot lists as deleted (`removed`, on another device or in the chat).
+   * Being missing from `removed` never brings one back: that list keeps only the newest 200.
+   */
+  merge(fromBot: readonly Fillup[], nowIso: string, removed: ReadonlySet<string> = new Set()): void {
+    for (const f of fromBot) if (!removed.has(f.id)) this.map.set(f.id, f);
+    for (const id of removed) this.map.delete(id);
     if (this.map.size > FILLUPS.maxKept) for (const f of parseFillups([...this.map.values()]).slice(FILLUPS.maxKept)) this.map.delete(f.id);
     this.synced = nowIso;
     try { this.storage?.setItem(this.key, JSON.stringify({ v: 1, syncedAt: this.synced, items: [...this.map.values()] })); } catch { /* private mode / quota */ }

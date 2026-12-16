@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { curveAt, progress } from '../../../src/history/alignment';
-import { corridorCells, directionalOverlap } from '../../../src/history/derive';
+import { corridorCells, directionalOverlap, motionRuns } from '../../../src/history/derive';
 import { indexLocalDays } from '../../../src/history/importLocal';
 import { pairedMetrics } from '../../../src/history/validation';
 import { loadGrossLb } from '../../../src/loads/fuelRecord';
@@ -253,4 +253,33 @@ it('counts distinct visits for facility medians and never substitutes allocated 
       { ...t, id: 'b', facilities: [site] },
     ])[0],
   ).toMatchObject({ count: 2, minutes: 15 });
+});
+
+it('separates direction reversals, stopped samples and missing minutes', () => {
+  const fix = (minute: number, lng: number, moving = true) => ({
+    t0: minute * 60000,
+    t1: (minute + 1) * 60000,
+    dt: 60,
+    mv: moving ? 60 : 0,
+    m: moving ? 1000 : 0,
+    d: 1000,
+    v: moving ? 17 : 0,
+    lng,
+    lat: 40,
+  });
+  const runs = motionRuns([
+    fix(0, -100),
+    fix(1, -99.99),
+    fix(2, -100),
+    fix(3, -100, false),
+    fix(4, -100.01),
+    fix(7, -100.02),
+  ]);
+  expect(runs.map((r) => [r.start / 60000, r.end / 60000])).toEqual([
+    [0, 2],
+    [2, 3],
+    [4, 5],
+    [7, 8],
+  ]);
+  expect(directionalOverlap(corridorCells(runs[0]!.points), corridorCells(runs[1]!.points))).toBe(0);
 });

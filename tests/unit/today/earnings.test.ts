@@ -105,6 +105,9 @@ describe('net profit and estimated MPG', () => {
     expect(e?.projectedProfitUsd).toBeCloseTo(10_000 * 0.88 - 1_600);
     expect(e?.estMpg).toBeCloseTo(6);
   });
+  it('keeps the all-mile MPG when the booked distance differs from the routed miles', () => {
+    expect(liveEarnings({ ...base, fuelGal: 100, loadMiles: 870, plannedMpg: 7 })?.estMpg).toBe(7);
+  });
   it('is null without fuel', () => {
     const e = liveEarnings({ ...base, fuelUsd: null, fuelGal: null });
     expect(e?.projectedProfitUsd).toBeNull();

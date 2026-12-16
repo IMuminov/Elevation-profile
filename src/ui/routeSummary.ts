@@ -33,10 +33,10 @@ export function createRouteSummary(store: Store, tolls: TollStore, fuel?: RouteF
     if (!ready) fuelLine.hidden = true;
     if (ready) {
       big.replaceChildren(h('strong', null, formatDistance(active.distance, s.units)), active.duration > 0 ? ` ${formatDuration(active.duration)}` : '');
-      const row = rankCandidates(s.routes, t.results, t.free, s.activeRouteIndex, t.settings).rows[s.activeRouteIndex];
+      const row = rankCandidates(s.routes, t.results, t.free, s.activeRouteIndex, t.settings, fuel?.gallons).rows[s.activeRouteIndex];
       const f = fuel?.line(active.distance) ?? null;
       fuelLine.hidden = !f;
-      if (f) { fuelText.textContent = f.text; fuelNote.textContent = f.note; }
+      if (f) { fuelLine.dataset.forecastId=f.forecastId ?? ''; fuelText.textContent = f.text; fuelNote.textContent = f.note; }
       sub.textContent = t.status === 'loading' ? 'Pricing tolls…' : t.status === 'error' || !row ? 'Toll prices unavailable' : `Tolls: ${tollText(row)}`;
     }
     list.replaceChildren();
@@ -46,7 +46,8 @@ export function createRouteSummary(store: Store, tolls: TollStore, fuel?: RouteF
       if (s.routes.length > 1 || s.routeStatus === 'loading') {
         if (s.routes.length > 1) list.append(h('p', { class: 'rs-alt-title' }, 'Choose a route'));
         s.routes.forEach((r, i) => {
-          const note = [r.provider === 'gpx' ? 'GPX' : '', r.summary ?? ''].filter(Boolean).join(' · ');
+          const gallons = fuel?.gallons?.(r);
+          const note = [gallons ? `${gallons.toFixed(1)} gal` : '',r.provider === 'gpx' ? 'GPX' : '', r.summary ?? ''].filter(Boolean).join(' · ');
           list.append(h('button', { type: 'button', class: 'rp-route', 'aria-pressed': String(i === s.activeRouteIndex), onclick: () => store.set({ activeRouteIndex: i }) },
             h('strong', null, `${formatDistance(r.distance, s.units)} · ${r.duration > 0 ? formatDuration(r.duration) : '—'}`),
             note ? h('span', null, note) : null));

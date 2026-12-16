@@ -34,13 +34,13 @@ describe('mpgSeries', () => {
     const map = TRIP.link.groundTripMilesIds[0]!, part = TRIP.link.partialFillIds[0]!;
     const f = parseFillups([
       rec('a', '2026-12-01T08:00', null), rec(part, '2026-12-02T08:00', null, 21.5), rec('c', '2026-12-03T08:00', 600, 80),
-      rec(map, '2026-12-04T08:00', 1024, 149), rec('e', '2026-12-05T08:00', 300, 40, { partial: true }), rec('g', '2026-12-06T08:00', 200, 60),
+      rec(map, '2026-12-04T08:00', 1000, 150), rec('e', '2026-12-05T08:00', 300, 40, { partial: true }), rec('g', '2026-12-06T08:00', 200, 60),
     ]);
     const s = mpgSeries(f);
     expect(s.map((p) => p.id)).toEqual(['c', map, 'g']);
-    expect(s[0]!.gallons).toBeCloseTo(99.95, 6); // the partial's gallons go to the next full fill-up
-    expect(s[0]!.mpg).toBeCloseTo((600 * k) / 99.95, 6);
-    expect(s[1]!.mpg).toBeCloseTo(1024 / 149, 6); // map miles: no dash → ground factor
+    expect(s[0]!.gallons).toBeCloseTo(101.5, 6); // the partial's gallons go to the next full fill-up
+    expect(s[0]!.mpg).toBeCloseTo((600 * k) / 101.5, 6);
+    expect(s[1]!.mpg).toBeCloseTo(1000 / 150, 6); // map miles: no dash → ground factor
     expect(s[2]!.miles).toBeCloseTo(500 * k, 6); // the partial's reading (counter reset there) + the next
     expect(s[2]!.gallons).toBeCloseTo(100, 6);
   });

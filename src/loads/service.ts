@@ -35,8 +35,8 @@ export interface LoadsService {
   ready(): Promise<Load[]>;
   /** Reads the bot now (sharing a request already under way); true when it answered. The fill-ups it holds go to the local store. */
   sync(): Promise<boolean>;
-  /** Reads the bot now; when logged out it only clears the loads. */
-  refresh(): Promise<void>;
+  /** Reads the bot now, sharing a read under way unless `fresh` (after a change was sent); when logged out it only clears the loads. */
+  refresh(opts?: { fresh?: boolean }): Promise<void>;
   /**
    * Reads the bot unless a read began less than `minGapMs` ago (then shares or skips it): for a page opening or the app
    * coming back, so two pages, or a page and its poll, do not ask twice in a row.
@@ -108,13 +108,15 @@ export function createLoadsService(deps: LoadsServiceDeps = {}): LoadsService {
     set('updating', 'Updating…');
     try {
       const data = await fetchData(auth, c.signal);
+      if (c !== ctl) return; // a newer read started meanwhile: its answer is the one that counts
       raw = data; rawAsOf = now().getTime(); fromCopy = false;
       void deps.cache?.save(data, rawAsOf).catch(() => undefined);
       // the pay settlements first: what they charged and paid supersedes what was typed (src/money/settled.ts)
       if (data.settlements !== undefined) sharedSettlements().set(parseSettlements(data.settlements));
       const settled = sharedSettlements().all();
       recompute();
-      if (data.fuelups !== undefined) fillupStore.merge(applySettledFuel(parseFillups(data.fuelups), settled), now().toISOString()); // an older bot has none to give
+      const removed = new Set(Array.isArray(data.removedFuelups) ? data.removedFuelups.filter((x): x is string => typeof x === 'string') : []); // empty from an older bot
+      if (data.fuelups !== undefined) fillupStore.merge(applySettledFuel(parseFillups(data.fuelups), settled, removed), now().toISOString(), removed); // an older bot has none to give
       reached = true;
       deps.fuel?.hydrate(data.fuel); // the bot's estimates first, so nothing it already has is calculated again
       deps.fuel?.setLoads(loads.filter((l) => !l.pending || !l.id.startsWith('pending-')));
@@ -129,7 +131,13 @@ export function createLoadsService(deps: LoadsServiceDeps = {}): LoadsService {
       set('error', loads.length ? `Not updated: ${msg}` : msg);
     }
   }
-  const refresh = (): Promise<void> => (inflight ??= fetchAll().finally(() => { inflight = null; }));
+  // `fresh`: a read started before now may predate a change just sent (its answer would undo it), so start a new one
+  const refresh = (opts?: { fresh?: boolean }): Promise<void> => {
+    if (inflight && opts?.fresh !== true) return inflight;
+    const p: Promise<void> = fetchAll().finally(() => { if (inflight === p) inflight = null; });
+    inflight = p;
+    return p;
+  };
 
   return {
     current: () => loads,

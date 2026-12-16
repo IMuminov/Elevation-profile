@@ -26,7 +26,7 @@
    "bbox": [
     -81.574901,
     36.508561,
-    -73.936,
+    -73.925876,
     41.581246
    ],
    "states": [
@@ -130,12 +130,12 @@
   }
  ],
  "coverage": {
-  "verified": 209,
-  "total": 331,
+  "verified": 210,
+  "total": 333,
   "byStatus": {
-   "verified": 209,
+   "verified": 210,
    "pending": 11,
-   "trucks-prohibited": 26,
+   "trucks-prohibited": 27,
    "local": 34,
    "out-of-scope": 50,
    "no-truck-toll": 1
@@ -558,6 +558,18 @@
    "region": "midatlantic",
    "facilities": [
     "elizabeth-river-tunnels"
+   ]
+  },
+  "snjb": {
+   "region": "midatlantic",
+   "facilities": [
+    "snjb"
+   ]
+  },
+  "lane-tolls": {
+   "region": "midatlantic",
+   "facilities": [
+    "hampton-roads-express-lanes"
    ]
   },
   "pocahontas": {

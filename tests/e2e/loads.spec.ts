@@ -86,7 +86,8 @@ test('log in with Telegram, then the bot\'s loads', async ({ page }) => {
   await expect(p.getByRole('alert')).toContainText('Log in with Telegram again.');
 });
 
-const loggedIn = (page: Page) => page.addInitScript(() => { if (!sessionStorage.getItem('ep:seeded')) { sessionStorage.clear(); sessionStorage.setItem('ep:seeded', '1'); } localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })); });
+// A live load can start navigation before the week stepper or trip card is clicked.
+const loggedIn = (page: Page) => page.addInitScript(() => { localStorage.setItem('ep:safety-ack','1'); if (!sessionStorage.getItem('ep:seeded')) { sessionStorage.clear(); sessionStorage.setItem('ep:seeded', '1'); } localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })); });
 
 test('Weeks · Week: the week\'s trips, the loaded one first; the Sat→Mon load in last week; the no-rate load says so', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

@@ -1,8 +1,8 @@
 import type { Feature, FeatureCollection, Point } from 'geojson';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
-import { FOLLOW_PAUSE_MS, MAP_TILT } from '../config';
+import { FOLLOW_AHEAD_FRACTION, FOLLOW_PAUSE_MS, MAP_TILT } from '../config';
 import type { Store } from '../state/store';
-import { travelHeading } from './travel';
+import { followOffsetY, travelHeading } from './travel';
 import { h } from '../ui/dom';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -110,8 +110,8 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
       center,
       bearing: heading() ?? map.getBearing(),
       pitch,
-      // Keep the vehicle below center to show more of the road ahead.
-      offset: [0, map.getContainer().clientHeight * 0.25],
+      // Keep the vehicle below the centre of the part of the map you can see, to show more of the road ahead.
+      offset: [0, followOffsetY(map.getContainer().clientHeight, map.getPadding(), FOLLOW_AHEAD_FRACTION)],
       // Preserve the user's selected zoom on every GPS update.
       duration: 900,
     });

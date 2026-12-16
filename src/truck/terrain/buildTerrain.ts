@@ -41,12 +41,14 @@ function availableRuns(unavailable: Uint8Array): Array<[number, number]> {
  * median + smoothing → three windowed grades. Never invents elevation across gaps wider than `maxGapM`.
  */
 export function buildTruckTerrain(raw: RawElevation, opts: BuildTerrainOptions = {}): TruckTerrain {
-  const stepM = opts.stepM ?? TERRAIN.stepM;
+  const nominalStep = opts.stepM ?? TERRAIN.stepM;
   const base = opts.windows ?? TERRAIN.windows;
   const cleaned = dedupe(raw);
   let lastD = 0;
   for (let i = 0; i < raw.d.length; i++) if (Number.isFinite(raw.d[i]!)) lastD = Math.max(lastD, raw.d[i]!);
   const lengthM = Math.max(raw.lengthM ?? 0, lastD);
+  // Fit a uniform grid to both endpoints so a partial final interval is never lost.
+  const stepM = lengthM > 0 ? lengthM / Math.max(1, Math.round(lengthM / nominalStep)) : nominalStep;
   const rs = resampleFixed(cleaned, lengthM, stepM);
   const n = rs.distance.length;
 

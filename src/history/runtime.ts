@@ -25,7 +25,7 @@ export function startHistory(
   work: { get(): WorkModel; subscribe(fn: () => void): unknown },
   days: () => readonly DayFacts[],
   fills: () => readonly Fillup[],
-  recorded: (id: string) => number | null,
+  records: () => Readonly<Record<string, import('../work/enrich').EnrichRecord>>,
 ) {
   let storage: ReturnType<typeof historyIndex> | undefined;
   let cachedScope: string | null = null;
@@ -68,10 +68,21 @@ export function startHistory(
         locked.set(t.id, f);
       }
     }
+    const enriched = records();
+    const recorded = (id: string) => enriched['trip:' + id]?.parts?.total ?? null;
+    const slices = Object.values(enriched)
+      .filter((x) => p.assignments[x.loadId] === scope)
+      .flatMap((x) => x.slices.map((s) => ({ ...s, fp: x.fp })))
+      .sort((a, b) => a.fromTs - b.fromTs);
     const resetAt = p.resetAt?.[scope] ?? 0;
     const scores = fillupIntervals(fills(), stepsOf(model.track?.samples ?? []), zoneOfFacts(facts))
       .filter((i) => i.toTs <= now && i.fromTs >= resetAt)
-      .map((i) => scoreInterval(i, model, originals));
+      .map((i) => {
+        const relevant = slices.filter((s) => s.fromTs < i.toTs && s.toTs > i.fromTs);
+        const score = scoreInterval(i, model, originals);
+        const revision = hashOf([i.fromTs, i.toTs, i.gallonsMeasured, i.milesOdometer, relevant, score]);
+        return { ...score, revision, replayGal: replayGallons(relevant, i.fromTs, i.toTs) };
+      });
     const trips: HistoryTrip[] = [];
     const rebuild = force;
     force = false;
@@ -101,6 +112,8 @@ export function startHistory(
         t.phases,
         t.weight,
         t.terrain,
+        t.weather,
+        t.notes,
         recorded(t.id),
         before,
         stops,
@@ -163,4 +176,27 @@ export function startHistory(
   };
   work.subscribe(schedule);
   schedule();
+}
+
+// Enrichment is already split at pump timestamps. Never prorate allocated trip data into replay.
+export function replayGallons(
+  rows: readonly { fromTs: number; toTs: number; gal: number }[],
+  start: number,
+  end: number,
+) {
+  let cursor = start,
+    gal = 0;
+  for (const row of rows) {
+    if (
+      row.fromTs !== cursor ||
+      row.toTs <= cursor ||
+      row.toTs > end ||
+      !Number.isFinite(row.gal) ||
+      row.gal < 0
+    )
+      return null;
+    cursor = row.toTs;
+    gal += row.gal;
+  }
+  return cursor === end && end > start ? gal : null;
 }

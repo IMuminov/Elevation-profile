@@ -69,15 +69,15 @@ describe('openLoadRoute', () => {
       delivery: { when: null, address: '900 W TEST AVE SALT LAKE CITY UT 84104', street: '900 W TEST AVE', city: 'Salt Lake City', state: 'UT', zip: '84104' },
     };
     const search = async (q: string): Promise<Place[]> => {
-      if (q.startsWith('900 W TEST AVE, Salt')) return [hit(-76.6, 39.3, '900 W TEST AVE, Baltimore, Maryland')];
-      if (q.startsWith('900 W TEST AVE, Aurora')) return [hit(-104.8, 39.7, '900 W TEST AVE, Aurora, Colorado')];
+      if (q.startsWith('900 W TEST AVE, Salt')) return [hit(-76.6, 39.3, '900 West Test Avenue, Baltimore, Maryland')];
+      if (q.startsWith('900 W TEST AVE, Aurora')) return [hit(-104.8, 39.7, '900 W Test Ave, Aurora, Colorado')];
       return q === '84104' ? [hit(-111.95, 40.76, '84104 · Salt Lake City, UT')] : [];
     };
     const { store, deps } = setup(search);
     expect(await openLoadRoute(cu, deps)).toBe(true);
     expect(store.get().waypoints.map((w) => w.lngLat)).toEqual([[-104.8, 39.7], [-111.95, 40.76]]);
     expect(store.get().waypoints.map((w) => w.label)).toEqual(['Aurora, CO', 'Salt Lake City, UT']);
-    const wrongOnly = setup(async () => [hit(-76.6, 39.3, '900 W TEST AVE, Baltimore, Maryland')]);
+    const wrongOnly = setup(async () => [hit(-76.6, 39.3, '900 West Test Avenue, Baltimore, Maryland')]);
     expect(await openLoadRoute(cu, wrongOnly.deps)).toBe(false);
   });
 });

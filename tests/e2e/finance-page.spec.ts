@@ -58,7 +58,7 @@ const SETTLEMENT = {
     { type: 'Fuel', description: 'Fuel', kind: 'fuel', usd: 400 },
     { type: 'Toll', description: 'Toll', kind: 'toll', usd: 25 },
   ],
-  fuel: [{ date: '2026-12-03', city: 'Hubbard', state: 'OH', gallons: 100, retailUsd: 500, invoiceUsd: 400 }],
+  fuel: [{ date: '2026-12-03', city: 'Columbus', state: 'OH', gallons: 100, retailUsd: 500, invoiceUsd: 400 }],
   tolls: [{ date: '2026-12-02', plaza: 'Somewhere - 1', usd: 25, loadNo: 'T3' }],
 };
 

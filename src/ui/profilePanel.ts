@@ -39,6 +39,8 @@ declare global {
 }
 
 export interface ProfilePanelHandle {
+  attachForecast(f: import('../truck/ui/forecast').Forecast): void;
+  highlight(startM:number,endM:number): void;
   /** Phone graph focus: dashboard axes and swipe-to-pan, whatever the expanded state. */
   setGraphFocus(on: boolean): void;
   root: HTMLElement;
@@ -287,7 +289,41 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     setWin(seg.startD - w, seg.endD + w);
     sync.fitSection(seg);
   };
+  let forecast: import('../truck/ui/forecast').Forecast | null = null;
+  const highlight = (startD:number,endD:number) => {
+    const s = store.get();
+    store.set({hoverDistance:(startD+endD)/2});
+    if (s.liveMode !== 'off') return;
+    const padding = (endD-startD)*0.25;
+    setWin(startD-padding,endD+padding);
+    sync.fitSection({startD,endD});
+  };
   const renderSteep = (p: Profile, units: Units) => {
+    const f = forecast?.get();
+    if (f?.status === 'ready' && f.reference?.complete) {
+      const hills = f.hills ?? [];
+      const unavailable = (p.missingFraction ?? 0) > 0 || f.reference.sim.coverage.lowQualityM > 0 ||
+        f.reference.sim.coverage.terrainUsableFraction < 1;
+      steepDetails.querySelector('summary')!.textContent = unavailable ? 'Hill forecast unavailable' : `Steep grades on this route (${hills.length})`;
+      if (unavailable || !hills.length) {
+        steepList.replaceChildren(h('p',{class:'pp-none'},unavailable ? 'Terrain quality is too low for hill predictions.' : 'No sustained steep grades found.'));
+        return;
+      }
+      steepList.replaceChildren(...hills.map(x => {
+        const up = x.gradePct>0;
+        const speed = (v:number) => Math.round(v*(units === 'metric' ? 3.6 : 2.236936));
+        const label = `${up ? 'Climb +' : 'Descent '}${x.gradePct.toFixed(1)}% · ${formatDistance(x.lengthM,units)} near ${mileText(x.startM,units)}`;
+        const extra = x.flatFuelGal == null ? '' : ` · ${(x.fuelGal-x.flatFuelGal).toFixed(2)} gal vs flat`;
+        const detail = h('p',{class:'pp-none',hidden:true},`${x.fuelGal.toFixed(2)} gal${extra} · ${Math.round(x.timeS)} s · ${formatElevation(x.elevationDeltaM,units)} change · Entry / low / exit ${[x.entryMps,x.minimumMps,x.exitMps].map(speed).join(' / ')} ${units === 'metric' ? 'km/h' : 'mph'} estimated`);
+        const button = h('button',{type:'button',class:'pp-steep-item','data-dir':up?'up':'down','aria-expanded':'false',onclick:()=>{
+          detail.hidden=!detail.hidden;
+          button.setAttribute('aria-expanded',String(!detail.hidden));
+          if(!detail.hidden) highlight(x.startM,x.endM);
+        }},label);
+        return h('div',{},button,detail);
+      }));
+      return;
+    }
     steepDetails.querySelector('summary')!.textContent =
       `Steep grades on this route (${p.steepSections.length})`;
     if (p.steepSections.length === 0) {
@@ -443,6 +479,14 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   store.subscribe(['mapMode'], (s) => { const was = wasExpanded; syncExpanded(s); if (was !== wasExpanded) measure(); });
   render();
   return {
+    highlight,
+    attachForecast(f) {
+      if (forecast === f) return;
+      forecast=f;
+      const update = () => { const s=store.get(); if (s.profile) renderSteep(s.profile,s.units); };
+      f.subscribe(update);
+      update();
+    },
     setGraphFocus(on) {
       graphFocus = on;
       chart.setCompact(on);
