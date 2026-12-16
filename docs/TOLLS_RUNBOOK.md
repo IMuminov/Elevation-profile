@@ -99,7 +99,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 14e | T2-B5 | SH 130 segments 5–6 (X-20) and Camino Colombia (255), from the owner summary (`docs/tolls-owner-files/T2-B4 …`) | Worker | ☑ | 1 verified (SH 130 seg. 5–6 X-20, Class D from the owner's transcription; 3 operator trips reproduced on recorded routes), Camino Colombia 255 out of scope (tolls ended 2017) |
 | 14c | T2-B3 | TxDOT Houston: SH 99 Grand Parkway segments E–I (X-21), SH 249 (X-22) | Worker | ☑ | 2 verified (SH 99 X-21: 47 rows incl. segment D's Colonial Pkwy ramps, every main-lane plaza placed, 9 ramp rows not on the map; SH 249 X-22: 4 rows); segment D north of Fry Rd confirmed free |
 | 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ☑ | 23 verified: FDOT in FTE's tables (30, 33, 43, 44, 59, Wekiva X-23), CFX (47, 48, 53, 58, 60, 301, 303, X-24–X-26), GMX (45, 51, 55, 62, 315), THEA Selmon 52 (3+ axles estimated), Card Sound 31; Mid-Bay 32 and Lee County 40–42 split to T2-C2 (sites refuse scripts) |
-| 15b | T2-C2 | Mid-Bay Bridge (32), Lee County bridges (40 Sanibel, 41 Cape Coral, 42 Midpoint) (needs the owner's downloads first) | Worker | ◐ | Owner summary received 2026-12-16 (sites still 403 from here) |
+| 15b | T2-C2 | Mid-Bay Bridge (32), Lee County bridges (40 Sanibel, 41 Cape Coral, 42 Midpoint) (needs the owner's downloads first) | Worker | ☑ | 4 verified from the owner's transcriptions (Mid-Bay bridge plaza + Spence Parkway 32; Lee County Sanibel 40, Cape Coral 41, Midpoint 42): 5 axles $16 + $8; $15 / $8 / $8, one direction each; Spence and the three Lee bridges reproduced on recorded routes, the Mid-Bay plaza only on an OSM-built path (the router never crosses the bridge) |
 | 16 | T2-D | California | Worker | ☑ | 8 verified (BATA 8–14, Golden Gate 15), 1 prohibited (91 Express Lanes 18); Orange County toll roads 19–21 and SR 125 (23) split to T2-D2 (sites refuse scripts) |
 | 16b | T2-D2 | Orange County toll roads (TCA: SR 73, 133, 241, 261; FHWA 19–21) and SR 125 South Bay Expressway (23) (needs the owner's downloads first) | Worker | ☑ | 3 verified (TCA Eastern 19, Foothill 20, San Joaquin Hills 21) from the owner-saved FY 2027 rate card (time of day by direction, FasTrak / Non-Account, 2, 3–4, 5+ axles); SR 125 (23) split to T2-D3 |
 | 16c | T2-D3 | SR 125 South Bay Expressway (23) (needs the owner's download first) | Worker | ☐ | Owner summary received 2026-12-16 (2-axle rates × 3) |
@@ -237,6 +237,11 @@ leave it `local` with a reason.
 ## Handoff notes
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+**T2-C2 done (2026-12-16).** Mid-Bay and Lee County verified (DECISIONS "Tolls T2-C2").
+- **Owner (optional):** the operators' pages carry no effective date; if either shows one, or the rates change, save the page to
+  `.cache/tolls/mid-bay/` or `.cache/tolls/lee-county/` and a worker adds a version. Lee County's "prepaid off-peak 25 %" for trucks is unconfirmed.
+- **For QA-2:** the public truck router does not route over the Mid-Bay Bridge (see DECISIONS); check a Niceville ↔ Destin route in the app.
 
 **T2-B4 done (2026-12-16).** HCTRA verified from its own system map service, checked against the owner's screen captures;
 Katy Managed Lanes pending (DECISIONS "Tolls T2-B4").

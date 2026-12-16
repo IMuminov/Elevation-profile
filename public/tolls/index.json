@@ -72,12 +72,12 @@
   },
   {
    "id": "florida",
-   "file": "florida.2026-12-15.json",
+   "file": "florida.2026-12-16.json",
    "bbox": [
     -87.195277,
     25.191045,
     -80.030398,
-    30.555731
+    30.61947
    ],
    "states": [
     "FL"
@@ -128,11 +128,11 @@
   }
  ],
  "coverage": {
-  "verified": 198,
+  "verified": 202,
   "total": 329,
   "byStatus": {
-   "verified": 198,
-   "pending": 22,
+   "verified": 202,
+   "pending": 18,
    "trucks-prohibited": 25,
    "local": 34,
    "out-of-scope": 49,
@@ -428,6 +428,20 @@
    "region": "florida",
    "facilities": [
     "card-sound"
+   ]
+  },
+  "mid-bay": {
+   "region": "florida",
+   "facilities": [
+    "mid-bay"
+   ]
+  },
+  "lee-county": {
+   "region": "florida",
+   "facilities": [
+    "lee-sanibel",
+    "lee-cape-coral",
+    "lee-midpoint"
    ]
   },
   "ntta": {
