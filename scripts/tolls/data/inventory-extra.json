@@ -362,6 +362,16 @@
    "planned_status": "pending",
    "prohibCheck": "Colorado: 4+ axle vehicles allowed with a $25.00 surcharge (CDOT, codot.gov/programs/expresslanes/use, checked 2026-12-16).",
    "deferred": "Deferred (T2-F6, 2026-12-16): Central 70 (I-25 to Chambers Road), \"Central 70 Toll Rates 2024-25\" (no dates printed): ExpressToll $1.50-$4.50 by time of day, LicensePlateToll $4.26-$10.08 (one westbound cell blank); \"$25 Surcharge for 4+ Axle Vehicles per Zone All Hours\". Trucks are allowed (\"4+ axle vehicles can use all Colorado Express Lanes except on I-70 from Idaho Springs to Empire. All 4+ axle vehicles are charged a $25.00 surcharge\", codot.gov/programs/expresslanes/use) and CDOT publishes every schedule (codot.gov/programs/expresslanes/toll-rates): 5 axles = the ExpressToll or LicensePlateToll rate + $25.00 per zone. Not priced because no route can use them: \"Travelers are never forced to pay a toll and can always choose to travel in the adjacent free general-purpose lanes\" (same page); in OSM the lanes are their own ways tagged hov=designated, which the public truck router never uses, or lanes of the general carriageway; a charge point there would charge every truck on the general lanes (DECISIONS \"Tolls PROHIB\"). Recorded truck routes along every corridor have no toll stretch (tests/unit/tollT2f6.test.ts)."
+  },
+  {
+   "id": "X-34",
+   "state": "Virginia",
+   "name": "South Norfolk Jordan Bridge (VA 337, Chesapeake – Portsmouth)",
+   "authority": "South Norfolk Jordan Bridge (United Bridge Partners, private)",
+   "source": "https://snjb.net/tolling/",
+   "tier": "2",
+   "part": "QA-2",
+   "planned_status": "pending"
   }
  ],
  "fhwaNotes": {

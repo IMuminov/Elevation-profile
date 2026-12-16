@@ -130,10 +130,10 @@
   }
  ],
  "coverage": {
-  "verified": 209,
-  "total": 331,
+  "verified": 210,
+  "total": 332,
   "byStatus": {
-   "verified": 209,
+   "verified": 210,
    "pending": 11,
    "trucks-prohibited": 26,
    "local": 34,
@@ -558,6 +558,12 @@
    "region": "midatlantic",
    "facilities": [
     "elizabeth-river-tunnels"
+   ]
+  },
+  "snjb": {
+   "region": "midatlantic",
+   "facilities": [
+    "snjb"
    ]
   },
   "pocahontas": {

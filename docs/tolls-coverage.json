@@ -4470,5 +4470,19 @@
   "facility": null,
   "status": "pending",
   "source": "https://www.codot.gov/programs/expresslanes/toll-rates"
+ },
+ {
+  "id": "X-34",
+  "state": "Virginia",
+  "name": "South Norfolk Jordan Bridge (VA 337, Chesapeake – Portsmouth)",
+  "authority": "South Norfolk Jordan Bridge (United Bridge Partners, private)",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "QA-2",
+  "planned": "pending",
+  "facility": "snjb",
+  "status": "verified",
+  "source": "https://snjb.net/tolling/"
  }
 ]
