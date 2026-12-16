@@ -102,7 +102,7 @@ export function rawToDrop(raw: readonly DaySummary[], facts: readonly DayFacts[]
 export function firstTripTs(loads: readonly Load[]): number | null {
   let first: number | null = null;
   for (const l of loads) {
-    const t = momentTimes(anchorsOf(l, [], null));
+    const t = momentTimes(anchorsOf(l, null));
     if (t && (first === null || t[0] < first)) first = t[0];
   }
   return first === null ? null : first - 86_400_000;

@@ -17,14 +17,14 @@ const NOW = Z('2026-12-12T12:00:00Z');
 const model = (edits = {}) => buildWork({ loads: [A, B], fillups: [], settlements: [], costs: null, estimates: {}, edits, facts: [], enrich: {}, stops: [PICK, REST, DEL, WAIT], now: NOW });
 
 describe('the corrections sheet (Part 12)', () => {
-  it('each of the four moments is prefilled with what is used now and its source', () => {
+  it('each of the four moments is prefilled with what is used now and its source (the appointments: never the recorded stops)', () => {
     const m = model();
     const t = m.trips.find((x) => x.id === 'A')!;
     const rows = correctionRows(t, null, stopsAround(t, m.gaps));
     expect(rows.map((r) => r.key)).toEqual(['pickupTs', 'pickupEndTs', 'deliveryTs', 'deliveryEndTs']);
-    expect(rows.map((r) => r.current?.src)).toEqual(['gps', 'gps', 'gps', 'gps']);
-    expect(rows[0]!.current!.ts).toBe(PICK.startTs);
-    expect(rows[3]!.current!.ts).toBe(DEL.endTs);
+    expect(rows.map((r) => r.current?.src)).toEqual(['board', 'board', 'board', 'board']);
+    expect(rows[0]!.current!.ts).toBe(Z('2026-12-08T13:00:00Z'));
+    expect(rows[3]!.current!.ts).toBe(Z('2026-12-09T21:00:00Z'));
     expect(rows.every((r) => r.corrected === null)).toBe(true);
   });
 
@@ -52,7 +52,7 @@ describe('the corrections sheet (Part 12)', () => {
     const m = model();
     const t = m.trips.find((x) => x.id === 'A')!;
     const rows = correctionRows(t, null, []);
-    const same = { pickupTs: PICK.startTs + 20_000, pickupEndTs: PICK.endTs, deliveryTs: DEL.startTs, deliveryEndTs: DEL.endTs };
+    const same = { pickupTs: Z('2026-12-08T13:00:00Z') + 20_000, pickupEndTs: Z('2026-12-08T15:00:00Z'), deliveryTs: Z('2026-12-09T19:00:00Z'), deliveryEndTs: Z('2026-12-09T21:00:00Z') };
     expect(editFromInputs(rows, same)).toBeNull();
     const later = Z('2026-12-09T22:30:00Z');
     expect(editFromInputs(rows, { ...same, deliveryEndTs: later })).toEqual({ v: 1, deliveryEndTs: later });
@@ -70,11 +70,12 @@ describe('the corrections sheet (Part 12)', () => {
     const rows = correctionRows(t, edits.all().A, []);
     expect(rows[3]!.corrected).toBe(later);
     // saved again unchanged: the correction is kept
-    expect(editFromInputs(rows, { pickupTs: PICK.startTs, pickupEndTs: PICK.endTs, deliveryTs: DEL.startTs, deliveryEndTs: later })).toEqual({ v: 1, deliveryEndTs: later });
-    // cleared: back to the Logger
-    edits.set('A', editFromInputs(rows, { pickupTs: PICK.startTs, pickupEndTs: PICK.endTs, deliveryTs: DEL.startTs, deliveryEndTs: null }));
+    const board = { pickupTs: Z('2026-12-08T13:00:00Z'), pickupEndTs: Z('2026-12-08T15:00:00Z'), deliveryTs: Z('2026-12-09T19:00:00Z') };
+    expect(editFromInputs(rows, { ...board, deliveryEndTs: later })).toEqual({ v: 1, deliveryEndTs: later });
+    // cleared: back to the appointment
+    edits.set('A', editFromInputs(rows, { ...board, deliveryEndTs: null }));
     expect(edits.all().A).toBeUndefined();
-    expect(model(edits.all()).trips.find((x) => x.id === 'A')!.delivery.depart).toEqual({ ts: DEL.endTs, src: 'gps' });
+    expect(model(edits.all()).trips.find((x) => x.id === 'A')!.delivery.depart).toEqual({ ts: Z('2026-12-09T21:00:00Z'), src: 'board' });
   });
 
   it('the boxes read and write the week clock, also across a change of the clocks', () => {

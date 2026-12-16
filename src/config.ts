@@ -922,12 +922,6 @@ export const WORK = {
   weekZone: 'America/New_York',
   /** A statement's date (no time on it) is read at this wall time on the week clock: noon. */
   statementMinutes: 12 * 60,
-  /** A recorded stop ending this close to the last recorded instant may still be going on: no departure from it (s). */
-  openStopSlackS: 10 * 60,
-  /** A recorded stop at the shipper that the truck left more than this before the pickup appointment is a drop visit,
-   *  not the trip (owner, 2026-12-14: empty trailer dropped in the evening, rest at a truck stop, back at 4 AM to hook
-   *  the loaded one). The trip starts when the truck comes back. */
-  pickupEarlyLeaveH: 4,
   miles: { /** GPS counts for a span only above this share of its time. */ minCoverage: 0.9, /** GPS against the load's miles: say so above this. */ crossCheckWarnShare: 0.05 },
   /** The owner's estimate (180–200 gal): warnings only, no tank level. */
   tank: { approxGal: 190, maxGal: 200 },

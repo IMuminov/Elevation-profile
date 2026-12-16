@@ -30,15 +30,15 @@ export function attentionWeeks(work: Pick<WorkModel, 'weeks' | 'today'>): Week[]
 }
 
 /**
- * Delivered loads with no Delivered tap and no recording (Part 11): closed trips of the attention weeks whose "left the
- * receiver" is only the load's own times (or the statement's), newest first. A correction, a tap or the Logger clears it.
+ * Delivered loads with no Delivered time (Part 11): closed trips of the attention weeks whose "left the receiver" is only
+ * the load's own times (or the statement's), newest first. A correction or a Delivered time (bot or app) clears it.
  */
 export function noTapItems(work: Pick<WorkModel, 'trips' | 'weeks' | 'today'>): AttentionItem[] {
   const keys = new Set(attentionWeeks(work).map((w) => w.key));
   return work.trips
     .filter((t) => t.status === 'closed' && t.weekKey !== null && keys.has(t.weekKey) && (t.delivery.depart?.src === 'board' || t.delivery.depart?.src === 'statement'))
     .sort((a, b) => (b.endTs ?? 0) - (a.endTs ?? 0))
-    .map((t) => ({ id: `tap:${t.id}`, kind: 'no-tap' as const, title: routeTitle(t.load), detail: 'Delivered: no Delivered tap and no recording', loadId: t.id, weekKey: t.weekKey ?? undefined }));
+    .map((t) => ({ id: `tap:${t.id}`, kind: 'no-tap' as const, title: routeTitle(t.load), detail: 'Delivered: no Delivered time given', loadId: t.id, weekKey: t.weekKey ?? undefined }));
 }
 
 /** How many things on a pay statement differ from the app: gross, week, loads the app lacks or has extra, fuel and prices. */

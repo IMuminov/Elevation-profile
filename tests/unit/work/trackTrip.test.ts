@@ -9,7 +9,7 @@ import type { LoadPlaces } from '../../../src/trip/link';
 import { buildWork, type WorkInput } from '../../../src/work/model';
 import type { WorkModel } from '../../../src/work/types';
 import { buildFacts, lngFor, type Leg } from './factsKit';
-import { FIXTURE, FIXTURE_FACTS, FIXTURE_PLACES, load, Z } from './helpers';
+import { FIXTURE, FIXTURE_EDITS, FIXTURE_FACTS, FIXTURE_PLACES, load, Z } from './helpers';
 
 const H = 3600;
 const LAT = 40;
@@ -37,7 +37,8 @@ function tiles(m: WorkModel, now: number): void {
 
 describe('a trip over three days and two time zones', () => {
   // picked up in Illinois on Monday morning (Central), delivered in New York on Wednesday (Eastern)
-  const T = withState(load('T', '11-30-2026 08:00', '12-02-2026 04:00', { miles: { deadhead: 20, loaded: 1000, total: 1020 } }), 'IL', 'NY');
+  // the appointments sent to the bot match the hours the truck was there (the trip's times come only from them)
+  const T = withState(load('T', '11-30-2026 07:00-09:00', '12-02-2026 02:00-04:30', { miles: { deadhead: 20, loaded: 1000, total: 1020 } }), 'IL', 'NY');
   const shipper = -88, receiver = shipper + lngFor(1000, LAT);
   const legs: Leg[] = [
     { drive: shipper, until: '2026-11-30T13:00:00Z' },
@@ -58,13 +59,13 @@ describe('a trip over three days and two time zones', () => {
     expect(buildFacts(timeline).map((f) => `${f.date} ${f.tz}`)).toEqual(['2026-11-30 America/Chicago', '2026-12-01 America/New_York', '2026-12-02 America/New_York']);
   });
 
-  it('R1, R3: the four moments are the Trip Logger\'s stops; the trip runs from arriving at the shipper to leaving the receiver', () => {
+  it('R1, R3: the four moments are the load\'s appointments, not the Trip Logger\'s stops; the trip runs from arriving at the shipper to leaving the receiver', () => {
     const m = model({ loads: [T], facts: buildFacts(timeline), places, now });
     const t = m.trips[0]!;
-    expect(t.pickup.arrive).toEqual({ ts: Z('2026-11-30T13:00:00Z'), src: 'gps' });
-    expect(t.pickup.depart).toEqual({ ts: Z('2026-11-30T15:00:00Z'), src: 'gps' });
-    expect(t.delivery.arrive).toEqual({ ts: Z('2026-12-02T07:00:00Z'), src: 'gps' });
-    expect(t.delivery.depart).toEqual({ ts: Z('2026-12-02T09:30:00Z'), src: 'gps' });
+    expect(t.pickup.arrive).toEqual({ ts: Z('2026-11-30T13:00:00Z'), src: 'board' });
+    expect(t.pickup.depart).toEqual({ ts: Z('2026-11-30T15:00:00Z'), src: 'board' });
+    expect(t.delivery.arrive).toEqual({ ts: Z('2026-12-02T07:00:00Z'), src: 'board' });
+    expect(t.delivery.depart).toEqual({ ts: Z('2026-12-02T09:30:00Z'), src: 'board' });
     expect([t.startTs, t.endTs]).toEqual([Z('2026-11-30T13:00:00Z'), Z('2026-12-02T09:30:00Z')]);
     // the two nights over midnight are one stop each again
     expect(t.stops.map((s) => s.kind)).toEqual(['pickup', 'rest', 'rest', 'delivery']);
@@ -96,9 +97,9 @@ describe('a trip over three days and two time zones', () => {
     expect(t.miles.coverage!).toBeLessThan(0.9);
     expect(t.miles.loaded).toEqual({ v: 1000, src: 'board', est: false });
     expect(t.notes).toContainEqual(expect.objectContaining({ level: 'info', text: 'No recording on Dec 1: these miles are the load board’s' }));
-    // the moments still come from the stops on the days that are there
-    expect(t.pickup.arrive?.src).toBe('gps');
-    expect(t.delivery.depart?.src).toBe('gps');
+    // the moments are the appointments whatever the recording holds
+    expect(t.pickup.arrive?.src).toBe('board');
+    expect(t.delivery.depart?.src).toBe('board');
   });
 
   it('a load without board miles and a day missing: no GPS miles either (I6)', () => {
@@ -112,7 +113,7 @@ describe('a trip over three days and two time zones', () => {
 describe('§4.3: engine hours place the idle', () => {
   // A: shipper (engine off), drive 200 mi, receiver 2 h engine on. Between loads: 25 mi to a truck stop, 3 h there
   // (the phone could not tell the engine), the fill-up at 17:00 EST, 25 mi to B's shipper.
-  const A = load('A', '12-07-2026 07:00', '12-07-2026 12:00', { miles: { deadhead: 10, loaded: 200, total: 210 } });
+  const A = load('A', '12-07-2026 07:00-08:00', '12-07-2026 12:00-14:00', { miles: { deadhead: 10, loaded: 200, total: 210 } });
   const B = load('B', '12-07-2026 18:00', '12-08-2026 10:00', { miles: { deadhead: 25, loaded: 300, total: 325 } });
   const shipper = -80, receiver = shipper + lngFor(200, LAT), truckStop = receiver + lngFor(25, LAT), shipperB = truckStop + lngFor(25, LAT);
   const legs: Leg[] = [
@@ -139,7 +140,7 @@ describe('§4.3: engine hours place the idle', () => {
   const a = m.trips[0]!, gap = m.gaps[0]!;
 
   it('the trip ends leaving the receiver; the truck stop is between loads', () => {
-    expect(a.delivery.depart).toEqual({ ts: Z('2026-12-07T19:00:00Z'), src: 'gps' });
+    expect(a.delivery.depart).toEqual({ ts: Z('2026-12-07T19:00:00Z'), src: 'board' });
     expect([gap.startTs, gap.endTs]).toEqual([Z('2026-12-07T19:00:00Z'), Z('2026-12-07T23:00:00Z')]);
   });
 
@@ -168,10 +169,10 @@ describe('§4.3: engine hours place the idle', () => {
 
 describe('the fixture\'s six recorded days', () => {
   const now = FIXTURE.now;
-  const m = buildWork({ loads: FIXTURE.loads, fillups: FIXTURE.fillups, settlements: FIXTURE.settlements, costs: null, estimates: {}, edits: {}, facts: FIXTURE_FACTS, places: FIXTURE_PLACES, enrich: {}, now });
+  const m = buildWork({ loads: FIXTURE.loads, fillups: FIXTURE.fillups, settlements: FIXTURE.settlements, costs: null, estimates: {}, edits: FIXTURE_EDITS, facts: FIXTURE_FACTS, places: FIXTURE_PLACES, enrich: {}, now });
   const trip = (id: string) => m.trips.find((t) => t.id === id)!;
 
-  it('R1: L4 runs from arriving at its shipper to leaving its receiver, as recorded', () => {
+  it('R1: L4 runs from arriving at its shipper to leaving its receiver, as the owner gave them', () => {
     const t = trip('L4');
     expect([t.startTs, t.endTs]).toEqual([Z('2026-11-17T11:00:00Z'), Z('2026-11-18T10:00:00Z')]);
     expect(t.stops.filter((s) => s.loadId === 'L4').map((s) => s.kind)).toEqual(['pickup', 'delivery']);
@@ -182,21 +183,24 @@ describe('the fixture\'s six recorded days', () => {
     expect(g.toTripId).toBe('L5');
     expect([g.startTs, g.endTs]).toEqual([Z('2026-11-18T10:00:00Z'), Z('2026-11-18T10:30:00Z')]);
     expect(g.emptyMiles).toEqual({ v: 50, src: 'board', est: false });
-    const noDeadhead = buildWork({ fillups: FIXTURE.fillups, settlements: FIXTURE.settlements, costs: null, estimates: {}, edits: {}, facts: FIXTURE_FACTS, places: FIXTURE_PLACES, enrich: {}, now, loads: FIXTURE.loads.map((l) => (l.id === 'L5' ? { ...l, miles: { ...l.miles, deadhead: null } } : l)) });
+    const noDeadhead = buildWork({ fillups: FIXTURE.fillups, settlements: FIXTURE.settlements, costs: null, estimates: {}, edits: FIXTURE_EDITS, facts: FIXTURE_FACTS, places: FIXTURE_PLACES, enrich: {}, now, loads: FIXTURE.loads.map((l) => (l.id === 'L5' ? { ...l, miles: { ...l.miles, deadhead: null } } : l)) });
     const h = noDeadhead.gaps.find((x) => x.fromTripId === 'L4')!;
     expect(h.emptyMiles?.src).toBe('gps');
     expect(h.emptyMiles!.v).toBeCloseTo(21, 0);
   });
 
-  it('R3: the moments from the Trip Logger where it recorded, else the bot, else the appointment', () => {
+  it('R3: the moments are the owner\'s (typed, else Picked up / Delivered), else the appointment; never the recording', () => {
     for (const id of ['L4', 'L5']) {
       const t = trip(id);
-      expect([t.pickup.arrive, t.pickup.depart, t.delivery.arrive, t.delivery.depart].map((x) => x?.src)).toEqual(['gps', 'gps', 'gps', 'gps']);
+      expect([t.pickup.arrive, t.pickup.depart, t.delivery.arrive, t.delivery.depart].map((x) => x?.src)).toEqual(['override', 'override', 'override', 'override']);
     }
-    expect(trip('L3').pickup.arrive?.src).toBe('board'); // picked up before the recording starts
-    expect(trip('L3').delivery.depart?.src).toBe('gps');
-    expect(trip('L6').pickup.arrive?.src).toBe('gps');
-    expect(trip('L6').delivery.depart?.src).toBe('board'); // delivered after it ends
+    expect(trip('L3').pickup.arrive?.src).toBe('board');
+    expect(trip('L3').delivery.depart?.src).toBe('override');
+    expect(trip('L6').pickup.arrive?.src).toBe('override');
+    expect(trip('L6').delivery.depart?.src).toBe('board');
+    // with nothing typed, the recorded stops change nothing: the appointments
+    const bare = buildWork({ loads: FIXTURE.loads, fillups: FIXTURE.fillups, settlements: FIXTURE.settlements, costs: null, estimates: {}, edits: {}, facts: FIXTURE_FACTS, places: FIXTURE_PLACES, enrich: {}, now });
+    for (const t of bare.trips) for (const x of [t.pickup.arrive, t.pickup.depart, t.delivery.arrive, t.delivery.depart]) expect(['board', 'button']).toContain(x?.src);
   });
 
   it('I1 and I2 hold with the track', () => {

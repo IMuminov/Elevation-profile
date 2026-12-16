@@ -42,6 +42,7 @@ import factsFixture from '../../fixtures/work/facts.json';
 import { buildFacts, type Timeline } from './factsKit';
 import { parseFacts, type DayFacts } from '../../../src/work/dayFacts';
 import type { LoadPlaces } from '../../../src/trip/link';
+import type { TripEdit } from '../../../src/work/types';
 import { stopInstant } from '../../../src/loads/time';
 
 /** The fixture's facts, stored and read back as the app reads them. */
@@ -54,3 +55,13 @@ export const FIXTURE_PLACES: LoadPlaces[] = Object.entries(factsFixture.places a
   const place = (s: Load['pickup'], at: [number, number] | null) => ({ at, fromTs: stopInstant(s, 'start'), toTs: stopInstant(s, 'end'), label: `${id} place`, tz: null });
   return { loadId: id, loadNo: l.loadNo, pickup: place(l.pickup, p.pickup), delivery: place(l.delivery, p.delivery) };
 });
+
+/** The times the owner gave for L3–L6 (typed on the trip): the hours the made-up recording shows at each shipper and
+ *  receiver. A trip's times never come from the recording itself (owner, 2026-12-16), so the tests that weigh the
+ *  recording against the trips give these. */
+export const FIXTURE_EDITS: Record<string, TripEdit> = {
+  L3: { v: 1, deliveryTs: Z('2026-11-16T14:00:00Z'), deliveryEndTs: Z('2026-11-16T16:30:00Z') },
+  L4: { v: 1, pickupTs: Z('2026-11-17T11:00:00Z'), pickupEndTs: Z('2026-11-17T13:30:00Z'), deliveryTs: Z('2026-11-18T07:50:00Z'), deliveryEndTs: Z('2026-11-18T10:00:00Z') },
+  L5: { v: 1, pickupTs: Z('2026-11-18T10:30:00Z'), pickupEndTs: Z('2026-11-18T12:30:00Z'), deliveryTs: Z('2026-11-19T07:00:00Z'), deliveryEndTs: Z('2026-11-19T09:00:00Z') },
+  L6: { v: 1, pickupTs: Z('2026-11-21T15:00:00Z'), pickupEndTs: Z('2026-11-21T17:00:00Z') },
+};

@@ -59,13 +59,13 @@ test('opens on Today: the live load, the week so far, and what needs attention',
   await expect(page.locator('.ns-page[data-page="weeks"] .wk-trip[data-trip="T2"]')).toBeVisible();
 });
 
-// Part 11: a load delivered last week with no Delivered tap and no recording; one tapped in the bot is not listed
-test('a delivered load with no Delivered tap and no recording needs attention', async ({ page }) => {
+// Part 11: a load delivered last week with no Delivered time; one tapped in the bot is not listed
+test('a delivered load with no Delivered time needs attention', async ({ page }) => {
   const DONE = { ...base, id: 'T3', loadNo: 'T3', rate: 1500, pickup: stopOf('12-02-2026 08:00', DAL, '75201'), delivery: stopOf('12-03-2026 09:00', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
   const TAPPED = { ...DONE, id: 'T4', loadNo: 'T4', pickup: stopOf('12-04-2026 08:00', ATL, '30303'), delivery: stopOf('12-05-2026 09:00', DAL, '75201'), pickedUpAt: '2026-12-04T13:30:00.000Z', deliveredAt: '2026-12-05T15:10:00.000Z' };
   await boot(page, [LIVE, DONE, TAPPED]);
   const attention = today(page).locator('.ns-group').filter({ hasText: 'Needs attention' });
-  const row = attention.getByRole('button', { name: /no Delivered tap and no recording/ });
+  const row = attention.getByRole('button', { name: /no Delivered time given/ });
   await expect(row).toHaveCount(1, { timeout: 15_000 });
   await expect(row).toContainText('Dallas');
   await row.click();

@@ -375,7 +375,7 @@ test.describe('road, weather and where the fuel went (Part 9)', () => {
   test.skip(({ isMobile }) => isMobile, 'once');
   test.use({ viewport: { width: 390, height: 844 } });
   test('a modelled trip shows its climb, elevation, weather and causes; its week sums them', async ({ page }) => {
-    const [from, , , to] = momentTimes(anchorsOf(LAST as unknown as Load, [], null))!;
+    const [from, , , to] = momentTimes(anchorsOf(LAST as unknown as Load, null))!;
     const record = {
       v: 1, kind: 'trip', loadId: 'W3', fp: 'e2e', madeAt: from, fromTs: from, toTs: to, idleGalPerH: 0.8,
       slices: [{ fromTs: from, toTs: to, gal: 110, onS: 0 }],
@@ -412,8 +412,8 @@ test.describe('road, weather and where the fuel went (Part 9)', () => {
   });
 });
 
-// Part 11: the bot's Delivered tap comes before the Trip Logger's stop end (§3.1). One made-up load, Jersey City to
-// Newark on Dec 8, both stops recorded; a tap is added on the bot's side and read with Refresh.
+// Part 11: the bot's Delivered tap comes before the load's appointment; the Trip Logger's stops never set a time
+// (§3.1). One made-up load, Jersey City to Newark on Dec 8, both stops recorded; a tap is added on the bot's side and read with Refresh.
 test.describe('the bot\'s Picked up and Delivered taps (Part 11)', () => {
   test.skip(({ isMobile }) => isMobile, 'once, in the desktop project');
   const NWK = '1 BROAD ST NEWARK, NJ 07102';
@@ -431,11 +431,11 @@ test.describe('the bot\'s Picked up and Delivered taps (Part 11)', () => {
   });
   const leftReceiver = (page: Page) => weeks(page).locator('.wk-trip[data-trip="T1"] .ns-row', { hasText: 'Left the receiver' });
 
-  test('a Delivered tap moves the trip\'s end on the Trip screen after Refresh, above the Logger\'s time', async ({ page }) => {
+  test('a Delivered tap moves the trip\'s end on the Trip screen after Refresh; the recording never does', async ({ page }) => {
     let tap: Record<string, string> = {};
     await boot(page, '/?tab=weeks&trip=T1', { facts: TAP_FACTS, loads: () => [{ ...T1, ...tap }] });
-    await expect(leftReceiver(page)).toContainText('6:00 PM · Logger', { timeout: 20_000 }); // once the pipeline has placed the load
-    await expect(weeks(page).locator('.wk-trip[data-trip="T1"] .ns-row', { hasText: 'Left the shipper' })).toContainText('10:00 AM · Logger');
+    await expect(leftReceiver(page)).toContainText('4:00 PM · ≈ Appointment', { timeout: 20_000 }); // not the Logger's 6:00 PM
+    await expect(weeks(page).locator('.wk-trip[data-trip="T1"] .ns-row', { hasText: 'Left the shipper' })).toContainText('8:00 AM · ≈ Appointment');
     tap = { pickedUpAt: '2026-12-08T14:40:00.000Z', deliveredAt: '2026-12-08T22:15:00.000Z' };
     await weeks(page).getByRole('button', { name: 'Refresh' }).click();
     await expect(leftReceiver(page)).toContainText('5:15 PM · Bot');
@@ -464,12 +464,12 @@ test.describe('correct the pickup and delivery times (Part 12)', () => {
 
   test('the sheet shows each moment with its source and the recorded stops near it; a correction wins, and clears', async ({ page }) => {
     await boot(page, '/?tab=weeks&trip=T1', { facts: FIX_FACTS, loads: () => [T1] });
-    await expect(moment(page, 'Left the receiver')).toContainText('6:00 PM · Logger', { timeout: 20_000 });
+    await expect(moment(page, 'Left the receiver')).toContainText('4:00 PM · ≈ Appointment', { timeout: 20_000 });
     await trip(page).getByRole('button', { name: /Correct the pickup and delivery times/ }).click();
     const sheet = page.getByRole('dialog', { name: 'Correct the pickup and delivery times' });
     const left = sheet.locator('.wk-fix[data-moment="deliveryEndTs"]');
-    await expect(left).toContainText('Used now: Tue, Dec 8, 6:00 PM · Logger');
-    await expect(left.getByLabel('Left the receiver', { exact: true })).toHaveValue('2026-12-08T18:00');
+    await expect(left).toContainText('Used now: Tue, Dec 8, 4:00 PM · ≈ Appointment');
+    await expect(left.getByLabel('Left the receiver', { exact: true })).toHaveValue('2026-12-08T16:00');
     // the stop at the receiver is offered: its start for the arrival, its end for leaving
     await expect(sheet.locator('.wk-fix[data-moment="deliveryTs"] .wk-fix-choice').first()).toContainText('3:00 PM');
     await expect(left.locator('.wk-fix-choice').first()).toContainText('Delivery');
@@ -482,15 +482,15 @@ test.describe('correct the pickup and delivery times (Part 12)', () => {
     await sheet.getByRole('button', { name: 'Save' }).click();
     await expect(sheet).toBeHidden();
     await expect(moment(page, 'Left the receiver')).toContainText('7:30 PM · Corrected');
-    await expect(moment(page, 'Arrived at the receiver')).toContainText('Logger'); // the others keep their source
+    await expect(moment(page, 'Arrived at the receiver')).toContainText('≈ Appointment'); // the others keep their source
     await expect(trip(page).locator('.wk-phases .ns-row', { hasText: 'At the receiver' }).first()).toContainText(/→ .*7:30 PM/);
     // kept over a reload (and sent to the bot by the sync)
     expect(await page.evaluate(() => localStorage.getItem('ep:work:edits:v1'))).toContain('deliveryEndTs');
-    // cleared: back to the Logger
+    // cleared: back to the appointment
     await trip(page).getByRole('button', { name: /Correct the pickup and delivery times/ }).click();
     await expect(sheet.locator('.wk-fix[data-moment="deliveryEndTs"]')).toContainText('Corrected');
     await sheet.getByRole('button', { name: 'Clear: Left the receiver' }).click();
     await sheet.getByRole('button', { name: 'Save' }).click();
-    await expect(moment(page, 'Left the receiver')).toContainText('6:00 PM · Logger');
+    await expect(moment(page, 'Left the receiver')).toContainText('4:00 PM · ≈ Appointment');
   });
 });

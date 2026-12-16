@@ -16,7 +16,7 @@ import { hourParts } from '../../../src/weeks-page/hoursBar';
 import { drivingRows } from '../../../src/weeks-page/drivingSection';
 import { stopRows, stopWhen } from '../../../src/weeks-page/stopsSection';
 import { tripChartData } from '../../../src/weeks-page/tripChart';
-import { FIXTURE, FIXTURE_FACTS, FIXTURE_PLACES, load, stop, Z } from './helpers';
+import { FIXTURE, FIXTURE_EDITS, FIXTURE_FACTS, FIXTURE_PLACES, load, stop, Z } from './helpers';
 
 const H = 3600;
 const WEEK_S = 168 * H;
@@ -75,7 +75,7 @@ describe('weekHours: the calendar week in seven classes', () => {
 
 describe('on the fixture\'s six recorded days', () => {
   const now = FIXTURE.now;
-  const m = buildWork({ loads: FIXTURE.loads, fillups: FIXTURE.fillups, settlements: FIXTURE.settlements, costs: null, estimates: {}, edits: {}, facts: FIXTURE_FACTS, places: FIXTURE_PLACES, enrich: {}, now });
+  const m = buildWork({ loads: FIXTURE.loads, fillups: FIXTURE.fillups, settlements: FIXTURE.settlements, costs: null, estimates: {}, edits: FIXTURE_EDITS, facts: FIXTURE_FACTS, places: FIXTURE_PLACES, enrich: {}, now });
   const nov16 = m.weeks.find((w) => w.key === '2026-11-16')!;
 
   it('every past week\'s hours add up to the week; the recorded week shows hours on loads and between loads', () => {

@@ -2261,3 +2261,11 @@ table in `docs/TOLLS.md` "Open checks (Part QA-3)".
 | **BCBC date closed, no change:** the page is undated, so the version starts on the day it was first read; that only affects trips dated earlier. | Route planning prices trips from today on. |
 | **Noticed, not checked:** OSM tags Dominion Boulevard (US 17, Chesapeake Veterans Bridge) `toll=yes`; no route used it. | For a later check if a route shows an unidentified stretch there. |
 
+
+## 2026-12-16 — Pickup and delivery times only from the owner and the load (owner's request)
+
+| Decision | Why |
+|---|---|
+| **`anchorsOf` (`src/work/anchors.ts`) no longer reads the Trip Logger.** Each of the four moments comes from: a time corrected by hand on the trip; else **Picked up** / **Delivered** (`pickedUpAt` / `deliveredAt`, set by the bot's buttons or the app); else the load's own appointment times as sent to the bot (a statement's date only for a load with no dates at all). Removed: the GPS pickup/delivery stops as a source, the "assumed" left-the-shipper time from the loaded miles at the running speed, and the "trailer dropped at the shipper" visit (`Anchors.drop`, `Trip.drop`, the Today card's line, `WORK.openStopSlackS`, `WORK.pickupEarlyLeaveH`). `anchorsOf` takes no stops any more. | Owner: the worked-out pickup and drop-off times were wrong; only the load info sent to the bot, overridden by the times the owner gives in the bot or the app. Supersedes R3's "else the Trip Logger" (WEEKS_TRIPS_PLAN §3.1 updated). |
+| Kept: the recording still gives miles, idle, fuel and the Stops list *inside* the trip's times; the corrections sheet still offers recorded stops as choices the owner may pick by hand. Today's "needs attention" row now reads "Delivered: no Delivered time given" (the recording no longer clears it). | These do not set the times; the owner chooses. |
+| Tests: the fixture-based tests that weigh the recording against trips give the trips' times as the owner's typed times (`FIXTURE_EDITS`, `tests/unit/work/helpers.ts`); new tests show recorded stops change nothing. | No check weakened: the moments are now tested against their new sources. |

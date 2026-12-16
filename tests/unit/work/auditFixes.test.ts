@@ -1,5 +1,5 @@
-// Part 13: what the audit on the owner's data found, fixed. A shipper with no time anywhere: the loaded driving is
-// in the trip (assumed), not between loads. The week's GPS and dash miles are worked out; the carrier's truck miles are
+// Part 13: what the audit on the owner's data found, fixed. A shipper with no time anywhere: no time is made up
+// (owner, 2026-12-16: the times are only the owner's and the load's). The week's GPS and dash miles are worked out; the carrier's truck miles are
 // the statement's only. A load's address is found in its own state. Why each stop was or was not matched. All made up.
 import { describe, expect, it } from 'vitest';
 import type { Fillup } from '../../../src/fuel/fillups';
@@ -9,7 +9,7 @@ import { auditStops } from '../../../src/work/auditStops';
 import { buildWork, type WorkInput } from '../../../src/work/model';
 import type { GapPiece, Trip } from '../../../src/work/types';
 import { weekDashMiles, weekGpsMiles } from '../../../src/work/weekMiles';
-import { FIXTURE, FIXTURE_FACTS, FIXTURE_PLACES, load, Z } from './helpers';
+import { FIXTURE, FIXTURE_EDITS, FIXTURE_FACTS, FIXTURE_PLACES, load, Z } from './helpers';
 
 const H = 3_600_000;
 const input = (over: Partial<WorkInput> = {}): WorkInput => ({
@@ -24,13 +24,13 @@ describe('a shipper with no time anywhere', () => {
   const m = buildWork(input({ loads: [A, P], fillups: [], settlements: [], stops: [], now: Z('2026-12-12T12:00:00Z') }));
   const p = m.trips.find((t) => t.id === 'P')!;
 
-  it('left the shipper = arrived at the receiver − the loaded miles at the running speed (55 mph), assumed', () => {
+  it('no "left the shipper" is made up from the loaded miles: the trip starts at the receiver\'s appointment', () => {
     const arrive = Z('2026-12-09T14:00:00Z');
     expect(p.delivery.arrive).toEqual({ ts: arrive, src: 'board' });
-    expect(p.pickup.depart).toEqual({ ts: arrive - (100 / 55) * H, src: 'assumed' });
-    expect(p.pickup.arrive).toEqual(p.pickup.depart);
-    expect(p.phases[1]!.endTs! - p.phases[1]!.startTs).toBeCloseTo((100 / 55) * H, 0);
-    expect(p.notes.map((n) => n.text).join()).toMatch(/Left the shipper: no time anywhere/);
+    expect(p.pickup.depart).toBeNull();
+    expect(p.pickup.arrive).toBeNull();
+    expect(p.startTs).toBe(arrive);
+    expect(p.notes.map((n) => n.text).join()).not.toMatch(/Left the shipper: no time anywhere/);
   });
   it('the gap before it ends when the loaded driving begins', () => {
     expect(m.gaps.find((g) => g.toTripId === 'P')!.endTs).toBe(p.startTs);
@@ -73,7 +73,7 @@ describe('the week\'s miles cross-check', () => {
   });
 
   it('on the fixture\'s recorded days the week\'s GPS miles are there when every span is covered, else null', () => {
-    const m = buildWork(input({ stops: undefined, facts: FIXTURE_FACTS, places: FIXTURE_PLACES }));
+    const m = buildWork(input({ stops: undefined, facts: FIXTURE_FACTS, places: FIXTURE_PLACES, edits: FIXTURE_EDITS }));
     for (const w of m.weeks) {
       const all = w.trips.every((t) => t.status === 'closed' && (t.miles.coverage ?? 0) >= 0.9);
       if (!all) expect(w.miles.gps).toBeNull();
@@ -99,7 +99,7 @@ describe('a load\'s address is found in its own state', () => {
 });
 
 describe('the audit: why a stop was or was not matched', () => {
-  const m = buildWork(input({ stops: undefined, facts: FIXTURE_FACTS, places: FIXTURE_PLACES }));
+  const m = buildWork(input({ stops: undefined, facts: FIXTURE_FACTS, places: FIXTURE_PLACES, edits: FIXTURE_EDITS }));
   const rows = auditStops(m, FIXTURE_PLACES, (t) => t.id);
 
   it('a matched stop: found, a stop 0 km away, inside the window; a load the pipeline did not look up: no place', () => {

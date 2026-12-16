@@ -83,7 +83,7 @@ describe('statementDiffCount', () => {
   });
 });
 
-describe('a delivered load with no Delivered tap and no recording (Part 11)', () => {
+describe('a delivered load with no Delivered time (Part 11)', () => {
   // made up: three loads delivered last week (Eastern time); "now" is Thu Dec 10
   const now = Date.parse('2026-12-10T17:00:00Z');
   const A = workLoad('A', '12-01-2026 08:00', '12-01-2026 18:00');
@@ -94,17 +94,16 @@ describe('a delivered load with no Delivered tap and no recording (Part 11)', ()
   const gpsC = [gpsStop('delivery', '2026-12-03T22:50:00Z', '2026-12-04T00:10:00Z', 'C')];
   const model = (stops = gpsC) => buildWork({ loads: [A, B, C, OLD, NEXT], fillups: [], settlements: [], costs: null, estimates: {}, edits: {}, facts: [], enrich: {}, stops, now });
 
-  it('lists only closed trips of the newest weeks whose end is the appointment: a tap or the Logger clears it', () => {
+  it('lists only closed trips of the newest weeks whose end is the appointment, newest first: a Delivered time clears it, the recording does not', () => {
     const items = noTapItems(model());
-    expect(items.map((i) => i.loadId)).toEqual(['A']);
-    expect(items[0]).toMatchObject({ kind: 'no-tap', detail: 'Delivered: no Delivered tap and no recording', weekKey: '2026-11-30' });
-    // without the recording, C is listed too, newest first
+    expect(items.map((i) => i.loadId)).toEqual(['C', 'A']);
+    expect(items[1]).toMatchObject({ kind: 'no-tap', detail: 'Delivered: no Delivered time given', weekKey: '2026-11-30' });
     expect(noTapItems(model([])).map((i) => i.loadId)).toEqual(['C', 'A']);
   });
 
   it('comes after the other kinds and opens the trip', () => {
     const items = needsAttention({ work: model(), fillups: [] }).filter((i) => i.kind === 'no-tap' || i.kind === 'no-rate');
-    expect(items.map((i) => i.kind)).toEqual(['no-tap']);
-    expect(attentionTarget(items[0]!)).toEqual({ kind: 'load', id: 'A' });
+    expect(items.map((i) => i.kind)).toEqual(['no-tap', 'no-tap']);
+    expect(attentionTarget(items[0]!)).toEqual({ kind: 'load', id: 'C' });
   });
 });

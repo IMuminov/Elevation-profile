@@ -82,7 +82,7 @@ export function tripScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
     row({ title: WORDS.showTrack, subtitle: deps.track ? 'From the Trip Logger' : `— ${WORDS.noRecording}`, icon: 'foldedMap', onClick: () => deps.showTrack(t) }),
     row({ title: 'Open the recorded days', subtitle: 'Data → Recorded days', icon: 'list', onClick: () => deps.openDays() }),
   ];
-  const fix: HTMLElement = row({ title: 'Correct the pickup and delivery times', subtitle: corrected(t) ? 'Some times are corrected by hand' : 'The four moments, from the recorded stops or typed', icon: 'clock', onClick: () => deps.correct(t, fix) });
+  const fix: HTMLElement = row({ title: 'Correct the pickup and delivery times', subtitle: corrected(t) ? 'Some times are corrected by hand' : 'Typed by you, else Picked up / Delivered, else the load’s own times', icon: 'clock', onClick: () => deps.correct(t, fix) });
   actions.push(fix);
   // typed in the app (phases/11): the bot's own Picked up / Delivered times, the rate, and deleting the load
   const stampRow = (kind: StampKind): HTMLElement => {

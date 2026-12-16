@@ -10,7 +10,7 @@ import { haversine } from '../util/geo';
 import type { Trip, WorkModel } from './types';
 
 export interface StopCheck {
-  /** `gps`: matched; else why not. */ matched: boolean;
+  /** A recorded stop was matched to the load (shown only: the trip's times never come from it); else why not. */ matched: boolean;
   /** street | city | zip | — (address not found) | `no place` (the pipeline has not looked the load up). */ found: string;
   /** The nearest recorded stop around the appointment: km from the found place, hours outside the window (0: inside), its kind. */
   nearKm: number | null; nearH: number | null; nearKind: string | null; /** That stop's length, minutes. */ nearMin: number | null;
@@ -54,8 +54,8 @@ export function auditStops(m: WorkModel, places: readonly LoadPlaces[], label: (
     const p = byLoad.get(t.id);
     return {
       label: label(t),
-      pickup: check(p?.pickup, t.load.pickup, stops, t.pickup.arrive?.src === 'gps' || t.pickup.depart?.src === 'gps', linkedOf(stops, t.id, 'pickup')),
-      delivery: check(p?.delivery, t.load.delivery, stops, t.delivery.arrive?.src === 'gps' || t.delivery.depart?.src === 'gps', linkedOf(stops, t.id, 'delivery')),
+      pickup: check(p?.pickup, t.load.pickup, stops, !!linkedOf(stops, t.id, 'pickup'), linkedOf(stops, t.id, 'pickup')),
+      delivery: check(p?.delivery, t.load.delivery, stops, !!linkedOf(stops, t.id, 'delivery'), linkedOf(stops, t.id, 'delivery')),
     };
   });
 }

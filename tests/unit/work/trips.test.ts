@@ -10,8 +10,9 @@ import { FIXTURE, load, stop, Z } from './helpers';
 
 const zone = WORK.weekZone;
 
-function build(loads: Load[], stops: Stop[], now: number) {
-  const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, stops, null)]));
+/** The recorded stops are passed to show they change nothing: a trip's times never come from them. */
+function build(loads: Load[], _stops: Stop[], now: number) {
+  const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, null)]));
   const ordered = orderLoads(loads, anchors);
   const spans: TripSpan[] = ordered.dated.map((o) => { const t = momentTimes(o.anchors)!; return { id: o.load.id, startTs: t[0], endTs: t[3] }; });
   return { ordered, gaps: gapsOf(spans, now, zone) };
@@ -49,20 +50,19 @@ describe('the example of §3.2 (Tuesday, Eastern time)', () => {
   ];
   const now = Z('2026-12-10T12:00:00Z');
 
-  it('without the Delivered tap: A ends 11:40 (the GPS stop\'s end), the gap is 11:40–18:45', () => {
+  it('without the Delivered tap: A ends at its appointment (09:00), the recorded stops do not move it; the gap is 09:00–19:00', () => {
     const { ordered, gaps } = build([A, B], stops, now);
     const a = ordered.dated[0]!.anchors;
-    expect(a.delivery.depart).toEqual({ ts: Z('2026-12-08T16:40:00Z'), src: 'gps' });
-    expect(phasesOf(a, now)[2]).toMatchObject({ kind: 'delivery', startTs: Z('2026-12-08T14:10:00Z'), endTs: Z('2026-12-08T16:40:00Z') });
-    expect(gaps[0]).toMatchObject({ fromTripId: 'A', toTripId: 'B', startTs: Z('2026-12-08T16:40:00Z'), endTs: Z('2026-12-08T23:45:00Z') });
-    expect(spanOf(ordered.dated[1]!.anchors, now)?.startTs).toBe(Z('2026-12-08T23:45:00Z'));
+    expect(a.delivery.depart).toEqual({ ts: Z('2026-12-08T14:00:00Z'), src: 'board' });
+    expect(gaps[0]).toMatchObject({ fromTripId: 'A', toTripId: 'B', startTs: Z('2026-12-08T14:00:00Z'), endTs: Z('2026-12-09T00:00:00Z') });
+    expect(spanOf(ordered.dated[1]!.anchors, now)?.startTs).toBe(Z('2026-12-09T00:00:00Z'));
     assertTiling(ordered.dated, gaps, now);
   });
 
   it('with Delivered tapped at 10:20: A ends 10:20 and the idling at the dock is between loads', () => {
     const { ordered, gaps } = build([{ ...A, deliveredAt: '2026-12-08T15:20:00.000Z' }, B], stops, now);
     expect(ordered.dated[0]!.anchors.delivery.depart).toEqual({ ts: Z('2026-12-08T15:20:00Z'), src: 'button' });
-    expect(gaps[0]).toMatchObject({ startTs: Z('2026-12-08T15:20:00Z'), endTs: Z('2026-12-08T23:45:00Z') });
+    expect(gaps[0]).toMatchObject({ startTs: Z('2026-12-08T15:20:00Z'), endTs: Z('2026-12-09T00:00:00Z') });
     assertTiling(ordered.dated, gaps, now);
   });
 });
@@ -70,7 +70,7 @@ describe('the example of §3.2 (Tuesday, Eastern time)', () => {
 describe('orderLoads', () => {
   it('orders by start and lists a load with no moment apart', () => {
     const loads = [load('late', '12-09-2026 08:00', '12-09-2026 18:00'), load('none', 'asap', null), load('early', '12-07-2026 08:00', '12-07-2026 18:00')];
-    const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, [], null)]));
+    const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, null)]));
     const o = orderLoads(loads, anchors);
     expect(o.dated.map((d) => [d.load.id, d.order])).toEqual([['early', 0], ['late', 1]]);
     expect(o.undated.map((l) => l.id)).toEqual(['none']);
@@ -78,7 +78,7 @@ describe('orderLoads', () => {
 
   it('a trip that would start before the previous one ended starts at its end, flagged "times overlap"', () => {
     const loads = [load('one', '12-07-2026 08:00', '12-08-2026 12:00'), load('two', '12-08-2026 06:00', '12-09-2026 12:00')];
-    const o = orderLoads(loads, new Map(loads.map((l) => [l.id, anchorsOf(l, [], null)])));
+    const o = orderLoads(loads, new Map(loads.map((l) => [l.id, anchorsOf(l, null)])));
     const two = o.dated[1]!.anchors;
     expect(two.overlap).toBe(true);
     expect(two.pickup.arrive).toEqual({ ts: Z('2026-12-08T17:00:00Z'), src: 'board' });
@@ -89,13 +89,13 @@ describe('orderLoads', () => {
 
   it('a trip wholly inside the previous one becomes empty at its end', () => {
     const loads = [load('one', '12-07-2026 08:00', '12-09-2026 12:00'), load('two', '12-08-2026 06:00', '12-08-2026 12:00')];
-    const o = orderLoads(loads, new Map(loads.map((l) => [l.id, anchorsOf(l, [], null)])));
+    const o = orderLoads(loads, new Map(loads.map((l) => [l.id, anchorsOf(l, null)])));
     expect(momentTimes(o.dated[1]!.anchors)).toEqual(Array(4).fill(Z('2026-12-09T17:00:00Z')));
   });
 });
 
 describe('phases and status', () => {
-  const a = anchorsOf(load('A', '12-08-2026 08:00-10:00', '12-09-2026 14:00-16:00'), [], null);
+  const a = anchorsOf(load('A', '12-08-2026 08:00-10:00', '12-09-2026 14:00-16:00'), null);
   it('three phases that touch, in order', () => {
     const p = phasesOf(a, Z('2026-12-20T00:00:00Z'));
     expect(p.map((x) => [x.kind, x.startTs, x.endTs])).toEqual([
@@ -117,7 +117,7 @@ describe('phases and status', () => {
     expect(statusOf(a, Z('2026-12-09T21:00:00Z'))).toBe('closed');
   });
   it('an undated trip has no phases and is booked', () => {
-    const u = anchorsOf(load('U', null, null), [], null);
+    const u = anchorsOf(load('U', null, null), null);
     expect(phasesOf(u, 0)).toEqual([]);
     expect(statusOf(u, 0)).toBe('booked');
     expect(spanOf(u, 0)).toBeNull();
@@ -169,12 +169,12 @@ describe('the fixture (four weeks, nine loads)', () => {
     expect(ordered.undated.map((l) => l.id)).toEqual(['L8']);
     expect(ordered.dated.map((d) => d.load.id)).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L9']);
   });
-  it('L4 uses its GPS stops; L5 overlaps it and starts at its end', () => {
+  it('L4 keeps its appointments though the Logger recorded its stops; L5 overlaps it and starts at its end', () => {
     const l4 = ordered.dated[3]!.anchors, l5 = ordered.dated[4]!.anchors;
-    expect(l4.pickup.arrive?.src).toBe('gps');
-    expect(l4.delivery.depart).toEqual({ ts: Z('2026-11-18T13:05:00Z'), src: 'gps' });
+    expect(l4.pickup.arrive?.src).toBe('board');
+    expect(l4.delivery.depart?.src).toBe('board');
     expect(l5.overlap).toBe(true);
-    expect(l5.pickup.arrive?.ts).toBe(Z('2026-11-18T13:05:00Z'));
+    expect(l5.pickup.arrive?.ts).toBe(l4.delivery.depart?.ts);
   });
   it('L7 ends at the Delivered tap; the open gap runs from it to the booked L9', () => {
     expect(ordered.dated[6]!.anchors.delivery.depart?.src).toBe('button');

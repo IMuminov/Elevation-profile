@@ -5,7 +5,7 @@ import { betweenLine, liveCardModel, nextBooked, progress } from '../../../src/t
 import { buildWork } from '../../../src/work/model';
 import { load, stop, Z } from '../work/helpers';
 
-const DONE = load('done', '12-09-2026 08:00', '12-10-2026 09:00-10:00');
+const DONE = load('done', '12-09-2026 08:00', '12-10-2026 09:00-10:00', { deliveredAt: '2026-12-10T15:40:00.000Z' });
 const LIVE = load('live', '12-11-2026 08:00', '12-12-2026 18:00', { miles: { deadhead: 10, loaded: 780, total: 790 } });
 const LATER = load('later', '12-14-2026 08:00', '12-15-2026 18:00');
 const model = (loads = [DONE, LIVE, LATER], now = Z('2026-12-11T18:00:00Z'), stops = [stop('delivery', '2026-12-10T14:00:00Z', '2026-12-10T15:40:00Z', 'done')]) =>
@@ -33,7 +33,7 @@ describe('liveCardModel', () => {
   });
 
   it('between loads: since when, the miles and hours so far, and the next booked load under it', () => {
-    const now = Z('2026-12-10T21:00:00Z'); // done left the receiver at 15:40Z = 10:40 AM Eastern
+    const now = Z('2026-12-10T21:00:00Z'); // done: Delivered at 15:40Z = 10:40 AM Eastern (the recorded stop changes nothing)
     const w = model([DONE, LATER], now);
     const m = liveCardModel(w, now, null)!;
     expect(m.state).toBe('between');

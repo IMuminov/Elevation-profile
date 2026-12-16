@@ -12,11 +12,11 @@ import { allocate, milesTier, type FuelSpan } from '../../../src/work/fuelAlloc'
 import type { FuelTimeline } from '../../../src/work/intervals';
 import { buildWork, type WorkInput } from '../../../src/work/model';
 import { trackOf } from '../../../src/work/trackTrip';
-import { FIXTURE, FIXTURE_FACTS, FIXTURE_PLACES } from './helpers';
+import { FIXTURE, FIXTURE_EDITS, FIXTURE_FACTS, FIXTURE_PLACES } from './helpers';
 
 const H = 3_600_000;
 const base = (): WorkInput => ({
-  loads: FIXTURE.loads, fillups: FIXTURE.fillups, settlements: FIXTURE.settlements, costs: null, estimates: {}, edits: {},
+  loads: FIXTURE.loads, fillups: FIXTURE.fillups, settlements: FIXTURE.settlements, costs: null, estimates: {}, edits: FIXTURE_EDITS,
   facts: FIXTURE_FACTS, places: FIXTURE_PLACES, enrich: {}, now: FIXTURE.now,
 });
 const RAW = FIXTURE_FACTS.map((f) => ({ deviceId: f.deviceId, date: f.date }));
