@@ -1,7 +1,8 @@
 // The four moments of a trip (docs/WEEKS_TRIPS_PLAN.md §3.1): arrived at / left the shipper, arrived at / left the
-// receiver. Owner, 2026-12-16: they come ONLY from what the owner gives: a time typed by hand (the trip's correction),
-// the Picked up / Delivered time (bot or app), else the load's own appointment times as sent to the bot. Nothing is
-// worked out from the Trip Logger's recording. Then made to run forward. Pure.
+// receiver. Owner, 2026-12-16: what the owner gives wins: a time typed by hand (the trip's correction), then the
+// Picked up / Delivered time (bot or app). Then what the Trip Logger saw at the load's exact pins (src/work/atPin.ts:
+// only at the address itself, never a guess from stops nearby), else the load's own appointment times as sent to the
+// bot. Then made to run forward. Pure.
 import { WORK } from '../config';
 import type { Load } from '../loads/api';
 import { parseStopWhen, stopInstant, wallToEpoch } from '../loads/time';
@@ -11,6 +12,8 @@ import type { Anchors, At, Src, TripEdit } from './types';
 export interface AnchorExtras {
   /** The date ('YYYY-MM-DD') of the statement line that lists the load: read at noon on the week clock when the load has no dates. */
   statementDate?: string | null;
+  /** The moments the Trip Logger saw at the load's exact pins (`seenAtPins`, or as the bot kept them). */
+  seen?: TripEdit | null;
 }
 
 const at = (ts: number | null | undefined, src: Src): At | null => (typeof ts === 'number' && Number.isFinite(ts) ? { ts, src } : null);
@@ -37,30 +40,36 @@ export function runForward(moments: (At | null)[]): { moments: (At | null)[]; mo
   return { moments: out, moved };
 }
 
-/** The four moments of `load`: the hand correction, else the Picked up / Delivered time, else the load's appointment. */
+/** The four moments of `load`: the hand correction, else the Picked up / Delivered time, else what the Trip Logger saw
+ *  at the pins, else the load's appointment. */
 export function anchorsOf(load: Load, edit: TripEdit | null | undefined, extras: AnchorExtras = {}): Anchors {
+  const gps = extras.seen ?? null;
   const statement = extras.statementDate && /^\d{4}-\d{2}-\d{2}$/.test(extras.statementDate)
     ? wallToEpoch(extras.statementDate, WORK.statementMinutes, WORK.weekZone) : null;
 
   const deliveryDepart = first(
     at(edit?.deliveryEndTs, 'override'),
     at(parsed(load.deliveredAt), 'button'),
+    at(gps?.deliveryEndTs, 'gps'),
     at(appointment(load.delivery, 'end'), 'board'),
     // A statement line has a pickup date only, so it stands in only for a load with no dates of its own.
     parseStopWhen(load.pickup?.when) ? null : at(statement, 'statement'),
   );
   const deliveryArrive = first(
     at(edit?.deliveryTs, 'override'),
+    at(gps?.deliveryTs, 'gps'),
     at(appointment(load.delivery, 'start'), 'board'),
     deliveryDepart,
   );
   const pickupDepart = first(
     at(edit?.pickupEndTs, 'override'),
     at(parsed(load.pickedUpAt), 'button'),
+    at(gps?.pickupEndTs, 'gps'),
     at(appointment(load.pickup, 'end'), 'board'),
   );
   const pickupArrive = first(
     at(edit?.pickupTs, 'override'),
+    at(gps?.pickupTs, 'gps'),
     at(appointment(load.pickup, 'start'), 'board'),
     pickupDepart,
   );

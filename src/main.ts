@@ -155,9 +155,10 @@ const pipeline = () => (pipeP ??= Promise.all([import('./work/appPipeline'), loa
 let workP: Promise<import('./work/service').WorkService> | null = null;
 const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), ensureFuel(), loadsSvc(), pipeline(), import('./work/enrichStore'), import('./work/editsStore')])
   .then(([w, fs, cs, ss, fuel, svc, pipe, es, eds]) => {
-    const fillups = fs.sharedFillups(), costs = cs.sharedCostStore(), settlements = ss.sharedSettlements(), enrich = es.sharedEnrichStore(), edits = eds.sharedEditsStore();
+    const fillups = fs.sharedFillups(), costs = cs.sharedCostStore(), settlements = ss.sharedSettlements(), enrich = es.sharedEnrichStore(), edits = eds.sharedEditsStore(), seen = eds.sharedSeenStore();
     const work = w.createWorkService({
       edits: { get: () => edits.all(), subscribe: (fn) => edits.subscribe(fn) },
+      seen: { get: () => seen.all(), subscribe: (fn) => seen.subscribe(fn), set: (id, m) => seen.set(id, m) },
       enrich: { get: () => enrich.all(), subscribe: (fn) => enrich.subscribe(fn) },
       facts: { get: () => pipe.facts.current(), subscribe: (fn) => pipe.facts.subscribe(fn) },
       places: { get: () => pipe.pipeline.places(), subscribe: (fn) => pipe.pipeline.subscribe(fn) },

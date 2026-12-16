@@ -41,7 +41,7 @@ when a load was picked up and delivered: the bot if I put it there, else the log
 |---|---|---|
 | R1 | A trip is one load, from arriving at its shipper to leaving its receiver | §3.1 |
 | R2 | Everything between two loads (deadhead, waiting, idling, its fuel) is not in any trip: it is a business expense of the week it happens in, shown as its own category | §3.2, §4.6, §6.2 |
-| R3 | Pickup and delivery times: a hand correction, else Picked up / Delivered (bot or app), else the load's own times. Never the Trip Logger (owner, 2026-12-16) | §3.1 |
+| R3 | Pickup and delivery times: a hand correction, else Picked up / Delivered (bot or app), else what the Trip Logger saw at the load's exact address (`atPin.ts`), else the load's own times (owner, 2026-12-16) | §3.1 |
 | R4 | Load facts, weight, terrain, weather, driving, stops, fill-ups and fuel all hang on the trip | §3.1, §4, §6.3 |
 | R5 | Trip fuel comes from the fill-ups around the trip | §4.4 |
 | R6 | A week holds whole trips and has totals: loads, miles, fuel, MPG, idle hours, money | §3.3, §4.7, §6.2 |
@@ -113,18 +113,21 @@ the truck leaves the receiver.** Three phases, always in this order:
 | `loaded` | left the shipper | arrived at the receiver | loaded miles, every stop on the way (fuel, rest, scale), fill-ups, idle |
 | `delivery` | arrived at the receiver | left the receiver | time on site, detention, idle |
 
-The four moments, each from the first source that has it. **Owner, 2026-12-16: only what the owner gives, else the
-load's own times as sent to the bot. Nothing is worked out from the Trip Logger's recording** (no GPS stop, no
-"assumed" time from the loaded miles, no "trailer drop" guess).
+The four moments, each from the first source that has it. **Owner, 2026-12-16: what the owner gives wins; then what
+the Trip Logger saw at the load's exact address; else the load's own times as sent to the bot.** The recording sets a
+moment only at the bot's house or block pin (`src/work/atPin.ts`): within 200 m of the shipper's pin, 300 m of the
+receiver's; a visit lasts 10 min or more; a stay that ends over an hour before the appointment is only "arrived early";
+a drop-off and the next pickup in one stay are split near the arrival. No stop elsewhere, no "assumed" time from the
+loaded miles, no "trailer drop" guess. Final moments are kept on the bot (`work.seen`).
 
-| Moment | 1st | 2nd | 3rd | 4th |
-|---|---|---|---|---|
-| Arrived at the shipper (the trip starts) | a time corrected by hand on the trip | the pickup appointment's start (`stopInstant`) | the "left the shipper" moment | |
-| Left the shipper | corrected by hand | **Picked up** (`pickedUpAt`: the bot's button or the app) | the pickup appointment's end (its start when it has no end) | |
-| Arrived at the receiver | corrected by hand | the delivery appointment's start | the "left the receiver" moment | |
-| Left the receiver (the trip ends) | corrected by hand | **Delivered** (`deliveredAt`: the bot's button or the app) | the delivery appointment's end (its start when it has no end) | a statement's date at noon when the load has no dates at all |
+| Moment | 1st | 2nd | 3rd | 4th | 5th |
+|---|---|---|---|---|---|
+| Arrived at the shipper (the trip starts) | a time corrected by hand on the trip | the Trip Logger at the pin | the pickup appointment's start (`stopInstant`) | the "left the shipper" moment | |
+| Left the shipper | corrected by hand | **Picked up** (`pickedUpAt`: the bot's button or the app) | the Trip Logger at the pin | the pickup appointment's end (its start when it has no end) | |
+| Arrived at the receiver | corrected by hand | the Trip Logger at the pin | the delivery appointment's start | the "left the receiver" moment | |
+| Left the receiver (the trip ends) | corrected by hand | **Delivered** (`deliveredAt`: the bot's button or the app) | the Trip Logger at the pin | the delivery appointment's end (its start when it has no end) | a statement's date at noon when the load has no dates at all |
 
-- Each moment keeps its source (`Src`: `override`, `button`, `board`, `statement`). A moment taken from the
+- Each moment keeps its source (`Src`: `override`, `button`, `gps`, `board`, `statement`). A moment taken from the
   load's own times is drawn with `≈` and the trip says "left the receiver: from the appointment".
 - The four moments are made to run forward: a moment earlier than the one before it is set to that one and the trip
   is flagged "times out of order".

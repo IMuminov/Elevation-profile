@@ -12,6 +12,7 @@ import type { Settlement } from '../money/settlement';
 import type { Stop } from '../trip/types';
 import { TRUCK } from '../truck/config';
 import { anchorsOf, momentTimes } from './anchors';
+import { seenAtPins, type Seen } from './atPin';
 import { dateIn, mondayOfDate } from './clock';
 import { allocate, milesTier, type FuelPlan, type FuelSpan, type IntervalAlloc, type Tier } from './fuelAlloc';
 import { enrichKey, modelTier, recordFor, type EnrichRecord } from './enrich';
@@ -42,6 +43,7 @@ export interface WorkInput {
   /** The costs the owner types; null: none typed. */ costs: CostSettings | null;
   /** The saved fuel estimates by load id (priced): the planned route's loaded miles, a booked trip's fuel plan. */ estimates: Readonly<Record<string, FuelRecord | null | undefined>>;
   /** Hand corrections by load id. */ edits: Readonly<Record<string, TripEdit | null | undefined>>;
+  /** The moments seen at the pins as the bot keeps them (used where this device has no recording of them). */ seen?: Readonly<Record<string, TripEdit | null | undefined>>;
   /** The day facts of the recorded days (Part 7): stops, miles, time and idle of every trip and gap. */ facts: readonly DayFacts[];
   /** The loads' geocoded pickup and delivery places, for matching the recorded stops to loads (made in the pipeline). */ places?: readonly LoadPlaces[];
   /** Trip enrichment (Part 9) by `enrichKey`: the model's gallons per slice, parts, terrain, weather. */ enrich: Readonly<Record<string, EnrichRecord>>;
@@ -96,8 +98,13 @@ export function buildWork(input: WorkInput): WorkModel {
     return track && p.startTs < now ? track.time(p.startTs, end) : null;
   };
   const loads = applySettledLoads(input.loads, settlements);
-  // the trip's times: only the owner's own (hand correction, Picked up / Delivered) and the load's appointments, never the recording
-  const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, input.edits[l.id], { statementDate: statementLine(settlements, l.loadNo)?.line.pickupDate ?? null })]));
+  // the trip's times: the owner's own (hand correction, Picked up / Delivered), then what the Trip Logger saw at the load's
+  // exact pins, then the load's appointments. The pins are looked at in the order the trips run without the recording.
+  const statementDate = (l: Load): string | null => statementLine(settlements, l.loadNo)?.line.pickupDate ?? null;
+  const plain = orderLoads(loads, new Map(loads.map((l) => [l.id, anchorsOf(l, input.edits[l.id], { statementDate: statementDate(l) })])));
+  const seen = track ? seenAtPins(plain.dated.map((o) => o.load), track.samples, now) : new Map<string, Seen>();
+  const seenOf = (id: string): TripEdit | null => seen.get(id)?.moments ?? input.seen?.[id] ?? null;
+  const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, input.edits[l.id], { statementDate: statementDate(l), seen: seenOf(l.id) })]));
   const ordered = orderLoads(loads, anchors);
 
   const trips: Trip[] = ordered.dated.map(({ load, anchors: a, order }) => {
@@ -110,6 +117,7 @@ export function buildWork(input: WorkInput): WorkModel {
     const weight = weightOf(load);
     const week = weekOf(load, span.startTs);
     const notes = momentNotes(a);
+    if (seen.get(load.id)?.sharedStart && a.pickup.arrive?.src === 'gps') notes.push({ level: 'info', text: 'Picked up where the last load was dropped: the switch time is estimated', fix: 'Correct the pickup and delivery times on the trip' });
     const check = crossCheck(miles.loaded, gps, miles.loaded?.src === 'route' ? 'the truck route’s' : "the load's");
     if (check) notes.push(check);
     const gapNote = track && loadedPhase.startTs < loadedEnd ? recordingNote(track, loadedPhase.startTs, loadedEnd, miles.loaded) : null;
@@ -169,7 +177,7 @@ export function buildWork(input: WorkInput): WorkModel {
   for (const w of weeks) if (w.status !== 'future') w.hours = weekHours(w.key, trips, w.between.pieces, now, track?.time ?? null);
   const live = trips.filter((t) => t.status !== 'booked' && t.status !== 'closed');
   return {
-    trips, gaps, weeks, undated: ordered.undated, intervals: fuel.intervals, current: live[live.length - 1] ?? null,
+    trips, gaps, weeks, undated: ordered.undated, intervals: fuel.intervals, current: live[live.length - 1] ?? null, seen,
     openGap: gaps.find((g) => g.endTs === null) ?? null, today,
     engine: track?.engine, track: track ? { samples: track.samples, segments: track.segments } : null, fillTs: fuel.fillTs, profiles,
   };

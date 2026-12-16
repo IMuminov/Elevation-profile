@@ -119,7 +119,7 @@ export function tripScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
     row({ title: WORDS.showTrack, subtitle: deps.track ? 'From the Trip Logger' : `— ${WORDS.noRecording}`, icon: 'foldedMap', onClick: () => deps.showTrack(t) }),
     row({ title: 'Open the recorded days', subtitle: 'Data → Recorded days', icon: 'list', onClick: () => deps.openDays() }),
   ];
-  const fix: HTMLElement = row({ title: 'Correct the pickup and delivery times', subtitle: corrected(t) ? 'Some times are corrected by hand' : 'Typed by you, else Picked up / Delivered, else the load’s own times', icon: 'clock', onClick: () => deps.correct(t, fix) });
+  const fix: HTMLElement = row({ title: 'Correct the pickup and delivery times', subtitle: corrected(t) ? 'Some times are corrected by hand' : 'Typed by you, else Picked up / Delivered, else the Trip Logger at the address, else the load’s own times', icon: 'clock', onClick: () => deps.correct(t, fix) });
   actions.push(fix);
   if (active && scope !== active) actions.push(row({ title:'Assign to current truck and trailer',
     subtitle:`${prefs.vehicle} · ${prefs.trailer}`,onClick:() => {

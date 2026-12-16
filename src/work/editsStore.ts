@@ -62,3 +62,7 @@ export function createEditsStore(storage: KeyValue | null = typeof localStorage 
 
 let shared: EditsStore | null = null;
 export const sharedEditsStore = (): EditsStore => (shared ??= createEditsStore());
+/** The moments seen at the pins and kept (src/work/atPin.ts): the same shape, kept apart (they are not corrections). */
+let sharedSeen: EditsStore | null = null;
+export const sharedSeenStore = (): EditsStore =>
+  (sharedSeen ??= createEditsStore(typeof localStorage === 'undefined' ? null : localStorage, WORK.storage.seenKey));

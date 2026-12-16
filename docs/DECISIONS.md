@@ -2313,3 +2313,13 @@ close it), which then ran to this morning and pushed every later trip onto the s
 | **A saved fuel estimate is redone once, by itself, when both pins arrive** (`pinsHash` on the record). | Older loads get route-accurate gallons and climb once, then never again. |
 | **Miles do not change**: loaded miles stay the board's, empty miles stay the load's deadhead. | Owner's choice. |
 | The fuel estimate's own lookups (no pin yet) now also stay in the stop's state, like Show route on map. | It took the first search hit anywhere. |
+
+## 2026-12-16 — Pickup and delivery times seen by the Trip Logger at the exact pins (owner's request)
+
+| Decision | Why |
+|---|---|
+| **Order of the four moments**: hand correction, then Picked up / Delivered (leaving only), then the Trip Logger at the load's exact pin (`src/work/atPin.ts`), then the load's appointment. | The owner's own times still win; the recording now fills in what he does not give, but only at the address itself. |
+| **Only the bot's house or block pin** (never a city or ZIP centre). In the facility: within **200 m** of the shipper's pin, **300 m** of the receiver's (big yards; a truck stop next door stays out). A visit lasts **10 min** or more (driving past is none); stays less than **20 min** apart are one. | Owner: "precise, within 100 or 200 m", "300, not 500, so it doesn't pick up truck stops". |
+| **Arrived** = the first visit in the window (24 h before the appointment to 36 h after the pickup's end, 48 h after the delivery's). **Left** = the end of the last visit that ends no earlier than **60 min** before the appointment (facilities let trucks in about 30 min early). An earlier stay is only "arrived early". With no such stay, the last one counts once the window is over or the truck reached the receiver. Still inside at the end of the recording: not left. | Owner: arriving hours early must not mark the load picked up. |
+| **Drop-off and the next pickup at the same place in one stay**: the drop-off ends at arrival + 2 h (at most half the stay), the pickup runs from there to the departure, with a note "the switch time is estimated". If the truck left in between, they are two stays. | Owner: drop-off close to the arrival, pickup close to the departure. |
+| **Kept**: once the truck has been gone from the receiver for 6 h (or the window is over), the four times are saved on the device and on the bot (`POST /api/work/seen/:loadId`, `work.seen`). A device without the recording uses the kept ones; one with it works them out again. Early / late against the appointment shows on the Trip screen ("1 h 30 min early", "30 min late"). | Owner: "this information is going to be retained". |

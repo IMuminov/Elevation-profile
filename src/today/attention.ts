@@ -31,7 +31,8 @@ export function attentionWeeks(work: Pick<WorkModel, 'weeks' | 'today'>): Week[]
 
 /**
  * Delivered loads with no Delivered time (Part 11): closed trips of the attention weeks whose "left the receiver" is only
- * the load's own times (or the statement's), newest first. A correction or a Delivered time (bot or app) clears it.
+ * the load's own times (or the statement's), newest first. A correction, a Delivered time (bot or app) or the Trip
+ * Logger seeing the truck leave the receiver's exact address clears it.
  */
 export function noTapItems(work: Pick<WorkModel, 'trips' | 'weeks' | 'today'>): AttentionItem[] {
   const keys = new Set(attentionWeeks(work).map((w) => w.key));

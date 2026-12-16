@@ -42,6 +42,9 @@ const postJson = async (path: string, auth: LoadsAuth, body: unknown, signal?: A
 /** A correction: the moments it has, and `clear` for those it has not (so the bot ends where this device is). */
 export const postEdit = (auth: LoadsAuth, loadId: string, body: unknown, signal?: AbortSignal): Promise<unknown> =>
   postJson(`/work/edits/${encodeURIComponent(loadId)}`, auth, body, signal);
+/** The moments the Trip Logger saw at a load's exact pins (bot 2026-12-16e: `POST /api/work/seen/:loadId`). */
+export const postSeen = (auth: LoadsAuth, loadId: string, body: unknown, signal?: AbortSignal): Promise<unknown> =>
+  postJson(`/work/seen/${encodeURIComponent(loadId)}`, auth, body, signal);
 export const postEnrich = (auth: LoadsAuth, loadId: string, record: unknown, signal?: AbortSignal): Promise<unknown> =>
   postJson(`/work/enrich/${encodeURIComponent(loadId)}`, auth, record, signal);
 /** Saves the costs and the mileage log; resolves to the bot's new copy `{ v, rev, costs, mileage }`. */

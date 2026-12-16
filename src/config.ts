@@ -944,7 +944,22 @@ export const WORK = {
   facts: { version: 1, maxBytes: 300_000 },
   /** The bot's copy (Part 10): a change is sent this long after it was made; at most this many records and days a run. */
   sync: { delayMs: 1_500, enrichPerRun: 20, factsPerRun: 7 },
-  storage: { editsKey: 'ep:work:edits:v1', enrichKey: 'ep:work:enrich:v1', /** What the bot's copy was when last in step (sync.ts). */ syncKey: 'ep:work:sync:v1', /** The load addresses already looked up (query → place). */ placesKey: 'ep:work:places:v2', /** Dropped on start: kept before hits had to be in the stop's state. */ placesOldKeys: ['ep:work:places:v1'] as readonly string[], placesMax: 500 },
+  /** The four moments seen by the Trip Logger at a load's exact pins (src/work/atPin.ts; owner, 2026-12-16). */
+  atPin: {
+    /** In the facility: within this of the exact pin (m). The receiver's is wider (big yards), not so wide a truck stop next door counts. */
+    pickupRadiusM: 200, deliveryRadiusM: 300,
+    /** A stay counts from this long (min): driving past is not a visit. Stays this close in time (min) are one (yard moves, GPS jumps). */
+    minVisitMin: 10, mergeGapMin: 20,
+    /** Facilities let a truck in about 30 min before the appointment: a stay that ends earlier than this before it (min) was "arrived early", not loaded. */
+    earlyEntryMin: 60,
+    /** Looked for from this long before the appointment (h), and until this long after its end (h). */
+    beforeH: 24, pickupAfterH: 36, deliveryAfterH: 48,
+    /** Gone this long (h) without coming back: the departure is final and is kept on the bot. */
+    settleH: 6,
+    /** A drop-off and the next pickup in one stay at the same place: the drop-off ends this long after arriving (h) at most, at half the stay. */
+    sameSiteUnloadH: 2,
+  },
+  storage: { /** The times seen at the pins (atPin.ts), as the bot keeps them. */ seenKey: 'ep:work:seen:v1', editsKey: 'ep:work:edits:v1', enrichKey: 'ep:work:enrich:v1', /** What the bot's copy was when last in step (sync.ts). */ syncKey: 'ep:work:sync:v1', /** The load addresses already looked up (query → place). */ placesKey: 'ep:work:places:v2', /** Dropped on start: kept before hits had to be in the stop's state. */ placesOldKeys: ['ep:work:places:v1'] as readonly string[], placesMax: 500 },
   ui: { /** Weeks a rate is compared with. */ compareWeeks: 4, tripsListMax: 300, /** Remembered segment of the Weeks page. */ segmentKey: 'weeks', /** Weeks: two columns from this page width (px). */ twoColumnMinWidth: 1000,
     /** The trip chart (Part 8): at most this many speed bins over the trip (longer trips get longer bins). */ chartMaxBins: 240 },
   /** The work model is rebuilt when a source changes, and at least this often while it is read (a live trip grows). */

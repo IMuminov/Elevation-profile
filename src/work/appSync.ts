@@ -3,8 +3,8 @@
 import { loadAuth } from '../loads/auth';
 import { sharedMileage } from '../loads/mileage';
 import { sharedCostStore } from '../money/costs';
-import { listFacts, postCosts, postEdit, postEnrich, putFacts } from './botWork';
-import { sharedEditsStore } from './editsStore';
+import { listFacts, postCosts, postEdit, postEnrich, postSeen, putFacts } from './botWork';
+import { sharedEditsStore, sharedSeenStore } from './editsStore';
 import { sharedEnrichStore } from './enrichStore';
 import { sharedFactsStore } from './factsStore';
 import { createWorkSync, type WorkSync } from './sync';
@@ -15,8 +15,8 @@ export async function createAppSync(): Promise<WorkSync> {
   try { storage = window.localStorage; } catch { storage = null; }
   return createWorkSync({
     auth: loadAuth,
-    api: { postEdit, postEnrich, postCosts, putFacts, listFacts: (a) => listFacts(a) },
-    edits: sharedEditsStore(), enrich: sharedEnrichStore(), costs: sharedCostStore(), mileage: sharedMileage(),
+    api: { postEdit, postSeen, postEnrich, postCosts, putFacts, listFacts: (a) => listFacts(a) },
+    edits: sharedEditsStore(), seen: sharedSeenStore(), enrich: sharedEnrichStore(), costs: sharedCostStore(), mileage: sharedMileage(),
     facts: { all: () => facts.all(), subscribe: (fn) => facts.subscribe(fn) },
     storage,
   });

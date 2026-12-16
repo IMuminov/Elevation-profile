@@ -21,7 +21,7 @@ import type { TripEdit } from './types';
 
 export interface CostsCopy { costs: CostSettings; mileage: MileageLog }
 export interface RemoteCosts extends CostsCopy { rev: number }
-export interface RemoteWork { edits: Record<string, TripEdit>; enrich: Record<string, EnrichRecord>; costs: RemoteCosts | null }
+export interface RemoteWork { edits: Record<string, TripEdit>; /** The moments seen at the pins (an older bot: none). */ seen: Record<string, TripEdit>; enrich: Record<string, EnrichRecord>; costs: RemoteCosts | null }
 
 type Obj = Record<string, unknown>;
 const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -37,7 +37,7 @@ export function parseRemoteWork(x: unknown, localMileage: MileageLog): RemoteWor
   if (!isObj(x)) return null;
   const enrich: Record<string, EnrichRecord> = {};
   if (isObj(x.enrich)) for (const [k, v] of Object.entries(x.enrich)) { const r = parseEnrich(v); if (r) enrich[k] = r; }
-  return { edits: parseEdits(x.edits), enrich, costs: parseRemoteCosts(x.costs, localMileage) };
+  return { edits: parseEdits(x.edits), seen: parseEdits(x.seen), enrich, costs: parseRemoteCosts(x.costs, localMileage) };
 }
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -111,6 +111,8 @@ export function parseSyncState(x: unknown): SyncState {
 
 export interface SyncApi {
   postEdit(auth: LoadsAuth, loadId: string, body: unknown): Promise<unknown>;
+  /** The moments seen at a load's pins (bot 2026-12-16e); an older bot answers 404. */
+  postSeen?(auth: LoadsAuth, loadId: string, body: TripEdit): Promise<unknown>;
   postEnrich(auth: LoadsAuth, loadId: string, record: unknown): Promise<unknown>;
   postCosts(auth: LoadsAuth, body: { v: 1; baseRev: number; costs: unknown; mileage: unknown }): Promise<unknown>;
   putFacts(auth: LoadsAuth, facts: DayFacts): Promise<void>;
@@ -122,6 +124,7 @@ export interface WorkSyncDeps {
   auth(): LoadsAuth | null;
   api: SyncApi;
   edits: EditsStore;
+  /** The moments seen at the pins that are kept (none: not copied). */ seen?: EditsStore;
   enrich: EnrichStore;
   costs: Store<CostSettings>;
   mileage: Store<MileageLog>;
@@ -146,7 +149,9 @@ export function createWorkSync(d: WorkSyncDeps): WorkSync {
   /** The bot answered `work` this visit (else nothing is sent: it may not keep it). */
   let known = false;
   /** Calls the bot does not have (an older bot): not tried again this visit. */
-  const missing = new Set<'edits' | 'enrich' | 'costs' | 'facts'>();
+  const missing = new Set<'edits' | 'seen' | 'enrich' | 'costs' | 'facts'>();
+  /** The bot's copy of the moments seen at the pins, as last known. */
+  let seenRemote: Record<string, TripEdit> = {};
   /** Enrichment the bot has: key → madeAt. */
   const sent = new Map<string, number>();
   let factsDirty = true;
@@ -182,10 +187,11 @@ export function createWorkSync(d: WorkSyncDeps): WorkSync {
     soon();
   });
   d.enrich.subscribe(() => { if (!applying) soon(); });
+  d.seen?.subscribe(() => { if (!applying) soon(); });
   d.facts?.subscribe(() => { factsDirty = true; soon(); });
 
   /** Runs one call; false when the bot has no such call (then not tried again) or the call failed. */
-  async function tryCall(kind: 'edits' | 'enrich' | 'costs' | 'facts', fn: () => Promise<unknown>): Promise<boolean> {
+  async function tryCall(kind: 'edits' | 'seen' | 'enrich' | 'costs' | 'facts', fn: () => Promise<unknown>): Promise<boolean> {
     try { await fn(); return true; } catch (e) {
       if (e instanceof BotWorkError && e.kind === 'missing') missing.add(kind);
       return false;
@@ -232,6 +238,14 @@ export function createWorkSync(d: WorkSyncDeps): WorkSync {
       if (!(await tryCall('edits', () => d.api.postEdit(auth, id, editBody(d.edits.all()[id]))))) break;
       st.editsDirty = st.editsDirty.filter((k) => k !== id);
       save();
+    }
+    const seenStore = d.seen, postSeen = d.api.postSeen;
+    if (seenStore && postSeen) {
+      const send = Object.entries(seenStore.all()).filter(([k, v]) => !sameEdit(v, seenRemote[k])).slice(0, WORK.sync.enrichPerRun);
+      for (const [k, v] of send) {
+        if (missing.has('seen') || !(await tryCall('seen', () => postSeen(auth, k, v)))) break;
+        seenRemote = { ...seenRemote, [k]: v };
+      }
     }
     const todo = Object.entries(d.enrich.all()).filter(([k, r]) => (sent.get(k) ?? -Infinity) < r.madeAt).slice(0, WORK.sync.enrichPerRun);
     for (const [k, r] of todo) {
@@ -286,6 +300,13 @@ export function createWorkSync(d: WorkSyncDeps): WorkSync {
     }
     st.editsDirty = [...dirty];
     if (!same(next, local)) apply(() => d.edits.replace(next));
+    // the moments seen at the pins: the bot's fill in what this device has not worked out; this device's are sent
+    seenRemote = r.seen;
+    if (d.seen) {
+      const mine = d.seen.all();
+      const merged = { ...r.seen, ...mine };
+      if (!same(merged, mine)) { const store = d.seen; apply(() => store.replace(merged)); }
+    }
     // enrichment: the newer record wins
     sent.clear();
     for (const [k, rec] of Object.entries(r.enrich)) sent.set(k, rec.madeAt);

@@ -71,19 +71,19 @@ describe('bodies and lists', () => {
   it('an older bot sends no work', () => {
     expect(parseRemoteWork(undefined, seedLog())).toBeNull();
     expect(parseRemoteWork({ edits: { L1: { v: 1, pickupTs: 1 }, L2: { v: 9 } }, enrich: { bad: {} }, costs: null }, seedLog()))
-      .toEqual({ edits: { L1: { v: 1, pickupTs: 1 } }, enrich: {}, costs: null });
+      .toEqual({ edits: { L1: { v: 1, pickupTs: 1 } }, seen: {}, enrich: {}, costs: null });
   });
 });
 
 // ---- a fake bot with the rules of load-board-bot src/work.js and src/facts.js ----
 interface FakeBot {
   api: SyncApi; work(): unknown; calls: string[];
-  costs: { rev: number; costs: unknown; mileage: unknown } | null; edits: Record<string, unknown>; enrich: Record<string, EnrichRecord>; facts: RemoteFacts[];
+  costs: { rev: number; costs: unknown; mileage: unknown } | null; edits: Record<string, unknown>; seen: Record<string, unknown>; enrich: Record<string, EnrichRecord>; facts: RemoteFacts[];
 }
 function fakeBot(opts: { missing?: boolean } = {}): FakeBot {
   const bot: FakeBot = {
-    calls: [], costs: null, edits: {}, enrich: {}, facts: [],
-    work: () => (opts.missing ? undefined : clone({ edits: bot.edits, enrich: bot.enrich, costs: bot.costs })),
+    calls: [], costs: null, edits: {}, seen: {}, enrich: {}, facts: [],
+    work: () => (opts.missing ? undefined : clone({ edits: bot.edits, seen: bot.seen, enrich: bot.enrich, costs: bot.costs })),
     api: {
       async postEdit(_a, id, body) {
         bot.calls.push(`edit ${id}`);
@@ -93,6 +93,12 @@ function fakeBot(opts: { missing?: boolean } = {}): FakeBot {
         for (const k of ['pickupTs', 'pickupEndTs', 'deliveryTs', 'deliveryEndTs']) if (b[k] !== undefined) next[k] = b[k];
         for (const k of b.clear) delete next[k];
         if (Object.keys(next).length > 1) bot.edits[id] = next; else delete bot.edits[id];
+        return { saved: true };
+      },
+      async postSeen(_a, id, body) {
+        bot.calls.push(`seen ${id}`);
+        if (opts.missing) throw new BotWorkError('missing', '404');
+        bot.seen[id] = clone(body);
         return { saved: true };
       },
       async postEnrich(_a, id, r) {
@@ -131,13 +137,14 @@ function device(bot: FakeBot, local: DayFacts[] = []) {
   const costStore = createCostStore(storage);
   const mileage = createMileageStore(storage);
   const edits = createEditsStore(storage, 'edits');
+  const seen = createEditsStore(storage, 'seen');
   const enrich = createEnrichStore(storage, 'enrich');
   const subs = new Set<() => void>();
   const sync = createWorkSync({
-    auth: () => AUTH, api: bot.api, edits, enrich, costs: costStore, mileage, storage, later: () => undefined,
+    auth: () => AUTH, api: bot.api, edits, seen, enrich, costs: costStore, mileage, storage, later: () => undefined,
     facts: { all: async () => local, subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); } },
   });
-  return { sync, costStore, mileage, edits, enrich, storage, read: () => sync.hydrate(bot.work()), addFacts: (f: DayFacts) => { local.push(f); for (const fn of subs) fn(); } };
+  return { sync, costStore, mileage, edits, seen, enrich, storage, read: () => sync.hydrate(bot.work()), addFacts: (f: DayFacts) => { local.push(f); for (const fn of subs) fn(); } };
 }
 const withCost = (c: CostSettings, o: ReturnType<typeof oneOff>): CostSettings => ({ ...c, oneOffs: [...c.oneOffs, o] });
 
@@ -280,5 +287,33 @@ describe('the sync with the bot', () => {
     expect(again.state().costsDirty).toBe(true);
     await again.hydrate(bot.work());
     expect(bot.calls).toEqual([]);
+  });
+});
+
+describe('the moments seen at the pins', () => {
+  it('are sent once, and a second device gets them from the bot', async () => {
+    const bot = fakeBot();
+    const a = device(bot);
+    await a.read();
+    a.seen.set('L1', { v: 1, pickupTs: 10, pickupEndTs: 20 });
+    await a.sync.flush();
+    expect(bot.seen).toEqual({ L1: { v: 1, pickupTs: 10, pickupEndTs: 20 } });
+    await a.sync.flush();
+    expect(bot.calls.filter((c) => c === 'seen L1')).toHaveLength(1);
+    const b = device(bot);
+    await b.read();
+    expect(b.seen.all()).toEqual({ L1: { v: 1, pickupTs: 10, pickupEndTs: 20 } });
+    expect(bot.calls.filter((c) => c === 'seen L1')).toHaveLength(1); // not sent back
+  });
+  it('an older bot without them: kept on the device, not tried again this visit', async () => {
+    const bot = fakeBot();
+    bot.api.postSeen = async () => { bot.calls.push('seen'); throw new BotWorkError('missing', '404'); };
+    const a = device(bot);
+    await a.read();
+    a.seen.set('L1', { v: 1, deliveryTs: 5 });
+    await a.sync.flush();
+    await a.sync.flush();
+    expect(bot.calls.filter((c) => c === 'seen')).toHaveLength(1);
+    expect(a.seen.all().L1).toEqual({ v: 1, deliveryTs: 5 });
   });
 });

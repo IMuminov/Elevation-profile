@@ -50,5 +50,5 @@ export function phaseBar(t: Trip, now: number): HTMLElement {
 export function phasesSection(t: Trip, now: number): HTMLElement {
   return h('div', { class: 'wk-phases' },
     rowGroup(phaseRows(t, now).map((p) => row({ title: p.title, subtitle: `${p.when} · ${p.detail}` })), { heading: 'Phases' }),
-    rowGroup(momentRows(t).map((m) => row({ title: m.label, value: m.value })), { heading: 'The four moments', note: '≈ Appointment: from the load’s own times. Tap Picked up and Delivered in the bot to make them exact.' }));
+    rowGroup(momentRows(t).map((m) => row({ title: m.label, value: m.value })), { heading: 'The four moments', note: 'Logger: the Trip Logger saw the truck at the address. ≈ Appointment: from the load’s own times.' }));
 }
