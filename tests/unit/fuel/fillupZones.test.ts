@@ -4,7 +4,7 @@ import { fillupInstant } from '../../../src/trip/fillupLink';
 import { applySettledFuel, fillupDay } from '../../../src/money/settled';
 import type { Settlement } from '../../../src/money/settlement';
 
-// The real fill-up of 2026-12-12: saved with Now at 11 PM in Mountain time (06:09 UTC, already Dec 12 in New York).
+// A made-up fill-up: saved with Now at 11:09 PM in Mountain time (06:09 UTC, already Dec 12 in New York).
 const slc = {
   id: 'F1700000000007', gallons: 80.5, pricePerGal: 4.18, totalUsd: 341.96, odometer: 492, engineMinutes: 980,
   when: '2026-11-27T05:40:00.000Z', whenIsNow: true, tz: 'America/Denver',
@@ -29,7 +29,7 @@ describe('each fill-up has its own time zone', () => {
     expect(fillupInstant({ ...typed, tz: null }, 'America/New_York')!.ts).toBe(Date.parse('2026-12-12T04:00:00Z'));
   });
   it('the statement\'s Dec 11 transaction matches it: billed figures applied, nothing added twice', () => {
-    const s = { id: 'ST-9', fuel: [{ date: '2026-12-11', city: 'Salt Lake City', state: 'UT', gallons: 80.5, retailUsd: 395.52, invoiceUsd: 341.96 }] } as unknown as Settlement;
+    const s = { id: 'ST-9', fuel: [{ date: '2026-12-11', city: 'Grand Junction', state: 'CO', gallons: 80.5, retailUsd: 395.52, invoiceUsd: 341.96 }] } as unknown as Settlement;
     const out = applySettledFuel(parseFillups([slc]), [s]);
     expect(out).toHaveLength(1);
     expect(out[0]!.settlement).toBe('ST-9');

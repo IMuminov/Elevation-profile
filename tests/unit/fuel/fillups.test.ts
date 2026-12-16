@@ -148,6 +148,16 @@ describe('FillupStore', () => {
     s.merge([], T2); // an empty answer deletes nothing
     expect(s.all()).toHaveLength(3);
   });
+  it('drops the fill-ups the bot lists as deleted (on another device or in the chat), and never brings them back', () => {
+    const kv = mem();
+    const s = new FillupStore(kv);
+    s.merge(parseFillups([rec({ id: 'A', when: '2026-12-01' }), rec({ id: 'B', when: '2026-12-02' })]), T1);
+    s.merge(parseFillups([rec({ id: 'A', when: '2026-12-01' })]), T2, new Set(['B']));
+    expect(s.all().map((f) => f.id)).toEqual(['A']);
+    expect(new FillupStore(kv).all().map((f) => f.id)).toEqual(['A']); // saved on the device too
+    s.merge(parseFillups([rec({ id: 'B', when: '2026-12-02' })]), T2, new Set(['B'])); // a stale copy listed as deleted
+    expect(s.all().map((f) => f.id)).toEqual(['A']);
+  });
   it('notifies subscribers, and survives unreadable or hostile storage', () => {
     const kv = mem();
     const s = new FillupStore(kv);

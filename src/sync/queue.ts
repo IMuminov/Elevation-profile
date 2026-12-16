@@ -46,13 +46,17 @@ const fuelupId = (c: Change): string | null => {
   return null;
 };
 
-/** A delete of a fill-up whose add is still waiting removes both (the bot never has to hear of it). */
-export function compact(q: Change[]): Change[] {
+/**
+ * A delete of a fill-up whose add was never tried removes both (the bot never has to hear of it). An add that is being
+ * sent (`sending`) or was tried before (it may have reached the bot although no answer came back) is kept, and so is
+ * the delete: the bot answers a delete of an unknown fill-up with 200, so sending both is always safe.
+ */
+export function compact(q: Change[], sending: string | null = null): Change[] {
   const drop = new Set<string>();
   for (const del of q) {
     if (del.kind !== 'fuelup.delete' || del.state !== 'waiting') continue;
     const id = fuelupId(del);
-    const add = q.find((c) => c.kind === 'fuelup.add' && c.state === 'waiting' && fuelupId(c) === id && c.createdAt <= del.createdAt);
+    const add = q.find((c) => c.kind === 'fuelup.add' && c.state === 'waiting' && c.tries === 0 && c.id !== sending && fuelupId(c) === id && c.createdAt <= del.createdAt);
     if (id && add) { drop.add(add.id); drop.add(del.id); }
   }
   return q.filter((c) => !drop.has(c.id));

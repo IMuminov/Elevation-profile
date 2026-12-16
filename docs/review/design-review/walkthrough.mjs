@@ -51,7 +51,7 @@ const fuelups = [
   F('a1', '2026-11-16T15:10', 128.4, 3.52, 'Pilot, Carlisle PA', 40.2, -77.2, 505100), F('a2', '2026-11-18T09:20', 104.2, 3.38, "Love's, Effingham IL", 39.1, -88.5, 505910),
   F('a3', '2026-11-20T18:40', 131.0, 3.29, 'Flying J, Limon CO', 39.26, -103.69, 506830), F('a4', '2026-11-24T08:15', 119.7, 3.31, "Love's, Amarillo TX", 35.19, -101.8, 507760),
   F('a5', '2026-11-26T07:50', 126.3, 3.44, 'Pilot, Meridian MS', 32.36, -88.7, 508590), F('a6', '2026-12-01T06:30', 98.6, 3.47, 'TA, Effingham IL', 39.1, -88.5, 509590),
-  F('a7', '2026-12-03T12:05', 139.5, 3.58, 'Pilot, Columbus OH', 41.15, -80.57, 510470), F('a8', '2026-12-05T16:45', 141.2, 3.41, "Love's, Portage IN", 41.57, -87.17, 511300),
+  F('a7', '2026-12-03T12:05', 139.5, 3.58, 'Pilot, Columbus OH', 39.96, -82.99, 510470), F('a8', '2026-12-05T16:45', 141.2, 3.41, "Love's, Portage IN", 41.57, -87.17, 511300),
   ...story.fillups,
 ];
 const measured = {};
@@ -75,7 +75,7 @@ const settlement = {
   ],
   fuel: [
     { date: '2026-12-01', city: 'Effingham', state: 'IL', gallons: 98.6, retailUsd: 383.6, invoiceUsd: 342.1 },
-    { date: '2026-12-03', city: 'Hubbard', state: 'OH', gallons: 139.5, retailUsd: 558, invoiceUsd: 487.2 },
+    { date: '2026-12-03', city: 'Columbus', state: 'OH', gallons: 139.5, retailUsd: 558, invoiceUsd: 487.2 },
     { date: '2026-12-05', city: 'Portage', state: 'IN', gallons: 141.2, retailUsd: 540.8, invoiceUsd: 469.8 },
   ],
   tolls: [{ date: '2026-12-02', plaza: 'Indiana Toll Road - 21', usd: 40.45, loadNo: 'T1302' }, { date: '2026-12-06', plaza: 'Illinois Tollway - 41', usd: 8.45, loadNo: 'T1303' }],

@@ -26,7 +26,7 @@ const stop = (startH: number, hours: number, spans: Array<['on' | 'off' | 'unkno
 };
 
 describe('engine hours → driving and idle', () => {
-  // Cheyenne → Salt Lake City: 400 of the 470.6 ground trip miles in the track (6 h 40 min at 60 mph), 16:20 engine hours
+  // A made-up mountain leg: 400 of the 470.6 ground trip miles in the track (6 h 40 min at 60 mph), 16:20 engine hours
   const segs = [seg(1, 4, 60), seg(6, 2, 60, 'highway-slow'), seg(12, 2 / 3, 60, 'city')];
   const stops = [stop(5, 1, [['on', 1]]), stop(8, 4, [['unknown', 4]]), stop(13, 8, [['off', 8]])];
 

@@ -19,6 +19,35 @@ function make(results: Array<{ status: number | null; message: string }>, over: 
 }
 
 describe('outbox', () => {
+  it('a fill-up deleted while its add is out is still deleted on the bot', async () => {
+    const store = memoryChangeStore();
+    const sent: string[] = [];
+    let release: () => void = () => {};
+    let n = 0;
+    const box = createOutbox({
+      store, auth: () => AUTH, now: () => 1_000_000, online: () => true, onSent: () => {}, uuid: () => `id${++n}`,
+      send: async (c: Change) => {
+        sent.push(c.path);
+        if (c.kind === 'fuelup.add') await new Promise<void>((r) => { release = r; });
+        return { status: 200, message: '' };
+      },
+    });
+    await box.add('fuelup.add', '/fuelups', { id: 'F1' });
+    await Promise.resolve();
+    await box.add('fuelup.delete', '/fuelups/F1/delete', {}); // the add's request is still out
+    release();
+    await box.flush();
+    await box.flush();
+    expect(sent).toEqual(['/fuelups', '/fuelups/F1/delete']);
+    expect(box.changes()).toEqual([]);
+  });
+  it('a fill-up whose add got no answer is still deleted on the bot', async () => {
+    const t = make([{ status: null, message: '' }]);
+    await t.box.add('fuelup.add', '/fuelups', { id: 'F1' });
+    await t.box.flush();
+    await t.box.add('fuelup.delete', '/fuelups/F1/delete', {});
+    expect(t.box.changes().map((c) => c.kind)).toEqual(['fuelup.add', 'fuelup.delete']);
+  });
   it('sends a change and forgets it; onSent fires once', async () => {
     const t = make([]);
     await t.box.add('load.rate', '/loads/L1/rate', { rate: 1 });

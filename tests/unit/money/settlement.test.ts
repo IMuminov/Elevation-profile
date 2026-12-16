@@ -80,6 +80,11 @@ describe('reconcile', () => {
     expect(r.cutPercent.statement).toBe(12);
     expect(r.otherDeductionsUsd).toBe(625);
   });
+  it('a billed fill-up the owner deleted is not added back', () => {
+    const added = applySettledFuel([], [s]).map((f) => f.id);
+    expect(added.length).toBeGreaterThan(0);
+    expect(applySettledFuel([], [s], new Set(added))).toEqual([]);
+  });
   it('a billed transaction nobody typed is reported as added', () => {
     const r = reconcile(s, [], applySettledFuel([fill('f1', '2026-01-08', 50, 200)], [s]), defaultCosts());
     expect(r.fuel.missing.map((t) => t.date)).toEqual(['2026-01-07']);
