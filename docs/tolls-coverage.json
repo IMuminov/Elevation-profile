@@ -4437,5 +4437,38 @@
   "facility": "hctra-tomball",
   "status": "verified",
   "source": "https://www.hctra.org/TollRates"
+ },
+ {
+  "id": "X-32",
+  "state": "Colorado",
+  "name": "I-70 Mountain Express Lanes (Idaho Springs to Empire, eastbound and westbound)",
+  "authority": "Colorado Department of Transportation (Colorado Transportation Investment Office)",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-F6",
+  "planned": "trucks-prohibited",
+  "facility": null,
+  "status": "trucks-prohibited",
+  "source": "https://www.codot.gov/programs/expresslanes/enforcementprogram",
+  "ban": {
+   "rule": "\"Due to the narrow nature of the Mountain Express Lanes, no vehicle with more than two axles or exceeding 25 feet in length can travel in these Express Lanes at any time.\" (also on CDOT's toll schedule: \"the following vehicles are prohibited: Those with more than two axles. Vehicles exceeding 25 feet in length. Vehicles towing trailers.\"); \"4+ axle vehicles can use all Colorado Express Lanes except on I-70 from Idaho Springs to Empire\" (codot.gov/programs/expresslanes/use)",
+   "url": "https://www.codot.gov/programs/expresslanes/enforcementprogram",
+   "checked": "2026-12-16"
+  }
+ },
+ {
+  "id": "X-33",
+  "state": "Colorado",
+  "name": "Central 70 Express Lanes (I-70, I-25 to Chambers Road)",
+  "authority": "Colorado Department of Transportation (Colorado Transportation Investment Office)",
+  "table": "Addition (not in FHWA T-1)",
+  "miles": null,
+  "tier": "2",
+  "part": "T2-F6",
+  "planned": "pending",
+  "facility": null,
+  "status": "pending",
+  "source": "https://www.codot.gov/programs/expresslanes/toll-rates"
  }
 ]

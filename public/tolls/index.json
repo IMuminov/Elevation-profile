@@ -131,11 +131,11 @@
  ],
  "coverage": {
   "verified": 209,
-  "total": 329,
+  "total": 331,
   "byStatus": {
    "verified": 209,
-   "pending": 10,
-   "trucks-prohibited": 25,
+   "pending": 11,
+   "trucks-prohibited": 26,
    "local": 34,
    "out-of-scope": 50,
    "no-truck-toll": 1
