@@ -570,7 +570,7 @@ npm test -- --run tests/unit/toll
   - `REGION <id> <file> <size>`, and `WARN` when a region file passes 300 KiB gzipped.
   It is also written to `.cache/tolls/report.txt`.
 - The build writes:
-  - `public/tolls/<region>.<date>.json`: compact rates, where `rates[entry][exit]` is a flat cents array ordered
+  - `public/tolls/<region>.<date>.json` (a second change on the same day adds `-<8 hex of its hash>`, so phones never keep old content under a name they hold): compact rates, where `rates[entry][exit]` is a flat cents array ordered
     pay-major × axles, and `-1` means no published rate. A region whose content did not change keeps its file, so a
     refresh that finds nothing new changes nothing. Files no longer referenced are deleted;
   - `public/tolls/index.json` (regions, coverage counts, each operator's facilities);

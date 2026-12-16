@@ -109,6 +109,18 @@ export default defineConfig({
             },
           },
           {
+            // the toll index names the current region files: always asked from the network first (a cached copy only
+            // offline), so a tariff update reaches the phone on the next route instead of one app start later
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith('/tolls/index.json'),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'ep-tolls-index',
+              networkTimeoutSeconds: 6,
+              expiration: { maxEntries: 2 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
             // toll tariffs: never precached; a region file is fetched only when a route crosses it, then kept
             urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/tolls\/[^/]+\.json$/.test(url.pathname),
             handler: 'StaleWhileRevalidate',

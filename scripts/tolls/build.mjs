@@ -8,6 +8,7 @@
 // Requires curl and pdftotext (poppler-utils). Output is deterministic for the same inputs, and a region whose
 // content did not change keeps its file (name and bytes), so a refresh that finds nothing new changes nothing.
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { TRACTOR_TRAILER, axleMap, classesFor } from './classes.mjs';
 import { FACILITY_STATUSES, STATUSES, coverageRows, loadInventory, refreshFhwa } from './inventory.mjs';
@@ -109,8 +110,11 @@ for (const id of Object.keys(REGIONS)) {
   const data = { schema: 1, region: id, generated: TODAY, bbox: bboxOf(facilities, REGION_PAD_DEG), facilities };
   const prev = prevRegions.get(id);
   const same = prev !== undefined && strip(prev.data) === strip(data);
-  const file = same ? prev.file : `${id}.${TODAY}.json`;
-  const json = same ? readFileSync(`${OUT}/${file}`, 'utf8') : JSON.stringify(data);
+  const json = same ? readFileSync(`${OUT}/${prev.file}`, 'utf8') : JSON.stringify(data);
+  // a changed region always gets a new name: devices keep tariff files by name, so new content under a name they
+  // already hold (a second build on the same day) would never reach them
+  const dated = `${id}.${TODAY}.json`;
+  const file = same ? prev.file : prev?.file === dated ? `${id}.${TODAY}-${createHash('sha256').update(json).digest('hex').slice(0, 8)}.json` : dated;
   if (!same) writeFileSync(`${OUT}/${file}`, json);
   const gz = gzipSync(json).length / 1024;
   if (gz > MAX_GZIP_KIB) report.push(`WARN region ${id}: ${gz.toFixed(0)} KiB gzipped (limit ${MAX_GZIP_KIB}); split it`);
