@@ -3,6 +3,7 @@ import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import type { Store } from '../state/store';
 import type { LngLat, Route } from '../types';
 import { bbox } from '../util/geo';
+import { createFitKeeper, type Box } from './fitKeeper';
 import { cssVar } from '../util/theme';
 import { currentTheme, PALETTES, type PaintKey, type PaintValue } from './style';
 
@@ -66,9 +67,10 @@ export function setRoutes(map: MlMap, routes: Route[], activeIndex: number): voi
   });
 }
 
+/** Fits the map to the route. Its camera events carry `routeFit`, so the fit keeper knows the move is the fit itself. */
 export function fitRoute(map: MlMap, route: Route): void {
   if (route.coordinates.length < 2) return;
-  map.fitBounds(bbox(route.coordinates), { padding: 32, duration: 900, maxZoom: 14 });
+  map.fitBounds(bbox(route.coordinates), { padding: 32, duration: 900, maxZoom: 14 }, { routeFit: true });
 }
 
 /** Draws the store's routes now (state may predate the map) and follows later changes. */
@@ -76,6 +78,32 @@ export function mountRouteLayer(map: MlMap, store: Store): void {
   ensureRouteLayers(map);
   let lastRoutes: Route[] | null = null;
   let lastActive: Route | null = null;
+  // The visible part of the map changes after a fit: on a phone the bottom sheet opens as the route arrives (the map's
+  // padding), elsewhere the chart opens beside it or the sidebar moves (the map's size). The route is fitted again
+  // each time, unless the user or other code has moved the camera since (src/map/fitKeeper.ts).
+  const keeper = createFitKeeper();
+  const box = (): Box => {
+    const c = map.getCanvas();
+    return { width: c.clientWidth, height: c.clientHeight, padding: map.getPadding() };
+  };
+  const fit = (route: Route) => {
+    keeper.fitted(box());
+    fitRoute(map, route);
+  };
+  // Refit once the event that asked for it is over: a fit started inside MapLibre's own jumpTo or resize could be
+  // cancelled by it. One frame also gathers the padding steps of a sheet that is still moving.
+  let refitFrame = 0;
+  const refitSoon = () => {
+    if (refitFrame) return;
+    refitFrame = requestAnimationFrame(() => {
+      refitFrame = 0;
+      const s = store.get();
+      const active = s.routes[s.activeRouteIndex];
+      const b = box();
+      // a hidden map (a phone's full-screen graph) has no room to fit into; its return to view refits
+      if (keeper.active && active && s.liveMode === 'off' && b.width > 0 && b.height > 0) fit(active);
+    });
+  };
   const update = () => {
     const s = store.get();
     setRoutes(map, s.routes, s.activeRouteIndex);
@@ -85,19 +113,17 @@ export function mountRouteLayer(map: MlMap, store: Store): void {
     lastRoutes = s.routes;
     lastActive = active ?? null;
     // never yank the camera away from a live drive
-    if (fresh && active && s.liveMode === 'off') {
-      fitRoute(map, active);
-      fitted = true;
-    }
+    if (fresh && active && s.liveMode === 'off') fit(active);
   };
-  // The map's box changes after a fit when the chart opens beside it or the sidebar moves: the route is fitted again,
-  // unless the user has moved the map since (their camera is theirs).
-  let fitted = false;
-  map.on('movestart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent) fitted = false; });
+  map.on('movestart', (e) => {
+    const ev = e as { originalEvent?: unknown; routeFit?: unknown };
+    keeper.moveStart(ev.originalEvent != null, ev.routeFit === true);
+  });
+  map.on('moveend', () => {
+    if (keeper.moveEnd(box())) refitSoon();
+  });
   map.on('resize', () => {
-    const s = store.get();
-    const active = s.routes[s.activeRouteIndex];
-    if (fitted && active && s.liveMode === 'off') fitRoute(map, active);
+    if (keeper.resized(box())) refitSoon();
   });
   store.subscribe(['routes', 'activeRouteIndex'], update);
   update();

@@ -98,6 +98,12 @@ export const CITY_LABEL = { minMoveM: 1500, minGapMs: 15_000 } as const;
 /** Never extrapolate further than this past the last GPS fix. */
 export const LIVE_EXTRAPOLATE_MAX_MS = 4000;
 export const FOLLOW_PAUSE_MS = 10000;
+/**
+ * Live follow: the truck sits this fraction of the *visible* map's height below its centre, so more road ahead shows.
+ * Visible = the map minus what the planner card and the bottom sheet cover (the map's padding); 0.25 puts the truck
+ * three quarters of the way down the part of the map you can see.
+ */
+export const FOLLOW_AHEAD_FRACTION = 0.25;
 
 /** Camera tilt (degrees) whenever the app tilts the map into 3D: the 3D button, live follow, chart jumps. */
 export const MAP_TILT = 45;
