@@ -2268,3 +2268,8 @@ table in `docs/TOLLS.md` "Open checks (Part QA-3)".
 - Reuse persisted day facts and derive per-account, truck and trailer summaries. Keep candidate curves and originals on this device. Use a real departure event to lock the first eligible predeparture estimate.
 - Compare generic and personalized models on identical full-to-full intervals. Keep personalization in shadow until ten eligible intervals show lower weighted error and no worse absolute bias.
 - Follow docs/DRIVING_HISTORY_HANDOFF.md for migration, testing and rollback.
+
+## 2026-12-16 — No grade sign on the elevation graph
+| What | Why |
+|---|---|
+| The floating grade sign (the big whole-number percent on a red ↔ cyan background) is removed from the elevation graph (`src/ui/profilePanel.ts`). It stays on the map only, so the map's sign no longer hides when the graph is on screen (`yieldTo` / `graphSignOnScreen` removed from `src/ui/gradeSign.ts`, `src/map/gradeSignControl.ts`; the `.gs-chart` rules removed from `gradeSign.css`). `tests/e2e/gradesign.spec.ts` now checks that the graph has no sign and that the map's shows next to the graph on an iPad. | Owner request. The strip under the map still shows the grade now and in 3 s. |

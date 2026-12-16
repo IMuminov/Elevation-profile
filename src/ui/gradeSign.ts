@@ -1,4 +1,4 @@
-// The grade sign on the map and on the elevation graph while driving: just the road's current grade as a whole number,
+// The grade sign on the map while driving: just the road's current grade as a whole number,
 // on a background that runs from red (steep uphill) through grey to cyan (steep downhill). No words, no % sign.
 import type { AppState, Store } from '../state/store';
 import { GRADE_SIGN } from '../config';
@@ -47,19 +47,14 @@ const WHY_TEXT: Record<Extract<GradeView, { kind: 'unknown' }>['why'], string> =
 };
 const KEYS = ['liveMode', 'progress', 'speedMps', 'units', 'lookahead', 'mapMode'] as const;
 
-export interface SignOptions {
-  /** Checked on every update: true hides this sign (the map's yields to the graph's when both are on screen). */
-  yieldTo?: () => boolean;
-}
-
-/** A sign that keeps itself up to date; `where` sets its size and place ('map' or 'chart'). */
-export function createGradeSign(store: Store, where: 'map' | 'chart', opts: SignOptions = {}): HTMLElement {
+/** A sign on the map that keeps itself up to date. */
+export function createGradeSign(store: Store): HTMLElement {
   const num = h('span', { class: 'gs-num' });
-  const el = h('div', { class: `gs-sign gs-${where}`, role: 'img', hidden: true }, num);
+  const el = h('div', { class: 'gs-sign gs-map', role: 'img', hidden: true }, num);
   let last = '';
   const update = (): void => {
     const v = gradeView(store.get());
-    const show = v !== null && !(opts.yieldTo?.() ?? false);
+    const show = v !== null;
     const key = !show || !v ? '' : v.kind === 'grade' ? `${v.grade}|${v.dir}|${Math.round(v.pct * 10)}|${v.unit}|${v.speed}` : `?|${v.why}|${v.unit}|${v.speed}`;
     if (key === last) return;
     last = key;
@@ -80,19 +75,10 @@ export function createGradeSign(store: Store, where: 'map' | 'chart', opts: Sign
       el.setAttribute('aria-label', `Grade unknown: ${WHY_TEXT[v.why]}${yours}`);
     }
   };
-  // layout changes (graph shown or hidden, window resized) are read after the browser has laid the page out
+  // store changes that come in a burst are drawn once, on the next frame
   let queued = false;
   const soon = (): void => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); }); } };
   store.subscribe([...KEYS], soon);
-  window.addEventListener('resize', soon);
   update();
   return el;
-}
-
-/** True when the graph's sign has room on screen (its chart is laid out): then the map's sign stands down. */
-export function graphSignOnScreen(): boolean {
-  const wrap = document.querySelector<HTMLElement>('.pp-chart-wrap');
-  if (!wrap) return false;
-  const r = wrap.getBoundingClientRect();
-  return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth;
 }

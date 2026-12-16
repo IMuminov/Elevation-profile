@@ -17,7 +17,6 @@ import {
 import { h } from './dom';
 import { createCityLabel } from './cityLabel';
 import { createFullscreenButton } from './fullscreen';
-import { createGradeSign } from './gradeSign';
 import { icon } from './icons';
 import { chooseMapMode, mapViewToReturnTo } from './mapMenu';
 
@@ -108,7 +107,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     icon('locate', 20),
     h('span', { class: 'pp-back-text', 'aria-hidden': 'true' }, 'Now'),
   );
-  const chartWrap = h('div', { class: 'pp-chart-wrap' }, chartEl, back, createGradeSign(store, 'chart'));
+  const chartWrap = h('div', { class: 'pp-chart-wrap' }, chartEl, back);
   const legend = h(
     'div',
     { class: 'pp-legend', 'aria-label': 'Grade colours' },
