@@ -280,3 +280,16 @@ test('the ETA tile shows the bot\'s traffic ETA (TomTom) once the truck\'s posit
   await page.clock.runFor(5 * 60_000); // not asked again before 10 minutes
   expect(asked).toHaveLength(1);
 });
+
+test('on a phone with a status bar over the page, the map\'s buttons keep clear of it like the cards', async ({ page }, info) => {
+  test.skip(!info.project.name.startsWith('mobile'), 'a phone');
+  // the Android app's WebView reports the status bar as the top safe area (the page draws under it: viewport-fit=cover)
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride' as never, { insets: { top: 32, bottom: 24 } } as never);
+  await boot(page, [LIVE]);
+  await page.locator('.nav-shell').getByRole('link', { name: 'Map' }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
+  const top = (sel: string) => page.locator(sel).first().evaluate((e) => e.getBoundingClientRect().top);
+  await expect.poll(() => top('.side-panel')).toBeGreaterThanOrEqual(32);
+  expect(await top('.maplibregl-ctrl-top-right > .maplibregl-ctrl')).toBeGreaterThanOrEqual(32);
+});

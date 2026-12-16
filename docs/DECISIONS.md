@@ -2153,6 +2153,7 @@ Wed 2026-12-16 10:00 ET, each summed by hand from the operator's own schedule or
 
 | 2026-12-16 · Traffic ETA: where it is to, and the truck's speed | Owner saw three different ETAs (TomTom, Google, average speed). The ETA tile now names the end point it routed to ("to Oak Creek, WI"), and says "(city centre: address not found)" / "(ZIP centre: …)" when the delivery's street address could not be found (`locate` now reports which query matched), so a wrong end point shows. TomTom's truck speeds are capped at the truck's "Normal cruising speed" setting (`maxMph` → TomTom `vehicleMaxSpeed`; bot 2026-12-16a; an older bot ignores it). | Owner's report. |
 
+| 2026-12-16 · Map buttons under the status bar | On the owner's phone the map's top-right buttons (zoom, compass, full screen, satellite, 3D) started under the status bar: the page draws under it (`viewport-fit=cover`) and the Android app's WebView reports the bar as the top safe area; the cards beside the buttons kept clear of it (`env(safe-area-inset-top)`), the buttons did not. They now do too (`src/styles/theme.css`). e2e emulates a 32 px status bar (`Emulation.setSafeAreaInsetsOverride`). | Owner's screenshot. |
 ## 2026-12-16 — Tolls T2-D3: SR 125 South Bay Expressway (23)
 
 | Decision | Why |
