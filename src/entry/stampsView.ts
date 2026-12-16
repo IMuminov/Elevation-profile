@@ -13,8 +13,8 @@ export function stampsGroup(loads: readonly Load[], now: number): HTMLElement | 
   const choices = stampChoices(loads, now);
   if (!choices.length) return null;
   const rows = choices.flatMap(({ kind, load }) => {
-    const main: HTMLElement = row({ title: `${kind === 'pickedUp' ? '📦' : '🏁'} ${STAMP_WORD[kind]}`, subtitle: routeTitle(load), icon: ICON[kind], onClick: () => { void stampWithUndo(load, kind); } });
-    const other: HTMLElement = row({ title: `${STAMP_WORD[kind]} at another time`, subtitle: routeTitle(load), onClick: () => openStampSheet({ load, kind, opener: other }) });
+    const main: HTMLElement = row({ title: `${kind === 'pickedUp' ? '📦' : '🏁'} ${STAMP_WORD[kind]}`, subtitle: routeTitle(load), icon: ICON[kind], onClick: () => { stampWithUndo(load, kind, undefined, loads, main); } });
+    const other: HTMLElement = row({ title: `${STAMP_WORD[kind]} at another time`, subtitle: routeTitle(load), onClick: () => openStampSheet({ load, kind, opener: other, loads }) });
     return [main, other];
   });
   return rowGroup(rows, { heading: 'Stops' });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Load } from '../../../src/loads/api';
 import { cleanSharedText, checkLoadText, sharedTextOf } from '../../../src/entry/loadText';
 import { checkRate } from '../../../src/entry/loadActions';
-import { readStampTime, stampCandidates, stampChoices, stampLabel, undoStamp } from '../../../src/entry/stamps';
+import { readStampTime, stampCandidates, stampChoices, stampConflict, stampLabel, undoStamp } from '../../../src/entry/stamps';
 import { memoryChangeStore } from '../../../src/sync/store';
 import { createOutbox } from '../../../src/sync/outbox';
 import type { LoadsAuth } from '../../../src/loads/auth';
@@ -18,12 +18,12 @@ describe('stampCandidates', () => {
     const loads = [load('a', '12-20-2026'), load('b', '12-14-2026'), load('c', '11-01-2026'), load('d', '12-13-2026', { pickedUpAt: '2026-12-13T10:00:00Z' }), load('e', null)];
     expect(stampCandidates('pickedUp', loads, NOW).map((l) => l.id)).toEqual(['b', 'a', 'e']);
   });
-  it('lists loads waiting for Delivered: the picked-up ones first (newest tap), then those due today', () => {
+  it('lists loads waiting for Delivered: the picked-up ones first (newest tap), then those due today; one picked up before another goes last', () => {
     const loads = [
       load('p1', '12-10-2026', { pickedUpAt: '2026-12-10T10:00:00Z' }), load('p2', '12-12-2026', { pickedUpAt: '2026-12-12T10:00:00Z' }),
       load('due', '12-14-2026'), load('future', '12-20-2026'), load('done', '12-12-2026', { pickedUpAt: '2026-12-12T10:00:00Z', deliveredAt: '2026-12-13T10:00:00Z' }),
     ];
-    expect(stampCandidates('delivered', loads, NOW).map((l) => l.id)).toEqual(['p2', 'p1', 'due']);
+    expect(stampCandidates('delivered', loads, NOW).map((l) => l.id)).toEqual(['p2', 'due', 'p1']);
   });
   it('leaves out loads the bot has not read yet', () => {
     expect(stampCandidates('pickedUp', [load('x', '12-14-2026', { pending: true })], NOW)).toEqual([]);
@@ -94,5 +94,36 @@ describe('load text', () => {
     expect(checkRate('99999').ok).toBe(true);
     expect(checkRate('100000').ok).toBe(false);
     expect(checkRate('abc').ok).toBe(false);
+  });
+});
+
+// Owner, 2026-12-16: an old load picked up and never tapped Delivered took this morning's Delivered tap.
+describe('Delivered on the right load, and a time that does not fit', () => {
+  const T = Date.parse('2026-12-16T10:39:00Z');
+  const at = (when: string) => ({ when, address: 'Springfield, XX', zip: null, city: 'Springfield', state: 'TX' });
+  const OLD = load('old', '12-08-2026 16:00', { pickedUpAt: '2026-12-08T21:00:00.000Z', delivery: at('12-10-2026 08:00') } as Partial<Load>);
+  const MID = load('mid', '12-12-2026 06:00', { delivery: at('12-13-2026 05:00') } as Partial<Load>);
+  const NEW = load('new', '12-15-2026 06:00', { delivery: at('12-16-2026 05:00') } as Partial<Load>);
+
+  it('the old load picked up days ago comes after the load due now', () => {
+    expect(stampCandidates('delivered', [OLD, NEW], T).map((l) => l.id)).toEqual(['new', 'old']);
+    expect(stampChoices([OLD, NEW], T).find((c) => c.kind === 'delivered')?.load.id).toBe('new');
+  });
+  it('Delivered on the old load now: another load was picked up in between', () => {
+    expect(stampConflict(OLD, 'delivered', T, [OLD, MID, NEW])?.load.id).toBe('mid'); // NEW's pickup is within a day of the tap
+    expect(stampConflict(OLD, 'delivered', Date.parse('2026-12-10T14:00:00Z'), [OLD, MID, NEW])).toBeNull();
+  });
+  it('the next load on the same day never warns; a tapped Picked up in between does', () => {
+    const A = load('a', '12-15-2026 06:00', { pickedUpAt: '2026-12-15T11:00:00.000Z' });
+    const B = load('b', '12-16-2026 08:00');
+    expect(stampConflict(A, 'delivered', Date.parse('2026-12-16T14:00:00Z'), [A, B])).toBeNull();
+    const Bt = { ...B, pickedUpAt: '2026-12-16T13:00:00.000Z' };
+    expect(stampConflict(A, 'delivered', Date.parse('2026-12-16T14:00:00Z'), [A, Bt])?.load.id).toBe('b');
+    expect(stampConflict(A, 'delivered', Date.parse('2026-12-16T12:00:00Z'), [A, Bt])).toBeNull();
+  });
+  it('Picked up on an old load days late, after another load: warns', () => {
+    const O = load('o', '12-08-2026 16:00');
+    expect(stampConflict(O, 'pickedUp', T, [O, MID])?.load.id).toBe('mid');
+    expect(stampConflict(MID, 'pickedUp', T, [O, MID])).toBeNull();
   });
 });

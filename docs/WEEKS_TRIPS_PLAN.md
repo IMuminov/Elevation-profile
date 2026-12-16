@@ -130,7 +130,9 @@ load's own times as sent to the bot. Nothing is worked out from the Trip Logger'
   is flagged "times out of order".
 - A phase with no evidence has zero length.
 - Trips are ordered by their start. A trip that would start before the previous trip ended (two loads at once, or
-  wrong times) starts at the previous trip's end and is flagged "times overlap".
+  wrong times) starts at the previous trip's end and is flagged "times overlap". But a trip that lies wholly inside the
+  previous one keeps its times: the previous trip is cut back to its start and flagged instead (owner, 2026-12-16: a
+  Delivered tapped on an old load must not flatten every trip after it).
 - A load with neither a pickup nor a delivery date is *undated*: listed apart, in no week.
 - Status: `booked` (not yet at the shipper), `at-pickup`, `loaded`, `at-delivery`, `closed`.
 - A load with more than one pickup or delivery (rare; the bot stores one of each) is one trip from its first shipper

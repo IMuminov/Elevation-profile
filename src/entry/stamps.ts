@@ -1,12 +1,15 @@
-// Picked up / Delivered: which loads a tap applies to (pure), and how an undo works. Mirrors `stampCandidates` in the
-// bot's src/stamp.js: a load with neither tap yet, whose pickup day is not more than 14 days ago, waits for "Picked up";
-// one that was picked up and not delivered, or is due today, waits for "Delivered".
+// Picked up / Delivered: which loads a tap applies to (pure), and how an undo works. Mirrors `stampCandidates` and
+// `stampConflict` in the bot's src/stamp.js: a load with neither tap yet, whose pickup day is not more than 14 days
+// ago, waits for "Picked up"; one that was picked up and not delivered, or is due today, waits for "Delivered", but a
+// load the truck has moved on from comes last. A time that does not fit is asked about before it is saved.
 import type { Load } from '../loads/api';
 import { stopInstant } from '../loads/time';
 import type { Outbox } from '../sync/outbox';
 
 export type StampKind = 'pickedUp' | 'delivered';
 export const STAMP_MAX_PAST_DAYS = 14;
+/** A load whose delivery date is more than this many days ago is listed last for Delivered (the bot's STALE_DELIVERY_DAYS). */
+export const STAMP_STALE_DELIVERY_DAYS = 2;
 const DAY = 86_400_000;
 
 const valid = (v: string | undefined): v is string => typeof v === 'string' && !Number.isNaN(Date.parse(v));
@@ -21,7 +24,36 @@ export function stampCandidates(kind: StampKind, loads: readonly Load[], now: nu
   if (kind === 'pickedUp') return sorted(open.filter((l) => !valid(l.pickedUpAt) && recent(l)), nearest);
   const tapped = sorted(open.filter((l) => valid(l.pickedUpAt)), (l) => -Date.parse(l.pickedUpAt ?? ''));
   const due = sorted(open.filter((l) => !valid(l.pickedUpAt) && recent(l) && dayOf(l) !== null && (dayOf(l) ?? 0) <= now + DAY / 2), nearest);
-  return [...tapped, ...due];
+  // a load the truck has moved on from (another load picked up after it, or delivery date long past): last (owner, 2026-12-16)
+  const lastPickup = Math.max(-Infinity, ...loads.filter((l) => valid(l.pickedUpAt)).map((l) => Date.parse(l.pickedUpAt ?? '')));
+  const stale = (l: Load): boolean => {
+    if (valid(l.pickedUpAt) && Date.parse(l.pickedUpAt) < lastPickup) return true;
+    const d = stopInstant(l.delivery, 'start');
+    return d !== null && d < now - STAMP_STALE_DELIVERY_DAYS * DAY;
+  };
+  const all = [...tapped, ...due];
+  return [...all.filter((l) => !stale(l)), ...all.filter(stale)];
+}
+
+export interface StampConflict { load: Load; at: number; tapped: boolean }
+
+/** Another load that happened between this load's pickup and `ts`: the time is most likely on the wrong load, or
+ *  wrong. This load's pickup is its Picked up time (for Delivered), else its pickup appointment; the other's, its Picked
+ *  up time, else its appointment. An appointment counts a day either way, so loads on the same day never warn. */
+export function stampConflict(load: Load, kind: StampKind, ts: number, loads: readonly Load[]): StampConflict | null {
+  const exact = kind === 'delivered' && valid(load.pickedUpAt);
+  const from = exact ? Date.parse(load.pickedUpAt ?? '') : dayOf(load);
+  if (from === null || !(ts > from)) return null;
+  let best: StampConflict | null = null;
+  for (const o of loads) {
+    if (o.id === load.id || o.pending) continue;
+    const tapped = valid(o.pickedUpAt);
+    const at = tapped ? Date.parse(o.pickedUpAt ?? '') : dayOf(o);
+    if (at === null) continue;
+    const slack = tapped ? 0 : DAY;
+    if (at > from + (exact ? 0 : DAY) + slack && at < ts - slack && (!best || at > best.at)) best = { load: o, at, tapped };
+  }
+  return best;
 }
 
 /** The two buttons for Today: the first load each applies to (or none). */

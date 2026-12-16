@@ -137,7 +137,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   const tripContent = (t: Trip): HTMLElement => {
     const m = model();
     return tripScreen(t, {
-      now: Date.now(), today: m.today, fillups: deps.fillups.all(), track: m.track, profile: m.profiles[t.id] ?? null,
+      now: Date.now(), today: m.today, fillups: deps.fillups.all(), track: m.track, profile: m.profiles[t.id] ?? null, loads,
       openRoute: (x) => deps.onShowRoute(x.load), openDays: () => openData(dataDeps, 'days'), showTrack: (x) => void showTrack(x),
       correct: (x, opener) => { openCorrectSheet({ trip: x, stops: stopsAround(x, model().gaps), edits: deps.edits, opener }); },
       editTolls: (x, opener) => editTolls(deps.costs, x, opener),

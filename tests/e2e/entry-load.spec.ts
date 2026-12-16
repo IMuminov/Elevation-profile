@@ -125,3 +125,30 @@ test('text shared from another app opens the Add a load sheet with it', async ({
   await expect(sheet(page)).toBeVisible();
   await expect(sheet(page).getByLabel('Paste the load here')).toHaveValue('Shared made-up load text');
 });
+
+// Owner, 2026-12-16: an old load picked up and never tapped Delivered took this morning's Delivered tap. All made up.
+test('Delivered offers today\'s load, not an old one; a time on the wrong load is asked about first', async ({ page }) => {
+  const day = (n: number): Date => new Date(Date.now() + n * 86_400_000);
+  const mdy = (x: Date): string => `${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}-${x.getFullYear()}`;
+  const OLD = { ...LOAD, id: 'LD-old', loadNo: 'OLD-1', pickup: stop(mdy(day(-8)), 'Oldtown'), delivery: stop(mdy(day(-6)), 'Farfield'), pickedUpAt: day(-8).toISOString() };
+  const MID = { ...LOAD, id: 'LD-mid', loadNo: 'MID-1', pickup: stop(mdy(day(-4)), 'Midway'), delivery: stop(mdy(day(-3)), 'Lateton') };
+  const NOW = { ...LOAD, id: 'LD-now', loadNo: 'NOW-1', pickup: stop(TODAY, 'Nowville'), delivery: stop(mdy(day(1)), 'Nextburg') };
+  const posts = await boot(page, { loads: () => [OLD, MID, NOW] });
+  await page.goto('/?tab=today');
+  await expect(today(page).getByRole('button', { name: /🏁 Delivered/ })).toContainText('Nowville', { timeout: 15_000 });
+  // Delivered typed on the old load's trip: asked first; Cancel saves nothing, Save anyway saves it
+  await page.goto(`/?tab=weeks&trip=${OLD.id}`);
+  await page.getByRole('button', { name: /^Delivered/ }).click();
+  await sheet(page).getByRole('button', { name: 'Save' }).click();
+  const ask = page.getByRole('dialog', { name: 'Is this the right load?' });
+  await expect(ask).toContainText('That time is after Midway, TX → Lateton, TX was picked up');
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(ask).toBeHidden();
+  expect(posts.list).toHaveLength(0);
+  // back on the time sheet, to change the time or save again
+  const timeSheet = page.getByRole('dialog', { name: 'Delivered at another time' });
+  await timeSheet.getByRole('button', { name: 'Save' }).click();
+  await ask.getByRole('button', { name: 'Save anyway' }).click();
+  await expect.poll(() => posts.list.length).toBe(1);
+  expect(posts.list[0]).toMatchObject({ url: '/loads/LD-old/stamp', body: { kind: 'delivered' } });
+});

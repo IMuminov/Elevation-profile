@@ -62,7 +62,7 @@ const H = 3_600_000;
 function momentNotes(a: Anchors): QualityNote[] {
   const notes: QualityNote[] = [];
   if (a.outOfOrder) notes.push({ level: 'warn', text: 'Times out of order', fix: 'Correct the pickup and delivery times on the trip' });
-  if (a.overlap) notes.push({ level: 'warn', text: 'Times overlap the trip before', fix: 'Correct the pickup and delivery times on the trip' });
+  if (a.overlap) notes.push({ level: 'warn', text: 'Times overlap another trip', fix: 'Correct the pickup and delivery times on the trip' });
   const from = (m: Anchors['pickup']['arrive']): string | null => (m?.src === 'board' ? 'the appointment' : m?.src === 'statement' ? 'the statement' : null);
   const start = from(a.pickup.arrive), end = from(a.delivery.depart);
   if (start) notes.push({ level: 'info', text: `Arrived at the shipper: from ${start}` });

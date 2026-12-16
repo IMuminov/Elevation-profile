@@ -22,6 +22,7 @@ import { cardText } from './tripCard';
 import { tripChart } from './tripChart';
 import { tripReceipt } from './tripReceipt';
 import { confirmDeleteLoad, openRateSheet } from '../entry/loadActions';
+import type { Load } from '../loads/api';
 import { openStampSheet } from '../entry/stampSheet';
 import { STAMP_WORD, stampLabel, type StampKind } from '../entry/stamps';
 import { openWeightSheet } from '../entry/weightSheet';
@@ -34,6 +35,7 @@ export interface TripScreenDeps {
   today: string;
   fillups: readonly Fillup[];
   /** The model's recorded track (the trip chart). */ track: WorkModel['track'];
+  /** All the loads: a Picked up / Delivered time that does not fit is asked about before it is saved. */ loads?: readonly Load[];
   /** The elevation profile of the loaded phase (Part 9), when the trip was modelled. */ profile?: TerrainProfile | null;
   openRoute(t: Trip): void;
   openDays(): void;
@@ -130,7 +132,7 @@ export function tripScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
   // typed in the app (phases/11): the bot's own Picked up / Delivered times, the rate, and deleting the load
   const stampRow = (kind: StampKind): HTMLElement => {
     const at = kind === 'pickedUp' ? t.load.pickedUpAt : t.load.deliveredAt;
-    const r: HTMLElement = row({ title: STAMP_WORD[kind], value: at ? stampLabel(at) : 'Not tapped', icon: 'pencil', onClick: () => openStampSheet({ load: t.load, kind, opener: r }) });
+    const r: HTMLElement = row({ title: STAMP_WORD[kind], value: at ? stampLabel(at) : 'Not tapped', icon: 'pencil', onClick: () => openStampSheet({ load: t.load, kind, opener: r, loads: deps.loads }) });
     return r;
   };
   const rateRow: HTMLElement = row({ title: 'Rate', value: t.load.rate != null ? usdWhole(t.load.rate) : 'Add', icon: 'pencil', onClick: () => openRateSheet({ load: t.load, opener: rateRow }) });

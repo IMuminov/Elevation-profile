@@ -87,10 +87,30 @@ describe('orderLoads', () => {
     expect(gaps[0]).toMatchObject({ startTs: Z('2026-12-08T17:00:00Z'), endTs: Z('2026-12-08T17:00:00Z'), pieces: [] }); // zero length, empty
   });
 
-  it('a trip wholly inside the previous one becomes empty at its end', () => {
+  it('a trip wholly inside the previous one keeps its times; the previous one is cut back to its start and flagged', () => {
     const loads = [load('one', '12-07-2026 08:00', '12-09-2026 12:00'), load('two', '12-08-2026 06:00', '12-08-2026 12:00')];
     const o = orderLoads(loads, new Map(loads.map((l) => [l.id, anchorsOf(l, null)])));
-    expect(momentTimes(o.dated[1]!.anchors)).toEqual(Array(4).fill(Z('2026-12-09T17:00:00Z')));
+    expect(momentTimes(o.dated[1]!.anchors)).toEqual([Z('2026-12-08T11:00:00Z'), Z('2026-12-08T11:00:00Z'), Z('2026-12-08T17:00:00Z'), Z('2026-12-08T17:00:00Z')]);
+    expect(o.dated[1]!.anchors.overlap).toBe(false);
+    expect(o.dated[0]!.anchors.overlap).toBe(true);
+    expect(momentTimes(o.dated[0]!.anchors)).toEqual([Z('2026-12-07T13:00:00Z'), Z('2026-12-07T13:00:00Z'), Z('2026-12-08T11:00:00Z'), Z('2026-12-08T11:00:00Z')]);
+  });
+
+  it('a Delivered tapped days later on an old load (owner, 2026-12-16) does not flatten the trips after it', () => {
+    // A was picked up Dec 8; Delivered was tapped on it by mistake on Dec 16, after three more loads
+    const A = { ...load('A', '12-08-2026 16:00', '12-10-2026 08:00'), pickedUpAt: '2026-12-08T21:00:00.000Z', deliveredAt: '2026-12-16T10:39:00.000Z' };
+    const B = load('B', '12-10-2026 12:00', '12-11-2026 08:00');
+    const C = load('C', '12-11-2026 12:00', '12-13-2026 08:00');
+    const D = load('D', '12-14-2026 12:00', '12-15-2026 20:00');
+    const loads = [A, B, C, D];
+    const o = orderLoads(loads, new Map(loads.map((l) => [l.id, anchorsOf(l, null)])));
+    const own = (l: Load) => momentTimes(anchorsOf(l, null));
+    for (const [i, l] of [[1, B], [2, C], [3, D]] as const) {
+      expect(momentTimes(o.dated[i]!.anchors)).toEqual(own(l));
+      expect(o.dated[i]!.anchors.overlap).toBe(false);
+    }
+    expect(o.dated[0]!.anchors.overlap).toBe(true);
+    expect(momentTimes(o.dated[0]!.anchors)![3]).toBe(Z('2026-12-10T17:00:00Z')); // cut back to B's start
   });
 });
 
