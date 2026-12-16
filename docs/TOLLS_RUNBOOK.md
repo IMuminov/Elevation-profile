@@ -111,7 +111,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 18d | T2-F4 | Minnesota E-ZPass lanes (113): how to show "free off-peak, no tag for large trucks at peak" | **Lead** | ☑ | 113 → new coverage status `no-truck-toll` (MnDOT rule quoted; no facility, no charge points); 3 recorded Twin Cities truck routes: no toll stretch |
 | 18e | T2-F5 | Northwest Parkway (25, Colorado) (needs the owner's download first) | Worker | ☑ | 1 verified (FHWA 25): mainline both directions + Dillon Road / US 287 and Sheridan ramps, 6 am–9 pm and 9 pm–6 am, from nwpky.com (live page); plate = tag + $1.35 processing fee; 5 axles $30.00 / $14.00 mainline, $15.15 / $7.65 ramps |
 | 18f | T2-F6 | Colorado express lanes (24, US 36 337, C-470 / I-25 X-8): CDOT toll-rate schedules by segment and time, plus the $25 surcharge for 4+ axles; I-70 Mountain Express Lanes ban more than 2 axles | Worker | ☑ | 0 verified, 1 prohibited (I-70 Mountain Express Lanes, new X-32), 4 deferred (24, 337, X-8, new Central 70 X-33: trucks allowed for the toll + $25 per zone and every schedule published, but optional HOV-designated lanes the router never uses; rates recorded in `deferred`); 10 recorded routes, no toll stretch |
-| 19 | QA-2 | Repeat the corridor check with Tier 2 corridors (Dallas → Houston, Austin → San Antonio, Miami → Orlando, Bay Area, Norfolk → Richmond); also the open items QA left (see its handoff note) | **Lead** | ☐ | |
+| 19 | QA-2 | Repeat the corridor check with Tier 2 corridors (Dallas → Houston, Austin → San Antonio, Miami → Orlando, Bay Area, Norfolk → Richmond); also the open items QA left (see its handoff note) | **Lead** | ◐ | |
 
 Legend: ☐ not started · ◐ in progress · ⏸ blocked (see notes) · ☑ done.
 
