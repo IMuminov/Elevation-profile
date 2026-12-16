@@ -59,13 +59,23 @@ describe('T1-G corridors (recorded Valhalla truck routes)', () => {
     expect(match('wv-nb', { payment: 'cash' }).known).toBe(45);
   });
 
-  it('Kansas Turnpike, Wellington → Kansas City: one ticket 19 → 217; cash priced, transponder unpriced (never $0)', () => {
+  it('Kansas Turnpike, Wellington → Kansas City: one ticket 19 → 217; cashless per-mile rates from September 2026', () => {
+    // owner's reference sheet (Class 3 & 5, 2026-12-16): five axles 19 → E, electronic $31.39, plate image $62.78
+    const tag = match('ks-ne').charges.find((c) => c.facility?.id === 'kansas-turnpike')!;
+    expect([tag.entry?.id, tag.exit?.id, tag.quote?.amount, tag.quote?.status]).toEqual(['19', '217', 31.39, 'verified']);
+    expect(match('ks-ne', { transponder: 'k-tag' }).charges.find((c) => c.facility?.id === 'kansas-turnpike')?.quote?.amount).toBe(31.39);
     const cash = match('ks-ne', { payment: 'cash' });
     const t = cash.charges.find((c) => c.facility?.id === 'kansas-turnpike')!;
-    expect([t.entry?.id, t.exit?.id, t.quote?.amount]).toEqual(['19', '217', 40]);
-    const ez = match('ks-ne').charges.find((c) => c.facility?.id === 'kansas-turnpike')!;
-    expect(ez.quote?.amount).toBeNull();
-    expect(ez.quote?.status).toBe('unavailable');
+    expect(t.quote?.amount).toBe(62.78); // no cash any more: billed by plate
+    expect(match('ks-ne', { payment: 'plate' }).charges.find((c) => c.facility?.id === 'kansas-turnpike')?.quote?.amount).toBe(62.78);
+    expect(match('ks-ne', { axles: 3 }).charges.find((c) => c.facility?.id === 'kansas-turnpike')?.quote?.amount).toBe(14.81);
+    // 6 axles: not in the 2026 sheet, so unpriced (never $0)
+    const six = match('ks-ne', { axles: 6 }).charges.find((c) => c.facility?.id === 'kansas-turnpike')!;
+    expect([six.quote?.amount, six.quote?.status]).toEqual([null, 'unavailable']);
+    // before September 2026: the 2022 cash chart, transponder unpriced
+    const june = Date.parse('2026-06-15T10:00:00-05:00');
+    expect(match('ks-ne', { payment: 'cash', departure: june }).charges.find((c) => c.facility?.id === 'kansas-turnpike')?.quote?.amount).toBe(40);
+    expect(match('ks-ne', { departure: june }).charges.find((c) => c.facility?.id === 'kansas-turnpike')?.quote?.amount).toBeNull();
     // the router flags I-70 east of the Eastern Terminal (217) to Kansas City as tolled (the maneuver through the terminal
     // plaza); the KTA chart has no plaza there: "No charge" as the exit plaza's maneuver (QA)
     expect(cash.charges.some((c) => c.kind === 'unidentified')).toBe(false);

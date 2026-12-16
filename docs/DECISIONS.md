@@ -2332,3 +2332,14 @@ close it), which then ran to this morning and pushed every later trip onto the s
 | Never in it: the Telegram login (`ep:loads-auth`); any field named like a key or token is written `(removed)`. | No secret leaves the device in a file. |
 | The zip is written by the app's own `src/util/zipWrite.ts` (stored or deflated with the browser's `CompressionStream`), no library. In the Android app a saved file is at most 20 MB (`FileRules.MAX_BYTES`), so a bigger export is saved as several zips (`…-part2-of-3.zip`), each under 19 MB; a store of more than 2 MB of JSON is one file per record so it can be split. | No dependency; works with the app as it is, no app update needed. |
 | The bot's raw days older than the 14 the device keeps are not downloaded: the day facts of every day are in the export. | A full raw download is hundreds of MB. |
+
+## 2026-12-16 — Kansas Turnpike: cashless per-mile tolls from September 2026 (owner's request)
+
+| Decision | Why |
+|---|---|
+| A second rate version from **2026-09-01**: transponder and plate tolls for **3 and 5 axles**, built in `scripts/tolls/ops/kansas.mjs` from KTA's per-mile rates ($0.068 / $0.144 a mile by transponder) and the billing zone miles of KTA's July 2024 gantry map, rounded per zone (half up); plate = twice each zone's transponder toll. | The owner's reference sheet ("Kansas Turnpike, Class 3 & Class 5", compiled 2026-12-16 from KTA's September 2026 per-mile table and the 2024 map) is built this way; all 1,680 of its matrix cells were reproduced exactly. Storing the zones (not the matrices) keeps the data short and checkable. |
+| September 1 is used as the start day. | KTA prints only "effective September 2026". |
+| "Cash" drivers are quoted the plate toll from September 2026. | The turnpike is cashless; a driver without a transponder is billed by plate. |
+| 2, 4, 6 and 7 axles: "Rate unavailable" from September 2026 (never $0). | The sheet covers Class 3 and Class 5 only; the per-mile rates of other classes were not given. |
+| The 2022 cash chart stays as the version for trips before September 2026; without the saved chart in `.cache`, the build reads it back from the published `public/tolls` file. | Past trips keep the tolls they had; the manual chart is not in a cloud session, so a rebuild must not drop it. |
+| The exit-183 I-70 branch zone (2 miles) is not charged. | Plaza 182 stands for exits 182 and 183; the sheet also leaves it out of mainline trips. |

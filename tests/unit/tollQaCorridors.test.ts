@@ -88,10 +88,13 @@ describe('QA corridors (recorded Valhalla truck routes, official totals summed b
     expect(checkTollFree(r.coordinates, facilities)).toEqual({ free: true, suspect: [] });
   });
 
-  it('Kansas City → Wichita: Kansas Turnpike 217 → 50, cash $36.50; a transponder is unpriced (never $0)', () => {
-    expect(charges('kc-wichita', { payment: 'cash' })).toEqual([['kansas-turnpike', '217→50', 36.5]]);
+  it('Kansas City → Wichita: Kansas Turnpike 217 → 50, transponder $26.93, plate $53.86 (cashless since September 2026)', () => {
+    expect(charges('kc-wichita')).toEqual([['kansas-turnpike', '217→50', 26.93]]);
+    expect(charges('kc-wichita', { payment: 'cash' })).toEqual([['kansas-turnpike', '217→50', 53.86]]);
     const ez = match('kc-wichita');
-    expect([ez.known, ez.unpriced, ez.complete]).toEqual([0, 1, false]);
+    expect([ez.known, ez.unpriced, ez.complete]).toEqual([26.93, 0, true]);
+    // a June 2026 trip still gets the 2022 cash chart
+    expect(charges('kc-wichita', { payment: 'cash', departure: Date.parse('2026-06-15T10:00:00-05:00') })).toEqual([['kansas-turnpike', '217→50', 36.5]]);
     // I-70 through Kansas City to the Eastern Terminal and Kellogg Avenue after exit 50: the plazas' maneuvers
     const free = match('kc-wichita', { payment: 'cash' }).charges.filter((c) => c.kind === 'no-charge').map((c) => c.note);
     expect(free).toEqual([expect.stringMatching(/ends at 217, where the route gets on/), expect.stringMatching(/starts at exit 50/)]);
