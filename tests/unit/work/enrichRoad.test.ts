@@ -42,7 +42,10 @@ describe('terrain of the loaded phase (§4.5)', () => {
 
   it('climb, descent, highest and lowest point, the steepest grade over the window, miles by grade class', () => {
     const r = terrainOf([t], 0, 30 * 60_000)!;
-    expect(r.terrain).toMatchObject({ src: 'gps', climbM: 50, descentM: 20, maxElevM: 50, minElevM: 0 });
+    expect(r.terrain).toMatchObject({ src: 'gps', maxElevM: 50, minElevM: 0 });
+    // counted as the planned route counts its own (median, moving average, 3 m hysteresis): a little under the raw 50 and 20
+    expect(r.terrain.climbM).toBeGreaterThan(46); expect(r.terrain.climbM).toBeLessThanOrEqual(50);
+    expect(r.terrain.descentM).toBeGreaterThan(15); expect(r.terrain.descentM).toBeLessThanOrEqual(20);
     expect(r.terrain.steepestPct).toBeCloseTo(5, 6);
     expect(r.terrain.milesByGrade).toHaveLength(GRADE_CLASSES.length);
     expect(r.terrain.milesByGrade[2]).toBeCloseTo((10 * 100) / M_PER_MI, 6); // the 5 % climb: moderate
@@ -54,14 +57,14 @@ describe('terrain of the loaded phase (§4.5)', () => {
     expect(distanceWindow(t, 20 * 60_000, 30 * 60_000)).toEqual([2000, 3000]);
     const r = terrainOf([t], 20 * 60_000, 30 * 60_000)!;
     expect(r.terrain.climbM).toBe(0);
-    expect(r.terrain.descentM).toBeCloseTo(20, 9);
+    expect(r.terrain.descentM).toBeGreaterThan(15); expect(r.terrain.descentM).toBeLessThanOrEqual(20);
     expect(terrainOf([t], 40 * 60_000, 50 * 60_000)).toBeNull();
   });
 
   it('two days run on in the profile; no climb is counted across the night', () => {
     const day2 = track(10, (d) => 300 + d * 0.01, 24 * H);
     const r = terrainOf([t, day2], 0, 25 * H)!;
-    expect(r.terrain.climbM).toBeCloseTo(50 + 10, 6); // not the 270 m jump between the days
+    expect(r.terrain.climbM).toBeGreaterThan(53); expect(r.terrain.climbM).toBeLessThanOrEqual(60); // 50 + 10, not the 270 m jump between the days
     expect(r.terrain.maxElevM).toBeCloseTo(310, 6);
     expect(r.profile.d[r.profile.d.length - 1]).toBe(3000 + 1000);
   });

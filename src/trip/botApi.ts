@@ -30,11 +30,11 @@ async function get(path: string, auth: LoadsAuth, signal?: AbortSignal): Promise
   }
 }
 
-/** The local zone of this device (the bot cuts days at its midnight). */
-export const deviceZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+/** The zone recorded days are cut in (the bot cuts days at its midnight): one fixed clock on every device (`TRIP.dayZone`). */
+export const dayZone = (): string => TRIP.dayZone;
 
 /** The days the phone has uploaded, newest first. */
-export async function fetchBotDays(auth: LoadsAuth, tz = deviceZone(), signal?: AbortSignal): Promise<BotDayInfo[]> {
+export async function fetchBotDays(auth: LoadsAuth, tz = dayZone(), signal?: AbortSignal): Promise<BotDayInfo[]> {
   return parseBotDays(await get(`/days?tz=${encodeURIComponent(tz)}`, auth, signal)).days;
 }
 
@@ -51,7 +51,7 @@ async function inOrder<T, R>(items: readonly T[], n: number, fn: (x: T) => Promi
 
 /** One local day from the bot (the device with the most points that day unless `device` is given). */
 export async function fetchBotDay(auth: LoadsAuth, date: string, opts: { tz?: string; device?: string; signal?: AbortSignal } = {}): Promise<RecordedDay> {
-  const tz = opts.tz ?? deviceZone();
+  const tz = opts.tz ?? dayZone();
   const q = `tz=${encodeURIComponent(tz)}${opts.device ? `&device=${encodeURIComponent(opts.device)}` : ''}&raw=1`;
   const head = parseBotDayObjects(await get(`/day/${encodeURIComponent(date)}?${q}`, auth, opts.signal));
   // oldest upload first, so a later copy of a row wins in the merge (as on the bot)

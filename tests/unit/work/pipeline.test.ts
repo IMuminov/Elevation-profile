@@ -30,6 +30,13 @@ describe('which days are read', () => {
       .toEqual(['2026-12-03 P1', '2026-12-02 P1', '2026-11-30 P2']);
   });
 
+  it('facts of a day cut on another clock do not count: the day is read again on the one clock', () => {
+    const list = [bot('2026-12-01'), bot('2026-12-02')];
+    const have = [{ ...facts('2026-12-01', 100), tz: 'America/Denver' }, { ...facts('2026-12-02', 100), tz: 'America/New_York' }];
+    expect(daysToRead(list, have, '2026-11-29', '2026-12-03', 'America/New_York').map((b) => b.date)).toEqual(['2026-12-01']);
+    expect(daysToRead(list, have, '2026-11-29', '2026-12-03')).toEqual([]); // no clock given (tests, older callers): as before
+  });
+
   it('raw copies from the bot older than the newest days kept, with facts, are dropped; files and days without facts stay', () => {
     const today = '2026-12-20';
     const old = addDays(today, -WORK.pipeline.keepRawDays);

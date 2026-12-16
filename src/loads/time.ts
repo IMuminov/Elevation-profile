@@ -12,11 +12,14 @@ export interface StopWhen {
   endMinutes: number | null;
 }
 
-const TIME = /\b(\d{1,2}):(\d{2})(?:\s*([ap])\.?m\.?)?/gi;
+/** "21:00", "6:30 AM", "10:30 am", and an hour alone when am/pm says it is a time: "10pm", "3 p.m.". */
+const TIME = /\b(\d{1,2}):(\d{2})(?:\s*([ap])\.?m\b\.?)?|\b(\d{1,2})\s*([ap])\.?m\b\.?/gi;
 
 /**
- * "12-06-2026 asap", "12/08/26 @ 21:00", "12/08/2026 08:00-14:00". Month first; two-digit years are 20xx; an optional
- * am/pm. Anything that is not a real calendar date or time is null (never guessed).
+ * "12-06-2026 asap", "12/08/26 @ 21:00", "12/08/2026 08:00-14:00", "12-03-2026 10pm". Month first; two-digit years are
+ * 20xx; an optional am/pm. A 24-hour time that also says am/pm ("21:30pm", as some brokers write it) is read on its
+ * 24-hour clock: the hour already says which half of the day it is. Anything that is not a real calendar date or time
+ * is null (never guessed).
  */
 export function parseStopWhen(when: string | null | undefined): StopWhen | null {
   const m = when?.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b/);
@@ -28,11 +31,14 @@ export function parseStopWhen(when: string | null | undefined): StopWhen | null 
   if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== month - 1 || probe.getUTCDate() !== day) return null;
   const times: number[] = [];
   for (const t of when!.slice(m.index + m[0].length).matchAll(TIME)) {
-    let h = Number(t[1]);
-    const min = Number(t[2]);
-    if (t[3]) {
-      if (h < 1 || h > 12) return null;
-      h = (h % 12) + (t[3].toLowerCase() === 'p' ? 12 : 0);
+    let h = Number(t[1] ?? t[4]);
+    const min = Number(t[2] ?? 0);
+    const half = (t[3] ?? t[5])?.toLowerCase();
+    if (half) {
+      // 13-23 with am/pm, or 0: a 24-hour time; an hour alone must be 1-12
+      const clock24 = t[1] !== undefined && (h === 0 || (h >= 13 && h <= 23));
+      if (!clock24 && (h < 1 || h > 12)) return null;
+      if (!clock24) h = (h % 12) + (half === 'p' ? 12 : 0);
     }
     if (h > 23 || min > 59) return null;
     times.push(h * 60 + min);

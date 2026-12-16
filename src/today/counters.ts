@@ -6,6 +6,7 @@ import { LOADS_UI } from '../config';
 import { h } from '../ui/dom';
 import type { Earnings } from './earnings';
 import type { TrafficEta } from './etaApi';
+import { onTime } from './onTime';
 import { trafficArrival } from './trafficEta';
 
 /** US dollars, or Uzbek so'm (UZS) at the given rate. */
@@ -13,8 +14,9 @@ export type Currency = { kind: 'usd' } | { kind: 'uzs'; rate: FxRate };
 
 export interface Counters {
   el: HTMLElement;
-  /** `traffic`: the bot's TomTom ETA while fresh; the ETA tile then shows it, with the average-speed ETA under it. */
-  set(e: Earnings, cur: Currency, traffic?: { eta: TrafficEta; to: string } | null): void;
+  /** `traffic`: the bot's TomTom ETA while fresh; the ETA tile then shows it, with the average-speed ETA under it.
+   *  `dueAt`: the delivery appointment; the tile then says how much time there is to spare, or how late (onTime.ts). */
+  set(e: Earnings, cur: Currency, traffic?: { eta: TrafficEta; to: string } | null, dueAt?: number | null): void;
 }
 
 /** One amount in the chosen currency: whole dollars, UZS in whole so'm (`11,329,000 UZS`). */
@@ -44,6 +46,8 @@ export function createCounters(): Counters {
   const profit = counterTile('Net profit', 'td-ct-up');
   const mpg = counterTile('Est. MPG', '');
   const eta = counterTile('ETA', '');
+  const dueLine = h('span', { class: 'td-ct-due' });
+  eta.el.append(dueLine);
   const speed = counterTile('Avg speed', '');
   const note = h('p', { class: 'td-ct-note', hidden: true }, 'Live tracking is off · still counting by the clock from pickup to delivery');
   const fx = h('p', { class: 'td-ct-fx', hidden: true });
@@ -54,12 +58,18 @@ export function createCounters(): Counters {
 
   return {
     el,
-    set(e, cur, traffic = null) {
+    set(e, cur, traffic = null, dueAt = null) {
       const $ = (usd: number): string => moneyIn(usd, cur);
       put(profit.value, e.keptUsd === null ? '—' : $(e.keptUsd));
       put(profit.sub, e.keptUsd === null || e.projectedProfitUsd === null ? 'no fuel estimate yet' : `of ${$(e.projectedProfitUsd)} · gross − ${LOADS_UI.companyCutPercent}% − fuel`);
       put(mpg.value, e.estMpg === null ? '—' : e.estMpg.toFixed(1));
       put(mpg.sub, e.estMpg === null ? 'no fuel estimate yet' : `for this trip${e.milesDone === null ? '' : ` · ${Math.round(e.milesDone)} mi done`}`);
+      // against the appointment: the traffic arrival, else the arrival at the trip's own average speed (never the
+      // appointment standing in for an arrival)
+      const arriveAt = traffic ? trafficArrival(traffic.eta) : e.avgMph !== null && e.milesLeft !== null ? e.etaAt : null;
+      const due = onTime(arriveAt, dueAt);
+      put(dueLine, due ? `${due.kind === 'late' ? 'Running ' : ''}${due.text}${due.kind === 'ok' ? '' : ` · due ${etaText(dueAt!, e.now)}`}` : '');
+      dueLine.className = `td-ct-due${due && due.kind !== 'ok' ? ` td-ct-due-${due.kind}` : ''}`;
       if (traffic) {
         const t = traffic.eta;
         const delayMin = Math.round(t.trafficDelayS / 60);

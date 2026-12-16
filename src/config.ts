@@ -487,6 +487,10 @@ export const FINANCE = {
 export const TRIP = {
   /** IndexedDB database holding the recorded days (several MB each, so never localStorage). */
   dbName: 'ep-trip',
+  /** The one clock every recorded day is cut on (the bot's TIMEZONE, the pay week's clock). It used to be the zone the
+   *  phone or tablet happened to be in: a truck that crosses a zone a day then read one day to 11 PM and the next from
+   *  midnight an hour later, so the days kept on a device overlapped by an hour going east and lost an hour going west. */
+  dayZone: 'America/New_York',
   /** 2: adds the store `facts` (the day facts, src/work/factsStore.ts; Weeks Part 7). */
   dbVersion: 2,
   /** The bot's read API (load-board-bot src/trip.js): day list, a day's stored objects, one object. */
@@ -843,6 +847,8 @@ export const TRAFFIC_ETA = {
 } as const;
 
 export const TODAY_UI = {
+  /** The ETA tile says "only … to spare" when the estimated arrival is this close (minutes) to the delivery appointment. */
+  onTimeTightMin: 60,
   /** "Needs attention" looks at this many weeks, newest first (the current week counts). */
   attentionWeeks: 4,
   /** …and lists at most this many items. */
@@ -929,7 +935,8 @@ export const WORK = {
     /** Points of the elevation profile kept for the Trip screen. */ profilePoints: 160,
     /** Part of every record's fingerprint: bump when how a record is made changes, so records are made again from the raw days still kept.
      *  2: untrusted DEM samples left out of the terrain; parked GPS drift without a speed no longer counted as driving.
-     *  3: elevation tiles decoded from the PNG bytes, not a canvas (no anti-fingerprinting noise); the trusted share kept. */ recordVersion: 3,
+     *  3: elevation tiles decoded from the PNG bytes, not a canvas (no anti-fingerprinting noise); the trusted share kept.
+     *  4: climb and descent counted the way the planned route's are (terrainOf.ts `climbOf`), not every rise between samples. */ recordVersion: 4,
     /** The open stretch is the model's gallons × the mean scale (measured ÷ modelled) of this many newest model-tier intervals. */ scaleIntervals: 3,
     /** A record's span may differ from the trip's by this much and still be used (ms). */ spanToleranceMs: 1_000,
     /** Grade (%) above which miles count as "over 4 %" on the Trip screen. */ steepPct: 4,
@@ -948,6 +955,12 @@ export const WORK = {
   atPin: {
     /** In the facility: within this of the exact pin (m). The receiver's is wider (big yards), not so wide a truck stop next door counts. */
     pickupRadiusM: 200, deliveryRadiusM: 300,
+    /** Once inside, the truck is still at the facility while within this of the pin (m): a postal plant's doors and staging are
+     *  300 to 400 m from the pin of its address, and the stay ended the moment the truck backed onto a door. */
+    stayRadiusM: 500,
+    /** A pin the bot placed along the block (precision `street`: the house number between two cross streets) can be this far
+     *  from the building (m): a visit to it begins that much further out. */
+    streetPinExtraM: 100,
     /** A stay counts from this long (min): driving past is not a visit. Stays this close in time (min) are one (yard moves, GPS jumps). */
     minVisitMin: 10, mergeGapMin: 20,
     /** Facilities let a truck in about 30 min before the appointment: a stay that ends earlier than this before it (min) was "arrived early", not loaded. */

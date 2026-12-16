@@ -5,7 +5,7 @@ import { WORK } from '../config';
 import { searchPlaces } from '../geocode/photon';
 import { loadAuth } from '../loads/auth';
 import type { LoadsService } from '../loads/service';
-import { deviceZone, fetchBotDay, fetchBotDays } from '../trip/botApi';
+import { dayZone, fetchBotDay, fetchBotDays } from '../trip/botApi';
 import type { GeoCache } from '../trip/loadPlaces';
 import { prepareDay } from '../trip/tripData';
 import { sharedTripStore } from '../trip/tripStore';
@@ -49,10 +49,11 @@ export async function createAppPipeline(loads: LoadsService): Promise<AppPipelin
   const [facts, trips] = await Promise.all([sharedFactsStore(), sharedTripStore()]);
   await facts.all();
   const geo = loadGeo();
-  const tz = deviceZone();
+  const tz = dayZone();
   const pipeline = createPipeline({
     botDays: () => { const a = loadAuth(); return a ? fetchBotDays(a, tz) : null; },
     botDay: (date, device) => { const a = loadAuth(); return a ? fetchBotDay(a, date, { tz, device }) : Promise.reject(new Error('Not logged in')); },
+    zone: tz,
     facts,
     remote: {
       list: () => { const a = loadAuth(); return a ? listFacts(a) : Promise.resolve([]); },

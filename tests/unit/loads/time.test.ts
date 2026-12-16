@@ -64,3 +64,21 @@ describe('stopInstant', () => {
     expect(stopInstant(null, 'end')).toBeNull();
   });
 });
+
+describe('times as brokers really write them', () => {
+  it('an hour alone with am/pm is a time', () => {
+    expect(parseStopWhen('12-03-2026 10pm')).toEqual({ date: '2026-12-03', minutes: 22 * 60, endMinutes: 22 * 60 });
+    expect(parseStopWhen('12/03/2026 6 AM - 2 p.m.')).toEqual({ date: '2026-12-03', minutes: 6 * 60, endMinutes: 14 * 60 });
+    expect(parseStopWhen('12-03-2026 12am')?.minutes).toBe(0);
+  });
+  it('a 24-hour time that also says am/pm is read on its 24-hour clock, not thrown away with its date', () => {
+    expect(parseStopWhen('12-04-2026 21:30pm')).toEqual({ date: '2026-12-04', minutes: 21 * 60 + 30, endMinutes: 21 * 60 + 30 });
+    expect(parseStopWhen('12-04-2026 00:15 am')?.minutes).toBe(15);
+  });
+  it('a bare number is still not a time, and an impossible hour is still refused', () => {
+    expect(parseStopWhen('12-06-2026 asap')).toEqual({ date: '2026-12-06', minutes: null, endMinutes: null });
+    expect(parseStopWhen('12-06-2026 dock 14')).toEqual({ date: '2026-12-06', minutes: null, endMinutes: null });
+    expect(parseStopWhen('12-06-2026 25:00pm')).toBeNull();
+    expect(parseStopWhen('12-06-2026 14pm')).toBeNull();
+  });
+});

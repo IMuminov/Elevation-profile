@@ -42,6 +42,7 @@ export function standsOn(t: Trip): StandsLine[] {
   const f = t.fuel;
   if (f.gal === null) out.push({ level: 'warn', text: 'Fuel: not known yet', fix: 'Log every fill-up in the bot' });
   else if (f.measuredShare >= 1 - 1e-9) out.push({ level: 'ok', text: 'Fuel: measured by the fill-ups' });
+  else if (f.dateOnly) out.push({ level: 'info', text: 'Fuel: estimated, because a fill-up has a date but no time', fix: 'Type the time with each fill-up in the bot' });
   else out.push({ level: 'info', text: f.measuredShare > 0 ? `Fuel: ${pct(f.measuredShare)} measured, the rest estimated` : 'Fuel: estimated', fix: 'Final at the next full fill-up' });
   if (t.money.grossUsd === null) out.push({ level: 'warn', text: 'No rate on the load', fix: 'Type the rate in the bot' });
   else out.push({ level: 'ok', text: `Gross: ${t.money.settlementId ? `the statement ${t.money.settlementId}` : 'the rate typed in the bot'}` });

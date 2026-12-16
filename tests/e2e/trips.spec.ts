@@ -369,8 +369,15 @@ async function calibrationFlow(page: Page, shot: string): Promise<void> {
   await expect(cal).toContainText('15 good intervals so far');
   await expect(cal).toContainText('enough to calibrate');
   await expect(sw).toBeEnabled();
-  await expect(sw).not.toBeChecked();
+  // this truck burns about 10 % more than the priors say, and the fit predicts that: it switches itself on (2026-12-16)
+  await expect(sw).toBeChecked();
+  await expect(cal).toContainText('On by itself, because the fitted values predict your fill-ups better than the priors');
+  // the owner's switch wins, and stays as set
+  await sw.uncheck();
   await expect(cal).toContainText('Off: the fuel model above runs with the priors');
+  await page.reload();
+  await openCalibration(page);
+  await expect(sw).not.toBeChecked();
   for (const name of ['Air drag', 'Rolling resistance', 'Climbing', 'Speeding up', 'Idling', 'Engine base load']) await expect(cal.getByRole('rowheader', { name: new RegExp(name) })).toBeVisible();
   await expect(cal.getByRole('table')).toContainText('gal/h');
   await expect(cal).toContainText(/Model vs measured over 15 intervals: priors off by \d+\.\d %/);

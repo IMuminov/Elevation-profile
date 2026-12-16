@@ -25,6 +25,10 @@
 .td-ct-l { font-size: 13px; font-weight: 600; color: var(--c-muted); }
 .td-ct-v { font-size: 22px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
 .td-ct-s { font-size: 12px; color: var(--c-muted); min-height: 1.2em; }
+.td-ct-due { font-size: 13px; font-weight: 700; color: var(--c-ok); }
+.td-ct-due:empty { display: none; }
+.td-ct-due-tight { color: var(--c-warn); }
+.td-ct-due-late { color: var(--c-bad); }
 .td-ct-up { color: var(--c-ok); }
 .td-ct-down { color: var(--c-bad); }
 .td-ct-note { margin: 0; font-size: 13px; color: var(--c-warn); }

@@ -170,3 +170,33 @@ describe('in the work model', () => {
     expect(other.trips[0]!.pickup.arrive).toEqual({ ts: Z('2026-12-10T13:30Z'), src: 'gps' });
   });
 });
+
+describe('a big facility (made-up places): the doors are further from the pin than the gate', () => {
+  it('a visit begins within the radius and lasts while the truck stays within the stay radius', () => {
+    // through the gate at the pin, then four hours on a door 390 m away, then gone
+    const s = track(['2026-12-10T12:00Z', '2026-12-10T12:05Z', SHIPPER], ['2026-12-10T12:05Z', '2026-12-10T16:00Z', north(SHIPPER, 390)], ['2026-12-10T16:00Z', '2026-12-10T17:00Z', OTHER]);
+    expect(visitsNear(s, SHIPPER, 200, 0, Infinity)).toEqual([{ startTs: Z('2026-12-10T12:00Z'), endTs: Z('2026-12-10T16:00Z'), open: false }]);
+    // parked 390 m away without ever coming to the pin (a truck stop next door) is not a visit
+    const nextDoor = track(['2026-12-10T12:00Z', '2026-12-10T16:00Z', north(SHIPPER, 390)], ['2026-12-10T16:00Z', '2026-12-10T17:00Z', OTHER]);
+    expect(visitsNear(nextDoor, SHIPPER, 200, 0, Infinity)).toEqual([]);
+  });
+
+  it('a drop-off, hours away, then the next pickup at the same place: two stays, each load its own', () => {
+    // the pin is along the block (precision street), and the second time the truck never comes closer than 260 m
+    const A = load('A', stop('12-10-2026 08:00', SHIPPER, 'TEST SHIPPER'), stop('12-10-2026 12:00', RECEIVER, 'TEST PLANT', 'street'));
+    const B = load('B', stop('12-11-2026 02:00', RECEIVER, 'TEST PLANT', 'street'), stop('12-11-2026 12:00', OTHER, 'TEST RECEIVER'));
+    const s = track(
+      ['2026-12-10T13:00Z', '2026-12-10T14:00Z', SHIPPER],
+      ['2026-12-10T17:00Z', '2026-12-10T18:10Z', RECEIVER],              // the drop-off (noon EST)
+      ['2026-12-10T18:10Z', '2026-12-11T05:50Z', north(RECEIVER, 5000)], // away for the afternoon and the evening
+      ['2026-12-11T05:50Z', '2026-12-11T07:40Z', north(RECEIVER, 260)],  // back for the pickup (2:00 EST = 07:00Z)
+      ['2026-12-11T07:40Z', '2026-12-11T17:00Z', north(OTHER, 5000)],
+      ['2026-12-11T17:00Z', '2026-12-11T18:00Z', OTHER],
+      ['2026-12-11T18:00Z', '2026-12-12T00:00Z', north(OTHER, 5000)],
+    );
+    const seen = seenAtPins([A, B], s, Z('2026-12-13T12:00:00Z'));
+    expect(seen.get('A')!.moments).toMatchObject({ deliveryTs: Z('2026-12-10T17:00Z'), deliveryEndTs: Z('2026-12-10T18:10Z') });
+    expect(seen.get('B')!.moments).toMatchObject({ pickupTs: Z('2026-12-11T05:50Z'), pickupEndTs: Z('2026-12-11T07:40Z'), deliveryTs: Z('2026-12-11T17:00Z') });
+    expect(seen.get('B')!.sharedStart).toBe(false);
+  });
+});

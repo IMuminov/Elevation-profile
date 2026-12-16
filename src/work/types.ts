@@ -19,6 +19,8 @@ export interface FuelShare {
   /** Gallons of the open stretch (final at the next full fill-up). */ pendingGal: number; pendingUsd: number;
   idleS: number | null; idleGal: number | null; idleUsd: number | null;
   intervalIds: string[];
+  /** A fill-up it rests on has a date but no time, and its gallons were shared with another trip or gap: the tank's
+   *  total is right, this share of it is a guess (counted as estimated, not measured). */ dateOnly?: boolean;
 }
 
 export type PhaseKind = 'pickup' | 'loaded' | 'delivery';

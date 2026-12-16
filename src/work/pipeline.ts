@@ -26,6 +26,9 @@ export interface PipelineDeps {
   /** The bot's day list; null when not logged in (nothing to read). */
   botDays(): Promise<BotDayInfo[]> | null;
   botDay(date: string, device: string): Promise<RecordedDay>;
+  /** The zone `botDays` and `botDay` cut days in. Facts and raw copies cut in another zone (an older version cut days
+   *  in the device's own) are read again: two days cut on different clocks overlap or leave a hole between them. */
+  zone?: string;
   facts: { all(): Promise<readonly DayFacts[]>; put(f: DayFacts): Promise<void> };
   /** The facts the bot keeps (Part 10): read before a raw day is; none, or a call that fails: raw days only. */
   remote?: { list(): Promise<RemoteFacts[]>; get(device: string, date: string): Promise<DayFacts | null> };
@@ -60,7 +63,7 @@ export interface Pipeline {
 }
 
 /** The bot's day for each date (the device with the most points), when it is in [from, to] and has no facts made from as many rows. Newest first. */
-export function daysToRead(bot: readonly BotDayInfo[], facts: readonly DayFacts[], from: string, to: string): BotDayInfo[] {
+export function daysToRead(bot: readonly BotDayInfo[], facts: readonly DayFacts[], from: string, to: string, zone: string | null = null): BotDayInfo[] {
   const best = new Map<string, BotDayInfo>();
   for (const b of bot) {
     if (b.date < from || b.date > to || b.points <= 0) continue;
@@ -68,7 +71,8 @@ export function daysToRead(bot: readonly BotDayInfo[], facts: readonly DayFacts[
     if (!x || b.points > x.points) best.set(b.date, b);
   }
   const rows = new Map<string, number>();
-  for (const f of facts) rows.set(f.date, Math.max(rows.get(f.date) ?? 0, f.rows));
+  // facts of a day cut on another clock are not this day's
+  for (const f of facts) if (zone === null || f.tz === zone) rows.set(f.date, Math.max(rows.get(f.date) ?? 0, f.rows));
   return [...best.values()].filter((b) => (rows.get(b.date) ?? -1) < b.points).sort((a, b) => b.date.localeCompare(a.date));
 }
 
@@ -132,6 +136,7 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
     if (!deps.remote || !remote.some((r) => r.device === b.device && r.date === b.date && r.rows >= b.points)) return null;
     const f = await deps.remote.get(b.device, b.date).catch(() => null);
     if (!f || f.date !== b.date || f.deviceId !== b.device || f.rows < b.points) return null;
+    if (deps.zone && f.tz !== deps.zone) return null;
     await deps.facts.put(f);
     return f;
   }
@@ -146,6 +151,7 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
     }
     const local = raw.find((d) => d.date === b.date && d.deviceId === b.device && d.points >= b.points);
     let day = local ? await deps.raw.get(local.deviceId, local.date) : null;
+    if (day && deps.zone && day.source === 'bot' && day.tz !== deps.zone) day = null; // a copy cut on another clock
     if (!day) {
       day = await deps.botDay(b.date, b.device);
       if (b.date >= keepFrom) await deps.raw.save([day]);
@@ -192,7 +198,7 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
     if (listing && first !== null) {
       const today = deps.today();
       const days = await listing;
-      const todo = daysToRead(days, await deps.facts.all(), deps.dateOf(first), today).filter((b) => !chainSeen.has(b.date));
+      const todo = daysToRead(days, await deps.facts.all(), deps.dateOf(first), today, deps.zone ?? null).filter((b) => !chainSeen.has(b.date));
       const batch = todo.slice(0, WORK.pipeline.daysPerRun);
       const keepFrom = addDays(today, -(WORK.pipeline.keepRawDays - 1));
       const raw = await deps.raw.list();

@@ -2,7 +2,13 @@
 // track (`TripModelRun.tracks`): climb and descent, highest and lowest point, the steepest grade held for
 // `WORK.terrain.steepWindowM`, miles in each grade class (`GRADE_CLASSES`), and a thinned elevation profile with its
 // grade for the Trip screen. Only the part of the track inside [fromTs, toTs] (the `loaded` phase) counts. Pure.
-import { GRADE_CLASSES, WORK } from '../config';
+// Climb and descent are counted the way the planned route's are (src/profile/buildProfile.ts), so the two can be
+// compared: the elevations at the route profile's spacing for a drive of this length, the same median and moving
+// average, the same hysteresis. Summing every rise between the track's own 25 m samples counted the DEM's roughness
+// (cuts, bridges, noise) as climb: about twice the road's on a long trip.
+import { GRADE_CLASSES, HYSTERESIS_M, PROFILE_MAX_POINTS, PROFILE_MIN_STEP, WORK } from '../config';
+import { median3, movingAverage, smoothingPreset } from '../profile/filters';
+import { ascentDescent } from '../profile/stats';
 import type { TrackTerrainOf } from '../trip/tripModel';
 import { M_PER_MI } from '../util/units';
 import type { TripTerrain } from './types';
@@ -54,24 +60,51 @@ function samplesIn(tracks: readonly TrackTerrainOf[], fromTs: number, toTs: numb
   return out;
 }
 
+/**
+ * Climb and descent (m) over each run of samples with a trusted elevation (none is counted across the night between
+ * two days, or across a stretch the terrain builder did not trust): block means at the planned profile's spacing for
+ * `lengthM`, then its filters.
+ */
+export function climbOf(pts: readonly { e: number; stepM: number; day: number }[], lengthM: number): { climbM: number; descentM: number } {
+  const step = Math.max(PROFILE_MIN_STEP, lengthM / PROFILE_MAX_POINTS);
+  let climbM = 0, descentM = 0;
+  const close = (run: number[], stepM: number): void => {
+    if (run.length < 2) return;
+    const per = Math.max(1, Math.round(step / stepM));
+    const blocks: number[] = [];
+    for (let i = 0; i < run.length; i += per) {
+      const end = Math.min(run.length, i + per);
+      let sum = 0;
+      for (let k = i; k < end; k++) sum += run[k]!;
+      blocks.push(sum / (end - i));
+    }
+    const windowPts = Math.max(3, Math.round(smoothingPreset() / (per * stepM)));
+    const a = ascentDescent(movingAverage(median3(Float32Array.from(blocks)), windowPts), HYSTERESIS_M);
+    climbM += a.ascent; descentM += a.descent;
+  };
+  let run: number[] = [], day = -1, stepM = PROFILE_MIN_STEP;
+  for (const p of pts) {
+    if (p.day !== day || !Number.isFinite(p.e)) { close(run, stepM); run = []; day = p.day; stepM = p.stepM; }
+    if (Number.isFinite(p.e)) run.push(p.e);
+  }
+  close(run, stepM);
+  return { climbM, descentM };
+}
+
 /** The terrain of [fromTs, toTs] from the tracks, or null when the DEM gave nothing there. */
 export function terrainOf(tracks: readonly TrackTerrainOf[], fromTs: number, toTs: number): { terrain: TripTerrain; profile: TerrainProfile } | null {
   const pts = samplesIn(tracks, fromTs, toTs);
   const known = pts.filter((p) => Number.isFinite(p.e));
   const trusted = pts.filter((p) => Number.isFinite(p.g)).length;
   if (known.length < 2) return null;
-  let climbM = 0, descentM = 0, maxE = -Infinity, minE = Infinity;
+  let maxE = -Infinity, minE = Infinity;
   const milesByGrade = GRADE_CLASSES.map(() => 0);
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i]!;
     if (Number.isFinite(p.e)) { maxE = Math.max(maxE, p.e); minE = Math.min(minE, p.e); }
-    const q = pts[i - 1];
-    if (q && q.day === p.day && Number.isFinite(p.e) && Number.isFinite(q.e)) {
-      const dz = p.e - q.e;
-      if (dz > 0) climbM += dz; else descentM -= dz;
-    }
     if (Number.isFinite(p.g)) milesByGrade[classOf(p.g)]! += p.stepM / M_PER_MI;
   }
+  const { climbM, descentM } = climbOf(pts, pts.reduce((t, p) => t + p.stepM, 0));
   return {
     terrain: { src: 'gps', climbM, descentM, maxElevM: maxE, minElevM: minE, steepestPct: steepest(pts, WORK.terrain.steepWindowM), milesByGrade, trustedShare: trusted / pts.length },
     profile: thin(pts, WORK.enrich.profilePoints),

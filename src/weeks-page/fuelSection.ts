@@ -17,6 +17,7 @@ import { fmtGal } from '../trip/modelText';
 export function measuredChip(f: FuelShare, fillups: number): string {
   if (f.gal === null) return 'Not known yet';
   if (f.measuredShare >= 1 - 1e-9) return `Measured · ${plural(fillups, 'fill-up')}`;
+  if (f.dateOnly) return 'Estimate · a fill-up has no time';
   if (f.measuredShare <= 0) return 'Estimate until the next fill-up';
   return `${pct(f.measuredShare)} measured`;
 }

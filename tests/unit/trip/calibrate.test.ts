@@ -220,7 +220,26 @@ describe('which intervals count, and the 15-interval gate', () => {
     again.upsert([{ ...first, massKnownShare: 0 }]);
     expect(calibView(again.get(), 'b').active).toBe(false);
     again.clear();
-    expect(again.get()).toEqual({ rows: {}, enabled: false });
+    expect(again.get()).toEqual({ rows: {}, enabled: false, chosen: false });
+  });
+  it('switches itself on once it is ready and beats the priors on intervals it did not see; the owner\'s switch wins', () => {
+    const store = createCalibStore(null);
+    // a truck that burns 12 % more than the priors say, every time (made up)
+    const off = rows(4).map((x) => ({ ...x, measuredGal: x.x.reduce((t, v) => t + v, 0) * 1.12 }));
+    store.upsert(off.slice(0, 2));
+    expect(calibView(store.get(), 'b')).toMatchObject({ active: false, auto: false }); // not enough yet
+    store.upsert(off.slice(2));
+    const v = calibView(store.get(), 'b');
+    expect(v.fit!.looMae).toBeLessThan(v.fit!.priorMae);
+    expect(v).toMatchObject({ active: true, enabled: true, auto: true });
+    store.setEnabled(false); // the owner turns it off: it stays off
+    expect(calibView(store.get(), 'b')).toMatchObject({ active: false, enabled: false, auto: false });
+    // a truck the priors already describe exactly: nothing to gain, so it is not switched on
+    const exact = createCalibStore(null);
+    exact.upsert(rows(4).map((x) => ({ ...x, measuredGal: x.x.reduce((t, v) => t + v, 0) })));
+    expect(calibView(exact.get(), 'b')).toMatchObject({ active: false, auto: false });
+    // saved before this change with the switch off: never touched by the owner, so it may switch itself on
+    expect(parseSaved({ rows: {}, enabled: false }).chosen).toBe(false);
   });
   it('one multiplier (model audit M9): fits the overall level from a few intervals, the six only when they predict better', () => {
     const r5 = rng(21);
@@ -243,8 +262,8 @@ describe('which intervals count, and the 15-interval gate', () => {
     expect(best.fit.looMae).toBeLessThan(fitScale(many)!.looMae);
   });
   it('unreadable saved data is ignored', () => {
-    expect(parseSaved('nope')).toEqual({ rows: {}, enabled: false });
-    expect(parseSaved({ rows: { a: { key: 'a' } }, enabled: true })).toEqual({ rows: {}, enabled: true });
+    expect(parseSaved('nope')).toEqual({ rows: {}, enabled: false, chosen: false });
+    expect(parseSaved({ rows: { a: { key: 'a' } }, enabled: true })).toEqual({ rows: {}, enabled: true, chosen: true });
     const bad = { getItem: () => '{not json', setItem: () => { throw new Error('quota'); } };
     const s = createCalibStore(bad);
     expect(() => s.upsert(rows(1))).not.toThrow();

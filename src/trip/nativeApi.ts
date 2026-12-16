@@ -3,7 +3,7 @@
 // from the phone equals the same day from the bot.
 import { NATIVE_APP } from '../config';
 import { call } from '../native/bridge';
-import { deviceZone } from './botApi';
+import { dayZone } from './botApi';
 import { mergeDayRows, parseBotDayObjects, parseBotDays, parseColumnar, recordedDay, TripParseError, type BotDayInfo } from './parse';
 import type { RecordedDay } from './types';
 
@@ -14,7 +14,7 @@ const live: NativeTripPort = { call };
 const checked = (signal?: AbortSignal): void => { if (signal?.aborted) throw new DOMException('Aborted', 'AbortError'); };
 
 /** The days the phone has recorded (uploaded or not), newest first. */
-export async function fetchNativeDays(tz = deviceZone(), signal?: AbortSignal, port: NativeTripPort = live): Promise<BotDayInfo[]> {
+export async function fetchNativeDays(tz = dayZone(), signal?: AbortSignal, port: NativeTripPort = live): Promise<BotDayInfo[]> {
   checked(signal);
   const body = await port.call<unknown>('trip.days', { tz }, NATIVE_APP.tripTimeoutMs);
   checked(signal);
@@ -23,7 +23,7 @@ export async function fetchNativeDays(tz = deviceZone(), signal?: AbortSignal, p
 
 /** One local day from the phone, as a day saved exactly like a bot day. */
 export async function fetchNativeDay(date: string, opts: { tz?: string; signal?: AbortSignal; port?: NativeTripPort } = {}): Promise<RecordedDay> {
-  const tz = opts.tz ?? deviceZone();
+  const tz = opts.tz ?? dayZone();
   checked(opts.signal);
   const body = await (opts.port ?? live).call<unknown>('trip.day', { date, tz }, NATIVE_APP.tripTimeoutMs);
   checked(opts.signal);

@@ -46,7 +46,7 @@ export function renderCalibration(v: CalibView, prior: TruckProfile, a: CalibAct
   kids.push(h('div', { class: 'tr-calib-switch' },
     h('label', { for: 'tr-calib-switch', class: 'tr-calib-label' }, sw, h('span', null, 'Use the calibrated truck profile')),
     h('p', { class: 'tr-meta' }, v.status.ready
-      ? (usedFit ? 'On: the fuel model above runs with the fitted values. Turn it off to see the priors again.'
+      ? (usedFit ? `On${v.auto ? ' by itself, because the fitted values predict your fill-ups better than the priors' : ''}: the fuel model above runs with the fitted values. Turn it off to see the priors again.`
         : v.active ? '⚑ On, but the fitted values give a truck outside the physical limits, so the fuel model above still runs with the priors. Check the loads\' weights and the fill-up log.'
           : 'Off: the fuel model above runs with the priors. The fitted values below are only a preview.')
       : `Off until ${need} good intervals exist (${have} now). The priors stay available either way.`)));

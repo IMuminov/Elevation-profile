@@ -10,6 +10,9 @@ export interface CalibSaved {
   rows: Record<string, CalibRow>;
   /** The owner's switch for the calibrated profile (only honoured with enough good intervals). */
   enabled: boolean;
+  /** The owner has set the switch. Until then the calibrated profile switches itself on once there are enough good
+   *  intervals and it predicts them better than the priors (each one by a fit made without it). */
+  chosen: boolean;
 }
 
 export interface CalibStore {
@@ -34,19 +37,20 @@ export function parseRow(raw: unknown): CalibRow | null {
 }
 
 export function parseSaved(raw: unknown): CalibSaved {
-  const out: CalibSaved = { rows: {}, enabled: false };
+  const out: CalibSaved = { rows: {}, enabled: false, chosen: false };
   if (typeof raw !== 'object' || raw === null) return out;
   const r = raw as Record<string, unknown>;
   if (typeof r.rows === 'object' && r.rows !== null) {
     for (const v of Object.values(r.rows)) { const row = parseRow(v); if (row) out.rows[row.key] = row; }
   }
   out.enabled = r.enabled === true;
+  out.chosen = r.chosen === true || out.enabled; // saved before `chosen`: on can only have been the owner's doing
   return out;
 }
 
 export function createCalibStore(storage: KeyValueStorage | null): CalibStore {
-  let state: CalibSaved = { rows: {}, enabled: false };
-  try { if (storage) state = parseSaved(JSON.parse(storage.getItem(TRIP.calib.storageKey) ?? 'null')); } catch { state = { rows: {}, enabled: false }; }
+  let state: CalibSaved = { rows: {}, enabled: false, chosen: false };
+  try { if (storage) state = parseSaved(JSON.parse(storage.getItem(TRIP.calib.storageKey) ?? 'null')); } catch { state = { rows: {}, enabled: false, chosen: false }; }
   const subs = new Set<() => void>();
   const save = (): void => {
     try { storage?.setItem(TRIP.calib.storageKey, JSON.stringify(state)); } catch { /* private mode / quota: kept in memory this session */ }
@@ -61,8 +65,8 @@ export function createCalibStore(storage: KeyValueStorage | null): CalibStore {
       state = { ...state, rows: Object.fromEntries(keep.map((r) => [r.key, r])) };
       save();
     },
-    setEnabled(on) { state = { ...state, enabled: on }; save(); },
-    clear() { state = { rows: {}, enabled: false }; save(); },
+    setEnabled(on) { state = { ...state, enabled: on, chosen: true }; save(); },
+    clear() { state = { rows: {}, enabled: false, chosen: false }; save(); },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
   };
 }
@@ -78,12 +82,17 @@ export interface CalibView {
   fitKind: FitKind | null;
   /** The switch is on AND there are enough good intervals. */
   active: boolean;
+  /** The switch: the owner's choice, else on by itself when the fit beats the priors on intervals it did not see. */
   enabled: boolean;
+  /** On by itself, not by the owner's hand. */
+  auto: boolean;
   rows: CalibRow[];
 }
 export function calibView(saved: CalibSaved, basis: string): CalibView {
   const { good, status } = select(Object.values(saved.rows), basis);
   const best = fitBest(good);
   const fit = best?.fit ?? null;
-  return { status, fit, fitKind: best?.kind ?? null, active: saved.enabled && status.ready && fit !== null, enabled: saved.enabled, rows: Object.values(saved.rows).filter((r) => r.basis === basis).sort((a, b) => a.fromTs - b.fromTs) };
+  const auto = !saved.chosen && status.ready && fit !== null && fit.looMae < fit.priorMae;
+  const enabled = saved.chosen ? saved.enabled : auto;
+  return { status, fit, fitKind: best?.kind ?? null, active: enabled && status.ready && fit !== null, enabled, auto, rows: Object.values(saved.rows).filter((r) => r.basis === basis).sort((a, b) => a.fromTs - b.fromTs) };
 }

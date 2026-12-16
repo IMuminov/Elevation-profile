@@ -85,11 +85,11 @@ export interface IntervalAlloc { id: string; gal: number; usd: number; method: M
 
 interface Acc {
   measuredGal: number; measuredUsd: number; pendingGal: number; pendingUsd: number; estGal: number; estUsd: number;
-  missingGal: boolean; missingUsd: boolean; methods: Method[]; estimated: boolean; idleS: number | null; intervalIds: string[]; fillupIds: string[];
+  missingGal: boolean; missingUsd: boolean; methods: Method[]; estimated: boolean; dateOnly: boolean; idleS: number | null; intervalIds: string[]; fillupIds: string[];
 }
 const acc = (): Acc => ({
   measuredGal: 0, measuredUsd: 0, pendingGal: 0, pendingUsd: 0, estGal: 0, estUsd: 0, missingGal: false, missingUsd: false,
-  methods: [], estimated: false, idleS: null, intervalIds: [], fillupIds: [],
+  methods: [], estimated: false, dateOnly: false, idleS: null, intervalIds: [], fillupIds: [],
 });
 const addIdle = (a: Acc, s: number | null): void => { if (s !== null) a.idleS = (a.idleS ?? 0) + s; };
 
@@ -132,9 +132,11 @@ function closed(k: ClosedInterval, slices: Slice[], by: Map<string, Acc>, plan: 
   const idle = idleOf?.(k, slices) ?? idleNoGps(k.src.engineMinutes, miles, plan.runMph, slices);
   slices.forEach((s, i) => { s.idleS = idle[i]!; });
   const split = splitInterval(k.gal, k.usd, slices, tiers);
+  // a fill-up with a date but no time: where the tank ends between two trips is a guess, so the shares are estimates
+  const guessed = slices.length > 1 && k.src.flags.some((f) => f.kind === 'time-approximate');
   slices.forEach((s, i) => {
     const a = by.get(s.spanId)!;
-    a.measuredGal += split.gal[i]!; a.measuredUsd += split.usd[i]!;
+    if (guessed) { a.estGal += split.gal[i]!; a.estUsd += split.usd[i]!; a.dateOnly = true; } else { a.measuredGal += split.gal[i]!; a.measuredUsd += split.usd[i]!; }
     a.methods.push(split.method); addIdle(a, s.idleS);
     if (!a.intervalIds.includes(k.id)) a.intervalIds.push(k.id);
     for (const f of k.fillupIds) if (!a.fillupIds.includes(f)) a.fillupIds.push(f);
@@ -174,6 +176,6 @@ function shareOf(a: Acc, plan: FuelPlan): FuelShare {
     gal, usd, measuredShare: known > 0 ? a.measuredGal / known : 0, method,
     pendingGal: a.pendingGal, pendingUsd: a.pendingUsd,
     idleS: a.idleS, idleGal, idleUsd: idleGal !== null && gal !== null && gal > 0 && usd !== null ? (idleGal * usd) / gal : null,
-    intervalIds: a.intervalIds,
+    intervalIds: a.intervalIds, ...(a.dateOnly ? { dateOnly: true } : {}),
   };
 }

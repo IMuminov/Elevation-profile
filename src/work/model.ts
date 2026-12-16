@@ -118,7 +118,8 @@ export function buildWork(input: WorkInput): WorkModel {
     const week = weekOf(load, span.startTs);
     const notes = momentNotes(a);
     if (seen.get(load.id)?.sharedStart && a.pickup.arrive?.src === 'gps') notes.push({ level: 'info', text: 'Picked up where the last load was dropped: the switch time is estimated', fix: 'Correct the pickup and delivery times on the trip' });
-    const check = crossCheck(miles.loaded, gps, miles.loaded?.src === 'route' ? 'the truck route’s' : "the load's");
+    // the GPS is checked against the load's miles only once the drive is over: half a trip is not a wrong trip
+    const check = loadedPhase.endTs === null ? null : crossCheck(miles.loaded, gps, miles.loaded?.src === 'route' ? 'the truck route’s' : "the load's");
     if (check) notes.push(check);
     const gapNote = track && loadedPhase.startTs < loadedEnd ? recordingNote(track, loadedPhase.startTs, loadedEnd, miles.loaded) : null;
     if (gapNote) notes.push(gapNote);
@@ -183,6 +184,19 @@ export function buildWork(input: WorkInput): WorkModel {
   };
 }
 
+/**
+ * A trip's miles as the fuel sees them. A trip still on the road has driven only part of its loaded miles: the GPS miles
+ * since the pickup when the track covers the drive so far, else the share of the miles the clock gives. Its miles window
+ * ends now. (The whole trip's miles spread over the miles driven so far gave a trip one third done the fuel weight of the
+ * whole trip, and took fuel from the trips that shared its fill-up.)
+ */
+export function drivenSoFar(miles: number | null, fromTs: number, toTs: number, now: number, gpsOf: GpsOf | null): Pick<FuelSpan, 'miles' | 'milesFromTs' | 'milesToTs'> {
+  if (miles === null || toTs <= now || now <= fromTs) return { miles: now <= fromTs && toTs > now && miles !== null ? 0 : miles, milesFromTs: fromTs, milesToTs: toTs };
+  const g = gpsOf ? gpsOf(fromTs, now) : null;
+  const driven = g && g.coverage >= WORK.miles.minCoverage ? g.miles : (miles * (now - fromTs)) / (toTs - fromTs);
+  return { miles: Math.min(miles, driven), milesFromTs: fromTs, milesToTs: now };
+}
+
 /** §4.4: the fuel of every trip and gap piece, set in place. Returns the closed intervals and their shares. */
 function fuelOf(input: WorkInput, trips: readonly Trip[], gaps: readonly Gap[], moments: readonly [number, number, number, number][], track: Track | null, records: ReadonlyMap<string, EnrichRecord>): { closed: ClosedInterval[]; intervals: IntervalAlloc[]; fillTs: number[] } {
   const { now } = input;
@@ -190,14 +204,14 @@ function fuelOf(input: WorkInput, trips: readonly Trip[], gaps: readonly Gap[], 
   // with a track, fill-up times are read on the zone the truck was in that day (as the track's links read them)
   const timeline = fuelTimeline(input.fillups, track?.zone ?? WORK.weekZone);
   const pieceId = (p: Gap['pieces'][number]): string => `${p.gapId}@${p.startTs}`;
+  const gps = input.gps ?? track?.gps ?? null;
   const spans: FuelSpan[] = [];
   trips.forEach((t, i) => {
     if (t.startTs === null || t.startTs >= now) return;
     const m = moments[i]!;
-    spans.push({ id: t.id, startTs: t.startTs, endTs: Math.min(t.endTs ?? now, now), miles: t.miles.loaded?.v ?? null, milesFromTs: m[1], milesToTs: m[2] });
+    spans.push({ id: t.id, startTs: t.startTs, endTs: Math.min(t.endTs ?? now, now), ...drivenSoFar(t.miles.loaded?.v ?? null, m[1], m[2], now, gps) });
   });
   for (const p of gaps.flatMap((g) => g.pieces)) spans.push({ id: pieceId(p), startTs: p.startTs, endTs: p.endTs, miles: p.emptyMiles?.v ?? null, milesFromTs: p.startTs, milesToTs: p.endTs });
-  const gps = input.gps ?? track?.gps ?? null;
   const tiers: Tier[] = records.size ? [modelTier(records, gps), milesTier(plan)] : [milesTier(plan)];
   const all = allocate(timeline, spans, plan, tiers, gps, track?.idle ?? null);
   const res = all.spans;
