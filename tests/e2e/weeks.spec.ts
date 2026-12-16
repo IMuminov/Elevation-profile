@@ -281,6 +281,8 @@ test.describe('the trip in time, stops, the 168 hours (Part 8)', () => {
       const plots = chart.locator('.tr-dc-plots');
       await plots.focus();
       await page.keyboard.press('Home');
+      await plots.dispatchEvent('pointerleave');
+      await expect(plots).toBeFocused();
       await expect(plots.locator('[aria-live]')).toContainText(/AM|PM/);
       await trip.getByRole('button', { name: /Show the recorded track on the Map/ }).click();
       await expect(page.locator('.ns-page[data-page="map"], #map').first()).toBeVisible();

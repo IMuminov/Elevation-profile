@@ -258,4 +258,4 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 - [x] Android app: stop times, add a load, rate, delete — Today's **Stops** group (📦 Picked up / 🏁 Delivered for the load each applies to, `src/entry/stamps.ts` mirrors the bot's `stampCandidates`; one tap saves now with an 8 s **Undo**; "at another time" sheet), **Add a load** (`loadSheet.ts`, from Today and the Weeks bar; Paste button; the refused list's **Edit** reopens it), the Trip screen's "Typed in the app" group (Rate, Picked up, Delivered: tap to change or clear) and **Delete load** with a confirm that names the route; text shared from the Android app (`share.text`) opens Add a load. Unit `tests/unit/entry/stamps.test.ts`; e2e `entry-load.spec.ts`
 
 ## Driving history / terrain-aware fuel (separate feature branch)
-- [ ] Feature incomplete; see [checkpoint, tests, migration and remaining phases](DRIVING_HISTORY_HANDOFF.md).
+- [x] Driving history and terrain fuel implemented on the review branch. See [verification, migration and rollout limits](DRIVING_HISTORY_HANDOFF.md).
