@@ -32,7 +32,8 @@
    "name": "Foley Beach Express",
    "tier": "2",
    "part": "T2-F3",
-   "planned_status": "pending"
+   "planned_status": "out-of-scope",
+   "deferred": "Tolls ended May 23, 2024, when the state bought the bridge: \"Governor Ivey Signs Paperwork Finalizing State's Purchase of the Foley Beach Express Bridge, Bridge to Become Toll Free\" (governor.alabama.gov/newsroom/2024/05/, read 2026-12-16)."
   },
   {
    "id": 5,

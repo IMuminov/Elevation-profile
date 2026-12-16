@@ -9,8 +9,8 @@
   "tier": "2",
   "part": "T2-F3",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "al-montgomery-expressway",
+  "status": "verified"
  },
  {
   "id": 2,
@@ -22,8 +22,8 @@
   "tier": "2",
   "part": "T2-F3",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "al-tuscaloosa-bypass",
+  "status": "verified"
  },
  {
   "id": 3,
@@ -35,8 +35,8 @@
   "tier": "2",
   "part": "T2-F3",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "al-emerald-mountain",
+  "status": "verified"
  },
  {
   "id": 4,
@@ -47,9 +47,9 @@
   "miles": 8.53,
   "tier": "2",
   "part": "T2-F3",
-  "planned": "pending",
+  "planned": "out-of-scope",
   "facility": null,
-  "status": "pending"
+  "status": "out-of-scope"
  },
  {
   "id": 5,
@@ -3719,8 +3719,8 @@
   "tier": "2",
   "part": "T2-F3",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "adams-avenue-parkway",
+  "status": "verified"
  },
  {
   "id": 269,

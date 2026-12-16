@@ -57,7 +57,7 @@
   },
   {
    "id": "southeast",
-   "file": "southeast.2026-12-15.json",
+   "file": "southeast.2026-12-16.json",
    "bbox": [
     -90.316836,
     29.158512,
@@ -67,7 +67,8 @@
    "states": [
     "SC",
     "NC",
-    "LA"
+    "LA",
+    "AL"
    ]
   },
   {
@@ -117,25 +118,26 @@
    "bbox": [
     -122.651041,
     32.4604,
-    -116.8447,
+    -111.872441,
     47.73701
    ],
    "states": [
     "CA",
     "WA",
-    "OR"
+    "OR",
+    "UT"
    ]
   }
  ],
  "coverage": {
-  "verified": 204,
+  "verified": 208,
   "total": 329,
   "byStatus": {
-   "verified": 204,
-   "pending": 16,
+   "verified": 208,
+   "pending": 11,
    "trucks-prohibited": 25,
    "local": 34,
-   "out-of-scope": 49,
+   "out-of-scope": 50,
    "no-truck-toll": 1
   }
  },
@@ -644,6 +646,20 @@
    "region": "plains",
    "facilities": [
     "e470"
+   ]
+  },
+  "alabama": {
+   "region": "southeast",
+   "facilities": [
+    "al-montgomery-expressway",
+    "al-tuscaloosa-bypass",
+    "al-emerald-mountain"
+   ]
+  },
+  "adams-avenue": {
+   "region": "west",
+   "facilities": [
+    "adams-avenue-parkway"
    ]
   }
  }

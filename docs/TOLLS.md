@@ -191,16 +191,19 @@ Generated 2026-12-16 from `docs/tolls-coverage.json`: 329 rows (298 FHWA T-1, 31
 | T2-E2 | 1 | 1 |  |  |  |  |  |
 | T2-F | 9 | 8 |  | 1 |  |  |  |
 | T2-F2 | 1 | 1 |  |  |  |  |  |
-| T2-F3 | 5 |  | 5 |  |  |  |  |
+| T2-F3 | 5 | 4 |  |  |  | 1 |  |
 | T2-F4 | 1 |  |  |  |  |  | 1 |
 | T2-F5 | 1 |  | 1 |  |  |  |  |
 | T2-F6 | 3 |  | 3 |  |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |  |
 | OUT | 45 |  |  |  |  | 45 |  |
-| **All** | **329** | **204** | **16** | **25** | **34** | **49** | **1** |
+| **All** | **329** | **208** | **11** | **25** | **34** | **50** | **1** |
 
 Facilities with a status other than pending:
 
+- `al-montgomery-expressway` (verified): FHWA/addition rows 1
+- `al-tuscaloosa-bypass` (verified): FHWA/addition rows 2
+- `al-emerald-mountain` (verified): FHWA/addition rows 3
 - `bata-bay-bridge` (verified): FHWA/addition rows 8
 - `bata-carquinez` (verified): FHWA/addition rows 9
 - `bata-benicia-martinez` (verified): FHWA/addition rows 10
@@ -354,6 +357,7 @@ Facilities with a status other than pending:
 - `fbctra-grand-parkway` (verified): FHWA/addition rows 324
 - `ccrma-sh550` (verified): FHWA/addition rows 330
 - `ctrma-290` (verified): FHWA/addition rows 331
+- `adams-avenue-parkway` (verified): FHWA/addition rows 268
 - `cbbt` (verified): FHWA/addition rows 274
 - `powhite-extension` (verified): FHWA/addition rows 276
 - `rmta-downtown` (verified): FHWA/addition rows 277

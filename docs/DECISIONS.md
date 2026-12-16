@@ -2175,3 +2175,15 @@ Wed 2026-12-16 10:00 ET, each summed by hand from the operator's own schedule or
 | **Positions** (OSM toll gantries, no operator tags): Midtown 4638557430 (EB 88°) and 4638558478 (WB 268°); Downtown 6003881984 (EB 83°) and 6003882486 (WB 267°); radius 40 m. Both directions are charged (a gantry in each direction; the summary says "per tunnel crossing"). | |
 | **No recorded route.** The public truck router never uses the tunnels: every Norfolk ↔ Portsmouth truck request takes VA 337 (South Norfolk Jordan Bridge). So the tests (`tests/unit/tollT2e2.test.ts`) use paths built along the OSM carriageways. **For QA-2:** such a VA 337 route is flagged toll and the matcher answers "No charge at Midtown Tunnel" (the unidentified Jordan Bridge run falls within the area tolerance of the tunnel point); the Jordan Bridge toll (private) is not in the data. A matcher change needs a lead. | |
 
+
+## 2026-12-16 — Tolls T2-F3: Alabama toll roads and Adams Avenue Parkway
+
+| What | Why |
+|---|---|
+| **Sources are the operators' live pages**, not the owner's summary: montgomeryexpressway.com, tuscaloosabypass.com, emeraldmountainexpressway.com (commercial table, 2–6 axles, "More than 6: $X + $0.75 per additional axle") and aaptoll.com. All answer plain `curl` and match the summary. 5 axles: $6.25 (Montgomery, Tuscaloosa), $7.00 (Emerald Mountain, effective 2026-11-09), $5.00 (Adams Avenue). | Runbook: use the live page wherever it answers. |
+| **Versions:** Montgomery and Tuscaloosa show no date (start 2026-12-16, the read day); Emerald Mountain starts 2026-11-09 as printed. Adams Avenue shows no date (2026-12-16). | Same rule as E-470. |
+| **Adams Avenue 5 axles = $2.00 + 3 × $1.00 = $5.00** by the page's stated rule ("$2.00 per crossing for two-axle vehicle +$1.00 per additional axle"); it has no truck row. Estimated only in that sense; the build fails if the wording changes. | Plan §1.1: a derivation from official text. |
+| **One rate for all payment types.** Freedom Pass commercial accounts save "a minimum 45¢ per trip" (no exact amount), so the full toll is shown; Bestpass is not modelled. | No published figure to apply. |
+| **Both directions charged** at each booth: the pages say "per crossing"; OSM shows lanes both ways through the Montgomery plaza and two-way ways at the others. Positions: OSM toll booths (Montgomery 32.43411,-86.32091; Tuscaloosa 33.19439,-87.62428; Emerald Mountain 32.43590,-86.12213; Adams 41.15579,-111.97244). | Direction is not published. |
+| **Foley Beach Express (FHWA 4): out of scope.** Tolls ended May 23, 2024 (Governor's office: "Bridge to Become Toll Free", governor.alabama.gov/newsroom/2024/05/). | Official source confirms the owner summary. |
+| **Two adapters** (`ops/alabama.mjs`, region southeast; `ops/adams-avenue.mjs`, region west) because a region is per adapter. No recorded Valhalla routes were fetched for these four short crossings; fixtures pin the 5-axle rates. | Region rule; session length. |

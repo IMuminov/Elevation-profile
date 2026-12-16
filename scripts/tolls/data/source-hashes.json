@@ -1,4 +1,12 @@
 {
+ "adams-avenue": {
+  "https://aaptoll.com/": "59db2ff96cc355caefe651325cd994754e90525151d5560423bb2dc91088566a"
+ },
+ "alabama": {
+  "https://montgomeryexpressway.com/toll-rates": "e9ef70818c775c433205a44ba06d4805d99d58ae0f370d4a5bb7c23f0aba3fb0",
+  "https://tuscaloosabypass.com/toll-rates": "aaf653c820f2135a36d690a1de9e2490d49a75d1194eda50dade72944e48c9d4",
+  "https://emeraldmountainexpressway.com/toll-rates": "fcdbbd87eb703ba3461fbef1222539f745b82510b8405bc33cb6b42d52a55991"
+ },
  "atlantic-city-expressway": {
   "https://www.sjta.com/all-electronic-tolling": "37633cb256c14871e7b168ee8ae7b90363e7a12daa8b8f169a2e46d758c8ba2b",
   "https://www.sjta.com/faq": "89002314f2f84a5d76624d9b1a7c27f00462320d0836012812cab6aeb62cd442"
