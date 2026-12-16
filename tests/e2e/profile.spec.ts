@@ -76,14 +76,14 @@ test('profile panel, chart, hover sync and window controls (mocked network)', as
 
   // window controls change the x scale
   const fullMax = await page.evaluate(() => window.__chart!.u!.scales.x!.max!);
-  // one span button steps 10 → 30 → 100 → Trip → 10
+  // one span button steps 3 → 10 → 100 → Trip → 3
   const span = page.locator('.pp-span');
   for (let i = 0; i < 5 && (await span.textContent()) !== '10 mi'; i++) await span.click();
   await expect(span).toHaveText('10 mi');
   await expect.poll(() => page.evaluate(() => window.__chart!.u!.scales.x!.max!)).toBeCloseTo(10, 0);
   expect(fullMax).toBeGreaterThan(100);
   await span.click();
-  await expect(span).toHaveText('30 mi');
+  await expect(span).toHaveText('100 mi');
   for (let i = 0; i < 5 && (await span.textContent()) !== 'Trip'; i++) await span.click();
   await expect.poll(() => page.evaluate(() => window.__chart!.u!.scales.x!.max!)).toBeCloseTo(fullMax, 0);
 
