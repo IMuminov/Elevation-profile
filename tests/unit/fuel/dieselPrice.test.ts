@@ -22,15 +22,15 @@ describe('dieselPriceAt', () => {
     fill('a', '2026-11-20T12:00:00Z', 100, 3.5),
     fill('b', '2026-11-25T12:00:00Z', 100, 3.7),
     fill('c', '2026-11-28T12:00:00Z', 100, 3.9),
-    fill('d', '2026-12-04T12:00:00Z', 120, 4.2),
-    fill('e', '2026-12-09T12:00:00Z', 130, 3.92),
+    fill('d', '2026-12-04T12:00:00Z', 135.5, 4.15),
+    fill('e', '2026-12-09T12:00:00Z', 122.25, 3.95),
   ];
 
   it('averages, weighted by gallons, the fill-ups in the 7 days counting back from the delivery', () => {
     const b = dieselPriceAt(list, at('2026-12-10T20:00:00Z'))!;
     expect(b.method).toBe('window');
     expect(b.count).toBe(2);
-    expect(b.pricePerGal).toBeCloseTo((120 * 4.2 + 130 * 3.92) / (120 + 130), 6);
+    expect(b.pricePerGal).toBeCloseTo((135.5 * 4.15 + 122.25 * 3.95) / (135.5 + 122.25), 6);
   });
 
   it('counts the delivery moment and exactly 7 days back, but nothing after the delivery', () => {
@@ -38,14 +38,14 @@ describe('dieselPriceAt', () => {
     expect(dieselPriceAt(list, at('2026-12-11T12:00:00Z'))!.count).toBe(2); // d is exactly 7 days back
     const b = dieselPriceAt(list, at('2026-12-08T12:00:00Z'))!;
     expect(b.count).toBe(1); // only d: c is more than 7 days back, e is after the delivery
-    expect(b.pricePerGal).toBeCloseTo(4.2, 6);
+    expect(b.pricePerGal).toBeCloseTo(4.15, 6);
   });
 
   it('with no fill-up in the window, averages the last 3 before it', () => {
     const b = dieselPriceAt(list, at('2026-12-25T12:00:00Z'))!;
     expect(b.method).toBe('before');
     expect(b.count).toBe(3);
-    expect(b.pricePerGal).toBeCloseTo((100 * 3.9 + 120 * 4.2 + 130 * 3.92) / 366.559, 6);
+    expect(b.pricePerGal).toBeCloseTo((100 * 3.9 + 135.5 * 4.15 + 122.25 * 3.95) / 357.75, 6);
   });
 
   it('before the very first fill-up, averages the first 3', () => {
