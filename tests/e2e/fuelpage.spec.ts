@@ -37,7 +37,7 @@ async function boot(page: Page, tab = '', fuelups: unknown[] | null = [FILL], ti
   await page.goto(`/?debug${tab}`);
 }
 
-const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('ep:fuel:v1') ?? '{}') as Record<string, { gallons: number; costUsd: number | null }>);
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('ep:fuel:v1') ?? '{}') as Record<string, { gallons: number; mpg: number; costUsd: number | null }>);
 async function estimated(page: Page): Promise<void> {
   for (let i = 0; i < 60 && Object.keys(await saved(page)).length < 2; i++) { await page.clock.runFor(2000); await page.waitForTimeout(150); }
   expect(Object.keys(await saved(page))).toHaveLength(2);
@@ -60,7 +60,8 @@ test('phone: Weeks → Data lists the sources; Recorded days has the import and 
 
 test('Today → Fuel now with no route shows only the empty card (the Drive rows are exercised in truck.spec)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await boot(page);
+  // After both deliveries, Today has no active load to route automatically.
+  await boot(page, '', [FILL], '2026-12-15T15:00:00Z');
   const now = await openFuelNow(page);
   // with no route the cards are replaced by the empty card; the Drive list shows once there is a route (see truck.spec)
   await expect(now.locator('.tk-empty')).toBeVisible();
@@ -261,4 +262,30 @@ test('logged out: the saved fill-ups are still listed, and the page asks to log 
   await expect(page.locator('.fp-fillups .ns-row-btn')).toHaveCount(1);
   await expect(page.locator('.fp-fillups')).toContainText('Log in on the Weeks page to check for new ones');
   await expect(page.locator('.fp-offline')).toHaveCount(0);
+});
+
+test('Today opens the active load in Fuel now with the same forecast and gallons', async ({ page }, info) => {
+  test.slow();
+  await page.setViewportSize({ width: 1024, height: 1366 });
+  await boot(page);
+  await estimated(page);
+  const today = page.locator('.ns-page[data-page="today"]');
+  const row = today.getByRole('button', { name: /^Planned fuel/ });
+  await expect(row).toBeVisible();
+  const id = await row.evaluate(el => el.closest('[data-forecast-id]')?.getAttribute('data-forecast-id'));
+  expect(id).toBeTruthy();
+  const rec = (await saved(page))['A']!;
+  await expect(row).toContainText(rec.gallons.toFixed(1) + ' gal');
+  await expect(today.locator('.td-ct-v').nth(1)).toHaveText(rec.mpg.toFixed(1));
+  await page.screenshot({ path: info.outputPath('today-plan.png') });
+  await row.click();
+  const now = today.locator('.fp-nowscreen').first();
+  await expect(now).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__store!.get().routeSource)).toEqual({kind:'load',loadId:'A'});
+  await expect(now.locator('[data-forecast-id]')).toHaveAttribute('data-forecast-id', id!, {timeout:30000});
+  await expect(now.locator('.fp-trip-card')).toContainText('Saved with the load');
+  await expect(now.locator('[data-metric="tripMpg"]')).toHaveText(rec.mpg.toFixed(1));
+  await page.setViewportSize({ width: 1366, height: 1024 });
+  await expect(now).toBeVisible();
+  await page.screenshot({ path: info.outputPath('fuel-plan.png') });
 });

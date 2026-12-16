@@ -14,6 +14,7 @@ import { mountSplitter } from './splitter';
 import { NEEDS_ROUTE, planRoute } from './modeBox';
 
 export interface LayoutDeps {
+  hillStrip?: HTMLElement;
   uiRoot: HTMLElement;
   routePanel: HTMLElement;
   profile: ProfilePanelHandle;
@@ -98,6 +99,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
 
   const { root, body, parts } = profile;
   const dockParts = [
+    ...(deps.hillStrip ? [deps.hillStrip] : []),
     parts.status,
     parts.summaryP,
     parts.chartWrap,

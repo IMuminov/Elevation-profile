@@ -251,7 +251,7 @@ export const TRUCK_OPT = {
   /** Fuel-cost differences below this ($) count as "about the same fuel". */
   nearZeroMoney: 0.5,
   /** Bumped whenever physics/fuel/drivetrain behaviour changes, to invalidate cached simulations. */
-  physicsModelVersion: 'truck-physics-3',
+  physicsModelVersion: 'truck-physics-4',
   /** Bounded LRU size of cached scenario simulations. */
   simCacheMax: 24,
   /** Debounce for exact computation of intermediate slider speeds (ms). */

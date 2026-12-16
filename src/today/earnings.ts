@@ -13,6 +13,8 @@ export interface EarningsInput {
   fuelUsd: number | null;
   /** The load's whole fuel plan in gallons (for the estimated MPG); null when not known. */
   fuelGal?: number | null;
+  /** Includes empty miles. Never divide the all-mile plan by booked loaded miles. */
+  plannedMpg?: number | null;
   /** Pickup start and delivery end (epoch ms). */
   pickupAt: number | null;
   deliveryAt: number | null;
@@ -107,7 +109,9 @@ export function liveEarnings(i: EarningsInput): Earnings | null {
     fuelPerMile: i.fuelUsd === null || miles === null ? null : i.fuelUsd / miles,
     keptUsd: fuelUsd === null ? null : earnedUsd - fuelUsd,
     projectedProfitUsd: i.fuelUsd === null ? null : netUsd - i.fuelUsd,
-    estMpg: miles !== null && i.fuelGal != null && i.fuelGal > 0 ? miles / i.fuelGal : null,
+    estMpg: i.fuelGal != null && i.fuelGal > 0
+      ? i.plannedMpg ?? (miles !== null ? miles / i.fuelGal : null)
+      : null,
     perHour: perHourSoFar(earnedUsd, (i.now - i.pickupAt) / 3_600_000, plannedPerHour),
     plannedPerHour,
     milesDone,

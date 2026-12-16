@@ -6,6 +6,7 @@ import { calibratedProfile, type CalibRow } from './calibrate';
 import { calibView, type CalibStore, type CalibView } from './calibStore';
 import { intervalRows } from './calibRows';
 import type { LoadPlaces } from './loadLink';
+import { weightFromScale } from '../work/weight';
 import { loadWindows, massLookup, parseCargoLb, type MassAt } from './loadMass';
 import type { TripResult } from './tripData';
 import { modelBasis, type TripModelRun } from './tripModel';
@@ -37,7 +38,7 @@ export function tripMass(r: TripResult, loads: readonly Load[], places: readonly
     const from = p.pickup.fromTs ?? p.delivery.fromTs, to = p.delivery.toTs ?? p.pickup.toTs;
     return from !== null && to !== null ? [from, to] : null;
   };
-  const weights = places.map((p) => ({ loadId: p.loadId, cargoLb: parseCargoLb(byId.get(p.loadId)?.weight), appt: appt(p) }));
+  const weights = places.map((p) => ({ loadId: p.loadId, cargoLb: weightFromScale(byId.get(p.loadId)?.scaleLbs) ?? parseCargoLb(byId.get(p.loadId)?.weight), appt: appt(p) }));
   const windows = r.range ? loadWindows(r.links.stops, weights, r.range[0], r.range[1]) : [];
   const matched = windows.filter((w) => !w.unknown).length;
   return {

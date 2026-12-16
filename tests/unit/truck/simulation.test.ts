@@ -99,7 +99,7 @@ describe('terrain cases', () => {
   });
 
   it('with no overspeed band the speed is held at the target and the descent still burns no fuel', () => {
-    const sim = simulateRoute(terrainOf(10_000, grade(-5)), profile, dt, { ...opts, descentOverspeedMps: 0 });
+    const sim = simulateRoute(terrainOf(10_000, grade(-5)), profile, dt, { ...opts, descentOverspeedMps: 0, drivetrainEngaged: true });
     expect(Math.max(...sim.speedMps)).toBeLessThan(V70 + 1);
     expect(sim.totals.fuelGal).toBeLessThan(0.05);
   });

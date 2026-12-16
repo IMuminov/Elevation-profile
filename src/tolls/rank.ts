@@ -27,6 +27,7 @@ export interface CandidateRow {
   miles: number;
   hours: number;
   fuel: number;
+  modeledGallons?: number;
   tollKind: TollKind;
   /** verified subtotal (dollars); for dynamic prices their minimum */
   tolls: number;
@@ -91,7 +92,11 @@ export function rankCandidates(
   free: Array<TollFree | null>,
   selected: number,
   f: FuelInputs,
+  gallons?: (route: Route) => number | null,
 ): Ranking {
+  const estimates = routes.map(r => gallons?.(r) ?? null);
+  const modeled = estimates.every(g => g !== null && Number.isFinite(g) && g > 0);
+  const costOf = (index: number, miles: number) => modeled ? estimates[index]! * f.dieselPrice : fuelCost(miles,f);
   const base = routes.map((route, index) => {
     const t = results[index] ?? null;
     const kind = kindOf(t, free[index] ?? null);
@@ -111,13 +116,19 @@ export function rankCandidates(
   if (!sel) return { rows: [], best: null, note: null };
   const rows: CandidateRow[] = base.map((b) => {
     const c = compare(sel.cost, b.cost, f);
-    const fuel = fuelCost(b.cost.miles, f);
+    const fuel = costOf(b.index,b.cost.miles);
+    const selFuel = costOf(sel.index,sel.cost.miles);
+    if (modeled) {
+      if (c.savings !== null) c.savings = selFuel+sel.cost.tolls-fuel-b.cost.tolls;
+      c.breakEvenMiles = null;
+    }
     const row: CandidateRow = {
       index: b.index,
       route: b.route,
       miles: b.cost.miles,
       hours: b.cost.hours,
       fuel,
+      ...(modeled ? { modeledGallons:estimates[b.index]! } : {}),
       tollKind: b.kind,
       tolls: b.cost.tolls,
       tollsMax: b.tollsMax ?? b.cost.tolls,
@@ -137,7 +148,7 @@ export function rankCandidates(
     };
     // with one side unpriced (or priced as a range), its total is at least fuel + known tolls (minimum prices), and
     // at most fuel + maximum prices when every charge is priced. Only a provable bound is reported.
-    const selFuel = fuelCost(sel.cost.miles, f);
+
     const sb = savingsBounds(
       [selFuel + sel.cost.tolls, sel.tollsMax == null ? null : selFuel + sel.tollsMax],
       [fuel + b.cost.tolls, b.tollsMax == null ? null : fuel + b.tollsMax],

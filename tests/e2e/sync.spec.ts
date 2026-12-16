@@ -133,7 +133,18 @@ test.describe('the bot keeps the derived data (Part 10)', () => {
     // the pipeline starts a few seconds after the app opens and takes the bot's facts
     await expect(weeks(b).locator('.wk-trip[data-trip="W1"] .wk-stop')).toHaveCount(2, { timeout: 20_000 });
     expect(await weeks(b).locator('.wk-trip[data-trip="W1"] .wk-stop').allInnerTexts()).toEqual(stopsA);
-    expect(bot.rawAsked).toEqual([]);
+    // The pipeline tries to cache the most recent 14 days. The bot returned 404 for every
+    // such request, so recovered stops must come solely from the synced day facts.
+    for (const path of bot.rawAsked) expect(FACTS.some(day => path === '/trip/day/' + day.date)).toBe(true);
+    expect(await b.evaluate(() => new Promise<number>((resolve,reject) => {
+      const open = indexedDB.open('ep-trip');
+      open.onsuccess = () => {
+        const count = open.result.transaction('days').objectStore('days').count();
+        count.onsuccess = () => { resolve(count.result); open.result.close(); };
+        count.onerror = () => reject(count.error);
+      };
+      open.onerror = () => reject(open.error);
+    }))).toBe(0);
     expect(bot.posts.length).toBe(postsA); // the second profile sent nothing back
     await two.close();
   });

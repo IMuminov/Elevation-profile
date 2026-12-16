@@ -22,6 +22,8 @@ export interface FuelInput {
   rpm?: number;
   /** True only when the drivetrain is known to be engaged (fuel cutoff possible). Unknown = false. */
   drivetrainEngaged?: boolean;
+  /** Known stopped engine state; missing means a modeled running engine, not a measurement. */
+  engineRunning?: boolean;
   /** Achievable engine power ceiling (W); defaults to profile.ratedPowerW. */
   maxEnginePowerW?: number;
   /** Trip model (Part 8): air density now (kg/m³; default the profile's), wind along and across the heading (m/s;
@@ -126,7 +128,7 @@ export function evaluateFuel(p: TruckProfile, i: FuelInput): FuelResult {
   const base = { speedMph, forces, requiredWheelPowerW: forces.wheelPowerW };
 
   if (i.speedMps === 0) {
-    return { ...base, state: 'idle', fuelGalPerH: p.idleFuelGalPerH, mpg: null, achievedWheelPowerW: 0, enginePowerW: 0 };
+    return { ...base, state: 'idle', fuelGalPerH: i.engineRunning === false ? 0 : p.idleFuelGalPerH, mpg: null, achievedWheelPowerW: 0, enginePowerW: 0 };
   }
 
   const wheelW = forces.wheelPowerW;

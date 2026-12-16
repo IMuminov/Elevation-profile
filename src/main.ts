@@ -1,4 +1,3 @@
-import './styles/gradeSign.css';
 import './styles/base.css';
 import './styles/tokens.css';
 import './styles/layout.css';
@@ -168,6 +167,8 @@ const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('
       settlements: { get: () => settlements.all(), subscribe: (fn) => settlements.subscribe(fn) },
       estimates: { get: () => fuel.lookupRecords(), subscribe: (fn) => fuel.subscribe(fn) },
     });
+    void import('./history/runtime').then(({ startHistory }) =>
+      startHistory(work, () => pipe.facts.current(), () => fillups.all(), () => enrich.all()));
     // Part 9: the fuel model, terrain and weather of each closed trip and gap, in the background (its own chunk)
     void import('./work/appEnrich').then((m) => m.startEnrich({ work, pipe, store: enrich, fillups })).catch(() => undefined);
     return work;
@@ -228,7 +229,7 @@ const profilePanel = mountProfilePanel(uiRoot, {
   retry: () => store.set({ routes: [...store.get().routes] }),
   cancel: () => profileCtl.cancel(),
 });
-const ahead = createAheadPanel(store, { rerouteNow: () => autoReroute.now() });
+const ahead = createAheadPanel(store, { highlight:profilePanel.highlight, rerouteNow: () => autoReroute.now() });
 const strip = createStatsStrip(store, ahead);
 // the Map page's four panels (Route · Elevation · Tolls · Live): built once, shown by `store.mapMode`
 const menu = createMapMenu(store);
@@ -236,18 +237,18 @@ const menu = createMapMenu(store);
 // loaded as soon as a route is on the map)
 const routeFuel = createRouteFuelSource();
 const wantTruck = (s: { routes: unknown[] }): void => {
-  if (s.routes.length) void ensureTruck().then((t) => routeFuel.attachForecast(t.forecast)).catch(() => undefined);
+  if (s.routes.length) void ensureTruck().then((t) => { routeFuel.attachForecast(t.forecast,t.now); ahead.attachForecast(t.forecast); profilePanel.attachForecast(t.forecast); }).catch(() => undefined);
 };
 store.subscribe(['routes'], wantTruck);
 wantTruck(store.get());
 const modeBox = createModeBox(store, {
   route: [createRouteSummary(store, tolls, routeFuel)],
   elevation: [profilePanel.parts.tiles, profilePanel.parts.steepDetails],
-  tolls: [createTollPanel(store, tolls)],
+  tolls: [createTollPanel(store, tolls, routeFuel)],
   live: [createLiveControls(store, live), ahead.cards],
 });
 const banner = createLiveLoadBanner({ store, loads: savedLoads, showLoads: () => shell.go('weeks') });
-const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, strip, store, menu, modeBox, banner, getMap: () => mapRef });
+const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, strip, store, menu, modeBox, banner, hillStrip:ahead.compact, getMap: () => mapRef });
 startPersistence(store);
 // the elevation chart's library is its own chunk: fetch it as soon as there is a route whose profile it will draw
 const wantChart = (s: { routes: unknown[] }) => { if (s.routes.length) void loadUPlot().catch(() => undefined); };
@@ -293,7 +294,13 @@ window.addEventListener('ep:start-nav', (e) => {
 });
 // Fuel estimates are calculated in the background whatever page is showing: fetch the loads once, after the page has
 // settled, when the app did not open on Weeks or Today (which fetch them themselves).
-if (tabFromUrl(location.href) !== 'weeks' && tabFromUrl(location.href) !== 'today') window.setTimeout(() => { void loggedIn().then((yes) => (yes ? savedLoads() : [])).catch(() => undefined); }, 3000);
+if (tabFromUrl(location.href) !== 'weeks' && tabFromUrl(location.href) !== 'today') window.setTimeout(() => {
+  // Settings and Map can be the first page after a reload. Start the same work
+  // subscription here so both can restore history and lock actual departures.
+  void loggedIn().then(async (yes) => {
+    if (yes) await Promise.allSettled([savedLoads(), workSvc()]);
+  }).catch(() => undefined);
+}, 3000);
 
 // ---- 2. the map: starts at once, attaches to the same store when ready ----------------------------------
 const mapStatus = h('div', { class: 'map-status', role: 'status', hidden: true });

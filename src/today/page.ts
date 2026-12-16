@@ -73,6 +73,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   const stateSlot = createSlot();
   const liveSlot = createSlot();
   const weekSlot = createSlot();
+  const forecastSlot = createSlot();
   const attentionSlot = createSlot();
   const stampSlot = createSlot();
 
@@ -95,7 +96,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     fillUp(),
     ...(deps.fuelNow ? [row({ title: 'Fuel now', subtitle: 'Fuel, cost and MPG of the route on the map', icon: 'fuelPump' as const, onClick: openFuelNow })] : []),
   ], { heading: 'Add' });
-  const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, weekSlot.el);
+  const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, forecastSlot.el, weekSlot.el);
   const side = h('div', { class: 'td-col td-col-side' }, attentionSlot.el, stampSlot.el, routeGroup);
   const body = h('div', { class: 'td-body' }, stateSlot.el, main, side);
   page.content.append(createSyncStrip(sharedOutbox(), svc), body);
@@ -110,7 +111,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   // the card's load as last drawn, its loaded miles (the work model's) and whether the tracker follows it
   let shown: { load: Load; miles: number | null; tracked: boolean } | null = null;
   // what the live counters read 1×/s; set by render() while a live load with a rate is on the card
-  let live: { load: Load; fuelUsd: number | null; fuelGal: number | null; miles: number | null; counters: Counters; meter: HTMLElement | null; line: HTMLElement; tracked: boolean; pickupAt: number | null; deliveryAt: number | null } | null = null;
+  let live: { load: Load; fuelUsd: number | null; fuelGal: number | null; plannedMpg: number | null; miles: number | null; counters: Counters; meter: HTMLElement | null; line: HTMLElement; tracked: boolean; pickupAt: number | null; deliveryAt: number | null } | null = null;
   let counters: Counters | null = null;
   // the tracker's last update and when it came (to move on smoothly between updates); the furthest distance shown, per load
   let lastProgress: unknown = null;
@@ -204,10 +205,22 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       if (model.fraction !== null) setMeter(card.meter, model.fraction);
     }
     const trip = model?.state === 'live' ? model.trip : null;
+    const forecastRecord = model?.load ? records?.get(model.load.id) : null;
+    forecastSlot.el.dataset.forecastId = forecastRecord?.forecastId ?? '';
+    forecastSlot.show(JSON.stringify(forecastRecord ?? null), () => forecastRecord ? rowGroup([
+      row({ title: 'Planned fuel (all miles)', subtitle: `${forecastRecord.gallons.toFixed(1)} gal · ${forecastRecord.mpg.toFixed(1)} mpg${forecastRecord.costUsd === null ? '' : ` · $${Math.round(forecastRecord.costUsd)}`}`,
+        icon: 'fuelPump', onClick: () => {
+          const src = deps.store.get().routeSource;
+          if (src.kind === 'load' && src.loadId === forecastRecord.loadId) return openFuelNow();
+          if (model?.load && deps.fuelNow) void import('../loads/openRoute').then(r => r.openLoadRoute(model.load!, {
+            store: deps.store, search: q => searchPlaces(q), showMap: openFuelNow, toast: m => toast(m, { type: 'error' }),
+          }));
+        } }),
+    ]) : null);
     shown = trip ? { load: trip.load, miles: milesOf(m, trip.id), tracked: model?.fraction !== null } : null;
     live = card && counters && trip
       // the counters run the trip's fuel plan (the saved estimate) along the route; its measured fuel comes with fill-ups
-      ? { load: trip.load, fuelUsd: fuelPlanOf(records?.get(trip.id))?.usd ?? null, fuelGal: fuelPlanOf(records?.get(trip.id))?.gal ?? null, miles: milesOf(m, trip.id), counters, meter: card.meter, line: card.line, tracked: model?.fraction !== null,
+      ? { load: trip.load, plannedMpg: records?.get(trip.id)?.mpg ?? null, fuelUsd: fuelPlanOf(records?.get(trip.id))?.usd ?? null, fuelGal: fuelPlanOf(records?.get(trip.id))?.gal ?? null, miles: milesOf(m, trip.id), counters, meter: card.meter, line: card.line, tracked: model?.fraction !== null,
         pickupAt: trip.phases.find((p) => p.kind === 'loaded')?.startTs ?? trip.startTs, deliveryAt: trip.delivery.depart?.ts ?? null }
       : null;
     tickCounters();
@@ -237,7 +250,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       shownAlong.set(live.load.id, alongM);
     }
     const out = liveEarnings({
-      rate: live.load.rate, cutPercent: LOADS_UI.companyCutPercent, fuelUsd: live.fuelUsd, fuelGal: live.fuelGal,
+      rate: live.load.rate, cutPercent: LOADS_UI.companyCutPercent, fuelUsd: live.fuelUsd, fuelGal: live.fuelGal, plannedMpg: live.plannedMpg,
       pickupAt: live.pickupAt, deliveryAt: live.deliveryAt, now: t,
       routeM: own, alongM, loadMiles: live.miles,
     });

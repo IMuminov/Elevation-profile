@@ -2262,6 +2262,23 @@ table in `docs/TOLLS.md` "Open checks (Part QA-3)".
 | **Noticed, not checked:** OSM tags Dominion Boulevard (US 17, Chesapeake Veterans Bridge) `toll=yes`; no route used it. | For a later check if a route shows an unidentified stretch there. |
 
 
+### 2026-12-16 — Driving history and terrain fuel
+
+- Unknown drivetrain engagement uses conservative modeled idle on negative wheel demand. GPS speed alone cannot prove engagement.
+- Reuse persisted day facts and derive per-account, truck and trailer summaries. Keep candidate curves and originals on this device. Use a real departure event to lock the first eligible predeparture estimate.
+- Compare generic and personalized models on identical full-to-full intervals. Keep personalization in shadow until ten eligible intervals show lower weighted error and no worse absolute bias.
+- Follow docs/DRIVING_HISTORY_HANDOFF.md for migration, testing and rollback.
+
+## 2026-12-16 — No grade sign on the elevation graph
+| What | Why |
+|---|---|
+| The floating grade sign (the big whole-number percent on a red ↔ cyan background) is removed from the elevation graph (`src/ui/profilePanel.ts`). It stays on the map only, so the map's sign no longer hides when the graph is on screen (`yieldTo` / `graphSignOnScreen` removed from `src/ui/gradeSign.ts`, `src/map/gradeSignControl.ts`; the `.gs-chart` rules removed from `gradeSign.css`). `tests/e2e/gradesign.spec.ts` now checks that the graph has no sign and that the map's shows next to the graph on an iPad. | Owner request. The strip under the map still shows the grade now and in 3 s. |
+
+## 2026-12-16 — Grade sign removed from the map too
+| What | Why |
+|---|---|
+| The grade sign is gone everywhere: `src/ui/gradeSign.ts`, `src/map/gradeSignControl.ts`, `src/styles/gradeSign.css`, `GRADE_SIGN` in `src/config.ts`, `tests/unit/gradeSign.test.ts`, `tests/e2e/gradesign.spec.ts` and its screenshots deleted. The strip under the map still shows the grade now and in 3 s. | Owner request, after it was taken off the elevation graph. |
+
 ## 2026-12-16 — Pickup and delivery times only from the owner and the load (owner's request)
 
 | Decision | Why |

@@ -82,7 +82,7 @@ export function segmentWork(seg: TraceSegment, profile: TruckProfile, massKg: nu
     const kineticJ = meff * accel * vm * dt;
     const demandN = f.roll + f.aero + f.grade + kineticJ / d;
     if (demandN <= 0) { // coasting: the model burns idle only, or nothing in gear (fuel cut-off)
-      if (vm >= params.cutoffMinMps) w.cutoffS += dt; else w.coastS += dt;
+      w.coastS += dt; // GPS alone does not establish engaged overrun
       continue;
     }
     // the model never burns more than the engine's rated power: scale the work to what that power can do

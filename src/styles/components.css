@@ -249,7 +249,7 @@ button.pp-tile {
 .pp-back[hidden] {
   display: none;
 }
-/* top centre of the plot, clear of the span and unit buttons and the grade sign on the right */
+/* top centre of the plot, clear of the span and unit buttons on the right */
 .pp-back {
   position: absolute;
   left: 50%;

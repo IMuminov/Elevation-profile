@@ -148,7 +148,17 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   const redrawTrip = (): void => {
     if (!shownTrip?.holder.isConnected) { shownTrip = null; return; }
     const t = model().trips.find((x) => x.id === shownTrip?.id);
-    if (t) shownTrip.holder.replaceChildren(tripContent(t));
+    if (!t) return;
+    const holder = shownTrip.holder;
+    const focused = holder.querySelector<HTMLElement>('.wk-tc-plots:focus');
+    const cursorTs = focused?.dataset.cursorTs;
+    holder.replaceChildren(tripContent(t));
+    // Retain the selected instant when new trip facts or a fuel estimate arrive in the background.
+    if (focused) {
+      const next = holder.querySelector<HTMLElement>('.wk-tc-plots');
+      if (next && cursorTs !== undefined) next.dataset.cursorTs = cursorTs;
+      next?.focus({ preventScroll: true });
+    }
   };
 
   function openTrip(t: Trip): void {
@@ -292,6 +302,9 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   });
   // the model changes with the fill-ups, the costs, the statements and the estimates: redraw (the loads redraw above)
   deps.work.subscribe(() => { if (isOpen) render(); });
+  void import('../history/context').then(({ observeHistory }) => observeHistory(() => {
+    if (isOpen && sort === 'history' && seg.value() === 'trips') render();
+  }));
   // a load's fuel estimate starting, failing or finishing redraws the trip shown (its Fuel status line)
   fuel?.subscribe(() => { if (isOpen) redrawTrip(); });
   const shape = (): string => `${wide()}:${columns()}`;

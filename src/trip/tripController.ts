@@ -8,7 +8,7 @@ import type { Load } from '../loads/api';
 import { sharedCostStore, type CostStore } from '../money/costs';
 import type { TruckProfile } from '../truck/physics/profile';
 import { sharedSettings } from '../truck/state/sharedSettings';
-import { profileFromSettings } from '../truck/state/truckSettings';
+import { resolveProfile } from '../truck/state/resolveProfile';
 import { createRouteWorker } from '../truck/worker/createWorker';
 import { TripModelClient } from '../truck/worker/tripModelClient';
 import { toast } from '../ui/toast';
@@ -145,11 +145,11 @@ export function createTripController(deps: TripControllerDeps): TripController {
   let modelClient: Pick<TripModelClient, 'run'> | null = null;
   const calib = deps.calib ?? sharedCalibStore();
   const costs = deps.costs ?? sharedCostStore();
-  const priorProfile = (): TruckProfile => (deps.model?.profile ?? (() => profileFromSettings(sharedSettings().get()).profile))();
+  const priorProfile = (): TruckProfile => (deps.model?.profile ?? (() => resolveProfile(sharedSettings().get(), calib).prior))();
   const modelDeps = () => ({
     sampler: deps.model?.sampler ?? demSampler,
     client: deps.model?.client ?? (modelClient ??= new TripModelClient(createRouteWorker)),
-    profile: () => effectiveProfile(calib, priorProfile()),
+    profile: () => deps.model?.profile ? effectiveProfile(calib, priorProfile()) : resolveProfile(sharedSettings().get(), calib).effective,
     priorProfile,
     cache: modelCache,
   });

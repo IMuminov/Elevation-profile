@@ -5,6 +5,15 @@ import { lbToKg } from '../physics/units';
 import type { KeyValueStorage } from './truckStore';
 
 /** User-editable settings (the diesel price is not one: it comes from the fill-ups). Three ordinary fields, the rest live under "Advanced". */
+export interface FlatRoadReference {
+  version: 1;
+  speedMph: number;
+  mpg: number;
+  weightLb: number;
+  vehicleId: string;
+  source: 'migrated' | 'confirmed';
+}
+
 export interface TruckSettings {
   weightLb: number;
   /** Historical trip MPG. Flat-road calibration requires opting in with a level-road measurement. */
@@ -12,6 +21,9 @@ export interface TruckSettings {
   cruiseMph: number;
   /** Advanced: treat typical MPG at normal cruise as a measured flat-road reference and calibrate to it. */
   flatReference: boolean;
+  /** Fixed measurement; null means an invalid or absent measurement. */
+  rejectedReference?: unknown;
+  flatMeasurement?: FlatRoadReference | null;
   /** Advanced: value of one hour of driving ($/h) for the balanced comparison. */
   hourlyTimeValue: number | null;
   /** Advanced: slider range. */
@@ -66,6 +78,18 @@ const num = (x: unknown, key: NumericKey): number | null => {
   return r.ok ? r.value : null;
 };
 
+export const referenceFrom = (s: Pick<TruckSettings, 'weightLb' | 'typicalMpg' | 'cruiseMph'>, source: FlatRoadReference['source']): FlatRoadReference => ({
+  version: 1, speedMph: s.cruiseMph, mpg: s.typicalMpg, weightLb: s.weightLb, vehicleId: 'cascadia-dd15-dt12', source,
+});
+
+function parseReference(x: unknown): FlatRoadReference | null {
+  if (!x || typeof x !== 'object') return null;
+  const r = x as Record<string, unknown>;
+  if (r.version !== 1 || r.vehicleId !== 'cascadia-dd15-dt12' || (r.source !== 'migrated' && r.source !== 'confirmed')) return null;
+  const weightLb = num(r.weightLb, 'weightLb'), speedMph = num(r.speedMph, 'cruiseMph'), mpg = num(r.mpg, 'typicalMpg');
+  return weightLb !== null && speedMph !== null && mpg !== null ? { version: 1, vehicleId: r.vehicleId, source: r.source, weightLb, speedMph, mpg } : null;
+}
+
 /** Parse persisted settings; every invalid field falls back to its default on its own. */
 export function parseSettings(raw: unknown): TruckSettings {
   const d = defaultSettings();
@@ -81,6 +105,15 @@ export function parseSettings(raw: unknown): TruckSettings {
     maxSpeedMph: num(r.maxSpeedMph, 'maxSpeedMph') ?? d.maxSpeedMph,
     selectedMph: num(r.selectedMph, 'minSpeedMph') ?? d.selectedMph,
   };
+  if ('flatMeasurement' in r || out.flatReference) out.flatMeasurement = parseReference(r.flatMeasurement);
+  if (!('flatMeasurement' in r) && out.flatReference &&
+      num(r.weightLb, 'weightLb') !== null && num(r.typicalMpg, 'typicalMpg') !== null && num(r.cruiseMph, 'cruiseMph') !== null) {
+    out.flatMeasurement = referenceFrom(out, 'migrated');
+  }
+  if ('rejectedReference' in r) out.rejectedReference = r.rejectedReference;
+  else if (!out.flatMeasurement && (out.flatReference || r.flatMeasurement != null)) {
+    out.rejectedReference = r.flatMeasurement ?? { weightLb: r.weightLb, typicalMpg: r.typicalMpg, cruiseMph: r.cruiseMph };
+  }
   if (out.minSpeedMph >= out.maxSpeedMph) { out.minSpeedMph = d.minSpeedMph; out.maxSpeedMph = d.maxSpeedMph; }
   out.selectedMph = Math.min(out.maxSpeedMph, Math.max(out.minSpeedMph, out.selectedMph));
   return out;
@@ -100,8 +133,10 @@ export function profileFromSettings(s: TruckSettings, base: TruckProfile = defau
     },
   };
   if (!s.flatReference) return { profile: hist, note: null };
-  const r = calibrateMeasuredFlat(hist, { speedMph: s.cruiseMph, mpg: s.typicalMpg, massKg });
-  return r.ok ? { profile: r.profile, note: null } : { profile: hist, note: `Flat-road reference not used: ${r.reason}.` };
+  const measurement = s.flatMeasurement ?? (s.flatMeasurement === undefined ? referenceFrom(s, 'confirmed') : null);
+  if (!measurement) return { profile: hist, note: 'Flat-road reference not used: confirm a valid measurement.' };
+  const r = calibrateMeasuredFlat(hist, { speedMph: measurement.speedMph, mpg: measurement.mpg, massKg: lbToKg(measurement.weightLb) });
+  return r.ok ? { profile: { ...r.profile, massKg }, note: null } : { profile: hist, note: `Flat-road reference not used: ${r.reason}.` };
 }
 
 export interface SettingsStore {
@@ -115,7 +150,13 @@ export interface SettingsStore {
 export function createSettingsStore(storage: KeyValueStorage | null): SettingsStore {
   let state = defaultSettings();
   try {
-    if (storage) state = parseSettings(JSON.parse(storage.getItem(TRUCK_UI.settingsKey) ?? 'null'));
+    if (storage) {
+      const raw: unknown = JSON.parse(storage.getItem(TRUCK_UI.settingsKey) ?? 'null');
+      state = parseSettings(raw);
+      if (raw && typeof raw === 'object' && !('flatMeasurement' in raw) && state.flatReference) {
+        try { storage.setItem(TRUCK_UI.settingsKey, JSON.stringify(state)); } catch { /* retain migration in memory */ }
+      }
+    }
   } catch {
     state = defaultSettings();
   }
@@ -127,7 +168,11 @@ export function createSettingsStore(storage: KeyValueStorage | null): SettingsSt
   };
   return {
     get: () => state,
-    set: (patch) => apply({ ...state, ...patch }),
+    set: (patch) => {
+      const next = { ...state, ...patch };
+      if (patch.flatReference === true && !state.flatReference && !next.flatMeasurement) next.flatMeasurement = referenceFrom(next, 'confirmed');
+      apply(next);
+    },
     reset: () => apply(defaultSettings()),
     subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
   };

@@ -34,7 +34,11 @@ export async function mockMapNetwork(page: Page): Promise<void> {
 export async function mockGeocodeAndRoute(page: Page): Promise<void> {
   await page.route('**/photon.komoot.io/api/**', (r) => {
     const q = new URL(r.request().url()).searchParams.get('q') ?? '';
-    const body = /milw/i.test(q) ? fixture('photon-milwaukee.json') : fixture('photon-newark.json');
+    const city = /dallas|75201/i.test(q) ? { name:'Dallas', state:'Texas', coordinates:[-96.8,32.78] }
+      : /atlanta|30303/i.test(q) ? { name:'Atlanta', state:'Georgia', coordinates:[-84.39,33.75] } : null;
+    const body = city ? JSON.stringify({ features:[{ properties:{ name:city.name,state:city.state,countrycode:'US' },
+      geometry:{type:'Point',coordinates:city.coordinates} }] })
+      : /milw|oak creek|53154/i.test(q) ? fixture('photon-milwaukee.json') : fixture('photon-newark.json');
     return r.fulfill({
       body,
       contentType: 'application/json',

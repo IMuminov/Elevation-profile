@@ -90,12 +90,20 @@ export function scrub(plots: HTMLElement, c: DayChartData, startTs: number, endT
     tip.show(text, cursor);
     return text;
   };
-  const say = (x: number): void => { said.textContent = show(x); };
+  const say = (x: number): void => {
+    said.textContent = show(x);
+    plots.dataset.cursorTs = String(startTs + at * (endTs - startTs));
+  };
   const hide = (): void => { cursor.hidden = true; tip.hide(); said.textContent = ''; };
   plots.addEventListener('pointermove', (e) => { const b = plots.getBoundingClientRect(); if (b.width > 0) show((e.clientX - b.left) / b.width); });
-  plots.addEventListener('pointerleave', hide);
+  const readCursor = (): void => {
+    const ts = Number(plots.dataset.cursorTs);
+    say(Number.isFinite(ts) && endTs > startTs ? (ts - startTs) / (endTs - startTs) : at);
+  };
+  // A page redraw can move the plot out from under the pointer while it still has keyboard focus.
+  plots.addEventListener('pointerleave', () => document.activeElement === plots ? readCursor() : hide());
   plots.addEventListener('blur', hide);
-  plots.addEventListener('focus', () => say(at));
+  plots.addEventListener('focus', readCursor);
   plots.addEventListener('keydown', (e) => {
     const step = e.shiftKey ? TRIP.ui.chartKeyStepShift : TRIP.ui.chartKeyStep;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); say(at + (e.key === 'ArrowRight' ? step : -step)); }

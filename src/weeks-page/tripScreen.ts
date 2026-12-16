@@ -2,6 +2,9 @@
 // tiles, the receipt, the trip in time and its phases, the load, miles, fuel, what this stands on, and the actions.
 // The trip chart, stops and driving read the Trip Logger's track (Part 8); road, weather and where the fuel went, the
 // fuel model's run over the trip's days (Part 9). A section without its data draws `—` and the reason, so the page has one shape. Every figure is the work model's (I5); the card prints the same ones.
+import { destinationTime } from '../history/arrival';
+import { sharedDepartureDb } from '../history/departureStore';
+import { preferences, savePreferences, historyScope } from '../history/scope';
 import type { Fillup } from '../fuel/fillups';
 import { usdCents, usdWhole } from '../money/summary';
 import { h } from '../ui/dom';
@@ -77,6 +80,38 @@ export function tripScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
   top.classList.add('wk-trip-hero');
   const tiles = h('div', { class: 'ns-tiles wk-tiles' }, ...tripTiles(t, now).map((x) => h('div', { class: 'ns-tile' }, h('span', { class: 'ns-tile-l' }, x.label), h('span', { class: 'ns-tile-v' }, x.value))));
   const stands = standsOn(t);
+  const departureForecast = h('div', { hidden: true });
+  const prefs = preferences();
+  const active = historyScope();
+  const scope = active ? prefs.assignments[t.id] ?? active : null;
+  if (scope) void sharedDepartureDb().then(async db => Promise.all([db.original(scope,t.id),db.candidates(scope,t.id)])).then(([record,versions]) => {
+    if (historyScope() !== active) return;
+    const latest = versions.filter(v => v.id !== record?.id && (!record || v.createdAt >= record.createdAt)).sort((a,b) => b.createdAt-a.createdAt)[0];
+    const updates = latest ? [row({title: latest.version === 'reroute' ? 'Reroute estimate' : latest.remainingFromM != null ? 'Remaining route estimate' : latest.version === 'late' ? 'Late full-route estimate' : 'Revised estimate',
+      value:`${latest.curve.fuelGal.at(-1)?.toFixed(1)} gal`,subtitle:`${new Date(latest.createdAt).toLocaleString()} · ${latest.remainingFromM == null ? '' : 'Partial coverage · '}Moving fuel only · excluded from original scoring`})] : [];
+    if (!record) {
+      if (latest) {
+        departureForecast.replaceChildren(rowGroup(updates,{heading:'No locked departure forecast'}));
+        departureForecast.hidden=false;
+      }
+      return;
+    }
+    const pair = record.paired;
+    const curve = pair?.promoted ? pair.personal : record.curve;
+    const idle = pair ? (pair.promoted ? pair.personalIdlePerM : pair.genericIdlePerM) * (curve.distanceM.at(-1) ?? 0) : 0;
+    const gal = (curve.fuelGal.at(-1) ?? 0) + idle;
+    const seconds = curve.timeS.at(-1);
+    if (gal === undefined || seconds === undefined) return;
+    departureForecast.replaceChildren(rowGroup([
+      row({ title: 'Original departure forecast', value: `${gal.toFixed(1)} gal`, subtitle: pair ? `Loaded route including ${idle.toFixed(1)} gal planned idle · ${pair.promoted ? 'personalized' : 'generic'}` : 'Loaded route, moving fuel only' }),
+      ...(pair?.deadheadGal != null ? [row({title:'All planned miles',value:`${(gal+pair.deadheadGal).toFixed(1)} gal`,subtitle:'Includes estimated deadhead fuel'})] : []),
+      ...(pair?.promoted && pair.stopS != null ? [row({title:'Expected arrival',value:destinationTime((record.departedAt ?? record.createdAt)+(seconds+pair.stopS)*1000,t.load.delivery),subtitle:`Includes ${Math.round(pair.stopS/60)} min of expected stops`})] : []),
+      ...updates,
+      ...(t.miles.gps != null ? [row({title:'Recorded vs planned loaded distance',value:`${(t.miles.gps-(curve.distanceM.at(-1) ?? 0)/1609.344).toFixed(1)} mi`,subtitle:'GPS miles minus original route miles'})] : []),
+      row({ title: 'Predicted moving time', value: `${(seconds / 3600).toFixed(1)} h` }),
+    ], { heading: 'Departure forecast' }));
+    departureForecast.hidden = false;
+  }).catch(() => undefined);
   const actions: HTMLElement[] = [
     row({ title: 'Open the route on the Map', icon: 'foldedMap', onClick: () => deps.openRoute(t) }),
     row({ title: WORDS.showTrack, subtitle: deps.track ? 'From the Trip Logger' : `— ${WORDS.noRecording}`, icon: 'foldedMap', onClick: () => deps.showTrack(t) }),
@@ -84,6 +119,14 @@ export function tripScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
   ];
   const fix: HTMLElement = row({ title: 'Correct the pickup and delivery times', subtitle: corrected(t) ? 'Some times are corrected by hand' : 'Typed by you, else Picked up / Delivered, else the load’s own times', icon: 'clock', onClick: () => deps.correct(t, fix) });
   actions.push(fix);
+  if (active && scope !== active) actions.push(row({ title:'Assign to current truck and trailer',
+    subtitle:`${prefs.vehicle} · ${prefs.trailer}`,onClick:() => {
+      if (active !== historyScope()) return;
+      const p = preferences();
+      p.assignments[t.id] = active;
+      savePreferences(p);
+      void import('../history/runtime').then(m => m.rebuildHistory());
+    } }));
   // typed in the app (phases/11): the bot's own Picked up / Delivered times, the rate, and deleting the load
   const stampRow = (kind: StampKind): HTMLElement => {
     const at = kind === 'pickedUp' ? t.load.pickedUpAt : t.load.deliveredAt;
@@ -110,6 +153,7 @@ export function tripScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
     }), { heading: 'Load' }),
     rowGroup(tripMilesRows(t).map((x) => row({ title: x.label, value: x.value })), { heading: 'Miles' }),
     tripFuelSection(t, deps.fillups, new Date(now)),
+    departureForecast,
     deps.fuelStatus?.(t) ?? null,
     roadSection(t, deps.profile),
     weatherSection(t),

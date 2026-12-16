@@ -476,7 +476,7 @@ export const STATE_ZONES: Readonly<Record<string, string>> = {
 /** A load's fuel estimate (src/finance/fuelEstimate.ts; payload documented in docs/FINANCE.md). */
 export const FINANCE = {
   /** Fuel model identity saved with every estimate; bump when the simulator changes. */
-  fuelModelVersion: 'truck-sim-2',
+  fuelModelVersion: 'truck-sim-4',
   /** Mixed-trip MPG for deadhead miles that the route simulation does not cover, used only until the fill-ups give a
    *  measured one (src/fuel/measuredMpg.ts): an old 8.1 dash-mpg trip in ground miles. */
   deadheadMpg: 7.75,
@@ -734,7 +734,7 @@ export const TRIP = {
     multMax: 2,
     /** Saved on this device (a few KB: one row of six numbers per interval). */
     /** Bump when the features' maths changes: saved rows of an older version are left out of the fit. */
-    featureVersion: 3,
+    featureVersion: 4,
     /** Two fitted multipliers whose posterior correlation is at least this (in size) are shown as not separable. */
     tangledCorr: 0.7,
     storageKey: 'ep:trip-calibration',
@@ -902,18 +902,6 @@ export const REROUTE = {
   headingMinMps: 3,
 } as const;
 
-/**
- * The grade sign (src/ui/gradeSign.ts): a bare whole number on a background that blends with the grade.
- * `fullPct`: at this uphill grade or steeper the background is `up`; at this downhill grade or steeper it is `down`
- * (the opposite of red); in between the two colours are mixed in proportion. `unknown`: no grade known.
- */
-export const GRADE_SIGN = {
-  fullPct: 6,
-  up: '#e5251b',
-  down: '#1bcde5',
-  unknown: '#6b7280',
-} as const;
-
 /** Weeks and trips (docs/WEEKS_TRIPS_PLAN.md, Appendix B). */
 export const WORK = {
   /** Hours in a week: the divisor of "per hour, 168 h". */
@@ -1043,4 +1031,24 @@ export const ENTRY = {
   rate: { min: 50, max: 100_000 },
   /** MAX_TEXT of the bot's src/apply.js: a longer load text is refused. */
   loadTextMax: 8000,
+} as const;
+
+/** Driving history: conservative defaults; evidence remains in shadow mode until validated. */
+export const HISTORY = {
+  maxObservedMps: 50,
+  maxMissingFraction: 0.1,
+  alignmentToleranceMs: 2000,
+  distanceTolerance: 0.08,
+  windowDays: 90,
+  halfLifeDays: 30,
+  minLaneTrips: 3,
+  minLaneMiles: 100,
+  laneBlendMiles: 300,
+  minOverlap: 0.7,
+  maxTripWeightShare: 0.4,
+  minProspectiveIntervals: 10,
+  corridorCellDegrees: 0.001,
+  massToleranceFraction: 0.2,
+  modelVersion: 'history-2',
+  departureDbName: 'ep-departure-forecasts',
 } as const;

@@ -204,3 +204,5 @@
 .ns-ptr-ring { display: grid; place-items: center; }
 @keyframes ns-ptr-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .ns-ptr-spin .ns-ptr-ring { animation-duration: 2.4s; } }
+
+.history-settings .ns-row-sub { white-space: normal; overflow-wrap: anywhere; }

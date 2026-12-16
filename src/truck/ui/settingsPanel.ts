@@ -3,7 +3,7 @@ import { DRIVETRAIN, TRUCK } from '../config';
 import type { TruckProfile } from '../physics/profile';
 import { kgToLb, wattsToHp } from '../physics/units';
 import {
-  profileFromSettings, validateField, type NumericKey, type SettingsStore, type TruckSettings,
+  profileFromSettings, referenceFrom, validateField, type NumericKey, type SettingsStore, type TruckSettings,
 } from '../state/truckSettings';
 
 export interface SettingsPanel {
@@ -93,6 +93,8 @@ export function createSettingsPanel(settings: SettingsStore, getProfile: () => T
   const flat = h('input', { id: 'tk-f-flat', type: 'checkbox' });
   flat.addEventListener('change', () => settings.set({ flatReference: flat.checked }));
   const flatNote = h('span', { class: 'tk-field-hint' });
+  const capture = h('button', { type: 'button', class: 'tk-input' }, 'Confirm current weight, speed and MPG as reference');
+  capture.addEventListener('click', () => settings.set({ flatReference: true, flatMeasurement: referenceFrom(settings.get(), 'confirmed') }));
   const params = h('dl', { class: 'tk-dl tk-params' });
   const reset = (): void => {
     settings.reset();
@@ -105,7 +107,7 @@ export function createSettingsPanel(settings: SettingsStore, getProfile: () => T
     h('div', { class: 'tk-field' },
       h('label', { class: 'tk-check', for: 'tk-f-flat' }, flat, ' Treat typical MPG at normal cruising speed as a flat-road reference'),
       h('span', { class: 'tk-field-hint' }, 'Off by default: the historical average came from mixed terrain, so it is used as evidence only. Turn this on only if the figure is a steady, level-road measurement.'),
-      flatNote),
+      flatNote, capture),
     ADVANCED_NUMBERS.map(field),
     h('h3', { class: 'tk-h3' }, 'Model parameters'),
     h('p', { class: 'tk-hint' }, 'Starting estimates from published figures and your reported truck, not measurements. They are fixed here; the sources and uncertainty are listed in docs/truck/ASSUMPTIONS.md.'),
@@ -120,7 +122,9 @@ export function createSettingsPanel(settings: SettingsStore, getProfile: () => T
     };
     for (const [k, input] of inputs) if (document.activeElement !== input) input.value = show(vals[k]);
     flat.checked = s.flatReference;
-    flatNote.textContent = profileFromSettings(s).note ?? '';
+    flatNote.textContent = profileFromSettings(s).note ?? (s.flatMeasurement
+      ? `Saved reference: ${s.flatMeasurement.mpg} MPG at ${s.flatMeasurement.speedMph} mph, ${s.flatMeasurement.weightLb.toLocaleString('en-US')} lb (${s.flatMeasurement.source}). Changing trip settings does not change this measurement.`
+      : 'No saved measurement.');
     const p = getProfile();
     const row = (k: string, v: string): Node[] => [h('dt', null, k), h('dd', null, v)];
     params.replaceChildren(

@@ -204,7 +204,9 @@ test('expand elevation while driving: stats keep updating, camera and chart wind
   await page.goto('/?map&debug');
   await setRoute(page);
   await startSim(page);
-  await page.getByRole('button', { name: /^Show 10 mi$/ }).click();
+  const spanButton = page.locator('.pp-span');
+  for (let i = 0; i < 8 && await spanButton.textContent() !== '10 mi'; i++) await spanButton.click();
+  await expect(spanButton).toHaveText('10 mi');
   const camera = () =>
     page.evaluate(() => {
       const m = window.__map!;
@@ -455,7 +457,9 @@ test('expanded elevation: swipe left/right on the chart pans the range; hold-and
     await page.waitForTimeout(200);
   };
 
-  await page.getByRole('button', { name: /^Show 30 mi$/ }).click();
+  const spanButton = page.locator('.pp-span');
+  for (let i = 0; i < 8 && await spanButton.textContent() !== '30 mi'; i++) await spanButton.click();
+  await expect(spanButton).toHaveText('30 mi');
   const expandBtn = page.getByRole('button', { name: 'Expand elevation' });
   if (await expandBtn.isVisible()) await expandBtn.click();
   await expect(page.getByRole('button', { name: 'Show map' })).toBeVisible();

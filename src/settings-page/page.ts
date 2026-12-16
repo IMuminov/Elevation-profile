@@ -1,4 +1,5 @@
 import '../styles/truck.css';
+import { historyPanel } from '../history/panel';
 import '../styles/finance.css';
 import '../styles/loads.css';
 import '../styles/fuel.css';
@@ -32,13 +33,14 @@ export function mountSettingsPage(app: HTMLElement, deps: SettingsPageDeps): { o
   const truck = createTruckGroup(settings, panel, page.stack);
   const recorder = createRecorderGroup({ calib, prior, stack: page.stack });
   const account = createAccountGroup(deps.showMoney);
+  const history = historyPanel();
   const phone = createNativeGroup();
   if (phone) page.content.append(phone.el);
-  page.content.append(truck.el, truck.holder, recorder.el, createAppearanceGroup(), account.el, createBackupGroup());
+  page.content.append(truck.el, truck.holder, recorder.el, history.el, createAppearanceGroup(), account.el, createBackupGroup());
   if (/[?&]debug\b/.test(location.search)) page.content.append(demo(page.stack));
   app.append(page.el);
   return {
-    open() { page.open(); phone?.refresh(); recorder.refresh(); account.refresh(); },
+    open() { page.open(); history.render(); phone?.refresh(); recorder.refresh(); account.refresh(); },
     close() { page.close(); },
   };
 }
