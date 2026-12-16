@@ -902,18 +902,6 @@ export const REROUTE = {
   headingMinMps: 3,
 } as const;
 
-/**
- * The grade sign (src/ui/gradeSign.ts): a bare whole number on a background that blends with the grade.
- * `fullPct`: at this uphill grade or steeper the background is `up`; at this downhill grade or steeper it is `down`
- * (the opposite of red); in between the two colours are mixed in proportion. `unknown`: no grade known.
- */
-export const GRADE_SIGN = {
-  fullPct: 6,
-  up: '#e5251b',
-  down: '#1bcde5',
-  unknown: '#6b7280',
-} as const;
-
 /** Weeks and trips (docs/WEEKS_TRIPS_PLAN.md, Appendix B). */
 export const WORK = {
   /** Hours in a week: the divisor of "per hour, 168 h". */

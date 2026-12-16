@@ -1,4 +1,3 @@
-import './styles/gradeSign.css';
 import './styles/base.css';
 import './styles/tokens.css';
 import './styles/layout.css';

@@ -5,7 +5,6 @@ import type { Store } from '../state/store';
 import type { TollStore } from '../tolls/state';
 import type { StyleSpecification } from 'maplibre-gl';
 import { createMap, type BasemapState } from './createMap';
-import { GradeSignControl } from './gradeSignControl';
 import { mountInspectPopup } from './inspectPopup';
 import { MapButtons } from './mapButtons';
 import { mountLiveLayer } from './liveLayer';
@@ -35,7 +34,6 @@ export function bootMap(d: MapBootDeps): ReturnType<typeof createMap> {
   const { map } = handle;
   void handle.loaded.then(() => {
     map.addControl(new MapButtons(store), 'top-right');
-    map.addControl(new GradeSignControl(store), 'top-right'); // under the map's buttons: clear of the side panel on iPad and the sheet on phones
     mountInspectPopup(map);
     mountMarkers(map, store);
     mountRouteLayer(map, store); // draws the latest routes once, then follows the store
