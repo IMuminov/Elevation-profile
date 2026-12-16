@@ -107,7 +107,8 @@ export function runSegment(seg: TraceSegment, profile: TruckProfile, v: TraceVar
       speedMps: standing ? 0 : speed, gradeFraction: v.terrain ? seg.grade[i]! : 0, accelMps2: standing ? 0 : accel, massKg: mass,
       airDensity: rho,
       headwindMps: head, crosswindMps: cross, yawDragK: p.yawDragK, crrFactor,
-      drivetrainEngaged: !standing && speed >= p.cutoffMinMps,
+      // GPS does not establish gear engagement. Unknown coasting uses idle.
+      drivetrainEngaged: undefined,
     });
     gal += ((r.fuelGalPerH ?? profile.idleFuelGalPerH) * d) / 3600;
   }

@@ -1,6 +1,7 @@
 // Weeks → Trips (docs/WEEKS_TRIPS_PLAN.md §6.4): every trip, newest first under week headers (week name, net), with
 // sort chips Newest · Gross per mile · Per hour · MPG · Earned (any sort but Newest is one ranked list). Undated loads
 // at the end. Gaps are not listed here. `sortTrips` and `groupTrips` are pure.
+import { deriveHistory } from '../history/derive';
 import { WORK } from '../config';
 import type { Load } from '../loads/api';
 import { routeTitle } from '../loads/format';
@@ -12,20 +13,20 @@ import type { Trip, WorkModel } from '../work/types';
 import { tripCard } from './tripCard';
 import { WORDS } from './words';
 
-export type TripSort = 'newest' | 'gross' | 'hour' | 'mpg' | 'earned';
+export type TripSort = 'newest' | 'gross' | 'hour' | 'mpg' | 'earned' | 'history';
 export const SORTS: readonly { id: TripSort; label: string }[] = [
-  { id: 'newest', label: 'Newest' }, { id: 'gross', label: 'Gross per mile' }, { id: 'hour', label: 'Per hour' }, { id: 'mpg', label: 'MPG' }, { id: 'earned', label: 'Earned' },
+  { id: 'newest', label: 'Newest' }, { id: 'history', label: 'Recorded history' }, { id: 'gross', label: 'Gross per mile' }, { id: 'hour', label: 'Per hour' }, { id: 'mpg', label: 'MPG' }, { id: 'earned', label: 'Earned' },
 ];
 
-const KEY: Record<Exclude<TripSort, 'newest'>, (t: Trip) => number | null> = {
+const KEY: Record<Exclude<TripSort, 'newest' | 'history'>, (t: Trip) => number | null> = {
   gross: (t) => t.money.rates.grossPerLoadedMile, hour: (t) => t.money.rates.netPerHour, mpg: (t) => t.fuel.mpg, earned: (t) => t.money.earnedUsd,
 };
 
 /** Newest first, or highest first by the chosen figure (trips without it last, newest first among them). At most `WORK.ui.tripsListMax`. */
 export function sortTrips(trips: readonly Trip[], by: TripSort): Trip[] {
   const newest = (a: Trip, b: Trip): number => (b.startTs ?? 0) - (a.startTs ?? 0);
-  const list = [...trips];
-  if (by === 'newest') list.sort(newest);
+  const list = by === 'history' ? trips.filter((t) => t.status === 'closed' && t.driving !== null) : [...trips];
+  if (by === 'newest' || by === 'history') list.sort(newest);
   else {
     const k = KEY[by];
     list.sort((a, b) => { const x = k(a), y = k(b); return x === null && y === null ? newest(a, b) : x === null ? 1 : y === null ? -1 : y - x || newest(a, b); });
@@ -60,6 +61,8 @@ export function tripsList(d: TripsListDeps): HTMLElement {
   const { model, now } = d;
   const chips = h('div', { class: 'wk-sorts', role: 'group', 'aria-label': 'Sort trips' },
     ...SORTS.map((s) => h('button', { type: 'button', class: 'wk-sort', 'aria-pressed': String(s.id === d.sort), onclick: () => d.onSort(s.id) }, s.label)));
+  const history = d.sort === 'history' ? deriveHistory(model, 'current-work-truck', 'current-trailer', now) : [];
+  const historyNote = d.sort === 'history' ? h('p', { class: 'ns-note' }, `${history.filter((x) => x.distanceM !== null).length} completed loads with recorded moving segments. Fuel estimates are not measured per load. Personalization: Learning.`) : null;
   const weeks = new Map(model.weeks.map((w) => [w.key, w]));
   const body = d.sort === 'newest'
     ? groupTrips(model.trips).map((g) => {
@@ -70,7 +73,7 @@ export function tripsList(d: TripsListDeps): HTMLElement {
         h('div', { class: 'wk-items' }, ...g.trips.map((t) => tripCard(t, now, d.openTrip))));
     })
     : [h('section', { class: 'ns-group' }, h('div', { class: 'wk-items' }, ...sortTrips(model.trips, d.sort).map((t) => tripCard(t, now, d.openTrip))))];
-  const undated = model.undated.length ? rowGroup(model.undated.map((l: Load) => row({ title: routeTitle(l), subtitle: l.loadNo ?? undefined, value: l.rate === null ? '—' : usdWhole(l.rate) })), { heading: WORDS.undated, note: 'No pickup or delivery date: in no week.' }) : null;
+  const undated = d.sort !== 'history' && model.undated.length ? rowGroup(model.undated.map((l: Load) => row({ title: routeTitle(l), subtitle: l.loadNo ?? undefined, value: l.rate === null ? '—' : usdWhole(l.rate) })), { heading: WORDS.undated, note: 'No pickup or delivery date: in no week.' }) : null;
   if (!model.trips.length) return h('div', { class: 'wk-trips' }, h('p', { class: 'ns-note' }, 'No trips yet.'), undated);
-  return h('div', { class: 'wk-trips' }, chips, ...body, undated);
+  return h('div', { class: 'wk-trips' }, chips, historyNote, d.sort === 'history' && !sortTrips(model.trips, d.sort).length ? h('p', { class: 'ns-note' }, 'No completed trips with recorded driving yet.') : null, ...body, undated);
 }

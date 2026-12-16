@@ -236,7 +236,7 @@ const menu = createMapMenu(store);
 // loaded as soon as a route is on the map)
 const routeFuel = createRouteFuelSource();
 const wantTruck = (s: { routes: unknown[] }): void => {
-  if (s.routes.length) void ensureTruck().then((t) => routeFuel.attachForecast(t.forecast)).catch(() => undefined);
+  if (s.routes.length) void ensureTruck().then((t) => { routeFuel.attachForecast(t.forecast); ahead.attachForecast(t.forecast); }).catch(() => undefined);
 };
 store.subscribe(['routes'], wantTruck);
 wantTruck(store.get());

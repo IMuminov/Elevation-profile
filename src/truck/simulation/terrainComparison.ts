@@ -32,7 +32,8 @@ export function flatKey(t: TruckTerrain, profile: TruckProfile, o: SimOptions): 
   const n = t.distance.length;
   return JSON.stringify([
     n, t.stepM, t.distance[n - 1] ?? 0, profile, o.targetSpeedMps, o.initialSpeedMps ?? null, o.endSpeedMps ?? null,
-    o.massKg ?? null, o.maxDtS ?? null, hashLimits(o),
+    o.massKg ?? null, o.maxDtS ?? null, o.seaLevelTempC ?? null, o.descentOverspeedMps ?? null,
+    o.drivetrainEngaged ?? null, Array.from(t.distance), Array.from(t.elevation), hashLimits(o),
   ]);
 }
 

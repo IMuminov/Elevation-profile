@@ -5,6 +5,8 @@ import { currentDieselPrice } from './currentPrice';
 import '../styles/fuel.css';
 import type { Load } from '../loads/api';
 import { routeTitle } from '../loads/format';
+import { loadGrossLb } from '../loads/fuelRecord';
+import { lbToKg } from '../truck/physics/units';
 import type { FuelView } from '../loads/fuelService';
 import { isLive } from '../loads/live';
 import type { Store } from '../state/store';
@@ -13,7 +15,9 @@ import { summarizeTrip } from '../truck/live/tripTracker';
 import { defaultDrivetrain } from '../truck/physics/transmissionModel';
 import { M_PER_MILE } from '../truck/physics/units';
 import { remainingForecast, updatedForecast } from '../truck/simulation';
-import { profileFromSettings, type SettingsStore } from '../truck/state/truckSettings';
+import { type SettingsStore } from '../truck/state/truckSettings';
+import { resolveProfile } from '../truck/state/resolveProfile';
+import { sharedCalibStore } from '../trip/calibStore';
 import type { TruckStore } from '../truck/state/truckStore';
 import { createComparisonPanel } from '../truck/ui/comparisonPanel';
 import { createDiagnostics } from '../truck/ui/diagnostics';
@@ -59,12 +63,20 @@ export interface FuelNow {
 export function createFuelNow(deps: FuelNowDeps): FuelNow {
   const { store, truck, settings, fuel } = deps;
   const dt = defaultDrivetrain();
-  const getProfile = () => profileFromSettings(settings.get()).profile;
+  const calib = sharedCalibStore();
+  let loads: Load[] = [];
+  const getProfile = () => {
+    const profile = resolveProfile(settings.get(), calib).effective;
+    const source = store.get().routeSource;
+    const load = source.kind === 'load' ? loads.find((l) => l.id === source.loadId) : null;
+    return load ? { ...profile, massKg: lbToKg(loadGrossLb(load).lb) } : profile;
+  };
   const syncProfile = (): void => truck.set({ profile: getProfile() });
   syncProfile();
   const unsubSettings = settings.subscribe(syncProfile);
 
   const forecast = createForecast({ store, settings, getProfile, client: deps.client });
+  const unsubCalib = calib.subscribe(() => { syncProfile(); forecast.refresh(); });
   const metrics = createMetricsView();
   const speed = createSpeedPanel(settings);
   const compare = createComparisonPanel(settings);
@@ -82,10 +94,9 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
   const el = h('section', { class: 'fp-now', 'aria-label': 'Fuel now' }, cards.el);
   const fillupStore = deps.fillupStore ?? sharedFillups();
 
-  let loads: Load[] = [];
   let loadsAsked = false;
   const refreshLoads = (): void => {
-    void deps.loads().then((l) => { loads = l; loadsAsked = true; schedule(); }, () => { loadsAsked = true; });
+    void deps.loads().then((l) => { const old = getProfile().massKg; loads = l; loadsAsked = true; if (getProfile().massKg !== old) { syncProfile(); forecast.refresh(); } schedule(); }, () => { loadsAsked = true; });
   };
 
   let queued = false;
@@ -135,6 +146,8 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
     forecast.subscribe(schedule), fillupStore.subscribe(schedule), truck.subscribe(schedule), settings.subscribe(schedule), fuel.subscribe(schedule),
     store.subscribe(['progress', 'liveMode', 'routes', 'activeRouteIndex', 'profile', 'routeSource'], schedule),
   ];
+  const unsubRouteSource = store.subscribe(['routeSource'], () => { syncProfile(); forecast.refresh(); refreshLoads(); });
+  if (store.get().routeSource.kind === 'load') refreshLoads();
   render();
 
   return {
@@ -150,6 +163,8 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
     destroy() {
       for (const u of unsubs) u();
       unsubSettings();
+      unsubCalib();
+      unsubRouteSource();
       forecast.dispose();
       el.remove();
     },

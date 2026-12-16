@@ -174,13 +174,22 @@ export function fitScale(rows: readonly CalibRow[]): Fit | null {
 export type FitKind = 'scale' | 'six';
 
 /** The fit to use: one multiplier from `minScaleIntervals`; the six separate ones from `minGoodIntervals`, but only when
- *  their honest (leave-one-out) error beats the one multiplier's. */
+ *  their chronological held-out error and bias beat the one multiplier. */
 export function fitBest(rows: readonly CalibRow[]): { fit: Fit; kind: FitKind } | null {
   const scale = fitScale(rows);
   if (!scale) return null;
   if (rows.length >= C.minGoodIntervals) {
-    const six = fitRidge(rows);
-    if (six && six.looMae < scale.looMae) return { fit: six, kind: 'six' };
+    // Preserve the chronological ordering and compare strictly later intervals.
+    const sorted = [...rows].sort((a, b) => a.toTs - b.toTs);
+    const training = sorted.slice(0, C.minGoodIntervals);
+    const later = sorted.slice(C.minGoodIntervals).filter((r) => r.fromTs >= training[training.length - 1]!.toTs);
+    const simple = fitScale(training), complex = fitRidge(training);
+    if (simple && complex && later.length >= 3) {
+      const error = (fit: Fit) => later.reduce((sum, r) => sum + Math.abs(predict(fit.theta, r.x) - r.measuredGal), 0);
+      const bias = (fit: Fit) => Math.abs(later.reduce((sum, r) => sum + predict(fit.theta, r.x) - r.measuredGal, 0));
+      const six = fitRidge(rows);
+      if (six && error(complex) < error(simple) && bias(complex) <= bias(simple)) return { fit: six, kind: 'six' };
+    }
   }
   return { fit: scale, kind: 'scale' };
 }

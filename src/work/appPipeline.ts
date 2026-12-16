@@ -1,5 +1,6 @@
 // The pipeline of §5.2 wired to the app: the bot (logged in with Telegram), the recorded days kept on this device,
 // the facts store, the public geocoder with a cache kept in localStorage. Runs with the app and after every bot read.
+import { indexLocalDays } from '../history/importLocal';
 import { WORK } from '../config';
 import { searchPlaces } from '../geocode/photon';
 import { loadAuth } from '../loads/auth';
@@ -67,6 +68,22 @@ export async function createAppPipeline(loads: LoadsService): Promise<AppPipelin
     dateOf: (ts) => dateIn(ts, tz),
     saveData,
   });
+  // Local exported days are not present in the bot's list. Index them once, using the same persisted facts.
+  let pending = false;
+  let indexing = false;
+  const local = (): void => {
+    pending = true;
+    if (indexing) return;
+    indexing = true;
+    void (async () => {
+      while (pending) {
+        pending = false;
+        await indexLocalDays(trips, facts, dateIn(Date.now(), tz)).catch(() => undefined);
+      }
+    })().finally(() => { indexing = false; });
+  };
+  trips.subscribe(local);
+  local();
   // every bot read: the phone may have sent more of the day
   loads.subscribe(() => { if (loads.status().phase === 'updated') void pipeline.run(); });
   return { pipeline, facts };

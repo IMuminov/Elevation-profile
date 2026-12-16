@@ -1,19 +1,17 @@
-import { ALERT_DISTANCE_M, MIN_ETA_SPEED_MPS, MIN_MOVING_MPS } from '../config';
-import { gradeClass } from '../profile/grades';
-import { gradeClassColors, inkOn } from './gradeTokens';
+import { ALERT_DISTANCE_M } from '../config';
+import { TRUCK_LIVE } from '../truck/config';
+import type { Forecast } from '../truck/ui/forecast';
 import type { Store } from '../state/store';
 import { throttle } from '../util/debounce';
-import { formatDistance, formatDuration, formatElevation, formatGrade } from '../util/units';
+import { formatDistance, formatElevation } from '../util/units';
 import { h } from './dom';
-
-const signed = (m: number, units: 'imperial' | 'metric') =>
-  `${m >= 0 ? '+' : '−'}${formatElevation(Math.abs(m), units)}`;
 
 export interface AheadPanel {
   /** Off-route banner: shown above the stats strip while driving. */
   banner: HTMLElement;
   /** Secondary look-ahead cards (behind the "Trip details" disclosure). */
   cards: HTMLElement;
+  attachForecast(f: Forecast): void;
 }
 
 export interface AheadPanelOptions {
@@ -25,6 +23,7 @@ export function createAheadPanel(store: Store, opts: AheadPanelOptions): AheadPa
   const banner = h('div', { class: 'ahead-banner', role: 'alert', hidden: true });
   const cards = h('div', { class: 'ahead-cards' });
   const root = h('div', { class: 'ahead', 'aria-label': "What's ahead" }, cards);
+  let forecast: Forecast | null = null;
   const render = () => {
     const s = store.get();
     const la = s.lookahead;
@@ -54,72 +53,24 @@ export function createAheadPanel(store: Store, opts: AheadPanelOptions): AheadPa
       );
     } else banner.hidden = true;
 
-    const total = s.profile.stats.totalDistance;
-    const remaining = total - prog.distanceAlong;
-    const moving = (s.speedMps ?? 0) > MIN_MOVING_MPS;
-    const eta = moving ? formatDuration(remaining / Math.max(s.speedMps!, MIN_ETA_SPEED_MPS)) : null;
-    const win = formatDistance(la.windowEnd - prog.distanceAlong, u);
+    const f = forecast?.get();
+    const stale = s.liveMode === 'gps' && (s.lastFixAt === null || Date.now() - s.lastFixAt > TRUCK_LIVE.staleMs);
+    const ready = f?.status === 'ready' && f.reference?.complete && f.reference.sim.coverage.terrainUsableFraction === 1 && f.reference.sim.coverage.lowQualityM === 0 && !(s.profile.missingFraction ?? 0);
+    const hill = ready && !stale && !prog.offRoute ? f.hills?.find((x) => x.endM > prog.distanceAlong) : null;
+    const distance = hill ? Math.max(0, hill.startM - prog.distanceAlong) : 0;
+    const text = stale || prog.offRoute ? 'Terrain unavailable — position uncertain'
+      : !ready ? 'Terrain forecast unavailable'
+      : !hill ? 'No significant grades ahead'
+      : `${hill.gradePct >= 0 ? 'Climb' : 'Descent'} ${distance > 0 ? `in ${formatDistance(distance, u)}` : 'now'} · ${hill.gradePct >= 0 ? '+' : ''}${hill.gradePct.toFixed(1)}% for ${formatDistance(hill.endM - Math.max(hill.startM, prog.distanceAlong), u)}`;
+    const near = !!hill && distance <= ALERT_DISTANCE_M;
+    cards.replaceChildren(h('div', { class: `ahead-card steep${near ? ' near' : ''}` },
+      h('span', { class: 'ahead-label' }, 'Next hill'),
+      h('strong', { class: 'ahead-med' }, text),
+      hill ? h('small', null, `Model: ${hill.fuelGal.toFixed(1)} gal over entire hill · ${formatElevation(Math.abs(hill.elevationDeltaM), u)} elevation change · low speed ${Math.round(hill.minimumMps * (u === 'metric' ? 3.6 : 2.236936))} ${u === 'metric' ? 'km/h' : 'mph'} (estimate)`) : null));
 
-    const now = h(
-      'div',
-      { class: 'ahead-card' },
-      h('span', { class: 'ahead-label' }, 'Now'),
-      h('strong', { class: 'ahead-big' }, formatElevation(la.currentElevation, u)),
-      h(
-        'span',
-        {
-          class: 'grade-pill',
-          style: (() => {
-            const bg = gradeClassColors()[gradeClass(la.currentGrade)]!;
-            return { background: bg, color: inkOn(bg) };
-          })(),
-        },
-        `${la.currentGrade >= 0 ? '▲' : '▼'} ${formatGrade(Math.abs(la.currentGrade)).replace('+', '')}`,
-      ),
-      h('small', null, `${formatDistance(remaining, u)} to go${eta ? ` · ETA ${eta}` : ''}`),
-    );
-    const nextN = h(
-      'div',
-      { class: 'ahead-card' },
-      h('span', { class: 'ahead-label' }, `Next ${win}`),
-      h('strong', { class: 'ahead-big' }, signed(la.netChange, u)),
-      h('small', null, `▲ ${formatElevation(la.totalClimb, u)} · ▼ ${formatElevation(la.totalDescent, u)}`),
-    );
-    let steepText = 'No steep grades ahead';
-    let near = false;
-    if (la.nextSteep) {
-      const seg = la.nextSteep;
-      const len = formatDistance(seg.endD - seg.startD, u);
-      const dir = seg.avgGrade >= 0 ? '▲' : '▼';
-      const gr = `${dir} ${Math.abs(seg.avgGrade).toFixed(1)} % ${seg.avgGrade >= 0 ? 'upgrade' : 'downgrade'}`;
-      if (la.insideSteep) {
-        steepText = `${gr} — now on it, ${formatDistance(Math.max(0, seg.endD - prog.distanceAlong), u)} left`;
-        near = true;
-      } else {
-        steepText = `${gr} in ${formatDistance(la.distanceToNextSteep ?? 0, u)} — ${len} long`;
-        near = (la.distanceToNextSteep ?? Infinity) <= ALERT_DISTANCE_M;
-      }
-    }
-    const steep = h(
-      'div',
-      { class: `ahead-card steep${near ? ' near' : ''}` },
-      h('span', { class: 'ahead-label' }, 'Next steep grade'),
-      h('strong', { class: 'ahead-med' }, steepText),
-    );
-    const high = h(
-      'div',
-      { class: 'ahead-card' },
-      h('span', { class: 'ahead-label' }, 'Highest ahead'),
-      h(
-        'strong',
-        { class: 'ahead-med' },
-        `${formatElevation(la.highest.e, u)} in ${formatDistance(Math.max(0, la.highest.d - prog.distanceAlong), u)}`,
-      ),
-    );
-    cards.replaceChildren(now, nextN, steep, high);
   };
   const throttled = throttle(render, 250);
   store.subscribe(['liveMode', 'lookahead', 'progress', 'units', 'speedMps', 'rerouteStatus'], throttled);
   render();
-  return { banner, cards: root };
+  return { banner, cards: root, attachForecast(f) { if (forecast !== f) { forecast = f; f.subscribe(throttled); render(); } } };
 }

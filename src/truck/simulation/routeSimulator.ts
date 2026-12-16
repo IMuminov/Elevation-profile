@@ -18,9 +18,9 @@ const HYPOTHETICAL = ' Speeds are hypothetical targets (no speed-limit data), no
 
 const finite = (x: number | undefined): x is number => x !== undefined && Number.isFinite(x);
 
-/** Grade (fraction) for segment i: mean of the node responsive grades, falling back to fuel then sustained grade. */
+/** Grade (fraction) for segment i: mean of the node fuel grades, falling back to sustained grade. */
 export function segmentGrade(t: TruckTerrain, i: number): number {
-  for (const arr of [t.responsiveGrade, t.fuelGrade, t.sustainedGrade]) {
+  for (const arr of [t.fuelGrade, t.sustainedGrade]) {
     const a = arr[i];
     const b = arr[i + 1];
     if (finite(a) && finite(b)) return (a + b) / 2;
@@ -175,7 +175,7 @@ export function simulateRoute(
       const fr = evaluateFuel(profile, {
         speedMps: (state.speedMps + res.state.speedMps) / 2, gradeFraction: grade, accelMps2: res.accelMps2, massKg: mass,
         rpm: res.rpm, maxEnginePowerW: availablePowerW(res.rpm, profile.ratedPowerW), airDensity: rho, crrFactor: crrF,
-        drivetrainEngaged: true, // in gear: no fuel while the road needs no power (model audit M6)
+        drivetrainEngaged: opts.drivetrainEngaged, // DT12 may coast in neutral; unknown uses idle
       });
       if (fr.fuelGalPerH === null) reduced = true;
       fuel += ((fr.fuelGalPerH ?? profile.idleFuelGalPerH) * h) / 3600;

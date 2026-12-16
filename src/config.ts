@@ -464,7 +464,7 @@ export const STATE_ZONES: Readonly<Record<string, string>> = {
 /** A load's fuel estimate (src/finance/fuelEstimate.ts; payload documented in docs/FINANCE.md). */
 export const FINANCE = {
   /** Fuel model identity saved with every estimate; bump when the simulator changes. */
-  fuelModelVersion: 'truck-sim-2',
+  fuelModelVersion: 'truck-sim-3',
   /** Mixed-trip MPG for deadhead miles that the route simulation does not cover, used only until the fill-ups give a
    *  measured one (src/fuel/measuredMpg.ts): an old 8.1 dash-mpg trip in ground miles. */
   deadheadMpg: 7.75,
@@ -722,7 +722,7 @@ export const TRIP = {
     multMax: 2,
     /** Saved on this device (a few KB: one row of six numbers per interval). */
     /** Bump when the features' maths changes: saved rows of an older version are left out of the fit. */
-    featureVersion: 3,
+    featureVersion: 4,
     /** Two fitted multipliers whose posterior correlation is at least this (in size) are shown as not separable. */
     tangledCorr: 0.7,
     storageKey: 'ep:trip-calibration',
@@ -1037,4 +1037,19 @@ export const ENTRY = {
   rate: { min: 50, max: 100_000 },
   /** MAX_TEXT of the bot's src/apply.js: a longer load text is refused. */
   loadTextMax: 8000,
+} as const;
+
+/** Driving history: conservative defaults; evidence remains in shadow mode until validated. */
+export const HISTORY = {
+  windowDays: 90,
+  halfLifeDays: 30,
+  minLaneTrips: 3,
+  minLaneMiles: 100,
+  laneBlendMiles: 300,
+  minOverlap: 0.7,
+  maxTripWeightShare: 0.4,
+  minProspectiveIntervals: 10,
+  corridorCellDegrees: 0.005,
+  massToleranceFraction: 0.2,
+  modelVersion: 'history-1',
 } as const;

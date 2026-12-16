@@ -61,14 +61,14 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
     },
     profile: async (route) => (await import('../profile/buildProfile')).buildProfile(route),
     simulate: async (_route, profile, cruiseMph, weightLb) => {
-      const [{ SimulationClient }, { createRouteWorker }, { terrainFromProfile }, { profileFromSettings }, { defaultDrivetrain }] = await Promise.all([
+      const [{ SimulationClient }, { createRouteWorker }, { terrainFromProfile }, { resolveSharedProfile }, { defaultDrivetrain }] = await Promise.all([
         import('../truck/worker/simulationClient'), import('../truck/worker/createWorker'), import('../truck/live/liveController'),
-        import('../truck/state/truckSettings'), import('../truck/physics/transmissionModel'),
+        import('../truck/state/resolveProfile'), import('../truck/physics/transmissionModel'),
       ]);
       const [{ lbToKg }, { monthSeaLevelTempC }] = await Promise.all([import('../truck/physics/units'), import('../truck/physics/atmosphere')]);
       client ??= new SimulationClient(createRouteWorker);
       const sims = await client.run({
-        terrain: terrainFromProfile(profile), profile: profileFromSettings(settings.get()).profile,
+        terrain: terrainFromProfile(profile), profile: resolveSharedProfile().effective,
         drivetrain: defaultDrivetrain(), base: { massKg: lbToKg(weightLb), seaLevelTempC: monthSeaLevelTempC(new Date()) }, speedsMph: [cruiseMph],
       });
       const sim = sims?.[0];

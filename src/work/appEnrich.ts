@@ -4,16 +4,16 @@
 // store, which keeps collecting fill-up intervals. It runs `WORK.enrich.delayMs` after the work model changes.
 import { WORK } from '../config';
 import type { Fillup } from '../fuel/fillups';
-import { calibSignature, effectiveProfile, saveIntervals } from '../trip/calibLink';
+import { saveIntervals } from '../trip/calibLink';
 import { sharedCalibStore } from '../trip/calibStore';
 import { demSampler } from '../trip/trackGrade';
 import { prepareDay, type TripResult } from '../trip/tripData';
-import { modelBasis, newSegmentCache } from '../trip/tripModel';
+import { newSegmentCache } from '../trip/tripModel';
 import { sharedTripStore } from '../trip/tripStore';
 import { computeTripWeather, type TripWeather } from '../trip/tripWeather';
 import type { TruckProfile } from '../truck/physics/profile';
 import { sharedSettings } from '../truck/state/sharedSettings';
-import { profileFromSettings } from '../truck/state/truckSettings';
+import { resolveProfile } from '../truck/state/resolveProfile';
 import { createRouteWorker } from '../truck/worker/createWorker';
 import { TripModelClient } from '../truck/worker/tripModelClient';
 import { combinedWeather, liveCovers } from '../weather/live';
@@ -42,7 +42,8 @@ export interface AppEnrichDeps { work: WorkService; pipe: AppPipeline; store: En
 export async function startEnrich({ work, pipe, store, fillups }: AppEnrichDeps): Promise<EnrichJob> {
   const trips = await sharedTripStore();
   const calib = sharedCalibStore();
-  const prior = (): TruckProfile => profileFromSettings(sharedSettings().get()).profile;
+  const resolved = () => resolveProfile(sharedSettings().get(), calib);
+  const prior = (): TruckProfile => resolved().prior;
   let client: TripModelClient | null = null;
   const job = createEnrichJob({
     work: () => work.get(),
@@ -55,11 +56,11 @@ export async function startEnrich({ work, pipe, store, fillups }: AppEnrichDeps)
     model: {
       sampler: demSampler,
       get client() { return (client ??= new TripModelClient(createRouteWorker)); },
-      profile: () => effectiveProfile(calib, prior()),
+      profile: () => resolved().effective,
       priorProfile: prior,
       cache: newSegmentCache(),
     },
-    basis: () => `${modelBasis(prior())}|${calibSignature(calib, prior())}`,
+    basis: () => resolved().signature,
     store,
     calibrate: (run, r) => { saveIntervals(calib, run, r, prior(), Date.now()); },
     saveData,
