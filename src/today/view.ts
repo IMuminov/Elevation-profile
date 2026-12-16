@@ -5,7 +5,7 @@ import type { Week } from '../work/types';
 import type { LoadsStatus } from '../loads/service';
 import { usdCents, usdWhole, waitingText } from '../money/summary';
 import { h } from '../ui/dom';
-import { row, rowGroup } from '../ui/listRow';
+import { row } from '../ui/listRow';
 import { waitChip } from '../ui/waitChip';
 import type { AttentionItem } from './attention';
 import type { Counters } from './counters';
@@ -74,13 +74,24 @@ export function weekView(w: Week | undefined): HTMLElement {
 
 export const attentionKey = (items: readonly AttentionItem[]): string => items.map((it) => `${it.id}:${it.title}:${it.detail}`).join('|');
 
+/** Whether the owner opened "Needs attention": kept over the redraws, so a refresh never closes it under them. */
+let attentionOpen = false;
+
+/** At the very bottom of Today, collapsed until opened (owner, 2026-12-16). The count is in the title. */
 export function attentionView(items: readonly AttentionItem[], open: (it: AttentionItem) => void): HTMLElement {
-  if (!items.length) return h('p', { class: 'ns-note td-clear' }, 'Nothing needs attention.');
-  return rowGroup(items.map((it) => {
-    const r = row({ title: it.title, subtitle: it.detail, icon: it.kind === 'statement' ? 'receipt' : it.kind === 'fillup-miles' ? 'fuelPump' : 'clock', onClick: () => open(it) });
-    r.dataset.fkey = `att:${it.id}`;
-    return r;
-  }), { heading: 'Needs attention' });
+  const rows = items.length
+    ? items.map((it) => {
+      const r = row({ title: it.title, subtitle: it.detail, icon: it.kind === 'statement' ? 'receipt' : it.kind === 'fillup-miles' ? 'fuelPump' : 'clock', onClick: () => open(it) });
+      r.dataset.fkey = `att:${it.id}`;
+      return r;
+    })
+    : [];
+  const d = h('details', { class: 'ns-group td-attention' },
+    h('summary', { class: 'ns-group-title td-attention-title' }, items.length ? `Needs attention (${items.length})` : 'Needs attention'),
+    rows.length ? h('div', { class: 'ns-list' }, ...rows) : h('p', { class: 'ns-note td-clear' }, 'Nothing needs attention.'));
+  d.open = attentionOpen;
+  d.addEventListener('toggle', () => { attentionOpen = d.open; });
+  return d;
 }
 
 /** Logged out, loading, or a first read that failed. */

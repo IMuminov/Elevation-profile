@@ -2297,3 +2297,9 @@ close it), which then ran to this morning and pushed every later trip onto the s
 | **Delivered lists the right load first** (`stampCandidates`, `src/entry/stamps.ts`, and the bot's `src/stamp.js`): a load the truck has moved on from (another load picked up after its Picked up, or its delivery date more than `STAMP_STALE_DELIVERY_DAYS` = 2 days ago) is listed last. | Today's one-tap Delivered offers the first load only. |
 | **A time that does not fit is asked about first** (`stampConflict`): another load picked up between this load's pickup and the time. Exact for taps; an appointment counts a day either way, so the next load on the same day never warns. Website and app: an "Is this the right load?" sheet (Save anyway / Cancel); the bot: **✅ Save anyway** or Cancel. The bot's write API does not ask (the app asks before it sends). | A guard, not a refusal: the owner may really have delivered late. |
 | **`orderLoads`: a trip wholly inside the previous one cuts that one back to its start** (flagged "Times overlap another trip") instead of being flattened to its end. A partial overlap still moves the later trip, as before. | One bad time touches one trip only. |
+
+## 2026-12-16 — "Needs attention" at the very bottom of Today, collapsed (owner's request)
+
+| Decision | Why |
+|---|---|
+| `attentionView` (`src/today/view.ts`) is a `<details>`, closed by default, titled "Needs attention (N)", and `attentionSlot` is now the last block of the Today page (under both columns, full width). It stays open over redraws once the owner opened it. It appears only on Today. | Owner: don't need it in the way; keep it at the bottom, collapsed. The e2e tests open it first. |

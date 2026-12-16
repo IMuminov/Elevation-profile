@@ -51,7 +51,10 @@ test('opens on Today: the live load, the week so far, and what needs attention',
   // Part 12: the week so far is the work model's week: net, per hour over 168 h, trips, loaded miles
   const week = today(page).getByRole('group', { name: 'This week in figures' });
   for (const label of ['Net so far', 'Per hour (168 h)', 'Trips', 'Loaded miles']) await expect(week).toContainText(label);
-  const attention = today(page).locator('.ns-group').filter({ hasText: 'Needs attention' });
+  const attention = today(page).locator('details.td-attention');
+  await expect(attention).toHaveJSProperty('open', false); // collapsed until opened
+  await expect(attention.getByRole('button', { name: /No rate yet/ })).toBeHidden();
+  await attention.locator('summary').click();
   await expect(attention).toContainText('No rate yet');
   await page.screenshot({ path: 'tests/e2e/shots/today.png' });
   // a load row opens that load's Trip screen on Weeks
@@ -64,7 +67,8 @@ test('a delivered load with no Delivered time needs attention', async ({ page })
   const DONE = { ...base, id: 'T3', loadNo: 'T3', rate: 1500, pickup: stopOf('12-02-2026 08:00', DAL, '75201'), delivery: stopOf('12-03-2026 09:00', ATL, '30303'), miles: { deadhead: 0, loaded: 780, total: 780 } };
   const TAPPED = { ...DONE, id: 'T4', loadNo: 'T4', pickup: stopOf('12-04-2026 08:00', ATL, '30303'), delivery: stopOf('12-05-2026 09:00', DAL, '75201'), pickedUpAt: '2026-12-04T13:30:00.000Z', deliveredAt: '2026-12-05T15:10:00.000Z' };
   await boot(page, [LIVE, DONE, TAPPED]);
-  const attention = today(page).locator('.ns-group').filter({ hasText: 'Needs attention' });
+  const attention = today(page).locator('details.td-attention');
+  await attention.locator('summary').click();
   const row = attention.getByRole('button', { name: /no Delivered time given/ });
   await expect(row).toHaveCount(1, { timeout: 15_000 });
   await expect(row).toContainText('Dallas');
@@ -209,13 +213,13 @@ test('a wide screen: the title over the content, and two columns', async ({ page
   const title = await today(page).locator('h1').boundingBox();
   const content = await today(page).locator('.td-content').boundingBox();
   const card = await live.boundingBox();
-  const attention = await today(page).locator('.ns-group').filter({ hasText: 'Needs attention' }).boundingBox();
-  expect(title && content && card && attention).toBeTruthy();
+  const attention = await today(page).locator('details.td-attention').boundingBox();
+  const lastOther = await today(page).locator('.td-body').boundingBox();
+  expect(title && content && card && attention && lastOther).toBeTruthy();
   expect(Math.abs(title!.x - content!.x)).toBeLessThan(2); // the title lines up with the content column (same width and padding)
   expect(Math.abs(title!.width - content!.width)).toBeLessThan(2);
   expect(card!.width).toBeGreaterThan(500);
-  expect(attention!.x).toBeGreaterThan(card!.x + card!.width); // Needs attention sits beside the live card
-  expect(attention!.y).toBeLessThan(card!.y + card!.height);
+  expect(attention!.y).toBeGreaterThanOrEqual(lastOther!.y + lastOther!.height - 1); // Needs attention is the last block, under both columns
   await page.screenshot({ path: 'tests/e2e/shots/today-wide.png' });
 });
 

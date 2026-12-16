@@ -97,9 +97,10 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     ...(deps.fuelNow ? [row({ title: 'Fuel now', subtitle: 'Fuel, cost and MPG of the route on the map', icon: 'fuelPump' as const, onClick: openFuelNow })] : []),
   ], { heading: 'Add' });
   const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, forecastSlot.el, weekSlot.el);
-  const side = h('div', { class: 'td-col td-col-side' }, attentionSlot.el, stampSlot.el, routeGroup);
+  const side = h('div', { class: 'td-col td-col-side' }, stampSlot.el, routeGroup);
   const body = h('div', { class: 'td-body' }, stateSlot.el, main, side);
-  page.content.append(createSyncStrip(sharedOutbox(), svc), body);
+  // what needs attention is last on the page, collapsed (owner, 2026-12-16)
+  page.content.append(createSyncStrip(sharedOutbox(), svc), body, attentionSlot.el);
   app.append(page.el);
 
   let isOpen = false;
