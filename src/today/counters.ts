@@ -14,7 +14,7 @@ export type Currency = { kind: 'usd' } | { kind: 'uzs'; rate: FxRate };
 export interface Counters {
   el: HTMLElement;
   /** `traffic`: the bot's TomTom ETA while fresh; the ETA tile then shows it, with the average-speed ETA under it. */
-  set(e: Earnings, cur: Currency, traffic?: TrafficEta | null): void;
+  set(e: Earnings, cur: Currency, traffic?: { eta: TrafficEta; to: string } | null): void;
 }
 
 /** One amount in the chosen currency: whole dollars, UZS in whole so'm (`11,329,000 UZS`). */
@@ -61,9 +61,10 @@ export function createCounters(): Counters {
       put(mpg.value, e.estMpg === null ? '—' : e.estMpg.toFixed(1));
       put(mpg.sub, e.estMpg === null ? 'no fuel estimate yet' : `for this trip${e.milesDone === null ? '' : ` · ${Math.round(e.milesDone)} mi done`}`);
       if (traffic) {
-        const delayMin = Math.round(traffic.trafficDelayS / 60);
-        put(eta.value, etaText(trafficArrival(traffic), e.now));
-        put(eta.sub, [delayMin >= 1 ? `traffic +${delayMin} min` : 'traffic clear', traffic.lengthM === null ? '' : `${Math.round(traffic.lengthM / 1609.344)} mi left`,
+        const t = traffic.eta;
+        const delayMin = Math.round(t.trafficDelayS / 60);
+        put(eta.value, etaText(trafficArrival(t), e.now));
+        put(eta.sub, [traffic.to, delayMin >= 1 ? `traffic +${delayMin} min` : 'traffic clear', t.lengthM === null ? '' : `${Math.round(t.lengthM / 1609.344)} mi left`,
           e.etaAt === null ? '' : `avg speed ${etaText(e.etaAt, e.now)}`].filter(Boolean).join(' · '));
       } else {
         const hoursLeft = e.etaAt === null ? null : Math.max(e.etaAt - e.now, 0) / 3_600_000;

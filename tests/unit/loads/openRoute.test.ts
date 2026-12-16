@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Place } from '../../../src/geocode/photon';
 import type { Load } from '../../../src/loads/api';
-import { openLoadRoute, stopQueries } from '../../../src/loads/openRoute';
+import { locate, openLoadRoute, stopQueries } from '../../../src/loads/openRoute';
 import { createStore, defaultState } from '../../../src/state/store';
 
 const load: Load = {
@@ -19,6 +19,16 @@ describe('stopQueries', () => {
     const read = { when: null, address: '900 W TEST AVE SALT LAKE CITY, UT 84104', street: '900 W TEST AVE', city: 'Salt Lake City', state: 'UT', zip: '84104' };
     expect(stopQueries(read)).toEqual(['900 W TEST AVE, Salt Lake City, UT 84104', 'Salt Lake City, UT', '84104']);
     expect(stopQueries(null)).toEqual([]);
+  });
+});
+
+describe('locate', () => {
+  it('says how exact the stop it found is: the street address, else the city, else the ZIP centre', async () => {
+    const wi = (lng: number): Place[] => [hit(lng, 42.9, 'Oak Creek, Wisconsin')];
+    expect((await locate(load.delivery, async () => wi(-87.9)))?.found).toBe('address');
+    expect((await locate(load.delivery, async (q) => (q === 'Oak Creek, WI' ? wi(-87.8) : [])))?.found).toBe('city');
+    expect((await locate(load.delivery, async (q) => (q === '53154' ? wi(-87.7) : [])))?.found).toBe('zip');
+    expect(await locate(load.delivery, async () => [])).toBeNull();
   });
 });
 
