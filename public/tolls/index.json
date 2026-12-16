@@ -99,12 +99,12 @@
   },
   {
    "id": "plains",
-   "file": "plains.2026-12-15.json",
+   "file": "plains.2026-12-16.json",
    "bbox": [
-    -105.064197,
+    -105.197049,
     33.92658,
     -94.518,
-    40.077381
+    40.084944
    ],
    "states": [
     "KS",
@@ -130,12 +130,12 @@
   }
  ],
  "coverage": {
-  "verified": 208,
-  "total": 329,
+  "verified": 210,
+  "total": 332,
   "byStatus": {
-   "verified": 208,
+   "verified": 210,
    "pending": 11,
-   "trucks-prohibited": 25,
+   "trucks-prohibited": 26,
    "local": 34,
    "out-of-scope": 50,
    "no-truck-toll": 1
@@ -560,6 +560,12 @@
     "elizabeth-river-tunnels"
    ]
   },
+  "snjb": {
+   "region": "midatlantic",
+   "facilities": [
+    "snjb"
+   ]
+  },
   "pocahontas": {
    "region": "midatlantic",
    "facilities": [
@@ -660,6 +666,12 @@
    "region": "west",
    "facilities": [
     "adams-avenue-parkway"
+   ]
+  },
+  "northwest-parkway": {
+   "region": "plains",
+   "facilities": [
+    "northwest-parkway"
    ]
   }
  }

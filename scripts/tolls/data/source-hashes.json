@@ -158,6 +158,9 @@
   "https://www.njta.gov/document/2026-turnpike-class-6-6-axle-trucks/": "c7aa565c753b8d2a0a7f9ce4b96a1baadda2f1536c52bc7726e3bc57c2da3e4f"
  },
  "nh-turnpikes": {},
+ "northwest-parkway": {
+  "https://nwpky.com/driver-information/": "fe706620f66c62a53acae14174d180bb9f2a681af0b19fa0bd5305a5bb813508"
+ },
  "ntta": {
   "https://www.ntta.org/sites/default/files/2025-06/NTTAS_2025-2027_Toll%20Rate%20Tables.pdf": "525ab51c0fd47dc083e5a490dbfff0fb2f94fe11b545def465a6958f971a02cf"
  },
@@ -222,6 +225,7 @@
   "https://www.rmtaonline.org/toll-rates/": "cd0911ae89a87ab2d2193494571d8736b4b0bac76d6e0cf0c33912c137d0bbad"
  },
  "sh130-concession": {},
+ "snjb": {},
  "southern-connector": {
   "https://www.southernconnector.com/rates-palpass.html": "d3e030b1bb2410a3a67bce85647f5176cec981bfccf5966b11b109dbbcfb0185",
   "https://www.southernconnector.com/rates-cash.html": "466892e0b8bd8466a10afaf9d8d591e33f9a642870a5ad3eef677669f3ec6d4e"

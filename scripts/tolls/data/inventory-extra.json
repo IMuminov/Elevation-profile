@@ -93,7 +93,8 @@
    "tier": "2",
    "part": "T2-F6",
    "planned_status": "pending",
-   "prohibCheck": "Colorado: 4+ axle vehicles allowed with a $25.00 surcharge (CDOT, codot.gov/programs/expresslanes/use, checked 2026-12-15)."
+   "prohibCheck": "Colorado: 4+ axle vehicles allowed with a $25.00 surcharge (CDOT, codot.gov/programs/expresslanes/use, checked 2026-12-15).",
+   "deferred": "Deferred (T2-F6, 2026-12-16): C-470 (I-25 to Wadsworth; EB zones 1-2, WB zones 1-3; October 29, 2026 - June 30, 2027: 5 am - 9 pm dynamic, ExpressToll $0.95 to a published maximum of $1.40-$4.10, night flat $0.95; LicensePlateToll $2.38-$10.25); I-25 North segment 2 (US 36 - 120th, $1.60-$4.30, plate $5.20-$9.50) and segment 3 (120th - E-470, $1.50-$3.10, plate $4.40-$6.85), July 1, 2026 - June 30, 2027; I-25 Berthoud - Fort Collins segments 6-8 (October 29, 2026 - June 30, 2027: dynamic $1.00 to $3.40-$4.75, plate $2.00-$9.50); I-25 South Gap (Monument - Castle Rock) zones 1-2 (July 1, 2026 - June 30, 2027: dynamic $1.95-$2.50, plate $4.90-$6.25). Trucks are allowed (\"4+ axle vehicles can use all Colorado Express Lanes except on I-70 from Idaho Springs to Empire. All 4+ axle vehicles are charged a $25.00 surcharge\", codot.gov/programs/expresslanes/use) and CDOT publishes every schedule (codot.gov/programs/expresslanes/toll-rates): 5 axles = the ExpressToll or LicensePlateToll rate + $25.00 per zone. Not priced because no route can use them: \"Travelers are never forced to pay a toll and can always choose to travel in the adjacent free general-purpose lanes\" (same page); in OSM the lanes are their own ways tagged hov=designated, which the public truck router never uses, or lanes of the general carriageway; a charge point there would charge every truck on the general lanes (DECISIONS \"Tolls PROHIB\"). Recorded truck routes along every corridor have no toll stretch (tests/unit/tollT2f6.test.ts)."
   },
   {
    "id": "X-9",
@@ -333,6 +334,43 @@
    "source": "https://www.hctra.org/TollRates",
    "tier": "2",
    "part": "T2-B4",
+   "planned_status": "pending"
+  },
+  {
+   "id": "X-32",
+   "state": "Colorado",
+   "name": "I-70 Mountain Express Lanes (Idaho Springs to Empire, eastbound and westbound)",
+   "authority": "Colorado Department of Transportation (Colorado Transportation Investment Office)",
+   "source": "https://www.codot.gov/programs/expresslanes/enforcementprogram",
+   "tier": "2",
+   "part": "T2-F6",
+   "planned_status": "trucks-prohibited",
+   "ban": {
+    "rule": "\"Due to the narrow nature of the Mountain Express Lanes, no vehicle with more than two axles or exceeding 25 feet in length can travel in these Express Lanes at any time.\" (also on CDOT's toll schedule: \"the following vehicles are prohibited: Those with more than two axles. Vehicles exceeding 25 feet in length. Vehicles towing trailers.\"); \"4+ axle vehicles can use all Colorado Express Lanes except on I-70 from Idaho Springs to Empire\" (codot.gov/programs/expresslanes/use)",
+    "url": "https://www.codot.gov/programs/expresslanes/enforcementprogram",
+    "checked": "2026-12-16"
+   }
+  },
+  {
+   "id": "X-33",
+   "state": "Colorado",
+   "name": "Central 70 Express Lanes (I-70, I-25 to Chambers Road)",
+   "authority": "Colorado Department of Transportation (Colorado Transportation Investment Office)",
+   "source": "https://www.codot.gov/programs/expresslanes/toll-rates",
+   "tier": "2",
+   "part": "T2-F6",
+   "planned_status": "pending",
+   "prohibCheck": "Colorado: 4+ axle vehicles allowed with a $25.00 surcharge (CDOT, codot.gov/programs/expresslanes/use, checked 2026-12-16).",
+   "deferred": "Deferred (T2-F6, 2026-12-16): Central 70 (I-25 to Chambers Road), \"Central 70 Toll Rates 2024-25\" (no dates printed): ExpressToll $1.50-$4.50 by time of day, LicensePlateToll $4.26-$10.08 (one westbound cell blank); \"$25 Surcharge for 4+ Axle Vehicles per Zone All Hours\". Trucks are allowed (\"4+ axle vehicles can use all Colorado Express Lanes except on I-70 from Idaho Springs to Empire. All 4+ axle vehicles are charged a $25.00 surcharge\", codot.gov/programs/expresslanes/use) and CDOT publishes every schedule (codot.gov/programs/expresslanes/toll-rates): 5 axles = the ExpressToll or LicensePlateToll rate + $25.00 per zone. Not priced because no route can use them: \"Travelers are never forced to pay a toll and can always choose to travel in the adjacent free general-purpose lanes\" (same page); in OSM the lanes are their own ways tagged hov=designated, which the public truck router never uses, or lanes of the general carriageway; a charge point there would charge every truck on the general lanes (DECISIONS \"Tolls PROHIB\"). Recorded truck routes along every corridor have no toll stretch (tests/unit/tollT2f6.test.ts)."
+  },
+  {
+   "id": "X-34",
+   "state": "Virginia",
+   "name": "South Norfolk Jordan Bridge (VA 337, Chesapeake – Portsmouth)",
+   "authority": "South Norfolk Jordan Bridge (United Bridge Partners, private)",
+   "source": "https://snjb.net/tolling/",
+   "tier": "2",
+   "part": "QA-2",
    "planned_status": "pending"
   }
  ],
