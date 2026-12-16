@@ -104,7 +104,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 16b | T2-D2 | Orange County toll roads (TCA: SR 73, 133, 241, 261; FHWA 19–21) and SR 125 South Bay Expressway (23) (needs the owner's downloads first) | Worker | ☑ | 3 verified (TCA Eastern 19, Foothill 20, San Joaquin Hills 21) from the owner-saved FY 2027 rate card (time of day by direction, FasTrak / Non-Account, 2, 3–4, 5+ axles); SR 125 (23) split to T2-D3 |
 | 16c | T2-D3 | SR 125 South Bay Expressway (23) (needs the owner's download first) | Worker | ☑ | 1 verified (SR 125 23): full length SR 905 ↔ SR 54 only, 5 axles $8.25 FasTrak / $10.50 cash (2-axle calculator × 3); partial trips, 6–7 axles unpriced; plate = cash + $2 (estimate) |
 | 17 | T2-E | Virginia, Carolinas (now also I-66 Express outside the Beltway, X-6, from PROHIB: semi-trucks allowed, toll class 10, dynamic) | Worker | ☑ | 11 verified (Pocahontas 282, Chesapeake 281, Southern Connector 219, RMTA Downtown 277 + Powhite X-30, Powhite Ext. 276, Dulles Toll Road 279, Dulles Greenway 280, Triangle 193); Boulevard Bridge 272 trucks-prohibited; Cross Island 221 and Coleman 275 out of scope (tolls ended); I-66 X-6 pending (dynamic, no published min–max); ERT X-2 split to T2-E2 |
-| 17b | T2-E2 | Elizabeth River Tunnels (X-2) (needs the owner's download first) | Worker | ☐ | Owner summary received 2026-12-16; site moved to driveerc.com |
+| 17b | T2-E2 | Elizabeth River Tunnels (X-2) (needs the owner's download first) | Worker | ☑ | 1 verified (X-2): heavy vehicles 2026 and 2027, peak / off-peak by time of entry, E-ZPass and Pay by Plate; holidays not modelled; tested on OSM-built paths (the router never uses the tunnels) |
 | 18 | T2-F | Colorado, Louisiana, Michigan, Washington, Utah, Alabama, Oregon–Washington bridges, RiverLink (now also, from PROHIB: Colorado express lanes 24, US 36 337, C-470 / I-25 South X-8, and Minnesota E-ZPass lanes 113) | Worker | ☑ | 8 verified (WSDOT Tacoma Narrows 285, SR 520 316, SR 99 tunnel X-4; Bridge of the Gods 207; Mackinac 104; RiverLink X-3; Causeway 87; LA 1 317), Hood River 284 trucks-prohibited; Colorado → T2-F2, Alabama + Utah → T2-F3, Minnesota → T2-F4 |
 | 18b | T2-F2 | Colorado: E-470 (26), Northwest Parkway (25), express lanes (24, US 36 337, C-470 / I-25 X-8: dynamic + $25 surcharge for 4+ axles) | Worker | ☑ | E-470 26 verified (plazas A–E, 30 of 40 tolled ramps, 3+ axle 9 a.m.–12 p.m. discount); Northwest Parkway → T2-F5, express lanes → T2-F6 |
 | 18c | T2-F3 | Alabama toll roads (1–4: American Roads) and Adams Avenue Parkway (268, Utah) (needs the owner's downloads first) | Worker | ☐ | Unblocked 2026-12-16: the three Alabama rate pages and aaptoll.com now answer (checked against the owner summary: they match) |
@@ -237,6 +237,9 @@ leave it `local` with a reason.
 ## Handoff notes
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+**T2-E2 done (2026-12-16).** Elizabeth River Tunnels verified (DECISIONS "Tolls T2-E2").
+- **Each January:** ERC adds a new table; save the page and a worker adds the version in `ops/ert.mjs`. **For QA-2:** the VA 337 / Jordan Bridge "No charge" artefact (see DECISIONS).
 
 **T2-D3 done (2026-12-16).** SR 125 full length verified (DECISIONS "Tolls T2-D3").
 - **Optional follow-up (worker):** price the partial trips (East H St, Birch Rd, Otay Lakes Rd) once the OSM exits 1, 5, 6, 7 are tied to street names (the router's maneuver signs or SANDAG's map), and add them as pairs in `ops/sr125.mjs`.

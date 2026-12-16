@@ -2164,3 +2164,14 @@ Wed 2026-12-16 10:00 ET, each summed by hand from the operator's own schedule or
 | **Version** from 2012-06-30 ("effective 06/30/2012, unchanged since"), no end. | The calculator's own date. |
 | **Positions:** the toll road's last exit is signed "8" by the router (the free ramp to SR 54), so SR 54 = exit 8 and the south end is the SR 905 junction. Recorded routes (`tests/fixtures/valhalla-t2d3.json`, `tests/unit/tollT2d3.test.ts`): full length both ways $8.25 (FasTrak) / $10.50 (cash); a trip from the middle to SR 54 is unpriced; 6 axles unpriced. | |
 
+## 2026-12-16 — Tolls T2-E2: Elizabeth River Tunnels (X-2)
+
+| Decision | Why |
+|---|---|
+| **Verified from the owner's transcription** (`ops/ert.mjs`, `.cache/tolls/ert/owner-summary-2026-12-15.pdf`, copy in `docs/tolls-owner-files/`). driveerc.com is a JavaScript app. The build parses the 2026 and 2027 heavy-vehicle tables and fails unless the five bands agree (all peaks equal, all off-peaks equal) and plate − E-ZPass equals the printed processing fee ($4.83 in 2026, $5.00 in 2027). | Plan §6.3. |
+| **Classes:** "Heavy Vehicle" = 3 or more axles, one rate; 2 axles are not in the summary → not priced. | No guessing. |
+| **Time bands:** peak 5:30–9:00 a.m. and 2:30–7:00 p.m. Monday–Friday by time of entry (`timeBands`), off-peak otherwise, all day on weekends. **Holidays** (7 listed) are off-peak all day in the operator's rule but the framework has no holiday calendar: a weekday holiday shows the peak rate (an overestimate; noted in the facility). | Framework limit; a change needs a lead. |
+| **Versions:** 2026 (Jan 1, 2026 – Jan 1, 2027) and 2027 (from Jan 1, 2027). The same rates in both tunnels. E-ZPass only is accepted (others billed Pay by Plate). | The owner's summary. |
+| **Positions** (OSM toll gantries, no operator tags): Midtown 4638557430 (EB 88°) and 4638558478 (WB 268°); Downtown 6003881984 (EB 83°) and 6003882486 (WB 267°); radius 40 m. Both directions are charged (a gantry in each direction; the summary says "per tunnel crossing"). | |
+| **No recorded route.** The public truck router never uses the tunnels: every Norfolk ↔ Portsmouth truck request takes VA 337 (South Norfolk Jordan Bridge). So the tests (`tests/unit/tollT2e2.test.ts`) use paths built along the OSM carriageways. **For QA-2:** such a VA 337 route is flagged toll and the matcher answers "No charge at Midtown Tunnel" (the unidentified Jordan Bridge run falls within the area tolerance of the tunnel point); the Jordan Bridge toll (private) is not in the data. A matcher change needs a lead. | |
+

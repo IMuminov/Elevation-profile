@@ -145,6 +145,7 @@ rule means a 5-axle truck is never charged (recorded with the rule in the tier p
 | TEXpress lanes (LBJ, North Tarrant Express, DFW Connector / SH 114, I-30) | 307, 308, 323, 329 | pending | trucks allowed (Class 16, base × 4) but dynamic with no published maximum: not priced (plan §5.4) | — |
 | Holland Tunnel | 124 | trucks-prohibited | no tractor-trailers or trucks with 4+ axles (Port Authority Truckers' Guide) | — |
 | Bay Area Toll Authority: San Francisco-Oakland Bay, Carquinez, Benicia-Martinez, Richmond-San Rafael, Antioch, San Mateo-Hayward, Dumbarton bridges | 8–14 | verified | BATA Resolution 184 (one table per calendar year, 2026 … 2030 from Jan 1): 2, 3, 4, 5, 6, 7+ axles; FasTrak, License Plate Account (+$0.25 from 2027), invoice (+$1.00 from 2027); E-ZPass not read in California → plate rate | one way: eastbound (I-80 east, I-680 north, SR 160 north) at Carquinez, Benicia-Martinez, Antioch; westbound at the other four; positions = OSM plaza gantries |
+| Elizabeth River Tunnels (Downtown and Midtown, Norfolk – Portsmouth), Elizabeth River Crossings | X-2 | verified | owner's transcription of driveerc.com (a JavaScript app): heavy vehicles (3+ axles) 2026 and from 2027-01-01, E-ZPass $13.59 / $7.25 (2027 $14.07 / $7.50), Pay by Plate incl. the processing fee; peak 5:30–9:00 a.m. and 2:30–7:00 p.m. Monday–Friday, weekends off-peak; holidays not modelled; 2 axles not priced | both tunnels, both directions (OSM gantries) |
 | SR 125 South Bay Expressway (SANDAG, San Diego) | 23 | verified | owner's transcription of SANDAG's calculator (2-axle $2.75 FasTrak / $3.50 cash, "effective 06/30/2012") × Caltrans' rule (3–4 axles 2×, 5 axles 3×): full length SR 905 ↔ SR 54 only ($8.25 / $10.50 for 5 axles); Pay-by-Plate = cash + $2 (estimate); 6–7 axles and shorter trips "Rate unavailable"; FasTrak, E-ZPass billed by plate | ticket facility: the interchanges are nodes (OSM), so a partial trip stays unpriced |
 | Golden Gate Bridge | 15 | verified | from 2026-07-01 (goldengate.org): 2–7+ axles; FasTrak, License Plate Account / One-Time Payment, toll invoice (= cash, none collected) | southbound only, into San Francisco |
 | Minnesota E-ZPass lanes (I-35E, I-35W, I-394, with the I-394 reversible lanes) | 113 | no-truck-toll | MnDOT: free for all when signed "open to all traffic"; large trucks (more than two axles, over 26,000 lb) get no E-ZPass tag, so they cannot use the lanes when tolled (peak hours; the I-394 reversible lanes whenever open). No facility, no charge points: the lanes run beside the general lanes, and the router keeps trucks off them (I-394, I-35W, I-35E routes recorded) | — |
@@ -187,7 +188,7 @@ Generated 2026-12-16 from `docs/tolls-coverage.json`: 329 rows (298 FHWA T-1, 31
 | T2-D2 | 3 | 3 |  |  |  |  |  |
 | T2-D3 | 1 | 1 |  |  |  |  |  |
 | T2-E | 13 | 9 | 1 | 1 |  | 2 |  |
-| T2-E2 | 1 |  | 1 |  |  |  |  |
+| T2-E2 | 1 | 1 |  |  |  |  |  |
 | T2-F | 9 | 8 |  | 1 |  |  |  |
 | T2-F2 | 1 | 1 |  |  |  |  |  |
 | T2-F3 | 5 |  | 5 |  |  |  |  |
@@ -196,7 +197,7 @@ Generated 2026-12-16 from `docs/tolls-coverage.json`: 329 rows (298 FHWA T-1, 31
 | T2-F6 | 3 |  | 3 |  |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |  |
 | OUT | 45 |  |  |  |  | 45 |  |
-| **All** | **329** | **203** | **17** | **25** | **34** | **49** | **1** |
+| **All** | **329** | **204** | **16** | **25** | **34** | **49** | **1** |
 
 Facilities with a status other than pending:
 
@@ -364,6 +365,7 @@ Facilities with a status other than pending:
 - `wsdot-sr520` (verified): FHWA/addition rows 316
 - `wv-turnpike` (verified): FHWA/addition rows 288
 - `nyc-congestion-relief-zone` (verified): FHWA/addition rows X-1
+- `elizabeth-river-tunnels` (verified): FHWA/addition rows X-2
 - `riverlink` (verified): FHWA/addition rows X-3
 - `wsdot-sr99-tunnel` (verified): FHWA/addition rows X-4
 - `drjtbc-scudder-falls` (verified): FHWA/addition rows X-9
