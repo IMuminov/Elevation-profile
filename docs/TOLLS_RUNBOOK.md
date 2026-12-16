@@ -95,7 +95,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 13b | T2-A2 | Loop 49 / Toll 49, Tyler (FHWA 261; needs the owner's download first) | Worker | ☑ | 1 verified (FHWA 261): nine gantry rows from the owner's 2025 and 2027 rate cards (images, transcribed), 2025 in force until 2027-01-01 |
 | 14 | T2-B | Houston, Austin, other Texas | Worker | ☑ | 8 verified (TxDOT Central Texas Turnpike 258, 259, 260 seg. 1–4, 263; FBCTRA Grand Parkway D 324 + Fort Bend Parkway X-18 + Westpark X-19; SH 550 330); Cesar Chavez 328 out of scope (tolls removed); HCTRA, CTRMA, SH 130 seg. 5–6 (X-20), Camino Colombia split to T2-B2; Houston TxDOT roads to T2-B3 |
 | 14b | T2-B2 | HCTRA (224, 246, 248, 252, 253, 257), CTRMA (256, 331), SH 130 segments 5–6 (X-20), Camino Colombia (255) (needs the owner's downloads first) | Worker | ☑ | CTRMA verified from its live 2026 rates page (256, 331 + additions X-27 71 Toll Lane, X-28 45SW, X-29 183 Toll); HCTRA (owner file is the 2015 schedule, out of date), SH 130 5–6 and SH 255 split to T2-B4 |
-| 14c | T2-B4 | HCTRA (224, 246, 248, 252, 253, 257) (needs the owner's current download) | Worker | ⏸ | Blocked: the owner summary (2026-12-16) conflicts with the 2015 schedule; owner saves HCTRA's current schedule itself (see notes). Later parts may go ahead |
+| 14c | T2-B4 | HCTRA (224, 246, 248, 252, 253, 257): Sam Houston Tollway, Hardy, Westpark, Fort Bend Extension, Tomball, Katy Managed Lanes (owner's screen captures of hctra.org/TollRates, 2026-12-16) | Worker | ☐ | |
 | 14e | T2-B5 | SH 130 segments 5–6 (X-20) and Camino Colombia (255), from the owner summary (`docs/tolls-owner-files/T2-B4 …`) | Worker | ☑ | 1 verified (SH 130 seg. 5–6 X-20, Class D from the owner's transcription; 3 operator trips reproduced on recorded routes), Camino Colombia 255 out of scope (tolls ended 2017) |
 | 14c | T2-B3 | TxDOT Houston: SH 99 Grand Parkway segments E–I (X-21), SH 249 (X-22) | Worker | ☑ | 2 verified (SH 99 X-21: 47 rows incl. segment D's Colonial Pkwy ramps, every main-lane plaza placed, 9 ramp rows not on the map; SH 249 X-22: 4 rows); segment D north of Fry Rd confirmed free |
 | 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ☑ | 23 verified: FDOT in FTE's tables (30, 33, 43, 44, 59, Wekiva X-23), CFX (47, 48, 53, 58, 60, 301, 303, X-24–X-26), GMX (45, 51, 55, 62, 315), THEA Selmon 52 (3+ axles estimated), Card Sound 31; Mid-Bay 32 and Lee County 40–42 split to T2-C2 (sites refuse scripts) |
@@ -259,10 +259,17 @@ are in git at `docs/tolls-owner-files/`; working copies are at `.cache/tolls/<op
 - **Not official, do not use as a rate source:** items the summary takes from news, Wikipedia or tollguru (SH 255's 2017 toll removal;
   Foley Beach Express toll-free since 2024; the Bestpass note). SH 255: mark it out of scope with the owner's statement as the source,
   as the T2-B4 instructions already allow. Foley Beach Express: confirm on an official ALDOT or Baldwin County page, or leave it pending.
-- **HCTRA (T2-B4) stays blocked:** the summary says HCTRA's 5-axle rates are "the same as the saved Sept 12, 2015 schedule", but its
-  figures differ from that file (Ship Channel Bridge $8.00 vs $7.00 in 2015; Westpark Drive East $2.00 vs $2.10), and an earlier note
-  says HCTRA cut rates in September 2023. **Owner:** save HCTRA's current schedule itself (hctra.org → Toll Rates, the PDF or the
-  page printed to PDF). SH 130 segments 5–6 and SH 255 can be done without it (split them off if needed).
+- **HCTRA (T2-B4), resolved 2026-12-16:** the owner re-sent the T2-B4 PDF with an appendix (pages 7–21): screen captures of
+  HCTRA's own rate page `hctra.org/TollRates`, "All Axles" selected, captured 2026-12-15 (HCTRA no longer issues a schedule PDF). They
+  are the source; the summary's tables only help. They confirm the summary's 5-axle figures (Ship Channel Bridge $8.00), so the summary
+  was wrong only in saying the rates equal the 2015 schedule. Columns: 2 Axles EZ TAG Discount, 2–8 Axles TAG; no non-tag rates
+  (HCTRA shows them only on its interactive map `hctra.org/TollRoadMap`, which a worker may try from here; otherwise leave the
+  plate column unpriced). The images are extracted to `.cache/tolls/hctra/screens/p-000.png … p-015.png` (in road order as the
+  appendix lists them); transcribe them like `ops/netrma.mjs` (images: the build only checks the file is there), read each at full
+  size, and check every TAG row against its 2-axle figure (the printed classes are multiples of a base). Katy Managed Lanes: the
+  capture only links HCTRA's Katy rate chart; the summary says "3+ axle vehicles: $7.00 per tolling plaza at all times" (from
+  HCTRA's `Katy_Toll_Sched.pdf`): fetch that PDF if it answers, else leave Katy pending. Positions: HCTRA's OSM gantries carry
+  names (see the T2-B2 / T2-B4 extra instructions).
 - **Per part:** T2-D3 uses SANDAG's 2-axle figures × 3 (Caltrans' rule, already in the T2-D3 instructions); its pair rates beyond the
   full length come from SANDAG's 2016 model report (an official SANDAG document). The Pay by Plate $2 fee per trip is not stated by
   axle class, so leave it out or mark it estimated. T2-E2: 2026 and 2027 tables (2027 from 2027-01-01) with peak bands 5:30–9:00 and
@@ -338,7 +345,7 @@ limitation that absorbs an unpriced neighbour's charge (for QA-2).
   `.cache/tolls/lee-county/`; HTML or PDF, any name (the worker reads them with `ctx.manual`).
 
 **T2-B2 done (2026-12-15).** CTRMA's five roads verified from the live 2026 rates page (DECISIONS "Tolls T2-B2").
-- **Owner, for T2-B4:** in a browser, save (1) HCTRA's *current* toll rate schedule (hctra.org, "Toll Rates"; the file saved so far says
+- **Owner, for T2-B4 (done 2026-12-16: screen captures received, see the note above):** in a browser, save (1) HCTRA's *current* toll rate schedule (hctra.org, "Toll Rates"; the file saved so far says
   "Rates Effective September 12, 2015", and HCTRA cut rates in September 2023) to `.cache/tolls/hctra/`, (2) SH 130 segments 5–6 toll rates
   (mysh130.com) to `.cache/tolls/sh130/`; and ask TxDOT whether Camino Colombia (SH 255, Laredo) still charges tolls. Then start a worker session.
 - **Refresh:** the CTRMA page is read each run; a new January table changes its "effective as of" line: keep the old version (end it at the new
