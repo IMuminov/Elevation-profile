@@ -29,7 +29,7 @@ export interface ProfilePanelDeps {
   /** Opens the Truck fuel page; its button is shown while the elevation view is expanded. */
 }
 
-const SPAN_PRESETS = [10, 30, 100];
+const SPAN_PRESETS = [3, 10, 100];
 const GRADE_LABELS = ['< 2 %', '2–4 %', '4–6 %', '6–8 %', '≥ 8 %'];
 
 declare global {
