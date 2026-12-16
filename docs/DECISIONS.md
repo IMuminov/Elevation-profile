@@ -293,7 +293,7 @@ Truck routes request the native Valhalla route with leg elevation samples. Profi
 | Decision | Why |
 |---|---|
 | The two receipts (12/04, 12/09) are **not** kept as seed data in this public repo (the other session's `src/fuel/fuelUps.ts` on branch `claude/magical-bohr-owigu2` is not merged and its separate "Fuel-ups" view is not used). They are added to the bot's list with the bot's `/import` command (private repo `load-board-bot`, `src/receipts.js`). | The user wanted one list; the data belongs with the other fill-ups, in the private repo, backed up to GitHub like them. |
-| Fill-ups may carry `retailPerGal` (pump price) and `receiptNo`. The paid (discounted) price stays in `pricePerGal`; savings are **calculated here** to the cent from the two prices, never stored. The list shows "Pump $5.05/gal · saved $122.60 · receipt #5550001" and the summary adds the total saved. | One source for the numbers; no second copy to go out of step. |
+| Fill-ups may carry `retailPerGal` (pump price) and `receiptNo`. The paid (discounted) price stays in `pricePerGal`; savings are **calculated here** to the cent from the two prices, never stored. The list shows "Pump $5.05/gal · saved $114.00 · receipt #5550001" and the summary adds the total saved. | One source for the numbers; no second copy to go out of step. |
 
 ## 2026-12-10 — Phone elevation redesign (graph focus)
 - **One compact decision** (`COMPACT_QUERY`, `src/ui/compact.ts`, mirrored as `<html data-compact>`): width < 600 px, or a landscape touch screen up to 1000 × 540. Layout, navigation, Loads and the chart use it, so a rotated phone stays a phone. Portrait phone = bottom bar; rotated phone = slim 64 px rail (height is the scarce dimension).
@@ -783,7 +783,7 @@ Where things moved (old → new):
   bot are not downloaded (a day removed on this device stays removed); Check the bot / Import files add those as before.
 
 ### 2026-12-12 — Truck mileage charged per mile
-- The carrier charges **a fixed amount per truck mile** (owner): ST-000123's $X = N mi. The rate is kept on the
+- The carrier charges a fixed amount per truck mile (owner; the figures are in the owner's statement, not here). The rate is kept on the
   statement's mileage line in the bot (`ratePerMi`), not in this repo; the app uses the newest statement's rate.
 - **Settled week**: the statement's charge, shown with its miles (charge ÷ rate) against the loads' miles; it is its own
   ledger line (`truckMileageUsd`), no longer inside "Fixed".
@@ -793,8 +793,8 @@ Where things moved (old → new):
 
 ### 2026-12-12 — Money audit: fuel, loads, fixed vs variable costs
 Every money figure was traced from its inputs (bot data, statement, fill-ups, typed costs) through `src/money/ledger.ts`
-to Loads, Finance (week, month, load sheet, settlement check) and Trips, and checked against ST-000123 (deductions add
-up to $X; earnings − deductions = net pay $X; other deductions $X). Fixes:
+to Loads, Finance (week, month, load sheet, settlement check) and Trips, and checked against one real statement (deductions,
+earnings − deductions = net pay and other deductions all matched; figures not kept here). Fixes:
 - **Per-mile costs on every truck mile**: the truck mileage charge and the maintenance reserve of a week not settled
   yet used the bar miles (the loaded miles), not loaded + deadhead as intended. Now `truckMilesOf(load)` (the message's
   total, else loaded + deadhead). A settled week's maintenance uses the truck miles the statement charged (charge ÷
@@ -1210,12 +1210,12 @@ Each line says what deviates from the plan, or from the earlier parts' logged de
 |---|---|
 | A fill-up's trip miles, gallons and trip engine hours are never doubted. The `tripMilesMax` (3,000 mi) check is gone, and MPG points are no longer hidden as implausible. Only a missing or 0 reading leaves an interval without trip-mile MPG. | Owner: "Do not question my trip miles, engine hours… and the gallons." The counters are reset to 0 and read at every fill-up. |
 | Out-of-the-ordinary rules flag the fill-up record (a missed or partial fill-up), not the numbers: MPG < `mpgLow` 4.5; MPG > `mpgHigh` 11; track miles more than 5 % above the trip miles (`odo-gps-mismatch`); a fill-up under `smallFillGal` 40 gal, not marked partial, whose interval has no MPG to confirm it. Flagged points stay on the chart with "⚑ out of the ordinary". | Owner asked for specific rules for unusual fill-ups instead of doubting the readings. |
-| Dash → ground factor 33/34.5 kept. Fill-ups in `TRIP.link.groundTripMilesIds` skip it (F1796903241521, the 1,024 mi from Google Maps). | Owner: the dash reads 4.35 % high, checked more than once; the 1,024 mi was taken off a map. |
-| Partial fill-ups: `partial: true` on the fill-up (new in the bot: "21.5 partial") or listed in `TRIP.link.partialFillIds` (F1797052041215, Harrisburg 21.5 gal). A partial fill's trip miles and gallons are added to the next full fill-up's interval. | Owner: every fill-up fills the tank except that one. |
+| Dash → ground factor 33/34.5 kept. Fill-ups in `TRIP.link.groundTripMilesIds` skip it (one fill-up whose trip miles were taken off a map). | Owner: the dash reads 4.35 % high, checked more than once; that reading was taken off a map. |
+| Partial fill-ups: `partial: true` on the fill-up (new in the bot: "<gallons> partial") or listed in `TRIP.link.partialFillIds` (one earlier top-up). A partial fill's trip miles and gallons are added to the next full fill-up's interval. | Owner: every fill-up fills the tank except that one. |
 | Trip engine hours are read (`engineMinutes`). Per interval, idle = engine hours − the track's driving segments − (trip miles the track missed ÷ the Trip Logger's running average speed, `fallbackRunMph` 55 without one). Idle goes first to stops whose engine state was sensed as on, then to stops of unknown state (relabelled, source "hours"); the rest is shown as off-track idle and counted in the model gallons that are scaled to the fill-ups. New "Engine hours" column on the intervals table. | Owner: engine hours, the running average speed and the phone's vibration together tell idle from slow driving and cruise. Without them, idle the track did not see (cold-weather idling) was charged to driving. |
-| Planning MPG (deadhead fuel, the toll comparison, the MPG chart's line, idle gallons in load estimates) is learned from the newest `FILLUPS.planningIntervals` (10) trip-mile intervals that are not out of the ordinary: Σ ground miles ÷ Σ gallons. The 7.75/7.5 MPG constants remain only as the fallback before any fill-up. The toll MPG input became a read-out. | Owner: the planning numbers were assumptions; they must follow the latest data. With the current fill-ups: 6.52 ground mpg. |
+| Planning MPG (deadhead fuel, the toll comparison, the MPG chart's line, idle gallons in load estimates) is learned from the newest `FILLUPS.planningIntervals` (10) trip-mile intervals that are not out of the ordinary: Σ ground miles ÷ Σ gallons. The 7.75/7.5 MPG constants remain only as the fallback before any fill-up. The toll MPG input became a read-out. | Owner: the planning numbers were assumptions; they must follow the latest data. The figure follows the newest fill-ups. |
 | A load's fuel shows as "measured" on Money only when ≥ `TRIP.costs.measuredMinShare` (80 %) of its gallons are backed by a usable fill-up interval; otherwise "modelled". | Owner: the "measured" label could be 100 % model. |
-| Each fill-up carries its own time zone (`tz`, IANA). The bot sets it from the place (offline tz-lookup, vendored, CC0), backfills old fill-ups, and reads "Now" and typed times in it; the website reads Now fill-ups and the fill-up links in it before the driver's zone. | A Now fill-up at 11 PM in Mountain time was dated the next day on the New York clock and would have been added again from the fuel-card statement. |
+| Each fill-up carries its own time zone (`tz`, IANA). The bot sets it from the place (offline tz-lookup, vendored, CC0), backfills old fill-ups, and reads "Now" and typed times in it; the website reads Now fill-ups and the fill-up links in it before the driver's zone. | A Now fill-up late in the evening in Mountain time was dated the next day on the New York clock and would have been added again from the fuel-card statement. |
 | Not done, suggested to the owner: the bot's driving/idle estimate (`engineEstimate`) and a softer GPS-coverage gate. | Owner asked for suggestions only on these two. |
 
 ## 2026-12-12 — Fuel model fixes (owner: "fix all issues" in docs/review/MODEL-AUDIT.md)
@@ -1500,10 +1500,10 @@ reaching the screen.
 
 ## 2026-12-13 — Elevation tiles decoded without a canvas; trip terrain shown only when most of it is trusted
 
-The owner's raw Trip Logger days for the trip above (Dec 10–13: route not kept here) are clean: every fix has a GPS speed, no jumps, 1–2 m accuracy. Through the same
-code with elevation tiles decoded off the device, the loaded run from Salt Lake City gives N ft of climb, 7,486 ft
-highest (a pass), 7.3 % steepest. Nudging the red channel of 70–100 % of the tiles' pixels by ±1 (±256 m each)
-gives 480,000–600,000 ft, a 7,750–8,090 ft high point and ≈ 900 mi over 4 %, as on the iPad; the same noise in green
+The owner's raw Trip Logger days for a multi-day mountain trip (route and dates not kept here) are clean: every fix has a GPS speed, no jumps, 1–2 m accuracy. Through the same
+code with elevation tiles decoded off the device, the loaded run gives a plausible climb, high point and
+steepest grade. Nudging the red channel of 70–100 % of the tiles' pixels by ±1 (±256 m each)
+gives about ten times that climb, a high point hundreds of feet too high and hundreds of miles over 4 %, as on the iPad; the same noise in green
 and blue changes nothing. Browsers that resist fingerprinting add noise to pixels read back from a canvas; the iPad's
 Safari engine reportedly does so by default since Safari 26 (not confirmed on the device).
 
@@ -2151,7 +2151,7 @@ Wed 2026-12-16 10:00 ET, each summed by hand from the operator's own schedule or
 | **Route checks** (`tests/fixtures/valhalla-t2c2.json`, `tests/unit/tollT2c2.test.ts`, 5 axles, recorded 2026-12-16): Spence Parkway both ways $8.00; Midpoint, Cape Coral and Sanibel westbound $8.00 / $8.00 / $15.00 and $11.00 / $11.00 / $18.00 by plate, the return trips "No charge" (Cape Coral's return is not flagged at all). **The public truck router never crosses the Mid-Bay Bridge** (every Niceville ↔ Destin request goes round by Fort Walton Beach; from the Spence Parkway it leaves the parkway before the plaza), so the bridge plaza is tested on a path built from the OSM carriageways, not a recorded route. | A recorded route through the plaza would need the router to use the bridge. Worth a look in QA-2 (if the router leaves the bridge out, the app's toll-free check would call a bridge route free; the plaza is in the data). |
 
 
-| 2026-12-16 · Traffic ETA: where it is to, and the truck's speed | Owner saw three different ETAs (TomTom, Google, average speed). The ETA tile now names the end point it routed to ("to Oak Creek, WI"), and says "(city centre: address not found)" / "(ZIP centre: …)" when the delivery's street address could not be found (`locate` now reports which query matched), so a wrong end point shows. TomTom's truck speeds are capped at the truck's "Normal cruising speed" setting (`maxMph` → TomTom `vehicleMaxSpeed`; bot 2026-12-16a; an older bot ignores it). | Owner's report. |
+| 2026-12-16 · Traffic ETA: where it is to, and the truck's speed | Owner saw three different ETAs (TomTom, Google, average speed) that did not agree. The ETA tile now names the end point it routed to ("to <town>, <state>"), and says "(city centre: address not found)" / "(ZIP centre: …)" when the delivery's street address could not be found (`locate` now reports which query matched), so a wrong end point shows. TomTom's truck speeds are capped at the truck's "Normal cruising speed" setting (`maxMph` → TomTom `vehicleMaxSpeed`; bot 2026-12-16a; an older bot ignores it). | Owner's report. |
 
 | 2026-12-16 · Map buttons under the status bar | On the owner's phone the map's top-right buttons (zoom, compass, full screen, satellite, 3D) started under the status bar: the page draws under it (`viewport-fit=cover`) and the Android app's WebView reports the bar as the top safe area; the cards beside the buttons kept clear of it (`env(safe-area-inset-top)`), the buttons did not. They now do too (`src/styles/theme.css`). e2e emulates a 32 px status bar (`Emulation.setSafeAreaInsetsOverride`). | Owner's screenshot. |
 ## 2026-12-16 — Tolls T2-D3: SR 125 South Bay Expressway (23)
@@ -2229,6 +2229,16 @@ E-ZPass (issuer "other"), leaving Wed 2026-12-16 10:00 ET, each summed by hand f
 | **Mid-Bay Bridge (T2-C2 question):** Niceville → Destin goes round by Fort Walton Beach (21 mi, no toll flag) and `checkTollFree` calls it free: correct for that route. The risk T2-C2 raised (a bridge route called free) needs a route over the bridge, which the router does not give. | |
 | **Part QA's Chicago → Indianapolis now reads "No tolls" (verified),** not "not verified": T2-F's RiverLink and Mackinac widened the midwest region over central Indiana (midwest bbox −89.53, 38.16 … −80.46, 45.95). The QA e2e expectation was stale since then; updated. | Pre-existing failure, found when running the corridor spec. |
 | **Tier 1 items carried from QA stay open** (NJ Eastern Spur 18E position; Maine south of Wells; I-95 ETL routing; ICC route; Southern Beltway both ways; Florida system-interchange ramps, Belvedere; I-4 Connector route; BCBC date): each still needs an operator calculator that refuses scripts or a route the public router will not give a 13 ft 6 in truck. Moved to a new runbook row QA-3 with the lane-level question. | Nothing new could be checked from here without guessing. |
+
+## 2026-12-16 — Audit fixes: made-up test data, outbox deletes, deletes reach every device
+| Decision | Why |
+|---|---|
+| Two review documents built from the owner's real data (`docs/review/MPG-AUDIT.md`, `MODEL-AUDIT.md`) were moved to the owner's private repository; a short note stays in their place. Real places, coordinates, timestamps, gallons, prices, engine hours, receipt, statement and fill-up ids and one street address in tests, comments and notes were replaced by made-up ones (each test's expected values reworked from the new inputs). The two ids in `TRIP.link.groundTripMilesIds` / `partialFillIds` stay: they mark two real records (opaque ids, no date, place or amount beside them any more). | This repository is public: test data is made up. |
+| `compact()` (outbox) drops an add and a later delete of the same fill-up only when the add was never tried and is not being sent. | A tried add may have reached the bot with no answer; dropping the delete then kept the fill-up on the bot forever. |
+| The fill-up store drops the ids the bot lists in `removedFuelups` (bot 2026-12-16b) and never takes them back; `applySettledFuel` does not re-add a deleted billed fill-up. A missing `removedFuelups` (older bot) changes nothing. | A delete made on another device or in the chat stayed on this one forever. |
+| After the outbox sends, the page starts a new read (`refresh({ fresh: true })`) instead of sharing one already under way, and a read whose answer comes after a newer read began is ignored. | A read that started before the send could put the old state back. |
+| The design-review screenshots (`docs/review/design-review/after/`) were not redrawn. They come from the walkthrough's synthetic data, where one fill-up of eleven used a town the owner really fuelled in (other date, gallons and price); the walkthrough now uses another town. | Redrawing 66 images would change a past review's evidence for one town name. |
+| The IndexedDB name stays `ep-sync` (PLAN §8 says `ep-outbox`). | Renaming would strand changes not yet sent on devices; only the name differs. |
 
 ## 2026-12-16 — Tolls QA-3 (lead): open Tier 1 checks; lanes trucks may not use (kind `lane`); stops on toll roads
 

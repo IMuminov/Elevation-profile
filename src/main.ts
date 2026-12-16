@@ -84,7 +84,7 @@ onEvent('share.text', (data) => {
   const text = sharedTextOf(data);
   if (text) void import('./entry/loadSheet').then((m) => m.openLoadSheet({ text }));
 });
-onOutboxSent(() => { void loadsSvc().then((s) => s.refresh()); });
+onOutboxSent(() => { void loadsSvc().then((s) => s.refresh({ fresh: true })); }); // a read that predates the send would undo it
 
 registerServiceWorker();
 startUpdateNotice(); // inside the Android app only: "A new version of the app is ready"

@@ -613,10 +613,10 @@ export const TRIP = {
      *  src/truck/config.ts). The fill-up's odometer is the dash TRIP counter, reset at every fill-up: never in doubt. */
     groundMilesPerDashMile: 33 / 34.5,
     /** Fill-ups whose trip miles were worked out on a map, so they are ground miles already (no dash → ground factor).
-     *  Owner, 2026-12-12: the 1,024 mi Columbus, OH → Grand Island, NE (Dec 10) came from Google Maps, not the dash. */
+     *  Owner, 2026-12-12: one fill-up's trip miles were taken off a map, not the dash. */
     groundTripMilesIds: ['F1796903241521'] as readonly string[],
-    /** Fill-ups that did not fill the tank (their gallons go to the next full fill-up). Owner, 2026-12-12: 21.5 gal at
-     *  Harrisburg, PA (Dec 6), enough to reach cheaper diesel in Ohio. New ones are marked in the bot ("21.5 partial"). */
+    /** Fill-ups that did not fill the tank (their gallons go to the next full fill-up). Owner, 2026-12-12: one small top-up
+     *  before cheaper diesel. New ones are marked in the bot ("<gallons> partial"). */
     partialFillIds: ['F1797052041215'] as readonly string[],
     /** Out-of-the-ordinary rule: a fill-up under this many gallons, not marked partial, whose interval has no MPG to
      *  confirm it (with miles, a partial fill shows as MPG above mpgHigh instead). */

@@ -46,7 +46,7 @@ export const fillupDay = (f: Pick<Fillup, 'when' | 'whenIsNow' | 'tz'>): string 
 const sameFill = (f: Fillup, t: SettlementFuel): boolean => fillupDay(f) === t.date && Math.abs(f.gallons - t.gallons) <= 1;
 
 /** Fill-ups with the statements' fuel applied (billed figures win; missing transactions added). Newest first. */
-export function applySettledFuel(fillups: readonly Fillup[], settlements: readonly Settlement[]): Fillup[] {
+export function applySettledFuel(fillups: readonly Fillup[], settlements: readonly Settlement[], removed: ReadonlySet<string> = new Set()): Fillup[] {
   const out = fillups.map((f) => ({ ...f }));
   for (const s of settlements) {
     for (const t of s.fuel) {
@@ -55,7 +55,7 @@ export function applySettledFuel(fillups: readonly Fillup[], settlements: readon
       if (i >= 0) {
         const f = out[i]!;
         out[i] = { ...f, ...billed, typedTotalUsd: f.typedTotalUsd ?? (f.settlement ? undefined : f.totalUsd) };
-      } else {
+      } else if (!removed.has(settlementFuelId(s, t))) { // a billed fill-up the owner deleted stays deleted
         out.push({ id: settlementFuelId(s, t), ...billed, receiptNo: null, odometer: null, when: t.date, whenIsNow: false, location: { lat: null, lng: null, label: `${t.city}, ${t.state}` }, addedAt: s.statementDate });
       }
     }

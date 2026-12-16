@@ -6,11 +6,11 @@ import type { DriveMode, Segment, Stop } from '../../../src/trip/types';
 import { M_PER_MI } from '../../../src/util/units';
 
 const H = 3_600_000;
-const T0 = Date.parse('2026-12-11T08:27:00Z');
+const T0 = Date.parse('2026-11-26T09:00:00Z');
 const iv = (over: Partial<FillupInterval> = {}): FillupInterval => ({
   fromFillupId: 'a', toFillupId: 'b', fromTs: T0, toTs: T0 + 21.7 * H, gallonsMeasured: 80.5,
-  milesOdometer: 492 * TRIP.link.groundMilesPerDashMile, milesGps: 400, coverage: 0.85, mpg: 6.04, mpgSource: 'odometer',
-  engineMinutes: 17 * 60 + 38, partialIds: [], flags: [], usable: false, gallonsModelled: null, ...over,
+  milesOdometer: 500 * TRIP.link.groundMilesPerDashMile, milesGps: 400, coverage: 0.85, mpg: 6.1, mpgSource: 'odometer',
+  engineMinutes: 17 * 60 + 20, partialIds: [], flags: [], usable: false, gallonsModelled: null, ...over,
 });
 /** A driving segment of `hours` at `mph` (moving the whole time). */
 const seg = (startH: number, hours: number, mph: number, mode: DriveMode = 'cruise'): Segment => ({
@@ -26,7 +26,7 @@ const stop = (startH: number, hours: number, spans: Array<['on' | 'off' | 'unkno
 };
 
 describe('engine hours → driving and idle', () => {
-  // Cheyenne → Salt Lake City: 400 of the 470.6 ground trip miles in the track (6 h 40 min at 60 mph), 16:20 engine hours
+  // A made-up mountain leg: 400 of the 478.3 ground trip miles in the track (6 h 40 min at 60 mph), 17:20 engine hours
   const segs = [seg(1, 4, 60), seg(6, 2, 60, 'highway-slow'), seg(12, 2 / 3, 60, 'city')];
   const stops = [stop(5, 1, [['on', 1]]), stop(8, 4, [['unknown', 4]]), stop(13, 8, [['off', 8]])];
 
@@ -36,13 +36,13 @@ describe('engine hours → driving and idle', () => {
     expect(t.runMphSource).toBe('interval');
     expect(t.trackDrivingS).toBeCloseTo((6 + 2 / 3) * 3600, 3);
     expect(t.modeS.cruise).toBeCloseTo(4 * 3600, 3);
-    expect(t.untrackedMi).toBeCloseTo(492 * TRIP.link.groundMilesPerDashMile - 400, 6);
+    expect(t.untrackedMi).toBeCloseTo(500 * TRIP.link.groundMilesPerDashMile - 400, 6);
     expect(t.untrackedDrivingS).toBeCloseTo((t.untrackedMi / 60) * 3600, 3);
     expect(t.idleS).toBeCloseTo(t.engineS - t.trackDrivingS - t.untrackedDrivingS, 3);
-    // 9:47 of idle: 1 h felt on + 4 h unknown at the stops, the rest while the phone recorded nothing
+    // 9:22 of idle: 1 h felt on + 4 h unknown at the stops, the rest while the phone recorded nothing
     expect(t.idleAtStopsS).toBeCloseTo(5 * 3600, 3);
     expect(t.idleOffTrackS).toBeCloseTo(t.idleS - 5 * 3600, 3);
-    expect(engineText(t)).toMatch(/^Engine hours 16:20: driving .*4:00 highway cruise.*idle 9:47 \(56 %: 5:00 at stops, 4:47 while the phone recorded nothing\)/);
+    expect(engineText(t)).toMatch(/^Engine hours 17:20: driving .*4:00 highway cruise.*idle 9:22 \(54 %: 5:00 at stops, 4:22 while the phone recorded nothing\)/);
   });
   it('settles the stops\' engine state: unknown idle time becomes on, and the phone never overrules the hours', () => {
     const t = engineTime(iv(), segs, stops)!;
@@ -60,7 +60,7 @@ describe('engine hours → driving and idle', () => {
   it('without track: the trip miles at the assumed running speed (the bot\'s 55 mph)', () => {
     const t = engineTime(iv({ milesGps: 0 }), [], [])!;
     expect(t.runMphSource).toBe('assumed');
-    expect(t.untrackedDrivingS).toBeCloseTo((492 * TRIP.link.groundMilesPerDashMile / TRIP.engineHours.fallbackRunMph) * 3600, 3);
+    expect(t.untrackedDrivingS).toBeCloseTo((500 * TRIP.link.groundMilesPerDashMile / TRIP.engineHours.fallbackRunMph) * 3600, 3);
     expect(t.idleOffTrackS).toBeCloseTo(t.idleS, 6);
     expect(engineTime(iv({ engineMinutes: null }), segs, stops)).toBeNull();
   });
