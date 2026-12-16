@@ -394,6 +394,12 @@
 
 
 /* ---- map controls ---- */
+/* clear of the status bar like the cards beside them: the page draws under it (viewport-fit=cover), and the Android
+   app's WebView reports its height as the safe area (without this the top button sat under the status bar) */
+.maplibregl-map .maplibregl-ctrl-top-right {
+  top: env(safe-area-inset-top, 0px);
+  right: env(safe-area-inset-right, 0px);
+}
 .maplibregl-ctrl-top-right .maplibregl-ctrl {
   margin: 10px 10px 0 0;
 }
