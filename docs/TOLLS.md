@@ -193,11 +193,11 @@ Generated 2026-12-16 from `docs/tolls-coverage.json`: 329 rows (298 FHWA T-1, 31
 | T2-F2 | 1 | 1 |  |  |  |  |  |
 | T2-F3 | 5 | 4 |  |  |  | 1 |  |
 | T2-F4 | 1 |  |  |  |  |  | 1 |
-| T2-F5 | 1 |  | 1 |  |  |  |  |
+| T2-F5 | 1 | 1 |  |  |  |  |  |
 | T2-F6 | 3 |  | 3 |  |  |  |  |
 | T3 | 34 |  |  |  | 34 |  |  |
 | OUT | 45 |  |  |  |  | 45 |  |
-| **All** | **329** | **208** | **11** | **25** | **34** | **50** | **1** |
+| **All** | **329** | **209** | **10** | **25** | **34** | **50** | **1** |
 
 Facilities with a status other than pending:
 
@@ -216,6 +216,7 @@ Facilities with a status other than pending:
 - `tca-foothill` (verified): FHWA/addition rows 20
 - `tca-sjh` (verified): FHWA/addition rows 21
 - `sr125-south-bay` (verified): FHWA/addition rows 23
+- `northwest-parkway` (verified): FHWA/addition rows 25
 - `e470` (verified): FHWA/addition rows 26
 - `deldot-i95-newark` (verified): FHWA/addition rows 28
 - `deldot-sr1` (verified): FHWA/addition rows 29

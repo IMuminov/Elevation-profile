@@ -2188,3 +2188,13 @@ Wed 2026-12-16 10:00 ET, each summed by hand from the operator's own schedule or
 | **Both directions charged** at each booth: the pages say "per crossing"; OSM shows lanes both ways through the Montgomery plaza and two-way ways at the others. Positions: OSM toll booths (Montgomery 32.43411,-86.32091; Tuscaloosa 33.19439,-87.62428; Emerald Mountain 32.43590,-86.12213; Adams 41.15579,-111.97244). | Direction is not published. |
 | **Foley Beach Express (FHWA 4): out of scope.** Tolls ended May 23, 2024 (Governor's office: "Bridge to Become Toll Free", governor.alabama.gov/newsroom/2024/05/). | Official source confirms the owner summary. |
 | **Two adapters** (`ops/alabama.mjs`, region southeast; `ops/adams-avenue.mjs`, region west) because a region is per adapter. No recorded Valhalla routes were fetched for these four short crossings; fixtures pin the 5-axle rates. | Region rule; session length. |
+
+## 2026-12-16 — Tolls T2-F5: Northwest Parkway
+
+| What | Why |
+|---|---|
+| **Source is the live page** nwpky.com/driver-information/ (answers plain `curl`; matches the owner's summary): "Effective May 1st, 2026", base for 2 axles + "Additional Axle" per axle, Mainline and Ramps US287 & Sheridan, 6 am–9 pm / 9 pm–6 am; "No Pending Toll Rate Changes". The build fails on a pending change or a changed layout. 5 axles: mainline $30.00 day / $14.00 night, ramps $15.15 / $7.65. | Runbook: live page wherever it answers. |
+| **Plate = tag + $1.35** (the page's Processing Fee for customers without an ExpressToll transponder, all trips since 2026-02-02). The $0.90 mailing fee (waived if e-mailed) and late / past-due fees are not tolls and are left out. | Same method as Lee County's $3 plate fee. |
+| **Night band 9 pm–6 am every day:** the page gives no weekday split. | Not stated otherwise. |
+| **Positions:** OSM gantries operated for the Parkway: mainline WB / EB, Dillon Road / US 287 off-ramp EB and on-ramp WB, Sheridan Blvd EB on-ramp and WB off-ramp (each ramp one point per charged direction, bearings from the ways). The page names the ramps only as "US287 & Sheridan", so the same ramp rate applies to each of these four gantries. | OSM is the only place with gantry positions. |
+| **Only ExpressToll accepted** (`accepts: ['expresstoll']`): the page says Parkway and E-470 accept ExpressToll; other tags pay by plate. No recorded routes were fetched. | Conservative; session length. |

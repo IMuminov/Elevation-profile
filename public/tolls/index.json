@@ -99,12 +99,12 @@
   },
   {
    "id": "plains",
-   "file": "plains.2026-12-15.json",
+   "file": "plains.2026-12-16.json",
    "bbox": [
-    -105.064197,
+    -105.197049,
     33.92658,
     -94.518,
-    40.077381
+    40.084944
    ],
    "states": [
     "KS",
@@ -130,11 +130,11 @@
   }
  ],
  "coverage": {
-  "verified": 208,
+  "verified": 209,
   "total": 329,
   "byStatus": {
-   "verified": 208,
-   "pending": 11,
+   "verified": 209,
+   "pending": 10,
    "trucks-prohibited": 25,
    "local": 34,
    "out-of-scope": 50,
@@ -660,6 +660,12 @@
    "region": "west",
    "facilities": [
     "adams-avenue-parkway"
+   ]
+  },
+  "northwest-parkway": {
+   "region": "plains",
+   "facilities": [
+    "northwest-parkway"
    ]
   }
  }

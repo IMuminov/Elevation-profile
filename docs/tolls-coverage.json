@@ -364,8 +364,8 @@
   "tier": "2",
   "part": "T2-F5",
   "planned": "pending",
-  "facility": null,
-  "status": "pending"
+  "facility": "northwest-parkway",
+  "status": "verified"
  },
  {
   "id": 26,
