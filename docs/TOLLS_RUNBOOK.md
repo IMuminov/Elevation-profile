@@ -96,7 +96,7 @@ The next lead session picks up ⏸ rows marked `NEEDS LEAD` before anything else
 | 14 | T2-B | Houston, Austin, other Texas | Worker | ☑ | 8 verified (TxDOT Central Texas Turnpike 258, 259, 260 seg. 1–4, 263; FBCTRA Grand Parkway D 324 + Fort Bend Parkway X-18 + Westpark X-19; SH 550 330); Cesar Chavez 328 out of scope (tolls removed); HCTRA, CTRMA, SH 130 seg. 5–6 (X-20), Camino Colombia split to T2-B2; Houston TxDOT roads to T2-B3 |
 | 14b | T2-B2 | HCTRA (224, 246, 248, 252, 253, 257), CTRMA (256, 331), SH 130 segments 5–6 (X-20), Camino Colombia (255) (needs the owner's downloads first) | Worker | ☑ | CTRMA verified from its live 2026 rates page (256, 331 + additions X-27 71 Toll Lane, X-28 45SW, X-29 183 Toll); HCTRA (owner file is the 2015 schedule, out of date), SH 130 5–6 and SH 255 split to T2-B4 |
 | 14c | T2-B4 | HCTRA (224, 246, 248, 252, 253, 257) (needs the owner's current download) | Worker | ⏸ | Blocked: the owner summary (2026-12-16) conflicts with the 2015 schedule; owner saves HCTRA's current schedule itself (see notes). Later parts may go ahead |
-| 14e | T2-B5 | SH 130 segments 5–6 (X-20) and Camino Colombia (255), from the owner summary (`docs/tolls-owner-files/T2-B4 …`) | Worker | ☐◐ | |
+| 14e | T2-B5 | SH 130 segments 5–6 (X-20) and Camino Colombia (255), from the owner summary (`docs/tolls-owner-files/T2-B4 …`) | Worker | ☑ | 1 verified (SH 130 seg. 5–6 X-20, Class D from the owner's transcription; 3 operator trips reproduced on recorded routes), Camino Colombia 255 out of scope (tolls ended 2017) |
 | 14c | T2-B3 | TxDOT Houston: SH 99 Grand Parkway segments E–I (X-21), SH 249 (X-22) | Worker | ☑ | 2 verified (SH 99 X-21: 47 rows incl. segment D's Colonial Pkwy ramps, every main-lane plaza placed, 9 ramp rows not on the map; SH 249 X-22: 4 rows); segment D north of Fry Rd confirmed free |
 | 15 | T2-C | Florida expressways and bridges (now also Beachline East, FHWA 47, from T1-H) | Worker | ☑ | 23 verified: FDOT in FTE's tables (30, 33, 43, 44, 59, Wekiva X-23), CFX (47, 48, 53, 58, 60, 301, 303, X-24–X-26), GMX (45, 51, 55, 62, 315), THEA Selmon 52 (3+ axles estimated), Card Sound 31; Mid-Bay 32 and Lee County 40–42 split to T2-C2 (sites refuse scripts) |
 | 15b | T2-C2 | Mid-Bay Bridge (32), Lee County bridges (40 Sanibel, 41 Cape Coral, 42 Midpoint) (needs the owner's downloads first) | Worker | ☐ | Owner summary received 2026-12-16 (sites still 403 from here) |
@@ -237,6 +237,12 @@ leave it `local` with a reason.
 ## Handoff notes
 
 (Sessions write here when they stop mid-part or hand to lead. Newest first. Remove notes once the part is ☑.)
+
+**T2-B5 done (2026-12-16).** SH 130 segments 5–6 verified, SH 255 out of scope (DECISIONS "Tolls T2-B5").
+- **Owner, each November:** SH 130 rates change every November 11. Save mysh130.com's toll rates page (Class D, TxTag and Pay by Mail)
+  to `.cache/tolls/sh130/`; a worker adds it as a new version in `ops/sh130-concession.mjs` (parser, `FILE`, version dates). Keep
+  `owner-summary-2026-12-15.pdf` on any machine that refreshes (without it the build reports MANUAL and keeps the data).
+- **Optional:** the other classes (2–4 axle trucks by shape) from the same page would price smaller trucks.
 
 **Owner files received (2026-12-16): T2-B4, T2-C2, T2-D3, T2-E2, T2-F3, T2-F5.** The owner sent six PDFs, one per blocked part.
 Each is a **compiled summary** of 5-axle rates with the operator pages it was read from, not the operator's own document. Originals

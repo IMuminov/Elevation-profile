@@ -3059,11 +3059,11 @@
   "table": "TABLE T-1, PART 4",
   "miles": 22.5,
   "tier": "2",
-  "part": "T2-B4",
-  "planned": "pending",
+  "part": "T2-B5",
+  "planned": "out-of-scope",
   "facility": null,
-  "status": "pending",
-  "note": "Bought by TxDOT and renumbered SH 255. T2-B (2026-12-15): TxDOT's toll-road pages list no SH 255 rates and OSM marks most of it toll=no; whether tolls are still collected is unverified (T2-B4)."
+  "status": "out-of-scope",
+  "note": "Bought by TxDOT and renumbered SH 255. Tolls ended September 1, 2017 (owner's answer, T2-B5, 2026-12-16): out of scope."
  },
  {
   "id": 256,
@@ -3130,7 +3130,7 @@
   "planned": "pending",
   "facility": "txdot-sh130",
   "status": "verified",
-  "note": "T2-B: segments 1-4 (TxDOT Central Texas Turnpike System, Georgetown to SH 45 SE) are priced; segments 5-6 (private SH 130 Concession Company) are addition X-20 (T2-B4)."
+  "note": "T2-B: segments 1-4 (TxDOT Central Texas Turnpike System, Georgetown to SH 45 SE) are priced; segments 5-6 (private SH 130 Concession Company) are addition X-20 (T2-B5)."
  },
  {
   "id": 261,
@@ -4278,10 +4278,10 @@
   "table": "Addition (not in FHWA T-1)",
   "miles": null,
   "tier": "2",
-  "part": "T2-B4",
+  "part": "T2-B5",
   "planned": "pending",
-  "facility": null,
-  "status": "pending",
+  "facility": "sh130-concession",
+  "status": "verified",
   "source": "https://www.mysh130.com/"
  },
  {

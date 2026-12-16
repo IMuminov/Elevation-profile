@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-15",
+ "generated": "2026-12-16",
  "regions": [
   {
    "id": "northeast",
@@ -85,9 +85,9 @@
   },
   {
    "id": "texas",
-   "file": "texas.2026-12-15.json",
+   "file": "texas.2026-12-16.json",
    "bbox": [
-    -97.96862,
+    -97.973555,
     25.869351,
     -94.7695,
     33.303042
@@ -128,14 +128,14 @@
   }
  ],
  "coverage": {
-  "verified": 191,
+  "verified": 192,
   "total": 328,
   "byStatus": {
-   "verified": 191,
-   "pending": 29,
+   "verified": 192,
+   "pending": 27,
    "trucks-prohibited": 25,
    "local": 34,
-   "out-of-scope": 48,
+   "out-of-scope": 49,
    "no-truck-toll": 1
   }
  },
@@ -495,6 +495,12 @@
    "region": "texas",
    "facilities": [
     "netrma-toll-49"
+   ]
+  },
+  "sh130-concession": {
+   "region": "texas",
+   "facilities": [
+    "sh130-concession"
    ]
   },
   "ctrma": {

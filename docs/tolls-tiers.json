@@ -1823,9 +1823,9 @@
    "state": "Texas",
    "name": "Camino Colombia",
    "tier": "2",
-   "part": "T2-B4",
-   "planned_status": "pending",
-   "deferred": "No published SH 255 rate: TxDOT's toll-road pages list none and OSM marks most of the road toll=no (2026-12-15). Owner: check with TxDOT whether SH 255 still charges tolls, and where its rates are published."
+   "part": "T2-B5",
+   "planned_status": "out-of-scope",
+   "deferred": "Tolls ended September 1, 2017 (owner's answer, 2026-12-15, docs/tolls-owner-files/T2-B4 Texas Tolls 5 Axle.pdf: state legislation converted SH 255 to a non-toll highway; TxDOT's list of the toll roads it operates does not include it; no TxDOT statement on SH 255 itself was found). OSM marks most of the road toll=no."
   },
   {
    "id": 256,

@@ -127,7 +127,8 @@ describe('T2-B corridors (recorded Valhalla truck routes)', () => {
       ['Airport ML Plaza (H13-APORT)', 8.96],
     ];
     expect(priced('sh130')).toEqual(four);
-    expect(priced('austinBypass')).toEqual(four);
+    // the bypass trip ends south of Mustang Ridge: it also passes SH 130 Concession's Skyline plaza (segment 5, T2-B5)
+    expect(priced('austinBypass')).toEqual([...four, ['SH 130 Skyline Plaza', 13.88]]);
   });
 
   it('SH 45 N, SH 45 SE and Loop 1', () => {

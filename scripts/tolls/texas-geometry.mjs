@@ -6,7 +6,8 @@
 // has a highway=toll_gantry node per carriageway or ramp; TxDOT's are all named alike ("TX-130 Toll Gantry"), so every
 // node is assigned by hand below from its position: the cross street it serves (the ramp's `destination`, or the
 // nearest named road), read on 2026-12-15 from the nodes' parent ways and the roads within 900 m. Nodes not listed
-// (SH 130 segments 5–6 south of SH 45 SE, operated by SH 130 Concession; CTRMA and HCTRA gantries) are left out.
+// (SH 130 segments 5–6 south of SH 45 SE, operated by SH 130 Concession: placed in ops/sh130-concession.mjs; CTRMA and
+// HCTRA gantries) are left out.
 // Points: a gantry on the toll road's own carriageway is a main-lane point (one per carriageway, radius 30 m + spread,
 // at most 60 m); a ramp gantry within 60 m and 40° of a main-lane gantry of the same row is part of it (a ramp
 // split under the plaza); other ramp gantries are ramp points, radius 12 m + spread (at most 25 m).

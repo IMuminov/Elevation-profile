@@ -8,7 +8,7 @@
 // "Drivers without a toll tag pay 50 percent more on Austin-area toll roads" (the Non-tag table; billed by mail, plus
 // a per-invoice fee not modelled). All-electronic: no cash. Accepted tags (TxDOT, Austin-area toll roads): TxTag,
 // EZ TAG, TollTag, K-TAG, PIKEPASS, ExpressToll, SunPass; E-ZPass is not accepted, so an E-ZPass truck pays Non-tag.
-// SH 130 segments 5–6 (south of SH 45 SE, SH 130 Concession Company) are a different operator and are not here.
+// SH 130 segments 5–6 (south of SH 45 SE, SH 130 Concession Company) are a different operator: ops/sh130-concession.mjs.
 // Positions: scripts/tolls/data/texas-gantries.json (scripts/tolls/texas-geometry.mjs, OSM gantry nodes assigned by
 // cross street).
 import { readFileSync } from 'node:fs';
