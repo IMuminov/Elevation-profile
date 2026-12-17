@@ -68,7 +68,7 @@ describe('the ETA tile', () => {
     expect(v[1]).toBe('7.2');
     expect(v[2]).toBe('50.0');
     expect(c.el.textContent).not.toMatch(/AM|PM|mph|gross/);
-    expect(c.eta.querySelector('.td-eta-label')!.textContent).toBe('Arriving in Denver');
+    expect(c.etaLabel.textContent).toBe('Arriving in Denver');
     expect(c.eta.querySelector('.td-eta-time')!.textContent).toMatch(/^(?:[A-Z][a-z]{2} )?\d{2}:\d{2}$/);
     expect(c.eta.querySelector('.td-eta-note')!.textContent).toMatch(/^before the (?:[A-Z][a-z]{2} )?\d{2}:\d{2} appointment$/);
   });
@@ -84,5 +84,18 @@ describe('the ETA tile', () => {
     const c = createCounters();
     c.set(clock, { kind: 'usd' }, null, pickupAt + 30 * H);
     expect(c.eta.querySelector('.td-ct-due')!.textContent).toBe('');
+  });
+});
+
+describe('past the appointment with tracking off', () => {
+  it('no arrival time is made up: a dash, late by the time since the appointment', () => {
+    const pickupAt = Date.parse('2026-12-16T00:00:00Z');
+    const due = pickupAt + 30 * H;
+    const e = liveEarnings({ rate: 4000, cutPercent: 12, fuelUsd: null, fuelGal: null, pickupAt, deliveryAt: due, now: due + 2 * H, routeM: null, alongM: null, loadMiles: 1500 })!;
+    const c = createCounters('Denver');
+    c.set(e, { kind: 'usd' }, null, due);
+    expect(c.eta.querySelector('.td-eta-time')!.textContent).toBe('—');
+    expect(c.eta.querySelector('.td-ct-due')!.textContent).toBe('−2 h 00 min');
+    expect(c.eta.querySelector('.td-eta-note')!.textContent).toMatch(/^past the .* appointment$/);
   });
 });

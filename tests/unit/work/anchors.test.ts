@@ -117,7 +117,7 @@ describe('the work model: the Trip Logger never moves a trip\'s times (owner, 20
   it('recorded stops at the shipper and receiver are not used: the times are the load\'s', async () => {
     const atShipper = stop('pickup', '2026-12-14T00:46:00Z', '2026-12-14T07:30:00Z', 'A');
     const atReceiver = stop('delivery', '2026-12-15T20:00:00Z', '2026-12-15T23:30:00Z', 'A');
-    const m = await build([atShipper, atReceiver], Z('2026-12-16T12:00:00Z'));
+    const m = await build([atShipper, atReceiver], Z('2026-12-20T12:00:00Z'));
     const t = m.trips[0]!;
     expect(t.pickup.arrive).toEqual({ ts: Z('2026-12-14T09:00:00Z'), src: 'board' });
     expect(t.pickup.depart).toEqual({ ts: Z('2026-12-14T09:00:00Z'), src: 'board' });

@@ -54,7 +54,7 @@ test('add a load by typing its text; the list shows it after the re-read', async
 test('Picked up on Today: one tap saves the time now, and Undo takes it back', async ({ page }) => {
   const posts = await boot(page, { status: () => 503 });
   await page.goto('/?tab=today');
-  await today(page).getByRole('button', { name: /📦 Picked up/ }).click();
+  await today(page).getByRole('button', { name: /^Picked up ·/ }).click();
   await expect(page.getByText('Picked up saved')).toBeVisible();
   await expect.poll(() => posts.list.length).toBeGreaterThan(0);
   const first = posts.list[0]!;
@@ -68,7 +68,7 @@ test('Picked up on Today: one tap saves the time now, and Undo takes it back', a
 test('Undo after the bot has the time sends a clear', async ({ page }) => {
   const posts = await boot(page);
   await page.goto('/?tab=today');
-  await today(page).getByRole('button', { name: /📦 Picked up/ }).click();
+  await today(page).getByRole('button', { name: /^Picked up ·/ }).click();
   await expect.poll(() => posts.list.length).toBe(1);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect.poll(() => posts.list.length).toBe(2);
@@ -135,7 +135,7 @@ test('Delivered offers today\'s load, not an old one; a time on the wrong load i
   const NOW = { ...LOAD, id: 'LD-now', loadNo: 'NOW-1', pickup: stop(TODAY, 'Nowville'), delivery: stop(mdy(day(1)), 'Nextburg') };
   const posts = await boot(page, { loads: () => [OLD, MID, NOW] });
   await page.goto('/?tab=today');
-  await expect(today(page).getByRole('button', { name: /🏁 Delivered/ })).toContainText('Nowville', { timeout: 15_000 });
+  await expect(today(page).getByRole('button', { name: /^Delivered ·/ })).toContainText('Nowville', { timeout: 15_000 });
   // Delivered typed on the old load's trip: asked first; Cancel saves nothing, Save anyway saves it
   await page.goto(`/?tab=weeks&trip=${OLD.id}`);
   await page.getByRole('button', { name: /^Delivered/ }).click();

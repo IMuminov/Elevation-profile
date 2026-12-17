@@ -1004,6 +1004,9 @@ export const WORK = {
   facts: { version: 1, maxBytes: 300_000 },
   /** The bot's copy (Part 10): a change is sent this long after it was made; at most this many records and days a run. */
   sync: { delayMs: 1_500, enrichPerRun: 20, factsPerRun: 7 },
+  /** A load past its delivery appointment stays live (src/work/held.ts): for at most `maxH` hours after it; its delivery
+   *  moments are kept `aheadMs` ahead of the clock meanwhile. */
+  late: { maxH: 72, aheadMs: 60_000 },
   /** The four moments seen by the Trip Logger at a load's exact pins (src/work/atPin.ts; owner, 2026-12-16). */
   atPin: {
     /** In the facility: within this of the exact pin (m). The receiver's is wider (big yards), not so wide a truck stop next door counts. */

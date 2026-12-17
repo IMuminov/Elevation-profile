@@ -23,6 +23,7 @@ import { gapsOf, noFuel, type TripSpan } from './gaps';
 import type { DayFacts } from './dayFacts';
 import { crossCheck, emptyMiles, loadedMiles, splitMiles, type GpsOf } from './miles';
 import { orderLoads } from './order';
+import { holdLate } from './held';
 import { phasesOf, spanOf, statusOf } from './phases';
 import { statementLine } from './statement';
 import { trackOf, type Track } from './trackTrip';
@@ -68,7 +69,8 @@ function momentNotes(a: Anchors): QualityNote[] {
   const from = (m: Anchors['pickup']['arrive']): string | null => (m?.src === 'board' ? 'the appointment' : m?.src === 'statement' ? 'the statement' : null);
   const start = from(a.pickup.arrive), end = from(a.delivery.depart);
   if (start) notes.push({ level: 'info', text: `Arrived at the shipper: from ${start}` });
-  if (end) notes.push({ level: 'info', text: `Left the receiver: from ${end}`, fix: 'Tap Delivered in the bot next time' });
+  if (a.held) notes.push({ level: 'info', text: 'Past the delivery appointment and not delivered yet: still on the road', fix: 'Tap Delivered when the load is off' });
+  else if (end) notes.push({ level: 'info', text: `Left the receiver: from ${end}`, fix: 'Tap Delivered in the bot next time' });
   return notes;
 }
 
@@ -104,7 +106,10 @@ export function buildWork(input: WorkInput): WorkModel {
   const plain = orderLoads(loads, new Map(loads.map((l) => [l.id, anchorsOf(l, input.edits[l.id], { statementDate: statementDate(l) })])));
   const seen = track ? seenAtPins(plain.dated.map((o) => o.load), track.samples, now) : new Map<string, Seen>();
   const seenOf = (id: string): TripEdit | null => seen.get(id)?.moments ?? input.seen?.[id] ?? null;
-  const anchors = new Map(loads.map((l) => [l.id, anchorsOf(l, input.edits[l.id], { statementDate: statementDate(l), seen: seenOf(l.id) })]));
+  // past its appointment with nothing saying it was delivered, a load stays on the road (held.ts): its timeline runs on,
+  // while the trip still shows the appointment as its delivery time (`asGiven`)
+  const asGiven = new Map(loads.map((l) => [l.id, anchorsOf(l, input.edits[l.id], { statementDate: statementDate(l), seen: seenOf(l.id) })]));
+  const anchors = holdLate(asGiven, now);
   const ordered = orderLoads(loads, anchors);
 
   const trips: Trip[] = ordered.dated.map(({ load, anchors: a, order }) => {
@@ -126,7 +131,7 @@ export function buildWork(input: WorkInput): WorkModel {
     if (weight.cargoLb.src === 'assumed') notes.push({ level: 'info', text: 'Weight assumed', fix: 'Tap ⚖️ Weight in the bot' });
     return {
       id: load.id, load, order, weekKey: week?.key ?? null, weekSrc: week?.src ?? null, status: statusOf(a, now),
-      pickup: a.pickup, delivery: a.delivery, startTs: span.startTs, endTs: span.endTs,
+      pickup: a.pickup, delivery: a.held ? asGiven.get(load.id)?.delivery ?? a.delivery : a.delivery, startTs: span.startTs, endTs: span.endTs,
       phases, stops: stops.filter((s) => inSpan(s, span.startTs, span.endTs ?? now)),
       miles, weight, fuel: noTripFuel(), money: noMoney(load), terrain: routeTerrain(input.estimates[load.id]), weather: null,
       driving: track && loadedPhase.startTs < loadedEnd ? track.driving(loadedPhase.startTs, loadedEnd) : null, before: null, notes,

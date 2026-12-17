@@ -46,11 +46,11 @@ test('opens on Today: the live load, the week so far, and what needs attention',
   await boot(page, [LIVE, NORATE]);
   await expect(today(page)).toBeVisible();
   const live = today(page).getByRole('region', { name: 'Live load' });
-  await expect(live).toContainText('Jersey City');
-  await expect(live).toContainText('→'); // times, not a meter: the tracker is not running
+  await expect(today(page).locator('.td-top')).toContainText('Jersey City'); // the load's name is in the top row
+  await expect(live).toContainText('Loaded ·'); // the trip's phase, not a meter: the tracker is not running
   // Part 12: the week so far is the work model's week: net, per hour over 168 h, trips, loaded miles, in one line
   const week = today(page).getByRole('group', { name: 'This week in figures' });
-  await expect(week).toHaveText(/^Week\$[\d,]+ net\$[\d.,]+\/h\d+ trips?[\d,]+ mi$/);
+  await expect(week).toHaveText(/^Week\$[\d,]+ net · \$[\d.,]+\/h · \d+ trips? · [\d,]+ mi$/);
   const attention = today(page).locator('details.td-attention');
   await expect(attention).toHaveJSProperty('open', false); // collapsed until opened
   await expect(attention.getByRole('button', { name: /No rate yet/ })).toBeHidden();
@@ -109,7 +109,8 @@ test('a failed read shows an error with Try again, and a toast', async ({ page }
 test('the load name on the live card is the button to its route on the Map', async ({ page }) => {
   await boot(page, [LIVE]);
   const live = today(page).getByRole('region', { name: 'Live load' });
-  await live.getByRole('button', { name: /: open the route$/ }).click(); // the load's name (owner, 2026-12-17)
+  await expect(live).toBeVisible();
+  await today(page).getByRole('button', { name: /: open the route$/ }).click(); // the load's name (owner, 2026-12-17)
   await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page', { timeout: 30_000 });
   await expect.poll(() => page.evaluate(() => window.__store!.get().routeSource)).toEqual({ kind: 'load', loadId: 'T1' });
 });
@@ -127,7 +128,7 @@ test('the live card counts the money: net profit and estimated MPG; by the clock
   await expect(counters).toContainText('Est. MPG');
   await expect(counters).toContainText('Avg speed');
   // the arrival is the big number at the top (design "Calm with a terrain line", owner 2026-12-17)
-  await expect(today(page).getByRole('group', { name: 'Arrival' })).toContainText(/Arriving in \w/);
+  await expect(today(page).getByRole('region', { name: 'Live load' })).toContainText(/Arriving in \w/);
   await expect(today(page).locator('.td-ct-note')).toContainText('Live tracking is off');
   const earned = today(page).locator('.td-ct-v').first();
   const before = await earned.textContent();
@@ -141,22 +142,23 @@ test('one button by Settings shows the money in sum and back in dollars', async 
   // no large "Today" title, and the live load is a red dot (owner, 2026-12-17)
   await expect(today(page).locator('h1')).toHaveCount(0);
   await expect(today(page).getByRole('img', { name: 'Live' })).toBeVisible();
-  const btn = today(page).locator('.ns-topbar-actions').getByRole('button', { name: 'Money in dollars. Show Uzbek sum' });
+  const btn = today(page).locator('.td-top').getByRole('button', { name: /money in dollars\. Show Uzbek sum$/ });
   const earned = today(page).locator('.td-ct-v').first();
-  await expect(btn).toHaveText('$');
+  await expect(btn).toHaveText('$UZS'); // "$ | UZS", the one in use on a white pill
+  await expect(btn).toHaveAttribute('aria-pressed', 'false');
   await expect(earned).toContainText('$');
   await btn.focus();
   await page.clock.runFor(31_000); // the 30 s tick must not take the focus off the button
   await expect(btn).toBeFocused();
   await btn.click();
-  const back = today(page).getByRole('button', { name: 'Money in Uzbek sum. Show dollars' });
-  await expect(back).toHaveText('soʻm');
+  const back = today(page).getByRole('button', { name: /money in Uzbek sum\. Show dollars$/ });
+  await expect(back).toHaveAttribute('aria-pressed', 'true');
   await expect(earned).toHaveText(/^[\d,]+K$/); // thousands of sum, no letters (owner, 2026-12-17)
   await expect(today(page).locator('.td-ct-fx')).toContainText("1 $ = 12,172.12 UZS · Central Bank of Uzbekistan, 09.12.2026");
   await page.screenshot({ path: `tests/e2e/shots/today-counters-uzs-${test.info().project.name}.png` });
   await page.reload();
   await expect(today(page).locator('.td-ct-v').first()).toHaveText(/^[\d,]+K$/); // the choice and the rate are kept
-  await today(page).getByRole('button', { name: 'Money in Uzbek sum. Show dollars' }).click();
+  await today(page).getByRole('button', { name: /money in Uzbek sum\. Show dollars$/ }).click();
   await expect(today(page).locator('.td-ct-v').first()).toContainText('$');
   await expect(today(page).locator('.td-ct-fx')).toBeHidden();
 });

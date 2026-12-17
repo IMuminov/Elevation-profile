@@ -12,14 +12,17 @@ export interface CurrencyChoice {
   readonly button: HTMLButtonElement;
 }
 
-const SUM = 'soʻm';
-const labelOf = (uzs: boolean): string => uzs ? 'Money in Uzbek sum. Show dollars' : 'Money in dollars. Show Uzbek sum';
+// the name starts with what the button shows ("$ UZS")
+const labelOf = (uzs: boolean): string => uzs ? '$ UZS: money in Uzbek sum. Show dollars' : '$ UZS: money in dollars. Show Uzbek sum';
 
 export function createCurrencyChoice(fx: Pick<FxService, 'get' | 'refresh'>, onChange: () => void): CurrencyChoice {
   let inUzs = (() => { try { return localStorage.getItem(FX.currencyKey) === 'uzs'; } catch { return false; } })();
-  const button = h('button', { type: 'button', class: 'td-cur', 'data-fkey': 'currency' });
+  // "$ | UZS": the one in use on a white pill (design "Calm with a terrain line", owner 2026-12-17)
+  const usd = h('span', { class: 'td-cur-seg' }, '$'), uzs = h('span', { class: 'td-cur-seg' }, 'UZS');
+  const button = h('button', { type: 'button', class: 'td-cur', 'data-fkey': 'currency' }, h('span', { class: 'td-cur-pill' }, usd, uzs));
   const draw = (): void => {
-    button.textContent = inUzs ? SUM : '$';
+    usd.dataset.on = String(!inUzs); uzs.dataset.on = String(inUzs);
+    button.setAttribute('aria-pressed', String(inUzs));
     button.dataset.cur = inUzs ? 'uzs' : 'usd';
     button.setAttribute('aria-label', labelOf(inUzs));
   };

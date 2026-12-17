@@ -21,7 +21,7 @@ describe('a shipper with no time anywhere', () => {
   // no pickup on the load, no Picked up tap, no recorded stop; the receiver at 09:00 Eastern; 100 loaded miles
   const A = load('A', '12-07-2026 08:00', '12-07-2026 18:00');
   const P = load('P', null, '12-09-2026 09:00');
-  const m = buildWork(input({ loads: [A, P], fillups: [], settlements: [], stops: [], now: Z('2026-12-12T12:00:00Z') }));
+  const m = buildWork(input({ loads: [A, P], fillups: [], settlements: [], stops: [], now: Z('2026-12-16T12:00:00Z') }));
   const p = m.trips.find((t) => t.id === 'P')!;
 
   it('no "left the shipper" is made up from the loaded miles: the trip starts at the receiver\'s appointment', () => {

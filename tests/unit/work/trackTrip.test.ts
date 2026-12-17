@@ -52,7 +52,7 @@ describe('a trip over three days and two time zones', () => {
     { drive: receiver + lngFor(25, LAT), until: '2026-12-02T10:00:00Z' },
   ];
   const timeline = { start: '2026-11-30T12:00:00Z', lng: shipper - lngFor(50, LAT), lat: LAT, zones: [['2026-11-30T00:00:00Z', 'America/Chicago'], ['2026-12-01T05:00:00Z', 'America/New_York']] as [string, string][], legs };
-  const now = Z('2026-12-03T12:00:00Z');
+  const now = Z('2026-12-06T12:00:00Z');
   const places = [placesOf(T, shipper, receiver)];
 
   it('the facts are three local days on two clocks', () => {

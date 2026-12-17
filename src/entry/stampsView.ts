@@ -5,7 +5,6 @@ import type { Load } from '../loads/api';
 import { routeTitle } from '../loads/format';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
-import { row } from '../ui/listRow';
 import { stampWithUndo, openStampSheet } from './stampSheet';
 import { stampChoices, STAMP_WORD, type StampKind } from './stamps';
 
@@ -22,14 +21,15 @@ export interface StampParts {
 export function stampParts(loads: readonly Load[], now: number): StampParts | null {
   const choices = stampChoices(loads, now);
   if (!choices.length) return null;
+  // the mock-up's capsule: a flag and the word; the load it is for is read out, not drawn
   const capsules = choices.map(({ kind, load }) => {
     const b: HTMLElement = h('button', { type: 'button', class: 'td-capsule', 'data-fkey': `stamp:${kind}:${load.id}`, onclick: () => { stampWithUndo(load, kind, undefined, loads, b); } },
-      icon(ICON[kind], 20), h('span', { class: 'td-capsule-word' }, `${kind === 'pickedUp' ? '📦' : '🏁'} ${STAMP_WORD[kind]}`),
-      h('span', { class: 'td-capsule-sub' }, routeTitle(load)));
+      icon(ICON[kind], 18), h('span', { class: 'td-capsule-word' }, STAMP_WORD[kind]), h('span', { class: 'sr-only' }, ` · ${routeTitle(load)}`));
     return b;
   });
   const others = choices.map(({ kind, load }) => {
-    const other: HTMLElement = row({ title: `${STAMP_WORD[kind]} at another time`, subtitle: routeTitle(load), icon: 'clock', onClick: () => openStampSheet({ load, kind, opener: other, loads }) });
+    const other: HTMLElement = h('button', { type: 'button', class: 'td-row', 'data-fkey': `stamp-other:${kind}:${load.id}`, onclick: () => openStampSheet({ load, kind, opener: other, loads }) },
+      h('span', { class: 'td-row-word' }, `${STAMP_WORD[kind]} at another time`), h('span', { class: 'sr-only' }, ` · ${routeTitle(load)}`), icon('chevronRight', 14));
     return other;
   });
   return { capsules, others };

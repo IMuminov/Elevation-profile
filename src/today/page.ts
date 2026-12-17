@@ -30,7 +30,7 @@ import { extrapolateAlong, liveEarnings } from './earnings';
 import { liveCardModel, progress, type LiveCardModel } from './liveCard';
 import { createSlot } from './slot';
 import { attentionTarget, failureToast, todayView } from './state';
-import { attentionKey, attentionView, liveCardKey, liveCardView, setMeter, stateView, weekKey, weekView, type LiveCardParts } from './view';
+import { attentionKey, attentionView, liveCardKey, liveCardView, setLine, setMeter, stateView, weekKey, weekView, type LiveCardParts } from './view';
 import { tripDistance } from '../live/tripDistance';
 import { searchPlaces } from '../geocode/photon';
 import { createLiveEta } from './liveEta';
@@ -67,14 +67,18 @@ export interface TodayPageDeps {
 export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open(): void; close(): void } {
   const now = (): number => (deps.now ?? Date.now)();
   const svc = deps.service;
-  const gear = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Settings', onclick: deps.showSettings }, icon('settings', 22));
+  const gear = h('button', { type: 'button', class: 'td-gear', 'aria-label': 'Settings', onclick: deps.showSettings }, h('span', { class: 'td-gear-disc' }, icon('settings', 18)));
   // the counters' currency: US dollars or Uzbek sum, one button next to Settings (owner, 2026-12-17)
   const fx = sharedFx();
   const currency = createCurrencyChoice(fx, () => tickCounters());
   currency.button.hidden = true;
   // no large "Today" title: the live card starts at the top (owner, 2026-12-17)
-  const page = createTitledPage({ page: 'today', title: 'Today', actions: [currency.button, gear], noHeading: true });
+  const page = createTitledPage({ page: 'today', title: 'Today', noHeading: true });
   page.content.classList.add('td-content');
+  // the page's own top row (design "Calm with a terrain line", owner 2026-12-17): the live dot and the load's name (the
+  // button to its route), then "$ | UZS" and Settings
+  const titleSlot = createSlot();
+  const top = h('div', { class: 'td-top' }, h('div', { class: 'td-top-title' }, titleSlot.el), currency.button, gear);
   // fixed places, each rebuilt only on a change: the state (login / loading / error / stale note), then two columns
   // that sit side by side on a wide page (src/styles/today.css)
   const stateSlot = createSlot();
@@ -112,8 +116,17 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, h('div', { class: 'td-pair' }, weather.el, forecastSlot.el), metrics);
   const side = h('div', { class: 'td-col td-col-side' }, pills, rows);
   const body = h('div', { class: 'td-body' }, stateSlot.el, main, side);
+  // the stop button floats at the bottom, in one row with the pages pill (src/styles/today.css); the pill gives it room
   const dock = h('div', { class: 'td-dock' }, stampSlot.el);
-  page.content.append(createSyncStrip(sharedOutbox(), svc), body, dock);
+  const root = document.documentElement;
+  const dockRoom = (): void => {
+    const w = isOpen && !dock.hidden ? dock.offsetWidth : 0;
+    root.style.setProperty('--td-dock-w', w > 0 ? `${w + 10}px` : '0px');
+  };
+  page.content.append(top, createSyncStrip(sharedOutbox(), svc), body);
+  page.el.append(dock);
+  // the capsule's width changes after it is drawn (the web font arriving, a longer word): keep the pill clear of it
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(dockRoom).observe(dock);
   app.append(page.el);
 
   let isOpen = false;
@@ -180,6 +193,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     main.hidden = rows.hidden = dock.hidden = view !== 'ready';
     if (view !== 'ready') {
       live = null;
+      titleSlot.show('', () => null);
+      dockRoom();
       stateSlot.show(`${view}|${st.text}|${st.loginNote}`, () => stateView(view, st, { showMoney: deps.showMoney, retry: () => void svc.refresh() }));
       return;
     }
@@ -189,6 +204,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     askWork();
     if (!work) {
       live = null;
+      titleSlot.show('', () => null);
       liveSlot.show('wait', () => h('div', { class: 'ns-skeleton', role: 'status', 'aria-label': 'Loading your trips' }, h('span'), h('span')));
       return;
     }
@@ -212,8 +228,9 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       });
       return card.el;
     });
+    titleSlot.show(liveCardKey(model, counting), () => (model ? card?.title ?? null : null));
     if (card && model) {
-      if (card.line.textContent !== model.line) card.line.textContent = model.line;
+      setLine(card.line, model.line);
       if (model.fraction !== null) setMeter(card.meter, model.fraction);
     }
     drawTerrain(model);
@@ -231,7 +248,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     live = card && counters && trip
       // the counters run the trip's fuel plan (the saved estimate) along the route; its measured fuel comes with fill-ups
       ? { load: trip.load, plannedMpg: records?.get(trip.id)?.mpg ?? null, fuelUsd: fuelPlanOf(records?.get(trip.id))?.usd ?? null, fuelGal: fuelPlanOf(records?.get(trip.id))?.gal ?? null, miles: milesOf(m, trip.id), counters, meter: card.meter, line: card.line, tracked: model?.fraction !== null,
-        pickupAt: trip.phases.find((p) => p.kind === 'loaded')?.startTs ?? trip.startTs, deliveryAt: trip.delivery.depart?.ts ?? null, dueAt: dueAt(trip.load.delivery) }
+        // a load held open past its appointment (work/held.ts) has no delivery time of its own: the appointment stands in
+        pickupAt: trip.phases.find((p) => p.kind === 'loaded')?.startTs ?? trip.startTs, deliveryAt: (trip.endTs === null && trip.delivery.depart?.src === 'board' ? dueAt(trip.load.delivery) : null) ?? trip.delivery.depart?.ts ?? null, dueAt: dueAt(trip.load.delivery) }
       : null;
     tickCounters();
 
@@ -241,7 +259,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     attentionSlot.show(attentionKey(items), () => attentionView(items, openAttention));
     const sk = stampsKey(loads, now());
     stampSlot.show(sk, () => { stamps = stampParts(loads, now()); return stamps ? h('div', { class: 'td-capsules' }, ...stamps.capsules) : null; });
-    otherTimeSlot.show(sk, () => (stamps ? h('div', { class: 'ns-list' }, ...stamps.others) : null));
+    otherTimeSlot.show(sk, () => (stamps ? h('div', { class: 'td-rows-list' }, ...stamps.others) : null));
+    dockRoom();
   }
 
   /** The live counters, 1×/s: the tracker's distance (moved on at the current speed), else the clock. */
@@ -276,7 +295,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       // the truck on the route on the map: after reroutes the trip is longer than it, by what was driven before
       if (s.profile) terrain.setAlong(Math.max(0, alongM - (own - s.profile.stats.totalDistance)));
       const c = progress({ alongM, totalM: own }, live.miles);
-      if (c && live.line.textContent !== c.line) live.line.textContent = c.line;
+      if (c) setLine(live.line, c.line);
     }
   }
 
@@ -303,7 +322,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     if (live || !tr || !card) return;
     const c = progress(tr, shown.miles);
     if (c) setMeter(card.meter, c.fraction);
-    if (c && card.line.textContent !== c.line) card.line.textContent = c.line;
+    if (c) setLine(card.line, c.line);
     terrain.setAlong(deps.store.get().progress?.distanceAlong ?? null);
     burn?.(c?.fraction ?? null);
   });
@@ -325,6 +344,6 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       weather.open();
       counterTimer = window.setInterval(tickCounters, TODAY_UI.counterTickMs);
     },
-    close() { isOpen = false; page.close(); weather.close(); window.clearInterval(timer); window.clearInterval(counterTimer); window.clearInterval(poll); },
+    close() { isOpen = false; dockRoom(); page.close(); weather.close(); window.clearInterval(timer); window.clearInterval(counterTimer); window.clearInterval(poll); },
   };
 }

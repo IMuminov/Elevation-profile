@@ -46,7 +46,8 @@ async function boot(page: Page, opts: { withHistory?: boolean; geocoder?: 'ok' |
   });
   await page.route('**/mesonet.agron.iastate.edu/**', (r) => r.fulfill({ status: 400, headers: cors, body: 'down' }));
   await page.exposeFunction('__weatherCalls', () => weatherCalls.length);
-  await page.clock.install({ time: new Date('2026-12-11T15:00:00Z') });
+  // the history test counts the story's load as closed: with no Delivered tap that is 72 h after its appointment (src/work/held.ts)
+  await page.clock.install({ time: new Date(opts.withHistory ? '2026-12-14T15:00:00Z' : '2026-12-11T15:00:00Z') });
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await mockMapNetwork(page);
   // rolling terrain under the track (the default mock is flat): gentle rolling hills, so the model has some grade to charge

@@ -2,6 +2,7 @@
 // weather tile, same size and type: a picture, one big number, a bold line and a muted line. Tapping it opens Fuel now.
 import type { FuelRecord } from '../loads/fuelRecord';
 import { h } from '../ui/dom';
+import { icon } from '../ui/icons';
 
 type Plan = Pick<FuelRecord, 'gallons' | 'mpg' | 'costUsd' | 'loadedMiles' | 'deadheadMiles'>;
 
@@ -31,30 +32,30 @@ export function burnText(r: Pick<Plan, 'gallons'>, fraction: number | null): str
 }
 
 /**
- * The dark Planned fuel card (design "Calm with a terrain line", owner 2026-12-17): the cost big, the gallons and MPG,
- * and an amber bar that burns down as the load is driven (`setBurn`, 1×/s from the live counters).
+ * The dark Planned fuel card (design "Calm with a terrain line", owner 2026-12-17): "Planned fuel" in amber, the cost
+ * big, the gallons and MPG, an amber bar that fills as the plan's fuel is burned (`setBurn`, 1×/s from the live
+ * counters), then "54.4 gal burned" and the cost a mile.
  */
 export function fuelTile(r: Plan, open: () => void): { el: HTMLElement; setBurn(fraction: number | null): void } {
   const t = fuelTileText(r);
   const fill = h('span', { class: 'td-burn-fill' });
-  const left = h('span', { class: 'td-burn' }, fill);
   const rest = t.sub.replace(/^Planned fuel · /, '');
-  const sub = h('span', { class: 'td-wx-wind' }, rest);
+  const burnedLine = h('span', { class: 'td-burn-text' });
   const el = h('button', { type: 'button', class: 'td-wx td-fuel', 'data-fkey': 'planned-fuel', onclick: open },
-      h('span', { class: 'td-wx-glyph', 'aria-hidden': 'true' }, '⛽'),
-      h('span', { class: 'td-wx-temp' }, t.big),
-      h('span', { class: 'td-wx-text' }, h('span', { class: 'td-wx-cap' }, 'Planned fuel'), h('span', { class: 'td-wx-cond' }, t.main), left, sub),
-      h('span', { class: 'td-wx-chev', 'aria-hidden': 'true' }, '›'));
+    h('span', { class: 'td-wx-head' }, h('span', { class: 'td-fuel-cap' }, 'Planned fuel'), icon('chevronRight', 12)),
+    h('span', { class: 'td-wx-big' }, h('span', { class: 'td-wx-temp', 'data-size': t.big.length > 6 ? 'm' : 's' }, t.big)),
+    h('span', { class: 'td-wx-cond' }, t.main),
+    h('span', { class: 'td-burn', 'aria-hidden': 'true' }, fill),
+    h('span', { class: 'td-wx-wind' }, burnedLine, h('span', { class: 'td-wx-gust' }, rest)));
   let shown: number | null | undefined;
   const setBurn = (fraction: number | null): void => {
     const f = fraction === null ? null : Math.round(Math.min(Math.max(fraction, 0), 1) * 1000) / 1000;
     if (f === shown) return;
     shown = f;
-    // the bar is the fuel of the plan still in the tank: full at pickup, empty at delivery
-    fill.style.width = `${f === null ? 100 : (1 - f) * 100}%`;
-    left.dataset.live = f === null ? 'no' : 'yes';
+    fill.style.width = `${(f ?? 0) * 100}%`;
     const burned = burnText(r, f);
-    sub.textContent = burned ? `${burned} · ${rest}` : rest;
+    // "54.4 gal" in amber, "burned" after it
+    burnedLine.replaceChildren(...(burned ? [h('b', null, burned.replace(/ burned$/, '')), ' burned', h('span', { class: 'sr-only' }, ' · ')] : []));
   };
   setBurn(null);
   return { el, setBurn };

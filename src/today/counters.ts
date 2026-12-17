@@ -16,8 +16,10 @@ export type Currency = { kind: 'usd' } | { kind: 'uzs'; rate: FxRate };
 export interface Counters {
   /** The three figures (net profit, estimated MPG, average speed) and the notes under them. */
   el: HTMLElement;
-  /** The arrival: "Arriving in Denver", the time, its margin against the appointment and a line under it. */
+  /** The arrival: the time big, its margin against the appointment at the row's end, and a line under it. */
   eta: HTMLElement;
+  /** "Arriving in Denver": the page puts it in a row with "Open load". */
+  etaLabel: HTMLElement;
   /** `traffic`: the bot's TomTom ETA while fresh; the arrival then shows it.
    *  `dueAt`: the delivery appointment; the margin then says how much time there is to spare, or how late (onTime.ts). */
   set(e: Earnings, cur: Currency, traffic?: { eta: TrafficEta; to: string } | null, dueAt?: number | null): void;
@@ -52,6 +54,8 @@ export const sizeOf = (text: string): 's' | 'm' | 'l' => (text.length <= 7 ? 's'
 /** The line under the arrival time: against the appointment, else the miles left. */
 export function arrivalNote(due: ReturnType<typeof onTime>, dueAt: number | null, milesLeft: number | null, now: number): string {
   if (due && dueAt !== null) return `${due.kind === 'late' ? 'after' : 'before'} the ${etaText(dueAt, now)} appointment`;
+  // by the clock alone, past the appointment: when it arrives is not known, only that it is late
+  if (dueAt !== null && now > dueAt) return `past the ${etaText(dueAt, now)} appointment`;
   return milesLeft === null ? '' : `${Math.round(milesLeft).toLocaleString('en-US')} mi left`;
 }
 
@@ -63,8 +67,8 @@ export function createCounters(place = ''): Counters {
   const time = h('span', { class: 'td-eta-time', 'data-size': 's' }, '—');
   const dueLine = h('span', { class: 'td-ct-due' });
   const etaNote = h('p', { class: 'td-eta-note' });
+  const etaLabel = h('span', { class: 'td-eta-label' }, place ? `Arriving in ${place}` : 'Arriving');
   const eta = h('div', { class: 'td-eta', role: 'group', 'aria-label': 'Arrival' },
-    h('p', { class: 'td-eta-label' }, place ? `Arriving in ${place}` : 'Arriving'),
     h('div', { class: 'td-eta-row' }, time, dueLine),
     etaNote);
   const note = h('p', { class: 'td-ct-note', hidden: true }, 'Live tracking is off · still counting by the clock from pickup to delivery');
@@ -75,7 +79,7 @@ export function createCounters(place = ''): Counters {
   const put = (n: HTMLElement, text: string): void => { if (n.textContent !== text) n.textContent = text; };
 
   return {
-    el, eta,
+    el, eta, etaLabel,
     set(e, cur, traffic = null, dueAt = null) {
       const $ = (usd: number): string => moneyIn(usd, cur);
       put(profit.value, e.keptUsd === null ? '—' : $(e.keptUsd));
@@ -83,13 +87,15 @@ export function createCounters(place = ''): Counters {
       // against the appointment: the traffic arrival, else the arrival at the trip's own average speed while the
       // tracker follows the load (by the clock alone the arrival IS the appointment: nothing to compare)
       const arriveAt = traffic ? trafficArrival(traffic.eta) : e.source === 'gps' && e.avgMph !== null && e.milesLeft !== null ? e.etaAt : null;
-      const due = onTime(arriveAt, dueAt);
+      // past the appointment with no arrival to go by (tracking off): no time, late by at least the time since it
+      const overdue = arriveAt === null && dueAt !== null && e.now > dueAt;
+      const due = overdue ? onTime(e.now, dueAt) : onTime(arriveAt, dueAt);
       put(dueLine, due ? due.text : '');
       dueLine.className = `td-ct-due${due ? ` td-ct-due-${due.kind}` : ''}`;
-      put(time, arriveAt !== null ? etaText(arriveAt, e.now) : e.etaAt === null ? '—' : etaText(e.etaAt, e.now));
+      put(time, arriveAt !== null ? etaText(arriveAt, e.now) : overdue || e.etaAt === null ? '—' : etaText(e.etaAt, e.now));
       const t = traffic?.eta;
       const left = t && t.lengthM !== null ? t.lengthM / 1609.344 : e.milesLeft;
-      put(etaNote, arrivalNote(due, dueAt, left, e.now));
+      put(etaNote, arrivalNote(overdue ? null : due, dueAt, left, e.now));
       // what the arrival stands on, for a long press or a screen reader; not printed (owner: just the time)
       const detail = [traffic?.to ?? '', t ? (t.trafficDelayS >= 60 ? `traffic +${Math.round(t.trafficDelayS / 60)} min` : 'traffic clear') : '',
         left === null ? '' : `${Math.round(left)} mi left`, dueAt === null ? '' : `due ${etaText(dueAt, e.now)}`].filter(Boolean).join(' · ');

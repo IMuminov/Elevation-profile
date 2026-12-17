@@ -98,6 +98,8 @@ export interface Anchors {
   delivery: { arrive: At | null; depart: At | null };
   /** A moment was earlier than the one before it and was moved up to it. */
   outOfOrder: boolean;
+  /** Past the delivery appointment with nothing saying it was delivered: held open, still on the road (src/work/held.ts). */
+  held?: boolean;
   /** The trip would have started before the previous trip ended and was moved to its end (set by `orderLoads`). */
   overlap: boolean;
 }

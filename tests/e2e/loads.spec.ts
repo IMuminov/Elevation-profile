@@ -112,10 +112,11 @@ test('Weeks · Week: the week\'s trips, the loaded one first; the Sat→Mon load
   await expect(p.locator('.wk-card[data-trip="T0001"]')).toContainText('no rate');
   await p.getByRole('button', { name: 'Newer week' }).click();
   await expect(card(page, 'MADE-LOAD-1').locator('.wk-chip')).toHaveText('Loaded');
-  // +35 h = Fri 02:00Z: the delivery (Thu 18:00 Wisconsin) is over: the trip is no longer loaded
+  // +35 h = Fri 02:00Z: the delivery appointment (Thu 18:00 Wisconsin) is over, but nothing says the load was delivered
+  // (no Delivered tap, not seen at the receiver): it stays on the road (owner, 2026-12-17; src/work/held.ts)
   await page.clock.fastForward('35:00:00');
   await page.clock.runFor(31_000);
-  await expect(card(page, 'MADE-LOAD-1').locator('.wk-chip')).not.toHaveText('Loaded', { timeout: 40_000 });
+  await expect(card(page, 'MADE-LOAD-1').locator('.wk-chip')).toHaveText('Loaded');
 });
 
 test('phone: a trip opens its screen, with Open the route on the Map', async ({ page }) => {
