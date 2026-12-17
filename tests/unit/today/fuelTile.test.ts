@@ -1,19 +1,19 @@
-// Today's Planned fuel tile: the numbers it shows. Made-up estimates.
+// Today's Planned fuel tile: the texts it shows (built like the weather tile). Made-up estimates.
 import { describe, expect, it } from 'vitest';
 import { fuelTileText } from '../../../src/today/fuelTile';
 
 describe('fuelTileText', () => {
-  it('gallons, MPG, cost and the cost a mile over all miles', () => {
+  it('the cost big; gallons and MPG; the cost a mile over all miles', () => {
     expect(fuelTileText({ gallons: 133.84, mpg: 6.53, costUsd: 535.4, loadedMiles: 830, deadheadMiles: 40 })).toEqual({
-      gallons: '133.8', mpg: '6.5', cost: '$535', foot: '$0.62 a mile · 870 mi',
+      big: '$535', main: '133.8 gal · 6.5 mpg', sub: 'Planned fuel · $0.62 a mile',
     });
   });
-  it('no price: no cost, only the miles', () => {
+  it('no price: the gallons big, the miles in place of the cost a mile', () => {
     expect(fuelTileText({ gallons: 200, mpg: 7, costUsd: null, loadedMiles: 1400, deadheadMiles: 0 })).toEqual({
-      gallons: '200.0', mpg: '7.0', cost: null, foot: '1,400 mi',
+      big: '200.0 gal', main: '7.0 mpg', sub: 'Planned fuel · 1,400 mi',
     });
   });
   it('thousands get a comma', () => {
-    expect(fuelTileText({ gallons: 300, mpg: 7, costUsd: 1234.4, loadedMiles: 2000, deadheadMiles: 100 }).cost).toBe('$1,234');
+    expect(fuelTileText({ gallons: 300, mpg: 7, costUsd: 1234.4, loadedMiles: 2000, deadheadMiles: 100 }).big).toBe('$1,234');
   });
 });

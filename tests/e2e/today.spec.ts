@@ -167,16 +167,16 @@ test('the weather tile over the planned fuel opens the Weather screen with the w
   const tile = today(page).getByRole('button', { name: /41° Cloudy Wind NW 14 mph, gusts 27/ });
   await expect(tile).toBeVisible();
   // under the live card and over the planned fuel, both as wide as two small tiles
-  const fuel = today(page).getByRole('button', { name: /^Planned fuel \(all miles\)/ });
-  await expect(fuel).toContainText('133.8 gal');
-  await expect(fuel).toContainText('6.5 mpg');
-  await expect(fuel).toContainText('$535 fuel');
-  await expect(fuel).toContainText('$0.62 a mile · 870 mi');
+  const fuel = today(page).getByRole('button', { name: /Planned fuel/ });
+  await expect(fuel.locator('.td-wx-temp')).toHaveText('$535');
+  await expect(fuel).toContainText('133.8 gal · 6.5 mpg');
+  await expect(fuel).toContainText('Planned fuel · $0.62 a mile');
   const live = (await today(page).getByRole('region', { name: 'Live load' }).boundingBox())!;
   const w = (await tile.boundingBox())!, f = (await fuel.boundingBox())!;
   expect(w.y).toBeGreaterThan(live.y + live.height - 1);
   expect(f.y).toBeGreaterThan(w.y + w.height - 1);
   expect(Math.abs(f.width - w.width)).toBeLessThan(2);
+  expect(Math.abs(f.height - w.height)).toBeLessThan(2); // the same size as the weather (owner, 2026-12-17)
   await page.screenshot({ path: `tests/e2e/shots/today-weather-tile-${test.info().project.name}.png` });
   await tile.click();
   const screen = page.locator('.wx-screen');

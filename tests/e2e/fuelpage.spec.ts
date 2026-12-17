@@ -274,7 +274,7 @@ test('Today opens the active load in Fuel now with the same forecast and gallons
   await boot(page);
   await estimated(page);
   const today = page.locator('.ns-page[data-page="today"]');
-  const row = today.getByRole('button', { name: /^Planned fuel/ });
+  const row = today.getByRole('button', { name: /Planned fuel/ });
   await expect(row).toBeVisible();
   const id = await row.evaluate(el => el.closest('[data-forecast-id]')?.getAttribute('data-forecast-id'));
   expect(id).toBeTruthy();

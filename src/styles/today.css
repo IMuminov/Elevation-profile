@@ -74,11 +74,11 @@
 .td-wx { grid-column: span 2; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--c-border); background: var(--c-card); color: var(--c-fg); font: inherit; text-align: left; cursor: pointer; }
 .td-wx:active { background: var(--c-field-hover); }
 .td-wx:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
-.td-wx-glyph { font-size: 32px; line-height: 1; }
-.td-wx-temp { font-size: 32px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.td-wx-glyph { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; font-size: 32px; line-height: 1; }
+.td-wx-temp { flex: none; line-height: 1.1; font-size: 32px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .td-wx-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.td-wx-cond { font-size: 16px; font-weight: 650; }
-.td-wx-wind { font-size: 14px; color: var(--c-muted); overflow: hidden; text-overflow: ellipsis; }
+.td-wx-cond { font-size: 16px; font-weight: 650; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-wx-wind { font-size: 14px; line-height: 1.3; color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .td-wx-chev { font-size: 24px; color: var(--c-muted); }
 /* The Weather screen: the big card, then the compass */
 .wx-screen { display: flex; flex-direction: column; gap: 16px; padding-bottom: 24px; }
@@ -105,13 +105,3 @@
 .wc-heading { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .wc-side { margin: 0; font-size: 20px; font-weight: 750; color: var(--c-primary); }
 .wc-hint { margin: 0; font-size: 13px; color: var(--c-muted); }
-.td-fuel { grid-column: span 2; position: relative; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--c-border); background: var(--c-card); color: var(--c-fg); font: inherit; text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
-.td-fuel:active { background: var(--c-field-hover); }
-.td-fuel:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
-.td-fuel-head { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--c-muted); }
-.td-fuel-head .icon { color: var(--c-primary); }
-.td-fuel-stats { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.td-fuel-v { font-size: 30px; font-weight: 750; }
-.td-fuel-u { font-size: 15px; font-weight: 600; color: var(--c-muted); }
-.td-fuel-cost .td-fuel-v { color: var(--c-fg); }
-.td-fuel-foot { font-size: 14px; color: var(--c-muted); }
