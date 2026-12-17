@@ -572,7 +572,8 @@ async function fillsViewport(page: Page, view: Locator): Promise<void> {
   const vh = page.viewportSize()!.height;
   for (const part of ['.ns-split-master', '.ns-split-detail']) {
     const b = (await view.locator(part).boundingBox())!;
-    expect(b.y + b.height, `${part} reaches the bottom`).toBeGreaterThan(vh - 60);
+    // down to the room of the floating pages pill (nav.css: 62 px + 2 × 12 px)
+    expect(b.y + b.height, `${part} reaches the bottom`).toBeGreaterThan(vh - 60 - 86);
     expect(b.y + b.height, `${part} stays on screen`).toBeLessThanOrEqual(vh + 1);
   }
   // the list scrolls on its own (the import and the recorded list follow under the split, Weeks → Data, Part 12)

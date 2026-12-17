@@ -3,6 +3,7 @@
 import type { FuelRecord } from '../loads/fuelRecord';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
+import { fitText } from '../ui/fitText';
 
 type Plan = Pick<FuelRecord, 'gallons' | 'mpg' | 'costUsd' | 'loadedMiles' | 'deadheadMiles'>;
 
@@ -41,10 +42,16 @@ export function fuelTile(r: Plan, open: () => void): { el: HTMLElement; setBurn(
   const fill = h('span', { class: 'td-burn-fill' });
   const rest = t.sub.replace(/^Planned fuel · /, '');
   const burnedLine = h('span', { class: 'td-burn-text' });
+  // the cost as big as the weather's temperature, smaller when it is longer ("$1,234"), so it always fits the card
+  const big = h('span', { class: 'td-wx-temp' }, t.big);
+  const bigRow = h('span', { class: 'td-wx-big' }, big);
+  fitText(big, 46, 24, bigRow);
+  const main = h('span', { class: 'td-wx-cond' }, t.main);
+  fitText(main, 15, 11);
   const el = h('button', { type: 'button', class: 'td-wx td-fuel', 'data-fkey': 'planned-fuel', onclick: open },
     h('span', { class: 'td-wx-head' }, h('span', { class: 'td-fuel-cap' }, 'Planned fuel'), icon('chevronRight', 12)),
-    h('span', { class: 'td-wx-big' }, h('span', { class: 'td-wx-temp', 'data-size': t.big.length > 6 ? 'm' : 's' }, t.big)),
-    h('span', { class: 'td-wx-cond' }, t.main),
+    bigRow,
+    main,
     h('span', { class: 'td-burn', 'aria-hidden': 'true' }, fill),
     h('span', { class: 'td-wx-wind' }, burnedLine, h('span', { class: 'td-wx-gust' }, rest)));
   let shown: number | null | undefined;

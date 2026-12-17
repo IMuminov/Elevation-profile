@@ -101,8 +101,10 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       page.stack.push({ title: 'Fuel now', backLabel: 'Today', content: h('div', { class: 'ns-content fp-pushed fp-nowscreen' }, fnow.el), onClose: () => fnow.setActive(false) });
     }, () => toast('Fuel now could not load', { type: 'error' })).finally(() => { nowOpening = false; });
   };
-  // Add a load / Fill up / Fuel now: three pills under the figures (design "Calm with a terrain line", owner 2026-12-17)
+  // Add a load / Fill up / Fuel now: three pills under the figures (design "Calm with a terrain line", owner 2026-12-17);
+  // the stop button (Picked up / Delivered) is one more pill in that row, first, not floating (owner, 2026-12-17)
   const pills = pillsView({ fuelNow: deps.fuelNow ? openFuelNow : null });
+  pills.prepend(stampSlot.el);
   // under the live card: the weather where the truck is, then the planned fuel (owner, 2026-12-17)
   const weather = mountTodayWeather({ store: deps.store, push: (s) => page.stack.push(s), now });
   // the route's elevation with the truck on it, in the top part; built once, it redraws only on a new route
@@ -111,22 +113,12 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   const figures = h('div', { class: 'td-figures' });
   const metrics = h('section', { class: 'td-card td-metrics', 'aria-label': 'This load and this week' }, figures, weekSlot.el);
   // the two tiles side by side (a phone included: design C); the stop rows and "Needs attention" in one rows card, last
-  // (owner, 2026-12-16: collapsed); the stop buttons float over the bottom of the page, under the thumb
+  // (owner, 2026-12-16: collapsed)
   const rows = h('div', { class: 'td-rows' }, otherTimeSlot.el, attentionSlot.el);
   const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, h('div', { class: 'td-pair' }, weather.el, forecastSlot.el), metrics);
   const side = h('div', { class: 'td-col td-col-side' }, pills, rows);
   const body = h('div', { class: 'td-body' }, stateSlot.el, main, side);
-  // the stop button floats at the bottom, in one row with the pages pill (src/styles/today.css); the pill gives it room
-  const dock = h('div', { class: 'td-dock' }, stampSlot.el);
-  const root = document.documentElement;
-  const dockRoom = (): void => {
-    const w = isOpen && !dock.hidden ? dock.offsetWidth : 0;
-    root.style.setProperty('--td-dock-w', w > 0 ? `${w + 10}px` : '0px');
-  };
   page.content.append(top, createSyncStrip(sharedOutbox(), svc), body);
-  page.el.append(dock);
-  // the capsule's width changes after it is drawn (the web font arriving, a longer word): keep the pill clear of it
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(dockRoom).observe(dock);
   app.append(page.el);
 
   let isOpen = false;
@@ -190,11 +182,10 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const loads = svc.current();
     const view = todayView(st, loads.length);
     // Fuel now is about the route on the map, not the bot: it stays reachable logged out or while the bot is down
-    main.hidden = rows.hidden = dock.hidden = view !== 'ready';
+    main.hidden = rows.hidden = stampSlot.el.hidden = view !== 'ready';
     if (view !== 'ready') {
       live = null;
       titleSlot.show('', () => null);
-      dockRoom();
       stateSlot.show(`${view}|${st.text}|${st.loginNote}`, () => stateView(view, st, { showMoney: deps.showMoney, retry: () => void svc.refresh() }));
       return;
     }
@@ -260,7 +251,6 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const sk = stampsKey(loads, now());
     stampSlot.show(sk, () => { stamps = stampParts(loads, now()); return stamps ? h('div', { class: 'td-capsules' }, ...stamps.capsules) : null; });
     otherTimeSlot.show(sk, () => (stamps ? h('div', { class: 'td-rows-list' }, ...stamps.others) : null));
-    dockRoom();
   }
 
   /** The live counters, 1×/s: the tracker's distance (moved on at the current speed), else the clock. */
@@ -344,6 +334,6 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       weather.open();
       counterTimer = window.setInterval(tickCounters, TODAY_UI.counterTickMs);
     },
-    close() { isOpen = false; dockRoom(); page.close(); weather.close(); window.clearInterval(timer); window.clearInterval(counterTimer); window.clearInterval(poll); },
+    close() { isOpen = false; page.close(); weather.close(); window.clearInterval(timer); window.clearInterval(counterTimer); window.clearInterval(poll); },
   };
 }

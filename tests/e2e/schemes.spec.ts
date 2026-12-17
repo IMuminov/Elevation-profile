@@ -79,11 +79,11 @@ test('Settings → Colour scheme: a sheet with one swatch row per scheme; the ch
   const settings = page.locator('.ns-page[data-page="settings"]');
   await expect(settings.getByRole('switch', { name: /Night mode/ })).toBeVisible();
   const rowBtn = settings.getByRole('button', { name: /^Colour scheme/ });
-  await expect(rowBtn).toContainText('Instrument');
+  await expect(rowBtn).toContainText('Calm');
   await rowBtn.click();
   const sheet = page.getByRole('dialog', { name: 'Colour scheme' });
   await expect(sheet.getByRole('button')).toHaveCount(SCHEMES.length + 1); // five schemes and Close
-  await expect(sheet.getByRole('button', { name: /^Instrument/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(sheet.getByRole('button', { name: /^Calm/ })).toHaveAttribute('aria-pressed', 'true');
   // each row shows its own colours, day and night, whatever scheme the app is in
   const strips = sheet.getByRole('button', { name: /^Paper/ }).locator('.ns-swatches');
   await expect(strips).toHaveCount(2);

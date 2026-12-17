@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#eef1f4" />
+    <meta name="theme-color" content="#f2f2f7" />
     <script>
       // Before the stylesheet paints: day/night, colour scheme and grade colours, as src/util/theme.ts applyTheme() sets
       // them once the app loads (so a stored night or non-default scheme does not flash the default day set first).
       // Keys = THEME_KEYS in src/config.ts; C = each scheme's page colour [day, night] from scripts/make-tokens.mjs
       // THEME_COLORS (the browser bar colour). tests/unit/theme/bootstrap.test.ts keeps both in sync.
       (function () {
-        var C = {"instrument":["#eef1f4","#0b0a08"],"paper":["#f7f2e7","#101419"],"roadsign":["#f3f5f1","#0c1512"],"carnival":["#f2f7ff","#15102e"],"ink":["#fafafa","#0d0d0d"]};
+        var C = {"instrument":["#f2f2f7","#0b0707"],"paper":["#f7f2e7","#101419"],"roadsign":["#f3f5f1","#0c1512"],"carnival":["#f2f7ff","#15102e"],"ink":["#fafafa","#0d0d0d"]};
         var get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
         var d = document.documentElement, t = get('ep:theme'), s = get('ep:scheme');
         if (t !== 'dark' && t !== 'light') {

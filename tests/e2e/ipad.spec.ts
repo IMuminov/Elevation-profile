@@ -279,11 +279,12 @@ test('rotate, narrow, toggle sidebar and theme during a drive: route, progress a
       .toBeGreaterThan(0);
     await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
   }
-  // narrow Split View stacks the strip into two rows instead of shrinking text
+  // Split View: with no side rail any more the strip has the whole width: its cells stay on screen, in one row
   await page.setViewportSize(SPLIT);
   const g = (await page.locator('.stat[data-key="grade"]').boundingBox())!;
   const l = (await page.locator('.stat[data-key="left"]').boundingBox())!;
-  expect(g.y).toBeGreaterThan(l.y + 10);
+  expect(g.x + g.width).toBeLessThanOrEqual(SPLIT.width + 1);
+  expect(Math.abs(g.y - l.y)).toBeLessThan(2);
   // sidebar toggle during the drive
   await page.setViewportSize(LANDSCAPE);
   const pill = page.locator('.route-pill');

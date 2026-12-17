@@ -75,7 +75,7 @@ test('Today → Fuel now with no route shows only the empty card (the Drive rows
   await expect(page.locator('.ns-page[data-page="today"] .ns-layer')).toHaveCount(0);
 });
 
-test('iPad: the old Trips address opens Weeks; Data → Fill-ups, and the Settings rail item opens Settings', async ({ page }) => {
+test('iPad: the old Trips address opens Weeks; Data → Fill-ups, and Settings opens', async ({ page }) => {
   await page.setViewportSize({ width: 1194, height: 834 });
   await boot(page, '&tab=trips');
   await expect(weeksPage(page)).toBeVisible();

@@ -104,6 +104,10 @@
 .workspace .side-panel .route-panel {
   box-shadow: none;
 }
+/* a short window: the panel scrolls; its parts keep their height instead of squeezing over one another */
+.workspace .side-panel > * {
+  flex-shrink: 0;
+}
 .workspace.side-leaving .side-panel,
 .workspace.side-entering .side-panel {
   transform: translateX(-104%);

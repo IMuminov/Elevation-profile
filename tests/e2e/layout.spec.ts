@@ -54,7 +54,10 @@ test('layout: sheet on mobile, side panel + dock on desktop', async ({ page }, i
     const vp = page.viewportSize()!;
     const strip = (await page.locator('.stats-strip').boundingBox())!;
     expect(Math.abs(dock.y + dock.height - strip.y)).toBeLessThan(2); // docked right above the stats strip
-    expect(strip.y + strip.height).toBeGreaterThan(vp.height - 2);
+    // the strip ends the map page, right above the room of the floating pages pill (nav.css)
+    const app = (await page.locator('#app').boundingBox())!;
+    expect(strip.y + strip.height).toBeGreaterThan(app.y + app.height - 2);
+    expect(app.y + app.height).toBeGreaterThan(vp.height - 100);
     const side = (await page.locator('.side-panel').boundingBox())!;
     expect(dock.x).toBeGreaterThanOrEqual(side.x + side.width - 2);
     const map = (await page.locator('#map').boundingBox())!;

@@ -6,6 +6,7 @@ import { WEATHER } from '../config';
 import type { WeatherNowService, WeatherNowState } from '../weather/nowService';
 import { conditionGlyph, detailRows, tileText } from '../weather/now';
 import { h, svg } from '../ui/dom';
+import { fitText } from '../ui/fitText';
 import { createWindCompass, type WindCompass } from './windCompass';
 
 const ago = (ms: number): string => {
@@ -23,11 +24,13 @@ export function weatherTile(svc: Pick<WeatherNowService, 'get' | 'subscribe'>, o
   const temp = h('span', { class: 'td-wx-temp' });
   const cond = h('span', { class: 'td-wx-cond' });
   const wind = h('span', { class: 'td-wx-wind' });
+  const bigRow = h('span', { class: 'td-wx-big' }, temp,
+    svg('svg', { class: 'td-wx-glyph', viewBox: '0 0 24 24', width: 30, height: 30, 'aria-hidden': 'true' }, glyph));
+  fitText(temp, 46, 24, bigRow);
   const el = h('button', { type: 'button', class: 'td-wx td-sky', 'data-fkey': 'weather', onclick: open },
     svg('svg', { class: 'td-wx-fall', viewBox: '0 0 171 150', preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true' }, fall, sun),
     h('span', { class: 'td-wx-head' }, h('span', null, 'Weather here'), icon('chevronRight', 12)),
-    h('span', { class: 'td-wx-big' }, temp,
-      svg('svg', { class: 'td-wx-glyph', viewBox: '0 0 24 24', width: 30, height: 30, 'aria-hidden': 'true' }, glyph)),
+    bigRow,
     cond, wind);
   let sky: Sky | 'none' | null = null;
   const setSky = (v: Sky | 'none'): void => {

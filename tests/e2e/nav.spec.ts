@@ -85,30 +85,22 @@ test('a shared route link (r=) opens the Map, and the map keeps its size while a
   expect(after?.width).toBe(before?.width);
 });
 
-test('wide screens get the side rail, phones get the bottom bar', async ({ page }) => {
+test('one floating pill, centred at the bottom, on a tablet and a phone alike', async ({ page }) => {
   await boot(page, '/?debug&tab=weeks');
-  const link = nav(page).getByRole('link', { name: 'Map' });
-  await page.setViewportSize({ width: 1194, height: 834 });
-  let box = await link.boundingBox();
-  expect(box!.x).toBeLessThan(92);
-  expect(box!.y).toBeLessThan(400);
-  expect((await weeks(page).boundingBox())!.x).toBe(92);
-  await page.setViewportSize({ width: 390, height: 844 });
-  // the layout follows the resize a frame later
-  await expect.poll(async () => (await link.boundingBox())?.y ?? 0).toBeGreaterThan(844 - 70);
-  box = await link.boundingBox();
-  expect(box!.height).toBeGreaterThanOrEqual(44);
-  expect((await weeks(page).boundingBox())!.x).toBe(0);
-  // phones: Today · Weeks · Map (Settings opens from the gear), labels on one line
-  await expect(nav(page).getByRole('link')).toHaveText(['Today', 'Weeks', 'Map']);
-  await expect(nav(page).getByRole('link', { name: 'Settings' })).toBeHidden();
-  for (const l of await nav(page).getByRole('link').all()) expect((await l.boundingBox())!.height).toBeLessThan(70);
-  await page.setViewportSize({ width: 360, height: 780 });
-  for (const l of await nav(page).locator('.nav-item:visible .nav-label').all()) expect((await l.boundingBox())!.height).toBeLessThan(16);
-  // the rail: the same three, and Settings is the bottom item
-  await page.setViewportSize({ width: 1194, height: 834 });
-  await expect(nav(page).getByRole('link')).toHaveCount(4);
-  const settings = (await nav(page).getByRole('link', { name: 'Settings' }).boundingBox())!;
-  const map = (await nav(page).getByRole('link', { name: 'Map' }).boundingBox())!;
-  expect(settings.y).toBeGreaterThan(map.y + 200);
+  const pill = page.locator('.nav-shell');
+  for (const [w, hgt] of [[1032, 1376], [1194, 834], [390, 844], [360, 780]] as const) {
+    await page.setViewportSize({ width: w, height: hgt });
+    // the layout follows the resize a frame later
+    await expect.poll(async () => (await pill.boundingBox())?.y ?? 0).toBeGreaterThan(hgt - 90);
+    const box = (await pill.boundingBox())!;
+    expect(Math.abs(box.x + box.width / 2 - w / 2)).toBeLessThan(2);
+    expect(box.height).toBe(62);
+    // the page under it is the whole width: no rail
+    expect((await weeks(page).boundingBox())!.x).toBe(0);
+    // Today · Weeks · Map (Settings opens from the gear), labels on one line, each a 44 px target or more
+    await expect(nav(page).getByRole('link')).toHaveText(['Today', 'Weeks', 'Map']);
+    await expect(nav(page).getByRole('link', { name: 'Settings' })).toBeHidden();
+    for (const l of await nav(page).locator('.nav-item:visible').all()) expect((await l.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const l of await nav(page).locator('.nav-item:visible .nav-label').all()) expect((await l.boundingBox())!.height).toBeLessThan(16);
+  }
 });

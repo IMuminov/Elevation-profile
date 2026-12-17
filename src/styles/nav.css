@@ -1,10 +1,15 @@
-/* Page navigation: bottom tab bar on phones, left rail from 600 px (see src/nav/shell.ts). Colours come from the theme tokens. */
-:root { --nav-b: 0px; --nav-l: 0px; }
-:root[data-nav='bar'] { --nav-b: calc(var(--nav-h, 56px) + env(safe-area-inset-bottom, 0px)); }
-:root[data-nav='rail'] { --nav-l: var(--nav-w, 92px); }
+/* Page navigation (owner, 2026-12-17): one floating pill, centred at the bottom of every page, phone and tablet alike
+   (Today, Weeks, Map; Settings is the gear on the pages). A rotated phone keeps a slim rail on the left: its height is
+   too short for it. `data-nav` is still 'bar' (narrow) or 'rail' (wide, src/nav/shell.ts): sheets open as dialogs on
+   a wide screen (native.css). `--nav-b` is the room the pill takes at the bottom. Colours come from the tokens. */
+:root { --nav-b: 0px; --nav-l: 0px; --nav-pill-gap: 12px; }
+:root[data-nav] { --nav-b: calc(62px + 2 * var(--nav-pill-gap) + env(safe-area-inset-bottom, 0px)); }
 
-/* the map page: everything inside #app keeps working in a smaller box */
-#app { position: relative; margin-left: var(--nav-l); height: calc(100% - var(--nav-b)); }
+/* the map keeps the pill's room under it; the other pages scroll under the pill, with room for it at their end */
+#app { position: relative; margin-left: var(--nav-l); height: 100%; }
+#app[data-tab='map'] { height: calc(100% - var(--nav-b)); }
+#app:not([data-tab='map']) .ns-stack-base { padding-bottom: calc(24px + var(--nav-b)); }
+#app:not([data-tab='map']) .ns-layer-body { padding-bottom: calc(24px + var(--nav-b)); }
 /* pages other than the map cover it (it stays mounted and keeps its size) */
 #app:not([data-tab='map']) #ui-root,
 #app:not([data-tab='map']) #map,
@@ -15,30 +20,25 @@ h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
 #app > .truck-page { inset: 0 0 var(--nav-b) var(--nav-l); }
 
 .nav-shell {
-  position: fixed; z-index: 50; display: flex; background: var(--c-nav-bg); border: 0 solid var(--c-border);
+  position: fixed; z-index: 50; display: flex; left: 50%; bottom: calc(var(--nav-pill-gap) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  height: 62px; box-sizing: border-box; padding: 6px; gap: 2px; border: 1px solid rgba(0, 0, 0, .06); border-radius: 31px;
+  background: color-mix(in srgb, var(--c-nav-bg) 80%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
 }
+[data-theme='dark'] .nav-shell { border-color: rgba(255, 255, 255, .1); }
 .nav-item {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-height: 44px; text-decoration: none; color: var(--c-nav-fg); font-weight: 600;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  width: 76px; height: 48px; border-radius: 25px; text-decoration: none; color: var(--c-nav-fg); font-weight: 600;
 }
-.nav-label { font-size: 12px; line-height: 1.2; }
-.nav-item[aria-current='page'] { color: var(--c-nav-on); }
-/* Ink has no accent hue: the current page is shown by weight and a bar */
-[data-scheme='ink'] .nav-item[aria-current='page'] { font-weight: 800; box-shadow: inset 0 -3px 0 var(--c-nav-on); }
+.nav-item .icon svg { stroke-width: 2.1; }
+.nav-label { font-size: 11px; line-height: 1.2; white-space: nowrap; }
+.nav-item[aria-current='page'] { color: var(--c-nav-on); background: var(--c-nav-on-bg); }
+/* Ink has no accent hue: the current page is shown by weight */
+[data-scheme='ink'] .nav-item[aria-current='page'] { font-weight: 800; }
+/* schemes whose bar is a strong colour with light text: the pill is solid, so the labels keep their contrast */
+:root:is([data-scheme='roadsign'], [data-scheme='carnival']) .nav-shell { background: var(--c-nav-bg); }
 .nav-item:focus-visible { outline: 3px solid var(--c-nav-on); outline-offset: -3px; }
-
-:root[data-nav='bar'] .nav-shell {
-  left: 0; right: 0; bottom: 0; height: var(--nav-b); padding-bottom: env(safe-area-inset-bottom, 0px); border-top-width: 1px;
-}
-:root[data-nav='bar'] .nav-item { flex: 1 1 0; }
-:root[data-nav='bar'] .nav-item[aria-current='page'] { background: var(--c-nav-on-bg); }
-
-:root[data-nav='rail'] .nav-shell {
-  top: 0; bottom: 0; left: 0; width: var(--nav-l); flex-direction: column; align-items: center; gap: 8px;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 0 12px; border-right-width: 1px;
-}
-:root[data-nav='rail'] .nav-item { width: 72px; min-height: 64px; border-radius: 14px; }
-:root[data-nav='rail'] .nav-item[aria-current='page'] { background: var(--c-nav-on-bg); }
+.nav-item[data-tab='settings'] { display: none; }
 :root:not([data-nav]) .nav-shell { display: none; }
 
 /* things that are fixed to the window sit above the bar */
@@ -46,21 +46,19 @@ h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
 #app:not(.workspace) .profile-panel.sheet { bottom: calc(var(--strip-h) + var(--nav-b)); }
 .toasts { bottom: calc(16px + var(--nav-b)); }
 
-/* a rotated phone: a slim rail that clears the notch, so the graph keeps its height and most of its width */
-:root[data-compact][data-nav='rail'] { --nav-l: calc(var(--nav-w, 64px) + env(safe-area-inset-left, 0px)); }
-:root[data-compact][data-nav='rail'] .nav-shell { padding: calc(8px + env(safe-area-inset-top, 0px)) 0 8px env(safe-area-inset-left, 0px); gap: 4px; }
-:root[data-compact][data-nav='rail'] .nav-item { width: calc(var(--nav-w, 64px) - 8px); min-height: 56px; border-radius: 12px; }
-:root[data-compact][data-nav='rail'] .nav-label { font-size: 11px; }
-
-/* five pages in the phone bar (Settings is rail-only: the gear in a page header opens it on phones) */
-:root[data-nav='bar'] .nav-item[data-tab='settings'] { display: none; }
-:root[data-nav='bar'] .nav-label { font-size: 11px; white-space: nowrap; }
-:root[data-nav='rail'] .nav-item[data-tab='settings'] { margin-top: auto; }
-/* a rotated phone is short: icons only, tighter rail */
+/* a rotated phone: a slim rail on the left that clears the notch, so the graph keeps its height and most of its width */
+:root[data-compact][data-nav='rail'] { --nav-b: 0px; --nav-l: calc(var(--nav-w, 64px) + env(safe-area-inset-left, 0px)); }
+:root[data-compact][data-nav='rail'] .nav-shell {
+  top: 0; bottom: 0; left: 0; width: var(--nav-l); height: auto; transform: none; flex-direction: column; align-items: center; gap: 4px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 0 8px env(safe-area-inset-left, 0px);
+  border: 0 solid var(--c-border); border-right-width: 1px; border-radius: 0; background: var(--c-nav-bg); box-shadow: none;
+}
+:root[data-compact][data-nav='rail'] .nav-item { width: calc(var(--nav-w, 64px) - 8px); height: auto; min-height: 56px; border-radius: 12px; }
+:root[data-compact][data-nav='rail'] .nav-item[data-tab='settings'] { display: flex; margin-top: auto; }
 @media (max-height: 420px) {
-  :root[data-nav='rail'] .nav-label { display: none; }
-  :root[data-nav='rail'] .nav-item, :root[data-compact][data-nav='rail'] .nav-item { min-height: 44px; }
-  :root[data-nav='rail'] .nav-shell { gap: 2px; }
+  :root[data-compact][data-nav='rail'] .nav-label { display: none; }
+  :root[data-compact][data-nav='rail'] .nav-item { min-height: 44px; }
+  :root[data-compact][data-nav='rail'] .nav-shell { gap: 2px; }
 }
 
 /* toasts centre on the page, not the window (the rail is on the left) */

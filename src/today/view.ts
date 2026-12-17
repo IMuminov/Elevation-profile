@@ -5,6 +5,7 @@ import type { LoadsStatus } from '../loads/service';
 import { usdCents, usdWhole, waitingText } from '../money/summary';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
+import { fitText } from '../ui/fitText';
 import { row } from '../ui/listRow';
 import { waitChip } from '../ui/waitChip';
 import type { AttentionItem } from './attention';
@@ -86,14 +87,17 @@ export function weekView(w: Week | undefined): HTMLElement {
   const waiting = wm ? waitingText(wm.pendingFuel, wm.noRate) : null;
   const perHour = w?.rates.netPerHour168 ?? null;
   const n = w?.trips.length ?? 0;
+  const value = h('span', { class: 'td-wk-v' },
+    h('b', { title: 'Net so far' }, wm?.netUsd == null ? '—' : usdWhole(wm.netUsd)), ' net · ',
+    h('span', { title: 'Per hour (168 h)' }, perHour === null ? '—/h' : `${usdCents(perHour)}/h`), ' · ',
+    h('span', { title: 'Trips' }, `${n} trip${n === 1 ? '' : 's'}`), ' · ',
+    h('span', { title: 'Loaded miles' }, `${Math.round(w?.miles.loaded ?? 0).toLocaleString('en-US')} mi`));
+  // always one line: the font steps down for a long week (owner, 2026-12-17)
+  fitText(value, 14, 10);
   return h('section', { class: 'td-week', 'aria-label': 'This week so far' },
     h('div', { class: 'td-wk', role: 'group', 'aria-label': 'This week in figures', title: wm && wm.grossUsd > 0 ? `from ${usdWhole(wm.grossUsd)} gross` : null },
       h('span', { class: 'td-wk-l' }, 'Week'),
-      h('span', { class: 'td-wk-v' },
-        h('b', { title: 'Net so far' }, wm?.netUsd == null ? '—' : usdWhole(wm.netUsd)), ' net · ',
-        h('span', { title: 'Per hour (168 h)' }, perHour === null ? '—/h' : `${usdCents(perHour)}/h`), ' · ',
-        h('span', { title: 'Trips' }, `${n} trip${n === 1 ? '' : 's'}`), ' · ',
-        h('span', { title: 'Loaded miles' }, `${Math.round(w?.miles.loaded ?? 0).toLocaleString('en-US')} mi`))),
+      value),
     waiting ? h('div', { class: 'td-wait' }, waitChip(waiting)) : null);
 }
 

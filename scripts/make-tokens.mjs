@@ -22,21 +22,26 @@ export const CLASSIC = ['#2e7d32', '#9ccc65', '#fbc02d', '#f57c00', '#c62828'];
     route (map route line, optional) · ends [route start, route end] (optional: ok and bad) · hatch (no hues: hatch the
     steepest class and mark climb/descent with ▲/▼). */
 export const SCHEMES = {
+  // the app's own look (owner, 2026-12-17): day is the colours of the chosen Today mock-up ("Calm with a terrain
+  // line"); night is red, not amber, so it keeps the eyes used to the dark
   instrument: {
-    name: 'Instrument · Night cab',
+    name: 'Calm · Red night',
     day: {
-      bg: '#eef1f4', card: '#ffffff', panel: '#ffffff', field: '#e0e5eb', fieldHover: '#d3dae2', fg: '#111a24', muted: '#4f5d6c', border: '#c3ccd6',
-      primary: '#0b4f9e', primaryHover: '#083d7a', ok: '#0b6a3a', warn: '#8a4b00', bad: '#b3211c', dim: '#c3ccd6',
+      bg: '#f2f2f7', card: '#ffffff', panel: '#ffffff', field: '#e3e3e8', fieldHover: '#d8d8de', fg: '#0b0b0f', muted: '#5c5c66', border: '#c7c7cc',
+      primary: '#0b4f9e', primaryHover: '#083d7a', ok: '#0b6a3a', warn: '#8a4b00', bad: '#b3211c', dim: '#c7c7cc',
       viz: ['#257de0', '#f47230', '#ec4647'],
       grades: ['#f6d58a', '#f0b03a', '#e08214', '#c8501a', '#9c1f1f'],
-      signed: ['#1f5fbf', '#9dbbe9', '#d3dae2', '#ef9a9a', '#c62828'],
+      signed: ['#1f5fbf', '#9dbbe9', '#d8d8de', '#ef9a9a', '#c62828'],
+      nav: ['#ffffff', '#5c5c66', '#0b4f9e'], navOnBg: 'rgba(11, 79, 158, 0.12)',
     },
     night: {
-      bg: '#0b0a08', card: '#17140f', panel: '#17140f', field: '#241f16', fieldHover: '#2f291d', fg: '#f1e6d2', muted: '#a89a82', border: '#3a3122',
-      primary: '#ffb347', primaryHover: '#ffc670', ok: '#8fd18a', warn: '#ff8f3d', bad: '#ff7b6b', dim: '#3a3122',
-      viz: ['#ffb347', '#5fb3a8', '#ff6b8b'],
-      grades: ['#ffe2a8', '#ffc45c', '#fa9038', '#f2603a', '#d13030'],
-      signed: ['#6ea8ff', '#2f4f80', '#3a3122', '#8c3b38', '#ff6b5e'],
+      bg: '#0b0707', card: '#181010', panel: '#1b1212', field: '#271a19', fieldHover: '#332221', fg: '#f6e0dc', muted: '#bf9a94', border: '#4a302d',
+      primary: '#ff6a5c', primaryHover: '#ff8b80', ok: '#8fd6a0', warn: '#ffab94', bad: '#ff5c7a', dim: '#3a2624',
+      viz: ['#ff6a5c', '#d8b4ae', '#ff5c9a'],
+      grades: ['#ffd9d2', '#ffab9e', '#ff7a6b', '#e8473b', '#b81f1f'],
+      signed: ['#a9b8e0', '#3a3d55', '#332221', '#7d2f2a', '#ff6a5c'],
+      nav: ['#1b1212', '#bf9a94', '#ff6a5c'], navOnBg: 'rgba(255, 106, 92, 0.16)',
+      route: '#ff6a5c',
     },
   },
   paper: {
@@ -140,7 +145,7 @@ export function tokens(s, dark) {
     'c-ok': s.ok, 'c-warn': s.warn, 'c-bad': s.bad,
     'c-warn-bg': mix(s.card, s.warn, fitTint(s, [s.card], s.warn, dark ? 0.22 : 0.16)),
     'c-bad-bg': mix(s.card, s.bad, fitTint(s, [s.card], s.bad, dark ? 0.22 : 0.1)),
-    'c-nav-bg': nav[0], 'c-nav-fg': nav[1], 'c-nav-on': nav[2], 'c-nav-on-bg': s.nav ? rgba('#000000', 0.24) : rgba(s.primary, soft),
+    'c-nav-bg': nav[0], 'c-nav-fg': nav[1], 'c-nav-on': nav[2], 'c-nav-on-bg': s.navOnBg ?? (s.nav ? rgba('#000000', 0.24) : rgba(s.primary, soft)),
     'shadow': dark ? '0 2px 12px rgba(0, 0, 0, .4)' : `0 2px 12px ${rgba(s.fg, 0.14)}`,
     'shadow-sm': dark ? '0 1px 4px rgba(0, 0, 0, .3)' : `0 1px 4px ${rgba(s.fg, 0.12)}`,
     'c-chart-grid': rgba(s.muted, dark ? 0.22 : 0.25), 'c-chart-tick': rgba(s.muted, dark ? 0.6 : 0.65), 'c-chart-raw': mix(s.muted, s.bg, 0.35),

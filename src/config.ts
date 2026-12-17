@@ -928,7 +928,7 @@ export const TODAY_UI = {
 
 /** Colour schemes (design review §2.4). The first is the default; the colours are in src/styles/tokens.css. */
 export const SCHEMES = [
-  { id: 'instrument', name: 'Instrument', note: 'Cool grey by day, Night cab (amber on black) by night' },
+  { id: 'instrument', name: 'Calm', note: 'The Today mock-up by day, red on black by night' },
   { id: 'paper', name: 'Paper', note: 'Warm cream, slate-blue accent' },
   { id: 'roadsign', name: 'Road sign', note: 'Highway-sign green, blue and yellow' },
   { id: 'carnival', name: 'Carnival', note: 'Colourful: magenta, violet and sky' },
