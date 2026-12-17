@@ -103,8 +103,10 @@ export function sharedFx(): FxService {
   return shared;
 }
 
-/** `12,345,678 UZS`: the full amount in so'm, rounded to the whole so'm, thousands separated by commas. A negative amount keeps its sign in front. */
+/** `8,166K`: the amount in so'm, in whole thousands with K (under a thousand: as it is). A negative amount keeps its sign in front. */
 export function formatUzs(n: number): string {
+  // in thousands with K and no "UZS" (owner, 2026-12-17: 8,166,000 → "8,166K"); under a thousand as it is
   const v = Math.round(Math.abs(n));
-  return `${n < 0 && v > 0 ? '−' : ''}${v.toLocaleString('en-US')} UZS`;
+  const k = Math.round(v / 1000);
+  return `${n < 0 && v > 0 ? '−' : ''}${v < 1000 ? String(v) : `${k.toLocaleString('en-US')}K`}`;
 }

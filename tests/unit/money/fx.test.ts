@@ -66,13 +66,14 @@ describe('createFxService', () => {
 describe('so\'m text', () => {
   const rate: FxRate = { uzsPerUsd: 12172.12, date: '2026-12-12', source: 'CBU', fetchedAt: AT };
   it('UZS in whole so\'m with comma separators', () => {
-    expect(formatUzs(21_000)).toBe('21,000 UZS');
-    expect(formatUzs(12_345_678.4)).toBe('12,345,678 UZS');
-    expect(formatUzs(21_499.6)).toBe('21,500 UZS');
-    expect(formatUzs(-2_500)).toBe('−2,500 UZS');
+    expect(formatUzs(21_000)).toBe('21K');
+    expect(formatUzs(8_166_000)).toBe('8,166K');
+    expect(formatUzs(12_345_678.4)).toBe('12,346K');
+    expect(formatUzs(-2_500)).toBe('−3K');
+    expect(formatUzs(850)).toBe('850');
   });
   it('converts a dollar amount at the rate, or keeps dollars', () => {
-    expect(moneyIn(100, { kind: 'uzs', rate })).toBe('1,217,212 UZS');
+    expect(moneyIn(100, { kind: 'uzs', rate })).toBe('1,217K');
     expect(moneyIn(100, { kind: 'usd' })).toBe('$100');
   });
   it('names the rate, its source and day', () => {
