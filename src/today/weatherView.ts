@@ -59,7 +59,7 @@ export function weatherScreen(svc: Pick<WeatherNowService, 'get' | 'subscribe' |
       return;
     }
     glyph.textContent = conditionGlyph(w.code, w.isDay);
-    temp.textContent = `${tileText(w).temp}F`;
+    temp.textContent = `${tileText(w).temp}C`;
     cond.textContent = tileText(w).condition;
     rows.replaceChildren(...detailRows(w).flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)]));
     when.textContent = `Where you are now · updated ${ago(now() - s.fetchedAt)} · Open-Meteo${s.problem ? ` · ${s.problem}` : ''}`;

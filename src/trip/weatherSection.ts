@@ -3,7 +3,7 @@ import { WEATHER } from '../config';
 import { h } from '../ui/dom';
 import { airDensityText } from './weatherText';
 import { MPS_PER_MPH } from '../truck/config';
-import { fmtDur, fmtTempF, fmtWind, compass } from './tripFormat';
+import { fmtDur, fmtTemp, fmtWind, compass } from './tripFormat';
 import type { TripWeather } from './tripWeather';
 import { tile } from './tripTile';
 import { heightFactor } from '../weather/vector';
@@ -42,7 +42,7 @@ export function renderWeather(w: TripWeather | null, state: 'loading' | 'failed'
     s.windMps === null ? h('p', { class: 'tr-hint' }, 'No weather was found along this track, so still air is assumed.') : h('div', { class: 'tr-tiles' },
       tile('Wind at the truck', fmtWind(s.windMps), kind, `${src}, scaled from 10 m to the truck's height (×${factor})`, s.maxGustMps === null ? undefined : `Strongest gust ${fmtWind(s.maxGustMps)}`),
       tile(head !== null && head < 0 ? 'Tailwind' : 'Headwind', head === null ? '—' : fmtWind(Math.abs(head)), 'estimated', 'average along your heading while driving', s.crossAbsMps === null ? undefined : `Crosswind averages ${fmtWind(s.crossAbsMps)}`),
-      tile('Temperature', s.tempMinC === null || s.tempMaxC === null ? '—' : Math.round(s.tempMinC) === Math.round(s.tempMaxC) ? fmtTempF(s.tempMinC) : `${fmtTempF(s.tempMinC)} – ${fmtTempF(s.tempMaxC)}`, kind, src),
+      tile('Temperature', s.tempMinC === null || s.tempMaxC === null ? '—' : Math.round(s.tempMinC) === Math.round(s.tempMaxC) ? fmtTemp(s.tempMinC) : `${fmtTemp(s.tempMinC)} – ${fmtTemp(s.tempMaxC)}`, kind, src),
       tile('Air density', s.rho === null ? '—' : `${s.rho.toFixed(3)} kg/m³`, 'estimated', 'from temperature and pressure of the weather data', airDensityText(s.rho)),
       tile('Wet road', s.wetS > 0 ? fmtDur(s.wetS) : 'None', 'estimated', `hours with at least ${WEATHER.wetMm} mm of rain in the weather data`)),
     s.noWeatherShare > 0.01 && s.windMps !== null ? h('p', { class: 'tr-hint' }, `For ${Math.round(s.noWeatherShare * 100)}% of the driving no weather was found; still air is assumed there.`) : null,
@@ -53,11 +53,11 @@ export function renderWeather(w: TripWeather | null, state: 'loading' | 'failed'
 export function renderWindRow(w: TripWeather, ticks: ReadonlyArray<{ ts: number; at: number }>, tzLabel: (ts: number) => string): HTMLElement | null {
   const cells = ticks.map((t) => ({ t, x: w.tickAt(t.ts) })).filter((c): c is { t: (typeof ticks)[number]; x: NonNullable<ReturnType<TripWeather['tickAt']>> } => c.x !== null);
   if (!cells.length) return null;
-  const label = cells.map(({ t, x }) => `${tzLabel(t.ts)}: wind ${fmtWind(x.speedMps)} from the ${compass(x.fromDeg)}${x.tempC === null ? '' : `, ${fmtTempF(x.tempC)}`}${x.wet ? ', rain' : ''}`).join('; ');
+  const label = cells.map(({ t, x }) => `${tzLabel(t.ts)}: wind ${fmtWind(x.speedMps)} from the ${compass(x.fromDeg)}${x.tempC === null ? '' : `, ${fmtTemp(x.tempC)}`}${x.wet ? ', rain' : ''}`).join('; ');
   const row = h('div', { class: 'tr-wx', role: 'img', 'aria-label': `Weather under the bar. ${label}` },
     cells.map(({ t, x }) => {
       const arrow = h('i', { class: 'tr-arrow', style: { transform: `rotate(${Math.round(x.fromDeg + 180)}deg)` } }, '↑');
-      return h('span', { style: { left: `${(t.at * 100).toFixed(2)}%` } }, arrow, `${Math.round(x.speedMps / MPS_PER_MPH)} mph`, x.tempC === null ? '' : h('em', null, fmtTempF(x.tempC)), x.wet ? h('b', { class: 'tr-rain' }, 'rain') : '');
+      return h('span', { style: { left: `${(t.at * 100).toFixed(2)}%` } }, arrow, `${Math.round(x.speedMps / MPS_PER_MPH)} mph`, x.tempC === null ? '' : h('em', null, fmtTemp(x.tempC)), x.wet ? h('b', { class: 'tr-rain' }, 'rain') : '');
     }));
   row.querySelectorAll('span').forEach((e) => e.setAttribute('aria-hidden', 'true'));
   return row;

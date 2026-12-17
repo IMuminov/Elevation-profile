@@ -1,7 +1,7 @@
 // The one-line summaries of the Days list and the Day screen (pure): subtitles, the biggest causes, the weather line.
 // They only format what the analysis already worked out.
 import type { Detention, FillupInterval } from './link';
-import { fmtDur, fmtMiles, fmtTempF, fmtWind } from './tripFormat';
+import { fmtDur, fmtMiles, fmtTemp, fmtWind } from './tripFormat';
 import { PART_KEYS, isFarApart, type Waterfall } from './modelTotals';
 import { PART_TEXT, fmtGal, fmtUsd } from './modelText';
 import { engineText } from './engineHours';
@@ -58,14 +58,14 @@ export function stopsLine(stops: number, detentions: readonly Detention[]): stri
   return `${plural(stops, 'stop')}${SEP}${text}`;
 }
 
-/** "13 mph tailwind · 41°F · 51 min rain". */
+/** "13 mph tailwind · 5°C · 51 min rain". */
 export function weatherLine(w: TripWeather | null, state: 'loading' | 'failed' | 'ready'): string {
   if (state === 'loading') return 'Getting the weather…';
   if (state === 'failed' || !w) return 'Not loaded. Tap to try again.';
   const s = w.summary;
   if (s.windMps === null) return 'No weather found along the track';
   const wind = s.headMps === null || Math.abs(s.headMps) < 0.5 ? `${fmtWind(s.windMps)} wind` : `${fmtWind(Math.abs(s.headMps))} ${s.headMps < 0 ? 'tailwind' : 'headwind'}`;
-  const temp = s.tempMinC === null || s.tempMaxC === null ? null : Math.round(s.tempMinC) === Math.round(s.tempMaxC) ? fmtTempF(s.tempMinC) : `${fmtTempF(s.tempMinC)} – ${fmtTempF(s.tempMaxC)}`;
+  const temp = s.tempMinC === null || s.tempMaxC === null ? null : Math.round(s.tempMinC) === Math.round(s.tempMaxC) ? fmtTemp(s.tempMinC) : `${fmtTemp(s.tempMinC)} – ${fmtTemp(s.tempMaxC)}`;
   return [wind, temp, s.wetS > 0 ? `${fmtDur(s.wetS)} rain` : null].filter((x): x is string => x !== null).join(SEP);
 }
 

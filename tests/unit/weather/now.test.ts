@@ -60,15 +60,15 @@ describe('texts', () => {
     expect(conditionGlyph(0, false)).toBe('🌙');
     expect(conditionGlyph(61, true)).toBe('🌧️');
   });
-  it('the tile: °F, mph, gusts only when they stand out', () => {
+  it('the tile: °C, mph, gusts only when they stand out', () => {
     const w = parseWeatherNow(ANSWER)!;
-    expect(tileText(w)).toEqual({ temp: '41°', condition: 'Light rain', wind: 'Wind NW 14 mph, gusts 25' });
+    expect(tileText(w)).toEqual({ temp: '5°', condition: 'Light rain', wind: 'Wind NW 14 mph, gusts 25' });
     expect(tileText({ ...w, gustMps: 7 }).wind).toBe('Wind NW 14 mph');
     expect(tileText({ ...w, windMps: 0.1 }).wind).toBe('Calm');
   });
   it('the detail rows', () => {
     const rows = Object.fromEntries(detailRows(parseWeatherNow(ANSWER)!));
-    expect(rows['Feels like']).toBe('34°F');
+    expect(rows['Feels like']).toBe('1°C');
     expect(rows['Wind']).toBe('14 mph from the NW (315°)');
     expect(rows['Humidity']).toBe('81%');
     expect(rows['Rain or snow, last hour']).toBe('0.02 in');

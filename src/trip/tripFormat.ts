@@ -33,7 +33,7 @@ export const fmtHour = (ts: number, tz: string | null): string =>
 
 /** m/s → "12 mph" (one decimal under 10). */
 export const fmtWind = (mps: number): string => `${(mps / MPS_PER_MPH).toFixed(mps / MPS_PER_MPH < 10 ? 1 : 0)} mph`;
-export const fmtTempF = (c: number): string => `${Math.round(c * 1.8 + 32)}°F`;
+export { formatTemp as fmtTemp } from '../util/units';
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 /** 225 → "SW": the compass point a direction falls in. */
 export const compass = (deg: number): string => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8]!;

@@ -78,9 +78,9 @@ describe('stops, intervals, driving lines', () => {
 
 describe('weatherLine', () => {
   const w = (s: Partial<TripWeather['summary']>): TripWeather => ({ summary: { windMps: 6, headMps: -5.8, tempMinC: 5, tempMaxC: 5, wetS: 3060, ...s } }) as unknown as TripWeather;
-  it('says tailwind, the temperature and the rain', () => { expect(weatherLine(w({}), 'ready')).toBe('13 mph tailwind · 41°F · 51 min rain'); });
+  it('says tailwind, the temperature and the rain', () => { expect(weatherLine(w({}), 'ready')).toBe('13 mph tailwind · 5°C · 51 min rain'); });
   it('says headwind, a temperature range, and no rain part when dry', () => {
-    expect(weatherLine(w({ headMps: 4.5, tempMaxC: 15, wetS: 0 }), 'ready')).toBe('10 mph headwind · 41°F – 59°F');
+    expect(weatherLine(w({ headMps: 4.5, tempMaxC: 15, wetS: 0 }), 'ready')).toBe('10 mph headwind · 5°C – 15°C');
   });
   it('falls back to the wind speed when the head/tail part is negligible, and handles missing weather', () => {
     expect(weatherLine(w({ headMps: 0.1, tempMinC: null }), 'ready')).toBe('13 mph wind · 51 min rain');

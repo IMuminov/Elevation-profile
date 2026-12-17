@@ -96,7 +96,7 @@ describe('weather of a trip (§4.5)', () => {
 
   it('the rows and the week line', () => {
     const w = weatherOf({ segs }, segments, 0, 3 * H)!;
-    expect(weatherRows(w).map((r) => r.value)).toEqual(['28 °F to 46 °F · mean 38 °F', '2 mph head wind', '2 h', '1 h']);
+    expect(weatherRows(w).map((r) => r.value)).toEqual(['−2°C to 8°C · mean 3°C', '2 mph head wind', '2 h', '1 h']);
     expect(weatherRows(null)[0]!.value).toMatch(/^— /);
     expect(windText(-2)).toBe('4 mph tail wind');
     expect(windText(0.1)).toBe('calm');

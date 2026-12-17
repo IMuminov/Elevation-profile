@@ -186,7 +186,7 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   await expect(tiles.locator('.ns-tile').filter({ has: page.locator('.ns-tile-l', { hasText: /^Fuel$/ }) })).toContainText(/(\d\.\d mpg)/);
   const timeline = page.getByRole('region', { name: 'Timeline' });
   await expect(timeline.getByRole('img', { name: /Wed, Dec 9: 4 stops/ })).toBeVisible();
-  await expect(timeline.getByRole('img', { name: /Weather under the bar\./ })).toHaveAttribute('aria-label', /wind \d+(\.\d)? mph from the W, 41°F/); // Part 7: the wind row
+  await expect(timeline.getByRole('img', { name: /Weather under the bar\./ })).toHaveAttribute('aria-label', /wind \d+(\.\d)? mph from the W, 5°C/); // Part 7: the wind row
   await expect(page.getByRole('list', { name: 'Stop summary' }).getByRole('listitem')).toHaveCount(4);
   await expect(page.getByRole('list', { name: 'Stop summary' }).locator('.fp-chip-warn')).toHaveCount(1); // the delivery ran into detention
   await expect(timeline.getByRole('list', { name: 'Legend' })).toHaveCount(0);
@@ -211,7 +211,7 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   expect(await page.evaluate(() => (window as unknown as { __weatherCalls(): Promise<number> }).__weatherCalls())).toBeGreaterThan(0);
   // the subtitles of More about this day
   await expect(page.getByRole('button', { name: /^Stops/ })).toContainText(/4 stops · 1 detention \(1 h/);
-  await expect(page.getByRole('button', { name: /^Weather/ })).toContainText(/13 mph (tail|head)wind · 41°F/);
+  await expect(page.getByRole('button', { name: /^Weather/ })).toContainText(/13 mph (tail|head)wind · 5°C/);
   await expect(page.getByRole('button', { name: /^Fill-up intervals/ })).toContainText('1 usable of 2');
   await expect(page.getByRole('button', { name: /^Driving/ })).toContainText(/3 harsh events/);
   await expect(page.getByRole('button', { name: /^Where the fuel went/ })).toContainText(/gal/);
@@ -247,7 +247,7 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
   const weather = top(page).getByRole('region', { name: 'Weather' });
   await expect(weather).toContainText('Wind at the truck');
   await expect(weather.locator('.tr-tile').filter({ hasText: 'Wind at the truck' })).toContainText(/13 mph/); // 8 m/s × 0.74 = 5.9 m/s ≈ 13 mph
-  await expect(weather.locator('.tr-tile').filter({ has: page.locator('.tr-tile-label', { hasText: /^Temperature$/ }) })).toContainText('41°F');
+  await expect(weather.locator('.tr-tile').filter({ has: page.locator('.tr-tile-label', { hasText: /^Temperature$/ }) })).toContainText('5°C');
   await expect(weather.locator('.tr-tile').filter({ hasText: 'Air density' })).toContainText(/1\.\d{3} kg\/m³/);
   await expect(weather.locator('.tr-tile').filter({ hasText: 'Wet road' })).toContainText(/min/);
   for (const t of await weather.locator('.tr-tile').all()) await expect(t.locator('.tr-tag')).toHaveText('Estimated');
@@ -539,10 +539,10 @@ test.describe('phone', () => {
     // trip-2026-12-09-weather.csv: a reading every 15 min along the story track, 4 m/s from the north, -2 °C (synthetic)
     await openTrips(page, false, [`${FX}trip-story-2026-12-09.zip`, `${FX}trip-2026-12-09-weather.csv`]);
     await openDay(page);
-    await expect(page.getByRole('region', { name: 'Timeline' }).getByRole('img', { name: /Weather under the bar\./ })).toHaveAttribute('aria-label', /from the N, 28°F/);
+    await expect(page.getByRole('region', { name: 'Timeline' }).getByRole('img', { name: /Weather under the bar\./ })).toHaveAttribute('aria-label', /from the N, −2°C/);
     await openRow(page, 'Weather');
     const weather = top(page).getByRole('region', { name: 'Weather' });
-    await expect(weather.locator('.tr-tile').filter({ has: page.locator('.tr-tile-label', { hasText: /^Temperature$/ }) })).toContainText('28°F');
+    await expect(weather.locator('.tr-tile').filter({ has: page.locator('.tr-tile-label', { hasText: /^Temperature$/ }) })).toContainText('−2°C');
     await expect(weather).toContainText('logged by the phone every 15 min');
     await expect(weather.locator('.tr-tile').filter({ hasText: 'Wind at the truck' })).toContainText(/6\.\d mph|7 mph/); // 4 m/s × 0.74 ≈ 6.6 mph
     await expect(weather.getByRole('link', { name: 'Open-Meteo.com' })).toBeVisible();

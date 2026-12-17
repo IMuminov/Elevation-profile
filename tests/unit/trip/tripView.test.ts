@@ -142,13 +142,14 @@ describe('weather in the Trips view (Part 7)', async () => {
   const { computeTripWeather } = await import('../../../src/trip/tripWeather');
   const { WeatherField } = await import('../../../src/weather/field');
   const { samplePoints } = await import('../../../src/weather/samplePoints');
-  const { compass, fmtTempF, fmtWind } = await import('../../../src/trip/tripFormat');
+  const { compass, fmtTemp, fmtWind } = await import('../../../src/trip/tripFormat');
   const { airDensityText } = await import('../../../src/trip/weatherText');
 
   it('formats wind, temperature and compass points', () => {
     expect(fmtWind(4.4704)).toBe('10 mph');
     expect(fmtWind(2.2352)).toBe('5.0 mph');
-    expect(fmtTempF(0)).toBe('32°F');
+    expect(fmtTemp(0)).toBe('0°C'); // always Celsius (owner, 2026-12-17)
+    expect(fmtTemp(-2.4)).toBe('−2°C');
     expect(compass(225)).toBe('SW'); expect(compass(359)).toBe('N'); expect(compass(-90)).toBe('W');
     expect(airDensityText(1.1)).toBe('10% thinner than standard air (1.225)');
     expect(airDensityText(1.225)).toBe('about the same as standard air (1.225)');

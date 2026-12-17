@@ -2,7 +2,7 @@
 // highest point, steepest grade, miles over 4 %, the elevation profile of the loaded phase with its grade strip, and the
 // weather (temperature range, wind, wet and snow time). A week: the sum over its trips. From the Trip Logger's track
 // through the fuel model's DEM and the weather; without a recording, the planned route's climb and highest point. The
-// row texts are pure; units are the app's road units (feet, °F, mph).
+// row texts are pure; units are the app's road units (feet, mph); temperatures in °C.
 import { GRADE_CLASSES, GRADE_STRIP, WORK } from '../config';
 import { h, svg } from '../ui/dom';
 import { row, rowGroup } from '../ui/listRow';
@@ -11,16 +11,17 @@ import { terrainProblem, type TerrainProfile } from '../work/terrainOf';
 import type { Trip, TripWeatherSum, Week } from '../work/types';
 import { weekRoad } from '../work/weatherOf';
 import { hoursText, milesText, WORDS } from './words';
+import { formatTemp } from '../util/units';
 
 const ft = (m: number | null): string => (m === null ? '—' : `${Math.round(m / M_PER_FT).toLocaleString('en-US')} ft`);
-const degF = (c: number | null): string => (c === null ? '—' : `${Math.round((c * 9) / 5 + 32)} °F`);
+const degC = (c: number | null): string => (c === null ? '—' : formatTemp(c));
 /** "6 mph head wind" / "4 mph tail wind" / "calm". */
 export function windText(headMps: number | null): string {
   if (headMps === null) return '—';
   const mph = Math.round((Math.abs(headMps) * 3600) / M_PER_MI);
   return mph < 1 ? 'calm' : `${mph} mph ${headMps > 0 ? 'head' : 'tail'} wind`;
 }
-const range = (lo: number | null, hi: number | null): string => (lo === null || hi === null ? '—' : `${degF(lo)} to ${degF(hi)}`);
+const range = (lo: number | null, hi: number | null): string => (lo === null || hi === null ? '—' : `${degC(lo)} to ${degC(hi)}`);
 
 /** Miles over `WORK.enrich.steepPct` from the grade classes (the classes above it). */
 export function milesOver(milesByGrade: readonly number[], pct: number = WORK.enrich.steepPct): number {
@@ -46,7 +47,7 @@ export function roadRows(t: Pick<Trip, 'terrain'>): { label: string; value: stri
 export function weatherRows(w: TripWeatherSum | null): { label: string; value: string }[] {
   if (!w) return [{ label: 'Temperature, wind, wet and snow time', value: `— ${WORDS.noRecording}` }];
   return [
-    { label: 'Temperature', value: `${range(w.tempMinC, w.tempMaxC)}${w.tempMeanC === null ? '' : ` · mean ${degF(w.tempMeanC)}`}` },
+    { label: 'Temperature', value: `${range(w.tempMinC, w.tempMaxC)}${w.tempMeanC === null ? '' : ` · mean ${degC(w.tempMeanC)}`}` },
     { label: 'Wind', value: windText(w.headMps) },
     { label: 'Wet roads', value: w.wetS > 0 ? hoursText(w.wetS / 3600) : 'none' },
     { label: 'Snow', value: w.snowS > 0 ? hoursText(w.snowS / 3600) : 'none' },

@@ -69,9 +69,20 @@
   .td-body > .td-slot > * { grid-column: 1 / -1; }
   .ns-page[data-page='today'] .td-col-main .ns-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-/* The weather and Planned fuel tiles under the live card: as wide as two small tiles (the whole row on a phone, half on a
-   wide page) */
-.td-wx { grid-column: span 2; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--c-border); background: var(--c-card); color: var(--c-fg); font: inherit; text-align: left; cursor: pointer; }
+/* The weather and Planned fuel tiles under the live card, built alike: one under the other on a phone, side by side (the
+   same height) once the page is wide enough, as on an iPad */
+.td-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@container today (min-width: 700px) {
+  .td-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* each tile is narrower there: the picture and the big number on top, the two lines under them */
+  .td-pair .td-wx { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: 'g t c' 'x x x'; align-items: center; column-gap: 12px; row-gap: 6px; }
+  .td-pair .td-wx-glyph { grid-area: g; }
+  .td-pair .td-wx-temp { grid-area: t; }
+  .td-pair .td-wx-text { grid-area: x; }
+  .td-pair .td-wx-chev { grid-area: c; }
+  .td-pair:has(> .td-slot:empty) > .td-wx { grid-column: 1 / -1; } /* no fuel plan: the weather alone takes the row */
+}
+.td-wx { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--c-border); background: var(--c-card); color: var(--c-fg); font: inherit; text-align: left; cursor: pointer; }
 .td-wx:active { background: var(--c-field-hover); }
 .td-wx:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
 .td-wx-glyph { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; font-size: 32px; line-height: 1; }

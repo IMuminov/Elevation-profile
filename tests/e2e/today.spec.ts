@@ -164,9 +164,9 @@ test('the weather tile over the planned fuel opens the Weather screen with the w
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: 41.25, longitude: -95.75 }); // made-up place
   await boot(page, [LIVE], '/?debug', { fuel: true });
-  const tile = today(page).getByRole('button', { name: /41° Cloudy Wind NW 14 mph, gusts 27/ });
+  const tile = today(page).getByRole('button', { name: /5° Cloudy Wind NW 14 mph, gusts 27/ });
   await expect(tile).toBeVisible();
-  // under the live card and over the planned fuel, both as wide as two small tiles
+  // under the live card: the weather, then the planned fuel
   const fuel = today(page).getByRole('button', { name: /Planned fuel/ });
   await expect(fuel.locator('.td-wx-temp')).toHaveText('$535');
   await expect(fuel).toContainText('133.8 gal · 6.5 mpg');
@@ -174,13 +174,14 @@ test('the weather tile over the planned fuel opens the Weather screen with the w
   const live = (await today(page).getByRole('region', { name: 'Live load' }).boundingBox())!;
   const w = (await tile.boundingBox())!, f = (await fuel.boundingBox())!;
   expect(w.y).toBeGreaterThan(live.y + live.height - 1);
-  expect(f.y).toBeGreaterThan(w.y + w.height - 1);
+  if (test.info().project.name === 'mobile-chromium') expect(f.y).toBeGreaterThan(w.y + w.height - 1); // a phone: one under the other
+  else { expect(Math.abs(f.y - w.y)).toBeLessThan(2); expect(f.x).toBeGreaterThan(w.x + w.width - 1); } // wide: side by side
   expect(Math.abs(f.width - w.width)).toBeLessThan(2);
   expect(Math.abs(f.height - w.height)).toBeLessThan(2); // the same size as the weather (owner, 2026-12-17)
   await page.screenshot({ path: `tests/e2e/shots/today-weather-tile-${test.info().project.name}.png` });
   await tile.click();
   const screen = page.locator('.wx-screen');
-  await expect(screen.locator('.wx-temp')).toHaveText('41°F');
+  await expect(screen.locator('.wx-temp')).toHaveText('5°C');
   await expect(screen.locator('.wx-rows')).toContainText('14 mph from the NW (315°)');
   await expect(screen.getByRole('region', { name: 'Wind compass' })).toBeVisible();
   await page.clock.runFor(3_500); // no compass in the test browser: north up, the wind by its bearing

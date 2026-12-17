@@ -29,7 +29,7 @@ export function mountTodayWeather(o: { store: Store; push(s: StackScreen): void;
     s.start();
   };
   const tile = weatherTile(svc, openScreen, o.now);
-  const el = h('div', { class: 'ns-tiles td-wx-row' }, tile.el);
+  const el = tile.el;
   let timer = 0;
   // a fresh GPS fix far from the last ask: the service decides whether it is due (no call otherwise)
   o.store.subscribe(['position'], () => { if (timer && o.store.get().position) void svc.refresh(); });

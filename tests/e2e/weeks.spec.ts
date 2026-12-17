@@ -398,7 +398,7 @@ test.describe('road, weather and where the fuel went (Part 9)', () => {
     await expect(value('Steepest grade')).toHaveText('4.5 % over 0.5 mi');
     await expect(value('Miles over 4 %')).toHaveText('60 mi');
     await expect(trip.locator('svg.wk-elev')).toBeVisible();
-    await expect(value('Temperature')).toHaveText('30 °F to 48 °F · mean 39 °F');
+    await expect(value('Temperature')).toHaveText('−1°C to 9°C · mean 4°C');
     await expect(value('Wind')).toHaveText('5 mph head wind');
     await expect(value('Snow')).toHaveText('30 min');
     const went = trip.locator('figure.viz-dv', { hasText: 'Where the fuel went' });

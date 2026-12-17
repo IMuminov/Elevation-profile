@@ -59,8 +59,10 @@ export function gradeDirection(pct: number): 'up' | 'down' | 'level' {
   return pct >= 0.5 ? 'up' : pct <= -0.5 ? 'down' : 'level';
 }
 
-/** °C → whole °F. */
-export const toFahrenheit = (c: number): number => Math.round(c * 1.8 + 32);
+/** A temperature for display: always Celsius, whole degrees, never Fahrenheit (owner, 2026-12-17). "−3°C". */
+export const formatTemp = (c: number): string => `${Math.round(c)}°C`.replace('-', '−');
+/** The same without the unit, for big numbers next to a picture: "−3°". */
+export const formatTempShort = (c: number): string => formatTemp(c).slice(0, -1);
 /** mm → inches; hPa → inHg; m → miles. */
 export const mmToIn = (mm: number): number => mm / 25.4;
 export const hpaToInHg = (hpa: number): number => hpa * 0.029_53;

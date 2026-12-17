@@ -2,7 +2,7 @@
 // Today's tile and the Weather screen show. Pure: no network, no DOM. Values stay SI (°C, m/s, mm, hPa, m) until shown.
 import { WEATHER } from '../config';
 import type { LngLat } from '../types';
-import { M_PER_MI, displaySpeed, hpaToInHg, mmToIn, toFahrenheit } from '../util/units';
+import { M_PER_MI, displaySpeed, formatTemp, formatTempShort, hpaToInHg, mmToIn } from '../util/units';
 
 export interface WeatherNow {
   /** The model's time for these values (ms). */
@@ -90,20 +90,19 @@ export function compassPoint(deg: number): string {
   return POINTS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16]!;
 }
 
-const tempF = toFahrenheit;
 const mph = (mps: number): number => displaySpeed(mps, 'imperial') ?? 0;
 
-/** The tile: "41°", "Light rain", "Wind NW 14 mph, gusts 25". */
+/** The tile: "5°" (Celsius), "Light rain", "Wind NW 14 mph, gusts 25". */
 export function tileText(w: WeatherNow): { temp: string; condition: string; wind: string } {
   const gust = w.gustMps !== null && mph(w.gustMps) >= mph(w.windMps) + 5 ? `, gusts ${mph(w.gustMps)}` : '';
   const wind = mph(w.windMps) === 0 ? 'Calm' : `Wind ${compassPoint(w.windFromDeg)} ${mph(w.windMps)} mph${gust}`;
-  return { temp: `${tempF(w.tempC)}°`, condition: conditionText(w.code), wind };
+  return { temp: formatTempShort(w.tempC), condition: conditionText(w.code), wind };
 }
 
 /** The Weather screen's rows: [label, value]. Unknown values are left out. */
 export function detailRows(w: WeatherNow): [string, string][] {
   const rows: [string, string][] = [];
-  if (w.feelsC !== null) rows.push(['Feels like', `${tempF(w.feelsC)}°F`]);
+  if (w.feelsC !== null) rows.push(['Feels like', formatTemp(w.feelsC)]);
   rows.push(['Wind', mph(w.windMps) === 0 ? 'Calm' : `${mph(w.windMps)} mph from the ${compassPoint(w.windFromDeg)} (${Math.round(w.windFromDeg)}°)`]);
   if (w.gustMps !== null) rows.push(['Gusts', `${mph(w.gustMps)} mph`]);
   if (w.humidityPct !== null) rows.push(['Humidity', `${Math.round(w.humidityPct)}%`]);

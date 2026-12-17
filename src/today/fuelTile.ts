@@ -26,10 +26,9 @@ export function fuelTileText(r: Plan): FuelTileText {
 
 export function fuelTile(r: Plan, open: () => void): HTMLElement {
   const t = fuelTileText(r);
-  return h('div', { class: 'ns-tiles td-tile-row' },
-    h('button', { type: 'button', class: 'td-wx td-fuel', 'data-fkey': 'planned-fuel', onclick: open },
+  return h('button', { type: 'button', class: 'td-wx td-fuel', 'data-fkey': 'planned-fuel', onclick: open },
       h('span', { class: 'td-wx-glyph', 'aria-hidden': 'true' }, '⛽'),
       h('span', { class: 'td-wx-temp' }, t.big),
       h('span', { class: 'td-wx-text' }, h('span', { class: 'td-wx-cond' }, t.main), h('span', { class: 'td-wx-wind' }, t.sub)),
-      h('span', { class: 'td-wx-chev', 'aria-hidden': 'true' }, '›')));
+      h('span', { class: 'td-wx-chev', 'aria-hidden': 'true' }, '›'));
 }

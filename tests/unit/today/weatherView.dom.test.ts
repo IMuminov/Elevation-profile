@@ -35,7 +35,7 @@ describe('weatherTile', () => {
     const t = weatherTile(svc, open, () => 0);
     expect(t.el.textContent).toContain('Loading');
     svc.set({ weather: W, fetchedAt: 0, loading: false });
-    expect(t.el.querySelector('.td-wx-temp')!.textContent).toBe('41°');
+    expect(t.el.querySelector('.td-wx-temp')!.textContent).toBe('5°');
     expect(t.el.querySelector('.td-wx-cond')!.textContent).toBe('Cloudy');
     expect(t.el.querySelector('.td-wx-wind')!.textContent).toBe('Wind E 14 mph');
     (t.el as HTMLButtonElement).click();
@@ -60,7 +60,7 @@ describe('weatherScreen and the compass', () => {
     s.start();
     expect(svc.refresh).toHaveBeenCalled();
     expect(c.live.start).toHaveBeenCalled();
-    expect(s.el.querySelector('.wx-temp')!.textContent).toBe('41°F');
+    expect(s.el.querySelector('.wx-temp')!.textContent).toBe('5°C');
     expect(s.el.querySelector('.wx-rows')!.textContent).toContain('14 mph from the E (90°)');
     expect(s.el.querySelector('.wx-when')!.textContent).toContain('updated 1 min ago');
     s.stop();

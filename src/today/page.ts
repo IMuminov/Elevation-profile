@@ -106,7 +106,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   ], { heading: 'Add' });
   // under the live card: the weather where the truck is, then the planned fuel (owner, 2026-12-17)
   const weather = mountTodayWeather({ store: deps.store, push: (s) => page.stack.push(s), now });
-  const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, weather.el, forecastSlot.el, weekSlot.el);
+  // the two tiles side by side once there is room (an iPad), one under the other on a phone
+  const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, h('div', { class: 'td-pair' }, weather.el, forecastSlot.el), weekSlot.el);
   const side = h('div', { class: 'td-col td-col-side' }, stampSlot.el, routeGroup);
   const body = h('div', { class: 'td-body' }, stateSlot.el, main, side);
   // what needs attention is last on the page, collapsed (owner, 2026-12-16)
