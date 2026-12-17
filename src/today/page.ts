@@ -39,6 +39,7 @@ import { searchPlaces } from '../geocode/photon';
 import { createLiveEta } from './liveEta';
 import { dueAt } from './onTime';
 import { mountTodayWeather } from './weather';
+import { fuelTile } from './fuelTile';
 
 export interface TodayPageDeps {
   store: Store;
@@ -103,9 +104,9 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     fillUp(),
     ...(deps.fuelNow ? [row({ title: 'Fuel now', subtitle: 'Fuel, cost and MPG of the route on the map', icon: 'fuelPump' as const, onClick: openFuelNow })] : []),
   ], { heading: 'Add' });
-  // the weather where the truck is, under "Planned fuel" (owner, 2026-12-17)
+  // under the live card: the weather where the truck is, then the planned fuel (owner, 2026-12-17)
   const weather = mountTodayWeather({ store: deps.store, push: (s) => page.stack.push(s), now });
-  const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, forecastSlot.el, weather.el, weekSlot.el);
+  const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, weather.el, forecastSlot.el, weekSlot.el);
   const side = h('div', { class: 'td-col td-col-side' }, stampSlot.el, routeGroup);
   const body = h('div', { class: 'td-body' }, stateSlot.el, main, side);
   // what needs attention is last on the page, collapsed (owner, 2026-12-16)
@@ -215,16 +216,13 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const trip = model?.state === 'live' ? model.trip : null;
     const forecastRecord = model?.load ? records?.get(model.load.id) : null;
     forecastSlot.el.dataset.forecastId = forecastRecord?.forecastId ?? '';
-    forecastSlot.show(JSON.stringify(forecastRecord ?? null), () => forecastRecord ? rowGroup([
-      row({ title: 'Planned fuel (all miles)', subtitle: `${forecastRecord.gallons.toFixed(1)} gal · ${forecastRecord.mpg.toFixed(1)} mpg${forecastRecord.costUsd === null ? '' : ` · $${Math.round(forecastRecord.costUsd)}`}`,
-        icon: 'fuelPump', onClick: () => {
-          const src = deps.store.get().routeSource;
-          if (src.kind === 'load' && src.loadId === forecastRecord.loadId) return openFuelNow();
-          if (model?.load && deps.fuelNow) void import('../loads/openRoute').then(r => r.openLoadRoute(model.load!, {
-            store: deps.store, search: q => searchPlaces(q), showMap: openFuelNow, toast: m => toast(m, { type: 'error' }),
-          }));
-        } }),
-    ]) : null);
+    forecastSlot.show(JSON.stringify(forecastRecord ?? null), () => forecastRecord ? fuelTile(forecastRecord, () => {
+      const src = deps.store.get().routeSource;
+      if (src.kind === 'load' && src.loadId === forecastRecord.loadId) return openFuelNow();
+      if (model?.load && deps.fuelNow) void import('../loads/openRoute').then(r => r.openLoadRoute(model.load!, {
+        store: deps.store, search: q => searchPlaces(q), showMap: openFuelNow, toast: m => toast(m, { type: 'error' }),
+      }));
+    }) : null);
     shown = trip ? { load: trip.load, miles: milesOf(m, trip.id), tracked: model?.fraction !== null } : null;
     live = card && counters && trip
       // the counters run the trip's fuel plan (the saved estimate) along the route; its measured fuel comes with fill-ups

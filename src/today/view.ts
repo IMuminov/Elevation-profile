@@ -5,6 +5,7 @@ import type { Week } from '../work/types';
 import type { LoadsStatus } from '../loads/service';
 import { usdCents, usdWhole, waitingText } from '../money/summary';
 import { h } from '../ui/dom';
+import { icon } from '../ui/icons';
 import { row } from '../ui/listRow';
 import { waitChip } from '../ui/waitChip';
 import type { AttentionItem } from './attention';
@@ -34,16 +35,19 @@ export function liveCardView(card: LiveCardModel, o: { counters: Counters | null
   const meter = pct === null ? null : h('span', { style: { width: `${pct}%` } });
   const line = h('p', { class: 'td-line' }, card.line);
   const label = card.state === 'live' ? 'Open load' : card.state === 'between' ? 'See the next load' : 'See load';
+  // the load's name is the button to its route; "Open load" sits in the card's top corner (owner, 2026-12-17)
+  const title = card.load
+    ? h('h2', { class: 'td-load-title' }, h('button', { type: 'button', class: 'td-title-btn', 'data-fkey': 'open-route', 'aria-label': `${card.title}: open the route`, onclick: o.openRoute },
+      h('span', null, card.title), icon('route', 22)))
+    : h('h2', { class: 'td-load-title' }, card.title);
   const el = h('section', { class: 'td-card td-live', 'aria-label': CARD_LABEL[card.state] },
-    badge,
-    h('h2', { class: 'td-load-title' }, card.title),
+    h('div', { class: 'td-card-head' }, badge,
+      card.load ? h('button', { type: 'button', class: 'td-open', 'data-fkey': 'open-load', onclick: o.openLoad }, label, h('span', { class: 'td-open-chev', 'aria-hidden': 'true' }, '›')) : null),
+    title,
     meter ? h('div', { class: 'td-meter', role: 'progressbar', 'aria-label': 'Progress along the route', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, meter) : null,
     line,
     card.sub ? h('p', { class: 'td-sub' }, card.sub) : null,
-    o.counters?.el ?? null,
-    card.load ? h('div', { class: 'td-actions' },
-      h('button', { type: 'button', class: 'ns-btn ns-btn-primary td-open', 'data-fkey': 'open-load', onclick: o.openLoad }, label),
-      h('button', { type: 'button', class: 'ns-btn td-route', 'data-fkey': 'open-route', onclick: o.openRoute }, 'Open route')) : null);
+    o.counters?.el ?? null);
   return { el, meter, line };
 }
 

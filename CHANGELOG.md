@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Today's live card: the load's name (pickup → delivery) is now the button to its route, with a route icon after it; "Open load" moved to the card's top corner, and the two buttons at the bottom are gone. Under the card come the weather, then **Planned fuel** as a tile with big numbers: gallons, MPG and the fuel cost, with the cost a mile and the miles under them
 - Today redesigned a little: no large "Today" title, so the live card starts right under the top bar; the live load is a red flashing dot instead of the word LIVE; the $ / sum choice is one button next to Settings that shows the currency in use ("$" or "soʻm") and switches on a tap (it shows only while the live card counts money)
 - Today: a **weather tile** under "Planned fuel", two small tiles wide: the temperature, the sky and the wind where the truck is now (Open-Meteo, free, no key), refreshed every 5 minutes while Today is open and at once after a move of more than 15 km. Tapping it opens the **Weather** screen: a big card (feels like, wind and gusts, humidity, rain or snow, clouds, visibility, pressure) and a **live wind compass** that turns with the phone, with an arrow where the wind comes from and the wind's side in words ("Wind from the left"); a hint asks for a figure 8 when the compass needs calibrating, and iPhone/iPad ask permission with a button first
 - Today: Net profit in Uzbek sum is shown in thousands with K and no letters (8,166,000 → 8,166K), big like the other tiles

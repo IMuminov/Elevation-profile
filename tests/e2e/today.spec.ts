@@ -106,10 +106,10 @@ test('a failed read shows an error with Try again, and a toast', async ({ page }
   await expect(today(page)).not.toContainText('Nothing needs attention.');
 });
 
-test('Open route on the live card puts the load on the Map', async ({ page }) => {
+test('the load name on the live card is the button to its route on the Map', async ({ page }) => {
   await boot(page, [LIVE]);
   const live = today(page).getByRole('region', { name: 'Live load' });
-  await live.getByRole('button', { name: 'Open route' }).click();
+  await live.getByRole('button', { name: /: open the route$/ }).click(); // the load's name (owner, 2026-12-17)
   await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page', { timeout: 30_000 });
   await expect.poll(() => page.evaluate(() => window.__store!.get().routeSource)).toEqual({ kind: 'load', loadId: 'T1' });
 });
@@ -160,15 +160,23 @@ test('one button by Settings shows the money in sum and back in dollars', async 
   await expect(today(page).locator('.td-ct-fx')).toBeHidden();
 });
 
-test('the weather tile under the planned fuel opens the Weather screen with the wind compass', async ({ page, context }) => {
+test('the weather tile over the planned fuel opens the Weather screen with the wind compass', async ({ page, context }) => {
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: 41.25, longitude: -95.75 }); // made-up place
   await boot(page, [LIVE], '/?debug', { fuel: true });
   const tile = today(page).getByRole('button', { name: /41° Cloudy Wind NW 14 mph, gusts 27/ });
   await expect(tile).toBeVisible();
-  // under "Planned fuel (all miles)", as wide as two small tiles
-  const fuelRow = today(page).getByText('Planned fuel (all miles)');
-  expect((await tile.boundingBox())!.y).toBeGreaterThan((await fuelRow.boundingBox())!.y);
+  // under the live card and over the planned fuel, both as wide as two small tiles
+  const fuel = today(page).getByRole('button', { name: /^Planned fuel \(all miles\)/ });
+  await expect(fuel).toContainText('133.8 gal');
+  await expect(fuel).toContainText('6.5 mpg');
+  await expect(fuel).toContainText('$535 fuel');
+  await expect(fuel).toContainText('$0.62 a mile · 870 mi');
+  const live = (await today(page).getByRole('region', { name: 'Live load' }).boundingBox())!;
+  const w = (await tile.boundingBox())!, f = (await fuel.boundingBox())!;
+  expect(w.y).toBeGreaterThan(live.y + live.height - 1);
+  expect(f.y).toBeGreaterThan(w.y + w.height - 1);
+  expect(Math.abs(f.width - w.width)).toBeLessThan(2);
   await page.screenshot({ path: `tests/e2e/shots/today-weather-tile-${test.info().project.name}.png` });
   await tile.click();
   const screen = page.locator('.wx-screen');

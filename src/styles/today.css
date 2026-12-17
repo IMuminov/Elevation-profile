@@ -7,12 +7,18 @@
 .td-slot:empty { display: none; }
 .td-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-border); }
 .td-load-title { margin: 0; font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
+/* The load's name is the button to its route (a route icon after it); "Open load" sits in the card's top corner */
+.td-title-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--c-fg); font: inherit; font-weight: inherit; text-align: left; cursor: pointer; }
+.td-title-btn .icon { color: var(--c-primary); flex: none; }
+.td-title-btn:active { opacity: .7; }
+.td-title-btn:focus-visible, .td-open:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; border-radius: 6px; }
+.td-card-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.td-open { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px 0 12px; border: 0; background: none; color: var(--c-primary); font: inherit; font-size: 16px; font-weight: 650; cursor: pointer; }
+.td-open-chev { font-size: 22px; line-height: 1; }
 .td-next { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--c-muted); }
 .td-line { margin: 0; font-size: 14px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
 .td-meter { width: 100%; height: 10px; border-radius: 5px; background: var(--c-field); overflow: hidden; }
 .td-meter > span { display: block; height: 100%; border-radius: 5px; background: var(--c-primary); }
-.td-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.td-open, .td-route { min-height: 44px; }
 .td-stale { color: var(--c-warn); }
 .td-wait { margin-top: 8px; }
 .ns-page[data-page='today'] .ns-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -63,8 +69,8 @@
   .td-body > .td-slot > * { grid-column: 1 / -1; }
   .ns-page[data-page='today'] .td-col-main .ns-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-/* The weather tile under "Planned fuel": as wide as two small tiles (the whole row on a phone, half on a wide page) */
-.td-wx-row { margin-top: 0; }
+/* The weather and Planned fuel tiles under the live card: as wide as two small tiles (the whole row on a phone, half on a
+   wide page) */
 .td-wx { grid-column: span 2; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--c-border); background: var(--c-card); color: var(--c-fg); font: inherit; text-align: left; cursor: pointer; }
 .td-wx:active { background: var(--c-field-hover); }
 .td-wx:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
@@ -99,3 +105,13 @@
 .wc-heading { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .wc-side { margin: 0; font-size: 20px; font-weight: 750; color: var(--c-primary); }
 .wc-hint { margin: 0; font-size: 13px; color: var(--c-muted); }
+.td-fuel { grid-column: span 2; position: relative; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--c-border); background: var(--c-card); color: var(--c-fg); font: inherit; text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
+.td-fuel:active { background: var(--c-field-hover); }
+.td-fuel:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
+.td-fuel-head { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--c-muted); }
+.td-fuel-head .icon { color: var(--c-primary); }
+.td-fuel-stats { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.td-fuel-v { font-size: 30px; font-weight: 750; }
+.td-fuel-u { font-size: 15px; font-weight: 600; color: var(--c-muted); }
+.td-fuel-cost .td-fuel-v { color: var(--c-fg); }
+.td-fuel-foot { font-size: 14px; color: var(--c-muted); }
