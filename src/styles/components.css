@@ -80,6 +80,86 @@
   background: var(--c-via);
   color: var(--c-on-primary);
 }
+/* Pilot / Flying J pins (src/map/stopsLayer.ts): a 44px tap target around a small brand badge; a heart on favorites */
+.stop-pin {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.stop-badge {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
+  font: 800 11px/1 system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+.stop-pilot .stop-badge {
+  background: #c8102e;
+  color: #fff;
+}
+.stop-flyingj .stop-badge {
+  background: #ffc423;
+  color: #8a1010;
+}
+.stop-pin.is-fav .stop-badge {
+  transform: scale(1.12);
+}
+.stop-pin:focus-visible {
+  outline: 3px solid var(--c-primary);
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+.stop-heart {
+  width: 16px;
+  height: 16px;
+  fill: #e0245e;
+  stroke: #fff;
+  stroke-width: 2.2;
+  paint-order: stroke;
+}
+.stop-pin .stop-heart {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+.stop-popup {
+  color: var(--c-fg);
+  font-size: 13px;
+  line-height: 1.35;
+  display: grid;
+  gap: 3px;
+}
+.stop-popup-title {
+  font-weight: 700;
+  font-size: 14px;
+}
+.stop-popup-addr,
+.stop-popup-route {
+  color: var(--c-muted);
+}
+.stop-popup-fav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+.stop-popup-fav .stop-heart {
+  flex: none;
+}
 .settings-dialog {
   border: 0;
   border-radius: var(--radius);

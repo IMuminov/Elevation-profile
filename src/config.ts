@@ -411,6 +411,18 @@ export const FILLUPS = {
   planningIntervals: 10,
 } as const;
 
+/** Pilot / Flying J truck stops on the map (src/stops/, src/map/stopsLayer.ts). Locations: public/stops/, made by
+ *  scripts/make-truck-stops.mjs from All the Places (CC0). */
+export const TRUCK_STOPS = {
+  url: './stops/pilot-flying-j.json',
+  /** A stop this close to the selected route (straight line to the line) is "along the route": an exit's stop sits
+   *  a few hundred metres off the interstate, its lot further. */
+  corridorM: 1600,
+  /** A fill-up whose saved GPS point is this close to a stop was made there (a big lot: pumps far from the pin). */
+  fillupMatchM: 500,
+  fetchTimeoutMs: 15000,
+} as const;
+
 /** The diesel price every fuel cost uses, taken from the fill-ups (no price is typed anywhere). */
 export const DIESEL_PRICE = {
   /** A trip's price: the gallon-weighted average of the fill-ups in this many days before its delivery date and time. */
