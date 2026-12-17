@@ -5,6 +5,11 @@
 import { liveBadge } from '../loads/loadView';
 import { h } from '../ui/dom';
 import { row, rowGroup } from '../ui/listRow';
+import type { ArrivalText, TankText } from './tankLevel';
+
+/** "At the end of this route": the value is red when the gauge reads E before arriving or the tank is short. */
+const arrivalRow = (a: ArrivalText): HTMLElement =>
+  row({ title: 'At the end of this route', subtitle: a.subtitle, value: a.value, icon: 'route', ...(a.level === 'ok' ? {} : { tone: 'bad' as const }) });
 import type { ComparisonPanel } from '../truck/ui/comparisonPanel';
 import type { Diagnostics } from '../truck/ui/diagnostics';
 import type { MetricsView } from '../truck/ui/metricsView';
@@ -25,7 +30,7 @@ export interface TripCards {
   /** The last fill-up row; null hides it. */
   setLastFillup(f: { place: string; when: string; total: string; gallons: string } | null): void;
   /** The fuel-in-the-tank row (src/fuel/tankLevel.ts); null hides it. */
-  setTank(t: { value: string; valueSub: string; subtitle: string } | null): void;
+  setTank(t: TankText | null): void;
 }
 
 const usd = (n: number): string => `$${Math.round(n).toLocaleString('en-US')}`;
@@ -78,7 +83,7 @@ export function createTripCards(p: TripCardParts): TripCards {
 
   const cards = h('div', { class: 'fp-cards' }, tripCard, nowCard, drive);
   let lastFill: { place: string; when: string; total: string; gallons: string } | null = null;
-  let tank: { value: string; valueSub: string; subtitle: string } | null = null;
+  let tank: TankText | null = null;
   let drawn = '';
   const drawToday = (): void => {
     const key = JSON.stringify([lastFill, tank]);
@@ -86,6 +91,7 @@ export function createTripCards(p: TripCardParts): TripCards {
     drawn = key;
     const rows = [
       tank ? row({ title: 'Fuel in the tank', subtitle: tank.subtitle, value: tank.value, valueSub: tank.valueSub, icon: 'fuelPump' }) : null,
+      tank?.arrival ? arrivalRow(tank.arrival) : null,
       lastFill ? row({ title: 'Last fill-up', subtitle: `${lastFill.place} · ${lastFill.when}`, value: lastFill.total, valueSub: lastFill.gallons, onClick: p.openFillups }) : null,
     ].filter((r): r is HTMLElement => r !== null);
     todaySlot.hidden = rows.length === 0;

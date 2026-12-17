@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { TANK } from '../../../src/config';
 import type { Fillup } from '../../../src/fuel/fillups';
-import { tankLevel, tankText } from '../../../src/fuel/tankLevel';
+import { arrivalAt, tankLevel, tankText } from '../../../src/fuel/tankLevel';
 import type { FactSample } from '../../../src/work/dayFacts';
 
 const MI = 1609.344, H = 3_600_000;
@@ -72,5 +72,22 @@ describe('the Fuel now row', () => {
   it('not known: says why', () => {
     const t = { ...base, milesSince: null, recordedTo: null, burnedGal: null, leftGal: null, rangeMi: null, toEMi: null };
     expect(tankText(t, 0)).toEqual({ value: '—', valueSub: '', subtitle: 'Not known yet: no driving recorded since the last full fill-up' });
+  });
+});
+
+describe('at the end of the route on the map', () => {
+  const t = { fullAt: 0, partialGal: 0, mpg: 7, mpgSource: 'last' as const, milesSince: 280, recordedTo: 0, burnedGal: 40, leftGal: 190, rangeMi: 1330, toEMi: 1015 };
+  it('the tank less the route forecast for the miles ahead', () => {
+    expect(arrivalAt(t, 120, 830)).toEqual({ value: '≈ 70 gal', subtitle: 'Route forecast: 120 gal for the 830 mi ahead', level: 'ok' });
+  });
+  it('under what the gauge hides below E: it reads E before you arrive', () => {
+    expect(arrivalAt(t, 160, 1100)).toMatchObject({ value: '≈ 30 gal', level: 'warn', subtitle: expect.stringMatching(/^The gauge reads E before you arrive/) });
+  });
+  it('more than the tank holds: short, fill up on the way', () => {
+    expect(arrivalAt(t, 215, 1500)).toMatchObject({ value: '25 gal short', level: 'bad', subtitle: expect.stringMatching(/^Not enough to finish: fill up on the way/) });
+  });
+  it('nothing without the tank or the forecast', () => {
+    expect(arrivalAt({ ...t, leftGal: null }, 120, 830)).toBeNull();
+    expect(arrivalAt(t, null, 830)).toBeNull();
   });
 });

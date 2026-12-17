@@ -79,7 +79,26 @@ export function tankLevel(fillups: readonly Fillup[], samples: readonly FactSamp
   };
 }
 
-export interface TankText { value: string; valueSub: string; subtitle: string }
+export interface TankText {
+  value: string; valueSub: string; subtitle: string;
+  /** The "At the end of this route" row, when a route is on the map (`arrivalAt`). */
+  arrival?: ArrivalText;
+}
+export interface ArrivalText { value: string; subtitle: string; level: 'ok' | 'warn' | 'bad' }
+
+/**
+ * The fuel left at the end of the route on the map: the tank now less the route forecast's gallons for the miles ahead
+ * (the truck model: the load's weight, the hills, the cruising speed, idle; calibrated when the calibration is on).
+ * Null when either is not known. `aheadMi`: the miles still to drive (the whole route before the drive is followed).
+ */
+export function arrivalAt(t: TankLevel, routeGal: number | null, aheadMi: number): ArrivalText | null {
+  if (t.leftGal === null || routeGal === null || !Number.isFinite(routeGal) || routeGal < 0) return null;
+  const left = t.leftGal - routeGal;
+  const ahead = `Route forecast: ${n0(routeGal)} gal for the ${n0(aheadMi)} mi ahead`;
+  if (left < 0) return { value: `${n0(-left)} gal short`, subtitle: `Not enough to finish: fill up on the way · ${ahead}`, level: 'bad' };
+  if (left < TANK.belowEGal) return { value: `≈ ${n0(left)} gal`, subtitle: `The gauge reads E before you arrive · ${ahead}`, level: 'warn' };
+  return { value: `≈ ${n0(left)} gal`, subtitle: ahead, level: 'ok' };
+}
 
 const n0 = (x: number): string => Math.round(x).toLocaleString('en-US');
 const clock = (ts: number): string => new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
