@@ -875,8 +875,6 @@ export const TRAFFIC_ETA = {
 } as const;
 
 export const TODAY_UI = {
-  /** The ETA tile says "only … to spare" when the estimated arrival is this close (minutes) to the delivery appointment. */
-  onTimeTightMin: 60,
   /** "Needs attention" looks at this many weeks, newest first (the current week counts). */
   attentionWeeks: 4,
   /** …and lists at most this many items. */

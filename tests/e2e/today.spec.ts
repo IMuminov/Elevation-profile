@@ -270,11 +270,11 @@ test('the ETA tile shows the bot\'s traffic ETA (TomTom) once the truck\'s posit
   const eta = today(page).locator('.td-ct').filter({ hasText: 'ETA' });
   await expect(eta).toBeVisible();
   await page.evaluate(() => window.__store!.set({ position: { lngLat: [-88.2, 42.6], accuracy: 5, heading: null, speed: 25, timestamp: Date.now() } }));
-  await expect(eta).toContainText('traffic +15 min', { timeout: 15_000 });
-  await expect(eta).toContainText('100 mi left');
-  await expect(eta).toContainText(/to [A-Z][a-z]/); // where the ETA is to, so a wrong end point shows
-  // two hours from now, in the browser's own time zone
-  const want = await page.evaluate(() => new Date(Date.now() + 7_200_000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
+  // just the time on the tile (owner, 2026-12-17); where it is to, the traffic and the miles left are its tooltip
+  await expect(eta).toHaveAttribute('title', /traffic \+15 min/, { timeout: 15_000 });
+  await expect(eta).toHaveAttribute('title', /to [A-Z][a-z].*100 mi left/);
+  // two hours from now, in the browser's own time zone, on the 24-hour clock
+  const want = await page.evaluate(() => new Date(Date.now() + 7_200_000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }));
   await expect(eta.locator('.td-ct-v')).toHaveText(want);
   expect(asked).toHaveLength(1);
   const u = new URL(asked[0]!);

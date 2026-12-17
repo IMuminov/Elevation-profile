@@ -1,15 +1,14 @@
 // Will the load make its delivery appointment? The estimated arrival against the time the load gives for the receiver
 // (the end of its window). Pure.
-import { TODAY_UI } from '../config';
 import type { Stop } from '../loads/api';
 import { parseStopWhen, stopInstant } from '../loads/time';
 
 export interface OnTime {
-  /** 'late': after the appointment; 'tight': less than `TODAY_UI.onTimeTightMin` to spare; 'ok': more. */
-  kind: 'ok' | 'tight' | 'late';
+  /** 'early': on time or before the appointment (green); 'late': after it (red). */
+  kind: 'early' | 'late';
   /** Appointment − arrival (ms): negative when late. */
   marginMs: number;
-  /** "3 h 05 min to spare" / "only 25 min to spare" / "late by 2 h 10 min". */
+  /** "+3 h 05 min" before the appointment, "−1 h 45 min" after it (owner, 2026-12-17: the sign and the colour say it). */
   text: string;
 }
 
@@ -31,7 +30,5 @@ export function spanText(ms: number): string {
 export function onTime(etaAt: number | null, due: number | null): OnTime | null {
   if (etaAt === null || due === null || !Number.isFinite(etaAt) || !Number.isFinite(due)) return null;
   const marginMs = due - etaAt;
-  if (marginMs < 0) return { kind: 'late', marginMs, text: `late by ${spanText(marginMs)}` };
-  const tight = marginMs < TODAY_UI.onTimeTightMin * 60_000;
-  return { kind: tight ? 'tight' : 'ok', marginMs, text: `${tight ? 'only ' : ''}${spanText(marginMs)} to spare` };
+  return marginMs < 0 ? { kind: 'late', marginMs, text: `−${spanText(marginMs)}` } : { kind: 'early', marginMs, text: `+${spanText(marginMs)}` };
 }

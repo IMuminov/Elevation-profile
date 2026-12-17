@@ -2,7 +2,6 @@
 // rewrites only their text, so redrawing 1×/s keeps focus and costs little.
 import { formatUzs, type FxRate } from '../money/fx';
 import { usdWhole } from '../money/summary';
-import { LOADS_UI } from '../config';
 import { h } from '../ui/dom';
 import type { Earnings } from './earnings';
 import type { TrafficEta } from './etaApi';
@@ -29,18 +28,21 @@ export function rateLine(r: FxRate): string {
   return `1 $ = ${n} UZS · ${r.source === 'CBU' ? 'Central Bank of Uzbekistan' : 'open.er-api.com'}, ${d}.${m}.${y}`;
 }
 
-/** Arrival time in the device's local time: `3:40 PM`, with the weekday when it is not today. */
+/** Arrival time in the device's local time on the 24-hour clock: `15:40`, with the weekday when it is not today. */
 export function etaText(at: number, now: number): string {
   const d = new Date(at);
-  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
   return d.toDateString() === new Date(now).toDateString() ? time : `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${time}`;
 }
 
-function counterTile(label: string, cls: string): { el: HTMLElement; value: HTMLElement; sub: HTMLElement } {
-  const value = h('span', { class: `td-ct-v ${cls}` }, '—');
-  const sub = h('span', { class: 'td-ct-s' });
-  return { el: h('div', { class: 'td-ct' }, h('span', { class: 'td-ct-l' }, label), value, sub), value, sub };
+/** One tile: its label and one big number (owner, 2026-12-17: just the number, as big as the tile allows). */
+function counterTile(label: string, cls: string): { el: HTMLElement; value: HTMLElement } {
+  const value = h('span', { class: `td-ct-v ${cls}`.trim(), 'data-size': 's' }, '—');
+  return { el: h('div', { class: 'td-ct' }, h('span', { class: 'td-ct-l' }, label), value), value };
 }
+
+/** The number's size step: short figures fill the tile; longer ones (a weekday, a sum in UZS) step down to fit. */
+export const sizeOf = (text: string): 's' | 'm' | 'l' => (text.length <= 7 ? 's' : text.length <= 10 ? 'm' : 'l');
 
 export function createCounters(): Counters {
   const profit = counterTile('Net profit', 'td-ct-up');
@@ -61,28 +63,21 @@ export function createCounters(): Counters {
     set(e, cur, traffic = null, dueAt = null) {
       const $ = (usd: number): string => moneyIn(usd, cur);
       put(profit.value, e.keptUsd === null ? '—' : $(e.keptUsd));
-      put(profit.sub, e.keptUsd === null || e.projectedProfitUsd === null ? 'no fuel estimate yet' : `of ${$(e.projectedProfitUsd)} · gross − ${LOADS_UI.companyCutPercent}% − fuel`);
       put(mpg.value, e.estMpg === null ? '—' : e.estMpg.toFixed(1));
-      put(mpg.sub, e.estMpg === null ? 'no fuel estimate yet' : `for this trip${e.milesDone === null ? '' : ` · ${Math.round(e.milesDone)} mi done`}`);
-      // against the appointment: the traffic arrival, else the arrival at the trip's own average speed (never the
-      // appointment standing in for an arrival)
-      const arriveAt = traffic ? trafficArrival(traffic.eta) : e.avgMph !== null && e.milesLeft !== null ? e.etaAt : null;
+      // against the appointment: the traffic arrival, else the arrival at the trip's own average speed while the
+      // tracker follows the load (by the clock alone the arrival IS the appointment: nothing to compare)
+      const arriveAt = traffic ? trafficArrival(traffic.eta) : e.source === 'gps' && e.avgMph !== null && e.milesLeft !== null ? e.etaAt : null;
       const due = onTime(arriveAt, dueAt);
-      put(dueLine, due ? `${due.kind === 'late' ? 'Running ' : ''}${due.text}${due.kind === 'ok' ? '' : ` · due ${etaText(dueAt!, e.now)}`}` : '');
-      dueLine.className = `td-ct-due${due && due.kind !== 'ok' ? ` td-ct-due-${due.kind}` : ''}`;
-      if (traffic) {
-        const t = traffic.eta;
-        const delayMin = Math.round(t.trafficDelayS / 60);
-        put(eta.value, etaText(trafficArrival(t), e.now));
-        put(eta.sub, [traffic.to, delayMin >= 1 ? `traffic +${delayMin} min` : 'traffic clear', t.lengthM === null ? '' : `${Math.round(t.lengthM / 1609.344)} mi left`,
-          e.etaAt === null ? '' : `avg speed ${etaText(e.etaAt, e.now)}`].filter(Boolean).join(' · '));
-      } else {
-        const hoursLeft = e.etaAt === null ? null : Math.max(e.etaAt - e.now, 0) / 3_600_000;
-        put(eta.value, e.etaAt === null ? '—' : etaText(e.etaAt, e.now));
-        put(eta.sub, [e.milesLeft === null ? '' : `${Math.round(e.milesLeft)} mi left`, hoursLeft === null ? '' : `${hoursLeft.toFixed(1)} h`].filter(Boolean).join(' · ') || 'no route length yet');
-      }
-      put(speed.value, e.avgMph === null ? '—' : `${e.avgMph.toFixed(1)} mph`);
-      put(speed.sub, e.avgMph === null ? 'since pickup' : `${Math.round(e.milesDone ?? 0)} mi since pickup`);
+      put(dueLine, due ? due.text : '');
+      dueLine.className = `td-ct-due${due ? ` td-ct-due-${due.kind}` : ''}`;
+      put(eta.value, arriveAt !== null ? etaText(arriveAt, e.now) : e.etaAt === null ? '—' : etaText(e.etaAt, e.now));
+      // what the tile stands on, for a long press or a screen reader; not printed (owner: just the time)
+      const t = traffic?.eta;
+      const detail = [traffic?.to ?? '', t ? (t.trafficDelayS >= 60 ? `traffic +${Math.round(t.trafficDelayS / 60)} min` : 'traffic clear') : '',
+        t && t.lengthM !== null ? `${Math.round(t.lengthM / 1609.344)} mi left` : e.milesLeft === null ? '' : `${Math.round(e.milesLeft)} mi left`, dueAt === null ? '' : `due ${etaText(dueAt, e.now)}`].filter(Boolean).join(' · ');
+      if (eta.el.title !== detail) eta.el.title = detail;
+      put(speed.value, e.avgMph === null ? '—' : e.avgMph.toFixed(1));
+      for (const v of [profit.value, mpg.value, eta.value, speed.value]) { const z = sizeOf(v.textContent ?? ''); if (v.dataset.size !== z) v.dataset.size = z; }
       note.hidden = e.source !== 'clock';
       fx.hidden = cur.kind !== 'uzs';
       if (cur.kind === 'uzs') put(fx, rateLine(cur.rate));

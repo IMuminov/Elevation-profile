@@ -23,11 +23,11 @@ describe('the delivery appointment', () => {
 
 describe('time to spare', () => {
   const due = Date.parse('2026-12-17T18:00:00Z');
-  it('plenty, tight (under an hour), late', () => {
-    expect(onTime(due - 3 * H - 5 * MIN, due)).toEqual({ kind: 'ok', marginMs: 3 * H + 5 * MIN, text: '3 h 05 min to spare' });
-    expect(onTime(due - 25 * MIN, due)).toMatchObject({ kind: 'tight', text: 'only 25 min to spare' });
-    expect(onTime(due + 2 * H + 10 * MIN, due)).toMatchObject({ kind: 'late', text: 'late by 2 h 10 min' });
-    expect(onTime(due, due)).toMatchObject({ kind: 'tight', text: 'only 0 min to spare' });
+  it('early is plus (green), late is minus (red)', () => {
+    expect(onTime(due - 3 * H - 5 * MIN, due)).toEqual({ kind: 'early', marginMs: 3 * H + 5 * MIN, text: '+3 h 05 min' });
+    expect(onTime(due - 25 * MIN, due)).toMatchObject({ kind: 'early', text: '+25 min' });
+    expect(onTime(due + 1 * H + 45 * MIN, due)).toMatchObject({ kind: 'late', text: '−1 h 45 min' });
+    expect(onTime(due, due)).toMatchObject({ kind: 'early', text: '+0 min' });
   });
   it('nothing to say without an arrival or an appointment', () => {
     expect(onTime(null, due)).toBeNull();
@@ -48,15 +48,35 @@ describe('the ETA tile', () => {
     c.set(e, { kind: 'usd' }, null, due);
     return c.el.querySelector('.td-ct-due')!;
   };
-  it('says how late the load is running, and when it is due', () => {
+  it('late: minus, in red', () => {
     expect(e.etaAt).toBeCloseTo(pickupAt + 36 * H, -3);
     const line = dueLine(pickupAt + 34 * H);
-    expect(line.textContent).toMatch(/^Running late by 2 h 00 min · due /);
+    expect(line.textContent).toBe('−2 h 00 min');
     expect(line.className).toBe('td-ct-due td-ct-due-late');
   });
-  it('says how much there is to spare; nothing without an appointment', () => {
-    expect(dueLine(pickupAt + 40 * H).textContent).toBe('4 h 00 min to spare');
+  it('early: plus, in green; nothing without an appointment', () => {
+    const line = dueLine(pickupAt + 40 * H);
+    expect(line.textContent).toBe('+4 h 00 min');
+    expect(line.className).toBe('td-ct-due td-ct-due-early');
     expect(dueLine(null).textContent).toBe('');
+  });
+  it('the tiles are numbers only: the ETA on the 24-hour clock, the speed without mph, no lines under them', () => {
+    const c = createCounters();
+    c.set(e, { kind: 'usd' }, null, pickupAt + 40 * H);
+    const v = [...c.el.querySelectorAll('.td-ct-v')].map((x) => x.textContent);
+    expect(v[0]).toMatch(/^\$[\d,]+$/);
+    expect(v[1]).toBe('7.2');
+    expect(v[2]).toMatch(/^(?:[A-Z][a-z]{2} )?\d{2}:\d{2}$/);
+    expect(v[3]).toBe('50.0');
+    expect(c.el.querySelector('.td-ct-s')).toBeNull();
+    expect(c.el.textContent).not.toMatch(/AM|PM|mph|gross/);
+  });
+  it('by the clock alone (tracking off) the arrival is the appointment: no difference shown', () => {
+    const clock = liveEarnings({ rate: 4000, cutPercent: 12, fuelUsd: null, fuelGal: null, pickupAt, deliveryAt: pickupAt + 30 * H, now: pickupAt + 10 * H, routeM: null, alongM: null, loadMiles: 1500 })!;
+    expect(clock.avgMph).not.toBeNull();
+    const c = createCounters();
+    c.set(clock, { kind: 'usd' }, null, pickupAt + 30 * H);
+    expect(c.el.querySelector('.td-ct-due')!.textContent).toBe('');
   });
   it('by the clock alone (no speed yet) the appointment is not compared with itself', () => {
     const clock = liveEarnings({ rate: 4000, cutPercent: 12, fuelUsd: null, fuelGal: null, pickupAt, deliveryAt: pickupAt + 30 * H, now: pickupAt + 5 * MIN, routeM: null, alongM: null, loadMiles: null })!;
