@@ -17,3 +17,12 @@ describe('fuelTileText', () => {
     expect(fuelTileText({ gallons: 300, mpg: 7, costUsd: 1234.4, loadedMiles: 2000, deadheadMiles: 100 }).big).toBe('$1,234');
   });
 });
+
+describe('burnText', () => {
+  it('the plan\'s gallons times the share driven; nothing before the load is followed', async () => {
+    const { burnText } = await import('../../../src/today/fuelTile');
+    expect(burnText({ gallons: 83.3 }, 0.653)).toBe('54.4 gal burned');
+    expect(burnText({ gallons: 83.3 }, 1.4)).toBe('83.3 gal burned');
+    expect(burnText({ gallons: 83.3 }, null)).toBeNull();
+  });
+});

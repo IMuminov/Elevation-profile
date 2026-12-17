@@ -1,96 +1,172 @@
-/* The Today page (src/today/page.ts) */
-.td-body, .td-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.td-body { padding-bottom: 32px; }
-.td-col[hidden] { display: none; }
+/* The Today page (src/today/page.ts), design "Calm with a terrain line" (owner, 2026-12-17): the arrival big at the top
+   with the route's elevation under it, the sky-tinted weather and the dark Planned fuel side by side, one quiet card of
+   figures, three pills, one rows card, and the stop button floating under the thumb. */
+.td-body, .td-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.td-body { padding-bottom: 24px; }
+.td-col[hidden], .td-rows[hidden], .td-dock[hidden] { display: none; }
 /* a slot (src/today/slot.ts) only wraps what it rebuilds: it takes no place in the layout */
 .td-slot { display: contents; }
 .td-slot:empty { display: none; }
-.td-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-border); }
-.td-load-title { margin: 0; font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
-/* The load's name is the button to its route (a route icon after it); "Open load" sits in the card's top corner */
-.td-title-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--c-fg); font: inherit; font-weight: inherit; text-align: left; cursor: pointer; }
-.td-title-btn .icon { color: var(--c-primary); flex: none; }
+.td-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border-radius: 20px; background: var(--c-card); border: 1px solid var(--c-border); }
+.td-num { font-variant-numeric: tabular-nums; }
+
+/* The top: on the page itself, no card */
+.td-hero { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.td-card-head { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.td-load-title { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 650; line-height: 1.25; }
+.td-title-btn { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--c-fg); font: inherit; text-align: left; cursor: pointer; }
+.td-title-btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-title-btn .icon { color: var(--c-muted); flex: none; }
 .td-title-btn:active { opacity: .7; }
 .td-title-btn:focus-visible, .td-open:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; border-radius: 6px; }
-.td-card-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
-.td-open { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px 0 12px; border: 0; background: none; color: var(--c-primary); font: inherit; font-size: 16px; font-weight: 650; cursor: pointer; }
+.ns-page .td-open { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 2px 0 8px; border: 0; background: none; color: var(--c-primary); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 .td-open-chev { font-size: 22px; line-height: 1; }
-.td-next { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--c-muted); }
-.td-line { margin: 0; font-size: 14px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
-.td-meter { width: 100%; height: 10px; border-radius: 5px; background: var(--c-field); overflow: hidden; }
-.td-meter > span { display: block; height: 100%; border-radius: 5px; background: var(--c-primary); }
+.td-next { flex: none; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--c-muted); }
+.td-sub { margin: 0; font-size: 14px; color: var(--c-muted); }
+.td-line { margin: 0; font-size: 14px; font-weight: 600; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.td-meter { width: 100%; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--c-field); overflow: hidden; }
+.td-meter > span { display: block; height: 100%; border-radius: 3px; background: var(--c-primary); }
+/* the elevation replaces the plain bar while it is there */
+.td-hero:has(> .td-terrain:not([hidden])) > .td-meter { display: none; }
 .td-stale { color: var(--c-warn); }
-.td-wait { margin-top: 8px; }
-.ns-page[data-page='today'] .ns-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 760px) { .ns-page[data-page='today'] .ns-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-/* The live money counters inside the live card (src/today/counters.ts) */
-.td-counters { width: 100%; display: flex; flex-direction: column; gap: 6px; }
-.td-ct-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-@media (min-width: 760px) { .td-ct-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.td-ct { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--c-field); font-variant-numeric: tabular-nums; container-type: inline-size; }
-.td-ct-l { font-size: 13px; font-weight: 600; color: var(--c-muted); }
-/* one big number that fills its tile: sized on the tile's width, a step down for longer text so it stays on one line */
-.td-ct-v { font-size: clamp(22px, 24cqi, 44px); font-weight: 800; line-height: 1.1; white-space: nowrap; letter-spacing: -0.01em; }
-.td-ct-v[data-size='m'] { font-size: clamp(18px, 17cqi, 36px); }
-.td-ct-v[data-size='l'] { font-size: clamp(14px, 11.5cqi, 28px); }
-.td-ct-due { font-size: 16px; font-weight: 800; }
+.td-wait { margin-top: 4px; }
+
+/* The arrival (src/today/counters.ts): "Arriving in Denver", the time big, the margin chip, the appointment */
+.td-eta { display: flex; flex-direction: column; gap: 0; margin-top: 4px; }
+.td-eta-label { margin: 0; font-size: 15px; font-weight: 600; color: var(--c-muted); }
+.td-eta-row { display: flex; align-items: center; flex-wrap: wrap; column-gap: 12px; }
+.td-eta-time { font-family: ui-rounded, 'SF Pro Rounded', var(--font); font-size: clamp(64px, 20vw, 88px); font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.td-eta-time[data-size='m'], .td-eta-time[data-size='l'] { font-size: clamp(44px, 13vw, 64px); }
+.td-eta-note { margin: 2px 0 0; font-size: 15px; color: var(--c-muted); }
+.td-eta-note:empty { display: none; }
+.td-ct-due { padding: 4px 10px; border-radius: 999px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .td-ct-due:empty { display: none; }
-.td-ct-due-early { color: var(--c-ok); }
-.td-ct-due-late { color: var(--c-bad); }
+.td-ct-due-early { color: var(--c-ok); background: color-mix(in srgb, var(--c-ok) 14%, transparent); }
+.td-ct-due-late { color: var(--c-bad); background: color-mix(in srgb, var(--c-bad) 14%, transparent); }
+
+/* The route's own elevation (src/today/terrainStrip.ts): driven part filled, the truck a dot on the road */
+.td-terrain { position: relative; width: 100%; height: 56px; margin-top: 10px; }
+.td-terrain[hidden] { display: none; }
+.td-terrain-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.td-terrain-ground { fill: color-mix(in srgb, var(--c-muted) 14%, transparent); }
+.td-terrain-done { fill: color-mix(in srgb, var(--c-primary) 24%, transparent); }
+.td-terrain-road { fill: none; stroke: color-mix(in srgb, var(--c-muted) 55%, transparent); stroke-width: 2; }
+.td-terrain-road-done { fill: none; stroke: var(--c-primary); stroke-width: 3; }
+.td-terrain-dot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--c-primary); border: 3px solid var(--c-bg); box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+.td-terrain-dot[hidden] { display: none; }
+
+/* The weather and Planned fuel cards, side by side */
+.td-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.td-pair:has(> .td-slot:empty) > .td-wx { grid-column: 1 / -1; } /* no fuel plan: the weather alone takes the row */
+.td-wx { container-type: inline-size; position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr auto; grid-template-areas: 't g' 'x x'; align-content: start; align-items: center; gap: 4px 8px; min-height: 128px; padding: 14px; border-radius: 20px; border: 0; background: var(--c-card); color: var(--c-fg); font: inherit; text-align: left; cursor: pointer; }
+.td-wx:active { filter: brightness(.95); }
+.td-wx:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
+.td-wx-glyph { grid-area: g; position: relative; font-size: 28px; line-height: 1; }
+.td-wx-temp { grid-area: t; position: relative; font-family: ui-rounded, 'SF Pro Rounded', var(--font); font-size: min(34px, 15cqi); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.td-wx-text { grid-area: x; position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.td-wx-cond { font-size: 15px; font-weight: 650; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-wx-wind { font-size: 13px; line-height: 1.35; opacity: .8; }
+.td-wx-chev { display: none; }
+.td-wx-cap { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .75; }
+/* the sky (src/today/sky.ts): the card is tinted like it, light text on the dark skies */
+.ns-page .td-sky { background: linear-gradient(160deg, #cfe3f6, #eef4fa); color: #12263a; }
+.ns-page .td-sky[data-sky='clear'] { background: linear-gradient(160deg, #2a72c0, #4f95d8); color: #fff; }
+.ns-page .td-sky[data-sky='night'] { background: linear-gradient(160deg, #13233f, #2c4570); color: #fff; }
+.ns-page .td-sky[data-sky='cloudy'] { background: linear-gradient(160deg, #56657a, #7d8c9f); color: #fff; }
+.ns-page .td-sky[data-sky='fog'] { background: linear-gradient(160deg, #a9b1ba, #d3d8dd); color: #1d2630; }
+.ns-page .td-sky[data-sky='rain'] { background: linear-gradient(160deg, #3f5167, #64788f); color: #fff; }
+.ns-page .td-sky[data-sky='snow'] { background: linear-gradient(160deg, #4f6d8f, #7590b0); color: #fff; }
+.ns-page .td-sky[data-sky='storm'] { background: linear-gradient(160deg, #2c3442, #56607a); color: #fff; }
+.ns-page .td-sky[data-sky='none'] { background: var(--c-card); color: var(--c-fg); border: 1px solid var(--c-border); }
+.td-wx-fall { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.td-sky:is([data-sky='snow'], [data-sky='rain'], [data-sky='storm']) .td-wx-fall { opacity: .8; animation: td-fall 3s linear infinite; }
+.td-sky[data-sky='snow'] .td-wx-fall { background-image: radial-gradient(circle, #fff 1.5px, transparent 2px), radial-gradient(circle, #fff 1px, transparent 1.5px); background-size: 34px 34px, 22px 22px; background-position: 0 0, 11px 7px; }
+.td-sky:is([data-sky='rain'], [data-sky='storm']) .td-wx-fall { background-image: linear-gradient(transparent 60%, rgba(255, 255, 255, .55) 60%); background-size: 2px 14px; mask-image: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 13px); animation-duration: .9s; }
+@keyframes td-fall { from { background-position-y: 0, 7px; } to { background-position-y: 68px, 51px; } }
+@media (prefers-reduced-motion: reduce) { .td-wx-fall { animation: none !important; } }
+/* the fuel: dark ink with an amber bar of the plan's fuel still to burn */
+.ns-page .td-fuel { background: #1c2530; color: #fff; }
+[data-theme='dark'] .ns-page .td-fuel { background: #0f141a; border: 1px solid var(--c-border); }
+.td-burn { display: block; height: 6px; margin: 4px 0 2px; border-radius: 3px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+.td-burn-fill { display: block; height: 100%; border-radius: 3px; background: #ffb347; transition: width .6s; }
+@media (prefers-reduced-motion: reduce) { .td-burn-fill { transition: none; } }
+
+/* The figures card: net profit, est. MPG, average speed; the week in one line under them */
+.td-metrics { align-items: stretch; gap: 12px; }
+.td-figures:empty { display: none; }
+.td-counters { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.td-ct-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.td-ct { display: flex; flex-direction: column; gap: 2px; min-width: 0; container-type: inline-size; }
+.td-ct + .td-ct { padding-left: 10px; border-left: 1px solid var(--c-border); }
+.td-ct-l { font-size: 13px; color: var(--c-muted); }
+.td-ct-v { font-family: ui-rounded, 'SF Pro Rounded', var(--font); font-size: clamp(20px, 26cqi, 30px); font-weight: 700; line-height: 1.15; white-space: nowrap; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.td-ct-v[data-size='m'] { font-size: clamp(16px, 17cqi, 24px); }
+.td-ct-v[data-size='l'] { font-size: clamp(13px, 12cqi, 20px); }
 .td-ct-up { color: var(--c-ok); }
 .td-ct-down { color: var(--c-bad); }
 .td-ct-note { margin: 0; font-size: 13px; color: var(--c-warn); }
+.td-ct-fx { margin: 0; font-size: 12px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.td-figures:not(:empty) + .td-slot > .td-week, .td-figures:not(:empty) + .td-slot + .td-week { padding-top: 12px; border-top: 1px solid var(--c-border); }
+.td-week { display: flex; flex-direction: column; gap: 2px; }
+.td-wk { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.td-wk-l { font-weight: 650; }
+.td-wk-v { color: var(--c-muted); }
+.td-wk-v:first-of-type { color: var(--c-fg); font-weight: 650; }
+.td-gross { margin: 0; font-size: 13px; color: var(--c-muted); }
+
+/* Add a load / Fill up / Fuel now */
+.td-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.ns-page .td-pill { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--c-border); border-radius: 999px; background: var(--c-card); color: var(--c-primary); font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.td-pill:active { background: var(--c-field-hover); }
+.td-pill:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
+
+/* One rows card: "Delivered at another time", then "Needs attention" (collapsed) */
+.td-rows { border-radius: 20px; background: var(--c-card); border: 1px solid var(--c-border); overflow: hidden; }
+.td-rows:not(:has(.td-attention, .ns-row)) { display: none; }
+.td-rows .ns-list { border: 0; border-radius: 0; background: none; }
+.td-rows .td-slot + .td-slot > .td-attention, .td-rows .ns-list + .td-slot > .td-attention { border-top: 1px solid var(--c-border); }
+.td-attention-title { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; font-size: 16px; font-weight: 600; cursor: pointer; list-style: none; }
+.td-attention-title::-webkit-details-marker { display: none; }
+.td-att-word { flex: 1; }
+.td-att-badge { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: var(--c-bad); color: #fff; font-size: 13px; font-weight: 700; line-height: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+.td-att-badge::before { content: attr(data-n); }
+.td-attention-title::after { content: '›'; font-size: 22px; line-height: 1; color: var(--c-muted); transform: rotate(90deg); transition: transform .15s; }
+.td-attention[open] > .td-attention-title::after { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) { .td-attention-title::after { transition: none; } }
+.td-attention-title:focus-visible { outline: 3px solid var(--c-primary); outline-offset: -3px; }
+.td-attention > .ns-list { border: 0; border-radius: 0; border-top: 1px solid var(--c-border); }
+.td-clear { margin: 0; padding: 0 16px 14px; }
+
+/* The stop button (Picked up / Delivered): a capsule floating over the bottom of the page, under the thumb */
+.td-dock { position: sticky; bottom: 12px; z-index: 5; display: flex; justify-content: flex-end; pointer-events: none; margin-top: -8px; padding-bottom: 4px; }
+.td-capsules { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.ns-page .td-capsule { pointer-events: auto; display: grid; grid-template-columns: auto auto; grid-template-areas: 'i w' 'i s'; align-items: center; column-gap: 10px; min-height: 52px; max-width: min(300px, 86vw); padding: 6px 20px 6px 16px; border: 0; border-radius: 999px; background: var(--c-primary); color: var(--c-on-primary, #fff); font: inherit; text-align: left; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); cursor: pointer; }
+.td-capsule .icon { grid-area: i; }
+.td-capsule-word { grid-area: w; font-size: 16px; font-weight: 700; line-height: 1.2; }
+.td-capsule-sub { grid-area: s; max-width: 200px; font-size: 12px; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-capsule:active { filter: brightness(.92); }
+.td-capsule:focus-visible { outline: 3px solid var(--c-fg); outline-offset: 3px; }
+
+/* The live load: a red flashing dot instead of the word */
+.td-live-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #e53935; box-shadow: 0 0 0 0 rgba(229, 57, 53, .6); animation: td-live-pulse 1.4s ease-out infinite; }
+@keyframes td-live-pulse { 0% { opacity: 1; box-shadow: 0 0 0 0 rgba(229, 57, 53, .6); } 50% { opacity: .35; } 100% { opacity: 1; box-shadow: 0 0 0 10px rgba(229, 57, 53, 0); } }
+@media (prefers-reduced-motion: reduce) { .td-live-dot { animation: none; } }
 /* The currency button in the top bar, next to Settings: shows the currency in use, one tap switches it */
 .td-cur { min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--c-border); border-radius: 22px; background: var(--c-field); color: var(--c-primary); font: inherit; font-size: 17px; font-weight: 750; cursor: pointer; }
 .td-cur[hidden] { display: none; }
 .td-cur:active { background: var(--c-field-hover); }
 .td-cur:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
-/* The live load: a red flashing dot instead of the word */
-.td-live-dot { width: 14px; height: 14px; border-radius: 50%; background: #e53935; box-shadow: 0 0 0 0 rgba(229, 57, 53, .6); animation: td-live-pulse 1.4s ease-out infinite; }
-@keyframes td-live-pulse { 0% { opacity: 1; box-shadow: 0 0 0 0 rgba(229, 57, 53, .6); } 50% { opacity: .35; } 100% { opacity: 1; box-shadow: 0 0 0 10px rgba(229, 57, 53, 0); } }
-@media (prefers-reduced-motion: reduce) { .td-live-dot { animation: none; } }
-/* No large title on Today: the live card sits right under the top bar */
-.ns-page[data-page='today'][data-heading='none'] .td-content { padding-top: 4px; }
-.td-ct-fx { margin: 0; font-size: 12px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
-/* "Needs attention": the last block on the page, collapsed; the title is the button that opens it */
-.td-attention { margin-top: 8px; }
-.td-attention-title { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; list-style: none; }
-.td-attention-title::-webkit-details-marker { display: none; }
-.td-attention-title::after { content: '›'; font-size: 22px; line-height: 1; transform: rotate(90deg); transition: transform .15s; }
-.td-attention[open] > .td-attention-title::after { transform: rotate(-90deg); }
-@media (prefers-reduced-motion: reduce) { .td-attention-title::after { transition: none; } }
-.td-attention-title:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
-/* Wide screens: from TODAY_UI.wideMinPx (1000 px, src/config.ts) of page width
-   the live card and the week fill a first column, the stops and the route's fuel a second one */
+/* No large "Today" title: the top sits right under the top bar */
+.ns-page[data-page='today'][data-heading='none'] .td-content { padding-top: 0; }
+
+/* Wide screens: from TODAY_UI.wideMinPx (1000 px, src/config.ts) of page width the top, the weather and fuel and the
+   figures fill a first column; the pills and the rows a second one */
 .ns-page[data-page='today'] { container: today / inline-size; }
 @container today (min-width: 1000px) {
   .ns-page[data-page='today'] .td-content { max-width: 1240px; padding-inline: 24px; }
   .td-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; column-gap: 24px; }
   .td-body > .td-slot > * { grid-column: 1 / -1; }
-  .ns-page[data-page='today'] .td-col-main .ns-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-/* The weather and Planned fuel tiles under the live card, built alike: one under the other on a phone, side by side (the
-   same height) once the page is wide enough, as on an iPad */
-.td-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-@container today (min-width: 700px) {
-  .td-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* each tile is narrower there: the picture and the big number on top, the two lines under them */
-  .td-pair .td-wx { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: 'g t c' 'x x x'; align-items: center; column-gap: 12px; row-gap: 6px; }
-  .td-pair .td-wx-glyph { grid-area: g; }
-  .td-pair .td-wx-temp { grid-area: t; }
-  .td-pair .td-wx-text { grid-area: x; }
-  .td-pair .td-wx-chev { grid-area: c; }
-  .td-pair:has(> .td-slot:empty) > .td-wx { grid-column: 1 / -1; } /* no fuel plan: the weather alone takes the row */
-}
-.td-wx { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--c-border); background: var(--c-card); color: var(--c-fg); font: inherit; text-align: left; cursor: pointer; }
-.td-wx:active { background: var(--c-field-hover); }
-.td-wx:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
-.td-wx-glyph { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; font-size: 32px; line-height: 1; }
-.td-wx-temp { flex: none; line-height: 1.1; font-size: 32px; font-weight: 750; font-variant-numeric: tabular-nums; }
-.td-wx-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.td-wx-cond { font-size: 16px; font-weight: 650; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.td-wx-wind { font-size: 14px; line-height: 1.3; color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.td-wx-chev { font-size: 24px; color: var(--c-muted); }
 /* The Weather screen: the big card, then the compass */
 .wx-screen { display: flex; flex-direction: column; gap: 16px; padding-bottom: 24px; }
 .wx-card { align-items: stretch; }
@@ -116,3 +192,7 @@
 .wc-heading { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .wc-side { margin: 0; font-size: 20px; font-weight: 750; color: var(--c-primary); }
 .wc-hint { margin: 0; font-size: 13px; color: var(--c-muted); }
+/* two stop buttons at once (Picked up and Delivered both waiting): side by side, the route only for a screen reader */
+.td-capsules:has(> :nth-child(2)) { flex-wrap: nowrap; }
+.td-capsules:has(> :nth-child(2)) .td-capsule-sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.td-capsules:has(> :nth-child(2)) .td-capsule { grid-template-areas: 'i w'; }

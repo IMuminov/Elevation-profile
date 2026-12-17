@@ -1,5 +1,7 @@
-// The four live money tiles inside the Today live card (net profit, estimated MPG, ETA, average speed). Built once; `set()`
-// rewrites only their text, so redrawing 1×/s keeps focus and costs little.
+// The live numbers of the load on Today (design "Calm with a terrain line", owner 2026-12-17): the arrival time, big, at the
+// top of the page with its margin against the appointment, and three quiet figures (net profit, estimated MPG, average
+// speed) in the card under the weather and fuel. Built once; `set()` rewrites only their text, so redrawing 1×/s keeps
+// focus and costs little.
 import { formatUzs, type FxRate } from '../money/fx';
 import { usdWhole } from '../money/summary';
 import { h } from '../ui/dom';
@@ -12,9 +14,12 @@ import { trafficArrival } from './trafficEta';
 export type Currency = { kind: 'usd' } | { kind: 'uzs'; rate: FxRate };
 
 export interface Counters {
+  /** The three figures (net profit, estimated MPG, average speed) and the notes under them. */
   el: HTMLElement;
-  /** `traffic`: the bot's TomTom ETA while fresh; the ETA tile then shows it, with the average-speed ETA under it.
-   *  `dueAt`: the delivery appointment; the tile then says how much time there is to spare, or how late (onTime.ts). */
+  /** The arrival: "Arriving in Denver", the time, its margin against the appointment and a line under it. */
+  eta: HTMLElement;
+  /** `traffic`: the bot's TomTom ETA while fresh; the arrival then shows it.
+   *  `dueAt`: the delivery appointment; the margin then says how much time there is to spare, or how late (onTime.ts). */
   set(e: Earnings, cur: Currency, traffic?: { eta: TrafficEta; to: string } | null, dueAt?: number | null): void;
 }
 
@@ -35,31 +40,42 @@ export function etaText(at: number, now: number): string {
   return d.toDateString() === new Date(now).toDateString() ? time : `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${time}`;
 }
 
-/** One tile: its label and one big number (owner, 2026-12-17: just the number, as big as the tile allows). */
-function counterTile(label: string, cls: string): { el: HTMLElement; value: HTMLElement } {
+/** One figure: its label and one number (owner, 2026-12-17: just the number, as big as the place allows). */
+function figure(label: string, cls: string): { el: HTMLElement; value: HTMLElement } {
   const value = h('span', { class: `td-ct-v ${cls}`.trim(), 'data-size': 's' }, '—');
   return { el: h('div', { class: 'td-ct' }, h('span', { class: 'td-ct-l' }, label), value), value };
 }
 
-/** The number's size step: short figures fill the tile; longer ones (a weekday, a sum in UZS) step down to fit. */
+/** The number's size step: short figures fill their place; longer ones (a weekday, a sum in UZS) step down to fit. */
 export const sizeOf = (text: string): 's' | 'm' | 'l' => (text.length <= 7 ? 's' : text.length <= 10 ? 'm' : 'l');
 
-export function createCounters(): Counters {
-  const profit = counterTile('Net profit', 'td-ct-up');
-  const mpg = counterTile('Est. MPG', '');
-  const eta = counterTile('ETA', '');
+/** The line under the arrival time: against the appointment, else the miles left. */
+export function arrivalNote(due: ReturnType<typeof onTime>, dueAt: number | null, milesLeft: number | null, now: number): string {
+  if (due && dueAt !== null) return `${due.kind === 'late' ? 'after' : 'before'} the ${etaText(dueAt, now)} appointment`;
+  return milesLeft === null ? '' : `${Math.round(milesLeft).toLocaleString('en-US')} mi left`;
+}
+
+/** `place`: where the load goes ("Denver"), for "Arriving in Denver". */
+export function createCounters(place = ''): Counters {
+  const profit = figure('Net profit', 'td-ct-up');
+  const mpg = figure('Est. MPG', '');
+  const speed = figure('Avg speed', '');
+  const time = h('span', { class: 'td-eta-time', 'data-size': 's' }, '—');
   const dueLine = h('span', { class: 'td-ct-due' });
-  eta.el.append(dueLine);
-  const speed = counterTile('Avg speed', '');
+  const etaNote = h('p', { class: 'td-eta-note' });
+  const eta = h('div', { class: 'td-eta', role: 'group', 'aria-label': 'Arrival' },
+    h('p', { class: 'td-eta-label' }, place ? `Arriving in ${place}` : 'Arriving'),
+    h('div', { class: 'td-eta-row' }, time, dueLine),
+    etaNote);
   const note = h('p', { class: 'td-ct-note', hidden: true }, 'Live tracking is off · still counting by the clock from pickup to delivery');
   const fx = h('p', { class: 'td-ct-fx', hidden: true });
   const el = h('div', { class: 'td-counters' },
-    h('div', { class: 'td-ct-grid', role: 'group', 'aria-label': 'This load so far' }, profit.el, mpg.el, eta.el, speed.el),
+    h('div', { class: 'td-ct-grid', role: 'group', 'aria-label': 'This load so far' }, profit.el, mpg.el, speed.el),
     note, fx);
   const put = (n: HTMLElement, text: string): void => { if (n.textContent !== text) n.textContent = text; };
 
   return {
-    el,
+    el, eta,
     set(e, cur, traffic = null, dueAt = null) {
       const $ = (usd: number): string => moneyIn(usd, cur);
       put(profit.value, e.keptUsd === null ? '—' : $(e.keptUsd));
@@ -70,14 +86,16 @@ export function createCounters(): Counters {
       const due = onTime(arriveAt, dueAt);
       put(dueLine, due ? due.text : '');
       dueLine.className = `td-ct-due${due ? ` td-ct-due-${due.kind}` : ''}`;
-      put(eta.value, arriveAt !== null ? etaText(arriveAt, e.now) : e.etaAt === null ? '—' : etaText(e.etaAt, e.now));
-      // what the tile stands on, for a long press or a screen reader; not printed (owner: just the time)
+      put(time, arriveAt !== null ? etaText(arriveAt, e.now) : e.etaAt === null ? '—' : etaText(e.etaAt, e.now));
       const t = traffic?.eta;
+      const left = t && t.lengthM !== null ? t.lengthM / 1609.344 : e.milesLeft;
+      put(etaNote, arrivalNote(due, dueAt, left, e.now));
+      // what the arrival stands on, for a long press or a screen reader; not printed (owner: just the time)
       const detail = [traffic?.to ?? '', t ? (t.trafficDelayS >= 60 ? `traffic +${Math.round(t.trafficDelayS / 60)} min` : 'traffic clear') : '',
-        t && t.lengthM !== null ? `${Math.round(t.lengthM / 1609.344)} mi left` : e.milesLeft === null ? '' : `${Math.round(e.milesLeft)} mi left`, dueAt === null ? '' : `due ${etaText(dueAt, e.now)}`].filter(Boolean).join(' · ');
-      if (eta.el.title !== detail) eta.el.title = detail;
+        left === null ? '' : `${Math.round(left)} mi left`, dueAt === null ? '' : `due ${etaText(dueAt, e.now)}`].filter(Boolean).join(' · ');
+      if (eta.title !== detail) eta.title = detail;
       put(speed.value, e.avgMph === null ? '—' : e.avgMph.toFixed(1));
-      for (const v of [profit.value, mpg.value, eta.value, speed.value]) { const z = sizeOf(v.textContent ?? ''); if (v.dataset.size !== z) v.dataset.size = z; }
+      for (const v of [profit.value, mpg.value, speed.value, time]) { const z = sizeOf(v.textContent ?? ''); if (v.dataset.size !== z) v.dataset.size = z; }
       note.hidden = e.source !== 'clock';
       fx.hidden = cur.kind !== 'uzs';
       if (cur.kind === 'uzs') put(fx, rateLine(cur.rate));

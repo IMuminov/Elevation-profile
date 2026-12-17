@@ -46,7 +46,7 @@ describe('the ETA tile', () => {
   const dueLine = (due: number | null): HTMLElement => {
     const c = createCounters();
     c.set(e, { kind: 'usd' }, null, due);
-    return c.el.querySelector('.td-ct-due')!;
+    return c.eta.querySelector('.td-ct-due')!;
   };
   it('late: minus, in red', () => {
     expect(e.etaAt).toBeCloseTo(pickupAt + 36 * H, -3);
@@ -60,28 +60,29 @@ describe('the ETA tile', () => {
     expect(line.className).toBe('td-ct-due td-ct-due-early');
     expect(dueLine(null).textContent).toBe('');
   });
-  it('the tiles are numbers only: the ETA on the 24-hour clock, the speed without mph, no lines under them', () => {
-    const c = createCounters();
+  it('the figures are numbers only; the arrival on the 24-hour clock, against the appointment', () => {
+    const c = createCounters('Denver');
     c.set(e, { kind: 'usd' }, null, pickupAt + 40 * H);
     const v = [...c.el.querySelectorAll('.td-ct-v')].map((x) => x.textContent);
     expect(v[0]).toMatch(/^\$[\d,]+$/);
     expect(v[1]).toBe('7.2');
-    expect(v[2]).toMatch(/^(?:[A-Z][a-z]{2} )?\d{2}:\d{2}$/);
-    expect(v[3]).toBe('50.0');
-    expect(c.el.querySelector('.td-ct-s')).toBeNull();
+    expect(v[2]).toBe('50.0');
     expect(c.el.textContent).not.toMatch(/AM|PM|mph|gross/);
+    expect(c.eta.querySelector('.td-eta-label')!.textContent).toBe('Arriving in Denver');
+    expect(c.eta.querySelector('.td-eta-time')!.textContent).toMatch(/^(?:[A-Z][a-z]{2} )?\d{2}:\d{2}$/);
+    expect(c.eta.querySelector('.td-eta-note')!.textContent).toMatch(/^before the (?:[A-Z][a-z]{2} )?\d{2}:\d{2} appointment$/);
   });
   it('by the clock alone (tracking off) the arrival is the appointment: no difference shown', () => {
     const clock = liveEarnings({ rate: 4000, cutPercent: 12, fuelUsd: null, fuelGal: null, pickupAt, deliveryAt: pickupAt + 30 * H, now: pickupAt + 10 * H, routeM: null, alongM: null, loadMiles: 1500 })!;
     expect(clock.avgMph).not.toBeNull();
     const c = createCounters();
     c.set(clock, { kind: 'usd' }, null, pickupAt + 30 * H);
-    expect(c.el.querySelector('.td-ct-due')!.textContent).toBe('');
+    expect(c.eta.querySelector('.td-ct-due')!.textContent).toBe('');
   });
   it('by the clock alone (no speed yet) the appointment is not compared with itself', () => {
     const clock = liveEarnings({ rate: 4000, cutPercent: 12, fuelUsd: null, fuelGal: null, pickupAt, deliveryAt: pickupAt + 30 * H, now: pickupAt + 5 * MIN, routeM: null, alongM: null, loadMiles: null })!;
     const c = createCounters();
     c.set(clock, { kind: 'usd' }, null, pickupAt + 30 * H);
-    expect(c.el.querySelector('.td-ct-due')!.textContent).toBe('');
+    expect(c.eta.querySelector('.td-ct-due')!.textContent).toBe('');
   });
 });

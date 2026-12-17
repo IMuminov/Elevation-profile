@@ -1,23 +1,38 @@
-// Today's "Stops" group: one row per button that applies now (Picked up / Delivered) for the load it applies to. One tap
-// saves the time now (with Undo); "Other time" opens the sheet. Pure view: the caller redraws it when the loads change.
+// Today's stop buttons: one per stop that applies now (Picked up / Delivered) for the load it applies to, as a capsule
+// floating over the bottom of the page (owner, 2026-12-17). One tap saves the time now (with Undo); "… at another time"
+// is a row that opens the sheet. Pure view: the caller redraws it when the loads change.
 import type { Load } from '../loads/api';
 import { routeTitle } from '../loads/format';
-import { row, rowGroup } from '../ui/listRow';
+import { h } from '../ui/dom';
+import { icon } from '../ui/icons';
+import { row } from '../ui/listRow';
 import { stampWithUndo, openStampSheet } from './stampSheet';
 import { stampChoices, STAMP_WORD, type StampKind } from './stamps';
 
-const ICON: Record<StampKind, 'download' | 'pin'> = { pickedUp: 'download', delivered: 'pin' };
+const ICON: Record<StampKind, 'download' | 'flag'> = { pickedUp: 'download', delivered: 'flag' };
+
+export interface StampParts {
+  /** The one-tap buttons (📦 Picked up / 🏁 Delivered), each a capsule floating over the bottom of Today. */
+  capsules: HTMLElement[];
+  /** "Delivered at another time" rows, for the rows card. */
+  others: HTMLElement[];
+}
 
 /** Null when nothing applies (no load waits for a tap). */
-export function stampsGroup(loads: readonly Load[], now: number): HTMLElement | null {
+export function stampParts(loads: readonly Load[], now: number): StampParts | null {
   const choices = stampChoices(loads, now);
   if (!choices.length) return null;
-  const rows = choices.flatMap(({ kind, load }) => {
-    const main: HTMLElement = row({ title: `${kind === 'pickedUp' ? '📦' : '🏁'} ${STAMP_WORD[kind]}`, subtitle: routeTitle(load), icon: ICON[kind], onClick: () => { stampWithUndo(load, kind, undefined, loads, main); } });
-    const other: HTMLElement = row({ title: `${STAMP_WORD[kind]} at another time`, subtitle: routeTitle(load), onClick: () => openStampSheet({ load, kind, opener: other, loads }) });
-    return [main, other];
+  const capsules = choices.map(({ kind, load }) => {
+    const b: HTMLElement = h('button', { type: 'button', class: 'td-capsule', 'data-fkey': `stamp:${kind}:${load.id}`, onclick: () => { stampWithUndo(load, kind, undefined, loads, b); } },
+      icon(ICON[kind], 20), h('span', { class: 'td-capsule-word' }, `${kind === 'pickedUp' ? '📦' : '🏁'} ${STAMP_WORD[kind]}`),
+      h('span', { class: 'td-capsule-sub' }, routeTitle(load)));
+    return b;
   });
-  return rowGroup(rows, { heading: 'Stops' });
+  const others = choices.map(({ kind, load }) => {
+    const other: HTMLElement = row({ title: `${STAMP_WORD[kind]} at another time`, subtitle: routeTitle(load), icon: 'clock', onClick: () => openStampSheet({ load, kind, opener: other, loads }) });
+    return other;
+  });
+  return { capsules, others };
 }
 
 /** A key that changes when the group would: the ids and the taps. */

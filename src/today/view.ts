@@ -1,6 +1,5 @@
-// The Today page's parts as DOM: the live card, the week so far, what needs attention, and the logged-out / loading /
+// The Today page's parts as DOM: the top (the live load), the week so far, what needs attention, and the logged-out / loading /
 // failed states. Built only when what they show changes (src/today/slot.ts); the live numbers update in place.
-import { tile } from '../ui/tile';
 import type { Week } from '../work/types';
 import type { LoadsStatus } from '../loads/service';
 import { usdCents, usdWhole, waitingText } from '../money/summary';
@@ -26,7 +25,12 @@ export const liveCardKey = (c: LiveCardModel | null, counters: boolean): string 
 
 const CARD_LABEL: Record<LiveCardModel['state'], string> = { live: 'Live load', between: 'Between loads', next: 'Next load' };
 
-export function liveCardView(card: LiveCardModel, o: { counters: Counters | null; openLoad(): void; openRoute(): void }): LiveCardParts {
+/**
+ * The top of Today (design "Calm with a terrain line", owner 2026-12-17): no card, just the page. The live dot and the
+ * load's name (the button to its route) with "Open load"; then, while the load counts, the arrival big; then the route's
+ * own elevation with the truck on it (the plain bar when there is no profile) and the miles.
+ */
+export function liveCardView(card: LiveCardModel, o: { counters: Counters | null; terrain: HTMLElement | null; openLoad(): void; openRoute(): void }): LiveCardParts {
   const pct = card.fraction === null ? null : Math.round(card.fraction * 100);
   // live: a red flashing dot, no word (owner, 2026-12-17)
   const badge = card.state === 'live'
@@ -35,19 +39,18 @@ export function liveCardView(card: LiveCardModel, o: { counters: Counters | null
   const meter = pct === null ? null : h('span', { style: { width: `${pct}%` } });
   const line = h('p', { class: 'td-line' }, card.line);
   const label = card.state === 'live' ? 'Open load' : card.state === 'between' ? 'See the next load' : 'See load';
-  // the load's name is the button to its route; "Open load" sits in the card's top corner (owner, 2026-12-17)
   const title = card.load
     ? h('h2', { class: 'td-load-title' }, h('button', { type: 'button', class: 'td-title-btn', 'data-fkey': 'open-route', 'aria-label': `${card.title}: open the route`, onclick: o.openRoute },
-      h('span', null, card.title), icon('route', 22)))
+      h('span', null, card.title), icon('route', 18)))
     : h('h2', { class: 'td-load-title' }, card.title);
-  const el = h('section', { class: 'td-card td-live', 'aria-label': CARD_LABEL[card.state] },
-    h('div', { class: 'td-card-head' }, badge,
+  const el = h('section', { class: 'td-hero', 'aria-label': CARD_LABEL[card.state] },
+    h('div', { class: 'td-card-head' }, badge, title,
       card.load ? h('button', { type: 'button', class: 'td-open', 'data-fkey': 'open-load', onclick: o.openLoad }, label, h('span', { class: 'td-open-chev', 'aria-hidden': 'true' }, '›')) : null),
-    title,
-    meter ? h('div', { class: 'td-meter', role: 'progressbar', 'aria-label': 'Progress along the route', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, meter) : null,
-    line,
+    o.counters?.eta ?? null,
     card.sub ? h('p', { class: 'td-sub' }, card.sub) : null,
-    o.counters?.el ?? null);
+    pct !== null ? o.terrain : null,
+    meter ? h('div', { class: 'td-meter', role: 'progressbar', 'aria-label': 'Progress along the route', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, meter) : null,
+    line);
   return { el, meter, line };
 }
 
@@ -64,18 +67,20 @@ export function setMeter(meter: HTMLElement | null, fraction: number): void {
 export const weekKey = (w: Week | undefined): string =>
   JSON.stringify(w ? [w.money.netUsd, w.money.grossUsd, w.rates.netPerHour168, w.trips.length, Math.round(w.miles.loaded), w.money.pendingFuel, w.money.noRate] : null);
 
+/** The week in one quiet line under the load's figures: "Week  $2,180 net · $12.98/h · 3 trips · 1,932 mi". */
 export function weekView(w: Week | undefined): HTMLElement {
   const wm = w?.money;
   const waiting = wm ? waitingText(wm.pendingFuel, wm.noRate) : null;
   const perHour = w?.rates.netPerHour168 ?? null;
-  return h('section', { class: 'ns-group' },
-    h('h2', { class: 'ns-group-title' }, 'This week so far'),
-    h('div', { class: 'ns-tiles', role: 'group', 'aria-label': 'This week in figures' },
-      tile('Net so far', wm?.netUsd == null ? '—' : usdWhole(wm.netUsd)),
-      tile('Per hour (168 h)', perHour === null ? '—' : usdCents(perHour)),
-      tile('Trips', String(w?.trips.length ?? 0)),
-      tile('Loaded miles', Math.round(w?.miles.loaded ?? 0).toLocaleString('en-US'))),
-    wm && wm.grossUsd > 0 ? h('p', { class: 'ns-note td-gross' }, `from ${usdWhole(wm.grossUsd)} gross`) : null,
+  const part = (text: string, title: string): HTMLElement => h('span', { class: 'td-wk-v', title }, text);
+  return h('section', { class: 'td-week', 'aria-label': 'This week so far' },
+    h('div', { class: 'td-wk', role: 'group', 'aria-label': 'This week in figures' },
+      h('span', { class: 'td-wk-l' }, 'Week'),
+      part(wm?.netUsd == null ? '— net' : `${usdWhole(wm.netUsd)} net`, 'Net so far'),
+      part(perHour === null ? '—/h' : `${usdCents(perHour)}/h`, 'Per hour (168 h)'),
+      part(`${w?.trips.length ?? 0} trip${w?.trips.length === 1 ? '' : 's'}`, 'Trips'),
+      part(`${Math.round(w?.miles.loaded ?? 0).toLocaleString('en-US')} mi`, 'Loaded miles')),
+    wm && wm.grossUsd > 0 ? h('p', { class: 'td-gross' }, `from ${usdWhole(wm.grossUsd)} gross`) : null,
     waiting ? h('div', { class: 'td-wait' }, waitChip(waiting)) : null);
 }
 
@@ -93,8 +98,10 @@ export function attentionView(items: readonly AttentionItem[], open: (it: Attent
       return r;
     })
     : [];
-  const d = h('details', { class: 'ns-group td-attention' },
-    h('summary', { class: 'ns-group-title td-attention-title' }, items.length ? `Needs attention (${items.length})` : 'Needs attention'),
+  const d = h('details', { class: 'td-attention' },
+    // a row like the ones above it: the count in a red badge (read out as "(2)")
+    h('summary', { class: 'td-attention-title' }, h('span', { class: 'td-att-word' }, 'Needs attention'),
+      items.length ? h('span', { class: 'td-att-badge', 'data-n': String(items.length) }, h('span', { class: 'sr-only' }, ` (${items.length})`)) : null),
     rows.length ? h('div', { class: 'ns-list' }, ...rows) : h('p', { class: 'ns-note td-clear' }, 'Nothing needs attention.'));
   d.open = attentionOpen;
   d.addEventListener('toggle', () => { attentionOpen = d.open; });

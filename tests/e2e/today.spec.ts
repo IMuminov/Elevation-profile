@@ -48,9 +48,9 @@ test('opens on Today: the live load, the week so far, and what needs attention',
   const live = today(page).getByRole('region', { name: 'Live load' });
   await expect(live).toContainText('Jersey City');
   await expect(live).toContainText('→'); // times, not a meter: the tracker is not running
-  // Part 12: the week so far is the work model's week: net, per hour over 168 h, trips, loaded miles
+  // Part 12: the week so far is the work model's week: net, per hour over 168 h, trips, loaded miles, in one line
   const week = today(page).getByRole('group', { name: 'This week in figures' });
-  for (const label of ['Net so far', 'Per hour (168 h)', 'Trips', 'Loaded miles']) await expect(week).toContainText(label);
+  await expect(week).toHaveText(/^Week\$[\d,]+ net\$[\d.,]+\/h\d+ trips?[\d,]+ mi$/);
   const attention = today(page).locator('details.td-attention');
   await expect(attention).toHaveJSProperty('open', false); // collapsed until opened
   await expect(attention.getByRole('button', { name: /No rate yet/ })).toBeHidden();
@@ -125,8 +125,9 @@ test('the live card counts the money: net profit and estimated MPG; by the clock
   const counters = today(page).getByRole('group', { name: 'This load so far' });
   await expect(counters).toContainText('Net profit');
   await expect(counters).toContainText('Est. MPG');
-  await expect(counters).toContainText('ETA');
   await expect(counters).toContainText('Avg speed');
+  // the arrival is the big number at the top (design "Calm with a terrain line", owner 2026-12-17)
+  await expect(today(page).getByRole('group', { name: 'Arrival' })).toContainText(/Arriving in \w/);
   await expect(today(page).locator('.td-ct-note')).toContainText('Live tracking is off');
   const earned = today(page).locator('.td-ct-v').first();
   const before = await earned.textContent();
@@ -170,12 +171,13 @@ test('the weather tile over the planned fuel opens the Weather screen with the w
   const fuel = today(page).getByRole('button', { name: /Planned fuel/ });
   await expect(fuel.locator('.td-wx-temp')).toHaveText('$535');
   await expect(fuel).toContainText('133.8 gal · 6.5 mpg');
-  await expect(fuel).toContainText('Planned fuel · $0.62 a mile');
+  await expect(fuel).toContainText('$0.62 a mile');
+  await expect(fuel).toContainText(/gal burned/); // the amber bar burns down by the clock while tracking is off
   const live = (await today(page).getByRole('region', { name: 'Live load' }).boundingBox())!;
   const w = (await tile.boundingBox())!, f = (await fuel.boundingBox())!;
   expect(w.y).toBeGreaterThan(live.y + live.height - 1);
-  if (test.info().project.name === 'mobile-chromium') expect(f.y).toBeGreaterThan(w.y + w.height - 1); // a phone: one under the other
-  else { expect(Math.abs(f.y - w.y)).toBeLessThan(2); expect(f.x).toBeGreaterThan(w.x + w.width - 1); } // wide: side by side
+  // side by side, a phone included (design "Calm with a terrain line", owner 2026-12-17)
+  expect(Math.abs(f.y - w.y)).toBeLessThan(2); expect(f.x).toBeGreaterThan(w.x + w.width - 1);
   expect(Math.abs(f.width - w.width)).toBeLessThan(2);
   expect(Math.abs(f.height - w.height)).toBeLessThan(2); // the same size as the weather (owner, 2026-12-17)
   await page.screenshot({ path: `tests/e2e/shots/today-weather-tile-${test.info().project.name}.png` });
@@ -206,7 +208,10 @@ test('while the tracker follows the load the counters go by the miles driven', a
   }), { timeout: 10_000 }).toBe(true);
   await expect(today(page).locator('.td-ct-note')).toBeHidden();
   await expect(today(page).locator('.td-line')).toContainText('mi to go');
-  await expect(today(page).locator('.td-meter')).toBeVisible();
+  // the route's own elevation instead of a plain bar, the truck on it at 40 %
+  await expect(today(page).locator('.td-terrain')).toBeVisible();
+  await expect(today(page).locator('.td-meter')).toBeHidden();
+  await expect.poll(async () => parseFloat(await today(page).locator('.td-terrain-dot').evaluate((d) => (d as HTMLElement).style.left))).toBeGreaterThan(39);
   await page.screenshot({ path: 'tests/e2e/shots/today-counters.png' });
 });
 
@@ -241,7 +246,9 @@ test('a wide screen: no large title, the live card at the top, and two columns',
   expect(card && attention && lastOther).toBeTruthy();
   expect(card!.y).toBeLessThan(120); // right under the top bar
   expect(card!.width).toBeGreaterThan(500);
-  expect(attention!.y).toBeGreaterThanOrEqual(lastOther!.y + lastOther!.height - 1); // Needs attention is the last block, under both columns
+  // Needs attention is in the rows card of the second column, beside the top
+  expect(attention!.x).toBeGreaterThanOrEqual(card!.x + card!.width);
+  expect(attention!.y + attention!.height).toBeLessThanOrEqual(lastOther!.y + lastOther!.height + 1);
   await page.screenshot({ path: 'tests/e2e/shots/today-wide.png' });
 });
 
@@ -279,7 +286,7 @@ test('pull down on Today refreshes: the bot is asked again; a short pull does no
   await expect(page.locator('.ns-page[data-page="today"] .ns-ptr')).toBeHidden();
 });
 
-test('the ETA tile shows the bot\'s traffic ETA (TomTom) once the truck\'s position is known', async ({ page }) => {
+test('the arrival shows the bot\'s traffic ETA (TomTom) once the truck\'s position is known', async ({ page }) => {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
   const asked: string[] = [];
   await boot(page, [LIVE], '/?debug', { fuel: true });
@@ -289,7 +296,7 @@ test('the ETA tile shows the bot\'s traffic ETA (TomTom) once the truck\'s posit
     // made-up answer: 2 h to go, 15 min of it traffic, 100 mi
     return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ eta: { source: 'tomtom', travelTimeS: 7200, trafficDelayS: 900, noTrafficS: 6300, lengthM: 160_934, arriveAt: 0, askedAt: 0 } }) });
   });
-  const eta = today(page).locator('.td-ct').filter({ hasText: 'ETA' });
+  const eta = today(page).getByRole('group', { name: 'Arrival' });
   await expect(eta).toBeVisible();
   await page.evaluate(() => window.__store!.set({ position: { lngLat: [-88.2, 42.6], accuracy: 5, heading: null, speed: 25, timestamp: Date.now() } }));
   // just the time on the tile (owner, 2026-12-17); where it is to, the traffic and the miles left are its tooltip
@@ -297,7 +304,7 @@ test('the ETA tile shows the bot\'s traffic ETA (TomTom) once the truck\'s posit
   await expect(eta).toHaveAttribute('title', /to [A-Z][a-z].*100 mi left/);
   // two hours from now, in the browser's own time zone, on the 24-hour clock
   const want = await page.evaluate(() => new Date(Date.now() + 7_200_000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }));
-  await expect(eta.locator('.td-ct-v')).toHaveText(want);
+  await expect(eta.locator('.td-eta-time')).toHaveText(want);
   expect(asked).toHaveLength(1);
   const u = new URL(asked[0]!);
   expect(u.searchParams.get('from')).toBe('-88.20000,42.60000');

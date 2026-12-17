@@ -44,6 +44,7 @@ const SHAPES = {
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   dollar: '<path d="M12 3v18M16.5 7.5c0-1.9-2-3-4.5-3s-4.5 1.1-4.5 3c0 4.5 9 2.5 9 7 0 1.9-2 3-4.5 3s-4.5-1.1-4.5-3"/>',
   receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  flag: '<path d="M6 21V4h11l-2.5 4L17 12H6"/>',
 } as const;
 
 export type IconName = keyof typeof SHAPES;

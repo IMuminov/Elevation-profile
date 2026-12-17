@@ -918,6 +918,12 @@ export const TODAY_UI = {
   avgMphMax: 90,
   /** From this page width (px) Today shows two columns (live card and week | attention and fuel); src/styles/today.css. */
   wideMinPx: 1000,
+  /**
+   * The terrain strip under the arrival time (src/today/terrainStrip.ts): the route's elevation drawn in at most
+   * `maxPoints` points across a `width` × `height` view box, the highest point `padTop` from the top. Its height on the
+   * page is in src/styles/today.css.
+   */
+  terrain: { maxPoints: 160, width: 1000, height: 100, padTop: 8 },
 } as const;
 
 /** Colour schemes (design review §2.4). The first is the default; the colours are in src/styles/tokens.css. */

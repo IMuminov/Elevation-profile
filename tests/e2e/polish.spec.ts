@@ -53,7 +53,7 @@ const SCREENS: Screen[] = [
     id: `data-${item.toLowerCase().replace(/[^a-z]+/g, '')}`, scope: WEEKS,
     open: async (p) => { await freshWeeks(p); await openDataItem(p, item); },
   })),
-  { id: 'today', scope: '.ns-page[data-page="today"]', open: async (p) => { await go(p, 'today'); await expect(p.locator('.ns-page[data-page="today"] .ns-tile').first()).toBeVisible(); } },
+  { id: 'today', scope: '.ns-page[data-page="today"]', open: async (p) => { await go(p, 'today'); await expect(p.locator('.ns-page[data-page="today"] .td-wk').first()).toBeVisible(); } },
   ...(['Week', 'Trips', 'Month'] as const).map((seg): Screen => ({
     id: `weeks-${seg.toLowerCase()}`, scope: WEEKS,
     open: async (p) => { await freshWeeks(p); await p.locator(WEEKS).getByRole('tab', { name: seg, exact: true }).click(); },

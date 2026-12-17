@@ -43,7 +43,7 @@ for (const scheme of SCHEMES) {
     test.slow();
     await boot(page, '/?debug', scheme);
     await expect(page.locator('html')).toHaveAttribute('data-scheme', scheme);
-    await expect(page.locator('.ns-page[data-page="today"]')).toContainText('This week so far');
+    await expect(page.locator('.ns-page[data-page="today"]')).toContainText(/Week\s*\$/);
     for (const theme of ['light', 'dark'] as const) {
       await setTheme(page, theme);
       for (const tab of PAGES) {

@@ -7,25 +7,22 @@ import type { Load } from '../loads/api';
 import type { FuelNow } from '../fuel/fuelNow';
 import type { FuelView } from '../loads/fuelService';
 import type { LoadsService } from '../loads/service';
-import { mondayOf } from '../loads/weeks';
+import { placeOf } from '../loads/summary';
 import { sharedFillups } from '../fuel/fillupStore';
-import { sharedCostStore } from '../money/costs';
-import { reconcile } from '../money/reconcile';
 import { sharedFx } from '../money/fx';
 import { fuelPlanOf } from '../work/tripMoney';
-import { sharedSettlements } from '../money/settlement';
 import { mondayOfDate } from '../work/clock';
 import type { WorkModel } from '../work/types';
 import type { Store } from '../state/store';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
-import { row, rowGroup } from '../ui/listRow';
-import { stampsGroup, stampsKey } from '../entry/stampsView';
+import { stampParts, stampsKey, type StampParts } from '../entry/stampsView';
 import { createSyncStrip } from '../sync/pendingUi';
 import { sharedOutbox } from '../sync/shared';
 import { createTitledPage } from '../ui/titledPage';
 import { toast } from '../ui/toast';
-import { needsAttention, statementDiffCount, type AttentionItem } from './attention';
+import { needsAttention, type AttentionItem } from './attention';
+import { statementDiffs } from './statementDiffs';
 import type { WorkService } from '../work/service';
 import { createCounters, type Counters } from './counters';
 import { createCurrencyChoice } from './currency';
@@ -40,6 +37,8 @@ import { createLiveEta } from './liveEta';
 import { dueAt } from './onTime';
 import { mountTodayWeather } from './weather';
 import { fuelTile } from './fuelTile';
+import { createTerrainStrip } from './terrainStrip';
+import { pillsView } from './pills';
 
 export interface TodayPageDeps {
   store: Store;
@@ -84,6 +83,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   const forecastSlot = createSlot();
   const attentionSlot = createSlot();
   const stampSlot = createSlot();
+  const otherTimeSlot = createSlot();
 
   // the current route's fuel: built by the Trips chunk, shown here as a pushed screen
   let nowOpening = false;
@@ -97,21 +97,23 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       page.stack.push({ title: 'Fuel now', backLabel: 'Today', content: h('div', { class: 'ns-content fp-pushed fp-nowscreen' }, fnow.el), onClose: () => fnow.setActive(false) });
     }, () => toast('Fuel now could not load', { type: 'error' })).finally(() => { nowOpening = false; });
   };
-  const addLoad = (): HTMLElement => { const r: HTMLElement = row({ title: 'Add a load', subtitle: 'Paste the load\'s text', icon: 'download', onClick: () => { void import('../entry/loadSheet').then((m) => m.openLoadSheet({ opener: r })); } }); return r; };
-  const fillUp = (): HTMLElement => row({ title: 'Fill up', subtitle: 'Add a diesel fill-up', icon: 'fuelPump', onClick: () => { void import('../entry/fuelSheet').then((m) => m.openFuelSheet({})); } });
-  const routeGroup = rowGroup([
-    addLoad(),
-    fillUp(),
-    ...(deps.fuelNow ? [row({ title: 'Fuel now', subtitle: 'Fuel, cost and MPG of the route on the map', icon: 'fuelPump' as const, onClick: openFuelNow })] : []),
-  ], { heading: 'Add' });
+  // Add a load / Fill up / Fuel now: three pills under the figures (design "Calm with a terrain line", owner 2026-12-17)
+  const pills = pillsView({ fuelNow: deps.fuelNow ? openFuelNow : null });
   // under the live card: the weather where the truck is, then the planned fuel (owner, 2026-12-17)
   const weather = mountTodayWeather({ store: deps.store, push: (s) => page.stack.push(s), now });
-  // the two tiles side by side once there is room (an iPad), one under the other on a phone
-  const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, h('div', { class: 'td-pair' }, weather.el, forecastSlot.el), weekSlot.el);
-  const side = h('div', { class: 'td-col td-col-side' }, stampSlot.el, routeGroup);
+  // the route's elevation with the truck on it, in the top part; built once, it redraws only on a new route
+  const terrain = createTerrainStrip();
+  // the load's figures and the week, in one quiet card; the figures go in while the load counts
+  const figures = h('div', { class: 'td-figures' });
+  const metrics = h('section', { class: 'td-card td-metrics', 'aria-label': 'This load and this week' }, figures, weekSlot.el);
+  // the two tiles side by side (a phone included: design C); the stop rows and "Needs attention" in one rows card, last
+  // (owner, 2026-12-16: collapsed); the stop buttons float over the bottom of the page, under the thumb
+  const rows = h('div', { class: 'td-rows' }, otherTimeSlot.el, attentionSlot.el);
+  const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, h('div', { class: 'td-pair' }, weather.el, forecastSlot.el), metrics);
+  const side = h('div', { class: 'td-col td-col-side' }, pills, rows);
   const body = h('div', { class: 'td-body' }, stateSlot.el, main, side);
-  // what needs attention is last on the page, collapsed (owner, 2026-12-16)
-  page.content.append(createSyncStrip(sharedOutbox(), svc), body, attentionSlot.el);
+  const dock = h('div', { class: 'td-dock' }, stampSlot.el);
+  page.content.append(createSyncStrip(sharedOutbox(), svc), body, dock);
   app.append(page.el);
 
   let isOpen = false;
@@ -125,6 +127,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   // what the live counters read 1×/s; set by render() while a live load with a rate is on the card
   let live: { load: Load; fuelUsd: number | null; fuelGal: number | null; plannedMpg: number | null; miles: number | null; counters: Counters; meter: HTMLElement | null; line: HTMLElement; tracked: boolean; pickupAt: number | null; deliveryAt: number | null; dueAt: number | null } | null = null;
   let counters: Counters | null = null;
+  let burn: ((fraction: number | null) => void) | null = null;
+  let stamps: StampParts | null = null;
   // the tracker's last update and when it came (to move on smoothly between updates); the furthest distance shown, per load
   let lastProgress: unknown = null;
   let lastProgressAt = 0;
@@ -150,18 +154,6 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   };
   const milesOf = (m: WorkModel, id: string): number | null => m.trips.find((t) => t.id === id)?.miles.loaded?.v ?? null;
 
-  function statementDiffs(loads: Load[], m: WorkModel): Map<string, number> {
-    const out = new Map<string, number>();
-    const fillups = sharedFillups().all();
-    const costs = sharedCostStore().get();
-    for (const s of sharedSettlements().all()) {
-      const key = mondayOf(s.periodStart);
-      const n = statementDiffCount(reconcile(s, loads, fillups, costs, m.weeks.find((w) => w.key === key)?.trips.map((t) => t.load) ?? []));
-      if (n > 0) out.set(key, n);
-    }
-    return out;
-  }
-
   const openAttention = (it: AttentionItem): void => {
     const to = attentionTarget(it);
     if (to?.kind === 'load') deps.openLoad(to.id);
@@ -170,13 +162,22 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     else deps.showMoney();
   };
 
+  const fuelCard = (t: ReturnType<typeof fuelTile>): HTMLElement => { burn = t.setBurn; return t.el; };
+  /** The route's elevation under the top part while the tracker follows the card's load; the truck at `profileAlong`. */
+  function drawTerrain(model: LiveCardModel | null, profileAlong?: number): void {
+    const s = deps.store.get();
+    const on = model?.state === 'live' && model.fraction !== null && s.profile !== null;
+    terrain.setRoute(on && s.profile ? s.profile.points : null);
+    terrain.setAlong(on ? profileAlong ?? s.progress?.distanceAlong ?? null : null);
+  }
+
   function render(): void {
     if (!isOpen) return;
     const st = svc.status();
     const loads = svc.current();
     const view = todayView(st, loads.length);
     // Fuel now is about the route on the map, not the bot: it stays reachable logged out or while the bot is down
-    main.hidden = attentionSlot.el.hidden = stampSlot.el.hidden = view !== 'ready';
+    main.hidden = rows.hidden = dock.hidden = view !== 'ready';
     if (view !== 'ready') {
       live = null;
       stateSlot.show(`${view}|${st.text}|${st.loginNote}`, () => stateView(view, st, { showMoney: deps.showMoney, retry: () => void svc.refresh() }));
@@ -200,11 +201,12 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const counting = model?.state === 'live' && !!model.load?.rate && (model.trip?.status === 'loaded' || model.trip?.status === 'at-delivery');
     currency.button.hidden = !counting;
     liveSlot.show(liveCardKey(model, counting), () => {
-      counters = counting ? createCounters() : null;
+      counters = counting ? createCounters(placeOf(model?.load?.delivery)?.city ?? '') : null;
+      figures.replaceChildren(...(counters ? [counters.el] : []));
       if (!model) { card = null; return h('p', { class: 'ns-note td-none' }, 'No live or upcoming load.'); }
       const l = model.load;
       card = liveCardView(model, {
-        counters,
+        counters, terrain: terrain.el,
         openLoad: () => { if (l) deps.openLoad(l.id); },
         openRoute: () => { const x = l ? svc.current().find((y) => y.id === l.id) ?? l : null; if (x) deps.openRoute(x); },
       });
@@ -214,16 +216,17 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       if (card.line.textContent !== model.line) card.line.textContent = model.line;
       if (model.fraction !== null) setMeter(card.meter, model.fraction);
     }
+    drawTerrain(model);
     const trip = model?.state === 'live' ? model.trip : null;
     const forecastRecord = model?.load ? records?.get(model.load.id) : null;
     forecastSlot.el.dataset.forecastId = forecastRecord?.forecastId ?? '';
-    forecastSlot.show(JSON.stringify(forecastRecord ?? null), () => forecastRecord ? fuelTile(forecastRecord, () => {
+    forecastSlot.show(JSON.stringify(forecastRecord ?? null), () => { burn = null; return forecastRecord ? fuelCard(fuelTile(forecastRecord, () => {
       const src = deps.store.get().routeSource;
       if (src.kind === 'load' && src.loadId === forecastRecord.loadId) return openFuelNow();
       if (model?.load && deps.fuelNow) void import('../loads/openRoute').then(r => r.openLoadRoute(model.load!, {
         store: deps.store, search: q => searchPlaces(q), showMap: openFuelNow, toast: m => toast(m, { type: 'error' }),
       }));
-    }) : null);
+    })) : null; });
     shown = trip ? { load: trip.load, miles: milesOf(m, trip.id), tracked: model?.fraction !== null } : null;
     live = card && counters && trip
       // the counters run the trip's fuel plan (the saved estimate) along the route; its measured fuel comes with fill-ups
@@ -236,7 +239,9 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     weekSlot.show(weekKey(week), () => weekView(week));
     const items = needsAttention({ work: m, fillups: sharedFillups().all(), statementDiffs: statementDiffs(loads, m) });
     attentionSlot.show(attentionKey(items), () => attentionView(items, openAttention));
-    stampSlot.show(stampsKey(loads, now()), () => stampsGroup(loads, now()));
+    const sk = stampsKey(loads, now());
+    stampSlot.show(sk, () => { stamps = stampParts(loads, now()); return stamps ? h('div', { class: 'td-capsules' }, ...stamps.capsules) : null; });
+    otherTimeSlot.show(sk, () => (stamps ? h('div', { class: 'ns-list' }, ...stamps.others) : null));
   }
 
   /** The live counters, 1×/s: the tracker's distance (moved on at the current speed), else the clock. */
@@ -261,12 +266,15 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       pickupAt: live.pickupAt, deliveryAt: live.deliveryAt, now: t,
       routeM: own, alongM, loadMiles: live.miles,
     });
-    if (!out) { live.counters.el.hidden = true; return; }
+    if (!out) { live.counters.el.hidden = true; burn?.(null); return; }
     live.counters.el.hidden = false;
+    burn?.(out.fraction);
     liveEta.tick(live.load);
     live.counters.set(out, currency.current(), liveEta.current(live.load.id), live.dueAt);
     if (alongM !== null && own !== null && live.tracked) {
       setMeter(live.meter, alongM / own);
+      // the truck on the route on the map: after reroutes the trip is longer than it, by what was driven before
+      if (s.profile) terrain.setAlong(Math.max(0, alongM - (own - s.profile.stats.totalDistance)));
       const c = progress({ alongM, totalM: own }, live.miles);
       if (c && live.line.textContent !== c.line) live.line.textContent = c.line;
     }
@@ -296,6 +304,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const c = progress(tr, shown.miles);
     if (c) setMeter(card.meter, c.fraction);
     if (c && card.line.textContent !== c.line) card.line.textContent = c.line;
+    terrain.setAlong(deps.store.get().progress?.distanceAlong ?? null);
+    burn?.(c?.fraction ?? null);
   });
   // re-read the bot while Today is open: on open, on a poll and on coming back to the app (Money does the same while it
   // is open; only one page is open at a time, and the service shares a read under way and skips one just made)

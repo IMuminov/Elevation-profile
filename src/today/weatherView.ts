@@ -1,5 +1,6 @@
 // Today's weather: a tile two small tiles wide under "Planned fuel" (now, where the truck is), and the Weather screen
 // it opens: a big card with the details and the live wind compass under it.
+import { skyOf } from './sky';
 import { WEATHER } from '../config';
 import type { WeatherNowService, WeatherNowState } from '../weather/nowService';
 import { conditionGlyph, detailRows, tileText } from '../weather/now';
@@ -17,19 +18,23 @@ export function weatherTile(svc: Pick<WeatherNowService, 'get' | 'subscribe'>, o
   const temp = h('span', { class: 'td-wx-temp' });
   const cond = h('span', { class: 'td-wx-cond' });
   const wind = h('span', { class: 'td-wx-wind' });
-  const el = h('button', { type: 'button', class: 'td-wx', 'data-fkey': 'weather', onclick: open },
-    glyph, temp, h('span', { class: 'td-wx-text' }, cond, wind), h('span', { class: 'td-wx-chev', 'aria-hidden': 'true' }, '›'));
+  // rain or snow falls in the card, drawn by CSS (still with reduced motion)
+  const fall = h('span', { class: 'td-wx-fall', 'aria-hidden': 'true' });
+  const el = h('button', { type: 'button', class: 'td-wx td-sky', 'data-fkey': 'weather', onclick: open },
+    fall, glyph, temp, h('span', { class: 'td-wx-text' }, cond, wind), h('span', { class: 'td-wx-chev', 'aria-hidden': 'true' }, '›'));
   const draw = (s: WeatherNowState): void => {
     const w = s.weather;
     if (!w) {
       glyph.textContent = '🌡️'; temp.textContent = '';
       cond.textContent = 'Weather';
       wind.textContent = s.problem ?? 'Loading…';
+      el.dataset.sky = 'none';
       return;
     }
     const t = tileText(w);
     const old = now() - s.fetchedAt > WEATHER.now.staleMs ? ` · ${ago(now() - s.fetchedAt)}` : '';
     glyph.textContent = conditionGlyph(w.code, w.isDay);
+    el.dataset.sky = skyOf(w.code, w.isDay);
     temp.textContent = t.temp;
     cond.textContent = t.condition + old;
     wind.textContent = t.wind;
