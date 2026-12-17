@@ -34,14 +34,16 @@ export const SCHEMES = {
       signed: ['#1f5fbf', '#9dbbe9', '#d8d8de', '#ef9a9a', '#c62828'],
       nav: ['#ffffff', '#5c5c66', '#0b4f9e'], navOnBg: 'rgba(11, 79, 158, 0.12)',
     },
+    // red on black, nothing else (owner, 2026-12-17: "as red as Apple Watch Ultra night mode"): every text, line and
+    // fill is a shade of one pure red; the shades differ only in how bright they are
     night: {
-      bg: '#0b0707', card: '#181010', panel: '#1b1212', field: '#271a19', fieldHover: '#332221', fg: '#f6e0dc', muted: '#bf9a94', border: '#4a302d',
-      primary: '#ff6a5c', primaryHover: '#ff8b80', ok: '#8fd6a0', warn: '#ffab94', bad: '#ff5c7a', dim: '#3a2624',
-      viz: ['#ff6a5c', '#d8b4ae', '#ff5c9a'],
-      grades: ['#ffd9d2', '#ffab9e', '#ff7a6b', '#e8473b', '#b81f1f'],
-      signed: ['#a9b8e0', '#3a3d55', '#332221', '#7d2f2a', '#ff6a5c'],
-      nav: ['#1b1212', '#bf9a94', '#ff6a5c'], navOnBg: 'rgba(255, 106, 92, 0.16)',
-      route: '#ff6a5c',
+      bg: '#000000', card: '#120000', panel: '#140000', field: '#200000', fieldHover: '#2c0000', fg: '#ff3a2e', muted: '#f52419', border: '#4d0400',
+      primary: '#ff3a2e', primaryHover: '#ff5a50', ok: '#ff5a4f', warn: '#ff3a2e', bad: '#ff3a2e', dim: '#3a0300',
+      viz: ['#ff3a2e', '#9e0f08', '#ffb0a8'],
+      grades: ['#4a0500', '#7a0802', '#b00e05', '#ea180c', '#ff7066'],
+      signed: ['#ffb0a8', '#5a0703', '#2c0000', '#8a0a03', '#ff2a1f'],
+      nav: ['#140000', '#f52419', '#ff3a2e'], navOnBg: 'rgba(255, 58, 46, 0.12)',
+      route: '#ff3a2e', ends: ['#ffb0a8', '#ff3a2e'],
     },
   },
   paper: {

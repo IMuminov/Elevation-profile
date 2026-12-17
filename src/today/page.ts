@@ -102,9 +102,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     }, () => toast('Fuel now could not load', { type: 'error' })).finally(() => { nowOpening = false; });
   };
   // Add a load / Fill up / Fuel now: three pills under the figures (design "Calm with a terrain line", owner 2026-12-17);
-  // the stop button (Picked up / Delivered) is one more pill in that row, first, not floating (owner, 2026-12-17)
+  // the stop buttons (Picked up / Delivered) in a row of their own under them, not floating (owner, 2026-12-17)
   const pills = pillsView({ fuelNow: deps.fuelNow ? openFuelNow : null });
-  pills.prepend(stampSlot.el);
   // under the live card: the weather where the truck is, then the planned fuel (owner, 2026-12-17)
   const weather = mountTodayWeather({ store: deps.store, push: (s) => page.stack.push(s), now });
   // the route's elevation with the truck on it, in the top part; built once, it redraws only on a new route
@@ -116,7 +115,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   // (owner, 2026-12-16: collapsed)
   const rows = h('div', { class: 'td-rows' }, otherTimeSlot.el, attentionSlot.el);
   const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, h('div', { class: 'td-pair' }, weather.el, forecastSlot.el), metrics);
-  const side = h('div', { class: 'td-col td-col-side' }, pills, rows);
+  const side = h('div', { class: 'td-col td-col-side' }, pills, stampSlot.el, rows);
   const body = h('div', { class: 'td-body' }, stateSlot.el, main, side);
   page.content.append(top, createSyncStrip(sharedOutbox(), svc), body);
   app.append(page.el);

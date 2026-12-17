@@ -10,7 +10,7 @@
       // Keys = THEME_KEYS in src/config.ts; C = each scheme's page colour [day, night] from scripts/make-tokens.mjs
       // THEME_COLORS (the browser bar colour). tests/unit/theme/bootstrap.test.ts keeps both in sync.
       (function () {
-        var C = {"instrument":["#f2f2f7","#0b0707"],"paper":["#f7f2e7","#101419"],"roadsign":["#f3f5f1","#0c1512"],"carnival":["#f2f7ff","#15102e"],"ink":["#fafafa","#0d0d0d"]};
+        var C = {"instrument":["#f2f2f7","#000000"],"paper":["#f7f2e7","#101419"],"roadsign":["#f3f5f1","#0c1512"],"carnival":["#f2f7ff","#15102e"],"ink":["#fafafa","#0d0d0d"]};
         var get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
         var d = document.documentElement, t = get('ep:theme'), s = get('ep:scheme');
         if (t !== 'dark' && t !== 'light') {

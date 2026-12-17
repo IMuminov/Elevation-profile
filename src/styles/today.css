@@ -1,7 +1,7 @@
 /* The Today page (src/today/page.ts), design "Calm with a terrain line" (owner, 2026-12-17), built to the mock-up:
    a top row (live dot + the load's name, "$ | UZS", Settings); the arrival big; the route's elevation edge to edge;
    the sky-tinted weather and the dark Planned fuel side by side; one white card of figures with the week; three pills;
-   one rows card. The stop button (Picked up / Delivered) is a pill in the row of pills, not floating; the pages pill
+   one rows card. The stop buttons (Picked up / Delivered) are a row of their own under the pills, not floating; the pages pill
    floats at the bottom centre on every page (src/styles/nav.css). Colours: the mock-up's, by the tokens (tokens.css). */
 .ns-page[data-page='today'] { container: today / inline-size; --td-line: var(--c-field); --td-round: ui-rounded, 'SF Pro Rounded', var(--font); }
 /* no top bar of the kit on Today: the page's own top row stands in for it */
@@ -99,19 +99,20 @@
 .ns-page .td-sky[data-sky='storm'] { background: #a9b3bf; }
 .ns-page .td-sky[data-sky='night'] { background: #223049; color: #fff; }
 .ns-page .td-sky[data-sky='none'] { background: var(--c-card); color: var(--c-fg); box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
-/* night (red, owner 2026-12-17): the skies stay apart by how light they are, all in the night's red-black */
-[data-theme='dark'] .ns-page .td-sky { background: #33201e; color: var(--c-fg); }
-[data-theme='dark'] .ns-page .td-sky[data-sky='clear'] { background: #4a1f1b; }
-[data-theme='dark'] .ns-page .td-sky[data-sky='rain'] { background: #271817; }
-[data-theme='dark'] .ns-page .td-sky[data-sky='cloudy'] { background: #2c1d1c; }
-[data-theme='dark'] .ns-page .td-sky[data-sky='fog'] { background: #3a2826; }
-[data-theme='dark'] .ns-page .td-sky[data-sky='storm'] { background: #1f1111; }
-[data-theme='dark'] .ns-page .td-sky[data-sky='night'] { background: #1a0d0c; }
+/* night (owner 2026-12-17: red on black, like a watch's night mode): the skies are near-blacks of the one red, told
+   apart by how dark they are; everything drawn on them is red */
+[data-theme='dark'] .ns-page .td-sky { background: #1c0000; color: var(--c-fg); }
+[data-theme='dark'] .ns-page .td-sky[data-sky='clear'] { background: #2a0000; }
+[data-theme='dark'] .ns-page .td-sky[data-sky='rain'] { background: #140000; }
+[data-theme='dark'] .ns-page .td-sky[data-sky='cloudy'] { background: #180000; }
+[data-theme='dark'] .ns-page .td-sky[data-sky='fog'] { background: #220000; }
+[data-theme='dark'] .ns-page .td-sky[data-sky='storm'] { background: #0e0000; }
+[data-theme='dark'] .ns-page .td-sky[data-sky='night'] { background: #0a0000; }
 [data-theme='dark'] .ns-page .td-sky[data-sky='none'] { background: var(--c-card); color: var(--c-fg); border: 1px solid var(--c-border); }
 .td-wx-fall { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .td-wx-drops { stroke: #fff; stroke-linecap: round; animation: td-sway 3.5s ease-in-out infinite alternate; }
 .td-sky:is([data-sky='rain'], [data-sky='storm']) .td-wx-drops { stroke: #5c6875; }
-[data-theme='dark'] .td-sky:is([data-sky='rain'], [data-sky='storm']) .td-wx-drops { stroke: #bf9a94; }
+[data-theme='dark'] .td-sky:is([data-sky='rain'], [data-sky='storm']) .td-wx-drops, [data-theme='dark'] .td-wx-drops { stroke: #ff3a2e; }
 [data-theme='dark'] .td-wx-drops { opacity: .55; }
 @keyframes td-sway { from { transform: translate(5px, -8px); } to { transform: translate(-5px, 8px); } }
 @media (prefers-reduced-motion: reduce) { .td-wx-drops { animation: none; } }
@@ -119,11 +120,11 @@
 .td-sky[data-sky='clear'] .td-wx-sun { display: block; }
 /* the fuel: dark ink, amber for what is burned */
 .ns-page .td-fuel { background: #1c2530; color: #fff; }
-[data-theme='dark'] .ns-page .td-fuel { background: #120a0a; border: 1px solid var(--c-border); }
-[data-theme='dark'] .td-fuel-cap, [data-theme='dark'] .td-burn-text b { color: #ff8b80; }
-[data-theme='dark'] .td-burn { background: #3a2422; }
-[data-theme='dark'] .td-burn-fill { background: #ff6a5c; }
-[data-theme='dark'] .td-wx-sun { fill: #ff6a5c; }
+[data-theme='dark'] .ns-page .td-fuel { background: #0a0000; color: var(--c-fg); border: 1px solid var(--c-border); }
+[data-theme='dark'] .td-fuel-cap, [data-theme='dark'] .td-burn-text b { color: #ff7066; }
+[data-theme='dark'] .td-burn { background: #2c0000; }
+[data-theme='dark'] .td-burn-fill { background: #ff3a2e; }
+[data-theme='dark'] .td-wx-sun { fill: #ff3a2e; }
 .td-fuel-cap, .td-burn-text b { color: #ffc46b; }
 .td-burn { display: block; height: 8px; margin-top: 8px; border-radius: 4px; background: #3a4854; overflow: hidden; }
 .td-burn-fill { display: block; max-width: 100%; height: 100%; background: #ffb347; transition: width .6s; }
@@ -153,21 +154,15 @@
 .td-wk-v b { font-weight: 700; }
 .td-wait { margin: 0 0 12px; }
 
-/* Picked up / Delivered (when a stop waits for its tap), Add a load, Fill up, Fuel now: one row of pills */
-.td-pills { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; container: td-pills / inline-size; }
-.td-capsules { display: contents; }
+/* Add a load / Fill up / Fuel now */
+.td-pills { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; }
 .ns-page .td-pill { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; height: 48px; padding: 0 6px; border: 0; border-radius: 24px; background: var(--c-card); color: var(--c-primary); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); cursor: pointer; }
 .td-pill .icon svg { stroke-width: 2.4; }
 .td-pill:active { background: var(--c-field-hover); }
 .td-pill:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
 .td-pills:has(> :nth-child(2):last-child) { grid-template-columns: 1fr 1fr; }
-/* a stop button in the row: four (or five) equal pills; on a phone the icon sits over the word so every word fits */
-.td-pills:has(.td-capsule) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-@container td-pills (max-width: 519px) {
-  .ns-page .td-pills .td-capsule, .td-pills:has(.td-capsule) .td-pill { flex-direction: column; gap: 2px; height: 58px; padding: 0 2px; font-size: 13px; letter-spacing: -.01em; }
-  /* both stops waiting (Picked up and Delivered): five pills, a smaller word */
-  .ns-page .td-pills:has(.td-capsule + .td-capsule) :is(.td-capsule, .td-pill) { font-size: 11px; }
-}
+/* Picked up / Delivered (while a stop waits for its tap): their own row under the three, side by side, equal */
+.td-capsules { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 
 /* One rows card: "Delivered at another time", then "Needs attention" */
 .td-rows { display: flex; flex-direction: column; padding: 0 16px; border-radius: 22px; background: var(--c-card); box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
@@ -188,8 +183,8 @@
 .td-attention > .ns-list { margin: 0 -16px; border: 0; border-radius: 0 0 22px 22px; border-top: 1px solid var(--td-line); }
 .td-clear { margin: 0; padding: 0 0 14px; }
 
-/* The stop button: the row's first pill, filled with the accent so it stands out from the three under the figures */
-.ns-page .td-capsule { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; height: 48px; padding: 0 10px; border: 0; border-radius: 24px; background: var(--c-primary); color: var(--c-on-primary); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+/* The stop buttons: filled with the accent, a little taller than the pills above them */
+.ns-page .td-capsule { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; height: 52px; padding: 0 12px; border: 0; border-radius: 26px; background: var(--c-primary); color: var(--c-on-primary); font: inherit; font-size: 16px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .td-capsule .icon svg { stroke-width: 2.6; }
 .td-capsule:active { filter: brightness(.92); }
 .td-capsule:focus-visible { outline: 3px solid var(--c-fg); outline-offset: 2px; }
@@ -230,3 +225,4 @@
 .wc-heading { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .wc-side { margin: 0; font-size: 20px; font-weight: 750; color: var(--c-primary); }
 .wc-hint { margin: 0; font-size: 13px; color: var(--c-muted); }
+[data-theme='dark'] .td-att-badge { color: #000; }
