@@ -2,6 +2,7 @@
 // speed against fuel, route comparison, the last fill-up). It was part of the old Trips page, whose shell went with
 // Weeks Part 12; the fill-ups and the recorded days are under Weeks → Data. Wraps the existing truck pieces.
 import { currentDieselPrice } from './currentPrice';
+import { TANK } from '../config';
 import '../styles/fuel.css';
 import type { Load } from '../loads/api';
 import { routeTitle } from '../loads/format';
@@ -35,6 +36,8 @@ import { compareRoutes, type RoutePrediction } from './alternatives';
 import { historyScope } from '../history/scope';
 import { budget } from '../history/budget';
 import { savedMetrics } from './savedMetrics';
+import { tankLevel, tankText } from './tankLevel';
+import type { FactSample } from '../work/dayFacts';
 
 export interface FuelNowDeps {
   store: Store;
@@ -52,6 +55,8 @@ export interface FuelNowDeps {
   showFillups(): void;
   /** Show the developer rows (Diagnostics). */
   debug?: boolean;
+  /** The recorded minute samples (the work model's track) for the fuel in the tank; none: the row says it is not known. */
+  track?(): Promise<readonly FactSample[] | null>;
 }
 
 /** The current route's fuel cards, shown by Today's Fuel now screen: it says where screens are pushed and when it is on screen. */
@@ -113,6 +118,14 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
     void deps.loads().then((l) => { const old = getProfile().massKg; loads = l; loadsAsked = true; if (getProfile().massKg !== old) { syncProfile(); forecast.refresh(); } schedule(); }, () => { loadsAsked = true; });
   };
 
+  // the recording since the last full fill-up, for the fuel in the tank: read when the screen opens and every few minutes
+  let samples: readonly FactSample[] | null = null;
+  let samplesAt = 0;
+  const refreshTrack = (): void => {
+    if (!deps.track || Date.now() - samplesAt < TANK.refreshMs) return;
+    samplesAt = Date.now();
+    void deps.track().then((s) => { samples = s; schedule(); }, () => undefined);
+  };
   const summary = h('p',{class:'ns-note',hidden:true});
   el.prepend(summary);
   let rerouteId = '';
@@ -187,9 +200,12 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
       ? `${fmtGal(sum.fuelGal)} gal over ${(t.trip.distanceM / M_PER_MILE).toFixed(1)} mi${sum.tripMpg ? ` (${fmtMpg(sum.tripMpg)} mpg)` : ''}${sum.partial ? ', partial' : ''}`
       : 'No trip tracked yet', hasTrip);
     const last = fillupStore.all()[0];
+    const tank = tankLevel(fillupStore.all(), samples, Date.now());
+    cards.setTank(tank ? tankText(tank, Date.now()) : null);
     cards.setLastFillup(last ? { place: placeText(last.location), when: whenLabel(last, new Date()), total: usdCents(last.totalUsd), gallons: `${Math.round(last.gallons)} gal` } : null);
   };
   const schedule = (): void => {
+    if (active) refreshTrack();
     if (queued) return;
     queued = true;
     requestAnimationFrame(render);
@@ -219,7 +235,7 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
     setActive(on) {
       active = on;
       truck.set({ pageActive: active });
-      if (on) { if (!loadsAsked || !loads.length) refreshLoads(); render(); }
+      if (on) { if (!loadsAsked || !loads.length) refreshLoads(); refreshTrack(); render(); }
     },
     destroy() {
       for (const u of unsubs) u();

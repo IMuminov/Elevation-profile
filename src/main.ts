@@ -140,6 +140,8 @@ const ensureTruck = () => (truckApp ??= Promise.all([import('./truck/ui/mount'),
   showMap: () => shell.go('map'),
   showFillups: () => { shell.go('weeks'); void weeksPage().then((p) => p.openData('fillups')); },
   debug,
+  // the recording since the last fill-up (the fuel in the tank); logged out or no days yet: none
+  track: async () => (await workSvc()).get().track?.samples ?? null,
 })));
 // "Open the route on the Map" on a trip (Weeks, Today): geocode the stops, fill the waypoints, then switch to the Map page.
 const showLoadRoute = (load: import('./loads/api').Load): void => {

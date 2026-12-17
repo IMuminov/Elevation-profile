@@ -411,6 +411,22 @@ export const FILLUPS = {
   planningIntervals: 10,
 } as const;
 
+/** The fuel in the tanks (Today → Fuel now, src/fuel/tankLevel.ts): an estimate that counts down from the newest full
+ *  fill-up. Owner's truck, 2026-12-17: two 120-gallon tanks, both filled to the click at every full fill-up. */
+export const TANK = {
+  /** Gallons in both tanks filled to the click (2 × 120 less the air space at the top). */
+  fullGal: 230,
+  /** Gallons still in the tanks when the dash needle reads E: the first fill-up with the gauge read before and after
+   *  (about 1/8 before, just under F after, 150 gal pumped). Refined as more readings come in. */
+  belowEGal: 45,
+  /** Driving since the fill-up comes from the recording; a fill-up this recent counts as no driving yet (ms). */
+  freshMs: 60 * 60_000,
+  /** The open Fuel now screen reads the recording again this often (ms). */
+  refreshMs: 5 * 60_000,
+  /** A recording that ends this long before now says how far it goes (the phone has not sent the latest driving). */
+  staleMs: 30 * 60_000,
+} as const;
+
 /** Pilot / Flying J truck stops on the map (src/stops/, src/map/stopsLayer.ts). Locations: public/stops/, made by
  *  scripts/make-truck-stops.mjs from All the Places (CC0). */
 export const TRUCK_STOPS = {

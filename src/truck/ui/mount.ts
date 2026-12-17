@@ -19,7 +19,7 @@ export interface TruckApp {
 
 let instance: TruckApp | null = null;
 
-export type FuelNowExtras = Pick<FuelNowDeps, 'fuel' | 'loads' | 'showMap' | 'showFillups' | 'debug'>;
+export type FuelNowExtras = Pick<FuelNowDeps, 'fuel' | 'loads' | 'showMap' | 'showFillups' | 'debug' | 'track'>;
 
 /**
  * Loaded on demand (dynamic import), by Today's Fuel now or a drive still being tracked when the app opened. Owns the

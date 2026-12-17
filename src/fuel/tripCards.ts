@@ -1,5 +1,6 @@
 // Today → Fuel now: the current route's hero (fuel $, gallons, mpg, a used/to-go bar while driving), the Drive list (track
-// this drive, speed vs fuel, compare routes, diagnostics) and the last fill-up. They only lay out the existing truck
+// this drive, speed vs fuel, compare routes, diagnostics), the fuel in the tank and the last fill-up (these two also
+// without a route). They only lay out the existing truck
 // pieces (metric tiles, speed slider, comparison, diagnostics); the page feeds them.
 import { liveBadge } from '../loads/loadView';
 import { h } from '../ui/dom';
@@ -23,6 +24,8 @@ export interface TripCards {
   setTracking(on: boolean, text: string, hasTrip: boolean): void;
   /** The last fill-up row; null hides it. */
   setLastFillup(f: { place: string; when: string; total: string; gallons: string } | null): void;
+  /** The fuel-in-the-tank row (src/fuel/tankLevel.ts); null hides it. */
+  setTank(t: { value: string; valueSub: string; subtitle: string } | null): void;
 }
 
 const usd = (n: number): string => `$${Math.round(n).toLocaleString('en-US')}`;
@@ -73,8 +76,23 @@ export function createTripCards(p: TripCardParts): TripCards {
   const drive = rowGroup([track, reset, speedRow, compareRow, diagRow].filter((r): r is HTMLElement => r !== null), { heading: 'Drive' });
   const todaySlot = h('div', { class: 'fp-today', hidden: true });
 
-  const cards = h('div', { class: 'fp-cards' }, tripCard, nowCard, drive, todaySlot);
-  const el = h('div', { class: 'fp-trip' }, empty, cards);
+  const cards = h('div', { class: 'fp-cards' }, tripCard, nowCard, drive);
+  let lastFill: { place: string; when: string; total: string; gallons: string } | null = null;
+  let tank: { value: string; valueSub: string; subtitle: string } | null = null;
+  let drawn = '';
+  const drawToday = (): void => {
+    const key = JSON.stringify([lastFill, tank]);
+    if (key === drawn) return;
+    drawn = key;
+    const rows = [
+      tank ? row({ title: 'Fuel in the tank', subtitle: tank.subtitle, value: tank.value, valueSub: tank.valueSub, icon: 'fuelPump' }) : null,
+      lastFill ? row({ title: 'Last fill-up', subtitle: `${lastFill.place} · ${lastFill.when}`, value: lastFill.total, valueSub: lastFill.gallons, onClick: p.openFillups }) : null,
+    ].filter((r): r is HTMLElement => r !== null);
+    todaySlot.hidden = rows.length === 0;
+    todaySlot.replaceChildren(...(rows.length ? [rowGroup(rows, { heading: 'Today' })] : []));
+  };
+  // the tank and the last fill-up show with or without a route on the map
+  const el = h('div', { class: 'fp-trip' }, empty, cards, todaySlot);
 
   return {
     el,
@@ -106,9 +124,13 @@ export function createTripCards(p: TripCardParts): TripCards {
       reset.hidden = !hasTrip;
     },
     setLastFillup(f) {
-      todaySlot.hidden = f === null;
-      if (!f) return;
-      todaySlot.replaceChildren(rowGroup([row({ title: 'Last fill-up', subtitle: `${f.place} · ${f.when}`, value: f.total, valueSub: f.gallons, onClick: p.openFillups })], { heading: 'Today' }));
+      lastFill = f;
+      drawToday();
+    },
+    setTank(t) {
+      if (JSON.stringify(t) === JSON.stringify(tank)) return;
+      tank = t;
+      drawToday();
     },
   };
 }

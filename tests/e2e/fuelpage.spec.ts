@@ -66,6 +66,10 @@ test('Today → Fuel now with no route shows only the empty card (the Drive rows
   // with no route the cards are replaced by the empty card; the Drive list shows once there is a route (see truck.spec)
   await expect(now.locator('.tk-empty')).toBeVisible();
   await expect(now.getByRole('switch', { name: /Track fuel on this drive/ })).toBeHidden();
+  // the fuel in the tank shows without a route; with no recording since the fill-up it says it is not known yet
+  await expect(now.getByText('Fuel in the tank')).toBeVisible();
+  await expect(now.getByText('Not known yet: no driving recorded since the last full fill-up')).toBeVisible();
+  await expect(now.getByText('Last fill-up')).toBeVisible();
   // Back returns to Today
   await page.locator('.ns-page[data-page="today"] .ns-layer .ns-back').click();
   await expect(page.locator('.ns-page[data-page="today"] .ns-layer')).toHaveCount(0);
