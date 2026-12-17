@@ -38,6 +38,7 @@ import { tripDistance } from '../live/tripDistance';
 import { searchPlaces } from '../geocode/photon';
 import { createLiveEta } from './liveEta';
 import { dueAt } from './onTime';
+import { mountTodayWeather } from './weather';
 
 export interface TodayPageDeps {
   store: Store;
@@ -67,7 +68,12 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   const now = (): number => (deps.now ?? Date.now)();
   const svc = deps.service;
   const gear = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Settings', onclick: deps.showSettings }, icon('settings', 22));
-  const page = createTitledPage({ page: 'today', title: 'Today', actions: [gear] });
+  // the counters' currency: US dollars or Uzbek sum, one button next to Settings (owner, 2026-12-17)
+  const fx = sharedFx();
+  const currency = createCurrencyChoice(fx, () => tickCounters());
+  currency.button.hidden = true;
+  // no large "Today" title: the live card starts at the top (owner, 2026-12-17)
+  const page = createTitledPage({ page: 'today', title: 'Today', actions: [currency.button, gear], noHeading: true });
   page.content.classList.add('td-content');
   // fixed places, each rebuilt only on a change: the state (login / loading / error / stale note), then two columns
   // that sit side by side on a wide page (src/styles/today.css)
@@ -97,7 +103,9 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     fillUp(),
     ...(deps.fuelNow ? [row({ title: 'Fuel now', subtitle: 'Fuel, cost and MPG of the route on the map', icon: 'fuelPump' as const, onClick: openFuelNow })] : []),
   ], { heading: 'Add' });
-  const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, forecastSlot.el, weekSlot.el);
+  // the weather where the truck is, under "Planned fuel" (owner, 2026-12-17)
+  const weather = mountTodayWeather({ store: deps.store, push: (s) => page.stack.push(s), now });
+  const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, forecastSlot.el, weather.el, weekSlot.el);
   const side = h('div', { class: 'td-col td-col-side' }, stampSlot.el, routeGroup);
   const body = h('div', { class: 'td-body' }, stateSlot.el, main, side);
   // what needs attention is last on the page, collapsed (owner, 2026-12-16)
@@ -119,9 +127,6 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   let lastProgress: unknown = null;
   let lastProgressAt = 0;
   const shownAlong = new Map<string, number>();
-  // the counters' currency: US dollars or Uzbek so'm (the choice is kept on this device)
-  const fx = sharedFx();
-  const currency = createCurrencyChoice(fx, () => tickCounters());
   fx.subscribe(() => tickCounters());
   // the traffic ETA (TomTom through the bot), asked every 10 minutes while a load is live
   const liveEta = createLiveEta({ store: deps.store, search: (q) => searchPlaces(q), now });
@@ -191,12 +196,13 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const model = base ? liveCardModel(m, t, track(base)) : null;
     // the money counts from leaving the shipper loaded: nothing while waiting at the shipper
     const counting = model?.state === 'live' && !!model.load?.rate && (model.trip?.status === 'loaded' || model.trip?.status === 'at-delivery');
+    currency.button.hidden = !counting;
     liveSlot.show(liveCardKey(model, counting), () => {
       counters = counting ? createCounters() : null;
       if (!model) { card = null; return h('p', { class: 'ns-note td-none' }, 'No live or upcoming load.'); }
       const l = model.load;
       card = liveCardView(model, {
-        counters, currency: () => currency.button(),
+        counters,
         openLoad: () => { if (l) deps.openLoad(l.id); },
         openRoute: () => { const x = l ? svc.current().find((y) => y.id === l.id) ?? l : null; if (x) deps.openRoute(x); },
       });
@@ -307,8 +313,9 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       timer = window.setInterval(render, TODAY_UI.tickMs);
       poll = window.setInterval(reread, LOADS.pollMs);
       void fx.refresh();
+      weather.open();
       counterTimer = window.setInterval(tickCounters, TODAY_UI.counterTickMs);
     },
-    close() { isOpen = false; page.close(); window.clearInterval(timer); window.clearInterval(counterTimer); window.clearInterval(poll); },
+    close() { isOpen = false; page.close(); weather.close(); window.clearInterval(timer); window.clearInterval(counterTimer); window.clearInterval(poll); },
   };
 }

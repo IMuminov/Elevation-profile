@@ -58,3 +58,9 @@ export function formatSignedGrade(pct: number): string {
 export function gradeDirection(pct: number): 'up' | 'down' | 'level' {
   return pct >= 0.5 ? 'up' : pct <= -0.5 ? 'down' : 'level';
 }
+
+/** °C → whole °F. */
+export const toFahrenheit = (c: number): number => Math.round(c * 1.8 + 32);
+/** mm → inches; hPa → inHg; m → miles. */
+export const mmToIn = (mm: number): number => mm / 25.4;
+export const hpaToInHg = (hpa: number): number => hpa * 0.029_53;

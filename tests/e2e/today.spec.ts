@@ -135,35 +135,50 @@ test('the live card counts the money: net profit and estimated MPG; by the clock
   await expect(earned).not.toHaveText(before ?? '');
 });
 
-test('the switch in the live card shows the money in UZS and back in dollars', async ({ page }) => {
+test('one button by Settings shows the money in sum and back in dollars', async ({ page }) => {
   await boot(page, [LIVE], '/?debug', { fuel: true });
-  const sw = today(page).getByRole('button', { name: '$ UZS: show the money in Uzbek sum' });
+  // no large "Today" title, and the live load is a red dot (owner, 2026-12-17)
+  await expect(today(page).locator('h1')).toHaveCount(0);
+  await expect(today(page).getByRole('img', { name: 'Live' })).toBeVisible();
+  const btn = today(page).locator('.ns-topbar-actions').getByRole('button', { name: 'Money in dollars. Show Uzbek sum' });
   const earned = today(page).locator('.td-ct-v').first();
-  await expect(sw).toHaveAttribute('aria-pressed', 'false');
+  await expect(btn).toHaveText('$');
   await expect(earned).toContainText('$');
-  // the chosen side of the pill is in the scheme's on-primary colour (not a fixed white)
-  const colours = await sw.evaluate((b) => {
-    const probe = document.createElement('span');
-    probe.style.color = 'var(--c-on-primary)';
-    b.append(probe);
-    const want = getComputedStyle(probe).color;
-    probe.remove();
-    return { got: getComputedStyle(b.querySelector('.td-cur-usd')!).color, want };
-  });
-  expect(colours.got).toBe(colours.want);
-  await sw.focus();
-  await page.clock.runFor(31_000); // the 30 s tick must not take the focus off the switch
-  await expect(sw).toBeFocused();
-  await sw.click();
-  await expect(sw).toHaveAttribute('aria-pressed', 'true');
+  await btn.focus();
+  await page.clock.runFor(31_000); // the 30 s tick must not take the focus off the button
+  await expect(btn).toBeFocused();
+  await btn.click();
+  const back = today(page).getByRole('button', { name: 'Money in Uzbek sum. Show dollars' });
+  await expect(back).toHaveText('soʻm');
   await expect(earned).toHaveText(/^[\d,]+K$/); // thousands of sum, no letters (owner, 2026-12-17)
   await expect(today(page).locator('.td-ct-fx')).toContainText("1 $ = 12,172.12 UZS · Central Bank of Uzbekistan, 09.12.2026");
   await page.screenshot({ path: `tests/e2e/shots/today-counters-uzs-${test.info().project.name}.png` });
   await page.reload();
   await expect(today(page).locator('.td-ct-v').first()).toHaveText(/^[\d,]+K$/); // the choice and the rate are kept
-  await today(page).getByRole('button', { name: '$ UZS: show the money in Uzbek sum' }).click();
+  await today(page).getByRole('button', { name: 'Money in Uzbek sum. Show dollars' }).click();
   await expect(today(page).locator('.td-ct-v').first()).toContainText('$');
   await expect(today(page).locator('.td-ct-fx')).toBeHidden();
+});
+
+test('the weather tile under the planned fuel opens the Weather screen with the wind compass', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 41.25, longitude: -95.75 }); // made-up place
+  await boot(page, [LIVE], '/?debug', { fuel: true });
+  const tile = today(page).getByRole('button', { name: /41° Cloudy Wind NW 14 mph, gusts 27/ });
+  await expect(tile).toBeVisible();
+  // under "Planned fuel (all miles)", as wide as two small tiles
+  const fuelRow = today(page).getByText('Planned fuel (all miles)');
+  expect((await tile.boundingBox())!.y).toBeGreaterThan((await fuelRow.boundingBox())!.y);
+  await page.screenshot({ path: `tests/e2e/shots/today-weather-tile-${test.info().project.name}.png` });
+  await tile.click();
+  const screen = page.locator('.wx-screen');
+  await expect(screen.locator('.wx-temp')).toHaveText('41°F');
+  await expect(screen.locator('.wx-rows')).toContainText('14 mph from the NW (315°)');
+  await expect(screen.getByRole('region', { name: 'Wind compass' })).toBeVisible();
+  await page.clock.runFor(3_500); // no compass in the test browser: north up, the wind by its bearing
+  await expect(screen.locator('.wc-heading')).toHaveText('North is up');
+  await expect(screen.locator('.wc-side')).toHaveText('Wind from the NW');
+  await page.screenshot({ path: `tests/e2e/shots/today-weather-screen-${test.info().project.name}.png` });
 });
 
 test('while the tracker follows the load the counters go by the miles driven', async ({ page }) => {
@@ -204,20 +219,18 @@ test('Telegram login links open Weeks, and a reload stays there', async ({ page 
   await expect(today(page)).toBeHidden();
 });
 
-test('a wide screen: the title over the content, and two columns', async ({ page }) => {
+test('a wide screen: no large title, the live card at the top, and two columns', async ({ page }) => {
   test.skip(test.info().project.name !== 'desktop-chromium', 'desktop layout');
   await page.setViewportSize({ width: 1440, height: 900 });
   await boot(page, [LIVE, NORATE]);
   const live = today(page).getByRole('region', { name: 'Live load' });
   await expect(live).toBeVisible();
-  const title = await today(page).locator('h1').boundingBox();
-  const content = await today(page).locator('.td-content').boundingBox();
+  await expect(today(page).locator('h1')).toHaveCount(0); // no "Today" title (owner, 2026-12-17)
   const card = await live.boundingBox();
   const attention = await today(page).locator('details.td-attention').boundingBox();
   const lastOther = await today(page).locator('.td-body').boundingBox();
-  expect(title && content && card && attention && lastOther).toBeTruthy();
-  expect(Math.abs(title!.x - content!.x)).toBeLessThan(2); // the title lines up with the content column (same width and padding)
-  expect(Math.abs(title!.width - content!.width)).toBeLessThan(2);
+  expect(card && attention && lastOther).toBeTruthy();
+  expect(card!.y).toBeLessThan(120); // right under the top bar
   expect(card!.width).toBeGreaterThan(500);
   expect(attention!.y).toBeGreaterThanOrEqual(lastOther!.y + lastOther!.height - 1); // Needs attention is the last block, under both columns
   await page.screenshot({ path: 'tests/e2e/shots/today-wide.png' });

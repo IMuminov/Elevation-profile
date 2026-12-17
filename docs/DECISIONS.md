@@ -2380,3 +2380,14 @@ Found by replaying one exported week through the model on a private copy; nothin
 | The tank and last fill-up rows moved out of the route cards, so they show with no route on the map. | The tank matters whether or not a route is open. |
 | The samples come from the work model (`main.ts` passes `track`), read when Fuel now opens and every `TANK.refreshMs`. | One model for the app (I5). |
 | **At the end of this route** (`arrivalAt`): the tank now less the route forecast's gallons for the miles ahead (`remainingForecast` while the drive is followed, else the whole route's planned gallons with idle; none while live without a position on the route). Red when it ends under `TANK.belowEGal` or below zero. | Owner's request (2026-12-17): the last tank's MPG is an average; the route forecast knows the load's weight and the hills ahead. |
+
+## 2026-12-17 — Today: header, weather tile and wind compass
+
+| What | Why |
+|---|---|
+| The large "Today" title is gone (`createTitledPage({ noHeading: true })`); the page keeps "Today" as its accessible name. | Owner's request: the live card higher up. |
+| LIVE is a red pulsing dot (`role="img"`, name "Live"); no pulse with reduced motion. The map's own LIVE banner is unchanged. | Owner's request. |
+| The $ / sum pill became one button in the top bar showing the currency in use ("$" or "soʻm"), hidden while the live card counts no money. | Owner's request: one button, not a switch; "UZS" letters were unwanted. |
+| Current weather from Open-Meteo's forecast API (`WEATHER.now.url`, new in the CSP). Asked every `WEATHER.now.refreshMs` (5 min) while Today is open and the page is visible, and at once after a move of more than 15 km. | Open-Meteo is free with no key (about 10,000 calls a day). Its "current" values are 15-minute data, so every minute would cost calls for no new numbers; 5 minutes is at most ~290 calls a day. |
+| Position: the live GPS fix when there is one, else the browser's position (asked each refresh, up to a minute old). | The weather must work with live tracking off. |
+| The compass uses `deviceorientationabsolute` (Android, worked out from alpha, beta, gamma so it stays right held upright) or `webkitCompassHeading` (iPhone/iPad, after a permission tap), eased each animation frame. The "needs calibrating" hint follows iOS's accuracy; Android gives none, so a figure-8 tip is always shown there. With no reading in 3 s the dial stays north-up. | No library; the browser APIs are all there is. Not tried on a device. |

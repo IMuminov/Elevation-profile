@@ -801,6 +801,27 @@ export const TRIP = {
 
 /** Weather along recorded trips (phases/trip/PLAN.md Part 7). Free sources, no key; calls send only 0.25° cells and hours. */
 export const WEATHER = {
+  /**
+   * The weather where the truck is now (Today's tile and the Weather screen): Open-Meteo's forecast API, free with no
+   * key (about 10,000 calls a day). Its "current" values change every 15 minutes, so asking every 5 minutes while the
+   * page is open is plenty; a move of more than `nowMoveKm` asks again at once.
+   */
+  now: {
+    url: 'https://api.open-meteo.com/v1/forecast',
+    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,is_day',
+    refreshMs: 5 * 60_000,
+    moveKm: 15,
+    /** Older than this, the tile says how old (the phone was offline). */
+    staleMs: 30 * 60_000,
+  },
+  /** The live compass: heading smoothing (0..1 of the new reading per event) and the "calibrate" hint threshold (°). */
+  compass: {
+    smoothing: 0.25, badAccuracyDeg: 25,
+    /** Tilt (as a sine, about 25°) under which the phone counts as lying flat: the heading is then alpha alone. */
+    flatSine: 0.42,
+    /** No heading this long after opening: the device has no compass here. */
+    noSensorMs: 3_000,
+  },
   openMeteo: {
     /** Recent days (the model's own forecasts as they were issued). */
     historical: 'https://historical-forecast-api.open-meteo.com/v1/forecast',

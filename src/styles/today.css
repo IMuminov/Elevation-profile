@@ -34,12 +34,17 @@
 .td-ct-up { color: var(--c-ok); }
 .td-ct-down { color: var(--c-bad); }
 .td-ct-note { margin: 0; font-size: 13px; color: var(--c-warn); }
-/* The $ / UZS switch in the live card's top right corner */
-.td-card-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.td-cur { display: inline-flex; align-items: stretch; min-height: 44px; padding: 3px; border-radius: 22px; border: 1px solid var(--c-border); background: var(--c-field); color: var(--c-fg); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.td-cur > span { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; padding: 0 12px; border-radius: 19px; color: var(--c-muted); }
-.td-cur[aria-pressed='false'] .td-cur-usd, .td-cur[aria-pressed='true'] .td-cur-uzs { background: var(--c-primary); color: var(--c-on-primary); }
+/* The currency button in the top bar, next to Settings: shows the currency in use, one tap switches it */
+.td-cur { min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--c-border); border-radius: 22px; background: var(--c-field); color: var(--c-primary); font: inherit; font-size: 17px; font-weight: 750; cursor: pointer; }
+.td-cur[hidden] { display: none; }
+.td-cur:active { background: var(--c-field-hover); }
 .td-cur:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
+/* The live load: a red flashing dot instead of the word */
+.td-live-dot { width: 14px; height: 14px; border-radius: 50%; background: #e53935; box-shadow: 0 0 0 0 rgba(229, 57, 53, .6); animation: td-live-pulse 1.4s ease-out infinite; }
+@keyframes td-live-pulse { 0% { opacity: 1; box-shadow: 0 0 0 0 rgba(229, 57, 53, .6); } 50% { opacity: .35; } 100% { opacity: 1; box-shadow: 0 0 0 10px rgba(229, 57, 53, 0); } }
+@media (prefers-reduced-motion: reduce) { .td-live-dot { animation: none; } }
+/* No large title on Today: the live card sits right under the top bar */
+.ns-page[data-page='today'][data-heading='none'] .td-content { padding-top: 4px; }
 .td-ct-fx { margin: 0; font-size: 12px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
 /* "Needs attention": the last block on the page, collapsed; the title is the button that opens it */
 .td-attention { margin-top: 8px; }
@@ -49,13 +54,48 @@
 .td-attention[open] > .td-attention-title::after { transform: rotate(-90deg); }
 @media (prefers-reduced-motion: reduce) { .td-attention-title::after { transition: none; } }
 .td-attention-title:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
-/* Wide screens: the title sits over the content column; from TODAY_UI.wideMinPx (1000 px, src/config.ts) of page width
+/* Wide screens: from TODAY_UI.wideMinPx (1000 px, src/config.ts) of page width
    the live card and the week fill a first column, the stops and the route's fuel a second one */
 .ns-page[data-page='today'] { container: today / inline-size; }
-.ns-page[data-page='today'] .ns-large-title { max-width: 760px; margin-inline: auto; }
 @container today (min-width: 1000px) {
-  .ns-page[data-page='today'] .ns-large-title, .ns-page[data-page='today'] .td-content { max-width: 1240px; padding-inline: 24px; }
+  .ns-page[data-page='today'] .td-content { max-width: 1240px; padding-inline: 24px; }
   .td-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; column-gap: 24px; }
   .td-body > .td-slot > * { grid-column: 1 / -1; }
   .ns-page[data-page='today'] .td-col-main .ns-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+/* The weather tile under "Planned fuel": as wide as two small tiles (the whole row on a phone, half on a wide page) */
+.td-wx-row { margin-top: 0; }
+.td-wx { grid-column: span 2; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--c-border); background: var(--c-card); color: var(--c-fg); font: inherit; text-align: left; cursor: pointer; }
+.td-wx:active { background: var(--c-field-hover); }
+.td-wx:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
+.td-wx-glyph { font-size: 32px; line-height: 1; }
+.td-wx-temp { font-size: 32px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.td-wx-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.td-wx-cond { font-size: 16px; font-weight: 650; }
+.td-wx-wind { font-size: 14px; color: var(--c-muted); overflow: hidden; text-overflow: ellipsis; }
+.td-wx-chev { font-size: 24px; color: var(--c-muted); }
+/* The Weather screen: the big card, then the compass */
+.wx-screen { display: flex; flex-direction: column; gap: 16px; padding-bottom: 24px; }
+.wx-card { align-items: stretch; }
+.wx-top { display: flex; align-items: center; gap: 14px; }
+.wx-glyph { font-size: 56px; line-height: 1; }
+.wx-temp { font-size: 56px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.wx-cond { margin: 0; font-size: 22px; font-weight: 650; }
+.wx-rows { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 8px 0 0; font-size: 16px; }
+.wx-rows dt { color: var(--c-muted); }
+.wx-rows dd { margin: 0; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+.wx-when { margin: 4px 0 0; font-size: 13px; color: var(--c-muted); }
+.wc { align-items: center; text-align: center; }
+.wc-dial { width: min(300px, 80vw); aspect-ratio: 1; }
+.wc-svg { width: 100%; height: 100%; display: block; }
+.wc-face { fill: var(--c-field); stroke: var(--c-border); stroke-width: 2; }
+.wc-tick { stroke: var(--c-muted); stroke-width: 1.5; }
+.wc-tick-l { stroke: var(--c-fg); stroke-width: 3; }
+.wc-letter { font-size: 22px; font-weight: 750; fill: var(--c-fg); }
+.wc-north { fill: #e53935; }
+.wc-wind path { fill: var(--c-primary); stroke: var(--c-card); stroke-width: 2; }
+.wc-top { fill: var(--c-fg); }
+.wc-hub { fill: var(--c-fg); }
+.wc-heading { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wc-side { margin: 0; font-size: 20px; font-weight: 750; color: var(--c-primary); }
+.wc-hint { margin: 0; font-size: 13px; color: var(--c-muted); }

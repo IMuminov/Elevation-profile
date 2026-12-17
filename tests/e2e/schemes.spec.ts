@@ -57,7 +57,9 @@ for (const scheme of SCHEMES) {
         } else {
           await goTab(page, tab);
           if (tab === 'weeks') await expect(weeks.locator('.wk-hero')).toBeVisible();
-          if (tab !== 'map') await expect(page.locator(`.ns-page[data-page="${tab}"] h1`).first()).toBeVisible(); // the page has loaded
+          // the page has loaded (Today has no large title since 2026-12-17: its live card instead)
+          if (tab === 'today') await expect(page.locator('.ns-page[data-page="today"] .td-body')).toBeVisible();
+          else if (tab !== 'map') await expect(page.locator(`.ns-page[data-page="${tab}"] h1`).first()).toBeVisible();
         }
         // the Map page is checked for colour only (its landmarks are layout.spec's subject); the map canvas is not ours to colour
         // (the small title in a page's top bar is invisible until the page is scrolled)

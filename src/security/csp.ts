@@ -17,7 +17,7 @@ export function connectOrigins(): string[] {
   const urls = [
     TERRARIUM_URL, BASEMAP_STYLE_URL, RASTER_BASEMAPS.satellite.tiles,
     PHOTON_URL, NOMINATIM_URL, ZIP_LOOKUP_URL, VALHALLA_URL, OSRM_URL, ORS_URL,
-    LOADS.api, TRIP.api, WEATHER.openMeteo.historical, WEATHER.openMeteo.archive, WEATHER.iem.asos, FX.cbuUrl, FX.fallbackUrl,
+    LOADS.api, TRIP.api, WEATHER.now.url, WEATHER.openMeteo.historical, WEATHER.openMeteo.archive, WEATHER.iem.asos, FX.cbuUrl, FX.fallbackUrl,
   ];
   return [...new Set(urls.map(originOf))].sort();
 }

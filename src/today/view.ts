@@ -25,14 +25,17 @@ export const liveCardKey = (c: LiveCardModel | null, counters: boolean): string 
 
 const CARD_LABEL: Record<LiveCardModel['state'], string> = { live: 'Live load', between: 'Between loads', next: 'Next load' };
 
-export function liveCardView(card: LiveCardModel, o: { counters: Counters | null; currency: () => HTMLElement; openLoad(): void; openRoute(): void }): LiveCardParts {
+export function liveCardView(card: LiveCardModel, o: { counters: Counters | null; openLoad(): void; openRoute(): void }): LiveCardParts {
   const pct = card.fraction === null ? null : Math.round(card.fraction * 100);
-  const badge = h('span', { class: card.state === 'live' ? 'load-live' : 'td-next' }, card.state === 'live' ? [h('span', { class: 'load-live-dot', 'aria-hidden': 'true' }), 'LIVE'] : card.state === 'between' ? 'BETWEEN LOADS' : 'NEXT');
+  // live: a red flashing dot, no word (owner, 2026-12-17)
+  const badge = card.state === 'live'
+    ? h('span', { class: 'td-live-dot', role: 'img', 'aria-label': 'Live' })
+    : h('span', { class: 'td-next' }, card.state === 'between' ? 'BETWEEN LOADS' : 'NEXT');
   const meter = pct === null ? null : h('span', { style: { width: `${pct}%` } });
   const line = h('p', { class: 'td-line' }, card.line);
   const label = card.state === 'live' ? 'Open load' : card.state === 'between' ? 'See the next load' : 'See load';
   const el = h('section', { class: 'td-card td-live', 'aria-label': CARD_LABEL[card.state] },
-    o.counters ? h('div', { class: 'td-card-head' }, badge, o.currency()) : badge,
+    badge,
     h('h2', { class: 'td-load-title' }, card.title),
     meter ? h('div', { class: 'td-meter', role: 'progressbar', 'aria-label': 'Progress along the route', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, meter) : null,
     line,

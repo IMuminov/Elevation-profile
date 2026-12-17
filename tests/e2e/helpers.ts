@@ -29,6 +29,11 @@ export async function mockMapNetwork(page: Page): Promise<void> {
     r.fulfill({ json: [{ Ccy: 'USD', Nominal: '1', Rate: '12172.12', Date: '09.12.2026' }], headers: { 'access-control-allow-origin': '*' } }),
   );
   await page.route('**/open.er-api.com/**', (r) => r.abort());
+  // the weather where the truck is now (Today's tile): a made-up answer in Open-Meteo's shape
+  await page.route('**/api.open-meteo.com/v1/forecast**', (r) => r.fulfill({
+    json: { latitude: 41.25, longitude: -95.75, current: { time: '2026-12-10T15:00', temperature_2m: 5, apparent_temperature: 1, relative_humidity_2m: 80, precipitation: 0, weather_code: 3, cloud_cover: 100, pressure_msl: 1013, wind_speed_10m: 6.26, wind_direction_10m: 315, wind_gusts_10m: 12, visibility: 20000, is_day: 1 } },
+    headers: { 'access-control-allow-origin': '*' },
+  }));
 }
 
 export async function mockGeocodeAndRoute(page: Page): Promise<void> {
