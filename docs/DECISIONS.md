@@ -2278,3 +2278,10 @@ table in `docs/TOLLS.md` "Open checks (Part QA-3)".
 | What | Why |
 |---|---|
 | The grade sign is gone everywhere: `src/ui/gradeSign.ts`, `src/map/gradeSignControl.ts`, `src/styles/gradeSign.css`, `GRADE_SIGN` in `src/config.ts`, `tests/unit/gradeSign.test.ts`, `tests/e2e/gradesign.spec.ts` and its screenshots deleted. The strip under the map still shows the grade now and in 3 s. | Owner request, after it was taken off the elevation graph. |
+
+## 2026-12-17 — Pilot / Flying J truck stops on the map
+| What | Why |
+|---|---|
+| Pilot and Flying J locations (632, US and Canada) are bundled as `public/stops/pilot-flying-j.json`, built by `scripts/make-truck-stops.mjs` from the All the Places `pilot_flying_j` spider output (CC0, run 2026-12-05). ONE9, Mr. Fuel, Town Pump and the other dealer brands in that output are left out. The file is fetched once a route exists and cached by the service worker (`ep-stops`), like the toll tariffs. | Overpass (OSM) is unreachable from here and slow/rate-limited for a phone; Pilot's own locator is an undocumented API. A static file works offline and needs no key. Refresh by re-running the script on a newer run. |
+| Only the stops within `TRUCK_STOPS.corridorM` (1.6 km, straight line) of the **selected** route are shown, as DOM markers (`src/map/stopsLayer.ts`): a 44 px button around a small "P" (red) / "FJ" (yellow) badge. Tap: name, store #, address, miles from the start and how far off the route. | An exit's stop is a few hundred metres off the interstate. DOM markers survive basemap swaps and are real buttons; a cross-country route has a few dozen. |
+| Favorite (heart on the pin, line in the popup with the count and the last visit): a fill-up whose GPS point is within `TRUCK_STOPS.fillupMatchM` (500 m) of a stop (the nearest when two are close), else whose place text names a Pilot / Flying J store number ("Pilot #386"). Recomputed whenever the fill-ups change. Pure, `src/stops/truckStops.ts`, unit-tested. | Fill-ups typed as a city have only a geocoded city point, which says nothing about which stop; the store number in the text is the other reliable clue. |

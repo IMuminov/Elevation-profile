@@ -119,6 +119,12 @@ export default defineConfig({
             },
           },
           {
+            // the Pilot / Flying J list: one small static file, fetched when a route first needs it, then kept
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/stops\/[^/]+\.json$/.test(url.pathname),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'ep-stops', expiration: { maxEntries: 4 }, cacheableResponse: { statuses: [200] } },
+          },
+          {
             urlPattern:
               /^https:\/\/(photon\.komoot\.io|nominatim\.openstreetmap\.org|api\.zippopotam\.us|router\.project-osrm\.org|api\.openrouteservice\.org)\//,
             handler: 'NetworkOnly',
