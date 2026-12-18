@@ -5,7 +5,7 @@ import { mockMapNetwork, tripsView, weeksPage } from './helpers';
 
 // Trip Part 3: recorded days from the Trip Logger phone — imported from the exported files, or read from the bot —
 // saved in IndexedDB and drawn on the map. Synthetic fixtures (tests/fixtures/trip, scripts/make-trip-fixtures.mjs).
-const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const API = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 const FX = 'tests/fixtures/trip/';
 const fx = (n: string) => readFileSync(FX + n, 'utf8');
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };

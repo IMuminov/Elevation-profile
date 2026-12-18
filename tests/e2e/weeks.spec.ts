@@ -7,7 +7,7 @@ import type { Load } from '../../src/loads/api';
 
 // The Weeks page (docs/WEEKS_TRIPS_PLAN.md §6, Part 6). Everything is made up. "Now" is Wed 2026-12-09 10:00 in New
 // York; this week is Dec 7 – 13, last week Nov 30 – Dec 6.
-const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const API = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 const base = { broker: 'Example Broker', weight: null, equipment: null, commodity: null, text: 'Load# x', addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
 const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
 const JC = '100 TEST RD JERSEY CITY, NJ 07097';

@@ -67,7 +67,7 @@ describe('so\'m text', () => {
   const rate: FxRate = { uzsPerUsd: 12172.12, date: '2026-12-12', source: 'CBU', fetchedAt: AT };
   it('UZS in whole so\'m with comma separators', () => {
     expect(formatUzs(21_000)).toBe('21K');
-    expect(formatUzs(8_166_000)).toBe('8,166K');
+    expect(formatUzs(1_234_000)).toBe('1,234K');
     expect(formatUzs(12_345_678.4)).toBe('12,346K');
     expect(formatUzs(-2_500)).toBe('−3K');
     expect(formatUzs(850)).toBe('850');

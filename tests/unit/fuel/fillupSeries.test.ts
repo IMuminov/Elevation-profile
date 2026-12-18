@@ -31,10 +31,10 @@ describe('mpgSeries', () => {
     expect(s[2]!.unusual).toBeNull();
   });
   it('folds a partial fill-up into the next full one, and takes map-measured trip miles as ground miles', () => {
-    const map = TRIP.link.groundTripMilesIds[0]!, part = TRIP.link.partialFillIds[0]!;
+    const map = 'Fmap', part = 'Fpart';
     const f = parseFillups([
-      rec('a', '2026-12-01T08:00', null), rec(part, '2026-12-02T08:00', null, 21.5), rec('c', '2026-12-03T08:00', 600, 80),
-      rec(map, '2026-12-04T08:00', 1000, 150), rec('e', '2026-12-05T08:00', 300, 40, { partial: true }), rec('g', '2026-12-06T08:00', 200, 60),
+      rec('a', '2026-12-01T08:00', null), rec(part, '2026-12-02T08:00', null, 21.5, { partial: true }), rec('c', '2026-12-03T08:00', 600, 80),
+      rec(map, '2026-12-04T08:00', 1000, 150, { groundMiles: true }), rec('e', '2026-12-05T08:00', 300, 40, { partial: true }), rec('g', '2026-12-06T08:00', 200, 60),
     ]);
     const s = mpgSeries(f);
     expect(s.map((p) => p.id)).toEqual(['c', map, 'g']);

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockGeocodeAndRoute, mockMapNetwork, weeksPage } from './helpers';
 
-const BOT = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const BOT = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 const FILL = { id: 'F-made-up-1', gallons: 100.5, pricePerGal: 3.5 };
 

@@ -1,7 +1,10 @@
 name: CI
+# Runs only when started by hand (Actions → CI → Run workflow), on any branch.
+# It used to run on every push: about 1,000 runs and 16,000 minutes a week, free only while this repository was public.
+# A private repository on the free plan gets 2,000 minutes a month, shared with the app's builds and the bot's deploys
+# (owner step O17). Every session still runs the full gate (`npm run check`, plus e2e) before it finishes a phase.
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 # Tests only: a read-only token, no secrets (a pull request from a fork gets nothing more).
 permissions:
   contents: read

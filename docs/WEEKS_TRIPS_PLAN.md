@@ -234,7 +234,7 @@ deadhead); the **weekly statement's** loaded and empty miles are not, and are **
 | Loaded (a trip) | the load's `miles.loaded` (or `total − deadhead`) | the planned truck route, pickup to delivery (`FuelRecord.loadedMiles`) | GPS, when it covers ≥ `WORK.miles.minCoverage` of the `loaded` phase's time | `—` |
 | Empty (a gap) | that load's `miles.deadhead` | GPS (same coverage rule) | `—` | |
 
-The carrier's truck mileage **charge** (≈ $0.09 a mile) stays as the statement prints it: it is a cost, not a mile count.
+The carrier's truck mileage **charge** (a few cents a mile) stays as the statement prints it: it is a cost, not a mile count.
 
 - GPS miles of a span = Σ `Step.driveM` inside it, plus the straight-line length of holes where the truck moved
   (`intervalTrack().movedM`); coverage = (seconds with track + seconds of parked holes) ÷ the span's seconds.

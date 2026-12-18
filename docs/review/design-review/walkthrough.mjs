@@ -19,7 +19,7 @@ if (!OUT) { console.error('usage: node walkthrough.mjs <out-dir>|after|weeks pho
 mkdirSync(OUT, { recursive: true });
 /** Progress lines go to stdout (a CLI script, so not console.log, which the lint rule keeps out of the app). */
 const log = (...parts) => process.stdout.write(`${parts.map((p) => (typeof p === 'string' ? p : JSON.stringify(p))).join(' ')}\n`);
-const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const API = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 const story = JSON.parse(readFileSync(`${ROOT}tests/fixtures/trip/story.json`, 'utf8'));
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
 const fixture = (n) => readFileSync(`${ROOT}tests/fixtures/${n}`, 'utf8');

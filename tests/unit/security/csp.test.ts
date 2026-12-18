@@ -9,7 +9,7 @@ const directive = (csp: string, name: string): string[] =>
 describe('Content-Security-Policy', () => {
   it('lets the page reach only the servers in config.ts, the bot included', () => {
     const c = connectOrigins();
-    expect(c).toContain('https://load-board-bot.imuminov1-618.workers.dev');
+    expect(c).toContain('https://load-board-bot.elev-r7q2kx.workers.dev');
     expect(c).toContain('https://tiles.openfreemap.org');
     expect(c).toContain('https://s3.amazonaws.com');
     expect(c.every((o) => o.startsWith('https://') && originOf(o) === o)).toBe(true);

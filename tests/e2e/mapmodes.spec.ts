@@ -94,7 +94,7 @@ async function withLoads(page: Page): Promise<void> {
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
     localStorage.setItem('ep:safety-ack', '1'); // live navigation starts on its own during a live load
   });
-  await page.route('https://load-board-bot.imuminov1-618.workers.dev/api/**', (r) => r.fulfill({
+  await page.route('https://load-board-bot.elev-r7q2kx.workers.dev/api/**', (r) => r.fulfill({
     contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' },
     body: JSON.stringify({ loads: [LIVE] }),
   }));

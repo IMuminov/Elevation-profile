@@ -3,7 +3,7 @@ import { mockGeocodeAndRoute, mockMapNetwork, weeksPage } from './helpers';
 
 // Part 4: each load's fuel estimate is calculated once in the background and saved. Its state and note are on the
 // Weeks trip screen since the Money page went (docs/WEEKS_TRIPS_PLAN.md Part 12).
-const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const API = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 const base = { broker: 'B', weight: null, equipment: null, commodity: null, addedAt: '2026-12-08T15:00:00Z' };
 const stop = (when: string, address: string, zip: string) => ({ when, address, zip });
 const JC = '100 TEST RD JERSEY CITY, NJ 07097';

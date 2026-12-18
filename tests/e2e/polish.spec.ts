@@ -5,7 +5,7 @@ import { mockGeocodeAndRoute, mockMapNetwork, openDataItem } from './helpers';
 // Fuel+Finance Part 7: the native-feel checklist (PLAN §2.5) at every viewport, in light and dark: no horizontal
 // scroll, nothing cut off inside a row or card, every button at least 44 px tall, the bottom bar's labels on one line,
 // and no axe violations. With AFTER_SHOTS=1 it also writes the "after" pictures to docs/review/fuel-finance/after/.
-const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const API = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 const base = { broker: 'MADE-UP FREIGHT', weight: null, equipment: null, commodity: null, text: 'Load# x', addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
 const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
 const STORY = { ...base, id: 'MADE-LOAD-1', loadNo: 'MADE-LOAD-1', rate: 2400, pickup: stopOf('12-08-2026 08:00', '100 TEST RD JERSEY CITY, NJ 07097', '07097'), delivery: stopOf('12-10-2026 18:00', '500 E SAMPLE AVE OAK CREEK, WI 53154', '53154'), miles: { deadhead: 0, loaded: 870, total: 870 } };

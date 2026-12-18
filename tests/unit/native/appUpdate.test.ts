@@ -42,7 +42,7 @@ describe('parseRelease', () => {
 describe('updateRequest', () => {
   it('the bot\'s apk address, the login header, the hash and the version', () => {
     expect(updateRequest(rec, { kind: 'dev', value: 'TOKEN' })).toEqual({
-      url: 'https://load-board-bot.imuminov1-618.workers.dev/api/app/apk/144', authorization: 'dev TOKEN', sha256: SHA, versionCode: 144,
+      url: 'https://load-board-bot.elev-r7q2kx.workers.dev/api/app/apk/144', authorization: 'dev TOKEN', sha256: SHA, versionCode: 144,
     });
   });
 });

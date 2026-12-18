@@ -4,7 +4,7 @@ import { mockGeocodeAndRoute, mockMapNetwork, openDataItem } from './helpers';
 
 // What the Money page held, on Weeks since docs/WEEKS_TRIPS_PLAN.md Part 12: the week (Weeks → Week), the load sheet
 // (the trip's screen and its receipt), the costs (Data → Costs, the + button). "Now" is Wed 2026-12-09 10:00 in New York; the week is Dec 7 – 13.
-const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const API = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 const base = { broker: 'MADE-UP FREIGHT', weight: null, equipment: null, commodity: null, text: 'Load# x', addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
 const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
 const JC = '100 TEST RD JERSEY CITY, NJ 07097';

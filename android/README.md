@@ -70,7 +70,7 @@ the app learns which way is forward from GPS speed changes during the first few 
 
 Set **Upload address** (must be `https://`) and **Upload token** in Settings. Leave the address empty to keep
 everything on the phone. The request format is in `docs/trip-logger/UPLOAD.md`. The receiver is the load-board bot:
-address `https://load-board-bot.imuminov1-618.workers.dev/api/trip/batch`, token = the bot's secret
+address `https://load-board-bot.elev-r7q2kx.workers.dev/api/trip/batch`, token = the bot's secret
 `TRIP_LOGGER_TOKEN` (setup steps in that repo's README, "Trip Logger uploads").
 
 Exports (they keep working with uploads on; only auto-export stops once an upload address is set):

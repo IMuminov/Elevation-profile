@@ -7,7 +7,7 @@ import { buildFacts } from '../unit/work/factsKit';
 // load-board-bot src/work.js and src/facts.js, in memory). The first has the truck phone's day facts and adds a cost;
 // the second, logged in with nothing on it, shows the same trips and the same cost, and never asks for a raw day.
 // Everything is made up. "Now" is Wed 2026-12-09 10:00 in New York.
-const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const API = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 const base = { broker: 'Example Broker', weight: null, equipment: null, commodity: null, text: 'Load# x', addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
 const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
 const LIVE = { ...base, id: 'W1', loadNo: 'W1', rate: 2400, pickup: stopOf('12-08-2026 08:00', '100 TEST RD JERSEY CITY, NJ 07097', '07097'), delivery: stopOf('12-10-2026 18:00', '500 E SAMPLE AVE OAK CREEK, WI 53154', '53154'), miles: { deadhead: 40, loaded: 870, total: 910 } };

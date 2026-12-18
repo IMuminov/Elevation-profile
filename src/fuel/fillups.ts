@@ -20,8 +20,10 @@ export interface Fillup {
   engineMinutes?: number | null;
   /** The zone where it was filled (IANA, saved by the bot from its place): its time and day are on that clock. */
   tz?: string | null;
-  /** The tank was not filled up (typed "partial" in the bot, or listed in TRIP.link.partialFillIds). */
+  /** The tank was not filled up (typed "partial" in the bot or the app; the bot adds it to an older fill-up the owner named). */
   partial?: boolean;
+  /** Its trip miles were taken off a map, not the dash, so they are ground miles already (set by the bot). */
+  groundMiles?: boolean;
   /** The bot's moment: an ISO instant when the person tapped Now, else what they typed ("2026-12-08" or "2026-12-08T15:45", no zone). */
   when: string;
   whenIsNow: boolean;
@@ -64,6 +66,7 @@ export function parseFillups(raw: unknown): Fillup[] {
       engineMinutes: num(r.engineMinutes) && r.engineMinutes >= 0 ? r.engineMinutes : null,
       tz: validZone(r.tz) ? r.tz : null,
       ...(r.partial === true ? { partial: true } : {}),
+      ...(r.groundMiles === true ? { groundMiles: true } : {}),
       when, whenIsNow: r.whenIsNow === true,
       location: { lat: geo ? (loc.lat as number) : null, lng: geo ? (loc.lng as number) : null, label: text(loc.label) },
       addedAt: text(r.addedAt) ?? '',

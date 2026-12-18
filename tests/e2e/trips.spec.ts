@@ -6,7 +6,7 @@ import { hillTile } from './hillTile';
 
 // Trip Part 6: the recorded days, on Weeks → Data → Recorded days since docs/WEEKS_TRIPS_PLAN.md Part 12. All network mocked; the recorded day is the synthetic "story" day
 // (tests/fixtures/trip, scripts/make-trip-story-fixture.mjs): fuel stop, pickup, highway, fuel stop, delivery with detention.
-const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const API = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 const FX = 'tests/fixtures/trip/';
 const story = JSON.parse(readFileSync(`${FX}story.json`, 'utf8')) as {
   places: Record<'pickup' | 'delivery', [number, number]>; fillups: unknown[]; load: unknown;

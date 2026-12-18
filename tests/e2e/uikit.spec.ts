@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
 
-const BOT = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const BOT = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 
 async function boot(page: Page, path: string) {
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));

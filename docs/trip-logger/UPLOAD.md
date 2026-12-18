@@ -101,7 +101,7 @@ On the 447-mile 2026-12-11 day this kept 4,422 of 23,338 points (distance −0.0
 
 ## Receiver (built: `IMuminov/load-board-bot`, `src/trip.js`; Trip Part 2)
 
-`POST https://load-board-bot.imuminov1-618.workers.dev/api/trip/batch`, bearer token = the Worker secret
+`POST https://load-board-bot.elev-r7q2kx.workers.dev/api/trip/batch`, bearer token = the Worker secret
 `TRIP_LOGGER_TOKEN` (never in either repo). Answers:
 - `200 {"ok":true,"stored":n,"rejected":{"points":0,…},"days":["YYYY-MM-DD",…]}`: stored (UTC dates touched).
   Rows that fail the checks (ts not an integer between 2024 and two days ahead, lng/lat out of range, a non-number

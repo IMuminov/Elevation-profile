@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
 
 // The Today page: the live load, the week so far, what needs attention. "Now" is Wed 2026-12-09 10:00 in New York.
-const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const API = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 const base = { broker: 'MADE-UP FREIGHT', weight: null, equipment: null, commodity: null, addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
 const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
 const JC = '100 TEST RD JERSEY CITY, NJ 07097';

@@ -25,7 +25,7 @@ export interface Counters {
   set(e: Earnings, cur: Currency, traffic?: { eta: TrafficEta; to: string } | null, dueAt?: number | null): void;
 }
 
-/** One amount in the chosen currency: whole dollars, UZS in whole so'm (`11,329,000 UZS`). */
+/** One amount in the chosen currency: whole dollars, UZS in whole so'm (`1,234,000 UZS`). */
 export const moneyIn = (usd: number, cur: Currency): string => (cur.kind === 'usd' ? usdWhole(usd) : formatUzs(usd * cur.rate.uzsPerUsd));
 
 /** `1 $ = 12,172.12 UZS · Central Bank of Uzbekistan, 12.12.2026`. */

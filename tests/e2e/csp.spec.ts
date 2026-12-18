@@ -22,7 +22,7 @@ test('the page has the policy, and the app runs under it without a single violat
   await page.goto('/?map');
   const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
   expect(csp).toContain("object-src 'none'");
-  expect(csp).toContain('https://load-board-bot.imuminov1-618.workers.dev');
+  expect(csp).toContain('https://load-board-bot.elev-r7q2kx.workers.dev');
   await expect(page.locator('#map canvas')).toBeVisible();
   await showMode(page, 'elevation');
   await page.waitForTimeout(1500);

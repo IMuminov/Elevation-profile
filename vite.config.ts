@@ -26,7 +26,8 @@ export default defineConfig({
   base: './',
   build: {
     target: 'es2022',
-    sourcemap: true,
+    // No source maps: the built site is public while the source is private (deploy.yml refuses to publish *.map).
+    sourcemap: false,
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
       output: {

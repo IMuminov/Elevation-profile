@@ -4,7 +4,7 @@ import { mockGeocodeAndRoute, mockMapNetwork, showMode, tripsView, weeksPage } f
 
 const ROUTE = '-74.17240,40.73570;-87.90650,43.03500';
 
-const BOT = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const BOT = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 
 async function boot(page: Page, path: string) {
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));

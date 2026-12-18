@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
 
-const BOT = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const BOT = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 test.skip(({ isMobile }) => !isMobile, 'phone forms: checked on the phone project');
 

@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { goTab, mockGeocodeAndRoute, mockMapNetwork, openDataItem } from './helpers';
 
 // Colour schemes (design Part 9): six token sets, each day and night. "Now" is Wed 2026-12-09 10:00 in New York.
-const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const API = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 const SCHEMES = ['instrument', 'paper', 'roadsign', 'carnival', 'ink'] as const;
 // the four pages, and Weeks' screens that hold what the Trips and Money pages held (docs/WEEKS_TRIPS_PLAN.md Part 12)
 const PAGES = ['today', 'weeks', 'weeks-trip', 'weeks-data', 'settings', 'map'] as const;

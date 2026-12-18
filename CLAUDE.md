@@ -50,3 +50,9 @@ driving routes, renders an interactive elevation profile, and tracks live GPS po
 - Geolocation only works on HTTPS or localhost.
 - OSRM demo server: ≤ 1 request/second; never call it in unit tests — use fixtures. E2E tests mock all network with `page.route`.
 - Vite `base` is `'./'` (GitHub Pages serves the app under `/Elevation-profile/`).
+- **The built site is public, whatever this repository's visibility.** `deploy.yml` publishes `dist/` to the public
+  repository `IMuminov/imuminov.github.io` (served at `/Elevation-profile/`), with no source maps. Nothing under `src/` or
+  `public/` may hold the owner's real data, ids, places, money figures, name or e-mail: it all ships to the browser.
+- CI (`ci.yml`) runs only when started by hand (private-repository minutes). Run `npm run check` and the e2e suite
+  yourself before you finish; in a cloud session pass `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` if Playwright
+  says its browser is missing.

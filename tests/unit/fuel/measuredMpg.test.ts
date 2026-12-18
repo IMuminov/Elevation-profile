@@ -3,17 +3,17 @@ import { FINANCE, TRIP } from '../../../src/config';
 import { parseFillups } from '../../../src/fuel/fillups';
 import { planningFuel, planningText } from '../../../src/fuel/measuredMpg';
 
-// Made-up fill-ups shaped like the bot's, as the website receives them. Only the two ids in TRIP.link are real (they
-// must match src/config.ts so the partial and map-miles rules apply); every other value is invented.
+// Made-up fill-ups shaped like the bot's, as the website receives them (every value is invented). One is a partial
+// fill and one has map-measured trip miles: the flags the bot serves on such fill-ups.
 const loc = (lat: number | null, lng: number | null, label: string | null = null) => ({ lat, lng, label });
 const REAL = [
   { id: 'F1700000000007', gallons: 80.5, pricePerGal: 4.05, odometer: 500, engineMinutes: 1000, when: '2026-11-28T05:40:00.000Z', whenIsNow: true, tz: 'America/Denver', location: loc(39.06, -108.55) },
-  { id: 'F1797052041215', gallons: 21.5, pricePerGal: 4.79, odometer: null, when: '2026-11-22T09:15', whenIsNow: false, tz: 'America/New_York', location: loc(40.27, -76.88, 'Harrisburg, PA') },
+  { id: 'F1700000000002', partial: true, gallons: 21.5, pricePerGal: 4.79, odometer: null, when: '2026-11-22T09:15', whenIsNow: false, tz: 'America/New_York', location: loc(40.27, -76.88, 'Harrisburg, PA') },
   { id: 'S000123-20261122', gallons: 160, pricePerGal: 3.95, odometer: null, when: '2026-11-22', whenIsNow: false, tz: 'America/New_York', location: loc(39.96, -82.99, 'Columbus, OH') },
   { id: 'F1700000000006', gallons: 75, pricePerGal: 3.9, odometer: 520, when: '2026-11-27T09:00:00.000Z', whenIsNow: true, tz: 'America/Denver', location: loc(38.27, -104.61) },
   { id: 'R5550001', gallons: 140, pricePerGal: 4.3, odometer: null, when: '2026-11-20', whenIsNow: false, tz: 'America/New_York', location: loc(39.96, -82.99, 'Columbus, OH') },
   { id: 'F1700000000004', gallons: 125, pricePerGal: 4.1, odometer: null, when: '2026-11-25T04:00', whenIsNow: false, tz: 'America/New_York', location: loc(39.96, -82.99, 'Columbus, OH') },
-  { id: 'F1796903241521', gallons: 150, pricePerGal: 3.85, odometer: 1000, when: '2026-11-26T02:30', whenIsNow: false, tz: 'America/Chicago', location: loc(null, null, 'kearney, ne') },
+  { id: 'F1700000000005', groundMiles: true, gallons: 150, pricePerGal: 3.85, odometer: 1000, when: '2026-11-26T02:30', whenIsNow: false, tz: 'America/Chicago', location: loc(null, null, 'kearney, ne') },
 ].map((r) => ({ totalUsd: 0, addedAt: '', ...r }));
 const k = TRIP.link.groundMilesPerDashMile;
 

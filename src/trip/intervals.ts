@@ -26,7 +26,7 @@ export interface FillupInterval {
   /** The later fill-up's gallons, plus those of the partial fill-ups folded into it. */
   gallonsMeasured: number;
   /** The trip miles since the earlier fill-up in ground miles (dash miles × the dash→ground factor, except readings
-   *  worked out on a map: TRIP.link.groundTripMilesIds); null when not entered. */
+   *  worked out on a map: the fill-up's `groundMiles`); null when not entered. */
   milesOdometer: number | null;
   /** GPS track distance while moving, not scaled for gaps. */
   milesGps: number | null;
@@ -79,8 +79,8 @@ export function mergeSplitFills(list: readonly Timed[]): Timed[] {
   return out;
 }
 
-/** The tank was not filled up: typed "partial" in the bot, or listed in TRIP.link.partialFillIds. */
-export const isPartial = (f: Pick<Fillup, 'id' | 'partial'>): boolean => f.partial === true || TRIP.link.partialFillIds.includes(f.id);
+/** The tank was not filled up: marked "partial" in the bot or the app. */
+export const isPartial = (f: Pick<Fillup, 'partial'>): boolean => f.partial === true;
 
 /**
  * A partial fill-up does not fill the tank, so it cannot end an interval: its gallons are added to the next full
@@ -104,7 +104,7 @@ export const foldFills = (list: readonly Timed[]): Timed[] => foldPartials(merge
 
 /** Dash trip miles → ground miles, except a reading worked out on a map (already ground miles). */
 export const groundMiles = (f: Fillup): number | null =>
-  f.odometer === null ? null : f.odometer * (TRIP.link.groundTripMilesIds.includes(f.id) ? 1 : TRIP.link.groundMilesPerDashMile);
+  f.odometer === null ? null : f.odometer * (f.groundMiles === true ? 1 : TRIP.link.groundMilesPerDashMile);
 
 /** The interval's trip miles (ground) and engine minutes: the later fill-up's readings plus its partial fill-ups' (when entered). */
 function readings(b: Timed): { dash: number | null; ground: number | null; engine: number | null } {

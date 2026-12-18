@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mockGeocodeAndRoute, mockMapNetwork, openDataItem } from './helpers';
 
-const BOT = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const BOT = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 const LOAD = { id: 'LD-made-up-1', loadNo: 'MADE-1', broker: 'Made-up Freight', pickup: { when: '12-14-2026', address: 'Springfield, XX', zip: null, city: 'Springfield', state: 'XX' }, delivery: { when: '12-15-2026', address: 'Shelbyville, XX', zip: null, city: 'Shelbyville', state: 'XX' }, miles: { deadhead: 0, loaded: 300, total: 300 }, rate: 1500, weight: null, equipment: null, commodity: null };
 

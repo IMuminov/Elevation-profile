@@ -4,7 +4,7 @@ import { goTab, mockGeocodeAndRoute, mockMapNetwork, openDataItem, openSettings,
 
 // The loads from the Telegram load-board bot, after a Telegram login. They were the Money page's rows; since
 // docs/WEEKS_TRIPS_PLAN.md Part 12 they are the Weeks trips (the old ?tab=loads address opens Weeks).
-const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const API = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 const base = {
   broker: 'MADE-UP FREIGHT', weight: null, equipment: null, commodity: null, text: 'Broker: MADE-UP FREIGHT\nLoad# MADE-LOAD-1',
   addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z',

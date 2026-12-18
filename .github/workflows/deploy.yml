@@ -1,7 +1,17 @@
-# The github-pages environment only accepts deployments from branch `claude/dreamy-gauss-szok6s`.
-# So on every push to main, this workflow triggers `pages-deploy.yml` on that branch, which builds
-# this exact main commit and publishes it to GitHub Pages.
-# (If the environment rule is ever changed to allow `main`, a normal build+deploy job can be restored here.)
+# Publishes the website on every push to main.
+#
+# Job `site-repo`: builds the site and pushes ONLY the built files to the public repository
+# IMuminov/imuminov.github.io, folder Elevation-profile/, which GitHub Pages serves at
+# https://imuminov.github.io/Elevation-profile/ (the same address as before). This lets THIS repository be private:
+# its source, notes and history are not published (owner step O17 in elevation-android/docs/OWNER.md).
+# Each push replaces the site repository with one new commit (no history), so it never holds more than the live site.
+# It needs the secret SITE_DEPLOY_TOKEN (a fine-grained token: that one repository, Contents read and write); without
+# it the job only warns.
+#
+# Job `project-pages`: while this repository is still public it also keeps its own GitHub Pages site up to date.
+# The github-pages environment only accepts deployments from branch `claude/dreamy-gauss-szok6s`, so it triggers
+# `pages-deploy.yml` there, which builds this exact main commit. Once the repository is private (GitHub Pages off on
+# the free plan) it does nothing.
 name: Deploy to GitHub Pages
 on:
   push:
@@ -10,14 +20,63 @@ on:
 permissions:
   actions: write
   contents: read
+concurrency:
+  group: deploy
+  cancel-in-progress: false
 jobs:
-  trigger-deploy:
+  site-repo:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Dispatch Pages deploy for this commit
+      - name: Check the deploy token
+        id: token
+        env:
+          TOKEN: ${{ secrets.SITE_DEPLOY_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then echo "set=1" >> "$GITHUB_OUTPUT"
+          else echo "::warning::SITE_DEPLOY_TOKEN is not set (owner step O17): imuminov.github.io was not updated."; fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.token.outputs.set == '1'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.token.outputs.set == '1'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.token.outputs.set == '1'
+        run: npm ci
+      - if: steps.token.outputs.set == '1'
+        run: npm run build
+      - name: Push the built site to IMuminov/imuminov.github.io
+        if: steps.token.outputs.set == '1'
+        env:
+          TOKEN: ${{ secrets.SITE_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          if find dist -name '*.map' | grep -q .; then echo "::error::source maps in dist would publish the source"; exit 1; fi
+          mkdir site && cp -R dist site/Elevation-profile && touch site/.nojekyll
+          cd site
+          git init -q -b main
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m 'Site build'
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          echo "::add-mask::$AUTH"
+          git -c http.extraheader="$AUTH" push -q --force https://github.com/IMuminov/imuminov.github.io.git main
+          echo "Published to https://imuminov.github.io/Elevation-profile/"
+  project-pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch Pages deploy for this commit (public repository only)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ "${{ github.event.repository.private }}" = "true" ]; then
+            echo "This repository is private: its own GitHub Pages site is off; job site-repo publishes the website."
+            exit 0
+          fi
           gh api -X POST "repos/${{ github.repository }}/actions/workflows/pages-deploy.yml/dispatches" \
             -f ref=claude/dreamy-gauss-szok6s -f "inputs[ref]=${{ github.sha }}"
           echo "Deploy dispatched for ${{ github.sha }}"

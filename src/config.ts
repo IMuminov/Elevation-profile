@@ -383,7 +383,7 @@ export const Y_MIN_SPAN_M = 30;
 /** Loads from the Telegram load-board bot (repository IMuminov/load-board-bot), shown on Money and Today.
  *  Telegram confirms who is asking ("Log in with Telegram", or opened from the bot's button), so there is nothing to set up here. */
 export const LOADS = {
-  api: 'https://load-board-bot.imuminov1-618.workers.dev/api',
+  api: 'https://load-board-bot.elev-r7q2kx.workers.dev/api',
   /** The Telegram login saved on this device (Telegram's signed login, not a password). */
   authStorageKey: 'ep:loads-auth',
   /** The login code from the bot's /app is this many digits (12 since the bot's Phase 20 change). */
@@ -529,7 +529,7 @@ export const TRIP = {
   /** 2: adds the store `facts` (the day facts, src/work/factsStore.ts; Weeks Part 7). */
   dbVersion: 2,
   /** The bot's read API (load-board-bot src/trip.js): day list, a day's stored objects, one object. */
-  api: 'https://load-board-bot.imuminov1-618.workers.dev/api/trip',
+  api: 'https://load-board-bot.elev-r7q2kx.workers.dev/api/trip',
   requestTimeoutMs: 20_000,
   /** Objects of one day fetched at once from the bot. */
   objectConcurrency: 4,
@@ -657,12 +657,8 @@ export const TRIP = {
     /** Dash odometer miles → ground miles (owner's check, measured more than once: the dash reads 4.35 % high; same as
      *  src/truck/config.ts). The fill-up's odometer is the dash TRIP counter, reset at every fill-up: never in doubt. */
     groundMilesPerDashMile: 33 / 34.5,
-    /** Fill-ups whose trip miles were worked out on a map, so they are ground miles already (no dash → ground factor).
-     *  Owner, 2026-12-12: one fill-up's trip miles were taken off a map, not the dash. */
-    groundTripMilesIds: ['F1796903241521'] as readonly string[],
-    /** Fill-ups that did not fill the tank (their gallons go to the next full fill-up). Owner, 2026-12-12: one small top-up
-     *  before cheaper diesel. New ones are marked in the bot ("<gallons> partial"). */
-    partialFillIds: ['F1797052041215'] as readonly string[],
+    // A fill-up's trip miles taken off a map (ground miles already) and a fill-up that did not fill the tank are flags
+    // the bot serves on the fill-up (`groundMiles`, `partial`), not ids here: this file ships in the public website.
     /** Out-of-the-ordinary rule: a fill-up under this many gallons, not marked partial, whose interval has no MPG to
      *  confirm it (with miles, a partial fill shows as MPG above mpgHigh instead). */
     smallFillGal: 40,

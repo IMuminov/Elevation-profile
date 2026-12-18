@@ -103,9 +103,9 @@ export function sharedFx(): FxService {
   return shared;
 }
 
-/** `8,166K`: the amount in so'm, in whole thousands with K (under a thousand: as it is). A negative amount keeps its sign in front. */
+/** `1,234K`: the amount in so'm, in whole thousands with K (under a thousand: as it is). A negative amount keeps its sign in front. */
 export function formatUzs(n: number): string {
-  // in thousands with K and no "UZS" (owner, 2026-12-17: 8,166,000 → "8,166K"); under a thousand as it is
+  // in thousands with K and no "UZS" (owner, 2026-12-17: 1,234,000 → "1,234K"); under a thousand as it is
   const v = Math.round(Math.abs(n));
   const k = Math.round(v / 1000);
   return `${n < 0 && v > 0 ? '−' : ''}${v < 1000 ? String(v) : `${k.toLocaleString('en-US')}K`}`;

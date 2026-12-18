@@ -4,7 +4,7 @@ import { mockGeocodeAndRoute, mockMapNetwork, openDataItem, openAdvanced, openFu
 
 // What the Trips page held (Days · Fill-ups · Recorded), now on Weeks → Data since docs/WEEKS_TRIPS_PLAN.md Part 12, and
 // Today → Fuel now (design Part 8). Estimates are produced by the background job, as in fuel.spec.
-const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
+const API = 'https://load-board-bot.elev-r7q2kx.workers.dev/api';
 const base = { broker: 'B', weight: null, equipment: null, commodity: null, addedAt: '2026-12-08T15:00:00Z' };
 const stop = (when: string, address: string, zip: string) => ({ when, address, zip });
 const JC = '100 TEST RD JERSEY CITY, NJ 07097';
