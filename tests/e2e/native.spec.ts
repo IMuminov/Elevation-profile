@@ -53,6 +53,15 @@ test('in the app: This phone group, and Export GPX saves through the app', async
   await expect.poll(calls).toContain('recorder.open');
 });
 
+test('in the app: no Full screen button on any page (the Android app has no browser bars)', async ({ page }) => {
+  await installFakeApp(page);
+  for (const tab of ['today', 'weeks', 'settings', 'map']) {
+    await boot(page, `/?tab=${tab}`);
+    await expect(page.getByRole('button', { name: 'Settings' }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Full screen', exact: true })).toHaveCount(0);
+  }
+});
+
 test('in the app: Export GPX calls file.save with a .gpx name and starts no download', async ({ page }) => {
   await installFakeApp(page);
   await boot(page, `/?map&debug&r=${ROUTE}`);

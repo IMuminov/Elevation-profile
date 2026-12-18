@@ -2441,4 +2441,5 @@ Found by replaying one exported week through the model on a private copy; nothin
 | The app's page bar stays in this full screen (unlike the Elevation graph's full screen, which hides it) | Otherwise no other page could be reached |
 | Where the browser has no full screen for a page (Safari on iPhone) the button shows a hint: Share → Add to Home Screen; opened from the Home Screen there it is hidden | Safari on iPhone only allows full screen for video; the Home Screen app already has no browser bars |
 | The graph's full screen leaves the browser's full screen only if it started it (`ui/fullscreen.ts`) | Closing the graph must not end the app-wide full screen |
+| No button in the Android app (`isNative()`) | Owner: not needed there; the app has no browser bars |
 | The Map planner's three icon buttons touch (each still 44 px) | "Plan a route" was cut off on a 360 px phone |

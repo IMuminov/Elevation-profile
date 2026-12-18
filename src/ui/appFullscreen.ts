@@ -1,7 +1,9 @@
 // The whole app full screen: one button beside Settings on every page (owner, 2026-12-18). It asks the browser to hide
 // its own bars (the Fullscreen API on the page); the app's own page bar stays, so every page can still be reached.
 // iPhone Safari has no such API for a page: there the button says how to get it (Add to Home Screen), and an app
-// already opened from the Home Screen, where nothing more can be hidden, shows no button.
+// already opened from the Home Screen, where nothing more can be hidden, shows no button; nor does the Android app
+// (owner, 2026-12-18: not needed there; it has no browser bars).
+import { isNative } from '../native/bridge';
 import { h } from './dom';
 import { enterNativeFullscreen, exitNativeFullscreen, nativeOn } from './fullscreen';
 import { icon } from './icons';
@@ -28,8 +30,8 @@ function standalone(): boolean {
 }
 
 /** Whether the button is shown: wherever full screen works, or there is a hint to give. */
-export function showAppFullscreen(supported: boolean, isStandalone: boolean): boolean {
-  return supported || !isStandalone;
+export function showAppFullscreen(supported: boolean, isStandalone: boolean, inAndroidApp = false): boolean {
+  return !inAndroidApp && (supported || !isStandalone);
 }
 
 const buttons = new Set<HTMLButtonElement>();
@@ -61,7 +63,7 @@ function toggle(): void {
 export function createAppFullscreenButton(style: { kind: 'disc' } | { kind: 'icon'; cls: string }): HTMLButtonElement {
   const btn = h('button', { type: 'button', class: style.kind === 'disc' ? 'td-gear app-fs' : `${style.cls} app-fs`, onclick: toggle }) as HTMLButtonElement;
   if (style.kind === 'disc') { btn.dataset.size = 'disc'; btn.append(h('span', { class: 'td-gear-disc' })); }
-  btn.hidden = !showAppFullscreen(appFullscreenSupported(), standalone());
+  btn.hidden = !showAppFullscreen(appFullscreenSupported(), standalone(), isNative());
   buttons.add(btn);
   if (!listening) {
     listening = true;

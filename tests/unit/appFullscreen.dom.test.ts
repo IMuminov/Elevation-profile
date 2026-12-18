@@ -17,6 +17,7 @@ describe('app full screen', () => {
     expect(showAppFullscreen(true, true)).toBe(true); // Android from the Home Screen: the status bar still hides
     expect(showAppFullscreen(false, false)).toBe(true); // iPhone Safari: the hint
     expect(showAppFullscreen(false, true)).toBe(false); // iPhone from the Home Screen: nothing more to hide
+    expect(showAppFullscreen(true, false, true)).toBe(false); // the Android app: not needed (owner)
   });
 
   it('names itself, asks the browser for full screen, and follows its state', () => {
