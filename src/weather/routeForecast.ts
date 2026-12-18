@@ -19,6 +19,10 @@ export interface ForecastHour {
   gustMps: number | null;
   visibilityM: number | null;
   isDay: boolean;
+  /** Dew point (°C), the model's ground-surface temperature (°C, stands in for the road's), cloud cover (%). */
+  dewC: number | null;
+  surfaceC: number | null;
+  cloudPct: number | null;
 }
 
 /** One place's forecast: hours oldest first, and its time zone (IANA) for the arrival times. */
@@ -45,7 +49,7 @@ function parseOne(o: unknown, cell: string): ForecastSeries | null {
   const col = (k: string): unknown[] => arr(hr[k]);
   const time = col('time'), temp = col('temperature_2m'), pct = col('precipitation_probability'), mm = col('precipitation');
   const code = col('weather_code'), wind = col('wind_speed_10m'), dir = col('wind_direction_10m'), gust = col('wind_gusts_10m');
-  const vis = col('visibility'), day = col('is_day');
+  const vis = col('visibility'), day = col('is_day'), dew = col('dew_point_2m'), surf = col('soil_temperature_0cm'), cloud = col('cloud_cover');
   const hours: ForecastHour[] = [];
   time.forEach((t, i) => {
     const s = num(t);
@@ -53,6 +57,7 @@ function parseOne(o: unknown, cell: string): ForecastSeries | null {
     hours.push({
       ts: s * 1000, tempC: num(temp[i]), precipPct: num(pct[i]), precipMm: num(mm[i]), code: num(code[i]),
       windMps: num(wind[i]), windFromDeg: num(dir[i]), gustMps: num(gust[i]), visibilityM: num(vis[i]), isDay: num(day[i]) !== 0,
+      dewC: num(dew[i]), surfaceC: num(surf[i]), cloudPct: num(cloud[i]),
     });
   });
   return hours.length ? { cell, timezone: typeof r.timezone === 'string' && r.timezone ? r.timezone : null, hours } : null;
@@ -81,10 +86,10 @@ export type Hazard = 'snow' | 'ice' | 'storm' | 'heavy-rain' | 'wind' | 'fog';
 const isSnow = (c: number): boolean => (c >= 71 && c <= 77) || c === 85 || c === 86;
 const isRain = (c: number): boolean => (c >= 51 && c <= 67) || (c >= 80 && c <= 82);
 
-/** What to watch out for in this hour, worst first. */
-export function hazardsOf(x: ForecastHour): Hazard[] {
+/** What to watch out for in this hour, worst first. `iceHigh`: the black-ice estimate (src/weather/blackIce.ts) says high. */
+export function hazardsOf(x: ForecastHour, iceHigh = false): Hazard[] {
   const r = WEATHER.route, c = x.code, out: Hazard[] = [];
-  if (c !== null && (c === 56 || c === 57 || c === 66 || c === 67 || (isRain(c) && x.tempC !== null && x.tempC <= r.iceTempC))) out.push('ice');
+  if (iceHigh || (c !== null && (c === 56 || c === 57 || c === 66 || c === 67 || (isRain(c) && x.tempC !== null && x.tempC <= r.iceTempC)))) out.push('ice');
   if (c !== null && isSnow(c)) out.push('snow');
   if (c !== null && c >= 95) out.push('storm');
   if ((x.gustMps ?? 0) >= r.gustWarnMps || (x.windMps ?? 0) >= r.windWarnMps) out.push('wind');
@@ -94,7 +99,7 @@ export function hazardsOf(x: ForecastHour): Hazard[] {
 }
 
 export const HAZARD_TEXT: Record<Hazard, string> = {
-  ice: 'Icy roads possible', snow: 'Snow', storm: 'Thunderstorms', wind: 'Strong wind', fog: 'Low visibility', 'heavy-rain': 'Heavy rain',
+  ice: 'Black ice likely', snow: 'Snow', storm: 'Thunderstorms', wind: 'Strong wind', fog: 'Low visibility', 'heavy-rain': 'Heavy rain',
 };
 
 const mph = (mps: number): number => displaySpeed(mps, 'imperial') ?? 0;

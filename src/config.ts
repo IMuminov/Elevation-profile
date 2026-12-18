@@ -872,7 +872,7 @@ export const WEATHER = {
    */
   route: {
     url: 'https://api.open-meteo.com/v1/forecast',
-    hourly: 'temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,is_day',
+    hourly: 'temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,is_day,dew_point_2m,soil_temperature_0cm,cloud_cover',
     spacingM: 80_467, // 50 mi
     maxPoints: 20,
     refreshMs: 30 * 60_000,
@@ -892,6 +892,15 @@ export const WEATHER = {
     gustWarnMps: 17.88, windWarnMps: 13.41, visibilityWarnM: 1_609,
     /** Rain at or below this temperature (°C) may freeze on the road. */
     iceTempC: 1,
+    /**
+     * Black ice, estimated from the forecast (src/weather/blackIce.ts): the road counts as wet after this much rain or
+     * snow (mm) in the `wetHours` before, the surface as frozen at or under `freezeC` (the model's ground-surface
+     * temperature, else the air's), and frost is possible when the dew point is within `frostSpreadC` of a surface at or
+     * under `nearC`.
+     */
+    ice: { wetMm: 0.2, wetHours: 3, freezeC: 0, nearC: 1.5, frostSpreadC: 2 },
+    /** "Stop before it": a Pilot / Flying J within `corridorM` of the route, at least `minLeadM` and at most `maxLeadM` before the hazard. */
+    stopBefore: { corridorM: 2_000, minLeadM: 16_093, maxLeadM: 241_402 },
   },
 } as const;
 /** US dollar → Uzbek so'm for the Today money counters (src/money/fx.ts). Both sources are free, keyless and CORS-open. */

@@ -30,8 +30,8 @@ export async function mockMapNetwork(page: Page): Promise<void> {
   );
   await page.route('**/open.er-api.com/**', (r) => r.abort());
   // the weather where the truck is now (Today's tile): a made-up answer in Open-Meteo's shape
-  // and the hourly forecast along the route (Today → Weather → Along the route): every place cloudy at 2 °C, snowing
-  // from 18:00 to 20:00 UTC on 2026-12-09 (the tests' "now" is 15:00 UTC); one object per place asked
+  // and the hourly forecast along the route (Today → Weather): every place cloudy at 2 °C, snowing from 18:00 to 20:00
+  // UTC on 2026-12-09 (the tests' "now" is 15:00 UTC), the road frozen from 21:00 to 23:00; one object per place asked
   await page.route('**/api.open-meteo.com/v1/forecast**', (r) => {
     const q = new URL(r.request().url()).searchParams;
     if (q.has('hourly')) {
@@ -39,7 +39,9 @@ export async function mockMapNetwork(page: Page): Promise<void> {
       const col = <T>(f: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => f(i));
       const snow = (i: number): boolean => i >= 4 && i <= 6;
       const one = { timezone: 'America/New_York', hourly: { time: col((i) => t0 + i * 3600), temperature_2m: col((i) => (snow(i) ? -1 : 2)), precipitation_probability: col((i) => (snow(i) ? 80 : 10)),
-        precipitation: col(() => 0), weather_code: col((i) => (snow(i) ? 73 : 3)), wind_speed_10m: col(() => 5), wind_direction_10m: col(() => 270), wind_gusts_10m: col(() => 9), visibility: col(() => 20000), is_day: col(() => 1) } };
+        precipitation: col((i) => (snow(i) ? 1.5 : 0)), weather_code: col((i) => (snow(i) ? 73 : 3)), wind_speed_10m: col(() => 5), wind_direction_10m: col(() => 270), wind_gusts_10m: col(() => 9), visibility: col(() => 20000), is_day: col(() => 1),
+        // the road freezes for three hours after the snow: black ice
+        dew_point_2m: col(() => -6), soil_temperature_0cm: col((i) => (i >= 7 && i <= 9 ? -2 : 2)), cloud_cover: col((i) => (i >= 7 ? 10 : 90)) } };
       const places = (q.get('latitude') ?? '').split(',');
       return r.fulfill({ json: places.length > 1 ? places.map(() => one) : one, headers: { 'access-control-allow-origin': '*' } });
     }

@@ -7,11 +7,17 @@ import type { LngLat } from '../types';
 import { browserHere } from '../entry/geo';
 import { h } from '../ui/dom';
 import { createWeatherNowService, type WeatherNowService } from '../weather/nowService';
-import { weatherScreen, weatherTile } from './weatherView';
+import { weatherTile } from './weatherView';
 import { reverseCity } from '../geocode/photon';
 import { createRouteWeatherService, type RouteWeatherService } from '../weather/routeForecastService';
-import { routeWeatherInput } from '../weather/routePlan';
+import { arrivalAt, headingAlong, routeWeatherInput, withRests, type RoutePlanInput } from '../weather/routePlan';
 import { routeWeatherSection } from './routeWeatherView';
+import { weatherScreen, type StopAhead } from './weatherScreen';
+import { createWindCompass } from './windCompass';
+import { createStopsLoader, type StopsLoader } from '../stops/load';
+import { stopsAlongRoute, type StopOnRoute } from '../stops/truckStops';
+import { stopBefore } from '../weather/hazardSummary';
+import { arrivalText } from '../weather/routeForecast';
 
 export interface TodayWeather {
   el: HTMLElement;
@@ -27,15 +33,17 @@ function restsOn(): boolean {
 }
 
 /**
- * "Along the route" on the Weather screen: the route on the map and the truck on it, read again on every change of the
- * route or the position and once a minute (the times move with the clock); the forecast is asked only when due.
+ * The route forecast kept fresh while the Weather screen is open: the route on the map and the truck on it, read again
+ * on every change of the route or the position and once a minute (the times move with the clock); the forecast is
+ * asked only when due. `section` is the hour-by-hour list (with "Leaving" and the rest breaks).
  */
-export function alongTheRoute(store: Store, svc: RouteWeatherService, now: () => number): { el: HTMLElement; start(): void; stop(): void } {
+export function alongTheRoute(store: Store, svc: RouteWeatherService, now: () => number): { section: HTMLElement; input(): RoutePlanInput | null; start(): void; stop(): void } {
   let rests = restsOn();
   let leaveAt: number | null = null;
+  const input = (): RoutePlanInput | null => routeWeatherInput(store.get(), { now: now(), leaveAt, rests });
   const update = (): void => {
     const s = store.get();
-    svc.update(routeWeatherInput(s, { now: now(), leaveAt, rests }), { start: s.slots.start?.label ?? null, end: s.slots.end?.label ?? null });
+    svc.update(input(), { start: s.slots.start?.label ?? null, end: s.slots.end?.label ?? null });
   };
   const section = routeWeatherSection({
     svc, now, rests,
@@ -44,7 +52,8 @@ export function alongTheRoute(store: Store, svc: RouteWeatherService, now: () =>
   });
   let offSvc: (() => void) | null = null, offStore: (() => void) | null = null, timer = 0;
   return {
-    el: section.el,
+    section: section.el,
+    input,
     start() {
       offSvc ??= svc.subscribe(section.draw);
       offStore ??= store.subscribe(['routes', 'activeRouteIndex', 'progress', 'liveMode', 'profile', 'slots'], update);
@@ -56,7 +65,22 @@ export function alongTheRoute(store: Store, svc: RouteWeatherService, now: () =>
   };
 }
 
-export function mountTodayWeather(o: { store: Store; push(s: StackScreen): void; now(): number; service?: WeatherNowService; along?: RouteWeatherService }): TodayWeather {
+/** Truck stops along the route on the map, worked out once per route after the bundled list has loaded. */
+function stopsOnRoute(load: StopsLoader): (p: RoutePlanInput, ready: () => void) => StopOnRoute[] | null {
+  let key = '', got: StopOnRoute[] | null = null, asking = false;
+  return (p, ready) => {
+    if (key === p.routeKey && got) return got;
+    if (key !== p.routeKey) { key = p.routeKey; got = null; }
+    if (!asking) {
+      asking = true;
+      const k = key;
+      void load().then((all) => { if (k === key) { got = stopsAlongRoute(p.coords, all, WEATHER.route.stopBefore.corridorM); ready(); } }, () => undefined).finally(() => { asking = false; });
+    }
+    return null;
+  };
+}
+
+export function mountTodayWeather(o: { store: Store; push(s: StackScreen): void; now(): number; service?: WeatherNowService; along?: RouteWeatherService; showMap?(): void; stops?: StopsLoader }): TodayWeather {
   const position = async (): Promise<LngLat | null> => {
     const p = o.store.get().position;
     if (p) return p.lngLat;
@@ -66,9 +90,35 @@ export function mountTodayWeather(o: { store: Store; push(s: StackScreen): void;
   const svc = o.service ?? createWeatherNowService({ position, now: o.now });
   // one per page, so the forecast fetched is kept between visits to the screen
   const alongSvc = o.along ?? createRouteWeatherService({ name: (p) => reverseCity(p), now: o.now });
+  const stopsFor = stopsOnRoute(o.stops ?? createStopsLoader());
   const openScreen = (): void => {
-    const s = weatherScreen(svc, o.now, undefined, alongTheRoute(o.store, alongSvc, o.now));
-    o.push({ title: 'Weather', backLabel: 'Today', content: h('div', { class: 'ns-content fp-pushed' }, s.el), onClose: () => s.stop() });
+    const along = alongTheRoute(o.store, alongSvc, o.now);
+    const s = weatherScreen({
+      nowSvc: svc, routeSvc: alongSvc, along, compass: createWindCompass(), clock: o.now,
+      ...(o.showMap ? { showMap: o.showMap } : {}),
+      // the GPS heading while moving, else the route's own bearing where the trip starts
+      heading: () => {
+        const st = o.store.get(), p = st.position, inp = along.input();
+        if (p && p.heading !== null && (st.speedMps ?? p.speed ?? 0) > 3) return p.heading;
+        return inp && inp.doneFraction !== null ? headingAlong(inp) : null;
+      },
+      stopBefore: (alongM, fromM, ready): StopAhead | null => {
+        const inp = along.input();
+        const list = inp ? stopsFor(inp, ready) : null;
+        const pick = inp && list ? stopBefore(list, alongM, fromM) : null;
+        if (!inp || !pick) return null;
+        const arriveTs = arrivalAt(inp, pick.alongM);
+        // the 10-h rest falls due near the stop anyway: say so
+        const rows = alongSvc.get().rows;
+        const tz = [...rows].reverse().find((r) => r.cp.alongM <= pick.alongM)?.timezone ?? null;
+        const driveS = (pick.alongM - fromM) / inp.paceMps;
+        const restDue = inp.rests && driveS > WEATHER.route.restAfterS - 1.5 * 3_600 ? inp.startTs + 1000 * withRests(WEATHER.route.restAfterS) : null;
+        const restNote = restDue !== null && arriveTs !== null && Math.abs(restDue - arriveTs) <= 1.5 * 3_600_000 ? `your 10-h break is due about ${arrivalText(restDue, o.now(), tz)}` : null;
+        return { stop: pick, arriveTs, timezone: tz, restNote };
+      },
+      openPlaces: () => o.push({ title: 'On the route', backLabel: 'Weather', content: h('div', { class: 'ns-content fp-pushed' }, along.section) }),
+    });
+    o.push({ title: 'Weather', backLabel: 'Today', actions: [s.here], content: h('div', { class: 'ns-content fp-pushed' }, s.el), onClose: () => s.stop() });
     s.start();
   };
   const tile = weatherTile(svc, openScreen, o.now);

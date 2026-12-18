@@ -184,9 +184,12 @@ test('the weather tile over the planned fuel opens the Weather screen with the w
   expect(Math.abs(f.height - w.height)).toBeLessThan(2); // the same size as the weather (owner, 2026-12-17)
   await page.screenshot({ path: `tests/e2e/shots/today-weather-tile-${test.info().project.name}.png` });
   await tile.click();
-  const screen = page.locator('.wx-screen');
-  await expect(screen.locator('.wx-temp')).toHaveText('5°C');
+  const screen = page.locator('.wx2');
+  await expect(page.locator('.wx2-here')).toHaveText('5° here');
+  // the details here and the compass are folded under the hazard cards
+  await screen.getByText('More about the weather here').click();
   await expect(screen.locator('.wx-rows')).toContainText('14 mph from the NW (315°)');
+  await screen.getByText('Wind compass (turns with your phone)').click();
   await expect(screen.getByRole('region', { name: 'Wind compass' })).toBeVisible();
   await page.clock.runFor(3_500); // no compass in the test browser: north up, the wind by its bearing
   await expect(screen.locator('.wc-heading')).toHaveText('North is up');
@@ -201,6 +204,16 @@ test('the Weather screen shows the forecast along the load\'s route at the time 
   // the live load's route is put on the map by itself
   await expect.poll(() => page.evaluate(() => window.__store!.get().routes.length), { timeout: 20_000 }).toBeGreaterThan(0);
   await today(page).getByRole('button', { name: /Wind NW 14 mph/ }).click();
+  // hazards first: the made-up forecast snows from 18:00 UTC and the road freezes after it: black ice is the worst
+  const worst = page.getByRole('status').filter({ has: page.locator('.wx2-worst-title') });
+  await expect(page.locator('.wx2-worst-title')).toHaveText('Black ice likely');
+  await expect(worst).toContainText(/E[SD]T · in \d+ h/);
+  await expect(page.locator('.wx2-worst-why')).toContainText('Road wet from snow in the last 3 h, road surface at −2°, clear sky');
+  await expect(page.getByRole('region', { name: 'Rain and snow' })).toContainText(/Snow near /);
+  await expect(page.getByRole('region', { name: 'Black ice' })).toHaveAttribute('data-level', '2');
+  await page.screenshot({ path: `tests/e2e/shots/today-weather-hazards-${test.info().project.name}.png`, fullPage: true });
+  // the hour-by-hour list, one tap away
+  await page.locator('.wx2-places').click();
   const along = page.getByRole('region', { name: 'Weather along the route' });
   await expect(along.locator('.rw-row').first()).toBeVisible();
   const rows = along.locator('.rw-row');
@@ -208,9 +221,7 @@ test('the Weather screen shows the forecast along the load\'s route at the time 
   // the end of the route is the delivery, named as the load names it, with its arrival time in the place's own zone
   await expect(rows.last()).toContainText('Oak Creek');
   await expect(rows.last().locator('.rw-time')).toHaveText(/\d\d:\d\d E[SD]T$/);
-  // the made-up forecast snows from 18:00 UTC: a place reached then is flagged, and the warning names it
   await expect(along.locator('.rw-row[data-hazard="snow"]').first()).toBeVisible();
-  await expect(along.locator('.rw-warn')).toContainText(/^⚠️ Snow at /);
   // the rest breaks are on by default and can be turned off (kept on this device)
   const rests = along.getByLabel(/Count rest breaks/);
   await expect(rests).toBeChecked();
@@ -220,6 +231,19 @@ test('the Weather screen shows the forecast along the load\'s route at the time 
   expect(await page.evaluate(() => localStorage.getItem('ep:wx-route-rests'))).toBe('off');
   await along.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `tests/e2e/shots/today-weather-route-${test.info().project.name}.png` });
+});
+
+test('the Weather screen at night uses the night colours', async ({ page, context }) => {
+  await page.emulateMedia({ colorScheme: 'dark' }); // night follows the device by default
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 41.25, longitude: -95.75 }); // made-up place
+  await boot(page, [LIVE], '/?debug', { fuel: true });
+  await expect.poll(() => page.evaluate(() => window.__store!.get().routes.length), { timeout: 20_000 }).toBeGreaterThan(0);
+  await today(page).getByRole('button', { name: /Wind NW 14 mph/ }).click();
+  await expect(page.locator('.wx2-worst-title')).toHaveText('Black ice likely');
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+  expect(await page.locator('.wx2-card').first().evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(29, 27, 25)');
+  await page.screenshot({ path: `tests/e2e/shots/today-weather-night-${test.info().project.name}.png`, fullPage: true });
 });
 
 test('while the tracker follows the load the counters go by the miles driven', async ({ page }) => {

@@ -56,6 +56,8 @@ export interface TodayPageDeps {
   /** The load's route on the Map. */
   openRoute(load: Load): void;
   showSettings(): void;
+  /** The Map page (the Weather screen's "Stop before it" shows the stop there). */
+  showMap?(): void;
   /** The current route's fuel cards (they were Fuel · Now); loaded when the row is tapped. */
   fuelNow?(): Promise<FuelNow>;
   /** The app's one work model (`work/service.ts`, I5): everything Today shows of trips and weeks is read off it. */
@@ -105,7 +107,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   // the stop buttons (Picked up / Delivered) in a row of their own under them, not floating (owner, 2026-12-17)
   const pills = pillsView({ fuelNow: deps.fuelNow ? openFuelNow : null });
   // under the live card: the weather where the truck is, then the planned fuel (owner, 2026-12-17)
-  const weather = mountTodayWeather({ store: deps.store, push: (s) => page.stack.push(s), now });
+  const weather = mountTodayWeather({ store: deps.store, push: (s) => page.stack.push(s), now, ...(deps.showMap ? { showMap: deps.showMap } : {}) });
   // the route's elevation with the truck on it, in the top part; built once, it redraws only on a new route
   const terrain = createTerrainStrip();
   // the load's figures and the week, in one quiet card; the figures go in while the load counts

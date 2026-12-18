@@ -7,10 +7,10 @@ import type { ForecastHour } from '../../../src/weather/routeForecast';
 
 const T0 = Date.UTC(2026, 11, 18, 15, 0);
 const H = 3_600_000;
-const hour = (p: Partial<ForecastHour> = {}): ForecastHour => ({ ts: T0, tempC: 5, precipPct: 0, precipMm: 0, code: 3, windMps: 6.26, windFromDeg: 315, gustMps: 12, visibilityM: 20_000, isDay: true, ...p });
+const hour = (p: Partial<ForecastHour> = {}): ForecastHour => ({ ts: T0, tempC: 5, precipPct: 0, precipMm: 0, code: 3, windMps: 6.26, windFromDeg: 315, gustMps: 12, visibilityM: 20_000, isDay: true, dewC: null, surfaceC: null, cloudPct: null, ...p });
 const row = (p: Partial<RouteWeatherRow> & { kind: RouteWeatherRow['cp']['kind']; at: number; mi: number }): RouteWeatherRow => ({
   cp: { kind: p.kind, alongM: p.mi * 1609.344, aheadM: p.mi * 1609.344, lngLat: [-95, 41], arriveTs: T0 + p.at },
-  place: p.place ?? null, hour: p.hour === undefined ? hour() : p.hour, timezone: 'America/Chicago', hazards: p.hazards ?? [],
+  place: p.place ?? null, hour: p.hour === undefined ? hour() : p.hour, timezone: 'America/Chicago', hazards: p.hazards ?? [], ice: { level: 0, why: '' },
 });
 
 function service(state: RouteWeatherState) {
