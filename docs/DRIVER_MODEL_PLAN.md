@@ -373,7 +373,7 @@ band         = §5.9 on `had time` and `miles`
 ### 5.11 Range for arrival
 
 The likely time comes with a range: the 10th to 90th percentile of the backtest errors for that band. With fewer than
-5 scored loads in the band, the range is left out and the screen says "range after 8 loads like this".
+5 scored loads in the band, the range is left out and the screen says "range after 5 loads like this".
 
 ## 6. Your driving facts: everything the data can say
 
