@@ -2463,3 +2463,16 @@ Found by replaying one exported week through the model on a private copy; nothin
   `workbox-build` exists yet. Both are build-time tools only; nothing in the shipped website changes.
 - **Checked:** `npm audit` finds 0 problems; the service worker's precache list (115 files) is identical before and after.
   Drop the override once `workbox-build` depends on a fixed `glob` itself.
+
+## 2026-12-18 — Phone layout: the cards take the screen's width
+
+- **What:** one side margin for every page, `--ns-gutter` (native.css): 16 px, 10 px up to 480 px wide (phones, the
+  Android app's WebView included). Cards' inner padding `--ns-card-pad`: 16 px, 14 px on phones. A pushed screen
+  (Weather, Fuel now, a Trip, every Data screen, Settings' sub-screens) no longer adds the stack layer's 16 px on top of
+  its content's own 16 px. The pushed screen's top bar lets a long title shrink (ellipsis) instead of running over the
+  back label. Weather: no row of empty bars when the route is dry; "· gusts 27" never splits over two lines; "AHEAD"
+  on the wind dial is drawn over the arrow.
+- **Why:** owner, on a Galaxy S26: bars of empty space left and right. Pushed screens had 32 px on each side of a
+  360 px screen (18% of its width); the main pages 16 px.
+- **Checked:** at 360×780 every card sits 10 px from each edge, Today, Weeks, Map, Settings and every pushed screen.
+  Tablets and desktop keep 16 px.

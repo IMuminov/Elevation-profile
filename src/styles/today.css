@@ -12,7 +12,7 @@
 /* a slot (src/today/slot.ts) only wraps what it rebuilds: it takes no place in the layout */
 .td-slot { display: contents; }
 .td-slot:empty, .td-slot[hidden] { display: none; }
-.td-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border-radius: 22px; background: var(--c-card); box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.td-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: var(--ns-card-pad); border-radius: 22px; background: var(--c-card); box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
 [data-theme='dark'] .td-card, [data-theme='dark'] .td-rows, [data-theme='dark'] .ns-page .td-pill { box-shadow: none; border: 1px solid var(--c-border); }
 
 /* The top row */
@@ -63,7 +63,7 @@
 .td-stale { color: var(--c-warn); }
 
 /* The route's own elevation (src/today/terrainStrip.ts): edge to edge, the driven part filled, the truck a ring on the road */
-.td-terrain { position: relative; height: 104px; margin: 6px -20px 0; }
+.td-terrain { position: relative; height: 104px; margin: 6px calc(-4px - var(--ns-gutter)) 0; }
 .td-terrain[hidden] { display: none; }
 .td-terrain-svg { display: block; width: 100%; height: 100%; }
 .td-terrain-ground { fill: var(--td-line); }
@@ -132,7 +132,7 @@
 .td-fuel .td-wx-wind { margin-top: 5px; }
 
 /* The figures card: net profit, est. MPG, average speed; the week in one row under them */
-.td-metrics { align-items: stretch; gap: 0; padding: 0 16px; }
+.td-metrics { align-items: stretch; gap: 0; padding: 0 var(--ns-card-pad); }
 .td-figures:empty { display: none; }
 .td-counters { width: 100%; display: flex; flex-direction: column; }
 .td-ct-grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr; padding: 12px 0; }
@@ -165,7 +165,7 @@
 .td-capsules { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 
 /* One rows card: "Delivered at another time", then "Needs attention" */
-.td-rows { display: flex; flex-direction: column; padding: 0 16px; border-radius: 22px; background: var(--c-card); box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.td-rows { display: flex; flex-direction: column; padding: 0 var(--ns-card-pad); border-radius: 22px; background: var(--c-card); box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
 .td-rows:not(:has(.td-attention, .td-row)) { display: none; }
 .td-rows-list { display: flex; flex-direction: column; }
 .ns-page .td-row, .td-attention-title { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 0; border: 0; background: none; color: var(--c-fg); font: inherit; font-size: 16px; text-align: left; cursor: pointer; list-style: none; }
@@ -180,7 +180,7 @@
 .td-attention[open] > .td-attention-title > .icon { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .td-attention-title > .icon { transition: none; } }
 .td-row:focus-visible, .td-attention-title:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; border-radius: 6px; }
-.td-attention > .ns-list { margin: 0 -16px; border: 0; border-radius: 0 0 22px 22px; border-top: 1px solid var(--td-line); }
+.td-attention > .ns-list { margin: 0 calc(-1 * var(--ns-card-pad)); border: 0; border-radius: 0 0 22px 22px; border-top: 1px solid var(--td-line); }
 .td-clear { margin: 0; padding: 0 0 14px; }
 
 /* The stop buttons: filled with the accent, a little taller than the pills above them */
@@ -210,7 +210,7 @@
    and Warm graphite at night. On a wide page (iPad) the rain/snow and black ice cards sit side by side. */
 .wx2 { gap: 10px; max-width: 760px; margin: 0 auto; }
 .wx2-here { font-size: 14px; color: var(--c-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wx2-worst { border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 5px; background: var(--c-bad-bg); }
+.wx2-worst { border-radius: 18px; padding: 14px var(--ns-card-pad); display: flex; flex-direction: column; gap: 5px; background: var(--c-bad-bg); }
 .wx2-worst[data-tone='ok'] { background: var(--c-card); }
 .wx2-worst p { margin: 0; }
 .wx2-tagrow { display: flex; align-items: center; gap: 8px; color: var(--c-bad); font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
@@ -252,9 +252,10 @@
 .wx2-wind-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .wx2-wind-big { font-size: 26px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .wx2-wind-big small { font-size: 15px; font-weight: 600; }
+.wx2-gust { white-space: nowrap; }
 .wx2-dial { flex: none; }
 .wx2-dial-face { fill: var(--c-field); stroke: var(--c-border); stroke-width: 2; }
-.wx2-dial-top { font-size: 12px; font-weight: 700; fill: var(--c-muted); }
+.wx2-dial-top { font-size: 12px; font-weight: 700; fill: var(--c-muted); paint-order: stroke; stroke: var(--c-field); stroke-width: 4px; stroke-linejoin: round; }
 .wx2-dial[data-north-up='true'] .wx2-dial-truck { display: none; }
 .wx2-dial-truck { fill: var(--c-fg); }
 .wx2-dial-arrow path { fill: var(--c-primary); stroke: var(--c-primary); }

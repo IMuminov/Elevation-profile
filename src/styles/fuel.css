@@ -9,7 +9,7 @@
 .ns-hero[hidden], .ns-empty[hidden], .ns-row[hidden] { display: none; }
 .fp-fillups > section.ns-fillups, .ns-fillups { display: flex; flex-direction: column; gap: 16px; }
 
-.fp-card { padding: 16px; border: 1px solid var(--c-border); border-radius: 18px; background: var(--c-panel); display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.fp-card { padding: var(--ns-card-pad); border: 1px solid var(--c-border); border-radius: 18px; background: var(--c-panel); display: flex; flex-direction: column; gap: 12px; margin: 0; }
 .fp-card[hidden], .fp-cards[hidden] { display: none; }
 .fp-card-title { margin: 0; font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--c-muted); }
 .fp-trip-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
