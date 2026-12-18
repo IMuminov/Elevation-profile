@@ -167,6 +167,9 @@ export async function openDataItem(page: Page, item: 'Fill-ups' | 'Recorded days
     await page.waitForTimeout(300);
   }
   await w.locator('.ns-layer[data-leaving]').first().waitFor({ state: 'detached' }); // gone once it has slid out
+  // Data is a pill on the Week view (and under the login when logged out)
+  const week = w.getByRole('tab', { name: 'Week', exact: true });
+  if (await week.isVisible() && (await week.getAttribute('aria-selected')) !== 'true') await week.click();
   await w.getByRole('button', { name: 'Data', exact: true }).first().click();
   await w.getByRole('group', { name: 'Data' }).getByRole('button', { name: new RegExp(`^${item}`) }).click();
   const screen = w.getByRole('group', { name: item, exact: true });

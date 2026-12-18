@@ -15,11 +15,13 @@ async function boot(page: Page, path: string) {
 
 const settings = (page: Page) => page.locator('.ns-page[data-page="settings"]');
 
-test('Weeks and Settings are real pages with a large title', async ({ page }) => {
+test('Weeks and Settings are real pages; Weeks has its own top row instead of a large title', async ({ page }) => {
   await boot(page, '/?tab=money'); // the old Money address opens Weeks (Part 12)
   const fin = page.locator('.ns-page[data-page="weeks"]');
   await expect(fin).toBeVisible();
-  await expect(fin.getByRole('heading', { name: 'Weeks', level: 1 })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Weeks' })).toBeVisible();
+  await expect(fin.getByRole('heading', { name: 'Weeks', level: 1 })).toBeHidden(); // owner, 2026-12-18: the tabs at the top instead
+  await expect(fin.locator('.wk-top').getByRole('tablist', { name: 'Weeks views' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Weeks' })).toHaveAttribute('aria-current', 'page');
   await fin.getByRole('button', { name: 'Settings' }).click();
   await expect(settings(page)).toBeVisible();

@@ -262,3 +262,4 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 
 ## Driving history / terrain-aware fuel (separate feature branch)
 - [x] Driving history and terrain fuel implemented on the review branch. See [verification, migration and rollout limits](DRIVING_HISTORY_HANDOFF.md).
+- [x] Weeks redesign (owner, 2026-12-18): tabs Trips · Week · Month in the page's own top row ($ | UZS, Settings); Trips = timeline (design C, `tripsList.ts`), Week = tiles (design B, `weekScreen.ts`, `weekTiles.ts`, `tripTiles.ts`, `weekLine.ts`), Month = calendar (design C, `monthScreen.ts`, `monthCalendar.ts`); no $/h on Week or Trips; styles `src/styles/weeksMain.css`. Unit `weeksPage.test.ts`; e2e `weeks.spec.ts` at Galaxy S26 (360), iPhone 17 Pro (402), iPad 13" portrait (1032) and landscape (1376), light and dark; screenshots `tests/e2e/shots/weeks-{trips,week,month}-*.png`

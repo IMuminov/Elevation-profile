@@ -38,6 +38,8 @@ test('add a load by typing its text; the list shows it after the re-read', async
   let added = false;
   const posts = await boot(page, { loads: () => (added ? [LOAD, NEW_LOAD] : [LOAD]) });
   await page.goto('/?tab=weeks');
+  // Add a load is a pill on the Week view (owner, 2026-12-18); the page opens on Trips
+  await page.locator('.ns-page[data-page="weeks"]').getByRole('tab', { name: 'Week', exact: true }).click();
   await page.getByRole('button', { name: 'Add a load' }).click();
   await expect(sheet(page)).toBeVisible();
   await sheet(page).getByLabel('Paste the load here').fill('Made-up load text: Madeupville to Otherton, 300 mi');

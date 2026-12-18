@@ -116,7 +116,7 @@ test('1440x900: Weeks · Week uses the width', async ({ page, isMobile }) => {
   await boot(page);
   const weeks = page.locator(WEEKS);
   await weeks.getByRole('tab', { name: 'Week', exact: true }).click();
-  const cols = weeks.locator('.wk-cols.is-wide');
+  const cols = weeks.locator('.wk-cols2.is-wide');
   await expect(cols.locator('.wk-hero')).toBeVisible();
   const n = await cols.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').filter((t) => t.endsWith('px')).length);
   expect(n).toBe(2);

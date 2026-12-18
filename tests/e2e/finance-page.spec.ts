@@ -37,6 +37,8 @@ async function boot(page: Page, opts: { loggedIn?: boolean; path?: string; settl
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
   await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1')); // the story load is live: live navigation would ask
+  // the Week view (the page opens on Trips when no view is remembered); set once, so a reload keeps what the page remembers
+  await page.addInitScript(() => { if (!sessionStorage.getItem('e2e:seg')) { localStorage.setItem('ep:seg:weeks', 'week'); sessionStorage.setItem('e2e:seg', '1'); } });
   if (opts.loggedIn !== false) {
     await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
   }
@@ -63,16 +65,32 @@ const SETTLEMENT = {
 };
 
 const fin = (page: Page) => page.locator('.ns-page[data-page="weeks"]');
-const hero = (page: Page) => fin(page).locator('.ns-hero-value').first();
+const hero = (page: Page) => fin(page).locator('.wk-hero .wk-hero-value').first();
+const stepLabel = (page: Page) => fin(page).locator('.wk-step-label');
+const back = (page: Page) => fin(page).getByRole('button', { name: 'Weeks', exact: true }).last().click();
+/** Week → the pay statement row → the statement's screen. */
+async function openStatement(page: Page) {
+  await fin(page).locator('button.wk-row[data-row="statement"]').click();
+  const st = fin(page).locator('.ns-settlement').last();
+  await expect(st).toBeVisible();
+  return st;
+}
+/** Week → "Where the gross went" → the week's waterfall. */
+async function openFlow(page: Page) {
+  await fin(page).locator('.wk-flow-tile').click();
+  const flow = fin(page).locator('.wk-flow .viz-wf').last();
+  await expect(flow).toBeVisible();
+  return flow;
+}
 
 async function noOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
-  const over = await fin(page).evaluate((el) => [...el.querySelectorAll<HTMLElement>('.ns-row, .ns-hero, .ns-tile')].filter((n) => n.scrollWidth > n.clientWidth + 1).length);
+  const over = await fin(page).evaluate((el) => [...el.querySelectorAll<HTMLElement>('.ns-row, .ns-hero, .ns-tile, .wk-hero, .wk-tile, .wk-ttile, .wk-row, .wk-card, .td-pill')].filter((n) => n.scrollWidth > n.clientWidth + 1).length);
   expect(over).toBe(0);
 }
-/** Weeks → a trip's screen. */
+/** Weeks → a trip's screen (its tile on the Week, or its card on Trips). */
 async function openTrip(page: Page, id: string) {
-  await fin(page).locator(`.wk-card[data-trip="${id}"]`).first().click();
+  await fin(page).locator(`.wk-ttile[data-trip="${id}"], .wk-card[data-trip="${id}"]`).first().click();
   const t = fin(page).locator(`.wk-trip[data-trip="${id}"]`);
   await expect(t).toBeVisible();
   return t;
@@ -94,11 +112,15 @@ test.describe('phone', () => {
     // paycheck: $3,400 − 12 % − $500 of fuel bought − $165
     await expect(hero(page)).toHaveText('$2,327');
     await expect(fin(page)).not.toContainText('Settlement ST-1');
+    await expect(fin(page).locator('.wk-row[data-row="statement"]')).toContainText('Not yet');
     await fin(page).getByRole('button', { name: 'Older week' }).click();
     // the statement's net pay: no DEF, no maintenance or costs added by hand typed
     await expect(hero(page)).toHaveText('$1,640');
-    await expect(fin(page).locator('.ns-hero').first()).toContainText('Settled · statement ST-1');
-    const st = fin(page).locator('.ns-settlement');
+    await expect(fin(page).locator('.wk-hero .wk-hero-cap')).toContainText('Settled · statement ST-1');
+    await expect(fin(page).locator('.wk-row[data-row="statement"]')).toContainText('$1,640');
+    await noOverflow(page);
+    await tapTargets(page);
+    const st = await openStatement(page);
     await expect(st).toContainText('Settlement ST-1');
     await expect(st).toContainText('$1,640.00');
     await expect(st.locator('.ns-row', { hasText: 'Truck mileage' })).toContainText('300 mi at $0.10/mi · the loads here: 780 mi');
@@ -119,6 +141,7 @@ test.describe('phone', () => {
     await page.keyboard.press('Escape');
 
     await st.getByRole('button', { name: /Use as weekly costs for unsettled weeks/ }).click();
+    if (await st.isVisible()) await back(page);
     await expect(hero(page)).toHaveText('$1,640'); // the settled week does not use the weekly costs
 
     // the trip's receipt shows the statement's figures: company as paid ($1,500 − $1,320), its tolls; no toll box
@@ -137,14 +160,15 @@ test.describe('phone', () => {
 
   test('the week shows the net of the story load, and its receipt adds up to the same number', async ({ page }) => {
     await boot(page);
-    await expect(fin(page).getByRole('heading', { name: 'Weeks', level: 1 })).toBeVisible();
+    await expect(fin(page).getByRole('tab', { name: 'Week', exact: true })).toHaveAttribute('aria-selected', 'true');
     // the paycheck: $3,400 gross − 12 % − the $500 of fuel bought this week (Wednesday's fill-up)
     await expect(hero(page)).toHaveText('$2,492');
-    await expect(fin(page)).toContainText('from $3,400 gross · 2 trips');
-    const card = fin(page).locator('.wk-card[data-trip="MADE-LOAD-1"]');
-    await expect(card).toContainText('$2,400 gross');
-    await expect(card.locator('.wk-card-earned')).toHaveText('$1,612');
-    await expect(fin(page).locator('.ns-hero .ns-wait-chip')).toHaveCount(0); // nothing is left waiting
+    await expect(fin(page).locator('.wk-hero .wk-hero-sub')).toContainText('from $3,400 gross');
+    await expect(fin(page).locator('.wk-ttile')).toHaveCount(2);
+    const card = fin(page).locator('.wk-ttile[data-trip="MADE-LOAD-1"]');
+    await expect(card).toContainText('of $2,400');
+    await expect(card.locator('.wk-ttile-earned')).toHaveText('$1,612');
+    await expect(fin(page).locator('.wk-hero .ns-wait-chip')).toHaveCount(0); // nothing is left waiting
     await noOverflow(page);
     await tapTargets(page);
     await page.screenshot({ path: 'tests/e2e/shots/finance-week-phone.png' });
@@ -210,31 +234,32 @@ test.describe('phone', () => {
   test('the week stepper reaches last week; Month lists months and opens its weeks', async ({ page }) => {
     await boot(page);
     await fin(page).getByRole('button', { name: 'Older week' }).click();
-    await expect(fin(page).locator('.ns-stepper-label')).toContainText('Last week');
+    await expect(stepLabel(page)).toContainText('Last week');
     // the old load lies before the first fill-up: its fuel is an estimate (miles ÷ planning MPG × the first price)
-    await expect(fin(page).locator('.wk-card[data-trip="T3"] .wk-card-earned')).toHaveText(/\$[\d,]+/);
+    await expect(fin(page).locator('.wk-ttile[data-trip="T3"] .wk-ttile-earned')).toHaveText(/\$[\d,]+/);
     await expect(hero(page)).toHaveText('$864'); // $1,500 − 12 % − the $456 bought on Saturday
     await fin(page).getByRole('tab', { name: 'Month' }).click();
-    const month = fin(page).locator('.ns-month-wrap .ns-row-btn', { hasText: 'December 2026' });
+    const month = fin(page).locator('.wk-month', { hasText: 'December' });
+    await expect(month).toHaveAttribute('aria-current', 'true');
     // $3,400 this week + 6/7 of last week's $1,500 (the week of Nov 30 is split by days)
-    await expect(month).toContainText('$4,686 gross');
-    await month.click();
-    const layer = fin(page).getByRole('group', { name: 'December 2026' });
-    await expect(layer).toBeVisible();
-    await layer.getByRole('button', { name: /This week/ }).click();
-    await expect(fin(page).getByRole('tab', { name: 'Week' })).toHaveAttribute('aria-selected', 'true');
+    await expect(fin(page).locator('.wk-mhero')).toContainText('December so far');
+    await expect(fin(page).locator('.wk-mhero')).toContainText('from $4,686 gross');
+    // the calendar's net of this week opens it on the Week tab
+    await fin(page).getByRole('button', { name: /^Week of 2026-12-07: \$2,492 net/ }).click();
+    await expect(fin(page).getByRole('tab', { name: 'Week', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(stepLabel(page)).toContainText('This week');
     await expect(hero(page)).toHaveText('$2,492');
   });
 
-  test('net by week (G1): tapping a column or an arrow key selects the week; the waterfall (G2) adds up to the hero', async ({ page }) => {
+  test('the waterfall (G2) adds up to the hero; the stepper and the Month calendar select the week', async ({ page }) => {
     await boot(page);
-    const chart = fin(page).getByRole('group', { name: 'Net profit by week' });
-    const label = fin(page).locator('.ns-stepper-label');
-    await expect(chart.locator('.viz-col[aria-current="true"]')).toHaveAttribute('aria-label', 'This week · Dec 7 – 13: $2,492');
+    const label = stepLabel(page);
+    await expect(label).toContainText('This week');
     await expect(hero(page)).toHaveText('$2,492');
+    const heroText = await hero(page).textContent();
 
     // every cost in dollars, and the printed rows add up to the printed net
-    const flow = fin(page).locator('.viz-wf').first();
+    const flow = await openFlow(page);
     await expect(flow).toContainText('Company');
     await expect(flow.locator('.viz-wf-row[data-id="cut"] .viz-wf-amt')).toHaveText('− $408');
     // by the paycheck (docs/WEEKS_TRIPS_PLAN.md §4.7): the fuel bought this week, so the rows add up with no plug row
@@ -252,37 +277,34 @@ test.describe('phone', () => {
     expect(netText).toMatch(/^-?\$[\d,]+$/);
     const net = dollars(netText);
     expect(amts.reduce((t, a) => t + dollars(a), 0)).toBe(net);
-    expect(`$${net.toLocaleString('en-US')}`).toBe(await hero(page).textContent());
+    expect(`$${net.toLocaleString('en-US')}`).toBe(heroText);
+    await back(page);
 
-    // tap last week's column
-    await chart.getByRole('button', { name: /^Last week/ }).click();
+    // the stepper: last week, then back to this week
+    await fin(page).getByRole('button', { name: 'Older week' }).click();
     await expect(label).toContainText('Last week');
     await expect(hero(page)).toHaveText('$864');
-    await expect(chart.locator('.viz-col[aria-current="true"]')).toHaveAttribute('aria-label', /^Last week · Nov 30 – Dec 6/);
-    // the arrow key moves the selection, and focus stays on the chart
-    await page.keyboard.press('ArrowRight');
+    await fin(page).getByRole('button', { name: 'Newer week' }).click();
     await expect(label).toContainText('This week');
     await expect(hero(page)).toHaveText('$2,492');
-    await expect(chart.locator('.viz-col[aria-current="true"]')).toBeFocused();
     await noOverflow(page);
     await tapTargets(page);
-    const widths = await chart.getByRole('button').evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().width));
-    expect(widths.length).toBeGreaterThan(0);
-    for (const w of widths) expect(w).toBeGreaterThanOrEqual(43.5);
 
-    // Month: the weeks under their months; a column opens its week
+    // Month: the calendar's rows end on each week's net; the week of Nov 30 (mostly December) opens on the Week tab
     await fin(page).getByRole('tab', { name: 'Month' }).click();
-    const byMonth = fin(page).getByRole('group', { name: 'Net profit by week, by month' });
-    await expect(byMonth.getByRole('button')).toHaveCount(3); // Nov 30 – Dec 6 in November (1 day) and December (6 days), Dec 7 – 13
-    await expect(fin(page).locator('.ns-month-wrap .ns-row-btn', { hasText: 'December 2026' })).toBeVisible(); // month rows stay beneath
-    await byMonth.getByRole('button', { name: /^November 2026/ }).click();
-    await expect(fin(page).getByRole('tab', { name: 'Week' })).toHaveAttribute('aria-selected', 'true');
+    const lastWeek = fin(page).getByRole('button', { name: /^Week of 2026-11-30: \$864 net/ });
+    await expect(lastWeek).toBeVisible();
+    await expect(fin(page).locator('.wk-month', { hasText: 'December' })).toBeVisible(); // month rows stay beneath
+    await tapTargets(page);
+    await lastWeek.click();
+    await expect(fin(page).getByRole('tab', { name: 'Week', exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(label).toContainText('Last week');
+    await expect(hero(page)).toHaveText('$864');
   });
 
   test('late in the week (Saturday) the current week is still "This week" (D1)', async ({ page }) => {
     await boot(page, { time: '2026-12-12T15:00:00Z' });
-    const label = fin(page).locator('.ns-stepper-label');
+    const label = stepLabel(page);
     await expect(label).toContainText('This week');
     await expect(label).toContainText('Dec 7 – 13');
     await fin(page).getByRole('button', { name: 'Older week' }).click();
@@ -307,7 +329,7 @@ test.describe('phone', () => {
       await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
       const check = async () => {
         const r = await new AxeBuilder({ page }).include('.ns-page[data-page="weeks"], .ns-sheet-root').analyze();
-        expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+        expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
       };
       await expect(hero(page)).toHaveText('$2,492');
       await check();
@@ -332,16 +354,17 @@ test.describe('iPad', () => {
   test.use({ viewport: { width: 1194, height: 834 }, hasTouch: true });
   test.skip(({ isMobile }) => isMobile, 'iPad checks run once, in the desktop project with an iPad viewport');
 
-  test('the week in two columns under its chart; the same net as the phone; a trip\'s receipt', async ({ page }) => {
+  test('the week in two columns; the same net as the phone; a trip\'s receipt', async ({ page }) => {
     await boot(page);
     await expect(hero(page)).toHaveText('$2,492');
-    const chart = fin(page).getByRole('group', { name: 'Net profit by week' });
-    await expect(chart).toBeVisible();
-    const [c, b] = [(await chart.boundingBox())!, (await hero(page).boundingBox())!];
-    expect(c.y + c.height).toBeLessThan(b.y); // the chart sits above the week
-    await chart.getByRole('button', { name: /^Last week/ }).click();
+    // two columns: the net and its tiles on the left, the week's trips and money on the right
+    await expect(fin(page).locator('.wk-cols2.is-wide')).toBeVisible();
+    const [l, r] = [(await hero(page).boundingBox())!, (await fin(page).locator('.wk-ttiles').boundingBox())!];
+    expect(l.x + l.width).toBeLessThanOrEqual(r.x); // the trips sit beside the net
+    expect(r.y).toBeLessThan(l.y + l.height + 200);
+    await fin(page).getByRole('button', { name: 'Older week' }).click();
     await expect(hero(page)).toHaveText('$864');
-    await chart.getByRole('button', { name: /^This week/ }).click();
+    await fin(page).getByRole('button', { name: 'Newer week' }).click();
     await expect(hero(page)).toHaveText('$2,492');
     const trip = await openTrip(page, 'MADE-LOAD-1');
     await expect(trip.locator('.wk-receipt .viz-wf-row[data-kind="total"] .viz-wf-amt').first()).toHaveText('$1,612');
@@ -355,7 +378,7 @@ test.describe('iPad', () => {
 
   test('late in the week (Saturday) the stepper still says "This week" (D1)', async ({ page }) => {
     await boot(page, { time: '2026-12-12T15:00:00Z' });
-    const label = fin(page).locator('.ns-stepper-label');
+    const label = stepLabel(page);
     await expect(label).toContainText('This week');
     await expect(label).toContainText('Dec 7 – 13');
   });

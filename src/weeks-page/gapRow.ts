@@ -1,8 +1,6 @@
 // A gap piece as a thin row between two trip cards (docs/WEEKS_TRIPS_PLAN.md §6.2 section 4): "Between loads · 96
 // empty mi · 18 h 30 min · ≈ $58 fuel". It opens the gap's screen: its stops, hours and fuel (Part 8). `gapText` is
 // pure.
-import { h } from '../ui/dom';
-import { icon } from '../ui/icons';
 import type { Gap, GapPiece } from '../work/types';
 import { approx, dayTime, galText, hoursText, numMiles, SRC_WORD, usdOr, WORDS } from './words';
 
@@ -30,13 +28,4 @@ export function gapText(p: GapPiece, gap: Gap | null, now: number): GapText {
       { label: 'Idle', value: f.idleS === null ? '—' : `${hoursText(f.idleS / 3600)} · ${f.idleGal === null ? '—' : galText(f.idleGal)} · ${usdOr(f.idleUsd, true)}` },
     ],
   };
-}
-
-/** The row; it opens the gap's screen (`gapScreen.ts`). */
-export function gapRow(p: GapPiece, gap: Gap | null, now: number, open: (p: GapPiece, gap: Gap | null, opener: HTMLElement) => void): HTMLElement {
-  const g = gapText(p, gap, now);
-  const btn: HTMLElement = h('button', { type: 'button', class: 'wk-gap', onclick: () => open(p, gap, btn) },
-    h('span', { class: 'wk-gap-text' }, h('span', { class: 'wk-gap-title' }, g.title), h('span', { class: 'wk-gap-line' }, g.line)),
-    h('span', { class: 'wk-gap-chev', 'aria-hidden': 'true' }, icon('chevronRight', 18)));
-  return h('div', { class: 'wk-gap-wrap', 'data-gap': p.gapId, 'data-start': String(p.startTs) }, btn);
 }

@@ -49,6 +49,7 @@ for (const scheme of SCHEMES) {
       for (const tab of PAGES) {
         const weeks = page.locator('.ns-page[data-page="weeks"]');
         if (tab === 'weeks-trip') {
+          await weeks.getByRole('tab', { name: 'Trips', exact: true }).click();
           await weeks.locator('.wk-card[data-trip="T1"]').first().click();
           await expect(weeks.locator('.wk-trip[data-trip="T1"]')).toBeVisible();
         } else if (tab === 'weeks-data') {
@@ -56,9 +57,16 @@ for (const scheme of SCHEMES) {
           await openDataItem(page, 'Fill-ups');
         } else {
           await goTab(page, tab);
-          if (tab === 'weeks') await expect(weeks.locator('.wk-hero')).toBeVisible();
-          // the page has loaded (Today has no large title since 2026-12-17: its live card instead)
-          if (tab === 'today') await expect(page.locator('.ns-page[data-page="today"] .td-body')).toBeVisible();
+          // the page has loaded (Today has no large title since 2026-12-17: its live card instead; Weeks none since
+          // 2026-12-18: its tabs, and each of its three views is checked)
+          if (tab === 'weeks') {
+            for (const [seg, ready] of [['Week', '.wk-hero'], ['Month', '.wk-cal'], ['Trips', '.wk-rail']] as const) {
+              await weeks.getByRole('tab', { name: seg, exact: true }).click();
+              await expect(weeks.locator(ready)).toBeVisible();
+              const rv = await new AxeBuilder({ page }).include('.ns-page[data-page="weeks"]').analyze();
+              expect(rv.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`), `${scheme} ${theme} weeks ${seg}`).toEqual([]);
+            }
+          } else if (tab === 'today') await expect(page.locator('.ns-page[data-page="today"] .td-body')).toBeVisible();
           else if (tab !== 'map') await expect(page.locator(`.ns-page[data-page="${tab}"] h1`).first()).toBeVisible();
         }
         // the Map page is checked for colour only (its landmarks are layout.spec's subject); the map canvas is not ours to colour
