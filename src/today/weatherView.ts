@@ -68,7 +68,7 @@ export function weatherTile(svc: Pick<WeatherNowService, 'get' | 'subscribe'>, o
 }
 
 /** The Weather screen's content. `start` when shown, `stop` when it closes (the compass listens only meanwhile). */
-export function weatherScreen(svc: Pick<WeatherNowService, 'get' | 'subscribe' | 'refresh'>, now: () => number, compass: WindCompass = createWindCompass()): { el: HTMLElement; start(): void; stop(): void } {
+export function weatherScreen(svc: Pick<WeatherNowService, 'get' | 'subscribe' | 'refresh'>, now: () => number, compass: WindCompass = createWindCompass(), along: { el: HTMLElement; start(): void; stop(): void } | null = null): { el: HTMLElement; start(): void; stop(): void } {
   const glyph = h('span', { class: 'wx-glyph', 'aria-hidden': 'true' });
   const temp = h('span', { class: 'wx-temp' });
   const cond = h('p', { class: 'wx-cond' });
@@ -76,7 +76,8 @@ export function weatherScreen(svc: Pick<WeatherNowService, 'get' | 'subscribe' |
   const rows = h('dl', { class: 'wx-rows' });
   const card = h('section', { class: 'td-card wx-card', 'aria-label': 'Weather now' },
     h('div', { class: 'wx-top' }, glyph, temp), cond, rows, when);
-  const el = h('div', { class: 'wx-screen' }, card, compass.el);
+  // the weather along the route right under the card, then the compass (2026-12-18)
+  const el = h('div', { class: 'wx-screen' }, card, along?.el, compass.el);
   const draw = (s: WeatherNowState): void => {
     const w = s.weather;
     compass.setWind(w ? w.windFromDeg : null);
@@ -100,7 +101,8 @@ export function weatherScreen(svc: Pick<WeatherNowService, 'get' | 'subscribe' |
       draw(svc.get());
       void svc.refresh();
       compass.start();
+      along?.start();
     },
-    stop() { off?.(); off = null; compass.stop(); },
+    stop() { off?.(); off = null; compass.stop(); along?.stop(); },
   };
 }

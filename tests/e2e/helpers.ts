@@ -30,10 +30,24 @@ export async function mockMapNetwork(page: Page): Promise<void> {
   );
   await page.route('**/open.er-api.com/**', (r) => r.abort());
   // the weather where the truck is now (Today's tile): a made-up answer in Open-Meteo's shape
-  await page.route('**/api.open-meteo.com/v1/forecast**', (r) => r.fulfill({
-    json: { latitude: 41.25, longitude: -95.75, current: { time: '2026-12-10T15:00', temperature_2m: 5, apparent_temperature: 1, relative_humidity_2m: 80, precipitation: 0, weather_code: 3, cloud_cover: 100, pressure_msl: 1013, wind_speed_10m: 6.26, wind_direction_10m: 315, wind_gusts_10m: 12, visibility: 20000, is_day: 1 } },
-    headers: { 'access-control-allow-origin': '*' },
-  }));
+  // and the hourly forecast along the route (Today → Weather → Along the route): every place cloudy at 2 °C, snowing
+  // from 18:00 to 20:00 UTC on 2026-12-09 (the tests' "now" is 15:00 UTC); one object per place asked
+  await page.route('**/api.open-meteo.com/v1/forecast**', (r) => {
+    const q = new URL(r.request().url()).searchParams;
+    if (q.has('hourly')) {
+      const n = Number(q.get('forecast_hours') ?? 48) + 1, t0 = Date.UTC(2026, 11, 9, 14) / 1000;
+      const col = <T>(f: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => f(i));
+      const snow = (i: number): boolean => i >= 4 && i <= 6;
+      const one = { timezone: 'America/New_York', hourly: { time: col((i) => t0 + i * 3600), temperature_2m: col((i) => (snow(i) ? -1 : 2)), precipitation_probability: col((i) => (snow(i) ? 80 : 10)),
+        precipitation: col(() => 0), weather_code: col((i) => (snow(i) ? 73 : 3)), wind_speed_10m: col(() => 5), wind_direction_10m: col(() => 270), wind_gusts_10m: col(() => 9), visibility: col(() => 20000), is_day: col(() => 1) } };
+      const places = (q.get('latitude') ?? '').split(',');
+      return r.fulfill({ json: places.length > 1 ? places.map(() => one) : one, headers: { 'access-control-allow-origin': '*' } });
+    }
+    return r.fulfill({
+      json: { latitude: 41.25, longitude: -95.75, current: { time: '2026-12-10T15:00', temperature_2m: 5, apparent_temperature: 1, relative_humidity_2m: 80, precipitation: 0, weather_code: 3, cloud_cover: 100, pressure_msl: 1013, wind_speed_10m: 6.26, wind_direction_10m: 315, wind_gusts_10m: 12, visibility: 20000, is_day: 1 } },
+      headers: { 'access-control-allow-origin': '*' },
+    });
+  });
 }
 
 export async function mockGeocodeAndRoute(page: Page): Promise<void> {
