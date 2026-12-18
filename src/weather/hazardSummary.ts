@@ -1,9 +1,8 @@
-// What the Weather screen leads with (pure): the worst hazard on the way, the rain and snow place by place, the black
-// ice scale, the strongest wind ahead, the wind's side against the truck, and a truck stop before the worst.
+// What the Weather screen leads with (pure): the worst hazard on the way, the rain and snow place by place, the wind's
+// side against the truck, and a truck stop before the worst.
 import { WEATHER } from '../config';
 import type { StopOnRoute } from '../stops/truckStops';
 import { displaySpeed } from '../util/units';
-import type { IceLevel } from './blackIce';
 import { compassPoint } from './now';
 import { HAZARD_TEXT, milesText, skyText, type Hazard } from './routeForecast';
 import type { RouteWeatherRow } from './routeForecastService';
@@ -15,7 +14,7 @@ export const placeName = (r: RouteWeatherRow): string =>
   r.place ?? (r.cp.kind === 'end' ? 'the end of the route' : `mile ${milesText(r.cp.alongM).replace(' mi', '')}`);
 
 /** Worst first: what most often stops a truck or puts it in the ditch. */
-const RANK: readonly Hazard[] = ['ice', 'storm', 'snow', 'wind', 'fog', 'heavy-rain'];
+export const RANK: readonly Hazard[] = ['ice', 'storm', 'snow', 'wind', 'fog', 'heavy-rain'];
 
 export interface WorstAhead { hazard: Hazard; row: RouteWeatherRow; title: string; why: string }
 
@@ -68,37 +67,6 @@ export function precipBars(rows: readonly RouteWeatherRow[]): PrecipBar[] {
     const level: PrecipBar['level'] = isHeavy(x.code) || mm >= 4 ? 2 : wet ? 1 : 0;
     return { h: level === 0 ? 0.06 : Math.min(1, 0.25 + mm / 5), level, snow: isSnowCode(x.code) };
   });
-}
-
-/** The wettest place on the way, in words ("Heavy snow near Sidney, NE"), with its row; null when dry all the way. */
-export function precipWorst(rows: readonly RouteWeatherRow[]): { text: string; heavy: boolean; row: RouteWeatherRow } | null {
-  const bars = precipBars(rows), withHour = rows.filter((r) => r.hour);
-  let k = -1;
-  bars.forEach((b, i) => { if (b.level > 0 && (k < 0 || b.level > bars[k]!.level || (b.level === bars[k]!.level && b.h > bars[k]!.h))) k = i; });
-  if (k < 0) return null;
-  const r = withHour[k]!, heavy = bars[k]!.level === 2;
-  const what = skyText(r.hour!).split(' · ')[0]!;
-  return { text: `${what} ${r.cp.kind === 'here' ? 'where you are' : `near ${placeName(r)}`}`, heavy, row: r };
-}
-
-/** The black ice scale: now, and the first place at watch and the first at high. */
-export function iceScale(rows: readonly RouteWeatherRow[]): { now: IceLevel; watch: RouteWeatherRow | null; high: RouteWeatherRow | null } {
-  const withHour = rows.filter((r) => r.hour);
-  return {
-    now: withHour[0]?.ice.level ?? 0,
-    watch: withHour.find((r) => r.ice.level === 1) ?? null,
-    high: withHour.find((r) => r.ice.level === 2) ?? null,
-  };
-}
-
-/** The strongest gust on the way (gusts, else wind) with its row; null with no wind data. */
-export function windAhead(rows: readonly RouteWeatherRow[]): { mph: number; row: RouteWeatherRow; strong: boolean } | null {
-  let best: { v: number; row: RouteWeatherRow } | null = null;
-  for (const row of rows) {
-    const v = row.hour?.gustMps ?? row.hour?.windMps ?? null;
-    if (v !== null && (!best || v > best.v)) best = { v, row };
-  }
-  return best ? { mph: mph(best.v), row: best.row, strong: best.v >= WEATHER.route.gustWarnMps } : null;
 }
 
 export type WindSide = 'ahead' | 'right' | 'behind' | 'left';

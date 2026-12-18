@@ -1,8 +1,8 @@
-// Black ice from the forecast, and what the Weather screen leads with: the worst hazard, rain and snow bars, the ice
-// scale, the wind against the truck, and a truck stop before the worst. Made-up forecasts and stops.
+// Black ice from the forecast, and what the Weather screen leads with: the worst hazard, rain and snow bars, the wind
+// against the truck, and a truck stop before the worst. Made-up forecasts and stops.
 import { describe, expect, it } from 'vitest';
 import { iceRisk } from '../../../src/weather/blackIce';
-import { iceScale, precipBars, precipWorst, stopBefore, windAhead, windSide, worstAhead } from '../../../src/weather/hazardSummary';
+import { precipBars, stopBefore, windSide, worstAhead } from '../../../src/weather/hazardSummary';
 import type { ForecastHour, Hazard } from '../../../src/weather/routeForecast';
 import type { RouteWeatherRow } from '../../../src/weather/routeForecastService';
 import type { IceLevel } from '../../../src/weather/blackIce';
@@ -26,6 +26,9 @@ describe('iceRisk', () => {
     expect(iceRisk([], hour({ surfaceC: 0, tempC: 0, dewC: -1 })).level).toBe(1);
     expect(iceRisk([], hour({ surfaceC: -8, tempC: -6, dewC: -15 })).level).toBe(0);
     expect(iceRisk([hour({ precipMm: 3, code: 63 })], hour({ precipMm: 3, code: 63, surfaceC: 8 })).level).toBe(0);
+  });
+  it('while it snows the snow is the danger: ice under it is only a watch', () => {
+    expect(iceRisk([], hour({ code: 73, precipMm: 2, surfaceC: -3, tempC: -3 }))).toEqual({ level: 1, why: 'Snow on the road: ice can form under it' });
   });
   it('no surface temperature: the air stands in', () => {
     expect(iceRisk([], hour({ code: 61, precipMm: 1, surfaceC: null, tempC: -1 })).level).toBe(2);
@@ -55,22 +58,11 @@ describe('the summary', () => {
     expect(worstAhead([row(0), row(1, { hazards: ['wind'], hour: { gustMps: 25 } })])!.title).toBe('Gusts 56 mph');
     expect(worstAhead([row(0)])).toBeNull();
   });
-  it('rain and snow: a bar per place with a forecast, the heaviest in words', () => {
+  it('rain and snow: a bar per place with a forecast', () => {
     const bars = precipBars(rows);
     expect(bars).toHaveLength(4);
     expect(bars.map((b) => b.level)).toEqual([0, 0, 2, 0]);
     expect(bars[2]!.snow).toBe(true);
-    expect(precipWorst(rows)).toMatchObject({ text: 'Heavy snow near Town 2', heavy: true });
-    expect(precipWorst([row(0), row(1)])).toBeNull();
-  });
-  it('the ice scale: now, the first watch, the first high', () => {
-    const s = iceScale(rows);
-    expect(s.now).toBe(0);
-    expect(s.watch!.place).toBe('Town 2');
-    expect(s.high!.place).toBe('Town 3');
-  });
-  it('the strongest gust ahead', () => {
-    expect(windAhead(rows)).toMatchObject({ mph: 58, strong: true });
   });
   it('the wind against the truck', () => {
     expect(windSide(270, 0)).toMatchObject({ side: 'left', text: 'from your left', relDeg: 270 });

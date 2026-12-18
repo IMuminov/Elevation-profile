@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The Weather screen, hazards first: driven by made-up services (the weather here, the route forecast) and a fake
+// The Weather screen, adaptive: driven by made-up services (the weather here, the route forecast) and a fake
 // compass sensor.
 import { describe, expect, it, vi } from 'vitest';
 import { weatherScreen, type StopAhead } from '../../../src/today/weatherScreen';
@@ -46,16 +46,21 @@ describe('weatherScreen', () => {
     row(0),
     row(1, { hazards: ['snow'] }, { code: 75, precipMm: 3, precipPct: 90 }),
     row(2, { ice: { level: 1, why: 'Wet road near freezing (1°)' } }),
-    row(3, { hazards: ['ice', 'wind'], ice: { level: 2, why: 'Road wet from snow in the last 3 h, road surface at −4°, clear sky' } }, { gustMps: 26 }),
+    row(3, { hazards: ['ice', 'wind'], ice: { level: 2, why: 'Road wet from snow in the last 3 h, road surface at −4°, clear sky' } }, { gustMps: 26, surfaceC: -4 }),
     row(4),
   ];
-  it('leads with the worst hazard ahead, then a stop before it', () => {
+  it('black ice ahead takes the big card, then the other hazards small, then a stop before it', () => {
     const stop: StopAhead = { stop: { alongM: 120 * MI, offM: 100, stop: { ref: '1', brand: 'pilot', name: 'Made-up Travel Center', lngLat: [0, 0], street: '', city: 'Townsville', state: 'WY' } }, arriveTs: T0 + 2.5 * H, timezone: 'America/Denver', restNote: 'your 10-h break is due about 10:30 MST' };
     const t = setup(ROWS, { stop });
-    expect(q('.wx2-worst').dataset.tone).toBe('bad');
-    expect(q('.wx2-worst-title').textContent).toBe('Black ice likely');
-    expect(q('.wx2-worst-where').textContent).toBe('Town 3 · 11:36 MST · in 3 h 36 min');
-    expect(q('.wx2-worst-why').textContent).toContain('road surface at −4°');
+    expect(q('.wxh').dataset.kind).toBe('ice');
+    expect(q('.wxh-cap').textContent).toBe('Black ice · in 3 h 36 min');
+    expect(q('.wxh-title').textContent).toBe('Black icelikely');
+    expect(q('.wxh-big').textContent).toBe('−4°');
+    expect(q('.wxh-sub').textContent).toContain('Town 3 · 11:36 MST');
+    expect(q('.wxh-sub').textContent).toContain('road surface at −4°');
+    expect(document.querySelector('.wxa-ice')).not.toBeNull();
+    const tiles = [...document.querySelectorAll<HTMLElement>('.wxh-tile')];
+    expect(tiles.map((x) => `${x.textContent}:${x.dataset.level}`)).toEqual(['SnowFrom 09:12:2', 'WindGusts 58:2', 'RainNone:0']);
     expect(q('.wx2-stop').hidden).toBe(false);
     expect(q('.wx2-stop-where').textContent).toBe('Made-up Travel Center, Townsville, WY · 10:30 MST');
     expect(q('.wx2-stop-why').textContent).toBe('60 mi before Town 3 · your 10-h break is due about 10:30 MST');
@@ -64,35 +69,55 @@ describe('weatherScreen', () => {
     expect(t.along.start).toHaveBeenCalled();
     expect(t.nowSvc.refresh).toHaveBeenCalled();
   });
-  it('rain and snow, black ice and wind, each with now and the worst ahead', () => {
-    setup(ROWS);
-    expect(q('[aria-label="Rain and snow"] .wx2-now').textContent).toBe('Now: light snow');
-    expect(document.querySelectorAll('.wx2-bars span')).toHaveLength(5);
-    expect(q('[aria-label="Rain and snow"] .wx2-line').textContent).toBe('Heavy snow near Town 1 · 09:12 MST');
-    expect(q('[aria-label="Black ice"]').dataset.level).toBe('2');
-    expect(q('.wx2-scale-words').textContent).toBe('LowWatch · Town 2High · 11:36 MST');
-    // heading north, wind from the west: from the left, the arrow on the dial's left
-    expect(q('.wx2-wind .wx2-now').textContent).toBe('from your left');
-    expect(q('.wx2-wind-big').textContent).toBe('24 mph · gusts 41');
-    expect(document.querySelector('.wx2-dial-arrow')!.getAttribute('transform')).toBe('rotate(270 48 48)');
-    expect(q('.wx2-wind .wx2-line').textContent).toBe('Gusts 58 at Town 3 · 11:36 MST');
-    expect(q('.wx2-places').textContent).toContain('All 5 places');
+  it('the road line: here, where the weather turns, the end; all places one tap away', () => {
+    const t = setup(ROWS);
+    const li = [...document.querySelectorAll<HTMLElement>('.wxr li')];
+    expect(li.map((x) => x.dataset.h)).toEqual(['none', 'snow', 'none', 'ice', 'none']);
+    expect(li[0]!.querySelector('.wxr-place')!.textContent).toBe('Now You are here');
+    expect(li[3]!.querySelector('.wxr-chip')!.textContent).toBe('Black ice');
+    expect(li[4]!.querySelector('.wxr-place')!.textContent).toBe('12:48 Town 4');
+    q('.wxr-all').click();
+    expect(t.openPlaces).toHaveBeenCalled();
+    expect(q('.wxr-all').textContent).toBe('All 5 places');
   });
-  it('no hazards: says the route is clear; no heading: north up', () => {
-    setup([row(0), row(1), row(4)], { heading: null });
-    expect(q('.wx2-worst').dataset.tone).toBe('ok');
-    expect(q('.wx2-worst-title').textContent).toBe('No driving hazards');
-    expect(q('.wx2-worst-where').textContent).toBe('All the way to Town 4 · 12:48 MST');
+  it('only wind on the way: the wind card, against the truck', () => {
+    // the road runs east (west to east), the wind from the north: from the truck's left
+    setup([row(0), row(1), row(2, { hazards: ['wind'] }, { gustMps: 23.2, windMps: 13.9, windFromDeg: 0 }), row(4)]);
+    expect(q('.wxh').dataset.kind).toBe('wind');
+    expect(q('.wxh-big').textContent).toBe('52 mph');
+    expect(q('.wxh-side').textContent).toBe('Wind from your left');
+    expect(q('.wxa-windpic').getAttribute('aria-label')).toBe('Seen from above: the wind from your left');
+    expect(document.querySelectorAll('.wxh .wxa-bar')).toHaveLength(4);
+  });
+  it('nothing on the way: a clear card, with the moon at night', () => {
+    const t = setup([row(0, {}, { tempC: 18 }), row(1, {}, { tempC: 22 }), row(4, {}, { tempC: 15 })], { heading: null });
+    expect(q('.wxh').dataset.kind).toBe('clear');
+    expect(q('.wxh-title').textContent).toBe('Clear allthe way');
+    expect(q('.wxh-sub').textContent).toBe('Light snow here, dry roads to Town 4 · 12:48 MST');
+    expect([...document.querySelectorAll('.wxh-stat')].map((x) => x.textContent)).toEqual(['22°', '15°', '18 mph']);
+    expect(document.querySelector('.wxa-sun')).not.toBeNull();
     expect(q('.wx2-stop').hidden).toBe(true);
-    expect(q('.wx2-wind .wx2-now').textContent).toBe('from the W');
-    expect(q('.wx2-dial').dataset.northUp).toBe('true');
-    expect(q('.wx2-dial-top').textContent).toBe('N');
+    t.nowSvc.set({ weather: { ...W, isDay: false } });
+    expect(q('.wxh').dataset.night).toBe('true');
+    expect(document.querySelector('.wxa-moon')).not.toBeNull();
+  });
+  it('the big card is rebuilt only when what it says changes', () => {
+    const t = setup(ROWS);
+    const card = q('.wxh');
+    t.routeSvc.set({ fetchedAt: T0 + 1 });
+    expect(q('.wxh')).toBe(card);
+    t.routeSvc.set({ rows: [row(0), row(4)] });
+    expect(q('.wxh')).not.toBe(card);
   });
   it('no route: the weather here, and asks for a route', () => {
     setup([], { status: 'no-route' });
-    expect(q('.wx2-worst-title').textContent).toBe('Snow');
-    expect(q('.wx2-worst-why').textContent).toContain('Put a route on the map');
-    expect(q('.wx2-places').hidden).toBe(true);
+    // light snow at −1° here: the snow leads, the ice under it is a watch
+    expect(q('.wxh').dataset.kind).toBe('snow');
+    expect(q('.wxh-cap').textContent).toBe('Snow ahead · now');
+    expect(q('.wxh-title').textContent).toBe('Snownow');
+    expect(q('.wxh-sub').textContent).toBe('Where you are, now. Put a route on the map to see what is ahead.');
+    expect([...document.querySelectorAll('.wxh-tile')].map((x) => x.textContent)).toEqual(['WindGusts 41', 'Black iceWatch', 'RainNone']);
+    expect(q('.wxr-card').hidden).toBe(true);
   });
   it('the compass runs only while its fold is open, and stops with the screen', () => {
     const t = setup(ROWS);

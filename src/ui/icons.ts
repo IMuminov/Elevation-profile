@@ -48,6 +48,11 @@ const SHAPES = {
   alert: '<path d="M12 3.5 22 20.5H2z"/><path d="M12 10v4.5M12 17.5h.01"/>',
   snow: '<path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5"/>',
   road: '<path d="M5 21 9.5 3M19 21 14.5 3M12 6v2M12 11v2M12 16v2.5"/>',
+  wind: '<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h8"/>',
+  rain: '<path d="M7 15h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 15z"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3"/>',
+  fog: '<path d="M4 8h16M2 12h14M6 16h16M4 20h12"/>',
+  thermometer: '<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
 } as const;
 
 export type IconName = keyof typeof SHAPES;
