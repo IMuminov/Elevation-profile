@@ -267,7 +267,7 @@ const shell = mountShell({
   app: qs('#app'),
   pages: {
     today: lazyPage('Today', () => Promise.all([import('./today/page'), ensureFuel(), loadsSvc()]).then(([m, fuel, svc]) => m.mountTodayPage(qs('#app'), {
-      store, service: svc, fuel, showMoney: () => shell.go('weeks'), showSettings: () => shell.go('settings'),
+      store, service: svc, fuel, showMoney: () => shell.go('weeks'), showSettings: () => shell.go('settings'), showMap: () => shell.go('map'),
       openLoad: (id) => { shell.go('weeks'); void weeksPage().then((p) => p.showTrip(id)); },
       openWeek: (monday) => { shell.go('weeks'); void weeksPage().then((p) => p.showWeek(monday, true)); },
       openRoute: showLoadRoute,

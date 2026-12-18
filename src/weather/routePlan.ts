@@ -3,7 +3,7 @@
 // time the truck gets there: the router's average pace, and, when asked, the US hours-of-service rest breaks.
 import { M_PER_MI } from '../util/units';
 import { WEATHER } from '../config';
-import { haversine } from '../util/geo';
+import { bearing, haversine } from '../util/geo';
 import type { AppState } from '../state/store';
 import type { LngLat } from '../types';
 
@@ -78,6 +78,30 @@ export function withRests(driveS: number): number {
   const last = driveS - shifts * r.restAfterS;
   const breaks = shifts + (last > r.breakAfterS ? 1 : 0);
   return driveS + shifts * r.restS + breaks * r.breakS;
+}
+
+/** Where the trip starts now (m along the route's own coordinates) and the route's length; null with no usable route. */
+function fromAndTotal(p: RoutePlanInput, cum: readonly number[]): { fromM: number; total: number } | null {
+  const total = cum[cum.length - 1] ?? 0;
+  if (p.coords.length < 2 || !(p.paceMps > 0) || total <= 0) return null;
+  return { fromM: p.doneFraction !== null ? Math.min(Math.max(p.doneFraction, 0), 1) * total : 0, total };
+}
+
+/** When the truck gets to `alongM` (m along the route), with the same pace and breaks as the checkpoints. */
+export function arrivalAt(p: RoutePlanInput, alongM: number): number | null {
+  const f = fromAndTotal(p, cumulative(p.coords));
+  if (!f) return null;
+  const driveS = Math.max(alongM - f.fromM, 0) / p.paceMps;
+  return p.startTs + 1000 * (p.rests ? withRests(driveS) : driveS);
+}
+
+/** The route's own bearing where the trip starts now (degrees), over ±300 m; null with no usable route. */
+export function headingAlong(p: RoutePlanInput): number | null {
+  const cum = cumulative(p.coords);
+  const f = fromAndTotal(p, cum);
+  if (!f) return null;
+  const a = pointAlong(p.coords, cum, Math.max(f.fromM - 300, 0)), b = pointAlong(p.coords, cum, Math.min(f.fromM + 300, f.total));
+  return haversine(a, b) < 50 ? null : bearing(a, b);
 }
 
 /** The checkpoints along the route with their arrival times. Empty with no usable route. */

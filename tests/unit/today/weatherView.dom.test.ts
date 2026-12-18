@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-// Today's weather tile and the Weather screen with its compass: driven by a made-up service and a fake compass sensor.
+// Today's weather tile and the wind compass: driven by a made-up service and a fake compass sensor.
 import { describe, expect, it, vi } from 'vitest';
 import type { Heading } from '../../../src/weather/compass';
 import type { LiveCompass } from '../../../src/weather/compassLive';
 import { parseWeatherNow } from '../../../src/weather/now';
 import type { WeatherNowState } from '../../../src/weather/nowService';
-import { weatherScreen, weatherTile } from '../../../src/today/weatherView';
+import { weatherTile } from '../../../src/today/weatherView';
 import { createWindCompass } from '../../../src/today/windCompass';
 
 const W = parseWeatherNow({ latitude: 41, longitude: -95, current: { time: '2026-12-17T15:00', temperature_2m: 5, weather_code: 3, wind_speed_10m: 6.26, wind_direction_10m: 90, is_day: 1 } })!;
@@ -52,20 +52,7 @@ describe('weatherTile', () => {
   });
 });
 
-describe('weatherScreen and the compass', () => {
-  it('shows the details, asks for fresh weather and starts the compass', () => {
-    const svc = service({ weather: W, fetchedAt: 0, problem: null, loading: false });
-    const c = fakeCompass();
-    const s = weatherScreen(svc, () => 60_000, c.compass);
-    s.start();
-    expect(svc.refresh).toHaveBeenCalled();
-    expect(c.live.start).toHaveBeenCalled();
-    expect(s.el.querySelector('.wx-temp')!.textContent).toBe('5°C');
-    expect(s.el.querySelector('.wx-rows')!.textContent).toContain('14 mph from the E (90°)');
-    expect(s.el.querySelector('.wx-when')!.textContent).toContain('updated 1 min ago');
-    s.stop();
-    expect(c.live.stop).toHaveBeenCalled();
-  });
+describe('the wind compass', () => {
   it('the dial turns against the heading and the wind arrow sits at its bearing', () => {
     const c = fakeCompass();
     c.compass.setWind(90);

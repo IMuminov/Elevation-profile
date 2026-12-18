@@ -7,6 +7,7 @@ import type { LngLat } from '../types';
 import { cellKey } from './samplePoints';
 import { forecastCell, hazardsOf, hourAt, parseRouteForecast, routeForecastUrl, type ForecastHour, type ForecastSeries, type Hazard } from './routeForecast';
 import { planRoute, type RouteCheckpoint, type RoutePlanInput } from './routePlan';
+import { iceRisk, type IceRisk } from './blackIce';
 
 export interface RouteWeatherRow {
   cp: RouteCheckpoint;
@@ -16,6 +17,8 @@ export interface RouteWeatherRow {
   hour: ForecastHour | null;
   timezone: string | null;
   hazards: Hazard[];
+  /** Black ice at that place and hour (low with no forecast). */
+  ice: IceRisk;
 }
 
 export interface RouteWeatherState {
@@ -92,7 +95,8 @@ export function createRouteWeatherService(deps: RouteWeatherDeps = {}): RouteWea
     const rows = cps.map((cp): RouteWeatherRow => {
       const s = series.get(cellKey(forecastCell(cp.lngLat)));
       const hour = s ? hourAt(s, cp.arriveTs) : null;
-      return { cp, place: placeOf(input, cp, labels), hour, timezone: s?.timezone ?? null, hazards: hour ? hazardsOf(hour) : [] };
+      const ice: IceRisk = s && hour ? iceRisk(s.hours, hour) : { level: 0, why: '' };
+      return { cp, place: placeOf(input, cp, labels), hour, timezone: s?.timezone ?? null, hazards: hour ? hazardsOf(hour, ice.level === 2) : [], ice };
     });
     // ask for the names not known yet (the way points, and the ends without a label)
     for (const cp of cps) {

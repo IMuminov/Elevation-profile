@@ -15,7 +15,7 @@ const T0 = Date.UTC(2026, 11, 18, 15, 0); // 09:00 in Chicago
 
 const input = (p: Partial<RoutePlanInput> = {}): RoutePlanInput => ({ coords: COORDS, doneFraction: null, startTs: T0, paceMps: 25, rests: false, routeKey: 'r1', ...p });
 
-const hour = (p: Partial<ForecastHour> = {}): ForecastHour => ({ ts: T0, tempC: 5, precipPct: 0, precipMm: 0, code: 0, windMps: 4, windFromDeg: 270, gustMps: 6, visibilityM: 20_000, isDay: true, ...p });
+const hour = (p: Partial<ForecastHour> = {}): ForecastHour => ({ ts: T0, tempC: 5, precipPct: 0, precipMm: 0, code: 0, windMps: 4, windFromDeg: 270, gustMps: 6, visibilityM: 20_000, isDay: true, dewC: null, surfaceC: null, cloudPct: null, ...p });
 
 describe('route places and times', () => {
   it('cuts the route every 50 mi from its start, with the start and the end', () => {

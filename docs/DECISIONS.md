@@ -2434,6 +2434,15 @@ Found by replaying one exported week through the model on a private copy; nothin
 | Warnings (`hazardsOf`): icy roads possible (freezing rain/drizzle, or rain at ≤ 1 °C), snow, thunderstorms, strong wind (gusts ≥ 40 mph or wind ≥ 30 mph), low visibility (fog, or under 1 mi), heavy rain. The row gets a coloured edge and the words; the first one is repeated at the top ("Snow at Laramie, WY · Sat 06:10 MST (and 2 more places)"). | Those are what change a truck's day; 40 mph gusts is where high-profile vehicle warnings start in most states. |
 | Place names: Photon's reverse lookup (`reverseCity`, as the live place name), one at a time after the forecast, cached per route mark; the start and end use the route's own labels. | Names make the list readable; one at a time keeps the public geocoder happy. |
 
+## 2026-12-18 — The Weather screen, hazards first (owner's pick: "Blend 2")
+
+| What | Why |
+|---|---|
+| `today/weatherScreen.ts` replaces the old screen (big "now" card, details, compass). Order: worst hazard on the way (`weather/hazardSummary.ts` `worstAhead`: black ice > thunderstorms > snow > wind > fog > heavy rain, the earliest of the worst kind), a truck stop before it, Rain & snow, Black ice, Wind, then "All N places…" (pushes the hour-by-hour list from the previous change, with Leaving and the rest breaks), and two folds: the details here and the phone compass (which listens only while its fold is open). With no route the top card reports the weather here and asks for a route. | Owner: too much scrolling; the hazards (rain and snow, black ice, wind) matter most to a truck driver. Of six mock-ups he picked "Blend 2" (worst hazard on top + three cards + a stop before it). |
+| Colours come only from the theme tokens (`--c-bad-bg`, `--c-card`, `--c-primary-soft`, `--c-ok/warn/bad`…), so the screen is the Calm scheme by day and Warm graphite at night (and follows any other scheme). On a page at least 760 px wide (iPad) the Rain & snow and Black ice cards share a row. | Owner: match the day colours (Calm) and the night ones. One web change serves the Android app and the iPad too: both show the website. |
+| Black ice (`weather/blackIce.ts`) is estimated from Open-Meteo's hourly forecast, which now also asks `dew_point_2m`, `soil_temperature_0cm` (the model's ground-surface temperature stands in for the road's) and `cloud_cover`. High: freezing rain, or ≥ 0.2 mm of rain or snow in the 3 h up to the hour and a surface at or under 0 °C. Watch: wet and the surface ≤ 1.5 °C, or the surface ≤ 1.5 °C with the dew point within 2 °C of the air (frost). The route list's "Icy roads possible" became "Black ice likely" and follows this estimate. | There is no free road-sensor feed across states; the forecast's surface temperature and recent rain or snow are what a black ice warning rests on. Said plainly in the change list: an estimate. |
+| Wind against the truck: the GPS heading while moving (over 3 m/s), else the route's bearing where the truck is (while driving the route); with neither the dial is north up and the text says "from the NW". Sides: ahead ±45°, right, behind, left. | The phone's own compass does not know which way the truck faces (phone mounts vary); the GPS track does. |
+| "Stop before it" (`stopBefore`): the last Pilot / Flying J from the bundled list within 2 km of the route, at least 10 mi and at most 150 mi before the worst hazard, still ahead of the truck; not for fog or heavy rain. Its time uses the same pace and breaks as the list; "your 10-h break is due about …" shows when the first 10-h break (after 11 h of driving from now) falls within 1.5 h of reaching the stop. **Map** opens the Map page (it does not yet zoom to the stop). | The mock-up's new feature the owner chose. Only Pilot / Flying J are bundled today. |
 ## 2026-12-18 — Full screen button on every page (owner's request)
 
 | What | Why |
@@ -2444,3 +2453,13 @@ Found by replaying one exported week through the model on a private copy; nothin
 | The graph's full screen leaves the browser's full screen only if it started it (`ui/fullscreen.ts`) | Closing the graph must not end the app-wide full screen |
 | No button in the Android app (`isNative()`) | Owner: not needed there; the app has no browser bars |
 | The Map planner's three icon buttons touch (each still 44 px) | "Plan a route" was cut off on a 360 px phone |
+
+## 2026-12-18 — Security: newer `glob` for the offline-support build step
+
+- **What:** `package.json` `overrides` makes `workbox-build` (used by `vite-plugin-pwa` to make the offline file list)
+  use `glob` ^14.0.9 instead of 11.x. That also brings `minimatch` 11.0.10.
+- **Why:** GitHub flagged three moderate problems (glob GHSA-c6wh-w8c3-cv3g, minimatch GHSA-c859-jr93-m5j4 and
+  GHSA-g3hv-75wg-m249). `npm audit fix --force` would have downgraded `vite-plugin-pwa` to 1.1.0 instead. No newer
+  `workbox-build` exists yet. Both are build-time tools only; nothing in the shipped website changes.
+- **Checked:** `npm audit` finds 0 problems; the service worker's precache list (115 files) is identical before and after.
+  Drop the override once `workbox-build` depends on a fixed `glob` itself.

@@ -1,13 +1,12 @@
 // Today's weather: a tile two small tiles wide under "Planned fuel" (now, where the truck is), and the Weather screen
-// it opens: a big card with the details and the live wind compass under it.
+// it opens (src/today/weatherScreen.ts).
 import { dropsOf, SKY_ICON, skyOf, type Sky } from './sky';
 import { icon } from '../ui/icons';
 import { WEATHER } from '../config';
 import type { WeatherNowService, WeatherNowState } from '../weather/nowService';
-import { conditionGlyph, detailRows, tileText } from '../weather/now';
+import { tileText } from '../weather/now';
 import { h, svg } from '../ui/dom';
 import { fitText } from '../ui/fitText';
-import { createWindCompass, type WindCompass } from './windCompass';
 
 const ago = (ms: number): string => {
   const min = Math.round(ms / 60_000);
@@ -65,44 +64,4 @@ export function weatherTile(svc: Pick<WeatherNowService, 'get' | 'subscribe'>, o
   draw(svc.get());
   const off = svc.subscribe(() => draw(svc.get()));
   return { el, destroy: off };
-}
-
-/** The Weather screen's content. `start` when shown, `stop` when it closes (the compass listens only meanwhile). */
-export function weatherScreen(svc: Pick<WeatherNowService, 'get' | 'subscribe' | 'refresh'>, now: () => number, compass: WindCompass = createWindCompass(), along: { el: HTMLElement; start(): void; stop(): void } | null = null): { el: HTMLElement; start(): void; stop(): void } {
-  const glyph = h('span', { class: 'wx-glyph', 'aria-hidden': 'true' });
-  const temp = h('span', { class: 'wx-temp' });
-  const cond = h('p', { class: 'wx-cond' });
-  const when = h('p', { class: 'wx-when' });
-  const rows = h('dl', { class: 'wx-rows' });
-  const card = h('section', { class: 'td-card wx-card', 'aria-label': 'Weather now' },
-    h('div', { class: 'wx-top' }, glyph, temp), cond, rows, when);
-  // the weather along the route right under the card, then the compass (2026-12-18)
-  const el = h('div', { class: 'wx-screen' }, card, along?.el, compass.el);
-  const draw = (s: WeatherNowState): void => {
-    const w = s.weather;
-    compass.setWind(w ? w.windFromDeg : null);
-    if (!w) {
-      glyph.textContent = '🌡️'; temp.textContent = '—';
-      cond.textContent = s.problem ?? 'Loading the weather…';
-      rows.replaceChildren(); when.textContent = '';
-      return;
-    }
-    glyph.textContent = conditionGlyph(w.code, w.isDay);
-    temp.textContent = `${tileText(w).temp}C`;
-    cond.textContent = tileText(w).condition;
-    rows.replaceChildren(...detailRows(w).flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)]));
-    when.textContent = `Where you are now · updated ${ago(now() - s.fetchedAt)} · Open-Meteo${s.problem ? ` · ${s.problem}` : ''}`;
-  };
-  let off: (() => void) | null = null;
-  return {
-    el,
-    start() {
-      off ??= svc.subscribe(() => draw(svc.get()));
-      draw(svc.get());
-      void svc.refresh();
-      compass.start();
-      along?.start();
-    },
-    stop() { off?.(); off = null; compass.stop(); along?.stop(); },
-  };
 }
