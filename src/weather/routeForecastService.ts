@@ -43,6 +43,8 @@ export interface RouteWeatherService {
   ensure(input: RoutePlanInput): void;
   /** The places of this input with the forecast already fetched (no call, no names). */
   hoursFor(input: RoutePlanInput): Array<{ cp: RouteCheckpoint; hour: ForecastHour | null }>;
+  /** A place's forecast already fetched (by grid cell key) and when; nothing is asked. */
+  known(cell: string): { series: ForecastSeries; fetchedAt: number } | null;
   subscribe(fn: () => void): () => void;
 }
 
@@ -161,6 +163,10 @@ export function createRouteWeatherService(deps: RouteWeatherDeps = {}): RouteWea
       sameRoute(input);
       const cps = planRoute(input);
       if (!busy && (force || due(cps)) && now() - failedAt >= RETRY_MS) { force = false; void fetchFor(cps); }
+    },
+    known(cell) {
+      const s = series.get(cell);
+      return s ? { series: s, fetchedAt: state.fetchedAt } : null;
     },
     hoursFor(input) {
       return planRoute(input).map((cp) => {
