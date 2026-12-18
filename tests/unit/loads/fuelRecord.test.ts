@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { previewEstimate } from '../../../src/finance/fuelEstimate';
 import type { Load } from '../../../src/loads/api';
-import { addressesHash, buildFuelRecord, isOutdated, loadGrossLb, parseFuelRecord } from '../../../src/loads/fuelRecord';
+import { addressesHash, buildFuelRecord, isOutdated, loadGrossLb, parseFuelRecord, planWeather } from '../../../src/loads/fuelRecord';
+import { FINANCE } from '../../../src/config';
 
 const load = (over: Partial<Load> = {}): Load => ({
   id: 'L1', loadNo: null, broker: null, rate: 1000, weight: null, equipment: null, commodity: null,
@@ -74,5 +75,19 @@ describe('loadGrossLb / isOutdated (model audit M1)', () => {
     expect(isOutdated(r, { weight: '42000 lb' })).toBe(false);
     expect(isOutdated(r, { weight: '10000 lb' })).toBe(true);
     expect(isOutdated({ ...r, modelVersion: 'old' }, { weight: '42000 lb' })).toBe(true);
+  });
+});
+
+describe('planWeather (the weather in the saved plan, 2026-12-18)', () => {
+  it('tags the model version with the weather, which still counts as the current model', () => {
+    const base = input({ weightLb: 77000 });
+    const wx = buildFuelRecord({ ...base, sim: { ...base.sim, weather: true } });
+    const still = buildFuelRecord({ ...base, sim: { ...base.sim, weather: false } });
+    const before = buildFuelRecord(base);
+    expect(wx.modelVersion).toBe(FINANCE.fuelModelVersion + FINANCE.fuelWeatherTag.weather);
+    expect([planWeather(wx), planWeather(still), planWeather(before)]).toEqual(['weather', 'still', 'before']);
+    for (const r of [wx, still, before]) expect(isOutdated(r, { weight: '42000 lb' })).toBe(false);
+    expect(isOutdated({ ...wx, modelVersion: 'old+wx' }, { weight: '42000 lb' })).toBe(true);
+    expect(parseFuelRecord(JSON.parse(JSON.stringify(wx)))?.modelVersion).toBe(wx.modelVersion);
   });
 });

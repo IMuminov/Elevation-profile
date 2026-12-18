@@ -509,6 +509,9 @@ export const STATE_ZONES: Readonly<Record<string, string>> = {
 export const FINANCE = {
   /** Fuel model identity saved with every estimate; bump when the simulator changes. */
   fuelModelVersion: 'truck-sim-4',
+  /** Added to the saved model version: the plan drove through the weather forecast ('+wx'), or looked for one and found
+   *  none ('+still'). The bot keeps the version as it is. A plan without either is from before (owner, 2026-12-18). */
+  fuelWeatherTag: { weather: '+wx', still: '+still' },
   /** Mixed-trip MPG for deadhead miles that the route simulation does not cover, used only until the fill-ups give a
    *  measured one (src/fuel/measuredMpg.ts): an old 8.1 dash-mpg trip in ground miles. */
   deadheadMpg: 7.75,

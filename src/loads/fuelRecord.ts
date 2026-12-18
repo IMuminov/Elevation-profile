@@ -49,6 +49,8 @@ export interface SimSummary {
   distanceM: number;
   reducedFidelity: boolean;
   terrainUsableFraction: number;
+  /** The run drove through the weather forecast (true) or in still air after looking (false); absent: not looked. */
+  weather?: boolean;
 }
 
 export interface FuelInputs {
@@ -88,7 +90,17 @@ export function loadGrossLb(load: Pick<Load, 'weight' | 'scaleLbs'>): { lb: numb
 
 /** A saved estimate that the current model would not reproduce: another weight for the load, or an older model. */
 export const isOutdated = (r: Pick<FuelRecord, 'weightLb' | 'modelVersion'>, load: Pick<Load, 'weight' | 'scaleLbs'>): boolean =>
-  r.weightLb !== loadGrossLb(load).lb || r.modelVersion !== FINANCE.fuelModelVersion;
+  r.weightLb !== loadGrossLb(load).lb || baseModel(r.modelVersion) !== FINANCE.fuelModelVersion;
+
+const TAGS = [FINANCE.fuelWeatherTag.weather, FINANCE.fuelWeatherTag.still];
+/** The model version without its weather tag. */
+const baseModel = (v: string): string => TAGS.reduce((x, t) => (x.endsWith(t) ? x.slice(0, -t.length) : x), v);
+
+/** Whether a saved plan drove through the weather forecast: 'weather', 'still' (looked, none reached), or 'before' (made
+ *  before plans had the weather). */
+export function planWeather(r: Pick<FuelRecord, 'modelVersion'>): 'weather' | 'still' | 'before' {
+  return r.modelVersion.endsWith(FINANCE.fuelWeatherTag.weather) ? 'weather' : r.modelVersion.endsWith(FINANCE.fuelWeatherTag.still) ? 'still' : 'before';
+}
 
 /** Identity of the two stops' addresses; a change means the saved estimate no longer describes the load. */
 export function addressesHash(load: Pick<Load, 'pickup' | 'delivery'>): string {
@@ -124,7 +136,7 @@ export function buildFuelRecord(i: FuelInputs): FuelRecord {
     costUsd: null,
     cruiseMph: i.cruiseMph,
     weightLb: i.weightLb,
-    modelVersion: FINANCE.fuelModelVersion,
+    modelVersion: FINANCE.fuelModelVersion + (i.sim.weather === undefined ? '' : i.sim.weather ? FINANCE.fuelWeatherTag.weather : FINANCE.fuelWeatherTag.still),
     approximate: i.zipOnly || i.sim.reducedFidelity,
     calculatedAt: i.nowIso,
     ...(t ? { climbM: round(t.climbM, 1), descentM: round(t.descentM, 1), maxElevM: round(t.maxElevM, 1) } : {}),

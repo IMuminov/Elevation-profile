@@ -2533,3 +2533,12 @@ Found by replaying one exported week through the model on a private copy; nothin
 | One Open-Meteo call for all the alternatives' places together (`weather/routesForecast.ts`), only for places the active route's forecast does not already have (alternatives share the start, the end and often more), kept `WEATHER.route.refreshMs` (30 min). A failed call: those routes run in still air, asked again after 2 min at the earliest. | No wasted calls. |
 | The alternatives are worked out again when the active route's weather changes (`ForecastState.weatherKey`), keeping the last figures on screen until the new ones come. | The routes stay comparable; no blank flicker every 30 min. |
 
+
+## 2026-12-18 — The load's saved fuel plan (Today → Planned fuel) drives through the weather too (owner's request)
+
+| What | Why |
+|---|---|
+| The saved plan's truck run (`loads/fuelService.ts`) uses the weather forecast along the load's own route (`loads/loadWeather.ts`): the same 50-mi places, spans and road headings as the map's forecast, leaving at the pickup time (now once it has passed), one Open-Meteo call of its own so the map's route forecast is untouched. No forecast (failed call, a trip beyond the forecast): still air, as before. | The owner saw $290 on Today and $303 on Fuel now; only Fuel now had the wind, the cold and wet roads. |
+| The plan stays worked out once per load. Whether it had the weather is a tag on the saved model version (`truck-sim-4+wx` / `+still`), because the bot keeps only the fields it knows; the tag still counts as the current model. | No bot change (compatibility order); old plans stay valid. |
+| A plan made before this is redone once, only for a load not yet delivered or settled, once per session (`fuelJob.ts`). Delivered loads keep their plans. | Today shows the weather for the load being driven, without rewriting past weeks. |
+| Fuel now's "Saved plan" line says "with the weather forecast" (or that none reached its days). | The owner can see which plan is shown. |

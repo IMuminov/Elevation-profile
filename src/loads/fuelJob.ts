@@ -3,7 +3,7 @@
 import type { Profile, Route } from '../types';
 import type { LngLat } from '../types';
 import type { Load, Stop } from './api';
-import { addressesHash, buildFuelRecord, isOutdated, loadGrossLb, type FuelRecord, type SimSummary } from './fuelRecord';
+import { addressesHash, buildFuelRecord, isOutdated, loadGrossLb, planWeather, type FuelRecord, type SimSummary } from './fuelRecord';
 import type { FuelStore } from './fuelStore';
 import { stopQueries } from './openRoute';
 import { exactPinOf, pinsHash } from './pin';
@@ -72,6 +72,10 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
   const stale = (r: FuelRecord, l: Load) => isOutdated(r,l) || (!l.deliveredAt && !l.settlementId &&
     (r.deadheadMiles !== Math.max(0,l.miles.deadhead ?? 0) || r.cruiseMph !== deps.settings.get().cruiseMph));
   const newPins = (r: FuelRecord, l: Load): boolean => { const h = pinsHash(l); return h !== null && r.pinsHash !== h; };
+  // a plan from before plans had the weather is redone once for a load not yet delivered (owner, 2026-12-18); once per
+  // session, so a run that still cannot say (no weather lookup) is not repeated
+  const weatherTried = new Set<string>();
+  const noWeather = (r: FuelRecord, l: Load): boolean => !l.deliveredAt && !l.settlementId && planWeather(r) === 'before' && !weatherTried.has(l.id);
   const wanted = (id: string): boolean => {
     const l = loads.get(id);
     if (!l || !hasStops(l)) return false;
@@ -79,7 +83,7 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     const r = record(id);
     // a saved estimate made at another weight or with an older model is redone once, on its own (model audit M1);
     // so is one made before the bot found the exact pickup and delivery pins (2026-12-16)
-    return r === null || (r.addressesHash === addressesHash(l) && (stale(r, l) || newPins(r, l)));
+    return r === null || (r.addressesHash === addressesHash(l) && (stale(r, l) || newPins(r, l) || noWeather(r, l)));
   };
 
   function state(id: string): FuelState {
@@ -89,7 +93,7 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     if (running === id) return 'running';
     if (r && forced.has(id)) return failures.get(id)?.gaveUp ? 'failed' : 'queued';
     if (r && r.addressesHash !== addressesHash(l)) return 'stale';
-    if (r && (stale(r, l) || newPins(r, l))) return failures.get(id)?.gaveUp ? 'failed' : 'queued';
+    if (r && (stale(r, l) || newPins(r, l) || noWeather(r, l))) return failures.get(id)?.gaveUp ? 'failed' : 'queued';
     if (r) return 'done';
     if (!hasStops(l)) return 'none';
     return failures.get(id)?.gaveUp ? 'failed' : 'queued';
@@ -150,6 +154,7 @@ export function createFuelJob(deps: FuelJobDeps): FuelJob {
     const l = loads.get(id);
     if (!l) return;
     running = id;
+    weatherTried.add(id);
     const mine = ++runToken;
     const revision = revisions.get(id);
     emit();
