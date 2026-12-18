@@ -3,6 +3,7 @@ import { buildTruckTerrain, type TruckTerrain } from '../terrain';
 import type { Profile } from '../../types';
 import type { Store } from '../../state/store';
 import type { TruckStore } from '../state/truckStore';
+import type { TruckProfile } from '../physics/profile';
 import { initialLiveState, updateLive, type LiveFilterState } from './livePrediction';
 
 /** Fuel grade (fraction) at a route distance from the T02 terrain; null when unavailable (never treated as flat). */
@@ -15,12 +16,21 @@ export function fuelGradeAt(terrain: TruckTerrain, distanceM: number): number | 
   return Number.isFinite(g) ? g : null;
 }
 
+/** Elevation (m) at a route distance from the T02 terrain; NaN when unknown. */
+export function elevationAt(terrain: TruckTerrain, distanceM: number): number {
+  const n = terrain.distance.length;
+  if (n === 0 || !Number.isFinite(distanceM)) return NaN;
+  return terrain.elevation[Math.min(n - 1, Math.max(0, Math.round(distanceM / terrain.stepM)))] ?? NaN;
+}
+
 export interface LiveControllerDeps {
   store: Store;
   truck: TruckStore;
   now?: () => number;
   /** Injectable for tests. */
   buildTerrain?: (profile: Profile) => TruckTerrain;
+  /** The route's weather at a place now (src/fuel/routeWeatherFeed.ts); absent or null: still air. */
+  air?: (alongM: number, elevationM: number, profile: TruckProfile) => { rho: number; crrFactor: number; headMps: number; crossMps: number } | null;
   /** Page-visibility source (injectable); defaults to document. */
   visibility?: { addEventListener(t: 'visibilitychange', fn: () => void): void; removeEventListener(t: 'visibilitychange', fn: () => void): void; hidden(): boolean };
 }
@@ -64,6 +74,8 @@ export function startTruckLive(deps: LiveControllerDeps): () => void {
     lastRun = t;
     const tr = truck.get();
     const grade = s.profile && s.progress ? fuelGradeAt(terrain(s.profile), s.progress.distanceAlong) : null;
+    const air = deps.air && s.profile && s.progress && !s.progress.offRoute
+      ? deps.air(s.progress.distanceAlong, elevationAt(terrain(s.profile), s.progress.distanceAlong), tr.profile) : null;
     const { state, result } = updateLive(
       filter,
       {
@@ -74,6 +86,7 @@ export function startTruckLive(deps: LiveControllerDeps): () => void {
         accuracyM: fix.accuracy,
         offRoute: s.progress?.offRoute ?? false,
         gradeFraction: grade,
+        air,
       },
       tr.profile,
     );

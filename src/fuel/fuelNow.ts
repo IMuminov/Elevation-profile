@@ -38,6 +38,7 @@ import { budget } from '../history/budget';
 import { savedMetrics } from './savedMetrics';
 import { tankLevel } from './tankLevel';
 import { tankHero } from './tankHero';
+import { weatherNote } from './routeFuel';
 import { placeName, placeOf } from '../loads/summary';
 import type { FactSample } from '../work/dayFacts';
 
@@ -57,6 +58,8 @@ export interface FuelNowDeps {
   showFillups(): void;
   /** Show the developer rows (Diagnostics). */
   debug?: boolean;
+  /** The route's weather for the forecast (absent: still air). */
+  weather?: import('./routeWeatherFeed').RouteWeatherFeed;
   /** The recorded minute samples (the work model's track) for the fuel in the tank; none: the row says it is not known. */
   track?(): Promise<readonly FactSample[] | null>;
 }
@@ -90,7 +93,7 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
 
   const fillupStore = deps.fillupStore ?? sharedFillups();
   let lastIdle = 0;
-  const forecast = createForecast({ store, settings, getProfile, client: deps.client,
+  const forecast = createForecast({ store, settings, getProfile, client: deps.client, ...(deps.weather ? { weather: deps.weather } : {}),
     idlePerM: scenario => (lastIdle = budget(fillupStore.all(),Date.now(),scenario).selected) });
   let predictions = new Map<import('../types').Route,RoutePrediction>();
   const listeners = new Set<() => void>();
@@ -169,7 +172,7 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
     summary.dataset.forecastId = f.forecastId ?? '';
     summary.hidden = !ref?.complete;
     summary.textContent = showSaved ? `Saved plan · all miles including ${saved.deadheadMiles.toFixed(0)} empty mi${evidence}`
-      : `${scenario?.promoted ? 'Personalized' : 'Generic'} route · ${(idle*distance).toFixed(1)} gal planned idle · ${stopText}${evidence}${arrival ? ' · Travel estimate without required breaks or appointments ' + arrival : ''}`;
+      : `${scenario?.promoted ? 'Personalized' : 'Generic'} route · ${(idle*distance).toFixed(1)} gal planned idle · ${stopText}${f.weather ? ` · ${weatherNote(f.weather)}` : ''}${evidence}${arrival ? ' · Travel estimate without required breaks or appointments ' + arrival : ''}`;
     const revision = s.tripPlannedM !== null ? 'reroute' : 'late';
     if (s.liveMode !== 'gps') rerouteId = '';
     if (s.liveMode === 'gps' && load && ref?.complete && f.forecastId && !s.progress?.offRoute &&

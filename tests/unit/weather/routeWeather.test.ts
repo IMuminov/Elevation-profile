@@ -176,4 +176,26 @@ describe('createRouteWeatherService', () => {
     await settle();
     expect(s.svc.get().status).toBe('ready');
   });
+  it('another reader (the fuel forecast) shares the same call: asks only when due, never touches the screen', async () => {
+    const s = setup();
+    s.svc.update(null);
+    s.svc.ensure(input());
+    await settle();
+    expect(s.fetchJ).toHaveBeenCalledTimes(1);
+    expect(s.svc.get().rows).toEqual([]); // the Weather screen was never opened: nothing shown, nothing named
+    expect(s.name).not.toHaveBeenCalled();
+    const hours = s.svc.hoursFor(input());
+    expect(hours.length).toBeGreaterThan(5);
+    expect(hours.every((x) => x.hour !== null)).toBe(true);
+    // the screen opens: the forecast is already there, and says so
+    s.svc.update(input());
+    expect(s.svc.get().status).toBe('ready');
+    expect(s.svc.get().rows.length).toBeGreaterThan(5);
+    s.svc.ensure(input());
+    expect(s.fetchJ).toHaveBeenCalledTimes(1);
+    // a new route: asked again
+    s.svc.ensure(input({ routeKey: 'r2' }));
+    await settle();
+    expect(s.fetchJ).toHaveBeenCalledTimes(2);
+  });
 });

@@ -7,3 +7,4 @@ export * from './types';
 export * from './financials';
 export * from './simulationCache';
 export * from './speedOptimizer';
+export * from './weatherAir';

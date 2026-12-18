@@ -75,3 +75,9 @@ export function routeFuelNote(f: RouteFuel, hasPrice: boolean, modelPending: boo
       : `${mpg} assumed (no trip miles logged yet)${modelPending ? ' · truck model calculating…' : ''}`;
   return hasPrice ? basis : `${basis} · no fill-up price yet`;
 }
+
+/** "Weather +4.2 gal vs still air", with the share of the route the forecast reached when it is not all of it. */
+export function weatherNote(w: { fuelGal: number; fraction: number }): string {
+  const part = w.fraction < 0.95 ? ` (${Math.round(w.fraction * 100)}% of route)` : '';
+  return `Weather ${w.fuelGal >= 0 ? '+' : ''}${w.fuelGal.toFixed(1)} gal vs still air${part}`;
+}

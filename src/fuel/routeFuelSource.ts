@@ -8,7 +8,7 @@ import type { Forecast } from '../truck/ui/forecast';
 import { currentDieselPrice } from './currentPrice';
 import { sharedFillups, type FillupStore } from './fillupStore';
 
-import { routeFuel, routeFuelNote, routeFuelText, type ModelFuel } from './routeFuel';
+import { routeFuel, routeFuelNote, routeFuelText, weatherNote, type ModelFuel } from './routeFuel';
 
 
 export interface RouteFuelLine { forecastId?: string; text: string; note: string }
@@ -57,6 +57,7 @@ export function createRouteFuelSource(fillups: FillupStore = sharedFillups(), no
       if (impact?.complete && state?.reference?.sim.coverage.terrainUsableFraction === 1) {
         note.push(`Terrain ${impact.fuelGal >= 0 ? '+' : ''}${impact.fuelGal.toFixed(1)} gal vs flat`);
       } else if (state?.status === 'error' || state?.reference?.complete === false) note.push('Route model unavailable');
+      if (state?.status === 'ready' && state.weather) note.push(weatherNote(state.weather));
       return f ? {forecastId:state?.forecastId,text:routeFuelText(f),note:note.join(' · ')} : null;
     },
     subscribe(fn) { subs.add(fn); return () => { subs.delete(fn); }; },

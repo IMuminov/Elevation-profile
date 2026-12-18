@@ -877,6 +877,10 @@ export const WEATHER = {
     hourly: 'temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,is_day,dew_point_2m,soil_temperature_0cm,cloud_cover',
     spacingM: 80_467, // 50 mi
     maxPoints: 20,
+    /** The fuel forecast's weather (src/weather/routeAir.ts): the road's heading every this many metres, for the wind's
+     *  head and cross parts within a span; the route's places are looked at again this often (ms; no call unless due). */
+    headingStepM: 500,
+    fuelTickMs: 60_000,
     refreshMs: 30 * 60_000,
     /** Open-Meteo forecasts 16 days ahead. */
     maxForecastHours: 384,
