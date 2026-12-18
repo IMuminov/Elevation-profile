@@ -2,7 +2,7 @@
    Every colour token of every colour scheme (design review §2.4). <html data-scheme data-theme> selects a set
    (src/util/theme.ts); any element with both attributes shows that set (the Settings swatches). */
 
-/* Calm · Red night: day */
+/* Calm: day */
 :root, [data-scheme='instrument'] {
   color-scheme: light;
   --c-bg: #f2f2f7;
@@ -71,72 +71,72 @@
   --c-on-start: #ffffff;
   --c-on-end: #ffffff;
 }
-/* Calm · Red night: night */
+/* Calm: night */
 [data-scheme='instrument'][data-theme='dark'] {
   color-scheme: dark;
   --c-bg: #000000;
-  --c-card: #120000;
-  --c-panel: #140000;
-  --c-glass: rgba(20, 0, 0, 0.97);
-  --c-fg: #ff3a2e;
-  --c-muted: #f52419;
-  --c-border: #4d0400;
-  --c-field: #200000;
-  --c-field-hover: #2c0000;
-  --c-primary: #ff3a2e;
-  --c-primary-hover: #ff5a50;
-  --c-primary-soft: rgba(255, 58, 46, 0.105);
+  --c-card: #1d1b19;
+  --c-panel: #1d1b19;
+  --c-glass: rgba(29, 27, 25, 0.97);
+  --c-fg: #d6cfc4;
+  --c-muted: #a39b8f;
+  --c-border: #38342f;
+  --c-field: #2b2825;
+  --c-field-hover: #35312d;
+  --c-primary: #93add0;
+  --c-primary-hover: #a8bedb;
+  --c-primary-soft: rgba(147, 173, 208, 0.17);
   --c-on-primary: #000000;
-  --c-ok: #ff5a4f;
-  --c-warn: #ff3a2e;
-  --c-bad: #ff3a2e;
-  --c-warn-bg: #2d0705;
-  --c-bad-bg: #2d0705;
-  --c-nav-bg: #140000;
-  --c-nav-fg: #f52419;
-  --c-nav-on: #ff3a2e;
-  --c-nav-on-bg: rgba(255, 58, 46, 0.12);
+  --c-ok: #84b58b;
+  --c-warn: #cfa65e;
+  --c-bad: #d6897d;
+  --c-warn-bg: #3c3325;
+  --c-bad-bg: #41302d;
+  --c-nav-bg: #1d1b19;
+  --c-nav-fg: #a39b8f;
+  --c-nav-on: #93add0;
+  --c-nav-on-bg: rgba(147, 173, 208, 0.16);
   --shadow: 0 2px 12px rgba(0, 0, 0, .4);
   --shadow-sm: 0 1px 4px rgba(0, 0, 0, .3);
-  --c-chart-grid: rgba(245, 36, 25, 0.22);
-  --c-chart-tick: rgba(245, 36, 25, 0.6);
-  --c-chart-raw: #9f1710;
-  --viz-1: #ff3a2e;
-  --viz-2: #9e0f08;
-  --viz-neg: #ffb0a8;
-  --viz-dim: #3a0300;
-  --viz-grid: rgba(255, 58, 46, 0.16);
-  --grade-1: #4a0500;
-  --grade-2: #7a0802;
-  --grade-3: #b00e05;
-  --grade-4: #ea180c;
-  --grade-5: #ff7066;
-  --grade-descent: #ffb0a8;
-  --grade-descent-soft: #5a0703;
-  --grade-flat: #2c0000;
-  --grade-climb-soft: #8a0a03;
-  --grade-climb: #ff2a1f;
-  --grade-steep-band: rgba(255, 58, 46, 0.18);
-  --grade-steep-ink: #ff3a2e;
+  --c-chart-grid: rgba(163, 155, 143, 0.22);
+  --c-chart-tick: rgba(163, 155, 143, 0.6);
+  --c-chart-raw: #6a655d;
+  --viz-1: #93add0;
+  --viz-2: #cf9055;
+  --viz-neg: #d6897d;
+  --viz-dim: #38342f;
+  --viz-grid: rgba(214, 207, 196, 0.16);
+  --grade-1: #f6ecc6;
+  --grade-2: #e6c77a;
+  --grade-3: #d9a25a;
+  --grade-4: #cc7a4a;
+  --grade-5: #bd5140;
+  --grade-descent: #93add0;
+  --grade-descent-soft: #2c3f5c;
+  --grade-flat: #38342f;
+  --grade-climb-soft: #6b3632;
+  --grade-climb: #d6897d;
+  --grade-steep-band: rgba(214, 137, 125, 0.18);
+  --grade-steep-ink: #d6897d;
   --grade-hatch: 0;
   --grade-marks: 0;
-  --lvl-0: #ff5a4f;
-  --lvl-1: #ff4a3f;
-  --lvl-2: #ff3a2e;
-  --lvl-3: #ff3a2e;
-  --act-stop: #f52419;
+  --lvl-0: #84b58b;
+  --lvl-1: #aaae75;
+  --lvl-2: #cfa65e;
+  --lvl-3: #d6897d;
+  --act-stop: #a39b8f;
   --act-stop-ink: #14181d;
-  --act-held-ink: #ffffff;
-  --tag-measured-bg: #411210;
-  --tag-measured-fg: #ff5a4f;
-  --tag-estimated-bg: #410c09;
-  --tag-estimated-fg: #ff3a2e;
-  --tag-entered-bg: #410c09;
-  --tag-entered-fg: #ff3a2e;
-  --map-route: #ff3a2e;
-  --map-position: #ff3a2e;
-  --c-start: #ffb0a8;
-  --c-end: #ff3a2e;
+  --act-held-ink: #14181d;
+  --tag-measured-bg: #323a30;
+  --tag-measured-fg: #84b58b;
+  --tag-estimated-bg: #413727;
+  --tag-estimated-fg: #cfa65e;
+  --tag-entered-bg: #35383e;
+  --tag-entered-fg: #93add0;
+  --map-route: #9eb5d5;
+  --map-position: #93add0;
+  --c-start: #84b58b;
+  --c-end: #d6897d;
   --c-on-start: #14181d;
   --c-on-end: #14181d;
 }

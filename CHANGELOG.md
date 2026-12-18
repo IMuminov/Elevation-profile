@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **New night: "Warm graphite"** replaces red on black. A true black page with clearly separated dark cards, warm off-white text, a soft blue for buttons and links, and muted green, amber and red; on Today the weather card is night blue and the fuel bar soft amber. Low glare, and every text still passes the readability check
 - **The pages bar is one floating pill, centred at the bottom of every page** (Today, Weeks, Map), on a phone and on the iPad alike; the iPad's side rail is gone (Settings opens from the gear on each page). A rotated phone keeps its slim rail, so the graph keeps its height
 - **Picked up / Delivered no longer float**: they have a row of their own, side by side and full width, right under the Add a load · Fill up · Fuel now row
 - Today: the fuel cost, the temperature, the gallons line and the week line now always fit on one line: a four-digit cost ("$1,785") or a long week steps the type down instead of being cut off or wrapping

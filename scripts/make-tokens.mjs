@@ -23,9 +23,9 @@ export const CLASSIC = ['#2e7d32', '#9ccc65', '#fbc02d', '#f57c00', '#c62828'];
     steepest class and mark climb/descent with ▲/▼). */
 export const SCHEMES = {
   // the app's own look (owner, 2026-12-17): day is the colours of the chosen Today mock-up ("Calm with a terrain
-  // line"); night is red, not amber, so it keeps the eyes used to the dark
+  // line"); night is "Warm graphite"
   instrument: {
-    name: 'Calm · Red night',
+    name: 'Calm',
     day: {
       bg: '#f2f2f7', card: '#ffffff', panel: '#ffffff', field: '#e3e3e8', fieldHover: '#d8d8de', fg: '#0b0b0f', muted: '#5c5c66', border: '#c7c7cc',
       primary: '#0b4f9e', primaryHover: '#083d7a', ok: '#0b6a3a', warn: '#8a4b00', bad: '#b3211c', dim: '#c7c7cc',
@@ -34,16 +34,15 @@ export const SCHEMES = {
       signed: ['#1f5fbf', '#9dbbe9', '#d8d8de', '#ef9a9a', '#c62828'],
       nav: ['#ffffff', '#5c5c66', '#0b4f9e'], navOnBg: 'rgba(11, 79, 158, 0.12)',
     },
-    // red on black, nothing else (owner, 2026-12-17: "as red as Apple Watch Ultra night mode"): every text, line and
-    // fill is a shade of one pure red; the shades differ only in how bright they are
+    // "Warm graphite" (owner, 2026-12-18): a true black page and clearly separated cards, in warm, low-glare colours:
+    // off-white text, a soft blue, muted green, amber and red
     night: {
-      bg: '#000000', card: '#120000', panel: '#140000', field: '#200000', fieldHover: '#2c0000', fg: '#ff3a2e', muted: '#f52419', border: '#4d0400',
-      primary: '#ff3a2e', primaryHover: '#ff5a50', ok: '#ff5a4f', warn: '#ff3a2e', bad: '#ff3a2e', dim: '#3a0300',
-      viz: ['#ff3a2e', '#9e0f08', '#ffb0a8'],
-      grades: ['#4a0500', '#7a0802', '#b00e05', '#ea180c', '#ff7066'],
-      signed: ['#ffb0a8', '#5a0703', '#2c0000', '#8a0a03', '#ff2a1f'],
-      nav: ['#140000', '#f52419', '#ff3a2e'], navOnBg: 'rgba(255, 58, 46, 0.12)',
-      route: '#ff3a2e', ends: ['#ffb0a8', '#ff3a2e'],
+      bg: '#000000', card: '#1d1b19', panel: '#1d1b19', field: '#2b2825', fieldHover: '#35312d', fg: '#d6cfc4', muted: '#a39b8f', border: '#38342f',
+      primary: '#93add0', primaryHover: '#a8bedb', ok: '#84b58b', warn: '#cfa65e', bad: '#d6897d', dim: '#38342f',
+      viz: ['#93add0', '#cf9055', '#d6897d'],
+      grades: ['#f6ecc6', '#e6c77a', '#d9a25a', '#cc7a4a', '#bd5140'],
+      signed: ['#93add0', '#2c3f5c', '#38342f', '#6b3632', '#d6897d'],
+      nav: ['#1d1b19', '#a39b8f', '#93add0'], navOnBg: 'rgba(147, 173, 208, 0.16)',
     },
   },
   paper: {

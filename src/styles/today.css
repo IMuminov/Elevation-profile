@@ -99,32 +99,32 @@
 .ns-page .td-sky[data-sky='storm'] { background: #a9b3bf; }
 .ns-page .td-sky[data-sky='night'] { background: #223049; color: #fff; }
 .ns-page .td-sky[data-sky='none'] { background: var(--c-card); color: var(--c-fg); box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
-/* night (owner 2026-12-17: red on black, like a watch's night mode): the skies are near-blacks of the one red, told
-   apart by how dark they are; everything drawn on them is red */
-[data-theme='dark'] .ns-page .td-sky { background: #1c0000; color: var(--c-fg); }
-[data-theme='dark'] .ns-page .td-sky[data-sky='clear'] { background: #2a0000; }
-[data-theme='dark'] .ns-page .td-sky[data-sky='rain'] { background: #140000; }
-[data-theme='dark'] .ns-page .td-sky[data-sky='cloudy'] { background: #180000; }
-[data-theme='dark'] .ns-page .td-sky[data-sky='fog'] { background: #220000; }
-[data-theme='dark'] .ns-page .td-sky[data-sky='storm'] { background: #0e0000; }
-[data-theme='dark'] .ns-page .td-sky[data-sky='night'] { background: #0a0000; }
+/* night ("Warm graphite", owner 2026-12-18): night-blue skies, told apart by how light they are; warm off-white on them */
+[data-theme='dark'] .ns-page .td-sky { background: #26303d; color: #e4ded4; }
+[data-theme='dark'] .ns-page .td-sky[data-sky='clear'] { background: #223552; }
+[data-theme='dark'] .ns-page .td-sky[data-sky='rain'] { background: #212a35; }
+[data-theme='dark'] .ns-page .td-sky[data-sky='snow'] { background: #2c3642; }
+[data-theme='dark'] .ns-page .td-sky[data-sky='cloudy'] { background: #27303b; }
+[data-theme='dark'] .ns-page .td-sky[data-sky='fog'] { background: #2b2c2e; }
+[data-theme='dark'] .ns-page .td-sky[data-sky='storm'] { background: #1c222b; }
+[data-theme='dark'] .ns-page .td-sky[data-sky='night'] { background: #171d2b; }
 [data-theme='dark'] .ns-page .td-sky[data-sky='none'] { background: var(--c-card); color: var(--c-fg); border: 1px solid var(--c-border); }
 .td-wx-fall { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .td-wx-drops { stroke: #fff; stroke-linecap: round; animation: td-sway 3.5s ease-in-out infinite alternate; }
 .td-sky:is([data-sky='rain'], [data-sky='storm']) .td-wx-drops { stroke: #5c6875; }
-[data-theme='dark'] .td-sky:is([data-sky='rain'], [data-sky='storm']) .td-wx-drops, [data-theme='dark'] .td-wx-drops { stroke: #ff3a2e; }
-[data-theme='dark'] .td-wx-drops { opacity: .55; }
+[data-theme='dark'] .td-sky:is([data-sky='rain'], [data-sky='storm']) .td-wx-drops, [data-theme='dark'] .td-wx-drops { stroke: #8a94a3; }
+[data-theme='dark'] .td-wx-drops { opacity: .6; }
 @keyframes td-sway { from { transform: translate(5px, -8px); } to { transform: translate(-5px, 8px); } }
 @media (prefers-reduced-motion: reduce) { .td-wx-drops { animation: none; } }
 .td-wx-sun { fill: #f7c600; display: none; }
 .td-sky[data-sky='clear'] .td-wx-sun { display: block; }
 /* the fuel: dark ink, amber for what is burned */
 .ns-page .td-fuel { background: #1c2530; color: #fff; }
-[data-theme='dark'] .ns-page .td-fuel { background: #0a0000; color: var(--c-fg); border: 1px solid var(--c-border); }
-[data-theme='dark'] .td-fuel-cap, [data-theme='dark'] .td-burn-text b { color: #ff7066; }
-[data-theme='dark'] .td-burn { background: #2c0000; }
-[data-theme='dark'] .td-burn-fill { background: #ff3a2e; }
-[data-theme='dark'] .td-wx-sun { fill: #ff3a2e; }
+[data-theme='dark'] .ns-page .td-fuel { background: #0d0c0b; color: var(--c-fg); border: 1px solid var(--c-border); }
+[data-theme='dark'] .td-fuel-cap, [data-theme='dark'] .td-burn-text b { color: #cfa65e; }
+[data-theme='dark'] .td-burn { background: #2e2a26; }
+[data-theme='dark'] .td-burn-fill { background: #c39140; }
+[data-theme='dark'] .td-wx-sun { fill: #d4b058; }
 .td-fuel-cap, .td-burn-text b { color: #ffc46b; }
 .td-burn { display: block; height: 8px; margin-top: 8px; border-radius: 4px; background: #3a4854; overflow: hidden; }
 .td-burn-fill { display: block; max-width: 100%; height: 100%; background: #ffb347; transition: width .6s; }
@@ -225,4 +225,4 @@
 .wc-heading { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .wc-side { margin: 0; font-size: 20px; font-weight: 750; color: var(--c-primary); }
 .wc-hint { margin: 0; font-size: 13px; color: var(--c-muted); }
-[data-theme='dark'] .td-att-badge { color: #000; }
+[data-theme='dark'] .td-att-badge { color: #000; } /* dark ink on the soft red */

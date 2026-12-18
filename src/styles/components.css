@@ -510,7 +510,7 @@ button.pp-tile {
 }
 .ahead-wait {
   padding: 8px;
-  color: var(--c-muted); /* not faded: a faded red on the red night's black is too dim to read */
+  color: var(--c-muted); /* not faded: faded grey on black is too dim to read */
 }
 .recenter-btn {
   position: absolute;
