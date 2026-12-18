@@ -425,6 +425,8 @@ export const TANK = {
   refreshMs: 5 * 60_000,
   /** A recording that ends this long before now says how far it goes (the phone has not sent the latest driving). */
   staleMs: 30 * 60_000,
+  /** Fuel now: under this many miles until the gauge reads E the pill turns amber (design A, owner 2026-12-18). */
+  lowToEMi: 150,
 } as const;
 
 /** Pilot / Flying J truck stops on the map (src/stops/, src/map/stopsLayer.ts). Locations: public/stops/, made by

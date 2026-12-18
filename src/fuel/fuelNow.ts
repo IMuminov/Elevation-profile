@@ -36,7 +36,9 @@ import { compareRoutes, type RoutePrediction } from './alternatives';
 import { historyScope } from '../history/scope';
 import { budget } from '../history/budget';
 import { savedMetrics } from './savedMetrics';
-import { arrivalAt, tankLevel, tankText } from './tankLevel';
+import { tankLevel } from './tankLevel';
+import { tankHero } from './tankHero';
+import { placeName, placeOf } from '../loads/summary';
 import type { FactSample } from '../work/dayFacts';
 
 export interface FuelNowDeps {
@@ -127,7 +129,7 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
     void deps.track().then((s) => { samples = s; schedule(); }, () => undefined);
   };
   const summary = h('p',{class:'ns-note',hidden:true});
-  el.prepend(summary);
+  cards.foot.prepend(summary);
   let rerouteId = '';
   let queued = false;
   const render = (): void => {
@@ -201,11 +203,11 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
       : 'No trip tracked yet', hasTrip);
     const last = fillupStore.all()[0];
     const tank = tankLevel(fillupStore.all(), samples, Date.now());
-    // the fuel at the end of the route on the map: the rest of it while the drive is followed, else all of it
+    // the fuel for the rest of the route on the map: the rest of it while the drive is followed, else all of it
     const aheadGal = !ref?.complete || noRoute ? null : remaining?.covered ? remaining.remainingFuelGal : prog === null || !liveOn ? gal : null;
-    const aheadM = remaining?.covered && prog !== null ? Math.max(0, distance - prog) : distance;
-    const atEnd = tank && aheadGal !== null ? arrivalAt(tank, aheadGal, aheadM / M_PER_MILE) : null;
-    cards.setTank(tank ? { ...tankText(tank, Date.now()), ...(atEnd ? { arrival: atEnd } : {}) } : null);
+    const to = placeOf(load?.delivery);
+    const place = to ? placeName(to) : '';
+    cards.setTank(tankHero(tank, aheadGal, place), tank?.fullAt ?? null);
     cards.setLastFillup(last ? { place: placeText(last.location), when: whenLabel(last, new Date()), total: usdCents(last.totalUsd), gallons: `${Math.round(last.gallons)} gal` } : null);
   };
   const schedule = (): void => {

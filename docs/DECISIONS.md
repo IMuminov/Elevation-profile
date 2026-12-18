@@ -2476,3 +2476,12 @@ Found by replaying one exported week through the model on a private copy; nothin
   360 px screen (18% of its width); the main pages 16 px.
 - **Checked:** at 360×780 every card sits 10 px from each edge, Today, Weeks, Map, Settings and every pushed screen.
   Tablets and desktop keep 16 px.
+
+## 2026-12-18 — Today → Fuel now redesigned: design A "Gauge" (owner's pick of three mock-ups)
+
+| What | Why |
+|---|---|
+| Order, most important first: the **tank** (gallons big, "N mi to E" pill, an E–¼–½–¾–F gauge: light amber to the needle now, deep amber to where it will be at the end of the route, and one line: "Arrive in Oak Creek, WI with ≈ 67 gal · about ¼ tank. No stop needed", or "… the gauge reads E before you get there", or "12 gal short"); **this load's fuel** as Today's dark Planned fuel card (cost big, gallons · MPG, used / to go while the drive is tracked); **Right now**; **Speed vs fuel** and **Compare routes** as Today's pills (Diagnostics a third with `?debug`); one rows card (Track fuel on this drive, Reset trip, Last fill-up); the plan's basis as fine print. | Owner: the main thing at the top, then down by importance, in the Today / Weather look (minimal, fuel and truck stops). Of three mock-ups (Gauge, Pump, Range) he chose Gauge. |
+| The tank's texts are one pure function (`fuel/tankHero.ts`, unit-tested). The gauge reads E at `TANK.belowEGal` and F at `TANK.fullGal`; the pill turns amber under `TANK.lowToEMi` = 150 mi to E, red at E. Without a full fill-up, or without driving recorded since it, the top says "Not known yet" and why. | The dash needle, not the tank's last drop, is what a driver reads. |
+| Colours: Calm by day and Warm graphite at night from the theme tokens (`--c-*`, the gauge `--grade-2` / `--grade-4`); the dark card uses Today's own day and night colours for its Planned fuel card. | Owner: match the Calm scheme by day and by night. |
+| Right now keeps one height: "Waiting for GPS" is in its head and the tiles dim, no note line comes and goes. | The scroll jump fixed earlier today must not come back. |

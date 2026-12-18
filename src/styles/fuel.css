@@ -12,14 +12,8 @@
 .fp-card { padding: var(--ns-card-pad); border: 1px solid var(--c-border); border-radius: 18px; background: var(--c-panel); display: flex; flex-direction: column; gap: 12px; margin: 0; }
 .fp-card[hidden], .fp-cards[hidden] { display: none; }
 .fp-card-title { margin: 0; font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--c-muted); }
-.fp-trip-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.fp-trip-head .fp-card-title { text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--c-fg); }
 .fp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 :is(.fp-card, .ns-hero) .tk-metric { padding: 0; background: transparent; border-radius: 0; }
-.fp-trip-card > .tk-metric .tk-value { font-size: 34px; }
-.fp-progress { display: flex; flex-direction: column; gap: 4px; }
-.fp-bar { width: 100%; height: 10px; accent-color: var(--c-primary); }
-.fp-bar-text { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
 .fp-track { display: flex; flex-direction: column; gap: 8px; }
 .fp-empty { align-items: flex-start; }
 .fp-empty p { margin: 0; }
@@ -49,9 +43,6 @@
 
 /* ---- decluttered views ---- */
 h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
-/* the trip card: the figures only; a note shows when a figure is missing (it says why) */
-.fp-trip-card .tk-metric:not(.empty) .tk-note { display: none; }
-.fp-trip-card .fp-pair .tk-value { font-size: 26px; }
 /* fill-ups: the sheet of one fill-up */
 .fp-fillup-sheet { display: flex; flex-direction: column; gap: 6px; font-variant-numeric: tabular-nums; }
 .fp-fillup-sheet p { margin: 0; }
@@ -68,14 +59,105 @@ div.fuel-row { cursor: default; }
 .fp-nowscreen .tk-results .tk-fig { font-size: 15px; }
 .fp-nowscreen .tk-speed .tk-hint { font-size: 12px; }
 .fp-badge:empty { display: none; }
-/* Right now: the tiles, or one line while there is no GPS fix */
-.fp-now-tiles { display: flex; flex-direction: column; gap: 12px; }
-.fp-now-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.fp-now-wait { font-size: 13px; font-weight: 600; color: var(--c-muted); }
-.fp-now-wait[hidden] { display: none; }
-/* the tiles keep their size with or without a fix (no note line comes and goes); without one they are dimmed */
-.fp-now-card .tk-metric .tk-note { display: none; }
-.fp-now-tiles[data-waiting='true'] { opacity: .45; }
 /* Fill-ups: the MPG line and the price dumbbells (design G4, G5), side by side when there is room */
 .fp-charts { display: grid; grid-template-columns: 1fr; gap: 16px; }
 @media (min-width: 760px) { .fp-charts { grid-template-columns: 1fr 1fr; align-items: start; } }
+
+/* ---- Today → Fuel now, design A "Gauge" (owner, 2026-12-18; src/fuel/tripCards.ts): the tank first, then this load's
+   fuel (Today's dark Planned fuel card), Right now, the pills, one rows card and the fine print. Calm by day, Warm
+   graphite at night: the theme's tokens, and the dark card's own night colours as on Today. */
+.fpa { gap: 12px; --fpa-round: var(--td-round, ui-rounded, 'SF Pro Rounded', var(--font)); }
+.fpa [hidden] { display: none !important; }
+.fpa-tank { display: flex; flex-direction: column; padding: 4px 4px 6px; font-variant-numeric: tabular-nums; }
+.fpa-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 24px; }
+.fpa-cap { font-size: 15px; font-weight: 600; color: var(--c-muted); }
+.fpa-since { font-size: 13px; color: var(--c-muted); }
+.fpa-big { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.fpa-big-v { margin-left: -3px; font-family: var(--fpa-round); white-space: nowrap; }
+.fpa-big-n { font-size: 84px; font-weight: 700; line-height: 88px; letter-spacing: -.035em; }
+.fpa-big-u { font-size: 28px; font-weight: 600; }
+@media (max-width: 370px) { .fpa-big-n { font-size: 68px; line-height: 74px; } }
+.fpa-pill { flex: none; margin-bottom: 16px; padding: 4px 11px; border-radius: 14px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.fpa-pill[data-tone='ok'] { color: var(--c-ok); background: color-mix(in srgb, var(--c-ok) 13%, transparent); }
+.fpa-pill[data-tone='warn'] { color: var(--c-warn); background: color-mix(in srgb, var(--c-warn) 15%, transparent); }
+.fpa-pill[data-tone='bad'] { color: var(--c-bad); background: color-mix(in srgb, var(--c-bad) 13%, transparent); }
+/* the gauge: E to F; light amber up to the needle now, deep amber up to where it will be at the end of the route */
+.fpa-gauge { margin-top: 12px; }
+.fpa-g-track { position: relative; height: 28px; border-radius: 14px; background: var(--c-field); overflow: hidden; }
+.fpa-g-now, .fpa-g-end { position: absolute; left: 0; top: 0; bottom: 0; transition: width .6s; }
+.fpa-g-now { background: var(--grade-2); }
+.fpa-g-end { background: var(--grade-4); }
+.fpa-gauge[data-tone='bad'] .fpa-g-now { background: var(--c-bad); }
+.fpa-g-track > i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--c-bg); opacity: .75; }
+.fpa-g-marks { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--c-muted); }
+@media (prefers-reduced-motion: reduce) { .fpa-g-now, .fpa-g-end { transition: none; } }
+.fpa-line { margin: 10px 0 0; font-size: 15px; line-height: 1.35; color: var(--c-muted); }
+.fpa-lead { font-weight: 650; color: var(--c-fg); }
+.fpa-lead[data-tone='warn'] { color: var(--c-warn); }
+.fpa-lead[data-tone='bad'] { color: var(--c-bad); }
+.fpa-basis { margin: 4px 0 0; font-size: 13px; color: var(--c-muted); }
+.fpa-empty { border-radius: 22px; border: 0; }
+
+/* this load's fuel: Today's dark card */
+.fpa-load { display: flex; flex-direction: column; gap: 4px; padding: var(--ns-card-pad); border-radius: 22px; background: #1c2530; color: #fff; font-variant-numeric: tabular-nums; }
+[data-theme='dark'] .fpa-load { background: #0d0c0b; color: var(--c-fg); border: 1px solid var(--c-border); }
+.fpa-load-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.fpa-load-cap { flex: none; font-size: 15px; font-weight: 600; color: #ffc46b; }
+.fpa-load .fp-card-title { min-width: 0; margin: 0; font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #c9d1da; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fpa-load-main { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+.fpa-load .tk-metric { padding: 0; background: none; border-radius: 0; gap: 0; }
+.fpa-load .tk-label { display: none; }
+.fpa-load .tk-unit, .fpa-load .tk-note, .fpa-load .tk-metric.empty .tk-value { color: #c9d1da; }
+.fpa-load .tk-metric:not(.empty) .tk-note { display: none; }
+.fpa-load [data-metric='tripCost'] { font-family: var(--fpa-round); font-size: 52px; font-weight: 700; line-height: 58px; letter-spacing: -.03em; }
+.fpa-load-meta { display: flex; gap: 6px; font-size: 15px; color: #c9d1da; }
+.fpa-load-meta .tk-figure { gap: 3px; }
+.fpa-load-meta .tk-value, .fpa-load-meta .tk-metric.prominent .tk-value, .fpa-load-meta .tk-unit { font-size: 15px; line-height: 1.3; font-weight: 500; color: #c9d1da; }
+.fpa-load-meta > .tk-metric + .tk-metric::before { content: '·'; margin-right: 6px; }
+.fpa-load-meta > .tk-metric + .tk-metric { flex-direction: row; }
+.fpa-burn { display: block; height: 8px; margin-top: 8px; border-radius: 4px; background: #3a4854; overflow: hidden; }
+.fpa-burn-fill { display: block; height: 100%; border-radius: 4px; background: #ffc46b; transition: width .6s; }
+.fpa-burn-text { display: flex; justify-content: space-between; margin: 6px 0 0; font-size: 14px; }
+.fpa-burn-text span:first-child b { color: #ffc46b; }
+[data-theme='dark'] .fpa-load-cap, [data-theme='dark'] .fpa-burn-text span:first-child b { color: #cfa65e; }
+[data-theme='dark'] .fpa-load .fp-card-title, [data-theme='dark'] .fpa-load-meta, [data-theme='dark'] .fpa-load .tk-unit,
+[data-theme='dark'] .fpa-load .tk-note, [data-theme='dark'] .fpa-load-meta .tk-value, [data-theme='dark'] .fpa-load .tk-metric.empty .tk-value { color: var(--c-muted); }
+[data-theme='dark'] .fpa-burn { background: #2e2a26; }
+[data-theme='dark'] .fpa-burn-fill { background: #c39140; }
+@media (prefers-reduced-motion: reduce) { .fpa-burn-fill { transition: none; } }
+
+/* Right now: always the same height ("Waiting for GPS" in the head, the tiles dimmed), so the screen never jumps */
+.fpa-now { padding: 14px var(--ns-card-pad); border-radius: 22px; background: var(--c-card); box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+[data-theme='dark'] .fpa-now, [data-theme='dark'] .fpa-rows, [data-theme='dark'] .fpa-pillbtn { box-shadow: none; border: 1px solid var(--c-border); }
+.fp-now-head { display: flex; align-items: center; gap: 8px; }
+.fpa-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-bad); }
+.fpa-now-title { flex: 1; margin: 0; font-size: 15px; font-weight: 600; color: var(--c-muted); }
+.fp-now-wait { font-size: 13px; font-weight: 600; color: var(--c-muted); }
+.fp-now-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; transition: opacity .2s; }
+.fp-now-tiles[data-waiting='true'] { opacity: .45; }
+.fpa-now .tk-metric { padding: 0; background: none; border-radius: 0; gap: 2px; min-height: 64px; }
+.fpa-now .tk-metric + .tk-metric { padding-left: 12px; border-left: 1px solid var(--c-field); }
+.fpa-now .tk-metric:first-child { order: 0; }
+.fpa-now .tk-label { order: 2; font-size: 13px; }
+.fpa-now .tk-figure { order: 1; gap: 4px; }
+.fpa-now .tk-value, .fpa-now .tk-metric.prominent .tk-value { font-family: var(--fpa-round); font-size: 34px; font-weight: 700; line-height: 40px; letter-spacing: -.03em; }
+.fpa-now .tk-unit { font-size: 14px; }
+.fpa-now .tk-note { display: none; }
+@media (max-width: 370px) { .fpa-now .tk-value, .fpa-now .tk-metric.prominent .tk-value { font-size: 28px; } }
+
+/* Speed vs fuel, Compare routes: Today's pills */
+.fpa-pills { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.fpa-pillbtn { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; height: 48px; padding: 0 6px; border: 0; border-radius: 24px; background: var(--c-card); color: var(--c-primary); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); cursor: pointer; }
+.fpa-pillbtn > span { overflow: hidden; text-overflow: ellipsis; }
+.fpa-pills:has(> :nth-child(3)) .fpa-pillbtn { font-size: 13px; }
+.fpa-pills:has(> :nth-child(3)) .fpa-pillbtn .icon { display: none; } /* Diagnostics (?debug only) makes three */
+.fpa-pillbtn .icon svg { stroke-width: 2.4; }
+.fpa-pillbtn:active { background: var(--c-field-hover); }
+.fpa-pillbtn:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
+
+/* the rows card and the fine print */
+.ns-list.fpa-rows { border: 0; border-radius: 22px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.fpa-rows > .ns-row { border-top: 0; }
+.fpa-rows > .ns-row:not([hidden]) ~ .ns-row:not([hidden]) { border-top: 1px solid var(--c-border); }
+.fpa-foot { display: flex; flex-direction: column; gap: 4px; padding: 0 8px; }
+.fpa-foot .ns-note, .fpa-foot .tk-quality { margin: 0; font-size: 13px; line-height: 1.4; color: var(--c-muted); }
