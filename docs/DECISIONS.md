@@ -2453,3 +2453,13 @@ Found by replaying one exported week through the model on a private copy; nothin
 | The graph's full screen leaves the browser's full screen only if it started it (`ui/fullscreen.ts`) | Closing the graph must not end the app-wide full screen |
 | No button in the Android app (`isNative()`) | Owner: not needed there; the app has no browser bars |
 | The Map planner's three icon buttons touch (each still 44 px) | "Plan a route" was cut off on a 360 px phone |
+
+## 2026-12-18 — Security: newer `glob` for the offline-support build step
+
+- **What:** `package.json` `overrides` makes `workbox-build` (used by `vite-plugin-pwa` to make the offline file list)
+  use `glob` ^14.0.9 instead of 11.x. That also brings `minimatch` 11.0.10.
+- **Why:** GitHub flagged three moderate problems (glob GHSA-c6wh-w8c3-cv3g, minimatch GHSA-c859-jr93-m5j4 and
+  GHSA-g3hv-75wg-m249). `npm audit fix --force` would have downgraded `vite-plugin-pwa` to 1.1.0 instead. No newer
+  `workbox-build` exists yet. Both are build-time tools only; nothing in the shipped website changes.
+- **Checked:** `npm audit` finds 0 problems; the service worker's precache list (115 files) is identical before and after.
+  Drop the override once `workbox-build` depends on a fixed `glob` itself.
