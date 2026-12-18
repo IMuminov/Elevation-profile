@@ -17,7 +17,7 @@ test('Save settings: the file has the truck settings and never the login', async
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('ep:truck:settings:v1', '{"made":"up"}');
-    localStorage.setItem('ep:theme', 'dark');
+    localStorage.setItem('ep:appearance', 'dark');
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'dev', value: 'NOT-FOR-THE-FILE' }));
   });
   await boot(page);
@@ -37,10 +37,10 @@ test('Save settings: the file has the truck settings and never the login', async
 test('Load settings: confirm, then the page reloads with the file’s settings', async ({ page }) => {
   await boot(page);
   await page.goto('/?tab=settings');
-  await page.evaluate(() => localStorage.setItem('ep:theme', 'light'));
+  await page.evaluate(() => localStorage.setItem('ep:appearance', 'light'));
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  const body = JSON.stringify({ format: 'elevation-device-backup', version: 1, madeAt: '2026-12-01T10:00:00Z', items: { 'ep:theme': 'dark' } });
+  const body = JSON.stringify({ format: 'elevation-device-backup', version: 1, madeAt: '2026-12-01T10:00:00Z', items: { 'ep:appearance': 'dark' } });
   await settings(page).locator('input[type="file"]').setInputFiles({ name: 'settings.json', mimeType: 'application/json', buffer: Buffer.from(body) });
   await expect(page.getByRole('dialog')).toContainText('from Dec 1, 2026');
   await expect(page.getByRole('dialog')).toContainText('Your loads and fill-ups are not affected');
