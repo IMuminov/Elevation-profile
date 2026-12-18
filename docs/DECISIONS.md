@@ -2432,3 +2432,13 @@ Found by replaying one exported week through the model on a private copy; nothin
 | Arrival times are shown on the 24-hour clock in each place's own time zone with its abbreviation ("14:40 CST", "Sat 06:10 MST"). | A truck crossing zones: appointments and opening hours are in local time. |
 | Warnings (`hazardsOf`): icy roads possible (freezing rain/drizzle, or rain at ≤ 1 °C), snow, thunderstorms, strong wind (gusts ≥ 40 mph or wind ≥ 30 mph), low visibility (fog, or under 1 mi), heavy rain. The row gets a coloured edge and the words; the first one is repeated at the top ("Snow at Laramie, WY · Sat 06:10 MST (and 2 more places)"). | Those are what change a truck's day; 40 mph gusts is where high-profile vehicle warnings start in most states. |
 | Place names: Photon's reverse lookup (`reverseCity`, as the live place name), one at a time after the forecast, cached per route mark; the start and end use the route's own labels. | Names make the list readable; one at a time keeps the public geocoder happy. |
+
+## 2026-12-18 — Full screen button on every page (owner's request)
+
+| What | Why |
+|---|---|
+| One button beside Settings on Today, Weeks, Map (route planner head) and Settings (its bar) puts the whole app in the browser's full screen (`ui/appFullscreen.ts`) | Owner asked for it on all pages, right next to Settings |
+| The app's page bar stays in this full screen (unlike the Elevation graph's full screen, which hides it) | Otherwise no other page could be reached |
+| Where the browser has no full screen for a page (Safari on iPhone) the button shows a hint: Share → Add to Home Screen; opened from the Home Screen there it is hidden | Safari on iPhone only allows full screen for video; the Home Screen app already has no browser bars |
+| The graph's full screen leaves the browser's full screen only if it started it (`ui/fullscreen.ts`) | Closing the graph must not end the app-wide full screen |
+| The Map planner's three icon buttons touch (each still 44 px) | "Plan a route" was cut off on a 360 px phone |

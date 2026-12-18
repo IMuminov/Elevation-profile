@@ -30,6 +30,7 @@ import { toast } from '../ui/toast';
 import { announce } from '../ui/announce';
 import { createSyncStrip } from '../sync/pendingUi';
 import { sharedOutbox } from '../sync/shared';
+import { createAppFullscreenButton } from '../ui/appFullscreen';
 import { createTitledPage } from '../ui/titledPage';
 import { sharedFx } from '../money/fx';
 import { createCurrencyChoice } from '../today/currency';
@@ -98,7 +99,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
     items: [{ id: 'trips', label: WORDS.segments.trips }, { id: 'week', label: WORDS.segments.week }, { id: 'month', label: WORDS.segments.month }],
     label: 'Weeks views', key: WORK.ui.segmentKey, onChange: () => render(),
   });
-  const top = h('div', { class: 'wk-top' }, seg.el, h('span', { class: 'wk-top-gap' }), currency.button, gear);
+  const top = h('div', { class: 'wk-top' }, seg.el, h('span', { class: 'wk-top-gap' }), currency.button, createAppFullscreenButton({ kind: 'disc' }), gear);
   page.content.append(top, createSyncStrip(sharedOutbox(), svc), chip, body, status);
   // Week: a side swipe turns to the older week (left to right) or the newer one (right to left), as the stepper does
   attachPageSwipe(body, {

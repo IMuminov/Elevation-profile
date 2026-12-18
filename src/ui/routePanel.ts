@@ -13,6 +13,7 @@ import {
 } from '../state/waypoints';
 import type { LngLat } from '../types';
 import { h } from './dom';
+import { createAppFullscreenButton } from './appFullscreen';
 import { icon } from './icons';
 import { createSearchBox, type SearchBox } from './searchBox';
 import { toast } from './toast';
@@ -247,6 +248,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
       { class: 'rp-head' },
       h('span', { class: 'rp-logo', 'aria-hidden': 'true' }, icon('mountain', 18)),
       h('h1', { class: 'rp-title', tabindex: '-1', onclick: () => root.classList.contains('collapsed') && setCollapsed(false) }, titleEl),
+      createAppFullscreenButton({ kind: 'icon', cls: 'rp-icon-btn' }),
       settingsBtn,
       collapseBtn,
     ),
