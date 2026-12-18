@@ -65,12 +65,14 @@ export function createTripCards(p: TripCardParts): TripCards {
     p.metrics.tile('tripCost'),
     h('div', { class: 'fp-pair' }, p.metrics.tile('totalFuel'), p.metrics.tile('tripMpg')),
     progress, p.metrics.el);
-  const nowWait = h('p', { class: 'fp-now-wait', role: 'status' }, 'Waiting for GPS');
+  // "Waiting for GPS" sits in the card's head and the tiles always keep their place: a rejected GPS reading (no speed,
+  // a step back, a stale one) must not change the card's height, or the screen scrolled to its bottom jumps to the top
+  const nowWait = h('span', { class: 'fp-now-wait', role: 'status' }, 'Waiting for GPS');
   const nowTiles = h('div', { class: 'fp-now-tiles' },
     h('div', { class: 'fp-pair' }, p.metrics.tile('currentMpg'), p.metrics.tile('currentSpeed')),
     p.metrics.tile('terrainImpact'));
   const nowCard = h('section', { class: 'ns-hero fp-now-card', 'aria-label': 'Right now', hidden: true },
-    h('h2', { class: 'fp-card-title' }, 'Right now'), nowWait, nowTiles);
+    h('div', { class: 'fp-now-head' }, h('h2', { class: 'fp-card-title' }, 'Right now'), nowWait), nowTiles);
 
   const track = row({ title: 'Track fuel on this drive', subtitle: 'No trip tracked yet', toggle: { checked: false, onChange: p.setTracking } });
   const reset = row({ title: 'Reset trip', onClick: p.resetTrip });
@@ -116,7 +118,7 @@ export function createTripCards(p: TripCardParts): TripCards {
     setLive(on, hasFix) {
       nowCard.hidden = !on;
       nowWait.hidden = hasFix;
-      nowTiles.hidden = !hasFix;
+      nowTiles.dataset.waiting = String(!hasFix);
     },
     setEmpty(text) {
       empty.hidden = text === null;

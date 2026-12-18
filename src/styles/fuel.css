@@ -52,7 +52,6 @@ h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
 /* the trip card: the figures only; a note shows when a figure is missing (it says why) */
 .fp-trip-card .tk-metric:not(.empty) .tk-note { display: none; }
 .fp-trip-card .fp-pair .tk-value { font-size: 26px; }
-.fp-now-card .tk-metric:not(.empty) .tk-note { display: none; }
 /* fill-ups: the sheet of one fill-up */
 .fp-fillup-sheet { display: flex; flex-direction: column; gap: 6px; font-variant-numeric: tabular-nums; }
 .fp-fillup-sheet p { margin: 0; }
@@ -71,7 +70,12 @@ div.fuel-row { cursor: default; }
 .fp-badge:empty { display: none; }
 /* Right now: the tiles, or one line while there is no GPS fix */
 .fp-now-tiles { display: flex; flex-direction: column; gap: 12px; }
-.fp-now-wait { margin: 0; font-size: 17px; font-weight: 600; color: var(--c-muted); }
+.fp-now-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.fp-now-wait { font-size: 13px; font-weight: 600; color: var(--c-muted); }
+.fp-now-wait[hidden] { display: none; }
+/* the tiles keep their size with or without a fix (no note line comes and goes); without one they are dimmed */
+.fp-now-card .tk-metric .tk-note { display: none; }
+.fp-now-tiles[data-waiting='true'] { opacity: .45; }
 /* Fill-ups: the MPG line and the price dumbbells (design G4, G5), side by side when there is room */
 .fp-charts { display: grid; grid-template-columns: 1fr; gap: 16px; }
 @media (min-width: 760px) { .fp-charts { grid-template-columns: 1fr 1fr; align-items: start; } }
