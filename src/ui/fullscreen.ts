@@ -34,12 +34,16 @@ export function isFullscreen(): boolean {
   return 'fs' in root.dataset;
 }
 
+// whether the graph's full screen asked the browser for its own (not already on from the app's button, appFullscreen.ts):
+// only then does leaving the graph's full screen leave the browser's too
+let graphOwnsNative = false;
+
 export function setFullscreen(on: boolean): void {
   if (on === isFullscreen()) return;
   if (on) root.dataset.fs = '';
   else delete root.dataset.fs;
-  if (on) enterNativeFullscreen();
-  else exitNativeFullscreen();
+  if (on) { graphOwnsNative = !nativeOn(); if (graphOwnsNative) enterNativeFullscreen(); }
+  else { if (graphOwnsNative) exitNativeFullscreen(); graphOwnsNative = false; }
   window.dispatchEvent(new Event('ep:fullscreen'));
   window.dispatchEvent(new Event('resize'));
 }

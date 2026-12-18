@@ -13,7 +13,11 @@ import { workRows } from '../../../src/weeks-page/betweenSection';
 import { measuredChip, tankLine } from '../../../src/weeks-page/fuelSection';
 import { costsInWeek } from '../../../src/weeks-page/otherCosts';
 import { momentRows } from '../../../src/weeks-page/phaseBar';
-import { rateTileText } from '../../../src/weeks-page/rateTiles';
+import { calendarWeeks, monthPace } from '../../../src/weeks-page/monthCalendar';
+import { silhouettePaths, tripTileText } from '../../../src/weeks-page/tripTiles';
+import { runningNet } from '../../../src/weeks-page/weekLine';
+import { hourRing, tileTexts } from '../../../src/weeks-page/weekTiles';
+import { wallToEpoch } from '../../../src/loads/time';
 import { againstAppointment, standsOn } from '../../../src/weeks-page/standsOn';
 import { cardText } from '../../../src/weeks-page/tripCard';
 import { receiptRows } from '../../../src/weeks-page/tripReceipt';
@@ -74,12 +78,31 @@ describe('the week screen', () => {
     const closed = m.weeks.find((w) => w.status === 'closed');
     if (closed) expect(heroText(closed, m.today).status).toBe('Closed · not settled');
   });
-  it('four rate tiles, "so far" in the current week, `—` when unknown', () => {
+  it('six tiles, no per-hour figure, `—` when unknown (design B, owner 2026-12-18)', () => {
     const current = m.weeks.find((w) => w.status === 'current')!;
-    const tiles = rateTileText(current);
-    expect(tiles.map((t) => t.label)).toEqual(['Per hour (168 h) so far', 'Per day so far', 'Per mile, all miles', 'Gross per loaded mile']);
+    const tiles = tileTexts(current, 80);
+    expect(tiles.map((t) => t.id)).toEqual(['miles', 'fuel', 'perMile', 'gross', 'hours', 'between']);
+    expect(tiles.map((t) => t.tone)).toEqual(['sky', 'dark', 'plain', 'plain', 'plain', 'amber']);
+    for (const t of tiles) expect(`${t.label} ${t.value} ${t.sub} ${t.foot.join(' ')}`).not.toMatch(/\/h\b|per hour/i);
     const empty = { ...current, rates: { ...current.rates, netPerMile: null } };
-    expect(rateTileText(empty)[2]!.value).toBe('—');
+    expect(tileTexts(empty, 80)[2]!.value).toBe('—');
+  });
+  it('the 168-hour ring adds up to the week', () => {
+    for (const w of m.weeks) {
+      const r = hourRing(w, w.status === 'current' ? 80 : 168);
+      if (!r) continue;
+      expect(r.driving + r.onSite + r.stopped + r.unrecorded + r.ahead).toBeCloseTo(168, 6);
+    }
+  });
+  it('the running net starts at 0 and ends on the week\'s net', () => {
+    for (const w of m.weeks) {
+      const start = wallToEpoch(w.key, 0, WORK.weekZone);
+      const r = runningNet(w, start, FIXTURE.now);
+      if (!r) continue;
+      expect(r.points[0]![1]).toBeCloseTo(0, 6);
+      expect(r.points[r.points.length - 1]![1]).toBeCloseTo(w.money.netUsd!, 6);
+      expect(r.nowH).toBeLessThanOrEqual(168);
+    }
   });
   it('the week in order: every trip and gap piece once, newest first, the live one first', () => {
     for (const w of m.weeks) {
@@ -224,5 +247,36 @@ describe('the work service (I5)', () => {
     expect(svc.builds()).toBe(3);
     // the same figures as buildWork on the same input
     expect(svc.get().weeks.map((w) => w.money.netUsd)).toEqual(model({ costs: costs({ maintPerMile: 0.2 }), now }).weeks.map((w) => w.money.netUsd));
+  });
+});
+
+describe('trip tiles, the calendar and the pace (designs B and C, owner 2026-12-18)', () => {
+  const m = model();
+  it('a trip tile shows no per-hour figure', () => {
+    for (const t of m.trips) expect(tripTileText(t, FIXTURE.now).rates).not.toMatch(/\/h\b/);
+  });
+  it('the terrain silhouette fits its box, or is null without a profile', () => {
+    expect(silhouettePaths(null, 100, 40)).toBeNull();
+    const p = silhouettePaths({ d: [0, 500, 1000], e: [100, 400, 200], g: [0, 1, -1] } as never, 100, 40);
+    expect(p).not.toBeNull();
+    const ys = [...p!.line.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((x) => Number(x[2]));
+    for (const y of ys) { expect(y).toBeGreaterThanOrEqual(0); expect(y).toBeLessThanOrEqual(40); }
+  });
+  it('the calendar has every day of the month once, Monday first, with each week\'s net', () => {
+    const key = m.today.slice(0, 7);
+    const weeks = calendarWeeks(key, m, FIXTURE.now);
+    const days = weeks.flatMap((w) => w.days);
+    expect(days.length % 7).toBe(0);
+    const inMonth = days.filter((d) => d.inMonth).map((d) => d.date);
+    expect(new Set(inMonth).size).toBe(inMonth.length);
+    expect(inMonth[0]).toBe(`${key}-01`);
+    for (const d of days) if (d.date > m.today) expect(d.kind).toBe('ahead');
+    expect(days.filter((d) => d.today)).toHaveLength(1);
+    for (const w of weeks) { const mw = m.weeks.find((x) => x.key === w.monday); if (mw) expect(w.net).toBe(mw.money.netUsd); }
+  });
+  it('the pace is the net per day gone times the month\'s days, only in the current month', () => {
+    expect(monthPace('2026-12', 1800, '2026-12-18')).toEqual({ day: 18, days: 31, pace: 3100 });
+    expect(monthPace('2026-11', 1800, '2026-12-18')).toBeNull();
+    expect(monthPace('2026-12', 100, '2026-12-02')!.pace).toBeNull();
   });
 });

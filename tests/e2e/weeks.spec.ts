@@ -38,7 +38,8 @@ const FACTS = buildFacts({
   ],
 });
 
-async function boot(page: Page, path = '/?tab=weeks', o: { facts?: boolean | typeof FACTS; loads?: () => unknown[] } = {}) {
+// view: the Weeks view remembered on the device (the page opens on Trips, its first tab, when none is)
+async function boot(page: Page, path = '/?tab=weeks', o: { facts?: boolean | typeof FACTS; loads?: () => unknown[]; view?: 'trips' | 'week' | 'month' | null } = {}) {
   await page.clock.setFixedTime(new Date('2026-12-09T15:00:00Z'));
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
@@ -66,24 +67,43 @@ async function boot(page: Page, path = '/?tab=weeks', o: { facts?: boolean | typ
     localStorage.setItem('ep:safety-ack', '1');
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
   });
+  const view = o.view === undefined ? 'week' : o.view;
+  if (view) await page.addInitScript((v) => { if (!sessionStorage.getItem('e2e:seg')) { localStorage.setItem('ep:seg:weeks', v); sessionStorage.setItem('e2e:seg', '1'); } }, view);
   await page.goto(path);
 }
 const weeks = (page: Page) => page.locator('.ns-page[data-page="weeks"]');
-const hero = (page: Page) => weeks(page).locator('.wk-hero .ns-hero-value');
-const stepLabel = (page: Page) => weeks(page).locator('.ns-stepper-label strong');
-const wfNet = (page: Page) => weeks(page).locator('.wk-flow .viz-wf-row[data-id="net"] .viz-wf-amt');
-const workNet = (page: Page) => weeks(page).locator('.wk-work .ns-row').last().locator('.ns-row-v1');
+const hero = (page: Page) => weeks(page).locator('.wk-hero .wk-hero-value');
+const stepLabel = (page: Page) => weeks(page).locator('.wk-step-label strong');
+const back = (page: Page) => weeks(page).getByRole('button', { name: 'Weeks', exact: true }).last().click();
+/** The net at the foot of "Where the gross went" (the gross tile opens it). */
+async function wfNet(page: Page): Promise<string> {
+  await weeks(page).locator('.wk-flow-tile').click();
+  const v = await weeks(page).locator('.wk-flow .viz-wf-row[data-id="net"] .viz-wf-amt').last().innerText();
+  await back(page);
+  return v;
+}
+/** The week by the work's last row (the Between loads tile opens it). */
+async function workNet(page: Page): Promise<string> {
+  await weeks(page).locator('.wk-tile[data-tile="between"]').click();
+  const v = await weeks(page).locator('.wk-work .ns-row').last().locator('.ns-row-v1').innerText();
+  await back(page);
+  return v;
+}
 const setTheme = (page: Page, theme: 'light' | 'dark') => page.evaluate((t) => { document.documentElement.dataset.theme = t; window.dispatchEvent(new Event('ep:theme')); }, theme);
 
 async function noOverflow(page: Page, scope = weeks(page)) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
-  const over = await scope.evaluate((el) => [...el.querySelectorAll<HTMLElement>('.ns-row, .ns-hero, .ns-tile, .wk-card, .wk-gap')].filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.textContent?.slice(0, 60)));
+  const over = await scope.evaluate((el) => [...el.querySelectorAll<HTMLElement>('.ns-row, .ns-hero, .ns-tile, .wk-card, .wk-gap, .wk-tile, .wk-ttile, .wk-hero, .wk-mark, .wk-cal, .wk-month, .td-pill')].filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.textContent?.slice(0, 60)));
   expect(over).toEqual([]);
+  // the top row: tabs, $ | UZS, Full screen and Settings all inside the screen
+  const out = await scope.evaluate((root) => [...root.querySelectorAll<HTMLElement>('.wk-top button')].filter((b) => b.offsetParent && (b.getBoundingClientRect().right > window.innerWidth + 0.5 || b.getBoundingClientRect().left < -0.5)).map((b) => b.getAttribute('aria-label') ?? b.textContent));
+  expect(out).toEqual([]);
 }
 async function tapTargets(page: Page, scope = weeks(page)) {
   for (const b of await scope.locator('button, a[href]').all()) {
     const box = (await b.isVisible()) ? await b.boundingBox() : null;
-    if (box && box.width > 0) expect(box.height, await b.textContent() ?? '').toBeGreaterThanOrEqual(43.5);
+    // a redraw (the live clock) can replace a button between the reads: a detached one is skipped
+    if (box && box.width > 0) expect(box.height, await b.textContent({ timeout: 1000 }).catch(() => '') ?? '').toBeGreaterThanOrEqual(43.5);
   }
 }
 async function axe(page: Page) {
@@ -97,9 +117,10 @@ async function axe(page: Page) {
 }
 
 const VIEWPORTS = [
-  { name: 'phone', viewport: { width: 390, height: 844 } },
-  { name: 'iPad', viewport: { width: 1024, height: 1366 } },
-  { name: '1440', viewport: { width: 1440, height: 900 } },
+  { name: 'S26', viewport: { width: 360, height: 780 } },
+  { name: 'iPhone17Pro', viewport: { width: 402, height: 874 } },
+  { name: 'iPad13', viewport: { width: 1032, height: 1376 } },
+  { name: 'iPad13-landscape', viewport: { width: 1376, height: 1032 } },
 ] as const;
 
 for (const vp of VIEWPORTS) {
@@ -113,25 +134,28 @@ for (const vp of VIEWPORTS) {
       await expect(stepLabel(page)).toHaveText('This week');
       const net = await hero(page).innerText();
       expect(net).toMatch(/^\$[\d,]+$/);
-      await expect(wfNet(page)).toHaveText(net);
+      expect(await wfNet(page)).toBe(net);
       // last week: every trip has a net, so the week by the work is shown and ends on the same net (I8)
       await weeks(page).getByRole('button', { name: 'Older week' }).click();
       await expect(stepLabel(page)).toHaveText('Last week');
       const lastNet = await hero(page).innerText();
-      await expect(wfNet(page)).toHaveText(lastNet);
-      await expect(workNet(page)).toHaveText(lastNet);
+      expect(await wfNet(page)).toBe(lastNet);
+      expect(await workNet(page)).toBe(lastNet);
       await noOverflow(page);
       await tapTargets(page);
+      // the week's trip tile shows what the trip earned
+      const tileEarned = await weeks(page).locator('.wk-ttile[data-trip="W3"] .wk-ttile-earned').innerText();
 
-      // the card of last week's trip, then its screen
+      // the card of last week's trip on the Trips timeline, then its screen
+      await weeks(page).getByRole('tab', { name: 'Trips' }).click();
       const card = weeks(page).locator('.wk-card[data-trip="W3"]');
       const earned = await card.locator('.wk-card-earned').innerText();
-      const gross = await card.locator('.wk-card-gross').innerText();
+      expect(tileEarned).toBe(earned);
       const line2 = await card.locator('.wk-card-l2').innerText();
       await card.click();
       const trip = weeks(page).locator('.wk-trip[data-trip="W3"]');
       await expect(trip.locator('.wk-trip-hero .ns-hero-value')).toHaveText(earned);
-      await expect(trip.locator('.wk-trip-hero .ns-hero-sub')).toHaveText(`from ${gross.replace(' gross', '')} gross`);
+      await expect(trip.locator('.wk-trip-hero .ns-hero-sub')).toContainText(/^from \$[\d,]+ gross/);
       const took = await trip.locator('.ns-tile', { hasText: 'Took' }).locator('.ns-tile-v').innerText();
       expect(line2).toContain(took);
       expect(line2).toContain('780 mi'); // the load's miles, before the truck route's 724 (owner, 2026-12-13)
@@ -164,23 +188,25 @@ for (const vp of VIEWPORTS) {
       // the page shows the week of the cost's date
       await expect(stepLabel(page)).toHaveText('Last week');
       await expect(hero(page)).toHaveText(`$${(before - 25).toLocaleString('en-US')}`);
-      await expect(wfNet(page)).toHaveText(`$${(before - 25).toLocaleString('en-US')}`);
-      await expect(weeks(page).locator('.ns-row', { hasText: 'Scale · CAT scale' })).toContainText('$25.00');
-      await expect(weeks(page).locator('.wk-flow .viz-wf-row[data-id="oneoff"]')).toContainText('$25');
+      expect(await wfNet(page)).toBe(`$${(before - 25).toLocaleString('en-US')}`);
+      await expect(weeks(page).locator('.wk-row[data-row="costs"]')).toContainText('−$25');
       expect(await thisWeek()).toBe(thisBefore);
       // tap to change it, then delete it: the net is back
+      await weeks(page).locator('.wk-row[data-row="costs"]').click();
+      await expect(weeks(page).locator('.ns-row', { hasText: 'Scale · CAT scale' })).toContainText('$25.00');
       await weeks(page).getByRole('button', { name: /Scale · CAT scale/ }).click();
       const edit = page.getByRole('dialog', { name: 'Change the cost' });
       await edit.getByRole('button', { name: 'Delete this cost' }).click();
       await expect(hero(page)).toHaveText(`$${before.toLocaleString('en-US')}`);
     });
 
-    test('the Week · Trips · Month control stays put when the view changes', async ({ page }) => {
+    test('the Trips · Week · Month control stays put when the view changes', async ({ page }) => {
       await boot(page);
       await expect(hero(page)).toBeVisible();
       const tabs = weeks(page).getByRole('tablist', { name: 'Weeks views' });
       const boxes: { x: number; width: number }[] = [];
-      for (const [name, ready] of [['Trips', '.wk-card'], ['Month', '.ns-month-wrap'], ['Week', '.wk-hero']] as const) {
+      await expect(weeks(page).getByRole('tab')).toHaveText(['Trips', 'Week', 'Month']);
+      for (const [name, ready] of [['Trips', '.wk-rail'], ['Month', '.wk-cal'], ['Week', '.wk-hero']] as const) {
         const before = await tabs.boundingBox();
         await weeks(page).getByRole('tab', { name, exact: true }).click();
         await expect(weeks(page).locator(ready).first()).toBeVisible();
@@ -198,17 +224,31 @@ for (const vp of VIEWPORTS) {
         await setTheme(page, theme);
         await weeks(page).getByRole('tab', { name: 'Week' }).click();
         await expect(hero(page)).toBeVisible();
+        await noOverflow(page);
+        await tapTargets(page);
         await axe(page);
-        await page.screenshot({ path: `tests/e2e/shots/weeks-week-${vp.name}-${theme}.png` });
-        // a gap row opens its screen: its hours, stops and fuel (Part 8)
+        await page.screenshot({ path: `tests/e2e/shots/weeks-week-${vp.name}-${theme}.png`, fullPage: true });
+        // every tile opens its screen
+        for (const id of ['miles', 'fuel', 'perMile', 'hours', 'between']) {
+          await weeks(page).locator(`.wk-tile[data-tile="${id}"]`).click();
+          await expect(weeks(page).locator('.wk-detail').last()).toBeVisible();
+          await back(page);
+        }
+        // no figure per hour on the Week or the Trips (owner, 2026-12-18)
+        expect(await weeks(page).locator('.wk-body').innerText()).not.toMatch(/\/h\b|per hour/i);
+        await weeks(page).getByRole('tab', { name: 'Trips' }).click();
+        await expect(weeks(page).locator('.wk-card')).toHaveCount(3);
+        expect(await weeks(page).locator('.wk-body').innerText()).not.toMatch(/\/h\b|per hour/i);
+        await noOverflow(page);
+        await axe(page);
+        await page.screenshot({ path: `tests/e2e/shots/weeks-trips-${vp.name}-${theme}.png`, fullPage: true });
+        // a gap on the timeline opens its screen: its hours, stops and fuel (Part 8)
         await weeks(page).locator('.wk-gap').first().click();
         await expect(weeks(page).locator('.wk-gap-screen')).toBeVisible();
         await tapTargets(page, weeks(page).locator('.wk-gap-screen'));
         await axe(page);
         await page.goBack();
-        await expect(hero(page)).toBeVisible();
-        await weeks(page).getByRole('tab', { name: 'Trips' }).click();
-        await expect(weeks(page).locator('.wk-card')).toHaveCount(3);
+        await expect(weeks(page).locator('.wk-rail')).toBeVisible();
         await weeks(page).getByRole('button', { name: 'Earned', exact: true }).click();
         await expect(weeks(page).getByRole('button', { name: 'Earned', exact: true })).toHaveAttribute('aria-pressed', 'true');
         await noOverflow(page);
@@ -216,15 +256,20 @@ for (const vp of VIEWPORTS) {
         await axe(page);
         await weeks(page).getByRole('button', { name: 'Newest', exact: true }).click();
         await weeks(page).getByRole('tab', { name: 'Month' }).click();
-        const december = weeks(page).locator('.ns-month-wrap .ns-row-btn', { hasText: 'December 2026' });
-        await expect(december).toBeVisible();
+        const december = weeks(page).locator('.wk-month', { hasText: 'December' });
+        await expect(december).toHaveAttribute('aria-current', 'true');
+        await expect(weeks(page).locator('.wk-mhero')).toContainText('December so far');
+        // the calendar: Monday-first rows, today ringed, each week's net at the end of its row
+        await expect(weeks(page).locator('.wk-cal-day[data-today]')).toHaveText('9');
+        await expect(weeks(page).locator('.wk-trio')).toContainText('MPG');
+        await expect(weeks(page).locator('.wk-trio')).not.toContainText('/ hour'); // no $/h anywhere on Weeks (owner)
         await noOverflow(page);
         await tapTargets(page);
         await axe(page);
-        await december.click();
-        await expect(weeks(page).getByRole('group', { name: 'December 2026' })).toContainText('Net per hour');
-        await axe(page);
-        await page.goBack();
+        await page.screenshot({ path: `tests/e2e/shots/weeks-month-${vp.name}-${theme}.png`, fullPage: true });
+        // a week's net opens that week
+        await weeks(page).locator('button.wk-cal-net').first().click();
+        await expect(hero(page)).toBeVisible();
         await page.getByRole('button', { name: 'Data' }).click();
         const data = weeks(page).getByRole('group', { name: 'Data' });
         for (const item of ['Fill-ups', 'Recorded days', 'Costs', 'Statements', 'Mileage log', 'Audit']) await expect(data.getByRole('button', { name: new RegExp(item) })).toBeVisible();
@@ -241,10 +286,29 @@ for (const vp of VIEWPORTS) {
         await axe(page);
         await page.goBack();
         await page.goBack();
+        await weeks(page).getByRole('tab', { name: 'Week' }).click();
       }
     });
   });
 }
+
+// The whole of each view at the owner's devices (2026-12-18), for review: a viewport tall enough to hold the page.
+test.describe('device screenshots', () => {
+  test.skip(({ isMobile }) => isMobile, 'once, in the desktop project');
+  for (const vp of VIEWPORTS) {
+    test(`${vp.name}: Trips, Week and Month whole`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.viewport.width, height: 2600 });
+      await boot(page, '/?tab=weeks', { facts: true });
+      for (const [seg, ready] of [['Trips', '.wk-rail'], ['Week', '.wk-hero'], ['Month', '.wk-cal']] as const) {
+        await weeks(page).getByRole('tab', { name: seg, exact: true }).click();
+        await expect(weeks(page).locator(ready)).toBeVisible();
+        await noOverflow(page);
+        const h = await weeks(page).locator('.ns-stack-base .ns-content').evaluate((el) => Math.ceil(el.getBoundingClientRect().bottom) + 24);
+        await page.screenshot({ path: `tests/e2e/shots/weeks-whole-${seg.toLowerCase()}-${vp.name}.png`, clip: { x: 0, y: 0, width: vp.viewport.width, height: Math.min(h, 2600) } });
+      }
+    });
+  }
+});
 
 test.describe('the trip in time, stops, the 168 hours (Part 8)', () => {
   test.skip(({ isMobile }) => isMobile, 'once per size, in the desktop project');
@@ -253,7 +317,7 @@ test.describe('the trip in time, stops, the 168 hours (Part 8)', () => {
   for (const vp of VIEWPORTS) {
     test(`${vp.name}: a stop row's times are the chart's; the trip chart, driving and Show on map`, async ({ page }) => {
       await page.setViewportSize(vp.viewport);
-      await boot(page, '/?tab=weeks', { facts: true });
+      await boot(page, '/?tab=weeks', { facts: true, view: 'trips' });
       await weeks(page).locator('.wk-card[data-trip="W1"]').click();
       const trip = weeks(page).locator('.wk-trip[data-trip="W1"]');
       const chart = trip.locator('.wk-tc');
@@ -296,13 +360,16 @@ test.describe('the trip in time, stops, the 168 hours (Part 8)', () => {
 
   test('the hours bar adds up to 168 h for a past week, and to the hours since Monday this week', async ({ page }) => {
     await boot(page, '/?tab=weeks', { facts: true });
-    const bar = weeks(page).locator('.wk-hours');
+    const bar = weeks(page).locator('.wk-hours').last();
     // this week: Monday 00:00 to Wed 10:00 Eastern = 58 h
+    await weeks(page).locator('.wk-tile[data-tile="hours"]').click();
     await expect(bar).toHaveAttribute('data-total-s', String(58 * 3600));
     await expect(bar.locator('.ns-legend li')).toHaveCount(7);
     await expect(bar.locator('.ns-legend li', { hasText: 'On loads: driving' })).not.toContainText(/^On loads: driving0 min/);
+    await back(page);
     await weeks(page).getByRole('button', { name: 'Older week' }).click();
     await expect(stepLabel(page)).toHaveText('Last week');
+    await weeks(page).locator('.wk-tile[data-tile="hours"]').click();
     await expect(bar).toHaveAttribute('data-total-s', String(168 * 3600));
     await expect(bar.locator('.ns-hero-value')).toHaveText('7 d');
     await expect(bar.locator('.ns-bar-stack')).toHaveAttribute('aria-label', /Not recorded/);
@@ -321,6 +388,14 @@ test.describe('addresses', () => {
       await expect(nav.getByRole('link', { name: 'Weeks' })).toHaveAttribute('aria-current', 'page');
       await expect.poll(() => page.evaluate(() => location.search), path).toContain('tab=weeks');
     }
+  });
+  test('the page opens on Trips, its first tab, when no view is remembered', async ({ page }) => {
+    await boot(page, '/?tab=weeks', { view: null });
+    await expect(weeks(page).getByRole('tab', { name: 'Trips' })).toHaveAttribute('aria-selected', 'true');
+    await expect(weeks(page).locator('.wk-rail')).toBeVisible();
+    // the top row: no large title, the currency and Settings beside the tabs
+    await expect(weeks(page).locator('.wk-top').getByRole('button', { name: 'Settings' })).toBeVisible();
+    await expect(weeks(page).locator('.wk-top .td-cur')).toBeVisible();
   });
   test('a trip has its own address: a reload opens it again', async ({ page }) => {
     await boot(page, '/?tab=weeks&trip=W3');
@@ -409,7 +484,8 @@ test.describe('road, weather and where the fuel went (Part 9)', () => {
     // the week (last week) sums its trips' road and weather
     await weeks(page).getByRole('button', { name: 'Weeks', exact: true }).click();
     await expect(hero(page)).toBeVisible();
-    await weeks(page).locator('.ns-stepper button').first().click();
+    await weeks(page).getByRole('button', { name: 'Older week' }).click();
+    await weeks(page).locator('.wk-tile[data-tile="miles"]').click();
     const road = weeks(page).locator('.ns-group', { hasText: 'Road and weather' });
     await expect(road.locator('.ns-row', { hasText: 'Total climb' }).locator('.ns-row-v1')).toHaveText('3,281 ft');
     await expect(road.locator('.ns-row', { hasText: 'Wet hours' }).locator('.ns-row-v1')).toHaveText('2 h');

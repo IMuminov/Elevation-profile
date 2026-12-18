@@ -7,6 +7,7 @@ import { sharedCalibStore, type CalibStore } from '../trip/calibStore';
 import { sharedSettings } from '../truck/state/sharedSettings';
 import { profileFromSettings, type SettingsStore } from '../truck/state/truckSettings';
 import { createSettingsPanel } from '../truck/ui/settingsPanel';
+import { createAppFullscreenButton } from '../ui/appFullscreen';
 import { createTitledPage } from '../ui/titledPage';
 import { createAccountGroup } from './accountGroup';
 import { createAppearanceGroup } from './appearanceGroup';
@@ -28,7 +29,7 @@ export interface SettingsPageDeps {
 
 /** The Settings page: Truck, Fuel model, Appearance and Account, as grouped lists. (The recorded days are on Trips.) */
 export function mountSettingsPage(app: HTMLElement, deps: SettingsPageDeps): { open(): void; close(): void } {
-  const page = createTitledPage({ page: 'settings', title: 'Settings' });
+  const page = createTitledPage({ page: 'settings', title: 'Settings', actions: [createAppFullscreenButton({ kind: 'icon', cls: 'ns-icon-btn' })] });
   const settings = deps.settings ?? sharedSettings();
   const calib = deps.calib ?? sharedCalibStore();
   const prior = () => profileFromSettings(settings.get()).profile;

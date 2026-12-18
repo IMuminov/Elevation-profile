@@ -19,6 +19,7 @@ import { icon } from '../ui/icons';
 import { stampParts, stampsKey, type StampParts } from '../entry/stampsView';
 import { createSyncStrip } from '../sync/pendingUi';
 import { sharedOutbox } from '../sync/shared';
+import { createAppFullscreenButton } from '../ui/appFullscreen';
 import { createTitledPage } from '../ui/titledPage';
 import { toast } from '../ui/toast';
 import { needsAttention, type AttentionItem } from './attention';
@@ -80,7 +81,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   // the page's own top row (design "Calm with a terrain line", owner 2026-12-17): the live dot and the load's name (the
   // button to its route), then "$ | UZS" and Settings
   const titleSlot = createSlot();
-  const top = h('div', { class: 'td-top' }, h('div', { class: 'td-top-title' }, titleSlot.el), currency.button, gear);
+  const top = h('div', { class: 'td-top' }, h('div', { class: 'td-top-title' }, titleSlot.el), currency.button, createAppFullscreenButton({ kind: 'disc' }), gear);
   // fixed places, each rebuilt only on a change: the state (login / loading / error / stale note), then two columns
   // that sit side by side on a wide page (src/styles/today.css)
   const stateSlot = createSlot();

@@ -56,7 +56,7 @@ export function tripTiles(t: Trip, now: number): { label: string; value: string 
   const r = t.money.rates;
   return [
     { label: 'Gross per loaded mile', value: r.grossPerLoadedMile === null ? '—' : usdCents(r.grossPerLoadedMile) },
-    { label: 'Net per hour', value: r.netPerHour === null ? '—' : `${approx(c.est)}${usdWhole(r.netPerHour)}` },
+    { label: 'Earned per loaded mile', value: r.earnedPerLoadedMile === null ? '—' : `${approx(c.est)}${usdCents(r.earnedPerLoadedMile)}` },
     { label: 'MPG', value: t.fuel.mpg === null ? '—' : `${approx(c.est)}${t.fuel.mpg.toFixed(1)}` },
     { label: 'Took', value: c.took ?? '—' },
   ];

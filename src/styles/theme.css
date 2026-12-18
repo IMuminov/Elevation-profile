@@ -126,6 +126,10 @@
   gap: 8px;
   min-width: 0;
 }
+/* Full screen, Settings and Collapse sit touching (each keeps its 44 px target), so "Plan a route" fits on a 360 px phone */
+.rp-head > .rp-icon-btn + .rp-icon-btn {
+  margin-left: -8px;
+}
 .rp-logo {
   display: grid;
   place-items: center;

@@ -12,6 +12,9 @@ export interface CurrencyChoice {
   readonly button: HTMLButtonElement;
 }
 
+/** The event that keeps every currency button of the app in step. */
+const SYNC = 'ep:currency';
+
 // the name starts with what the button shows ("$ UZS")
 const labelOf = (uzs: boolean): string => uzs ? '$ UZS: money in Uzbek sum. Show dollars' : '$ UZS: money in dollars. Show Uzbek sum';
 
@@ -28,9 +31,12 @@ export function createCurrencyChoice(fx: Pick<FxService, 'get' | 'refresh'>, onC
   };
   const apply = (v: boolean): void => { inUzs = v; draw(); onChange(); };
   draw();
+  // Today and Weeks each have the button: a tap on one switches the other too
+  window.addEventListener(SYNC, (e) => { const v = (e as CustomEvent<boolean>).detail; if (v !== inUzs) apply(v); });
   button.addEventListener('click', () => {
     apply(!inUzs);
     try { localStorage.setItem(FX.currencyKey, inUzs ? 'uzs' : 'usd'); } catch { /* private mode: the choice lasts until reload */ }
+    window.dispatchEvent(new CustomEvent<boolean>(SYNC, { detail: inUzs }));
     if (inUzs && !fx.get()) {
       void fx.refresh(true).then((r) => {
         if (r) return;

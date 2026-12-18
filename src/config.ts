@@ -1069,7 +1069,9 @@ export const WORK = {
     sameSiteUnloadH: 2,
   },
   storage: { /** The times seen at the pins (atPin.ts), as the bot keeps them. */ seenKey: 'ep:work:seen:v1', editsKey: 'ep:work:edits:v1', enrichKey: 'ep:work:enrich:v1', /** What the bot's copy was when last in step (sync.ts). */ syncKey: 'ep:work:sync:v1', /** The load addresses already looked up (query → place). */ placesKey: 'ep:work:places:v2', /** Dropped on start: kept before hits had to be in the stop's state. */ placesOldKeys: ['ep:work:places:v1'] as readonly string[], placesMax: 500 },
-  ui: { /** Weeks a rate is compared with. */ compareWeeks: 4, tripsListMax: 300, /** Remembered segment of the Weeks page. */ segmentKey: 'weeks', /** Weeks: two columns from this page width (px). */ twoColumnMinWidth: 1000,
+  ui: { /** Weeks a rate is compared with. */ compareWeeks: 4, tripsListMax: 300,
+    /** Month calendar: a gap of at most this many hours is "between loads" (waiting for the next one); longer is off. */ homeGapH: 48,
+    /** The month's pace ("≈ $9,300 pace") shows from this day of the month. */ paceMinDays: 3, /** Remembered segment of the Weeks page. */ segmentKey: 'weeks', /** Weeks: two columns from this page width (px). */ twoColumnMinWidth: 1000,
     /** The trip chart (Part 8): at most this many speed bins over the trip (longer trips get longer bins). */ chartMaxBins: 240 },
   /** The work model is rebuilt when a source changes, and at least this often while it is read (a live trip grows). */
   service: { maxAgeMs: 60_000 },

@@ -1,13 +1,15 @@
-// The Weeks page (docs/WEEKS_TRIPS_PLAN.md §6): one segmented control, Week · Trips · Month; a header with Refresh,
-// Add a cost, Data and Settings. It took the place of Trips and Money in the bar (§6.1). Every figure is read from the
+// The Weeks page (docs/WEEKS_TRIPS_PLAN.md §6): one segmented control, Trips · Week · Month (owner, 2026-12-18), in
+// the page's own top row with "$ | UZS" and Settings, as on Today; Refresh is the pull to refresh of every page, and
+// Add a cost / Add a load / Data are pills on the Week view. It took the place of Trips and Money in the bar (§6.1). Every figure is read from the
 // one work model (`src/work/service.ts`, I5). A trip opens as a pushed screen with its own address
 // (`?tab=weeks&trip=<load id>`).
 import '../styles/finance.css';
 import '../styles/loads.css';
 import '../styles/fuel.css';
+import '../styles/today.css';
 import '../styles/weeks.css';
-import { CHARTS, LOADS, LOADS_UI, WORK } from '../config';
-import { columnsThatFit } from '../chart/chartLayout';
+import '../styles/weeksMain.css';
+import { LOADS, LOADS_UI, WORK } from '../config';
 import { rememberPlace } from '../finance-page/keepPlace';
 import type { FillupStore } from '../fuel/fillupStore';
 import type { Load } from '../loads/api';
@@ -28,7 +30,11 @@ import { toast } from '../ui/toast';
 import { announce } from '../ui/announce';
 import { createSyncStrip } from '../sync/pendingUi';
 import { sharedOutbox } from '../sync/shared';
+import { createAppFullscreenButton } from '../ui/appFullscreen';
 import { createTitledPage } from '../ui/titledPage';
+import { sharedFx } from '../money/fx';
+import { createCurrencyChoice } from '../today/currency';
+import { setCash } from './cash';
 import { mondayOfDate } from '../work/clock';
 import { workMonths } from '../work/months';
 import type { Pipeline } from '../work/pipeline';
@@ -79,20 +85,22 @@ type Seg = 'week' | 'trips' | 'month';
 
 export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage {
   const svc = deps.service;
-  const gear = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Settings', onclick: deps.showSettings }, icon('settings', 22));
-  const addBtn: HTMLElement = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.addCost, onclick: () => openCostSheet({ store: deps.costs, today: model().today, opener: addBtn, onSaved: showCostWeek }) }, icon('plus', 22));
-  const loadBtn: HTMLElement = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': 'Add a load', onclick: () => { void import('../entry/loadSheet').then((m) => m.openLoadSheet({ opener: loadBtn })); } }, icon('download', 22));
-  const dataBtn = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.data, onclick: () => page.stack.push({ title: WORDS.data, backLabel: WORDS.page, content: dataScreen(dataDeps) }) }, icon('list', 22));
-  const refreshBtn = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.refresh, onclick: () => { warned = false; void svc.refresh(); } }, icon('refresh', 22));
-  const page = createTitledPage({ page: 'weeks', title: WORDS.page, actions: [refreshBtn, loadBtn, addBtn, dataBtn, gear] });
+  const gear = h('button', { type: 'button', class: 'td-gear', 'aria-label': 'Settings', onclick: deps.showSettings }, h('span', { class: 'td-gear-disc' }, icon('settings', 18)));
+  const currency = createCurrencyChoice(sharedFx(), () => redraw());
+  const addCost = (opener: HTMLElement): void => { openCostSheet({ store: deps.costs, today: model().today, opener, onSaved: showCostWeek }); };
+  const addLoad = (opener: HTMLElement): void => { void import('../entry/loadSheet').then((m) => m.openLoadSheet({ opener })); };
+  const showData = (): void => page.stack.push({ title: WORDS.data, backLabel: WORDS.page, content: dataScreen(dataDeps) });
+  // no large title and no kit top bar: the page's own top row (design B/C, owner 2026-12-18)
+  const page = createTitledPage({ page: 'weeks', title: WORDS.page, noHeading: true });
   const body = h('div', { class: 'ns-fin-body wk-body' });
   const status = h('p', { class: 'mn-status', role: 'status' });
   const chip = h('div', { class: 'wk-pipe', role: 'status', hidden: true });
   const seg = createSegmented<Seg>({
-    items: [{ id: 'week', label: WORDS.segments.week }, { id: 'trips', label: WORDS.segments.trips }, { id: 'month', label: WORDS.segments.month }],
+    items: [{ id: 'trips', label: WORDS.segments.trips }, { id: 'week', label: WORDS.segments.week }, { id: 'month', label: WORDS.segments.month }],
     label: 'Weeks views', key: WORK.ui.segmentKey, onChange: () => render(),
   });
-  page.content.append(createSyncStrip(sharedOutbox(), svc), seg.el, chip, body, status);
+  const top = h('div', { class: 'wk-top' }, seg.el, h('span', { class: 'wk-top-gap' }), currency.button, createAppFullscreenButton({ kind: 'disc' }), gear);
+  page.content.append(top, createSyncStrip(sharedOutbox(), svc), chip, body, status);
   // Week: a side swipe turns to the older week (left to right) or the newer one (right to left), as the stepper does
   attachPageSwipe(body, {
     enabled: () => isOpen && seg.value() === 'week' && page.stack.depth() === 0 && loads.length > 0 && loadAuth() !== null,
@@ -116,6 +124,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   let warned = false;
   let selected: string | null = null; // the Monday shown; null = the current week
   let sort: TripSort = 'newest';
+  let month: string | null = null; // the month shown at the top of Month; null = the newest
   let loginEl: HTMLElement | null = null;
   let loginNote = '';
   let poll = 0, tick = 0;
@@ -124,7 +133,6 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   const model = (): WorkModel => deps.work.get();
   const width = (): number => page.el.clientWidth || window.innerWidth;
   const wide = (): boolean => !isCompact() && width() >= WORK.ui.twoColumnMinWidth;
-  const columns = (): number => columnsThatFit(width() - CHARTS.columnInsetPx, CHARTS.columnMinPx, CHARTS.minColumns, CHARTS.maxColumns);
 
   const dataDeps: DataDeps = {
     stack: page.stack, fillups: deps.fillups, costs: deps.costs, settlements: deps.settlements, model, places: () => deps.work.places(), loads: () => loads,
@@ -226,10 +234,11 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   function weekView(m: WorkModel): HTMLElement {
     const index = weekIndex(m);
     return weekScreen({
-      model: m, index, now: Date.now(), wide: wide(), columns: columns(), fillups: deps.fillups.all(), costs: deps.costs,
+      model: m, index, now: Date.now(), wide: wide(), fillups: deps.fillups.all(), costs: deps.costs,
       settlements: deps.settlements.all(), loads,
-      pick: (i, refocus) => { selected = m.weeks[i]!.key; render(); if (refocus) body.querySelector<HTMLElement>(`${refocus}[aria-current="true"]`)?.focus(); },
-      openTrip, openGap, onCostSaved: showCostWeek,
+      pick: (i) => { selected = m.weeks[i]!.key; render(); },
+      openTrip, onCostSaved: (date) => { page.stack.reset(); showCostWeek(date); }, addCost, addLoad, openData: showData,
+      push: (title, content) => page.stack.push({ title, backLabel: WORDS.page, content }),
     });
   }
 
@@ -245,7 +254,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   function renderStatus(): void {
     const st = svc.status();
     const auth = loadAuth() !== null;
-    refreshBtn.hidden = !auth;
+    currency.button.hidden = !auth || !loads.length;
     status.textContent = auth && !(st.phase === 'error' && !loads.length) ? st.text : '';
   }
 
@@ -260,23 +269,27 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   function build(): void {
     const v = seg.value();
     const st = svc.status();
+    setCash(currency.current());
     renderStatus();
     // one frame for all three views, so the segmented control never moves when the view changes: on a wide page the
     // content is full width and left-aligned under the title for every view; Trips and Month keep a reading-width body
     page.content.classList.toggle('is-wide', wide());
     body.dataset['view'] = v;
-    if (!loadAuth()) return body.replaceChildren(login(st.loginNote));
+    // logged out: the login, and Data still opens (the costs, fill-ups and recorded days kept on the device)
+    // with no week to show (logged out, no loads yet, an error), Data still opens: what is kept on the device
+    const dataPill = (): HTMLElement => h('div', { class: 'td-pills wk-pills' }, h('button', { type: 'button', class: 'td-pill', 'data-fkey': 'data', onclick: showData }, icon('list', 17), h('span', null, WORDS.data)));
+    if (!loadAuth()) return body.replaceChildren(login(st.loginNote), dataPill());
     loginEl = null;
     if (!loads.length) {
-      if (st.phase === 'error') return body.replaceChildren(h('div', { class: 'fin-retry', role: 'alert' }, h('span', null, st.text), h('button', { type: 'button', class: 'fin-btn', onclick: () => void svc.refresh() }, 'Retry')));
+      if (st.phase === 'error') return body.replaceChildren(h('div', { class: 'fin-retry', role: 'alert' }, h('span', null, st.text), h('button', { type: 'button', class: 'fin-btn', onclick: () => void svc.refresh() }, 'Retry')), dataPill());
       if (st.phase !== 'updated') return body.replaceChildren(skeleton());
-      return body.replaceChildren(h('p', { class: 'ns-note' }, WORDS.noLoads));
+      return body.replaceChildren(h('p', { class: 'ns-note' }, WORDS.noLoads), dataPill());
     }
     const m = model();
     liveSig = liveOf(m);
     if (v === 'week') body.replaceChildren(weekView(m));
-    else if (v === 'trips') body.replaceChildren(tripsList({ model: m, now: Date.now(), sort, onSort: (s) => { sort = s; render(); }, openTrip }));
-    else body.replaceChildren(monthScreen({ months: workMonths(m.weeks), today: m.today, columns: columns(), stack: page.stack, openWeek: (monday) => { selected = monday; seg.set('week', true); } }));
+    else if (v === 'trips') body.replaceChildren(tripsList({ model: m, now: Date.now(), sort, onSort: (s) => { sort = s; render(); }, openTrip, openGap }));
+    else body.replaceChildren(monthScreen({ months: workMonths(m.weeks), model: m, now: Date.now(), wide: wide(), selected: month, pick: (k) => { month = k; render(); }, openWeek: (monday) => { selected = monday; seg.set('week', true); } }));
     openUrlTrip(m);
   }
 
@@ -307,7 +320,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   }));
   // a load's fuel estimate starting, failing or finishing redraws the trip shown (its Fuel status line)
   fuel?.subscribe(() => { if (isOpen) redrawTrip(); });
-  const shape = (): string => `${wide()}:${columns()}`;
+  const shape = (): string => `${wide()}`;
   let wasShape = shape();
   window.addEventListener('resize', () => { if (shape() !== wasShape) { wasShape = shape(); redraw(); } });
   // a trip starts or ends, or the day turns, with the clock: redraw only then
@@ -349,7 +362,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
       page.stack.reset();
       if (seg.value() !== 'week') seg.set('week', true);
       else redraw();
-      if (toStatement) window.setTimeout(() => body.querySelector<HTMLElement>('.ns-settlement')?.scrollIntoView({ block: 'start' }), 0);
+      if (toStatement) window.setTimeout(() => body.querySelector<HTMLElement>('button[data-row="statement"]')?.click(), 0);
     },
   };
 }

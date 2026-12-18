@@ -86,9 +86,12 @@ async function open(ctx: BrowserContext, bot: Bot, o: { facts?: boolean } = {}):
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
   });
   await page.goto('/?tab=weeks');
+  // the Week view (the page opens on Trips when no view is remembered)
+  await weeks(page).getByRole('tab', { name: 'Week', exact: true }).click();
   return page;
 }
 const weeks = (page: Page) => page.locator('.ns-page[data-page="weeks"]');
+const hero = (page: Page) => weeks(page).locator('.wk-hero .wk-hero-value');
 
 test.describe('the bot keeps the derived data (Part 10)', () => {
   test.skip(({ isMobile }) => isMobile, 'two browser profiles: once, in the desktop project');
@@ -100,7 +103,7 @@ test.describe('the bot keeps the derived data (Part 10)', () => {
     // the first profile: the facts made from the phone's days, and a cost added for last Tuesday
     const one = await browser.newContext();
     const a = await open(one, bot, { facts: true });
-    await expect(weeks(a).locator('.ns-stepper-label strong')).toHaveText('This week');
+    await expect(weeks(a).locator('.wk-step-label strong')).toHaveText('This week');
     await a.getByRole('button', { name: 'Add a cost' }).first().click();
     const sheet = a.getByRole('dialog', { name: 'Add a cost' });
     await sheet.getByLabel('Date').fill('2026-12-01');
@@ -109,11 +112,11 @@ test.describe('the bot keeps the derived data (Part 10)', () => {
     await sheet.getByLabel('Note').fill('CAT scale');
     await sheet.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(sheet).toBeHidden();
-    const lastNet = await weeks(a).locator('.wk-hero .ns-hero-value').innerText();
+    const lastNet = await hero(a).innerText();
     await expect.poll(() => (bot.costs?.costs as { oneOffs?: { name: string }[] } | undefined)?.oneOffs?.map((o) => o.name), { timeout: 15_000 }).toEqual(['CAT scale']);
     await expect.poll(() => bot.facts.size, { timeout: 15_000 }).toBe(FACTS.length);
     await weeks(a).getByRole('button', { name: 'Newer week' }).click();
-    await weeks(a).locator('.wk-card[data-trip="W1"]').click();
+    await weeks(a).locator('.wk-ttile[data-trip="W1"]').click();
     const stopsA = await weeks(a).locator('.wk-trip[data-trip="W1"] .wk-stop').allInnerTexts();
     expect(stopsA).toHaveLength(2);
     // its copy when the bot had none, then the cost
@@ -125,11 +128,15 @@ test.describe('the bot keeps the derived data (Part 10)', () => {
     const two = await browser.newContext();
     const b = await open(two, bot);
     await weeks(b).getByRole('button', { name: 'Older week' }).click();
-    await expect(weeks(b).locator('.ns-stepper-label strong')).toHaveText('Last week');
-    await expect(weeks(b).locator('.ns-row', { hasText: 'Scale · CAT scale' })).toContainText('$25.00');
-    await expect(weeks(b).locator('.wk-hero .ns-hero-value')).toHaveText(lastNet);
+    await expect(weeks(b).locator('.wk-step-label strong')).toHaveText('Last week');
+    await expect(hero(b)).toHaveText(lastNet);
+    await expect(weeks(b).locator('.wk-row[data-row="costs"]')).toContainText('−$25');
+    await weeks(b).locator('.wk-row[data-row="costs"]').click();
+    await expect(weeks(b).locator('.wk-costs-screen .ns-row', { hasText: 'Scale · CAT scale' }).last()).toContainText('$25.00');
+    await weeks(b).getByRole('button', { name: 'Weeks', exact: true }).last().click();
+    await expect(hero(b)).toHaveText(lastNet);
     await weeks(b).getByRole('button', { name: 'Newer week' }).click();
-    await weeks(b).locator('.wk-card[data-trip="W1"]').click();
+    await weeks(b).locator('.wk-ttile[data-trip="W1"]').click();
     // the pipeline starts a few seconds after the app opens and takes the bot's facts
     await expect(weeks(b).locator('.wk-trip[data-trip="W1"] .wk-stop')).toHaveCount(2, { timeout: 20_000 });
     expect(await weeks(b).locator('.wk-trip[data-trip="W1"] .wk-stop').allInnerTexts()).toEqual(stopsA);
