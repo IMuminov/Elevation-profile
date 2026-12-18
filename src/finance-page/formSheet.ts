@@ -1,4 +1,5 @@
 // One small form in a sheet: the number sheets of Money → Costs, "Add a cost", and the inline editors.
+import { confirmAction } from '../ui/confirm';
 import { parseUsd } from '../money/costs';
 import { h } from '../ui/dom';
 import { openSheet, type SheetHandle } from '../ui/sheet';
@@ -76,7 +77,10 @@ export function formElement(fields: readonly FormField[], submitLabel: string, s
 export function openFormSheet(o: FormSheetOptions): SheetHandle {
   let sheet: SheetHandle | null = null;
   const remove = o.remove
-    ? h('button', { type: 'button', class: 'ns-btn ns-btn-danger', onclick: () => { o.remove?.onRemove(); sheet?.close(); } }, o.remove.label)
+    ? h('button', { type: 'button', class: 'ns-btn ns-btn-danger', onclick: (ev: MouseEvent) => {
+      confirmAction({ title: `${o.remove?.label ?? 'Remove'}?`, message: 'You can undo it for a few seconds.', confirmLabel: 'Remove', danger: true, opener: ev.currentTarget as HTMLElement,
+        onConfirm: () => { o.remove?.onRemove(); sheet?.close(); } });
+    } }, o.remove.label)
     : null;
   const form = formElement(o.fields, o.submitLabel ?? 'Save', (v) => { o.onSubmit(v); sheet?.close(); }, remove ? [remove] : []);
   sheet = openSheet({ title: o.title, content: form, opener: o.opener });

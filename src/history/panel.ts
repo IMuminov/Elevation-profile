@@ -1,5 +1,7 @@
+import { confirmAction } from '../ui/confirm';
 import { h } from '../ui/dom';
 import { row, rowGroup } from '../ui/listRow';
+import { localUndo } from '../ui/undo';
 import { currentHistory, observeHistory } from './context';
 import { rebuildHistory } from './runtime';
 import { historyScope, preferences, ownerKey, savePreferences, type Preferences } from './scope';
@@ -72,24 +74,43 @@ export function historyPanel() {
       row({
         title: 'Rebuild history',
         subtitle: `${state.trips.length} closed trips · preserves recorded days and originals`,
-        onClick: rebuildHistory,
+        onClick: (ev) =>
+          confirmAction({
+            title: 'Rebuild the driving history?',
+            message: 'The trips are worked out again from your recorded days. Recorded days and original forecasts are kept.',
+            confirmLabel: 'Rebuild', opener: ev.currentTarget as HTMLElement, onConfirm: rebuildHistory,
+          }),
       }),
       row({
         title: 'Reset learning',
         subtitle: 'Start fresh for this truck and trailer. Keeps raw days and original forecasts.',
-        onClick: () => {
+        onClick: (ev) => {
           const scope = historyScope();
-          if (
-            scope &&
-            window.confirm(
-              'Exclude earlier trips and validation scores from learning for this truck and trailer?',
-            )
-          ) {
-            change({ resetAt: { ...p.resetAt, [scope]: Date.now() } });
-          }
+          if (!scope) return;
+          confirmAction({
+            title: 'Reset learning?',
+            message: 'Earlier trips and accuracy scores stop counting for this truck and trailer. Recorded days and original forecasts are kept. You can undo it for a few seconds.',
+            confirmLabel: 'Reset learning', danger: true, opener: ev.currentTarget as HTMLElement,
+            onConfirm: () => {
+              change({ resetAt: { ...p.resetAt, [scope]: Date.now() } });
+              localUndo('Learning reset', 'Learning kept', () => change({ resetAt: p.resetAt }));
+            },
+          });
         },
       }),
-      row({ title: 'Reset facility corrections', onClick: () => change({ hidden: [], labels: {} }) }),
+      row({
+        title: 'Reset facility corrections',
+        subtitle: 'Shows hidden places again and puts back their names',
+        onClick: (ev) =>
+          confirmAction({
+            title: 'Reset place names?', message: 'Every place you renamed or hid goes back to how it was found. You can undo it for a few seconds.',
+            confirmLabel: 'Reset', danger: true, opener: ev.currentTarget as HTMLElement,
+            onConfirm: () => {
+              change({ hidden: [], labels: {} });
+              localUndo('Place names reset', 'Place names kept', () => change({ hidden: p.hidden, labels: p.labels }));
+            },
+          }),
+      }),
       row({
         title: 'Prospective validation',
         value: `${m.count} of ${m.total}`,

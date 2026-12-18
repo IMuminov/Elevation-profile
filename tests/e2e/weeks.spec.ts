@@ -197,6 +197,7 @@ for (const vp of VIEWPORTS) {
       await weeks(page).getByRole('button', { name: /Scale · CAT scale/ }).click();
       const edit = page.getByRole('dialog', { name: 'Change the cost' });
       await edit.getByRole('button', { name: 'Delete this cost' }).click();
+      await page.getByRole('dialog', { name: 'Delete this cost?' }).getByRole('button', { name: 'Delete cost' }).click();
       await expect(hero(page)).toHaveText(`$${before.toLocaleString('en-US')}`);
     });
 

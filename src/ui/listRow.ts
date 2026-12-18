@@ -8,6 +8,8 @@ export interface RowOptions {
   value?: string;
   valueSub?: string;
   icon?: IconName;
+  /** Draws the icon white on a small coloured square (the Settings list). */
+  tint?: 'indigo' | 'green' | 'blue' | 'ink' | 'orange' | 'sky' | 'grey' | 'red';
   /** Colours the value: ok (green), bad (red), muted. Never the only signal: the text carries the sign or the word. */
   tone?: 'ok' | 'bad' | 'muted';
   /** Colours only the second line (e.g. the net under a gross), when it differs from `tone`. */
@@ -27,7 +29,7 @@ export function row(o: RowOptions): HTMLElement {
   const value = o.value !== undefined
     ? h('span', { class: 'ns-row-value', 'data-tone': o.tone, 'data-subtone': o.subTone }, h('span', { class: 'ns-row-v1' }, o.value), o.valueSub ? h('span', { class: 'ns-row-v2' }, o.valueSub) : null)
     : null;
-  const lead = o.icon ? h('span', { class: 'ns-row-icon' }, icon(o.icon, 20)) : null;
+  const lead = o.icon ? h('span', { class: 'ns-row-icon', 'data-tint': o.tint }, icon(o.icon, o.tint ? 18 : 20)) : null;
   if (o.toggle) {
     const t = o.toggle;
     const sw = h('span', { class: 'ns-switch', 'aria-hidden': 'true' }, h('span', { class: 'ns-switch-knob' }));

@@ -1,5 +1,6 @@
 // The Trips page's "Recorded" view: days from the Trip Logger phone, imported from files or read from the bot, and
 // "Show on map". (The trip timeline, stops and stats come in Parts 4–6.)
+import { confirmAction } from '../ui/confirm';
 import { TRIP } from '../config';
 import { h } from '../ui/dom';
 import { isNative } from '../native/bridge';
@@ -61,7 +62,12 @@ export function createRecordedView(deps: RecordedViewDeps): RecordedView {
     const show = r.points > 0 ? h('button', { type: 'button', class: 'fin-btn fin-primary' }, 'Show on map') : null;
     show?.addEventListener('click', () => { void showRow(r); });
     const remove = r.local ? h('button', { type: 'button', class: 'fin-btn', 'aria-label': `Remove ${dateLabel(r.date)} from this device` }, 'Remove') : null;
-    remove?.addEventListener('click', () => { void removeRow(r); });
+    remove?.addEventListener('click', () => {
+      confirmAction({
+        title: `Remove ${dateLabel(r.date)}?`, message: 'This recorded day is removed from this device. A copy in your bot is not touched.',
+        confirmLabel: 'Remove day', danger: true, opener: remove, onConfirm: () => { void removeRow(r); },
+      });
+    });
     return h('article', { class: 'load-item tr-day', 'aria-label': `Recorded day ${dateLabel(r.date)}`, 'data-key': r.key },
       h('div', { class: 'load-bar tr-row' },
         h('span', { class: 'load-main' },

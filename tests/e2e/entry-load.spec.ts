@@ -53,28 +53,36 @@ test('add a load by typing its text; the list shows it after the re-read', async
   expect(posts.list).toHaveLength(1);
 });
 
-test('Picked up on Today: one tap saves the time now, and Undo takes it back', async ({ page }) => {
+test('Picked up on Today: a confirm page first; then the time is held on the phone for Undo, and Undo takes it back', async ({ page }) => {
   const posts = await boot(page, { status: () => 503 });
   await page.goto('/?tab=today');
+  // a stray tap saves nothing: Cancel on the confirm page
   await today(page).getByRole('button', { name: /^Picked up ·/ }).click();
-  await expect(page.getByText('Picked up saved')).toBeVisible();
-  await expect.poll(() => posts.list.length).toBeGreaterThan(0);
-  const first = posts.list[0]!;
-  expect(first.url).toBe('/loads/LD-made-up-1/stamp');
-  expect(first.body).toEqual({ kind: 'pickedUp', at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/) as unknown });
-  await expect(today(page).locator('.sync-chip')).toContainText('1 not sent yet');
-  await page.getByRole('button', { name: 'Undo' }).click();
+  const ask = page.getByRole('dialog', { name: 'Picked up now?' });
+  await expect(ask).toContainText('Springfield, TX → Shelbyville, TX');
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(ask).toBeHidden();
   await expect(today(page).locator('.sync-chip')).toBeHidden();
+  // confirmed: saved on the phone, nothing sent while Undo is offered
+  await today(page).getByRole('button', { name: /^Picked up ·/ }).click();
+  await ask.getByRole('button', { name: 'Yes, picked up' }).click();
+  await expect(page.getByText('Picked up saved')).toBeVisible();
+  await expect(today(page).locator('.sync-chip')).toContainText('1 not sent yet');
+  expect(posts.list).toHaveLength(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Picked up not saved')).toBeVisible();
+  await expect(today(page).locator('.sync-chip')).toBeHidden();
+  expect(posts.list).toHaveLength(0);
 });
 
-test('Undo after the bot has the time sends a clear', async ({ page }) => {
+test('once the Undo window is over, the time is sent', async ({ page }) => {
   const posts = await boot(page);
   await page.goto('/?tab=today');
   await today(page).getByRole('button', { name: /^Picked up ·/ }).click();
-  await expect.poll(() => posts.list.length).toBe(1);
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await expect.poll(() => posts.list.length).toBe(2);
-  expect(posts.list[1]!.body).toEqual({ kind: 'pickedUp', at: null });
+  await page.getByRole('dialog', { name: 'Picked up now?' }).getByRole('button', { name: 'Yes, picked up' }).click();
+  await expect.poll(() => posts.list.length, { timeout: 15_000 }).toBe(1);
+  expect(posts.list[0]!.url).toBe('/loads/LD-made-up-1/stamp');
+  expect(posts.list[0]!.body).toEqual({ kind: 'pickedUp', at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/) as unknown });
 });
 
 test('Other time opens a sheet with a date and a time', async ({ page }) => {
@@ -85,7 +93,8 @@ test('Other time opens a sheet with a date and a time', async ({ page }) => {
   await sheet(page).getByLabel('Time').fill('00:01');
   await page.screenshot({ path: 'tests/e2e/shots/entry-stamp-sheet.png' });
   await sheet(page).getByRole('button', { name: 'Save' }).click();
-  await expect.poll(() => posts.list.length).toBe(1);
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+  await expect.poll(() => posts.list.length, { timeout: 15_000 }).toBe(1);
   expect((posts.list[0]!.body as { kind: string }).kind).toBe('pickedUp');
 });
 
@@ -95,7 +104,7 @@ test('rate and delete are on the trip screen; delete asks first', async ({ page 
   await page.getByRole('button', { name: /^Rate/ }).click();
   await sheet(page).getByLabel(/Rate for the whole load/).fill('1,800');
   await sheet(page).getByRole('button', { name: 'Save' }).click();
-  await expect.poll(() => posts.list.length).toBeGreaterThan(0);
+  await expect.poll(() => posts.list.length, { timeout: 15_000 }).toBeGreaterThan(0);
   expect(posts.list[0]).toEqual({ url: '/loads/LD-made-up-1/rate', body: { rate: 1800 } });
   await page.getByRole('button', { name: 'Delete load' }).click();
   await expect(sheet(page)).toContainText('Springfield, TX → Shelbyville, TX will be deleted');
@@ -151,6 +160,6 @@ test('Delivered offers today\'s load, not an old one; a time on the wrong load i
   const timeSheet = page.getByRole('dialog', { name: 'Delivered at another time' });
   await timeSheet.getByRole('button', { name: 'Save' }).click();
   await ask.getByRole('button', { name: 'Save anyway' }).click();
-  await expect.poll(() => posts.list.length).toBe(1);
+  await expect.poll(() => posts.list.length, { timeout: 15_000 }).toBe(1);
   expect(posts.list[0]).toMatchObject({ url: '/loads/LD-old/stamp', body: { kind: 'delivered' } });
 });

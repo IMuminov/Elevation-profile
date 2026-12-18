@@ -85,12 +85,13 @@ test('Settings → Colour scheme: a sheet with one swatch row per scheme; the ch
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-scheme', 'instrument'); // the default
   const settings = page.locator('.ns-page[data-page="settings"]');
-  await expect(settings.getByRole('switch', { name: /Night mode/ })).toBeVisible();
+  await expect(settings.getByRole('button', { name: /^Night mode/ })).toBeVisible();
   const rowBtn = settings.getByRole('button', { name: /^Colour scheme/ });
   await expect(rowBtn).toContainText('Calm');
   await rowBtn.click();
   const sheet = page.getByRole('dialog', { name: 'Colour scheme' });
   await expect(sheet.getByRole('button')).toHaveCount(SCHEMES.length + 1); // five schemes and Close
+  await expect(sheet.getByRole('switch', { name: /Classic grade colours/ })).toBeVisible(); // and the grade colours under them
   await expect(sheet.getByRole('button', { name: /^Calm/ })).toHaveAttribute('aria-pressed', 'true');
   // each row shows its own colours, day and night, whatever scheme the app is in
   const strips = sheet.getByRole('button', { name: /^Paper/ }).locator('.ns-swatches');
@@ -105,8 +106,9 @@ test('Settings → Colour scheme: a sheet with one swatch row per scheme; the ch
   await expect(html).toHaveAttribute('data-scheme', 'carnival');
   await expect(settings.getByRole('button', { name: /^Colour scheme/ })).toContainText('Carnival');
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--c-primary').trim())).toBe('#c81e66');
-  // night mode stays a switch, and picks the scheme's night set
-  await settings.getByRole('switch', { name: /Night mode/ }).click();
+  // Night mode (a sheet: Match device, Day, Night) picks the scheme's night set
+  await settings.getByRole('button', { name: /^Night mode/ }).click();
+  await page.getByRole('dialog', { name: 'Night mode' }).getByRole('button', { name: /^Night/ }).click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--c-bg').trim())).toBe('#15102e');
   // the browser bar follows the scheme's page colour
@@ -123,7 +125,9 @@ test('Grade colours: the scheme has its own; the classic green-to-red is a switc
   const hatch = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--grade-hatch').trim());
   expect(await grade(5)).toMatch(/^#111(111)?$/);
   expect(await hatch()).toBe('1'); // Ink has no hue: the steepest class is hatched too
-  const sw = page.locator('.ns-page[data-page="settings"]').getByRole('switch', { name: /Classic grade colours/ });
+  const openSchemes = () => page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Colour scheme/ }).click();
+  await openSchemes();
+  const sw = page.getByRole('dialog', { name: 'Colour scheme' }).getByRole('switch', { name: /Classic grade colours/ });
   await expect(sw).toHaveAttribute('aria-checked', 'false');
   await sw.click();
   await expect(page.locator('html')).toHaveAttribute('data-grades', 'classic');
@@ -132,7 +136,8 @@ test('Grade colours: the scheme has its own; the classic green-to-red is a switc
   expect(await hatch()).toBe('0');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-grades', 'classic');
-  await expect(page.locator('.ns-page[data-page="settings"]').getByRole('switch', { name: /Classic grade colours/ })).toHaveAttribute('aria-checked', 'true');
+  await openSchemes();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
 
   // by night too, in every scheme (audit B3: the night sets used to out-weigh classic for the five steepness colours)
   const token = (name: string) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
@@ -180,25 +185,25 @@ test('Match device (the default): night comes and goes with the phone\'s or iPad
   await boot(page, '/?tab=settings&debug');
   const html = page.locator('html');
   const settings = page.locator('.ns-page[data-page="settings"]');
-  const follow = settings.getByRole('switch', { name: /Match device/ });
-  const night = settings.getByRole('switch', { name: /Night mode/ });
-  await expect(follow).toHaveAttribute('aria-checked', 'true');
+  const night = settings.getByRole('button', { name: /^Night mode/ });
+  const choose = async (name: RegExp) => { await night.click(); await page.getByRole('dialog', { name: 'Night mode' }).getByRole('button', { name }).click(); };
+  await expect(night).toContainText('Auto');
   await expect(html).toHaveAttribute('data-theme', 'light');
   await page.emulateMedia({ colorScheme: 'dark' }); // the device goes dark with the app open
   await expect(html).toHaveAttribute('data-theme', 'dark');
-  await expect(night).toHaveAttribute('aria-checked', 'true');
+  await expect(night).toContainText('Auto');
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', /^#000(000)?$/);
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(html).toHaveAttribute('data-theme', 'light');
-  // Night mode by hand: Match device turns off, and the device no longer moves it
-  await night.click();
+  // Night by hand: Match device turns off, and the device no longer moves it
+  await choose(/^Night/);
   await expect(html).toHaveAttribute('data-theme', 'dark');
-  await expect(follow).toHaveAttribute('aria-checked', 'false');
+  await expect(night).toContainText('On');
   await page.emulateMedia({ colorScheme: 'light' });
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'dark');
   // Match device back on: the device's light again
-  await settings.getByRole('switch', { name: /Match device/ }).click();
+  await choose(/^Match device/);
   await expect(html).toHaveAttribute('data-theme', 'light');
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'light');

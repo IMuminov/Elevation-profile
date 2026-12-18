@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { mockMapNetwork, openSettings, tripsView } from './helpers';
+import { mockMapNetwork, openAdvanced, openSettings, tripsView } from './helpers';
 import { hillTile } from './hillTile';
 
 // Trip Part 6: the recorded days, on Weeks → Data → Recorded days since docs/WEEKS_TRIPS_PLAN.md Part 12. All network mocked; the recorded day is the synthetic "story" day
@@ -328,7 +328,7 @@ async function checkTrip(page: Page, shot: string): Promise<void> {
 /** Settings → Fuel model → Model calibration. */
 async function openCalibration(page: Page): Promise<void> {
   await openSettings(page);
-  await openRow(page, 'Model calibration');
+  await openRow(page, 'Fuel model');
 }
 async function calibrationFlow(page: Page, shot: string): Promise<void> {
   await boot(page);
@@ -410,9 +410,9 @@ async function calibrationFlow(page: Page, shot: string): Promise<void> {
   await axe(page, '.ns-page[data-page="settings"]');
   await page.screenshot({ path: `tests/e2e/shots/${shot}-calib-on-dark.png` });
 
-  // forget: two taps, then it is back to the priors and the count starts over
+  // forget: a confirm page, then it is back to the priors and the count starts over
   await cal.getByRole('button', { name: 'Forget saved calibration' }).click();
-  await cal.getByRole('button', { name: 'Tap again to forget everything saved' }).click();
+  await page.getByRole('dialog', { name: 'Forget the saved calibration?' }).getByRole('button', { name: 'Forget' }).click();
   await expect(page.getByText('The saved calibration was forgotten.')).toBeVisible();
   await expect(cal).toContainText(/[01] of 3 good intervals so far/);
   await expect(sw).toBeDisabled();
@@ -652,12 +652,15 @@ test('an imported day builds a scoped history entry without inventing a departur
   await boot(page,{withHistory:true});
   await openTrips(page,false);
   await openSettings(page);
+  await openAdvanced(page);
   const history=page.locator('.history-settings');
   await expect(history).toContainText(/1 closed trip/, {timeout:15000});
   await expect(history).toContainText('No eligible intervals yet');
   await history.getByRole('button',{name:/Rebuild history/}).click();
+  await page.getByRole('dialog',{name:'Rebuild the driving history?'}).getByRole('button',{name:'Rebuild'}).click();
   await page.reload();
   await openSettings(page);
+  await openAdvanced(page);
   await expect(history).toContainText(/1 closed trip/, {timeout:15000});
   const count=await page.evaluate(async () => {
     const db=await new Promise<IDBDatabase>((resolve,reject)=>{

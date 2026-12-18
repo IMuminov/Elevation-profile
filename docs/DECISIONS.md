@@ -2542,3 +2542,16 @@ Found by replaying one exported week through the model on a private copy; nothin
 | The plan stays worked out once per load. Whether it had the weather is a tag on the saved model version (`truck-sim-4+wx` / `+still`), because the bot keeps only the fields it knows; the tag still counts as the current model. | No bot change (compatibility order); old plans stay valid. |
 | A plan made before this is redone once, only for a load not yet delivered or settled, once per session (`fuelJob.ts`). Delivered loads keep their plans. | Today shows the weather for the load being driven, without rewriting past weeks. |
 | Fuel now's "Saved plan" line says "with the weather forecast" (or that none reached its days). | The owner can see which plan is shown. |
+
+## 2026-12-18 — Settings redesigned (design C), and a confirm page or Undo for everything that changes data
+Owner's request: rarely used and out-of-date settings go deep inside, the most used go on top (picked design C, "one
+short list", from three mock-ups); and every action that changes data asks first or can be undone for at least 5 s.
+
+| What | Why |
+|---|---|
+| Settings is now three short lists: Night mode, Trip recorder (app only), Cruising speed, Fuel model; then Colour scheme, Load-board bot, Export all data, Back up settings, App version (app only); then Advanced. A line under the title says what the fuel estimates are based on. | The owner changes night mode, checks the recorder and keeps the cruising speed right; the rest is rare. |
+| Advanced holds "No longer needed" (typical fuel economy, gross vehicle weight), the truck model (slider range, value of an hour, flat-road reference, model parameters), driving history and the resets. | The 6 fill-up intervals replaced typical MPG; each load has its own weight. Nothing is removed: the values still work for a route that is not a load. |
+| Night mode is one sheet (Match device / Day / Night) instead of two switches; the classic grade colours switch moved into the Colour scheme sheet. | Fewer rows on the main list. |
+| `src/ui/confirm.ts`: a confirm page (Cancel first, the action second, red when it deletes or resets). Used by Picked up / Delivered on Today, Clear a stop time, Delete load, Delete fill-up, delete a cost or a mileage reading, Remove a recorded day, Log out, Export all data, Save settings to a file, Reset truck settings, Forget calibration, Rebuild history, Reset learning, Reset place names. | "When I accidentally press pick up or drop off or delete or reset, it doesn't go into effect immediately." |
+| `src/ui/undo.ts` + `UNDO.ms` (8 s) in config: a change to the bot (load, fill-up, weight, rate, stop time, delete) is saved on the phone with `holdUntil` and not sent until the Undo toast is gone, so Undo only drops it. Changes saved after it wait too, so the bot gets them in order. Changes kept on the device (costs, readings, truck settings, learning resets) are put back as they were. | Undo of something already sent would need a second change to the bot (and a bot that may not support undoing every kind); holding it is simpler and always works. The cost: a change reaches the bot 8 s later. |
+| The old map Settings dialog's Reset (a modal dialog, where a sheet would open behind it) arms on the first tap and resets on a second tap within 5 s. | Same rule, without `window.confirm`. |

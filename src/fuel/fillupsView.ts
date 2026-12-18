@@ -50,7 +50,7 @@ function stepper(weeks: readonly FillupWeek[], index: number, today: string, go:
 function deleteButton(f: Fillup, close: () => void, onDelete: (f: Fillup) => void): HTMLElement {
   const box = h('div', { class: 'fp-delete' });
   const ask = h('button', { type: 'button', class: 'ns-btn ns-btn-danger en-btn', onclick: () => {
-    box.replaceChildren(h('p', null, 'Delete this fill-up? It cannot be undone.'),
+    box.replaceChildren(h('p', null, 'Delete this fill-up? You can undo it for a few seconds.'),
       h('div', { class: 'ns-form-actions' },
         h('button', { type: 'button', class: 'ns-btn en-btn', onclick: () => box.replaceChildren(ask) }, 'Keep it'),
         h('button', { type: 'button', class: 'ns-btn ns-btn-danger en-btn', onclick: () => { onDelete(f); close(); } }, 'Delete')));

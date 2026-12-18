@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Load } from '../../../src/loads/api';
 import { cleanSharedText, checkLoadText, sharedTextOf } from '../../../src/entry/loadText';
 import { checkRate } from '../../../src/entry/loadActions';
-import { readStampTime, stampCandidates, stampChoices, stampConflict, stampLabel, undoStamp } from '../../../src/entry/stamps';
+import { readStampTime, stampCandidates, stampChoices, stampConflict, stampLabel } from '../../../src/entry/stamps';
+import { undoChange } from '../../../src/ui/undo';
 import { memoryChangeStore } from '../../../src/sync/store';
 import { createOutbox } from '../../../src/sync/outbox';
 import type { LoadsAuth } from '../../../src/loads/auth';
@@ -35,28 +36,41 @@ describe('stampCandidates', () => {
   });
 });
 
-describe('undoStamp', () => {
+describe('a change held for Undo', () => {
   const auth = { kind: 'dev', value: 't' } as unknown as LoadsAuth;
-  const make = (status: number | null) => {
+  const make = () => {
     const sent: unknown[] = [];
-    const box = createOutbox({ store: memoryChangeStore(), auth: () => auth, now: () => 1, online: () => true, send: async (c) => { sent.push(c.body); return { status, message: '' }; }, onSent: () => undefined });
-    return { box, sent };
+    let t = 1_000;
+    const box = createOutbox({ store: memoryChangeStore(), auth: () => auth, now: () => t, online: () => true, send: async (c) => { sent.push(c.body); return { status: 200, message: '' }; }, onSent: () => undefined });
+    return { box, sent, later: (ms: number) => { t += ms; } };
   };
-  it('drops a stamp that is still waiting', async () => {
-    const { box, sent } = make(503);
-    const id = await box.add('load.stamp', '/loads/L1/stamp', { kind: 'pickedUp', at: 'x' });
+  it('is not sent during its hold, and Undo drops it', async () => {
+    const { box, sent } = make();
+    const id = await box.add('load.stamp', '/loads/L1/stamp', { kind: 'pickedUp', at: 'x' }, { holdMs: 8_000 });
     await box.flush();
-    expect(await undoStamp(box, id, { id: 'L1' }, 'pickedUp')).toBe('discarded');
+    expect(sent).toHaveLength(0);
+    expect(await undoChange(box, id)).toBe(true);
     expect(box.changes()).toEqual([]);
-    expect(sent).toHaveLength(1);
   });
-  it('clears a stamp the bot already has', async () => {
-    const { box, sent } = make(200);
-    const id = await box.add('load.stamp', '/loads/L1/stamp', { kind: 'delivered', at: '2026-12-14T10:00:00.000Z' });
+  it('is sent once the hold is over; then Undo is too late', async () => {
+    const { box, sent, later } = make();
+    const id = await box.add('load.stamp', '/loads/L1/stamp', { kind: 'delivered', at: 'y' }, { holdMs: 8_000 });
     await box.flush();
-    expect(await undoStamp(box, id, { id: 'L1' }, 'delivered')).toBe('cleared');
+    expect(sent).toHaveLength(0);
+    later(8_001);
     await box.flush();
-    expect(sent.at(-1)).toEqual({ kind: 'delivered', at: null });
+    expect(sent).toEqual([{ kind: 'delivered', at: 'y' }]);
+    expect(await undoChange(box, id)).toBe(false);
+  });
+  it('holds back the changes saved after it, so their order is kept', async () => {
+    const { box, sent, later } = make();
+    await box.add('load.stamp', '/loads/L1/stamp', { kind: 'pickedUp', at: 'a' }, { holdMs: 8_000 });
+    await box.add('load.weight', '/loads/L1/weight', { scaleLbs: 70_000 });
+    await box.flush();
+    expect(sent).toHaveLength(0);
+    later(9_000);
+    await box.flush();
+    expect(sent).toEqual([{ kind: 'pickedUp', at: 'a' }, { scaleLbs: 70_000 }]);
   });
 });
 

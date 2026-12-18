@@ -71,7 +71,18 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
   });
   const reset = h('button', { type: 'button', class: 'dlg-btn' }, 'Reset all settings');
   reset.addEventListener('click', () => {
-    if (!window.confirm('Reset all settings to defaults?')) return;
+    // this is a modal dialog (a sheet would open behind it): the first tap arms the button, the second resets
+    if (reset.dataset.armed !== 'yes') {
+      reset.dataset.armed = 'yes';
+      reset.textContent = 'Tap again to reset everything';
+      setTimeout(() => { reset.dataset.armed = ''; reset.textContent = 'Reset all settings'; }, 5_000);
+      return;
+    }
+    reset.dataset.armed = '';
+    reset.textContent = 'Reset all settings';
+    resetAll();
+  });
+  function resetAll(): void {
     try {
       localStorage.removeItem(SETTINGS_KEY);
     } catch {
@@ -90,7 +101,7 @@ export function createSettingsDialog(store: Store): { open(): void; el: HTMLDial
     });
     populate();
     toast('Settings reset', { type: 'success' });
-  });
+  }
 
   const fs = (legend: string, ...kids: (Node | null)[]) =>
     h('fieldset', null, h('legend', null, legend), ...kids);

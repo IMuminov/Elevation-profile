@@ -1,6 +1,8 @@
 // The Mileage log card on Money → Month: miles driven since the rental pickup, the loads' loaded miles,
 // and what is left (deadhead + personal). Opens to add a reading, see each reading and the loads counted.
 // Built once per page: the page's redraws call update(), which leaves the form (and anything being typed) alone.
+import { localUndo } from '../ui/undo';
+import { confirmAction } from '../ui/confirm';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { barShares } from '../ui/nativeLogic';
@@ -103,8 +105,12 @@ export function createMileageCard(ctx: MileageCardCtx): MileageCard {
         h('span', { class: 'fin-row-title' }, `${md(s.reading.date)} · ${mi(s.driven, true)}`),
         h('span', { class: 'fin-row-sub' }, `loaded ${mi(s.loaded)} (${s.counted.length} load${s.counted.length === 1 ? '' : 's'}) · deadhead + personal ${mi(s.other)}`),
         s.sincePrev ? h('span', { class: 'fin-row-sub' }, `since the reading before: ${mi(s.sincePrev.driven, true)} driven, ${mi(s.sincePrev.loaded)} loaded, ${mi(s.sincePrev.other)} other`) : null),
-      h('button', { type: 'button', class: 'fin-btn', 'aria-label': `Delete the ${md(s.reading.date)} reading`, onclick: () => {
-        if (window.confirm(`Delete the ${md(s.reading.date)} reading (${mi(s.driven, true)})?`)) ctx.store.set(removeReading(ctx.store.get(), s.reading.id));
+      h('button', { type: 'button', class: 'fin-btn', 'aria-label': `Delete the ${md(s.reading.date)} reading`, onclick: (ev: MouseEvent) => {
+        confirmAction({
+          title: 'Delete this reading?', message: `The ${md(s.reading.date)} reading (${mi(s.driven, true)}) is removed. You can undo it for a few seconds.`,
+          confirmLabel: 'Delete reading', danger: true, opener: ev.currentTarget as HTMLElement,
+          onConfirm: () => { const before = ctx.store.get(); ctx.store.set(removeReading(before, s.reading.id)); localUndo('Reading deleted', 'Reading kept', () => ctx.store.set(before)); },
+        });
       } }, 'Delete'))) : [h('p', { class: 'fin-hint' }, 'No readings.')]));
 
     detail.replaceChildren(...some(last ? [

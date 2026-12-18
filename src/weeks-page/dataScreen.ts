@@ -1,6 +1,7 @@
 // Weeks → Data (docs/WEEKS_TRIPS_PLAN.md §6.5), pushed from the header: the sources the weeks and trips are read from.
 // Fill-ups (the log, the MPG and price charts) · Recorded days (the Days list and Day screen, the bot check, file
 // import) · Costs (weekly and per mile) · Statements · Mileage log. Nothing new is read off them here.
+import { saveWithUndo } from '../ui/undo';
 import { sharedOutbox } from '../sync/shared';
 import { renderFillups } from '../fuel/fillupsView';
 import type { FillupStore } from '../fuel/fillupStore';
@@ -55,7 +56,7 @@ function fillupsScreen(d: DataDeps): HTMLElement {
     box.replaceChildren(renderFillups({
       fillups: d.fillups.all(), syncedAt: d.fillups.syncedAt(), botReached: reached, now: new Date(), loggedIn: loadAuth() !== null, openLoads: d.showLogin,
       onAdd: (opener) => { void import('../entry/fuelSheet').then((m) => m.openFuelSheet({ opener })); },
-      onDelete: (f) => { void sharedOutbox().add('fuelup.delete', `/fuelups/${encodeURIComponent(f.id)}/delete`, {}); },
+      onDelete: (f) => { void saveWithUndo(sharedOutbox(), { kind: 'fuelup.delete', path: `/fuelups/${encodeURIComponent(f.id)}/delete`, body: {}, message: 'Fill-up deleted', undone: 'Fill-up kept' }); },
       weekKey: week, onWeek: (k) => { week = k === todayKey(Date.now()) ? null : k; paint(); },
     }));
   };

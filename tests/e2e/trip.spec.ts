@@ -84,6 +84,9 @@ test('phone: import the exported CSVs, see the day, draw it on the map; it is st
   await openFuel(page);
   await expect(page.locator('.tr-card').getByRole('article', { name: 'Recorded day Thu, Dec 10' })).toBeVisible();
   await page.locator('.tr-card').getByRole('button', { name: 'Remove Thu, Dec 10 from this device' }).click();
+  // it asks first
+  await expect(page.locator('.tr-card').getByRole('article', { name: 'Recorded day Thu, Dec 10' })).toBeVisible();
+  await page.getByRole('dialog', { name: 'Remove Thu, Dec 10?' }).getByRole('button', { name: 'Remove day' }).click();
   await expect(page.locator('.tr-card')).toContainText('No recorded days yet.');
 });
 

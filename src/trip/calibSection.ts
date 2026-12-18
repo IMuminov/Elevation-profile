@@ -12,7 +12,7 @@ const tag = (kind: 'measured' | 'estimated') => h('b', { class: `tr-tag tr-${kin
 const pct = (e: number): string => `${e > 0.0005 ? '+' : e < -0.0005 ? '−' : ''}${(Math.abs(e) * 100).toFixed(1)} %`;
 const f2 = (v: number): string => v.toFixed(2);
 
-export interface CalibActions { setEnabled(on: boolean): void; forget(): void }
+export interface CalibActions { setEnabled(on: boolean): void; forget(ev?: Event): void }
 
 /** A value in the units of its feature: a multiplier, or gal/h for the two hour features. */
 function shown(k: FeatureKey, v: number, prior: TruckProfile): string {

@@ -228,6 +228,15 @@ export async function openSettings(page: Page): Promise<void> {
   await page.locator('.ns-page[data-page="settings"]').waitFor({ state: 'visible' });
 }
 
+/** On Settings: opens Advanced (weight, typical MPG, the truck model, driving history, the resets). */
+export async function openAdvanced(page: Page): Promise<import('@playwright/test').Locator> {
+  const pg = page.locator('.ns-page[data-page="settings"]');
+  await pg.getByRole('button', { name: /^Advanced/ }).click();
+  const layer = pg.locator('.ns-layer').last();
+  await layer.getByRole('heading', { name: 'No longer needed' }).waitFor({ state: 'visible' });
+  return layer;
+}
+
 /** On Settings: opens a truck number sheet (`Gross vehicle weight`, …) and returns its dialog. */
 export async function openTruckSheet(page: Page, title: string): Promise<import('@playwright/test').Locator> {
   await page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: new RegExp(`^${title}`) }).click();

@@ -78,8 +78,9 @@ test('log in with Telegram, then the bot\'s loads', async ({ page }) => {
   await page.reload();
   await expect(trip).toBeVisible(); // the trip's address opens its screen again
   await openSettings(page);
-  await page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Log out/ }).click();
-  await page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Log in with Telegram/ }).click();
+  await page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Load-board bot/ }).click();
+  await page.getByRole('dialog', { name: 'Log out?' }).getByRole('button', { name: 'Log out' }).click();
+  await page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Load-board bot Log in/ }).click();
   await expect(p.getByRole('heading', { name: 'Log in with Telegram' })).toBeVisible();
   // a refused login asks to log in again
   await page.evaluate(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'x' })));

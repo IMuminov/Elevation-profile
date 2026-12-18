@@ -1,16 +1,16 @@
 // Picked up / Delivered at a time other than now, and the one-tap "now" with its Undo (phases/11.1).
 import type { Load } from '../loads/api';
 import { routeTitle } from '../loads/format';
-import type { Outbox } from '../sync/outbox';
 import { sharedOutbox } from '../sync/shared';
 import { h } from '../ui/dom';
+import { confirmAction } from '../ui/confirm';
 import { openSheet, type SheetHandle } from '../ui/sheet';
 import { toast } from '../ui/toast';
+import { saveWithUndo, type UndoOutbox } from '../ui/undo';
 import { wallOf } from './fuelForm';
-import { readStampTime, stampConflict, STAMP_WORD, stampLabel, stampNow, stampPath, undoStamp, type StampConflict, type StampKind } from './stamps';
+import { readStampTime, stampConflict, STAMP_WORD, stampLabel, stampPath, type StampConflict, type StampKind } from './stamps';
 
 let seq = 0;
-const UNDO_MS = 8000;
 
 const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const DAY_ONLY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
@@ -38,18 +38,29 @@ export function confirmIfOdd(o: { load: Load; kind: StampKind; ts: number; loads
   return sheet;
 }
 
-/** One tap: save the time now, say so, and offer Undo for 8 seconds. With `loads`, a time that does not fit is asked
- *  about first. */
-export function stampWithUndo(load: Load, kind: StampKind, outbox: Pick<Outbox, 'add' | 'changes' | 'discard'> = sharedOutbox(), loads?: readonly Load[], opener?: HTMLElement | null): void {
-  const now = new Date();
-  confirmIfOdd({ load, kind, ts: now.getTime(), loads, opener, save: () => { void saveNow(load, kind, outbox, now); } });
+/** A tap on Picked up / Delivered: a confirm page first (owner, 2026-12-18: a stray tap must not save it), then the
+ *  time of the confirm is saved with Undo. A time that does not fit is asked about instead (that is its confirm). */
+export function stampWithUndo(load: Load, kind: StampKind, outbox: UndoOutbox = sharedOutbox(), loads?: readonly Load[], opener?: HTMLElement | null): SheetHandle | null {
+  const tapped = Date.now();
+  if (loads && stampConflict(load, kind, tapped, loads)) {
+    return confirmIfOdd({ load, kind, ts: tapped, loads, opener, save: () => { void saveStamp(outbox, load, kind, new Date().toISOString()); } });
+  }
+  return confirmAction({
+    title: `${STAMP_WORD[kind]} now?`,
+    message: kind === 'pickedUp' ? 'Mark this load as picked up at the time you confirm.' : 'Mark this load as delivered at the time you confirm.',
+    details: [routeTitle(load)],
+    confirmLabel: `Yes, ${STAMP_WORD[kind].toLowerCase()}`,
+    opener,
+    onConfirm: () => { void saveStamp(outbox, load, kind, new Date().toISOString()); },
+  });
 }
 
-async function saveNow(load: Load, kind: StampKind, outbox: Pick<Outbox, 'add' | 'changes' | 'discard'>, now: Date): Promise<void> {
-  const id = await stampNow(outbox, load, kind, now);
-  toast(`${STAMP_WORD[kind]} saved`, {
-    type: 'success', timeoutMs: UNDO_MS,
-    action: { label: 'Undo', onClick: () => { void undoStamp(outbox, id, load, kind).then(() => toast(`${STAMP_WORD[kind]} undone`, { type: 'info' })); } },
+/** Saves a time (or clears it with null), with Undo. */
+function saveStamp(outbox: UndoOutbox, load: Load, kind: StampKind, at: string | null): Promise<string> {
+  return saveWithUndo(outbox, {
+    kind: 'load.stamp', path: stampPath(load.id), body: { kind, at },
+    message: at === null ? `${STAMP_WORD[kind]} cleared` : `${STAMP_WORD[kind]} saved`,
+    undone: at === null ? `${STAMP_WORD[kind]} kept` : `${STAMP_WORD[kind]} not saved`,
   });
 }
 
@@ -57,7 +68,7 @@ export interface StampSheetOptions {
   load: Load;
   kind: StampKind;
   opener?: HTMLElement | null;
-  outbox?: Pick<Outbox, 'add'>;
+  outbox?: UndoOutbox;
   /** All the loads: a time that does not fit is asked about before it is saved. */
   loads?: readonly Load[];
   now?(): Date;
@@ -74,9 +85,12 @@ export function openStampSheet(o: StampSheetOptions): SheetHandle {
   const time = h('input', { id: `en-stamp-time-${n}`, class: 'ns-input en-input', type: 'time', name: 'time', value: wallOf(start).slice(11) });
   const err = h('p', { class: 'ns-form-error en-error', role: 'alert' });
   let sheet: SheetHandle | null = null;
-  const done = (): void => { sheet?.close(); toast(`${STAMP_WORD[o.kind]} saved`, { type: 'success' }); };
-  const clear = saved ? h('button', { type: 'button', class: 'ns-btn ns-btn-danger en-btn', onclick: () => {
-    void outbox.add('load.stamp', stampPath(o.load.id), { kind: o.kind, at: null }).then(() => { sheet?.close(); toast(`${STAMP_WORD[o.kind]} cleared`, { type: 'info' }); });
+  const clear: HTMLElement | null = saved ? h('button', { type: 'button', class: 'ns-btn ns-btn-danger en-btn', onclick: () => {
+    confirmAction({
+      title: `Clear the ${STAMP_WORD[o.kind].toLowerCase()} time?`, message: `The saved time (${stampLabel(saved)}) is removed from this load.`,
+      details: [routeTitle(o.load)], confirmLabel: 'Clear it', danger: true, opener: clear,
+      onConfirm: () => { sheet?.close(); void saveStamp(outbox, o.load, o.kind, null); },
+    });
   } }, 'Clear it') : null;
   const form = h('form', { class: 'ns-form en-form', novalidate: true },
     h('p', { class: 'en-sub' }, routeTitle(o.load), saved ? h('span', { class: 'en-hint' }, ` · now ${stampLabel(saved)}`) : null),
@@ -91,7 +105,7 @@ export function openStampSheet(o: StampSheetOptions): SheetHandle {
     err.textContent = r.ok ? '' : r.error;
     if (!r.ok) return;
     const at = r.at;
-    confirmIfOdd({ load: o.load, kind: o.kind, ts: Date.parse(at), loads: o.loads, opener: o.opener, save: () => { void outbox.add('load.stamp', stampPath(o.load.id), { kind: o.kind, at }).then(done); } });
+    confirmIfOdd({ load: o.load, kind: o.kind, ts: Date.parse(at), loads: o.loads, opener: o.opener, save: () => { sheet?.close(); void saveStamp(outbox, o.load, o.kind, at); } });
   });
   sheet = openSheet({ title: `${STAMP_WORD[o.kind]} at another time`, opener: o.opener ?? null, content: form });
   return sheet;

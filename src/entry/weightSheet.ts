@@ -3,10 +3,9 @@ import { ENTRY } from '../config';
 import type { Load } from '../loads/api';
 import { routeTitle } from '../loads/format';
 import { sharedOutbox } from '../sync/shared';
-import type { Outbox } from '../sync/outbox';
 import { h } from '../ui/dom';
 import { openSheet, type SheetHandle } from '../ui/sheet';
-import { toast } from '../ui/toast';
+import { saveWithUndo, type UndoOutbox } from '../ui/undo';
 import { cargoLine, checkWeight } from './weightForm';
 
 let seq = 0;
@@ -14,7 +13,7 @@ let seq = 0;
 export interface WeightSheetOptions {
   load: Pick<Load, 'id' | 'pickup' | 'delivery' | 'loadNo'>;
   opener?: HTMLElement | null;
-  outbox?: Pick<Outbox, 'add'>;
+  outbox?: UndoOutbox;
 }
 
 export function openWeightSheet(o: WeightSheetOptions): SheetHandle {
@@ -38,10 +37,11 @@ export function openWeightSheet(o: WeightSheetOptions): SheetHandle {
     const r = checkWeight(input.value, ENTRY.weight);
     err.textContent = r.ok ? '' : r.error;
     if (!r.ok) { input.focus(); return; }
-    void outbox.add('load.weight', `/loads/${encodeURIComponent(o.load.id)}/weight`, { scaleLbs: r.scaleLbs }).then(() => {
-      toast(typeof navigator !== 'undefined' && navigator.onLine === false ? 'Weight saved on this phone. It will be sent when there is a connection.' : 'Weight saved', { type: 'success' });
-      sheet?.close();
-    });
+    void saveWithUndo(outbox, {
+      kind: 'load.weight', path: `/loads/${encodeURIComponent(o.load.id)}/weight`, body: { scaleLbs: r.scaleLbs },
+      message: typeof navigator !== 'undefined' && navigator.onLine === false ? 'Weight saved on this phone. It will be sent when there is a connection.' : 'Weight saved',
+      undone: 'Weight not saved',
+    }).then(() => { sheet?.close(); });
   });
   sheet = openSheet({ title: 'Scale weight', opener: o.opener ?? null, content: form });
   input.focus();

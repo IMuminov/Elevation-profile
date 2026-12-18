@@ -1,8 +1,8 @@
-// Settings → "This phone": only inside the Android app (the recorder and the app's version).
+// Settings → Trip recorder (top list) and App version (second list): only inside the Android app.
 import { call, isNative, nativeInfo, has } from '../native/bridge';
 import { canUpdate, checkForUpdate, installState, installUpdate, onInstallState, type UpdateCheck } from '../native/appUpdate';
 import { loadAuth } from '../loads/auth';
-import { row, rowGroup } from '../ui/listRow';
+import { row } from '../ui/listRow';
 import { toast } from '../ui/toast';
 
 export interface RecorderStatus {
@@ -26,12 +26,12 @@ export function versionSubtitle(versionName: string, check: UpdateCheck | null, 
 }
 
 /** Null in a browser. */
-export function createNativeGroup(): { el: HTMLElement; refresh(): void } | null {
+export function createNativeRows(): { recorder: HTMLElement; version: HTMLElement; refresh(): void } | null {
   if (!isNative()) return null;
   const recorder = row({
     title: 'Trip recorder',
     subtitle: 'Checking…',
-    icon: 'gauge',
+    icon: 'play', tint: 'green',
     onClick: () => {
       call('recorder.open').catch(() => toast('Could not open the recorder', { type: 'error' }));
     },
@@ -39,7 +39,9 @@ export function createNativeGroup(): { el: HTMLElement; refresh(): void } | null
   let last: UpdateCheck | null = null;
   let versionName = '…';
   const fail = (m: string): void => { toast(m, { type: 'error' }); };
-  const version = row({ title: 'App version', subtitle: '…', icon: 'settings', onClick: () => { void tapVersion(); } });
+  const version = row({ title: 'App version', subtitle: '…', icon: 'settings', tint: 'grey', onClick: () => { void tapVersion(); } });
+  recorder.dataset.setting = 'recorder';
+  version.dataset.setting = 'version';
   const paintVersion = (): void => {
     const busy = installState() === 'downloading';
     setText(version, '.ns-row-sub', versionSubtitle(versionName, last, busy));
@@ -59,7 +61,6 @@ export function createNativeGroup(): { el: HTMLElement; refresh(): void } | null
     if (c.newer && c.latest) { toast('Downloading the update…', { type: 'info' }); void installUpdate(c.latest, fail); }
     else toast('The app is up to date.', { type: 'info' });
   }
-  const el = rowGroup([recorder, version], { heading: 'This phone' });
   const setText = (r: HTMLElement, sel: string, text: string): void => {
     const e = r.querySelector(sel);
     if (e) e.textContent = text;
@@ -80,5 +81,5 @@ export function createNativeGroup(): { el: HTMLElement; refresh(): void } | null
     })();
   };
   refresh();
-  return { el, refresh };
+  return { recorder, version, refresh };
 }

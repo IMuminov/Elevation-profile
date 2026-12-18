@@ -10,6 +10,8 @@ export interface Change {
   createdAt: number;
   tries: number;
   state: 'waiting' | 'refused';
+  /** Not sent before this time (ms): the Undo window after a save. */
+  holdUntil?: number;
   /** Why the bot refused it (its own words). */
   message?: string;
 }

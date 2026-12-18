@@ -8,15 +8,18 @@ import { sharedSettings } from '../truck/state/sharedSettings';
 import { profileFromSettings, type SettingsStore } from '../truck/state/truckSettings';
 import { createSettingsPanel } from '../truck/ui/settingsPanel';
 import { createAppFullscreenButton } from '../ui/appFullscreen';
+import { h } from '../ui/dom';
+import { row, rowGroup } from '../ui/listRow';
 import { createTitledPage } from '../ui/titledPage';
-import { createAccountGroup } from './accountGroup';
-import { createAppearanceGroup } from './appearanceGroup';
-import { createBackupGroup } from './backupGroup';
+import { createAccountRow } from './accountGroup';
+import { createNightRow, createSchemeRow } from './appearanceGroup';
+import { createBackupRow } from './backupGroup';
 import { demo } from './demo';
-import { createExportGroup } from './exportGroup';
-import { createNativeGroup } from './nativeGroup';
-import { createRecorderGroup } from './recorderGroup';
-import { createTruckGroup } from './truckGroup';
+import { createExportRow } from './exportGroup';
+import { createNativeRows } from './nativeGroup';
+import { createFuelModelRow } from './recorderGroup';
+import { settingsSummary } from './summary';
+import { createTruckRows } from './truckGroup';
 
 export interface SettingsPageDeps {
   /** Money, where the driver logs in. */
@@ -27,25 +30,58 @@ export interface SettingsPageDeps {
   work?: () => Promise<unknown>;
 }
 
-/** The Settings page: Truck, Fuel model, Appearance and Account, as grouped lists. (The recorded days are on Trips.) */
+/**
+ * The Settings page, design C (owner, 2026-12-18): one short list of what is used most (night mode, the recorder,
+ * cruising speed, the fuel model), a second short list (colours, the bot, export, backup), and Advanced for what is
+ * rarely needed or no longer needed (typical MPG, weight, the model's details, the resets).
+ */
 export function mountSettingsPage(app: HTMLElement, deps: SettingsPageDeps): { open(): void; close(): void } {
   const page = createTitledPage({ page: 'settings', title: 'Settings', actions: [createAppFullscreenButton({ kind: 'icon', cls: 'ns-icon-btn' })] });
   const settings = deps.settings ?? sharedSettings();
   const calib = deps.calib ?? sharedCalibStore();
   const prior = () => profileFromSettings(settings.get()).profile;
   const panel = createSettingsPanel(settings, prior);
-  const truck = createTruckGroup(settings, panel, page.stack);
-  const recorder = createRecorderGroup({ calib, prior, stack: page.stack });
-  const account = createAccountGroup(deps.showMoney);
+  const truck = createTruckRows(settings, panel);
+  const fuel = createFuelModelRow({ calib, prior, stack: page.stack });
+  const account = createAccountRow(deps.showMoney);
   const history = historyPanel();
-  const phone = createNativeGroup();
-  if (phone) page.content.append(phone.el);
-  page.content.append(truck.el, truck.holder, recorder.el, history.el, createAppearanceGroup(), account.el, createBackupGroup());
+  const phone = createNativeRows();
+
+  const summary = h('p', { class: 'ns-page-sub' });
+  const note = h('p', { class: 'ns-note' });
+  const paintSummary = (): void => {
+    const s = fuel.state();
+    summary.textContent = settingsSummary(s.state, s.good);
+    note.textContent = s.state === 'Calibrated'
+      ? `Fuel estimates use your fill-ups (${s.good} good ones so far). The weight comes from each load. You only need to keep the cruising speed right.`
+      : 'Fuel estimates get better with every fill-up. The weight comes from each load. Keep the cruising speed right.';
+  };
+  calib.subscribe(paintSummary);
+  paintSummary();
+
+  const advanced: HTMLElement = row({
+    title: 'Advanced', subtitle: 'Rarely needed', icon: 'settings', tint: 'grey',
+    onClick: () => {
+      history.render();
+      page.stack.push({
+        title: 'Advanced', backLabel: 'Settings',
+        content: h('div', { class: 'ns-content tk-advanced-screen' },
+          rowGroup(truck.obsolete, { heading: 'No longer needed', note: 'Your fill-ups and each load\'s own weight are used instead. Kept here in case a route is not a load.' }),
+          h('section', { class: 'ns-group' }, h('h2', { class: 'ns-group-title' }, 'Truck model'), panel.advanced),
+          history.el,
+          rowGroup([truck.reset], { heading: 'Start over', note: 'Each asks first, and can be undone for a few seconds.' })),
+      });
+    },
+  });
+  advanced.dataset.setting = 'advanced';
+
+  const top = [createNightRow(), ...(phone ? [phone.recorder] : []), truck.cruise, fuel.el];
+  const more = [createSchemeRow(), account.el, createExportRow(deps.work ?? null), createBackupRow(page.stack), ...(phone ? [phone.version] : [])];
+  page.content.append(summary, rowGroup(top), rowGroup(more), rowGroup([advanced]), note, truck.holder);
   if (/[?&]debug\b/.test(location.search)) page.content.append(demo(page.stack));
-  page.content.append(createExportGroup(deps.work ?? null)); // the very bottom
   app.append(page.el);
   return {
-    open() { page.open(); history.render(); phone?.refresh(); recorder.refresh(); account.refresh(); },
+    open() { page.open(); phone?.refresh(); fuel.refresh(); paintSummary(); account.refresh(); },
     close() { page.close(); },
   };
 }

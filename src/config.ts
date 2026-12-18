@@ -1154,6 +1154,12 @@ export const DEVICE_BACKUP = {
   ] as readonly string[],
 } as const;
 /** Offline copy and outbox (src/sync/): changes made in the app are kept on the device until the bot has them. */
+/** Undo after a save or a delete (owner, 2026-12-18: "an undo that appears for at least 5 seconds"). A change to the
+ *  bot is held on the device this long before it is sent, so Undo only has to drop it. */
+export const UNDO = {
+  ms: 8_000,
+} as const;
+
 export const SYNC = {
   /** While something waits, the outbox is tried again this often. */
   flushEveryMs: 60_000,

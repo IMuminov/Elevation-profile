@@ -20,7 +20,9 @@ export interface OutboxDeps {
 
 export interface Outbox {
   /** Saves the change on the device and starts sending it; answers its id. */
-  add(kind: ChangeKind, path: string, body: unknown): Promise<string>;
+  add(kind: ChangeKind, path: string, body: unknown, opts?: { holdMs?: number }): Promise<string>;
+  /** True while the change waits out its hold (never tried): Undo can still drop it. */
+  undoable(id: string): boolean;
   changes(): Change[];
   subscribe(fn: () => void): () => void;
   /** Sends what waits. `force` skips the wait between tries (the connection just came back, or the app came to the front). */
@@ -43,6 +45,12 @@ export function createOutbox(d: OutboxDeps): Outbox {
   const lastTry = new Map<string, number>();
   const emit = (): void => { for (const fn of [...subs]) fn(); };
   const uuid = d.uuid ?? (() => crypto.randomUUID());
+  let wake: ReturnType<typeof setTimeout> | null = null;
+  /** Tries again when a held change's Undo window is over. */
+  const wakeAt = (t: number): void => {
+    if (wake !== null) clearTimeout(wake);
+    wake = setTimeout(() => { wake = null; void self.flush(); }, Math.max(0, t - d.now()) + 50);
+  };
   const load = (): Promise<void> => (loaded ??= d.store.all().then((all) => { q = all; emit(); }, () => undefined));
 
   /** Makes the device's copy equal to `q` (what `before` had and `q` lacks is removed). */
@@ -60,6 +68,7 @@ export function createOutbox(d: OutboxDeps): Outbox {
       const c = next(q);
       if (!auth || !c || !d.online()) break;
       if (d.now() - (lastTry.get(c.id) ?? -Infinity) < backoffMs(c.tries)) break;
+      if (c.holdUntil !== undefined && d.now() < c.holdUntil) { wakeAt(c.holdUntil); break; } // its Undo window
       lastTry.set(c.id, d.now());
       sending = c.id;
       const r = await d.send(c, auth).finally(() => { sending = null; });
@@ -76,17 +85,19 @@ export function createOutbox(d: OutboxDeps): Outbox {
   }
 
   const self: Outbox = {
-    async add(kind, path, body) {
+    async add(kind, path, body, opts = {}) {
       await load();
       const before = q;
       const id = uuid();
-      q = compact(enqueue(q, { id, kind, path, body, createdAt: d.now(), tries: 0, state: 'waiting' }), sending);
+      const hold = opts.holdMs && opts.holdMs > 0 ? { holdUntil: d.now() + opts.holdMs } : {};
+      q = compact(enqueue(q, { id, kind, path, body, createdAt: d.now(), tries: 0, state: 'waiting', ...hold }), sending);
       await persist(before);
       emit();
       void self.flush();
       return id;
     },
     changes: () => q,
+    undoable: (id) => q.some((c) => c.id === id && c.state === 'waiting' && c.tries === 0 && c.id !== sending),
     subscribe(fn) { subs.add(fn); return () => { subs.delete(fn); }; },
     flush(force = false) {
       if (force) lastTry.clear();

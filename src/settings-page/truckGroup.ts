@@ -1,20 +1,21 @@
-// Settings → Truck: one row per ordinary setting (a number sheet), Advanced truck model (a pushed screen) and Reset.
+// Settings → Cruising speed (on top) and, under Advanced, the two settings the fill-ups replaced (weight, typical MPG)
+// and Reset truck settings. Each opens a number sheet.
 import type { NumericKey, SettingsStore } from '../truck/state/truckSettings';
 import type { SettingsPanel } from '../truck/ui/settingsPanel';
 import { h } from '../ui/dom';
 import type { IconName } from '../ui/icons';
-import { row, rowGroup } from '../ui/listRow';
+import { confirmAction } from '../ui/confirm';
+import { row } from '../ui/listRow';
 import { openSheet } from '../ui/sheet';
-import type { Stack } from '../ui/stack';
-import { toast } from '../ui/toast';
+import { localUndo } from '../ui/undo';
 
 const num = (v: number): string => v.toLocaleString('en-US');
 
 interface Spec { key: 'weightLb' | 'typicalMpg' | 'cruiseMph'; title: string; subtitle: string; icon: IconName; show(v: number): string }
 const SPECS: readonly Spec[] = [
-  { key: 'weightLb', title: 'Gross vehicle weight', subtitle: 'Truck, trailer and load', icon: 'layers', show: (v) => `${num(v)} lb` },
-  { key: 'typicalMpg', title: 'Typical fuel economy', subtitle: 'Trip MPG including stops and idle', icon: 'fuelPump', show: (v) => `${v} mpg` },
-  { key: 'cruiseMph', title: 'Normal cruising speed', subtitle: 'GPS highway speed', icon: 'gauge', show: (v) => `${v} mph` },
+  { key: 'cruiseMph', title: 'Cruising speed', subtitle: 'Your GPS highway speed', icon: 'gauge', show: (v) => `${v} mph` },
+  { key: 'typicalMpg', title: 'Typical fuel economy', subtitle: 'Replaced by your fill-ups', icon: 'fuelPump', show: (v) => `${v} mpg` },
+  { key: 'weightLb', title: 'Gross vehicle weight', subtitle: 'Only for a route that is not a load', icon: 'layers', show: (v) => `${num(v)} lb` },
 ];
 
 /** Changes the value text of a list row in place (so a sheet opened from it keeps its opener). */
@@ -23,15 +24,26 @@ export function setRowValue(r: HTMLElement, text: string): void {
   if (v) v.textContent = text;
 }
 
-export function createTruckGroup(settings: SettingsStore, panel: SettingsPanel, stack: Stack): { el: HTMLElement; holder: HTMLElement } {
+export interface TruckRows {
+  cruise: HTMLElement;
+  /** Typical fuel economy and gross weight: no longer needed (Advanced). */
+  obsolete: HTMLElement[];
+  /** "Reset truck settings to defaults": a confirm, then Undo. */
+  reset: HTMLElement;
+  /** Keeps the fields attached while no sheet borrows one. */
+  holder: HTMLElement;
+}
+
+export function createTruckRows(settings: SettingsStore, panel: SettingsPanel): TruckRows {
   // the fields stay here, attached (so they are kept in step with the settings), until a sheet borrows one
   const holder = h('div', { hidden: true, 'aria-hidden': 'true' });
   const keys: NumericKey[] = ['weightLb', 'typicalMpg', 'cruiseMph'];
   for (const k of keys) holder.append(panel.field(k));
 
   const rows = SPECS.map((spec) => {
-    const r = row({
+    const r: HTMLElement = row({
       title: spec.title, subtitle: spec.subtitle, icon: spec.icon, value: spec.show(settings.get()[spec.key]),
+      ...(spec.key === 'cruiseMph' ? { tint: 'blue' as const } : {}),
       onClick: () => openNumberSheet(spec, r),
     });
     r.dataset.setting = spec.key;
@@ -59,17 +71,18 @@ export function createTruckGroup(settings: SettingsStore, panel: SettingsPanel, 
     input?.select();
   }
 
-  const advanced = row({
-    title: 'Advanced truck model', subtitle: 'Speed range, flat-road reference, model parameters', icon: 'truck',
-    onClick: () => stack.push({ title: 'Advanced truck model', backLabel: 'Settings', content: h('div', { class: 'ns-content tk-advanced-screen' }, panel.advanced) }),
+  const reset: HTMLElement = row({
+    title: 'Reset truck settings to defaults', subtitle: 'Cruising speed, weight, fuel economy and the model', icon: 'refresh',
+    onClick: () => confirmAction({
+      title: 'Reset truck settings?', message: 'Cruising speed, weight, fuel economy and the truck model go back to their defaults. You can undo it for a few seconds.',
+      confirmLabel: 'Reset', danger: true, opener: reset,
+      onConfirm: () => {
+        const before = settings.get();
+        panel.reset();
+        localUndo('The truck settings are back to their defaults.', 'Truck settings kept', () => settings.set(before));
+      },
+    }),
   });
-  const reset = row({
-    title: 'Reset to defaults', icon: 'refresh',
-    onClick: () => { panel.reset(); toast('The truck settings are back to their defaults.', { type: 'info' }); },
-  });
-  const el = rowGroup([...rows, advanced, reset], {
-    heading: 'Truck',
-    note: 'Kept on this device. A load keeps the fuel estimate it was saved with; changing these affects only loads calculated from now on.',
-  });
-  return { el, holder };
+  reset.dataset.setting = 'reset';
+  return { cruise: rows[0]!, obsolete: [rows[1]!, rows[2]!], reset, holder };
 }
