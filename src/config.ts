@@ -416,9 +416,11 @@ export const FILLUPS = {
 export const TANK = {
   /** Gallons in both tanks filled to the click (2 × 120 less the air space at the top). */
   fullGal: 230,
-  /** Gallons still in the tanks when the dash needle reads E: the first fill-up with the gauge read before and after
-   *  (about 1/8 before, just under F after, 150 gal pumped). Refined as more readings come in. */
-  belowEGal: 45,
+  /** Gallons still in the tanks when the dash needle is down at E (the bottom of the red). Owner's readings, gallons
+   *  pumped to the click (2026-12-18): from 1/8 (where the red starts) 150 gal; from the middle of the red 167 gal;
+   *  one tank of dash readings F to about 1/2 on about 100 gal. So full to E is about 175 gal: 230 - 175 = 55.
+   *  Refined as more readings come in. */
+  belowEGal: 55,
   /** Driving since the fill-up comes from the recording; a fill-up this recent counts as no driving yet (ms). */
   freshMs: 60 * 60_000,
   /** The open Fuel now screen reads the recording again this often (ms). */
