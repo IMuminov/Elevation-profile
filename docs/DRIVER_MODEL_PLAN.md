@@ -52,6 +52,14 @@ in §11, exactly as written, then stop and report."*
 - Learn night driving vs day driving, and anything else that can be derived from GPS, speed, locations and loads.
   "Go raw": extract as much as possible, be creative.
 
+**What this is for, and how strict to be (third answer)**
+- "Your driving habits" is mainly for the owner: info, stats, lore, for the geek in him. It should be as accurate as
+  the data allows, but it doesn't need strict calibration.
+- MPG keeps using everything it already uses: the elevation map, the weather, past fill-ups, the weight, the truck
+  calibration. The habits are *additional* data on top.
+- The habits matter for the whole app. Today, Fuel now, Live, load planning, Weeks, Alternatives and the route
+  weather times all use them.
+
 **The shipper and receiver have many dimensions**
 - The owner sometimes arrives very early and rests there for 2–5 h.
 - Loading sometimes starts early. Sometimes the owner picks up early.
@@ -67,11 +75,12 @@ in §11, exactly as written, then stop and report."*
 | R3 | The owner's own times for every distance (pace curves), from all recorded driving |
 | R4 | Fuel and MPG estimates that use the owner's real speed and idling, with idling split by place |
 | R5 | As many facts as the data supports, shown in plain English; the useful ones feed the predictions |
-| R6 | It only replaces the plain estimate when it has proven to be better, and it shows the proof |
+| R6 | Accurate as far as the data allows, but not strict: habits are used once learned, the report card shows how close they've been, and a habit is dropped only if it's clearly worse than the plain estimate |
 | R7 | It learns from all recorded history, from the first day |
 | R8 | No hours-of-service rule anywhere in the app, and no assumed rest or clock |
 | R9 | Works on the iPad and in a plain browser, from data the app already has. No new permission, account or key |
 | R10 | Every load already in the system, past and booked, gets a small tightness label (how much time it gave, how tight) |
+| R11 | The fuel/MPG model stays as it is (elevation, weather, fill-ups, weight, calibration). Habits are an extra input to it and to every other part of the app |
 
 ## 2. Why the old feature is thrown away
 
@@ -87,9 +96,11 @@ The new design avoids all five on purpose.
 
 ## 3. The idea in seven rules
 
-1. **Truck and driver are separate.** *How the truck burns fuel* at a given speed, weight, hill and wind is already
-   handled by the physics simulator and the fill-up calibration (`src/truck/`, `src/trip/calibrate.ts`). That stays.
-   The new model learns only *the driver*. Fuel = the truck model driven at your speeds + your idling.
+1. **The fuel model stays; habits are added on top.** MPG and fuel keep using everything they use today: the
+   elevation map, the weather along the route, past fill-ups, the weight, and the physics simulator with its fill-up
+   calibration (`src/truck/`, `src/trip/calibrate.ts`). None of that changes. The habits are *additional inputs* to
+   it: the speed you really drive, your stops, and your idling. They also feed every other section of the app (§9).
+   Fuel = the existing truck model, driven at your speeds, + your idling.
 2. **Measure first, then predict.** A large set of facts (§6) is pulled from every recorded day, stop, fill-up and
    load. Predictions use only the facts that prove useful.
 3. **Two ways to predict arrival, and the better one wins** (§4):
@@ -103,7 +114,9 @@ The new design avoids all five on purpose.
    instead of guessing.
 6. **Each number has one job.** Nothing is counted twice: flat-road speed, slowdown, hills (simulator) and stops are
    separate.
-7. **It switches over separately for arrival and for fuel**, and only after the backtest shows a clear win (§8).
+7. **Accurate, but not strict.** This is mainly for the owner's info and stats. A habit is used as soon as it's
+   learned (3 loads). The backtest is a report card ("how close it's been"), not a gate. A habit is set aside only
+   when it's *clearly* worse than the plain estimate (§8).
 
 ## 4. How a load is predicted
 
@@ -131,8 +144,9 @@ moving time  = simulator time on this route at your flat-road speed (per state w
 + long rests: placed at your usual hours (§5.8), not by any rule
 ```
 
-**Which one is used.** The backtest (§8) scores A and B for each band. The prediction uses the one with the smaller
-error, or a blend weighted by `1 / error²` when both have at least 8 scored loads in that band.
+**Which one is used.** A blend of A and B. Until the backtest has 3 scored loads in that band, they're weighted
+equally. After that, each is weighted by `1 / error²`, so the one that's been closer counts more. If only one is
+available, it's used alone.
 
 ### 4.3 Arrival
 
@@ -176,7 +190,10 @@ All numbers live in `src/config.ts` under `DRIVER`.
 
 A finished trip counts if all of these hold. Every rejection keeps its reason, which is shown in Settings.
 - The shipper departure and receiver arrival are real times (Trip Logger at the pin, button, or hand correction).
-- The recording covers at least 90% of the loaded phase, with no gap over 30 minutes while moving.
+- The recording covers at least 70% of the loaded phase.
+- Use as much as the data allows. A gap in the recording doesn't throw out the trip: each fact uses the parts it
+  can (for example, a pace window skips a gap, a stop is still placed). Only facts that need the whole trip, such
+  as "door to door time", skip it.
 - The trip isn't flagged as overlapping or held open.
 - It ended after the "Learn from" date (default: the first recorded day).
 
@@ -356,7 +373,7 @@ band         = §5.9 on `had time` and `miles`
 ### 5.11 Range for arrival
 
 The likely time comes with a range: the 10th to 90th percentile of the backtest errors for that band. With fewer than
-8 scored loads in the band, the range is left out and the screen says "range after 8 loads like this".
+5 scored loads in the band, the range is left out and the screen says "range after 8 loads like this".
 
 ## 6. Your driving facts: everything the data can say
 
@@ -405,7 +422,7 @@ Until Part 7 the route weather times use plain driving pace. After it, they use 
 The bot's pay statements list an "HOS monitoring" fee. That's a cost the owner is charged, not a feature, so it stays.
 The Android app has no hours-of-service code.
 
-## 8. Proof: the backtest and when to switch
+## 8. The report card (backtest)
 
 `backtest.ts` walks the eligible loads in date order. For load *k*, it builds everything (facts, pace curves, habits)
 from data **before load k left the shipper**, then predicts load *k* from what was known at that moment. The weather
@@ -422,9 +439,10 @@ recorded on the trip is used for every method, so the comparison is fair.
   - plain = Settings speed + generic idle;
   - weighted % error and lean;
   - the truck calibration is the leave-one-out fit that excludes that interval (`calibrate.ts` already has it).
-- **Switch rule, separately for arrival (per band) and for fuel:** a method replaces plain once it has at least 8
-  scored loads (or intervals), its error is at least 10% lower, and its lean is no worse than plain + 10 minutes
-  (arrival) or + 1 percentage point (fuel). It switches back automatically if a later run fails.
+- **Report card, not a gate.** Habits are used as soon as they're learned. The scores are shown on the Settings page
+  as "how close it's been". A method is set aside only when, over at least 5 scored loads (or intervals), its error
+  is more than 25% *higher* than the plain estimate's. It comes back on its own once it stops being that much
+  worse.
 - Results are cached by a hash of each load's inputs. Nothing to migrate.
 
 ## 9. Screens
@@ -514,14 +532,14 @@ early/late", "usually", "fastest", "rough".
 cached per day and load.
 - Tests for each fact's arithmetic on made-up data, and that facts below their minimum count say "not learned yet".
 
-### Part 6 — Arrival and fuel prediction, backtest, switch rule
+### Part 6 — Arrival and fuel prediction, report card
 `src/driver/{arrival,fuelPlan,backtest,profile,runtime}.ts` (§4, §8, §5.11).
 - Tests:
   - no load ever sees later data;
   - a very tight load is predicted as "driving through", an open one as window start − early margin;
   - *Not possible* is flagged;
   - the blend weights;
-  - the switch rule at its thresholds.
+  - a habit is set aside only when clearly worse (over 25% more error over 5 loads), and comes back.
 
 ### Part 7 — Screens
 Wire into Fuel now, load planning, Live, Alternatives, the Trip screen and the Today weather times (§9).
@@ -547,6 +565,6 @@ The Settings panel and the facts page (§9).
 | 3 | Speed and slowdown | [ ] |
 | 4 | Stops, facilities, long rests, idle | [ ] |
 | 5 | The facts catalog | [ ] |
-| 6 | Arrival and fuel prediction, backtest, switch rule | [ ] |
+| 6 | Arrival and fuel prediction, report card | [ ] |
 | 7 | Screens | [ ] |
 | 8 | Settings and "Your driving facts" | [ ] |
