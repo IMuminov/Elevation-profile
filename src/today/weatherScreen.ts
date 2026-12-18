@@ -47,8 +47,8 @@ function windDial(): { el: SVGSVGElement; set(relDeg: number | null, label: stri
   const arrow = svg('g', { class: 'wx2-dial-arrow' }, svg('path', { d: 'M48 8v24', 'stroke-width': 5, 'stroke-linecap': 'round' }), svg('path', { d: 'M48 40l-7-10h14z' }));
   const top = svg('text', { x: 48, y: 20, 'text-anchor': 'middle', class: 'wx2-dial-top' }, 'AHEAD');
   const el = svg('svg', { class: 'wx2-dial', viewBox: '0 0 96 96', width: 76, height: 76, role: 'img' },
-    svg('circle', { cx: 48, cy: 48, r: 44, class: 'wx2-dial-face' }), top,
-    svg('rect', { x: 41, y: 34, width: 14, height: 30, rx: 4, class: 'wx2-dial-truck' }), arrow);
+    svg('circle', { cx: 48, cy: 48, r: 44, class: 'wx2-dial-face' }),
+    svg('rect', { x: 41, y: 34, width: 14, height: 30, rx: 4, class: 'wx2-dial-truck' }), arrow, top); // the word over the arrow: a head-on wind does not hide it
   return {
     el,
     set(relDeg, label) {
@@ -144,7 +144,7 @@ export function weatherScreen(d: WeatherScreenDeps): { el: HTMLElement; here: HT
     // rain and snow
     precip.now.textContent = w ? `Now: ${conditionText(w.code).toLowerCase()}` : '';
     const pb = precipBars(routeRows);
-    bars.hidden = !pb.length;
+    bars.hidden = !pb.some((b) => b.level > 0); // dry all the way: no row of empty bars, the line says it
     bars.replaceChildren(...pb.map((b) => h('span', { dataset: { l: String(b.level) }, style: { height: `${Math.round(b.h * 100)}%` } })));
     const pw = precipWorst(routeRows);
     pLine.replaceChildren(...(pw
@@ -167,8 +167,8 @@ export function weatherScreen(d: WeatherScreenDeps): { el: HTMLElement; here: HT
     windSideEl.textContent = !w ? '' : mph(w.windMps) === 0 ? 'calm' : side ? side.text : `from the ${compassPoint(w.windFromDeg)}`;
     dial.el.dataset.northUp = String(!side);
     dial.set(w && mph(w.windMps) > 0 ? (side ? side.relDeg : w.windFromDeg) : null, side ? `Wind ${side.text}` : w ? `Wind from the ${compassPoint(w.windFromDeg)}, north up` : 'Wind');
-    const gust = w && w.gustMps !== null && mph(w.gustMps) >= mph(w.windMps) + 5 ? ` · gusts ${mph(w.gustMps)}` : '';
-    windBig.replaceChildren(w ? `${mph(w.windMps)}` : '—', h('small', null, ' mph'), gust);
+    const gust = w && w.gustMps !== null && mph(w.gustMps) >= mph(w.windMps) + 5 ? h('span', { class: 'wx2-gust' }, ` · gusts ${mph(w.gustMps)}`) : '';
+    windBig.replaceChildren(w ? `${mph(w.windMps)}` : '—', h('small', null, ' mph'), gust); // "gusts 27" never split over two lines
     const wa = windAhead(routeRows.filter((x) => x.cp.kind !== 'here'));
     windAheadEl.replaceChildren(...(wa && wa.strong ? [h('span', { class: 'wx2-bad' }, `Gusts ${wa.mph}`), ` at ${placeName(wa.row)} · ${arrivalText(wa.row.cp.arriveTs, t, wa.row.timezone)}`] : wa ? [`Up to ${wa.mph} mph on the way`] : []));
 

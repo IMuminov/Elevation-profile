@@ -2410,7 +2410,7 @@ Found by replaying one exported week through the model on a private copy; nothin
 
 | What | Why |
 |---|---|
-| The segments are Trips · Week · Month; with nothing remembered the page opens on Trips, its first tab. The kit's top bar and the large "Weeks" title are hidden; the page's own top row holds the capsule, the shared "$ \| UZS" button (kept in step with Today's by an `ep:currency` event) and Settings. Refresh, Add a cost, Add a load and Data left the header: Refresh is the pull to refresh of every page, the other three are pills on the Week view. | Owner (2026-12-18): Trips first, then Week, then Month; build the mock-ups exactly. |
+| The segments are Trips · Week · Month; with nothing remembered the page opens on Trips, its first tab. The kit's top bar and the large "Weeks" title are hidden; the page's own top row holds the capsule, the shared "$ \| UZS" button (kept in step with Today's by an `ep:currency` event) and Settings. Refresh, Add a cost, Add a load and Data left the header: Refresh is the pull to refresh of every page, the other three are pills on the Week view. | Owner (2026-12-18): Trips first, then Week, then Month; build the mock-ups exactly. Opening on Trips confirmed by the owner (2026-12-18). |
 | Week = design B (`weekScreen.ts`, `weekTiles.ts`, `tripTiles.ts`, `weekLine.ts`). The old sections (miles and road, fuel, 168 hours, between loads and the week by the work, the waterfall, other costs, the statement, the rates) became pushed screens behind their tile or row. The net-by-week chart and "the week in order" left the Week: the timeline lives in Trips. | Owner chose B for Week. |
 | No dollars-per-hour figure on Week or Trips: the mock-up's Per hour (168 h) tile is Per mile with the last eight weeks as bars plus a Gross / loaded mile tile, both opening a Rates screen without $/h; the trip tiles, the timeline cards, the Trip screen tile and the sorts lose $/h (the "Per hour" sort is gone). The hero's % chip still compares the week's net per hour of the 168 with the weeks before, because that is the fair basis for a week not yet over; it shows only the %. Month keeps the mock-up's Net / hour. | Owner: "Remove $ per hour stats from weeks and trips." |
 | The week's running-net line: each trip earns its money evenly from its start (Monday 00:00 for a trip begun the week before) to its end or now; what is not a trip's (between loads, fixed and other costs) is taken off evenly over the hours so far, so the line ends on the net; a dashed line holds it to Sunday. | The model has no money by the hour; this is the simplest line that starts at 0 and ends on the true net. |
@@ -2463,3 +2463,16 @@ Found by replaying one exported week through the model on a private copy; nothin
   `workbox-build` exists yet. Both are build-time tools only; nothing in the shipped website changes.
 - **Checked:** `npm audit` finds 0 problems; the service worker's precache list (115 files) is identical before and after.
   Drop the override once `workbox-build` depends on a fixed `glob` itself.
+
+## 2026-12-18 — Phone layout: the cards take the screen's width
+
+- **What:** one side margin for every page, `--ns-gutter` (native.css): 16 px, 10 px up to 480 px wide (phones, the
+  Android app's WebView included). Cards' inner padding `--ns-card-pad`: 16 px, 14 px on phones. A pushed screen
+  (Weather, Fuel now, a Trip, every Data screen, Settings' sub-screens) no longer adds the stack layer's 16 px on top of
+  its content's own 16 px. The pushed screen's top bar lets a long title shrink (ellipsis) instead of running over the
+  back label. Weather: no row of empty bars when the route is dry; "· gusts 27" never splits over two lines; "AHEAD"
+  on the wind dial is drawn over the arrow.
+- **Why:** owner, on a Galaxy S26: bars of empty space left and right. Pushed screens had 32 px on each side of a
+  360 px screen (18% of its width); the main pages 16 px.
+- **Checked:** at 360×780 every card sits 10 px from each edge, Today, Weeks, Map, Settings and every pushed screen.
+  Tablets and desktop keep 16 px.
