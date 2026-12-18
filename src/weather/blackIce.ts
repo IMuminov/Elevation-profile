@@ -1,6 +1,7 @@
 // Black ice, estimated from the hourly forecast at one place (pure). No road sensor is asked: the road counts as wet
 // after rain or snow in the hours before, as frozen when the model's ground-surface temperature (else the air's) is at
-// or under freezing, and frost can form when the air is moist enough near freezing. Freezing rain is always high.
+// or under freezing, and frost can form when the air is moist enough near freezing. Freezing rain is always high; while
+// it snows, ice is only a watch (the snow is the danger then), and high once the snow stops on a frozen road.
 import { WEATHER } from '../config';
 import type { ForecastHour } from './routeForecast';
 
@@ -16,6 +17,7 @@ export interface IceRisk {
 export const ICE_WORD: Record<IceLevel, string> = { 0: 'Low', 1: 'Watch', 2: 'High' };
 
 const isFreezingRain = (c: number | null): boolean => c === 56 || c === 57 || c === 66 || c === 67;
+const isSnowing = (c: number | null): boolean => c !== null && ((c >= 71 && c <= 77) || c === 85 || c === 86);
 const isWetCode = (c: number | null): boolean => c !== null && ((c >= 51 && c <= 67) || (c >= 71 && c <= 86));
 const deg = (c: number): string => `${Math.round(c)}°`.replace('-', '−');
 
@@ -23,6 +25,8 @@ const deg = (c: number): string => `${Math.round(c)}°`.replace('-', '−');
 export function iceRisk(hours: readonly ForecastHour[], at: ForecastHour): IceRisk {
   const k = WEATHER.route.ice;
   if (isFreezingRain(at.code)) return { level: 2, why: 'Freezing rain: it turns to ice as it lands' };
+  // while it snows the snow itself is the danger (and leads the Weather screen); ice under it is a watch
+  if (isSnowing(at.code)) return { level: 1, why: 'Snow on the road: ice can form under it' };
   const road = at.surfaceC ?? at.tempC;
   if (road === null) return { level: 0, why: '' };
   // rain or snow over the hours up to this one (the hour itself included)

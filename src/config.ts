@@ -902,6 +902,13 @@ export const WEATHER = {
     /** "Stop before it": a Pilot / Flying J within `corridorM` of the route, at least `minLeadM` and at most `maxLeadM` before the hazard. */
     stopBefore: { corridorM: 2_000, minLeadM: 16_093, maxLeadM: 241_402 },
   },
+  /**
+   * The Weather screen's big card (src/weather/heroPick.ts): the worst hazard on the way takes it; with none, the cold
+   * at or under `coldC`, the heat at or over `hotC`, else the clear sky. Under `gelC` (°C) diesel can gel. In the small
+   * tiles, gusts at or over `gustWatchMps` (30 mph) are "watch"; the snow total assumes `snowRatio` mm of snow per mm of
+   * water.
+   */
+  hero: { coldC: -15, hotC: 35, gelC: -15, gustWatchMps: 13.41, snowRatio: 10 },
 } as const;
 /** US dollar → Uzbek so'm for the Today money counters (src/money/fx.ts). Both sources are free, keyless and CORS-open. */
 export const FX = {

@@ -186,7 +186,7 @@ test('the weather tile over the planned fuel opens the Weather screen with the w
   await tile.click();
   const screen = page.locator('.wx2');
   await expect(page.locator('.wx2-here')).toHaveText('5° here');
-  // the details here and the compass are folded under the hazard cards
+  // the details here and the compass are folded under the big card and the road line
   await screen.getByText('More about the weather here').click();
   await expect(screen.locator('.wx-rows')).toContainText('14 mph from the NW (315°)');
   await screen.getByText('Wind compass (turns with your phone)').click();
@@ -204,16 +204,23 @@ test('the Weather screen shows the forecast along the load\'s route at the time 
   // the live load's route is put on the map by itself
   await expect.poll(() => page.evaluate(() => window.__store!.get().routes.length), { timeout: 20_000 }).toBeGreaterThan(0);
   await today(page).getByRole('button', { name: /Wind NW 14 mph/ }).click();
-  // hazards first: the made-up forecast snows from 18:00 UTC and the road freezes after it: black ice is the worst
-  const worst = page.getByRole('status').filter({ has: page.locator('.wx2-worst-title') });
-  await expect(page.locator('.wx2-worst-title')).toHaveText('Black ice likely');
-  await expect(worst).toContainText(/E[SD]T · in \d+ h/);
-  await expect(page.locator('.wx2-worst-why')).toContainText('Road wet from snow in the last 3 h, road surface at −2°, clear sky');
-  await expect(page.getByRole('region', { name: 'Rain and snow' })).toContainText(/Snow near /);
-  await expect(page.getByRole('region', { name: 'Black ice' })).toHaveAttribute('data-level', '2');
+  // the big card goes to what matters most: the made-up forecast snows from 18:00 UTC and the road freezes after it, so
+  // black ice takes the top; the snow is one of the small tiles under it
+  const hero = page.locator('.wxh');
+  await expect(hero).toHaveAttribute('data-kind', 'ice');
+  await expect(hero.locator('.wxh-title')).toContainText('Black ice');
+  await expect(hero.locator('.wxh-cap')).toContainText(/in \d+ h/);
+  await expect(hero.locator('.wxh-sub')).toContainText(/E[SD]T\. Road wet from snow in the last 3 h, road surface at −2°, clear sky/);
+  await expect(hero.locator('.wxa-ice')).toBeVisible();
+  await expect(page.locator('.wxh-tile[data-level="2"]').filter({ hasText: 'Snow' })).toContainText(/From \d\d:\d\d/);
+  // the road line: the start (the truck is not on the route yet), where the snow starts, the ice, the end
+  await expect(page.locator('.wxr li')).toHaveCount(5);
+  await expect(page.locator('.wxr li').first()).toContainText(/^\d\d:\d\d Jersey City, NJ/);
+  await expect(page.locator('.wxr li[data-h="snow"]').first()).toBeVisible();
+  await expect(page.locator('.wxr li[data-h="ice"] .wxr-chip').first()).toHaveText('Black ice');
   await page.screenshot({ path: `tests/e2e/shots/today-weather-hazards-${test.info().project.name}.png`, fullPage: true });
   // the hour-by-hour list, one tap away
-  await page.locator('.wx2-places').click();
+  await page.locator('.wxr-all').click();
   const along = page.getByRole('region', { name: 'Weather along the route' });
   await expect(along.locator('.rw-row').first()).toBeVisible();
   const rows = along.locator('.rw-row');
@@ -233,6 +240,56 @@ test('the Weather screen shows the forecast along the load\'s route at the time 
   await page.screenshot({ path: `tests/e2e/shots/today-weather-route-${test.info().project.name}.png` });
 });
 
+// Made-up forecasts for every place on the route, hour by hour (i = hours from 14:00 UTC): one scene per kind of big card.
+const SCENES: Record<'clear' | 'cold' | 'snow' | 'wind', (i: number) => Record<string, number>> = {
+  clear: () => ({ temperature_2m: 20, precipitation_probability: 0, precipitation: 0, weather_code: 1, wind_speed_10m: 3, wind_direction_10m: 200, wind_gusts_10m: 5, visibility: 20000, is_day: 1, dew_point_2m: 5, soil_temperature_0cm: 20, cloud_cover: 10 }),
+  cold: (i) => ({ temperature_2m: -16 - (i % 7), precipitation_probability: 0, precipitation: 0, weather_code: 0, wind_speed_10m: 4, wind_direction_10m: 320, wind_gusts_10m: 7, visibility: 20000, is_day: 1, dew_point_2m: -35, soil_temperature_0cm: -18, cloud_cover: 0 }),
+  snow: (i) => ({ temperature_2m: -3, precipitation_probability: 90, precipitation: i >= 3 && i <= 6 ? 2.5 : 0.8, weather_code: i >= 3 && i <= 6 ? 75 : 71, wind_speed_10m: 5, wind_direction_10m: 300, wind_gusts_10m: 9, visibility: 900, is_day: 1, dew_point_2m: -4, soil_temperature_0cm: -2, cloud_cover: 100 }),
+  wind: (i) => ({ temperature_2m: 8, precipitation_probability: 0, precipitation: 0, weather_code: 2, wind_speed_10m: i >= 3 && i <= 6 ? 15 : 6, wind_direction_10m: 0, wind_gusts_10m: i >= 3 && i <= 6 ? 25 : 10, visibility: 20000, is_day: 1, dew_point_2m: -2, soil_temperature_0cm: 8, cloud_cover: 40 }),
+};
+
+for (const kind of Object.keys(SCENES) as Array<keyof typeof SCENES>) {
+  test(`the Weather screen's big card adapts to the drive: ${kind}`, async ({ page, context }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 41.25, longitude: -95.75 }); // made-up place
+    await boot(page, [LIVE], '/?debug', { fuel: true });
+    await page.route('**/api.open-meteo.com/v1/forecast**', (r) => {
+      const q = new URL(r.request().url()).searchParams;
+      if (!q.has('hourly')) return r.fallback();
+      const n = Number(q.get('forecast_hours') ?? 48) + 1, t0 = Date.UTC(2026, 11, 9, 14) / 1000;
+      const hours = Array.from({ length: n }, (_, i) => SCENES[kind](i));
+      const hourly: Record<string, number[]> = { time: hours.map((_, i) => t0 + i * 3600) };
+      for (const k of Object.keys(hours[0]!)) hourly[k] = hours.map((x) => x[k]!);
+      const one = { timezone: 'America/New_York', hourly };
+      const places = (q.get('latitude') ?? '').split(',');
+      return r.fulfill({ json: places.length > 1 ? places.map(() => one) : one, headers: { 'access-control-allow-origin': '*' } });
+    });
+    await expect.poll(() => page.evaluate(() => window.__store!.get().routes.length), { timeout: 20_000 }).toBeGreaterThan(0);
+    await today(page).getByRole('button', { name: /Wind NW 14 mph/ }).click();
+    const hero = page.locator('.wxh');
+    await expect(hero).toHaveAttribute('data-kind', kind);
+    if (kind === 'clear') {
+      await expect(hero.locator('.wxh-title')).toContainText('Clear all');
+      await expect(hero.locator('.wxa-sun')).toBeVisible();
+      await expect(page.locator('.wxh-tile[data-level="0"]')).toHaveCount(3);
+    } else if (kind === 'cold') {
+      await expect(hero.locator('.wxh-big')).toHaveText('−22°');
+      await expect(hero.locator('.wxh-tip')).toContainText('anti-gel');
+    } else if (kind === 'snow') {
+      await expect(hero.locator('.wxh-title')).toContainText('Heavy snow');
+      await expect(hero.locator('.wxa-flake').first()).toBeAttached();
+      await expect(page.locator('.wxh-tile').filter({ hasText: 'Black ice' })).toContainText('Watch');
+    } else {
+      await expect(hero.locator('.wxh-big')).toHaveText('56 mph');
+      await expect(hero.locator('.wxh-side')).toContainText('Wind from your');
+    }
+    // the screen has finished sliding in: the card stays put
+    let last = NaN;
+    await expect.poll(async () => { const x = await hero.evaluate((e) => e.getBoundingClientRect().left); const still = x === last; last = x; return still; }, { intervals: [200] }).toBe(true);
+    await page.screenshot({ path: `tests/e2e/shots/today-weather-${kind}-${test.info().project.name}.png` });
+  });
+}
+
 test('the Weather screen at night uses the night colours', async ({ page, context }) => {
   await page.emulateMedia({ colorScheme: 'dark' }); // night follows the device by default
   await context.grantPermissions(['geolocation']);
@@ -240,9 +297,10 @@ test('the Weather screen at night uses the night colours', async ({ page, contex
   await boot(page, [LIVE], '/?debug', { fuel: true });
   await expect.poll(() => page.evaluate(() => window.__store!.get().routes.length), { timeout: 20_000 }).toBeGreaterThan(0);
   await today(page).getByRole('button', { name: /Wind NW 14 mph/ }).click();
-  await expect(page.locator('.wx2-worst-title')).toHaveText('Black ice likely');
+  await expect(page.locator('.wxh')).toHaveAttribute('data-kind', 'ice');
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
-  expect(await page.locator('.wx2-card').first().evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(29, 27, 25)');
+  expect(await page.locator('.wxh').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(65, 48, 45)');
+  expect(await page.locator('.wxr-card').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(29, 27, 25)');
   await page.screenshot({ path: `tests/e2e/shots/today-weather-night-${test.info().project.name}.png`, fullPage: true });
 });
 

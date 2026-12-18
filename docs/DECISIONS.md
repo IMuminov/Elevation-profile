@@ -2463,3 +2463,25 @@ Found by replaying one exported week through the model on a private copy; nothin
   `workbox-build` exists yet. Both are build-time tools only; nothing in the shipped website changes.
 - **Checked:** `npm audit` finds 0 problems; the service worker's precache list (115 files) is identical before and after.
   Drop the override once `workbox-build` depends on a fixed `glob` itself.
+
+## 2026-12-18 — The Weather screen adapts to the drive (owner's request)
+
+- **What:** the Weather screen's top card is chosen by what matters most on the way (src/weather/heroPick.ts, pure):
+  the worst hazard by the existing rank (black ice, storms, snow, wind, fog, heavy rain); with none, the cold at or
+  under −15 °C, the heat at or over 35 °C, else a clear card (moon at night). The three cards for rain and snow, black
+  ice and wind became three small tiles for the hazards the big card does not show, plus a compact road line (at most
+  five places: the first, each place where a hazard starts or ends, the last). Thresholds in `WEATHER.hero`.
+- **Why:** the owner wants the one thing that matters on the drive to take the top and most of the screen, and a
+  pleasant card when nothing does. The three mock-up rows on the design canvas led here.
+- **Pictures:** inline SVG with CSS animation only (no images, nothing fetched), coloured from the theme's two
+  palettes, stopped under `prefers-reduced-motion`. A card is rebuilt only when its words change, so its pictures
+  keep moving smoothly.
+- **Snow vs black ice:** while it snows, `iceRisk` now says watch ("Snow on the road: ice can form under it"), not
+  high. Before, any snow at or under 0 °C counted as black ice, so the snow card could almost never lead. Ice turns
+  high once the snow stops and the wet road is frozen, as before.
+- **Estimates shown as such:** the snow total is the forecast's water × 10 ("about"); the wind's side uses the road's
+  direction between the neighbouring places on the route (about 50 mi apart), or the truck's heading right here; the
+  wind chill is the US weather service's formula; −15 °C for diesel gelling is a common rule of thumb, not a
+  measurement of the owner's fuel.
+- **Removed:** `precipWorst`, `iceScale`, `windAhead` (only the old cards used them).
+

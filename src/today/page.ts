@@ -2,6 +2,7 @@
 // It reads the loads service: logged out it asks for the login, a failed read shows and toasts, and while it is open it
 // re-reads the bot (on open, on a poll, on coming back to the app). Parts are rebuilt only when what they show changes.
 import '../styles/today.css';
+import '../styles/weather.css';
 import { LOADS, LOADS_UI, TODAY_UI } from '../config';
 import type { Load } from '../loads/api';
 import type { FuelNow } from '../fuel/fuelNow';
