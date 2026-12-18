@@ -1,8 +1,20 @@
-# Your driving habits: a new model for arrival time, fuel and MPG (plan)
+# Your driving habits: arrival time first, plus speed and idling for fuel (plan)
 
-Written 2026-12-18 at the owner's request; revised twice the same day to the owner's answers (§1.1). **It replaces
-the "Driving history and fuel" feature (`src/history/`, 2026-12-16) completely and removes every hours-of-service rule
-from the app.**
+Written 2026-12-18 at the owner's request; revised four times the same day to the owner's answers (§1.1). **It
+replaces the "Driving history and fuel" feature (`src/history/`, 2026-12-16) completely and removes every
+hours-of-service rule from the app.**
+
+**The philosophy.** It shows the owner's driving habits:
+- how fast the owner really drives on each kind of road;
+- how long the owner takes to deliver a load;
+- whether the owner is usually on time or late;
+- and when late, whether it's **the owner's habits** or **something that had to happen**: the broker gave too little
+  time, the shipper held the truck, or the road was bad.
+
+It's mostly an **arrival-time** model. Fuel and MPG keep the model they have today (elevation, weather, fill-ups,
+weight, calibration). The habits only add two things to it: the speed the owner really drives, and the hours the truck will be
+stopped, and where (idling). It's for the owner's info and stats first, as accurate as the data allows but not
+strict, and the rest of the app uses it.
 
 This repository is public. Every number in this file, the tests and the fixtures is made up or is a rule of thumb the
 owner gave. Real loads, times, places and fuel stay in the bot and on the owner's devices.
@@ -53,12 +65,24 @@ in §11, exactly as written, then stop and report."*
   "Go raw": extract as much as possible, be creative.
 
 **What this is for, and how strict to be (third answer)**
-- "Your driving habits" is mainly for the owner: info, stats, lore, for the geek in him. It should be as accurate as
+- "Your driving habits" is mainly for the owner: info, stats, lore, for the geek in the owner. It should be as accurate as
   the data allows, but it doesn't need strict calibration.
 - MPG keeps using everything it already uses: the elevation map, the weather, past fill-ups, the weight, the truck
   calibration. The habits are *additional* data on top.
 - The habits matter for the whole app. Today, Fuel now, Live, load planning, Weeks, Alternatives and the route
   weather times all use them.
+
+**Speed by kind of road, average speeds, on time and why (fourth answer)**
+- Measure speed by where it happens:
+  - on the highway;
+  - in the city and urban areas;
+  - around the facility, meaning within 10 miles of the shipper or receiver;
+  - everything else.
+- Measure the moving average speed while driving, not counting stops.
+- Measure the total average speed: the miles of the load ÷ the time it took from pickup to delivery.
+- Show how long the owner takes to deliver, and whether the owner is usually on time or late.
+- When late, show whether it's the owner's habits or something that had to happen. For example: was the load late at
+  the shipper? Or is the owner late even when the pickup went on time or early?
 
 **The shipper and receiver have many dimensions**
 - The owner sometimes arrives very early and rests there for 2–5 h.
@@ -81,6 +105,8 @@ in §11, exactly as written, then stop and report."*
 | R9 | Works on the iPad and in a plain browser, from data the app already has. No new permission, account or key |
 | R10 | Every load already in the system, past and booked, gets a small tightness label (how much time it gave, how tight) |
 | R11 | The fuel/MPG model stays as it is (elevation, weather, fill-ups, weight, calibration). Habits are an extra input to it and to every other part of the app |
+| R12 | Speed by kind of road (highway, urban, around the facility within 10 mi, other) and the moving and total average speeds |
+| R13 | On time or late for every load, and why: the owner's habits or what had to happen (too little time given, shipper delay, road conditions) |
 
 ## 2. Why the old feature is thrown away
 
@@ -94,8 +120,12 @@ The review of 2026-12-18 found:
 
 The new design avoids all five on purpose.
 
-## 3. The idea in seven rules
+## 3. The idea in eight rules
 
+0. **Arrival time first.** The human factor is in time, not fuel. Physics explains the time you're moving;
+   everything else is you: gate lines, loading, restroom breaks, truck stops, rests, how you spend spare time. So
+   most of this plan is about time. Fuel gets two things from it: your real speed, and the hours you'll be stopped
+   and where.
 1. **The fuel model stays; habits are added on top.** MPG and fuel keep using everything they use today: the
    elevation map, the weather along the route, past fill-ups, the weight, and the physics simulator with its fill-up
    calibration (`src/truck/`, `src/trip/calibrate.ts`). None of that changes. The habits are *additional inputs* to
@@ -137,8 +167,9 @@ it holds every real-life delay you've ever had.
 **B. "Route build-up."** Built from this route:
 
 ```
-moving time  = simulator time on this route at your flat-road speed (per state when known, §5.5) × your slowdown
-               (day/night, §5.5)
+moving time  = highway parts: simulator time at your flat-road speed (per state when known, §5.5) × your
+                              highway slowdown (day/night, §5.5)
+             + urban, around-facility and other-road parts: their miles ÷ your moving average speed there (§5.5a)
 + roadside breaks (§5.4)
 + truck stops (§5.3: tight-load rate)
 + long rests: placed at your usual hours (§5.8), not by any rule
@@ -233,14 +264,47 @@ Facts: halts per driving hour, median length, and the time of day they happen.
 - Also kept **per state** (the state the stretch is in) and **day vs night**. A state or night value with at least 3
   trips and 60 minutes replaces the overall value there.
 
-**Slowdown.**
-- Per trip, `recorded moving seconds ÷ simulator moving seconds` over the same recorded path, with the simulator at
-  that trip's own flat-road speed (existing driven-trace simulation, in the worker).
+**Slowdown (highway).**
+- Per trip, `recorded moving seconds ÷ simulator moving seconds` over the **highway** parts of the recorded path
+  (§5.5a), with the simulator at that trip's own flat-road speed (existing driven-trace simulation, in the worker).
+  Urban, around-facility and other-road parts have their own speeds (§5.5a), so nothing is counted twice.
 - Valid between 0.8 and 1.6. Kept overall and day vs night.
 - It scales time only, not fuel.
 
 **Night and day.** Night is when the sun is below the horizon at the truck's position, from a solar-position formula
 in `src/util/sun.ts` (pure, no network).
+
+### 5.5a Speed by where you drive, and your average speeds
+
+**Every recorded moving minute gets one road context**, checked in this order:
+
+| Context | How it's recognized |
+|---|---|
+| **Around the facility** | Within 10 mi (16 km) of the pickup or delivery pin of the load being driven. On deadhead, the next load's pickup pin |
+| **Urban** | Inside a US urban area: the Census 2020 Urban Areas (public domain), bundled simplified as `public/places/urban-areas.json`. If simplified polygons can't be kept under about 400 KB, use the areas of 50,000+ people, or bounding boxes, and log it in DECISIONS |
+| **Highway** | Trip Logger mode `cruise` or `highway-slow`, outside the two above |
+| **Other roads** | Everything else: small towns, two-lane roads, the countryside |
+
+**Truck stops are recognized by place too.** The Pilot / Flying J list is already in the app
+(`public/stops/pilot-flying-j.json`, All the Places, CC0). Add Love's and TA / Petro from the same source in the same
+format. A stop within 300 m of one is a truck stop for sure (§5.3).
+
+**Speeds.** All from the recording, in ground miles, per load and overall (§5.1):
+
+| Speed | Formula | What it says |
+|---|---|---|
+| **Moving average** | miles ÷ moving time (every stop left out) | "When you're rolling you average 57 mph." Also per context |
+| **Highway cruising** | flat-road speed (§5.5) | "On flat highway you cruise at 63." |
+| **Highway average** | highway miles ÷ highway moving time | hills and traffic included |
+| **Urban / around facility / other roads** | that context's miles ÷ its moving time | "Around facilities you average 19 mph. The last 10 miles to a receiver take you about 32 min." |
+| **Door to door** | loaded miles ÷ (arrived at receiver − left shipper) | every stop on the way included: "Door to door you average 44 mph." |
+| **Whole load** | loaded miles ÷ (left receiver − arrived at shipper) | both facilities included |
+
+Per context it also keeps the share of miles, the share of moving time, and the **time lost** compared with
+highway cruising ("Urban areas cost you about 25 min per load").
+
+Speeds by context feed route build-up (§4.2 B). The planned route is split into the same contexts: the same 10-mile
+circles, the same urban areas, and highway everywhere else.
 
 ### 5.6 Pace curves: how long you take for each distance
 
@@ -326,7 +390,7 @@ time is learned. On screen: "Tight: 2 h 40 min to spare (needs 21 h for 1,000 mi
 
 ### 5.9a Every load gets a tightness label, past ones included
 
-The owner described his habits from memory. The loads already in the system show what brokers actually give, so
+The owner described these habits from memory. The loads already in the system show what brokers actually give, so
 **every load in the system gets a band**: past, current and booked, with or without a recording.
 
 ```
@@ -370,6 +434,58 @@ band         = §5.9 on `had time` and `miles`
 - Gallons = idle hours × the truck's idle gal/h. The shares say *how often* the engine runs, the truck rate says
   *how much* it burns.
 
+### 5.12 On time, late, and why
+
+For every finished load with a recorded receiver arrival and a readable delivery time:
+
+**Result.**
+- **Early:** before the window start.
+- **On time:** inside the window, or within 15 min of its start when there's no range.
+- **Late:** after that.
+- Late minutes = `arrival − window start` (the owner aims for the start).
+- The same for the pickup: arrival at the shipper vs the pickup appointment.
+
+**Why, in parts that add up.** Everything is measured against what was needed:
+
+```
+needed road time = your fastest realistic time for these miles (§5.6)
+expected leave   = later of (pickup appointment, arrived at shipper) + your usual time on site (§5.7)
+spare            = window start − (pickup appointment + usual time on site) − needed road time
+                   (what the broker's schedule allowed)
+
+late  =  got to the shipper late   max(0, arrived at shipper − pickup appointment)
+       + shipper held you          left shipper − expected leave              (loading took longer than usual)
+       + slower driving            moving time − your usual moving time for this route   (traffic, weather, work zones)
+       + stops on the way          road time − moving time − the stop time of a tight load (rests, showers, long breaks)
+       − spare
+```
+
+Each part is in minutes, and a negative part means time made up. The causes, in plain words:
+
+| Cause | Shown when |
+|---|---|
+| **Not enough time given** | `spare` is negative: even your fastest drive from an on-time pickup couldn't make it (*Not possible* band) |
+| **Got to the shipper late** | You arrived after the pickup appointment |
+| **The shipper held you** | You left later than you usually do after being there on time |
+| **Road conditions** | You moved slower than usual. Named "rain", "snow" or "strong wind" when the recorded weather says so, otherwise "traffic or work zones" |
+| **Your stops** | You stopped longer on the way than a tight load needs. This one is the habit |
+
+- **Verdict** of a late load = the biggest positive cause. Every part of 10 min or more is listed: "Late 1 h 20 min.
+  The shipper held you 2 h (left 3 h after the appointment; usually 1 h). You made up 40 min on the road."
+- **Unknown, not guessed:** a part that can't be measured (no pickup appointment, no recording at the shipper) shows
+  as "unknown". The verdict uses the parts that are known.
+
+**Across all loads** (facts, "On time" group, §6):
+- On-time rate overall, per band and per month.
+- **"When the pickup went on time, you delivered on time on 92% of loads. When the shipper held you: 60%."** This
+  answers "am I late even when the pickup was on time or early?"
+- Late minutes by cause: "45% shipper, 30% not enough time given, 15% your stops, 10% road."
+- Late because of your own stops: "3 of 120 loads."
+- How early you usually arrive, per band.
+
+Descriptive results use today's learned values (like the labels, §5.9a). Predictions and the report card use only
+what was known at the time (§8).
+
 ### 5.11 Range for arrival
 
 The likely time comes with a range: the 10th to 90th percentile of the backtest errors for that band. With fewer than
@@ -391,11 +507,12 @@ they help.
 | Group | Facts |
 |---|---|
 | **Pace** | P: hours per 100/250/500/750/1,000/1,500/2,000/3,000 mi: fastest, usual, per band (§5.6). Best 24 h (most miles in any 24 h). Miles per day on loads, deadhead and between loads |
-| **Speed** | P: flat-road speed overall, per state, day vs night. Speed by grade (−6% to +6% in 1% steps). Speed in rain, snow, strong headwind. Speed by weight (under 30k, 30–40k, over 40k lb cargo). Share of time over the Settings cruise speed |
+| **Speed** | P: moving average speed overall and per context: highway, urban, around the facility, other roads (§5.5a). Highway cruising and highway average. Door-to-door and whole-load average speed per load. Time lost per context. P: flat-road speed overall, per state, day vs night. Speed by grade (−6% to +6% in 1% steps). Speed in rain, snow, strong headwind. Speed by weight (under 30k, 30–40k, over 40k lb cargo). Share of time over the Settings cruise speed |
 | **Slowdown** | P: overall, day vs night. By hour of day (24 bars). By weekday. Worst metro areas (the 100 km cells where you lose the most time vs the simulator) |
 | **When you drive** | Driving hours by hour of day (24 bars) and weekday. Share of night driving. Usual first-drive start time and last-drive end time of a day. Longest continuous drive without a stop over 10 min |
 | **Stops** | P: roadside halts per hour and their length. P: truck stops per driving hour on tight loads. Fuel stop length (pull in to pull out). Truck stops of 30–120 min (meal or shower length) per day on relaxed vs tight loads. Long rests: start hour, length, driving before (§5.8) |
 | **Shipper / receiver** | P: gate line, on site, after pickup, vs appointment, early arrival (§5.7), overall and per facility. On-time rate (before window start / inside the window / late). How often loading started before the appointment |
+| **On time** | On-time / early / late per load, and why (§5.12). On-time rate overall, per band and per month. On-time rate when the pickup went on time vs when the shipper held you. Late minutes by cause. Loads late because of your own stops. Pickup arrivals vs appointments |
 | **Windows** | Spread of bands across all your loads, by month (§5.9a). Median given hours per 1,000 mi. Given vs had: broker time used up before you left the shipper. How early you arrive per band (P). How much of the spare time you spend at truck stops vs at the receiver |
 | **Between loads** | Hours between loads, miles of deadhead, the longest truck-stop stays (where laundry and showers usually happen), share of time idling |
 | **Idle** | P: share by place and weather (§5.10). Idle hours per day and per week. Idle gallons per week. Agreement with the dash hours (`c`) |
@@ -454,8 +571,8 @@ recorded on the trip is used for every method, so the comparison is fair.
 | **Load / Fuel now, before pickup** | The band and the spare time. The timeline ①②③ with times and rough ranges. The arrival with its range and one line of why: "Tight: driving through, roadside breaks only." or "Relaxed: you usually get there about 3 h before it opens." Fuel and MPG, with idle split by place. |
 | **Fuel now / Live, while driving** | The same from where you are now. Recomputed when you stop or reroute, at most once a minute. |
 | **Today → Weather** | Weather times along the route from the driver timeline. |
-| **Trips list** | The small band word on every trip (§5.9a). |
-| **Trip screen, after delivery** | The band word and "Given 36 h for 1,500 mi, you left with 33 h, 6 h spare." "Predicted 2:45 PM, arrived 3:05 PM (20 min late)." The band it was. Gate line and time on site at both ends. Predicted vs measured fuel. |
+| **Trips list** | The small band word on every trip (§5.9a), and a small "On time", "Early" or "Late 1 h 20" next to it. |
+| **Trip screen, after delivery** | On time or late, and why, with its parts (§5.12). Speeds of this load: moving average, door to door, and per context. The band word and "Given 36 h for 1,500 mi, you left with 33 h, 6 h spare." "Predicted 2:45 PM, arrived 3:05 PM (20 min late)." The band it was. Gate line and time on site at both ends. Predicted vs measured fuel. |
 | **Alternatives** | Each route's fuel and arrival with your habits. |
 
 Plain English everywhere. No "WAPE", "bias", "percentile", "backtest" or "model" on screen. Use "off by", "runs
@@ -514,10 +631,16 @@ early/late", "usually", "fastest", "rough".
   - a load with no delivery time or no miles has no label.
 - e2e: the label shows on a made-up trip row and its trip screen.
 
-### Part 3 — Speed and slowdown
-`src/driver/speed.ts` (§5.5), with the driven-trace simulation injectable.
-- Tests: hills don't lower flat-road speed; traffic raises slowdown and not speed; per-state and night values replace
-  the overall only with enough data.
+### Part 3 — Speed by kind of road
+`src/driver/{context,speed}.ts` (§5.5, §5.5a), with the driven-trace simulation injectable.
+- Bundle `public/places/urban-areas.json` (Census 2020 Urban Areas, public domain, simplified; script in `scripts/`).
+- Add Love's and TA / Petro to `public/stops/` from All the Places (CC0).
+- Tests:
+  - each context is recognized on made-up tracks;
+  - hills don't lower flat-road speed;
+  - traffic raises highway slowdown and not speed;
+  - door-to-door and whole-load averages;
+  - per-state and night values replace the overall only with enough data.
 
 ### Part 4 — Stops, facilities, long rests, idle
 `src/driver/{stops,facility,rests,idle}.ts` (§5.3, §5.4, §5.7, §5.8, §5.10).
@@ -527,12 +650,22 @@ early/late", "usually", "fastest", "rough".
   - no long rest with fewer than 3 recorded;
   - idle shares and `c` in range.
 
-### Part 5 — The facts catalog
+### Part 5 — On time, late, and why
+`src/driver/onTime.ts` (§5.12). Pure.
+- Shows on the Trips list and the Trip screen right away (§9).
+- Tests:
+  - the parts add up to the late minutes;
+  - each cause wins on a made-up load built for it;
+  - unknown parts stay unknown;
+  - the "when pickup was on time" split.
+- e2e: a made-up late load shows its verdict on the trip screen.
+
+### Part 6 — The facts catalog
 `src/driver/facts/` (§6): every fact as `{ id, group, sentence, value, count, chart? }`, computed in the worker,
 cached per day and load.
 - Tests for each fact's arithmetic on made-up data, and that facts below their minimum count say "not learned yet".
 
-### Part 6 — Arrival and fuel prediction, report card
+### Part 7 — Arrival and fuel prediction, report card
 `src/driver/{arrival,fuelPlan,backtest,profile,runtime}.ts` (§4, §8, §5.11).
 - Tests:
   - no load ever sees later data;
@@ -541,12 +674,12 @@ cached per day and load.
   - the blend weights;
   - a habit is set aside only when clearly worse (over 25% more error over 5 loads), and comes back.
 
-### Part 7 — Screens
+### Part 8 — Screens
 Wire into Fuel now, load planning, Live, Alternatives, the Trip screen and the Today weather times (§9).
 - e2e with mocked network and made-up loads.
 - Phone and iPad screenshots, synthetic data only.
 
-### Part 8 — Settings and "Your driving facts"
+### Part 9 — Settings and "Your driving facts"
 The Settings panel and the facts page (§9).
 - e2e: renders every group, survives reload, stays per account.
 
@@ -562,9 +695,10 @@ The Settings panel and the facts page (§9).
 | 0 | Remove the old feature and all hours-of-service code | [ ] |
 | 1 | Places, halts and the learning rows | [ ] |
 | 2 | Pace curves, tightness bands and load labels | [ ] |
-| 3 | Speed and slowdown | [ ] |
+| 3 | Speed by kind of road | [ ] |
 | 4 | Stops, facilities, long rests, idle | [ ] |
-| 5 | The facts catalog | [ ] |
-| 6 | Arrival and fuel prediction, report card | [ ] |
-| 7 | Screens | [ ] |
-| 8 | Settings and "Your driving facts" | [ ] |
+| 5 | On time, late, and why | [ ] |
+| 6 | The facts catalog | [ ] |
+| 7 | Arrival and fuel prediction, report card | [ ] |
+| 8 | Screens | [ ] |
+| 9 | Settings and "Your driving facts" | [ ] |
