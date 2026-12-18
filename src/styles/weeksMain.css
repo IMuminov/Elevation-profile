@@ -156,7 +156,7 @@
 .wk-row:not(button) { cursor: default; }
 
 /* ===== Trips (C) ===== */
-.wk-sorts { display: flex; gap: 8px; overflow-x: auto; margin: -4px -16px 0; padding: 0 16px; scrollbar-width: none; scroll-padding-inline: 16px; }
+.wk-sorts { display: flex; gap: 8px; overflow-x: auto; margin: -4px calc(-1 * var(--ns-gutter)) 0; padding: 0 var(--ns-gutter); scrollbar-width: none; scroll-padding-inline: var(--ns-gutter); }
 .wk-sorts::-webkit-scrollbar { display: none; }
 /* a 44 px target around a 36 px chip */
 .ns-page .wk-sorts .wk-sort { flex: none; height: 44px; padding: 0; border: 0; background: none; color: var(--c-fg); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }

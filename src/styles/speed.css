@@ -1,0 +1,67 @@
+/* Today → Fuel now → Speed vs fuel (src/truck/ui/speedPanel.ts), in the Fuel now look (design A "Gauge", owner
+   2026-12-18): the speed big with the answer in a pill, − / + around the slider, the route's fuel at that speed in Today's
+   dark card, the trade-off in one white card. Calm by day, Warm graphite at night (the theme's tokens; the dark card has
+   Today's own night colours). */
+.sv { display: flex; flex-direction: column; gap: 12px; font-variant-numeric: tabular-nums; --sv-round: var(--td-round, ui-rounded, 'SF Pro Rounded', var(--font)); }
+.sv [hidden] { display: none !important; }
+.sv-hero { display: flex; flex-direction: column; padding: 4px 4px 6px; }
+.sv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+.sv-label { font-size: 15px; font-weight: 600; color: var(--c-muted); }
+.sv .sv-normal { min-height: 44px; margin: -8px 0; padding: 0; border: 0; background: none; color: var(--c-primary); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+.sv .sv-normal:disabled { color: var(--c-muted); cursor: default; }
+.sv-normal:focus-visible, .sv-step:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; border-radius: 22px; }
+.sv-big-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.sv .sv-big { margin-left: -3px; font-family: var(--sv-round); font-weight: 700; color: var(--c-fg); white-space: nowrap; }
+.sv-big-n { font-size: 84px; font-weight: 700; line-height: 88px; letter-spacing: -.035em; }
+.sv-big-u { font-size: 28px; font-weight: 600; }
+@media (max-width: 370px) { .sv-big-n { font-size: 68px; line-height: 74px; } }
+.sv-pill { flex: none; max-width: 55%; margin-bottom: 16px; padding: 4px 11px; border-radius: 14px; font-size: 15px; font-weight: 700; text-align: center; color: var(--c-muted); background: var(--c-field); }
+.sv-pill[data-tone='good'] { color: var(--c-ok); background: color-mix(in srgb, var(--c-ok) 13%, transparent); }
+.sv-pill[data-tone='bad'] { color: var(--c-bad); background: color-mix(in srgb, var(--c-bad) 13%, transparent); }
+
+/* the slider: − and + either side (44 px), the part up to the speed in the accent, a mark at the normal speed */
+.sv-slide { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.sv .sv-step { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--c-card); color: var(--c-primary); font: inherit; font-size: 26px; font-weight: 500; line-height: 1; box-shadow: 0 1px 2px rgba(0, 0, 0, .06); cursor: pointer; }
+[data-theme='dark'] .sv-step { box-shadow: none; border: 1px solid var(--c-border); }
+.sv-step:active { background: var(--c-field-hover); }
+.sv-step:disabled { opacity: .4; cursor: default; }
+.sv-track { position: relative; flex: 1; min-width: 0; }
+.sv-slider { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; }
+.sv-slider::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--c-primary) calc(14px + (100% - 28px) * var(--sv-k, .5)), var(--c-field) calc(14px + (100% - 28px) * var(--sv-k, .5))); }
+.sv-slider::-moz-range-track { height: 8px; border-radius: 4px; background: var(--c-field); }
+.sv-slider::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--c-primary); }
+.sv-slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%; background: #fff; border: 6px solid var(--c-primary); box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
+.sv-slider::-moz-range-thumb { box-sizing: border-box; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 6px solid var(--c-primary); }
+.sv-slider:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; border-radius: 8px; }
+.sv-slider:disabled { opacity: .4; cursor: default; }
+/* the normal speed: a short line under the track (the thumb is 28 px: the line keeps 14 px in from each end) */
+.sv-mark { position: absolute; left: calc(14px + (100% - 28px) * var(--sv-mark, .5)); bottom: 4px; width: 2px; height: 8px; margin-left: -1px; border-radius: 1px; background: var(--c-muted); pointer-events: none; }
+.sv-ends { display: flex; justify-content: space-between; padding: 0 54px; font-size: 13px; font-weight: 600; color: var(--c-muted); }
+.sv-sentence { margin: 18px 0 0; font-size: 15px; line-height: 1.4; min-height: 2.8em; color: var(--c-fg); }
+.sv.pending .sv-card, .sv.pending .sv-trade, .sv.pending .sv-sentence, .sv.pending .sv-pill { opacity: .55; transition: opacity .2s; }
+
+/* the route's fuel at this speed: Today's dark card */
+.sv-card { display: flex; flex-direction: column; gap: 2px; padding: var(--ns-card-pad, 16px); border-radius: 22px; background: #1c2530; color: #fff; }
+[data-theme='dark'] .sv-card { background: #0d0c0b; color: var(--c-fg); border: 1px solid var(--c-border); }
+.sv-at-cap { font-size: 15px; font-weight: 600; color: #ffc46b; }
+[data-theme='dark'] .sv-at-cap { color: #cfa65e; }
+.sv-cost { font-family: var(--sv-round); font-size: 52px; font-weight: 700; line-height: 58px; letter-spacing: -.03em; }
+.sv-meta, .sv-vs { margin: 0; font-size: 15px; color: #c9d1da; }
+.sv-meta .tk-fig { font-size: inherit; font-weight: inherit; color: inherit; }
+.sv-vs { margin-top: 6px; font-size: 14px; }
+[data-theme='dark'] .sv-meta, [data-theme='dark'] .sv-vs { color: var(--c-muted); }
+
+/* the trade-off */
+.sv-trade { display: flex; flex-direction: column; gap: 10px; padding: 14px var(--ns-card-pad, 16px); border-radius: 22px; background: var(--c-card); box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+[data-theme='dark'] .sv-trade { box-shadow: none; border: 1px solid var(--c-border); }
+.sv-trade-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sv-trade-grid > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sv-trade-grid > div + div { padding-left: 14px; border-left: 1px solid var(--c-field); }
+.sv-cap { font-size: 13px; font-weight: 600; color: var(--c-muted); }
+.sv-trade .tk-fig, .sv-trade-v { font-size: 20px; font-weight: 700; line-height: 1.25; color: var(--c-fg); }
+.sv-trade [data-tone='good'] { color: var(--c-ok); }
+.sv-trade [data-tone='bad'] { color: var(--c-bad); }
+.sv-sub { font-size: 13px; color: var(--c-muted); }
+.sv-perhour { margin: 0; padding-top: 10px; border-top: 1px solid var(--c-field); font-size: 15px; font-weight: 600; }
+.sv-perhour:empty { display: none; }
+.sv-hypo { padding: 0 8px; }

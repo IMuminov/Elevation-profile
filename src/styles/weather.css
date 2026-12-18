@@ -11,7 +11,7 @@
 }
 .wxh-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .wxh-bg svg { width: 100%; height: 100%; }
-.wxh-body { padding: 16px 18px 16px; display: flex; flex-direction: column; gap: 6px; min-height: 380px; box-sizing: border-box; }
+.wxh-body { padding: 16px var(--ns-card-pad, 16px); display: flex; flex-direction: column; gap: 6px; min-height: 380px; box-sizing: border-box; }
 .wxh p { margin: 0; }
 .wxh-cap { display: flex; align-items: center; gap: 6px; color: var(--h-acc); font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
 .wxh-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
@@ -146,7 +146,7 @@
 .wxh-tile[data-level='2'] .wxh-tile-v { color: var(--c-bad); }
 
 /* the road line: here, where the weather turns, the end */
-.wxr-card { background: var(--c-card); border-radius: 22px; padding: 12px 14px 8px 16px; display: flex; flex-direction: column; gap: 4px; }
+.wxr-card { background: var(--c-card); border-radius: 22px; padding: 12px var(--ns-card-pad, 16px) 8px; display: flex; flex-direction: column; gap: 4px; }
 .wxr-card[hidden] { display: none; }
 [data-theme='dark'] .wxr-card { border: 1px solid var(--c-border); }
 .wxr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

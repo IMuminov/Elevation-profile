@@ -2410,7 +2410,7 @@ Found by replaying one exported week through the model on a private copy; nothin
 
 | What | Why |
 |---|---|
-| The segments are Trips · Week · Month; with nothing remembered the page opens on Trips, its first tab. The kit's top bar and the large "Weeks" title are hidden; the page's own top row holds the capsule, the shared "$ \| UZS" button (kept in step with Today's by an `ep:currency` event) and Settings. Refresh, Add a cost, Add a load and Data left the header: Refresh is the pull to refresh of every page, the other three are pills on the Week view. | Owner (2026-12-18): Trips first, then Week, then Month; build the mock-ups exactly. |
+| The segments are Trips · Week · Month; with nothing remembered the page opens on Trips, its first tab. The kit's top bar and the large "Weeks" title are hidden; the page's own top row holds the capsule, the shared "$ \| UZS" button (kept in step with Today's by an `ep:currency` event) and Settings. Refresh, Add a cost, Add a load and Data left the header: Refresh is the pull to refresh of every page, the other three are pills on the Week view. | Owner (2026-12-18): Trips first, then Week, then Month; build the mock-ups exactly. Opening on Trips confirmed by the owner (2026-12-18). |
 | Week = design B (`weekScreen.ts`, `weekTiles.ts`, `tripTiles.ts`, `weekLine.ts`). The old sections (miles and road, fuel, 168 hours, between loads and the week by the work, the waterfall, other costs, the statement, the rates) became pushed screens behind their tile or row. The net-by-week chart and "the week in order" left the Week: the timeline lives in Trips. | Owner chose B for Week. |
 | No dollars-per-hour figure on Week or Trips: the mock-up's Per hour (168 h) tile is Per mile with the last eight weeks as bars plus a Gross / loaded mile tile, both opening a Rates screen without $/h; the trip tiles, the timeline cards, the Trip screen tile and the sorts lose $/h (the "Per hour" sort is gone). The hero's % chip still compares the week's net per hour of the 168 with the weeks before, because that is the fair basis for a week not yet over; it shows only the %. Month keeps the mock-up's Net / hour. | Owner: "Remove $ per hour stats from weeks and trips." |
 | The week's running-net line: each trip earns its money evenly from its start (Monday 00:00 for a trip begun the week before) to its end or now; what is not a trip's (between loads, fixed and other costs) is taken off evenly over the hours so far, so the line ends on the net; a dashed line holds it to Sunday. | The model has no money by the hour; this is the simplest line that starts at 0 and ends on the true net. |
@@ -2485,3 +2485,30 @@ Found by replaying one exported week through the model on a private copy; nothin
   measurement of the owner's fuel.
 - **Removed:** `precipWorst`, `iceScale`, `windAhead` (only the old cards used them).
 
+## 2026-12-18 — Phone layout: the cards take the screen's width
+
+- **What:** one side margin for every page, `--ns-gutter` (native.css): 16 px, 10 px up to 480 px wide (phones, the
+  Android app's WebView included). Cards' inner padding `--ns-card-pad`: 16 px, 14 px on phones. A pushed screen
+  (Weather, Fuel now, a Trip, every Data screen, Settings' sub-screens) no longer adds the stack layer's 16 px on top of
+  its content's own 16 px. The pushed screen's top bar lets a long title shrink (ellipsis) instead of running over the
+  back label. Weather: no row of empty bars when the route is dry; "· gusts 27" never splits over two lines; "AHEAD"
+  on the wind dial is drawn over the arrow.
+- **Why:** owner, on a Galaxy S26: bars of empty space left and right. Pushed screens had 32 px on each side of a
+  360 px screen (18% of its width); the main pages 16 px.
+- **Checked:** at 360×780 every card sits 10 px from each edge, Today, Weeks, Map, Settings and every pushed screen.
+  Tablets and desktop keep 16 px.
+
+## 2026-12-18 — Today → Fuel now redesigned: design A "Gauge" (owner's pick of three mock-ups)
+
+| What | Why |
+|---|---|
+| Order, most important first: the **tank** (gallons big, "N mi to E" pill, an E–¼–½–¾–F gauge: light amber to the needle now, deep amber to where it will be at the end of the route, and one line: "Arrive in Oak Creek, WI with ≈ 67 gal · about ¼ tank. No stop needed", or "… the gauge reads E before you get there", or "12 gal short"); **this load's fuel** as Today's dark Planned fuel card (cost big, gallons · MPG, used / to go while the drive is tracked); **Right now**; **Speed vs fuel** and **Compare routes** as Today's pills (Diagnostics a third with `?debug`); one rows card (Track fuel on this drive, Reset trip, Last fill-up); the plan's basis as fine print. | Owner: the main thing at the top, then down by importance, in the Today / Weather look (minimal, fuel and truck stops). Of three mock-ups (Gauge, Pump, Range) he chose Gauge. |
+| The tank's texts are one pure function (`fuel/tankHero.ts`, unit-tested). The gauge reads E at `TANK.belowEGal` and F at `TANK.fullGal`; the pill turns amber under `TANK.lowToEMi` = 150 mi to E, red at E. Without a full fill-up, or without driving recorded since it, the top says "Not known yet" and why. | The dash needle, not the tank's last drop, is what a driver reads. |
+| Colours: Calm by day and Warm graphite at night from the theme tokens (`--c-*`, the gauge `--grade-2` / `--grade-4`); the dark card uses Today's own day and night colours for its Planned fuel card. | Owner: match the Calm scheme by day and by night. |
+| Right now keeps one height: "Waiting for GPS" is in its head and the tiles dim, no note line comes and goes. | The scroll jump fixed earlier today must not come back. |
+
+## 2026-12-18 — Speed vs fuel in the Fuel now look (owner's request: "redesign to match")
+
+| What | Why |
+|---|---|
+| `truck/ui/speedPanel.ts` + `styles/speed.css`: the speed big (84 px rounded, the page's ink, not the accent) with the money answer as the pill; − / + (44 px) either side of a restyled slider whose fill follows the thumb, a mark at the normal cruising speed and a "Back to N mph" link; the sentence; Today's dark card with the route's fuel cost, gallons and MPG at that speed against the normal speed; one white card: Fuel (saved / extra, gallons) and Time ("+49 min", the average speed), and "Worth $38 for each extra hour on the road". The "More about this speed" fold is gone: everything it held is on the screen. Whole dollars. | Same order as Fuel now: the answer on top, then the detail by importance. Gloves and a moving truck: steppers beside the slider. |
