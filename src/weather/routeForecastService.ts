@@ -38,6 +38,11 @@ export interface RouteWeatherService {
   update(input: RoutePlanInput | null, labels?: RouteWeatherLabels): void;
   /** Ask for the forecast again on the next update, whatever its age. */
   invalidate(): void;
+  /** For another reader of the same forecast (the fuel forecast): ask for it only when due for this input, never
+   *  changing what the Weather screen shows. Never throws. */
+  ensure(input: RoutePlanInput): void;
+  /** The places of this input with the forecast already fetched (no call, no names). */
+  hoursFor(input: RoutePlanInput): Array<{ cp: RouteCheckpoint; hour: ForecastHour | null }>;
   subscribe(fn: () => void): () => void;
 }
 
@@ -58,6 +63,8 @@ export function createRouteWeatherService(deps: RouteWeatherDeps = {}): RouteWea
   let coveredTo = 0;
   let failedAt = -Infinity;
   let busy = false;
+  /** What the last fetch came to, whatever the screen's route: shown once the screen has one. */
+  let net: 'loading' | 'ready' | 'error' = 'loading';
   let last: { input: RoutePlanInput | null; labels: RouteWeatherLabels } = { input: null, labels: { start: null, end: null } };
   const names = new Map<string, string | null>();
   const naming: string[] = [];
@@ -90,7 +97,7 @@ export function createRouteWeatherService(deps: RouteWeatherDeps = {}): RouteWea
 
   function rebuild(): void {
     const { input, labels } = last;
-    if (!input) { state = { status: 'no-route', rows: [], live: false, fetchedAt: state.fetchedAt, problem: null }; emit(); return; }
+    if (!input) { state = { status: 'no-route', rows: [], live: false, fetchedAt: state.fetchedAt, problem: state.problem }; emit(); return; }
     const cps = planRoute(input);
     const rows = cps.map((cp): RouteWeatherRow => {
       const s = series.get(cellKey(forecastCell(cp.lngLat)));
@@ -105,7 +112,8 @@ export function createRouteWeatherService(deps: RouteWeatherDeps = {}): RouteWea
       if (names.has(k) || naming.some((x) => x.startsWith(`${k}#`))) continue;
       naming.push(`${k}#${cp.lngLat[0].toFixed(4)},${cp.lngLat[1].toFixed(4)}`);
     }
-    state = { ...state, rows, live: input.doneFraction !== null };
+    // the fetch's own status (another reader may have fetched while the screen had no route)
+    state = { ...state, status: net, rows, live: input.doneFraction !== null };
     emit();
     if (state.status === 'ready') nameNext();
   }
@@ -120,19 +128,22 @@ export function createRouteWeatherService(deps: RouteWeatherDeps = {}): RouteWea
 
   async function fetchFor(cps: RouteCheckpoint[]): Promise<void> {
     busy = true;
-    if (state.status !== 'ready') state = { ...state, status: 'loading', problem: null };
+    if (net !== 'ready') { net = 'loading'; state = { ...state, status: 'loading', problem: null }; }
     rebuild();
     const cells = [...new Map(cps.map((cp) => { const c = forecastCell(cp.lngLat); return [cellKey(c), c] as const; })).values()];
     const hours = (cps[cps.length - 1]!.arriveTs - now()) / 3_600_000 + 2;
     try {
       const got = parseRouteForecast(await fetchJ<unknown>(routeForecastUrl(cells, hours), { timeoutMs: WEATHER.requestTimeoutMs }), cells);
       if (!got.size) throw new Error('unexpected answer');
-      series = got;
+      // kept with the places asked before (another reader may want them), until the route changes
+      series = new Map([...series, ...got]);
       coveredTo = Math.max(...[...got.values()].map((s) => s.hours[s.hours.length - 1]!.ts));
-      state = { ...state, status: 'ready', fetchedAt: now(), problem: null };
+      net = 'ready';
+      state = { ...state, status: net, fetchedAt: now(), problem: null };
     } catch {
       failedAt = now();
-      state = { ...state, status: series.size ? 'ready' : 'error', problem: 'The forecast along the route could not load.' };
+      net = series.size ? 'ready' : 'error';
+      state = { ...state, status: net, problem: 'The forecast along the route could not load.' };
     } finally {
       busy = false;
     }
@@ -140,9 +151,25 @@ export function createRouteWeatherService(deps: RouteWeatherDeps = {}): RouteWea
   }
 
   let force = false;
+  let seriesRoute = '';
+  const sameRoute = (input: RoutePlanInput): void => {
+    if (input.routeKey !== seriesRoute) { seriesRoute = input.routeKey; series = new Map(); coveredTo = 0; net = 'loading'; state = { ...state, fetchedAt: 0 }; }
+  };
   return {
     get: () => state,
+    ensure(input) {
+      sameRoute(input);
+      const cps = planRoute(input);
+      if (!busy && (force || due(cps)) && now() - failedAt >= RETRY_MS) { force = false; void fetchFor(cps); }
+    },
+    hoursFor(input) {
+      return planRoute(input).map((cp) => {
+        const s = series.get(cellKey(forecastCell(cp.lngLat)));
+        return { cp, hour: s ? hourAt(s, cp.arriveTs) : null };
+      });
+    },
     update(input, labels = { start: null, end: null }) {
+      if (input) sameRoute(input);
       if (input?.routeKey !== last.input?.routeKey) { naming.length = 0; }
       last = { input, labels };
       if (!input) { rebuild(); return; }

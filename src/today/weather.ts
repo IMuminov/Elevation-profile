@@ -8,8 +8,8 @@ import { browserHere } from '../entry/geo';
 import { h } from '../ui/dom';
 import { createWeatherNowService, type WeatherNowService } from '../weather/nowService';
 import { weatherTile } from './weatherView';
-import { reverseCity } from '../geocode/photon';
-import { createRouteWeatherService, type RouteWeatherService } from '../weather/routeForecastService';
+import type { RouteWeatherService } from '../weather/routeForecastService';
+import { restsOn, sharedRouteWeather } from '../weather/sharedRouteWeather';
 import { arrivalAt, headingAlong, routeWeatherInput, withRests, type RoutePlanInput } from '../weather/routePlan';
 import { routeWeatherSection } from './routeWeatherView';
 import { weatherScreen, type StopAhead } from './weatherScreen';
@@ -26,11 +26,6 @@ export interface TodayWeather {
 }
 
 const ALONG_TICK_MS = 60_000;
-
-/** Whether the rest breaks are counted (on unless turned off on this device). */
-function restsOn(): boolean {
-  try { return localStorage.getItem(WEATHER.route.restsKey) !== 'off'; } catch { return true; }
-}
 
 /**
  * The route forecast kept fresh while the Weather screen is open: the route on the map and the truck on it, read again
@@ -88,8 +83,8 @@ export function mountTodayWeather(o: { store: Store; push(s: StackScreen): void;
     return b ? [b.lng, b.lat] : null;
   };
   const svc = o.service ?? createWeatherNowService({ position, now: o.now });
-  // one per page, so the forecast fetched is kept between visits to the screen
-  const alongSvc = o.along ?? createRouteWeatherService({ name: (p) => reverseCity(p), now: o.now });
+  // one for the app, so the forecast fetched is kept between visits and shared with the fuel forecast
+  const alongSvc = o.along ?? sharedRouteWeather();
   const stopsFor = stopsOnRoute(o.stops ?? createStopsLoader());
   const openScreen = (): void => {
     const along = alongTheRoute(o.store, alongSvc, o.now);

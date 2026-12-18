@@ -1,4 +1,4 @@
-import { DRIVETRAIN, TRUCK_SIM } from '../config';
+import { DRIVETRAIN, TRUCK_SIM, YAW_DRAG_K } from '../config';
 import { airDensityAt, SEA_LEVEL_DENSITY } from '../physics/atmosphere';
 import { crrTempFactor } from '../physics/rolling';
 import { availablePowerW } from '../physics/engineModel';
@@ -11,6 +11,7 @@ import { stepVehicle, type VehicleState } from '../physics/vehicleDynamics';
 import type { TerrainQuality, TruckTerrain } from '../terrain/types';
 import { lookaheadTarget, planSpeeds } from './speedProfile';
 import type { RouteSimulation, SimOptions, SimStatus, Span } from './types';
+import { segmentWeatherAir } from './weatherAir';
 
 const RANK: Record<TerrainQuality, number> = { reliable: 0, estimated: 1, low: 2, unavailable: 3 };
 const ETA_LABEL = 'Moving time only: stops, traffic and rest periods are not predicted.';
@@ -117,7 +118,8 @@ export function simulateRoute(
   for (let i = 0; i < nSeg; i++) segLen[i] = terrain.distance[i + 1]! - terrain.distance[i]!;
   const plan = planSpeeds(segLen, terrain.distance, opts.targetSpeedMps, opts.speedLimits, opts.endSpeedMps);
   const stepM = terrain.stepM;
-  const air = segmentAir(terrain, profile, opts.seaLevelTempC);
+  const wx = opts.weather && opts.weather.spans.length ? segmentWeatherAir(terrain, profile, opts.weather, opts.seaLevelTempC) : null;
+  const air = wx ?? segmentAir(terrain, profile, opts.seaLevelTempC);
   const rhoSeg = air.rho;
   const overspeed = Math.max(0, opts.descentOverspeedMps ?? mphToMps(TRUCK_SIM.descentOverspeedMph));
 
@@ -161,6 +163,7 @@ export function simulateRoute(
     const segStart = terrain.distance[i]! - terrain.distance[0]!;
     let remaining = segLen[i]!;
     const rho = rhoSeg[i]!, crrF = air.crr[i]!;
+    const wind = wx ? { headwindMps: wx.head[i]!, crosswindMps: wx.cross[i]!, yawDragK: YAW_DRAG_K } : {};
     const lim = plan.limit[i]!;
     for (let k = 0; remaining > 1e-6; k++) {
       if (k >= TRUCK_SIM.maxStepsPerSegment || t > TRUCK_SIM.maxTotalTimeS) {
@@ -170,7 +173,7 @@ export function simulateRoute(
       // the overspeed band applies at the cruise target only: not while slowing for a lower cap, never past a known limit
       const cruising = target >= Math.min(opts.targetSpeedMps, lim) - 0.05;
       const band = cruising ? Math.max(0, Math.min(overspeed, (Number.isFinite(lim) ? lim : Infinity) - target)) : 0;
-      const input = (dtS: number) => ({ gradeFraction: grade, targetSpeedMps: target, dtS, massKg: mass, airDensity: rho, crrFactor: crrF, overspeedMps: band });
+      const input = (dtS: number) => ({ gradeFraction: grade, targetSpeedMps: target, dtS, massKg: mass, airDensity: rho, crrFactor: crrF, overspeedMps: band, ...wind });
       let h = Math.min(maxDt, remaining / Math.max(state.speedMps, 1));
       let res = stepVehicle(dt, profile, state, input(h));
       if (res && res.distanceM > remaining) {
@@ -181,7 +184,7 @@ export function simulateRoute(
       const moved = Math.min(res.distanceM, remaining);
       const fr = evaluateFuel(profile, {
         speedMps: (state.speedMps + res.state.speedMps) / 2, gradeFraction: grade, accelMps2: res.accelMps2, massKg: mass,
-        rpm: res.rpm, maxEnginePowerW: availablePowerW(res.rpm, profile.ratedPowerW), airDensity: rho, crrFactor: crrF,
+        rpm: res.rpm, maxEnginePowerW: availablePowerW(res.rpm, profile.ratedPowerW), airDensity: rho, crrFactor: crrF, ...wind,
         drivetrainEngaged: opts.drivetrainEngaged, // DT12 may coast in neutral; unknown uses idle
       });
       if (fr.fuelGalPerH === null) reduced = true;
@@ -224,6 +227,7 @@ export function simulateRoute(
       terrainUsableFraction: Math.max(0, 1 - unavailableM / spanTotal), unavailableM, lowQualityM: lowM,
       reducedFidelity: reduced, speedLimitKnownFraction: plan.knownFraction,
       hypotheticalTarget: plan.knownFraction === 0,
+      weatherFraction: wx ? Math.min(1, wx.weatherM / Math.max(1, terrain.distance[n - 1]! - terrain.distance[0]!)) : 0,
     },
     etaLabel: plan.knownFraction === 0 ? ETA_LABEL + HYPOTHETICAL : ETA_LABEL,
     targetSpeedMps: opts.targetSpeedMps, initialSpeedMps: v0, qualityCounts: counts,

@@ -1,4 +1,4 @@
-import { TRUCK_LIVE } from '../config';
+import { TRUCK_LIVE, YAW_DRAG_K } from '../config';
 import { evaluateFuel, type OperatingState } from '../physics/fuelModel';
 import type { TruckProfile } from '../physics/profile';
 
@@ -26,6 +26,8 @@ export interface LiveSample {
   gradeFraction: number | null;
   /** Drivetrain known engaged (fuel cutoff possible). Unknown = false. */
   drivetrainEngaged?: boolean;
+  /** The route's weather here now (src/truck/simulation/weatherAir.ts); absent = still air, as before. */
+  air?: { rho: number; crrFactor: number; headMps: number; crossMps: number } | null;
 }
 
 export type RejectReason =
@@ -153,6 +155,7 @@ function finish(base: LiveFilterState, s: LiveSample, profile: TruckProfile, dt:
     gradeFraction: grade,
     accelMps2: accel,
     drivetrainEngaged: s.drivetrainEngaged === true,
+    ...(s.air ? { airDensity: s.air.rho, crrFactor: s.air.crrFactor, headwindMps: s.air.headMps, crosswindMps: s.air.crossMps, yawDragK: YAW_DRAG_K } : {}),
   });
   if (fuel.fuelGalPerH === null || !Number.isFinite(fuel.fuelGalPerH)) return unavailable('badProfile');
   const low = restarted || dt === 0 || (finite(s.accuracyM) && s.accuracyM > C.maxAccuracyM / 2);

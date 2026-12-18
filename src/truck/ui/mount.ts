@@ -2,6 +2,8 @@ import '../../styles/truck.css';
 import { createFuelNow, type FuelNow, type FuelNowDeps } from '../../fuel/fuelNow';
 import type { Store } from '../../state/store';
 import { startTruckLive } from '../live/liveController';
+import { monthSeaLevelTempC } from '../physics/atmosphere';
+import { createRouteWeatherFeed } from '../../fuel/routeWeatherFeed';
 import { sharedSettings } from '../state/sharedSettings';
 import type { SettingsStore } from '../state/truckSettings';
 import { createTruckStore } from '../state/truckStore';
@@ -31,8 +33,10 @@ export function mountTruck(store: Store, extras: FuelNowExtras): TruckApp {
   const truck = createTruckStore();
   const settings = sharedSettings();
   const client = new SimulationClient(createRouteWorker);
-  startTruckLive({ store, truck });
-  const now = createFuelNow({ store, truck, settings, client, ...extras });
+  // the route's weather, shared by the route forecast (spans ahead) and the live estimator (the air where the truck is)
+  const weather = createRouteWeatherFeed({ store });
+  startTruckLive({ store, truck, air: (alongM, elevationM, profile) => weather.airAt(alongM, elevationM, profile, monthSeaLevelTempC(new Date())) });
+  const now = createFuelNow({ store, truck, settings, client, weather, ...extras });
   instance = { forecast: now.forecast, settings, now };
   return instance;
 }

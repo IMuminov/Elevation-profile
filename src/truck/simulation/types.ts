@@ -24,6 +24,8 @@ export interface SimOptions {
   drivetrainEngaged?: boolean;
   /** Sea-level temperature (°C) for the air density along the route (model audit M2); default the standard 15 °C. */
   seaLevelTempC?: number;
+  /** The route's weather (wind, temperature, wet road per span of the route forecast); absent = still air. */
+  weather?: import('./weatherAir').SimWeather;
   /** How far over the target the truck may run downhill before braking (m/s; model audit M4). Default
    *  TRUCK_SIM.descentOverspeedMph; 0 = hold the target exactly. */
   descentOverspeedMps?: number;
@@ -49,6 +51,8 @@ export interface SimCoverage {
   speedLimitKnownFraction: number;
   /** True when no speed-limit data exist: the target is hypothetical, not a driving recommendation. */
   hypotheticalTarget: boolean;
+  /** Fraction of the simulated route that had weather (0 when run in still air). */
+  weatherFraction?: number;
 }
 
 export interface RouteSimulation {

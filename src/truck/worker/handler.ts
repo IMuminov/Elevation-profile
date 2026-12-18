@@ -25,7 +25,8 @@ export function handleScenarioRequest(req: ScenarioRequest): ScenarioResponse {
         const massKg = options.massSchedule?.filter(m => m.startM <= hill.startM).at(-1)?.massKg ?? options.massKg;
         const massSchedule = options.massSchedule?.filter(m => m.startM > hill.startM && m.startM < hill.endM)
           .map(m => ({ ...m,startM:m.startM-hill.startM }));
-        const baseline = simulateRoute(flat,req.profile,req.drivetrain,{ ...options,speedLimits,massKg,massSchedule,
+        const weather = options.weather ? { ...options.weather,offsetM:(options.weather.offsetM ?? 0)+hill.startM } : undefined;
+        const baseline = simulateRoute(flat,req.profile,req.drivetrain,{ ...options,speedLimits,massKg,massSchedule,weather,
           initialSpeedMps:hill.entryMps,endSpeedMps:undefined });
         if (baseline.status === 'complete') hill.flatFuelGal = baseline.totals.fuelGal;
       }

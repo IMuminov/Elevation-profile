@@ -24,6 +24,11 @@ export interface StepInput {
   airDensity?: number;
   /** Multiplier on Crr here (cold tyres, model audit M7); default 1. */
   crrFactor?: number;
+  /** Wind along (positive = against) and across the heading at the truck's height (m/s), and the yaw drag prior.
+   *  Default still air. */
+  headwindMps?: number;
+  crosswindMps?: number;
+  yawDragK?: number;
   /** Above the target the engine stops pulling; the brakes hold the speed only above target + this (m/s). Default 0. */
   overspeedMps?: number;
 }
@@ -64,6 +69,7 @@ export function stepVehicle(dt: Drivetrain, profile: TruckProfile, s: VehicleSta
     roadForces({
       massKg: mass, speedMps: v, gradeFraction: i.gradeFraction, crr: profile.crr, cdA: profile.cdA,
       airDensity: i.airDensity ?? profile.airDensity, crrFactor: i.crrFactor, accelMps2: a, effectiveMassKg: meff,
+      headwindMps: i.headwindMps, crosswindMps: i.crosswindMps, yawDragK: i.yawDragK,
     });
   const r0 = road(0);
   if (!r0) return null;
