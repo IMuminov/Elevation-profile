@@ -864,6 +864,35 @@ export const WEATHER = {
    * `maxGapMs` are not bridged.
    */
   live: { reachMs: 20 * 60_000, maxGapMs: 40 * 60_000, maxKm: 40 },
+  /**
+   * Weather along the route (Today → Weather): the route on the map cut into places every `spacingM` (and where the
+   * truck is, and the end), the time the truck gets to each from the router's average speed (plus the rest breaks, when
+   * on), and Open-Meteo's hourly forecast for that hour at that place. One call for all places, asked again after
+   * `refreshMs`. Places are snapped to the 0.25° grid for the forecast (privacy, as the trip's weather).
+   */
+  route: {
+    url: 'https://api.open-meteo.com/v1/forecast',
+    hourly: 'temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,is_day',
+    spacingM: 80_467, // 50 mi
+    maxPoints: 20,
+    refreshMs: 30 * 60_000,
+    /** Open-Meteo forecasts 16 days ahead. */
+    maxForecastHours: 384,
+    /** An arrival further than this from the nearest forecast hour has no forecast. */
+    hourReachMs: 90 * 60_000,
+    /** No router time: this pace (mph). */
+    fallbackMph: 55,
+    /** The truck further than this from the route is not driving it: the times run from the route's start. */
+    offRouteM: 50_000,
+    /** Rest breaks counted into the times (US hours of service): a 30-min break after 8 h of driving, 10 h off after 11 h. */
+    breakAfterS: 8 * 3_600, breakS: 30 * 60, restAfterS: 11 * 3_600, restS: 10 * 3_600,
+    /** Whether the breaks are counted (on/off, on this device). */
+    restsKey: 'ep:wx-route-rests',
+    /** Warnings: gusts at or over this, sustained wind at or over this (m/s; 40 / 30 mph), visibility under this (m). */
+    gustWarnMps: 17.88, windWarnMps: 13.41, visibilityWarnM: 1_609,
+    /** Rain at or below this temperature (°C) may freeze on the road. */
+    iceTempC: 1,
+  },
 } as const;
 /** US dollar → Uzbek so'm for the Today money counters (src/money/fx.ts). Both sources are free, keyless and CORS-open. */
 export const FX = {

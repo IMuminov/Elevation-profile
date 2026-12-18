@@ -194,6 +194,34 @@ test('the weather tile over the planned fuel opens the Weather screen with the w
   await page.screenshot({ path: `tests/e2e/shots/today-weather-screen-${test.info().project.name}.png` });
 });
 
+test('the Weather screen shows the forecast along the load\'s route at the time the truck gets to each place', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 41.25, longitude: -95.75 }); // made-up place
+  await boot(page, [LIVE], '/?debug', { fuel: true });
+  // the live load's route is put on the map by itself
+  await expect.poll(() => page.evaluate(() => window.__store!.get().routes.length), { timeout: 20_000 }).toBeGreaterThan(0);
+  await today(page).getByRole('button', { name: /Wind NW 14 mph/ }).click();
+  const along = page.getByRole('region', { name: 'Weather along the route' });
+  await expect(along.locator('.rw-row').first()).toBeVisible();
+  const rows = along.locator('.rw-row');
+  expect(await rows.count()).toBeGreaterThan(2);
+  // the end of the route is the delivery, named as the load names it, with its arrival time in the place's own zone
+  await expect(rows.last()).toContainText('Oak Creek');
+  await expect(rows.last().locator('.rw-time')).toHaveText(/\d\d:\d\d E[SD]T$/);
+  // the made-up forecast snows from 18:00 UTC: a place reached then is flagged, and the warning names it
+  await expect(along.locator('.rw-row[data-hazard="snow"]').first()).toBeVisible();
+  await expect(along.locator('.rw-warn')).toContainText(/^⚠️ Snow at /);
+  // the rest breaks are on by default and can be turned off (kept on this device)
+  const rests = along.getByLabel(/Count rest breaks/);
+  await expect(rests).toBeChecked();
+  const before = await rows.last().locator('.rw-in').textContent();
+  await rests.uncheck();
+  await expect(rows.last().locator('.rw-in')).not.toHaveText(before ?? '');
+  expect(await page.evaluate(() => localStorage.getItem('ep:wx-route-rests'))).toBe('off');
+  await along.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `tests/e2e/shots/today-weather-route-${test.info().project.name}.png` });
+});
+
 test('while the tracker follows the load the counters go by the miles driven', async ({ page }) => {
   await boot(page, [LIVE]);
   await expect.poll(() => page.evaluate(() => { const s = window.__store!.get(); return s.routeSource.kind === 'load' && s.profile !== null; }), { timeout: 20_000 }).toBe(true);
