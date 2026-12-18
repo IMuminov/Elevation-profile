@@ -39,6 +39,8 @@ import { savedMetrics } from './savedMetrics';
 import { tankLevel } from './tankLevel';
 import { tankHero } from './tankHero';
 import { weatherNote } from './routeFuel';
+import { createRoutesForecast } from '../weather/routesForecast';
+import { sharedRouteWeather } from '../weather/sharedRouteWeather';
 import { placeName, placeOf } from '../loads/summary';
 import type { FactSample } from '../work/dayFacts';
 
@@ -100,7 +102,7 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
   const stopComparing = compareRoutes(store,forecast,getProfile,() => settings.get().cruiseMph,values => {
     predictions = values;
     for (const fn of listeners) fn();
-  });
+  }, deps.weather ? createRoutesForecast({ shared: sharedRouteWeather() }) : undefined);
   const unsubCalib = calib.subscribe(() => { syncProfile(); forecast.refresh(); });
   const metrics = createMetricsView();
   const speed = createSpeedPanel(settings);

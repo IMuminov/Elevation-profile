@@ -2502,4 +2502,13 @@ Found by replaying one exported week through the model on a private copy; nothin
 | Places passed keep the weather they had when the truck went by (`createWeatherMemory`); where the truck is counts at the fixed place behind it, so a trip started mid-route has weather behind, here and ahead, and the spans do not move every minute. The truck model runs again only when the spans change (a new forecast, about every 30 min; a place passed; a new route), checked once a minute (`WEATHER.route.fuelTickMs`), never per GPS fix. | Battery and worker time. |
 | The fuel tracked on a live drive (the live estimator) uses the weather where the truck is at each fix (`liveController` → `weatherAir.airHere`): the driven part is counted with the weather it was driven in. | "Used so far + still to burn" must match. |
 | Beyond the forecast's reach (16 days, or a place with no answer) and while it is loading or down: still air at the month's temperature, as before. The note says "Weather +N gal vs still air" (the reference speed run again in still air: one extra run per refresh), with "(N% of route)" when the forecast does not cover it all. | The estimate stays usable; the driver sees what the weather adds. |
-| Not changed: `forecastId` (a saved load estimate is not marked outdated every time the forecast refreshes); the alternative routes in Compare routes still run in still air (only the active route has a forecast); the calibration from fill-ups (it already uses the recorded weather). | Scope. |
+| Not changed: `forecastId` (a saved load estimate is not marked outdated every time the forecast refreshes); the calibration from fill-ups (it already uses the recorded weather). | Scope. |
+
+## 2026-12-18 — Compare routes: the alternatives run with their own route's weather too (owner's request)
+
+| What | Why |
+|---|---|
+| Each alternative route is simulated with the forecast along its own places (the same 50-mi places, from its start, leaving now) and its own road headings (`fuel/alternatives.ts`, `alternativeWeather`). Only when the active route ran with weather, so routes are never compared one with weather and one without. | A route into a headwind or through snow should lose the comparison it would lose on the road. |
+| One Open-Meteo call for all the alternatives' places together (`weather/routesForecast.ts`), only for places the active route's forecast does not already have (alternatives share the start, the end and often more), kept `WEATHER.route.refreshMs` (30 min). A failed call: those routes run in still air, asked again after 2 min at the earliest. | No wasted calls. |
+| The alternatives are worked out again when the active route's weather changes (`ForecastState.weatherKey`), keeping the last figures on screen until the new ones come. | The routes stay comparable; no blank flicker every 30 min. |
+
