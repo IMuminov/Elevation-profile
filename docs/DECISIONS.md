@@ -2485,3 +2485,9 @@ Found by replaying one exported week through the model on a private copy; nothin
 | The tank's texts are one pure function (`fuel/tankHero.ts`, unit-tested). The gauge reads E at `TANK.belowEGal` and F at `TANK.fullGal`; the pill turns amber under `TANK.lowToEMi` = 150 mi to E, red at E. Without a full fill-up, or without driving recorded since it, the top says "Not known yet" and why. | The dash needle, not the tank's last drop, is what a driver reads. |
 | Colours: Calm by day and Warm graphite at night from the theme tokens (`--c-*`, the gauge `--grade-2` / `--grade-4`); the dark card uses Today's own day and night colours for its Planned fuel card. | Owner: match the Calm scheme by day and by night. |
 | Right now keeps one height: "Waiting for GPS" is in its head and the tiles dim, no note line comes and goes. | The scroll jump fixed earlier today must not come back. |
+
+## 2026-12-18 — Speed vs fuel in the Fuel now look (owner's request: "redesign to match")
+
+| What | Why |
+|---|---|
+| `truck/ui/speedPanel.ts` + `styles/speed.css`: the speed big (84 px rounded, the page's ink, not the accent) with the money answer as the pill; − / + (44 px) either side of a restyled slider whose fill follows the thumb, a mark at the normal cruising speed and a "Back to N mph" link; the sentence; Today's dark card with the route's fuel cost, gallons and MPG at that speed against the normal speed; one white card: Fuel (saved / extra, gallons) and Time ("+49 min", the average speed), and "Worth $38 for each extra hour on the road". The "More about this speed" fold is gone: everything it held is on the screen. Whole dollars. | Same order as Fuel now: the answer on top, then the detail by importance. Gloves and a moving truck: steppers beside the slider. |

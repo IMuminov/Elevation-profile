@@ -53,11 +53,6 @@ div.fuel-row { cursor: default; }
 /* truck settings: each field's explanation shows while that field is being edited */
 .fp-card.tk-settings .tk-field-hint { display: none; }
 .fp-card.tk-settings .tk-field:focus-within .tk-field-hint { display: block; }
-/* cruising speed: the speed, the slider and three figures side by side */
-.fp-nowscreen .tk-speed-value { font-size: 34px; }
-.fp-nowscreen .tk-results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.fp-nowscreen .tk-results .tk-fig { font-size: 15px; }
-.fp-nowscreen .tk-speed .tk-hint { font-size: 12px; }
 .fp-badge:empty { display: none; }
 /* Fill-ups: the MPG line and the price dumbbells (design G4, G5), side by side when there is room */
 .fp-charts { display: grid; grid-template-columns: 1fr; gap: 16px; }
