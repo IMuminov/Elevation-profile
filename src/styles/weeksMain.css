@@ -13,14 +13,18 @@
 .ns-page[data-page='weeks'] .wk-body { gap: 12px; padding-top: 6px; }
 
 /* the top row */
-.wk-top { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 8px -6px 6px 0; }
+.wk-top { display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 8px -6px 6px 0; }
 .wk-top-gap { flex: 1; }
+/* Full screen and Settings touch (each keeps its 44 px target; the 32 px discs keep a gap), so the row fits a phone */
+.wk-top .app-fs + .td-gear { margin-left: -8px; }
+.wk-top .app-fs { margin-left: -4px; }
 .wk-top .ns-seg-wrap { position: static; padding: 0; background: none; flex: none; }
 .wk-top .ns-seg { display: inline-flex; min-height: 0; padding: 2px; border-radius: 20px; background: var(--td-line); max-width: none; }
 .wk-top .ns-seg-tab { flex: none; min-height: 44px; padding: 4px 0; margin: -4px 0; }
 .wk-top .ns-seg-tab > span { height: 36px; padding: 0 14px; border-radius: 18px; }
 .wk-top .ns-seg-tab[aria-selected='true'] > span { background: var(--c-card); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
-@container weeks (max-width: 370px) { .wk-top .ns-seg-tab > span { padding: 0 11px; } .wk-top { gap: 4px; } }
+@container weeks (max-width: 420px) { .wk-top .ns-seg-tab > span { padding: 0 12px; } }
+@container weeks (max-width: 370px) { .wk-top .ns-seg-tab > span { padding: 0 9px; } .wk-top { gap: 2px; } }
 
 /* shared: headings, big numbers, chips */
 .wk-head { margin: 6px 4px 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; color: var(--c-muted); }
@@ -234,7 +238,7 @@
 .wk-cal-sw[data-kind='off'] { border: 1px solid var(--td-line); }
 [data-theme='dark'] .wk-cal-day[data-kind='loaded'] { color: var(--c-fg); }
 [data-theme='dark'] .wk-cal-day[data-kind='loaded'][data-strong] { color: #000; }
-.wk-trio .td-ct-grid { grid-template-columns: 1.1fr 1fr 1fr; }
+.wk-trio .td-ct-grid { grid-template-columns: 1fr 1fr; } /* MPG and Empty (no Net / hour: owner, 2026-12-18) */
 .wk-trio .td-ct-v { font-size: 26px; line-height: 32px; }
 .wk-ct-sub { font-size: 12px; color: var(--c-muted); }
 .wk-trio .td-wk { border-top: 1px solid var(--td-line); }

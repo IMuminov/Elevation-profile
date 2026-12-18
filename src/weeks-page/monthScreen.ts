@@ -3,7 +3,6 @@
 // net per hour, MPG and empty miles in one card with the between-loads cost; then every month as a row with a bar of
 // its net. A month row shows that month at the top. A week across two months is split by days.
 import { monthLabel } from '../money/months';
-import { usdCents } from '../money/summary';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import type { WorkMonth } from '../work/months';
@@ -50,7 +49,6 @@ function trio(m: WorkMonth): HTMLElement {
     h('div', { class: 'td-ct' }, h('span', { class: 'td-ct-l' }, label), h('span', { class: 'td-ct-v' }, value), sub ? h('span', { class: 'wk-ct-sub' }, sub) : null);
   return h('section', { class: 'td-card td-metrics wk-trio', 'aria-label': 'The month in figures' },
     h('div', { class: 'td-ct-grid' },
-      cell('Net / hour', m.netPerHour === null ? '—' : usdCents(m.netPerHour)),
       cell('MPG', m.mpg === null ? '—' : m.mpg.toFixed(1)),
       cell('Empty', total && m.emptyMiles !== null ? `${Math.round((100 * m.emptyMiles) / total)}%` : '—', m.emptyMiles === null ? undefined : milesText(m.emptyMiles))),
     h('div', { class: 'td-wk' }, h('span', { class: 'td-wk-l' }, 'Between loads'), h('span', { class: 'td-wk-v' }, h('b', null, m.betweenUsd === null ? '—' : signedCash(-m.betweenUsd)))));

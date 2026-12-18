@@ -95,6 +95,9 @@ async function noOverflow(page: Page, scope = weeks(page)) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   const over = await scope.evaluate((el) => [...el.querySelectorAll<HTMLElement>('.ns-row, .ns-hero, .ns-tile, .wk-card, .wk-gap, .wk-tile, .wk-ttile, .wk-hero, .wk-mark, .wk-cal, .wk-month, .td-pill')].filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.textContent?.slice(0, 60)));
   expect(over).toEqual([]);
+  // the top row: tabs, $ | UZS, Full screen and Settings all inside the screen
+  const out = await scope.evaluate((root) => [...root.querySelectorAll<HTMLElement>('.wk-top button')].filter((b) => b.offsetParent && (b.getBoundingClientRect().right > window.innerWidth + 0.5 || b.getBoundingClientRect().left < -0.5)).map((b) => b.getAttribute('aria-label') ?? b.textContent));
+  expect(out).toEqual([]);
 }
 async function tapTargets(page: Page, scope = weeks(page)) {
   for (const b of await scope.locator('button, a[href]').all()) {
@@ -258,7 +261,8 @@ for (const vp of VIEWPORTS) {
         await expect(weeks(page).locator('.wk-mhero')).toContainText('December so far');
         // the calendar: Monday-first rows, today ringed, each week's net at the end of its row
         await expect(weeks(page).locator('.wk-cal-day[data-today]')).toHaveText('9');
-        await expect(weeks(page).locator('.wk-trio')).toContainText('Net / hour');
+        await expect(weeks(page).locator('.wk-trio')).toContainText('MPG');
+        await expect(weeks(page).locator('.wk-trio')).not.toContainText('/ hour'); // no $/h anywhere on Weeks (owner)
         await noOverflow(page);
         await tapTargets(page);
         await axe(page);
