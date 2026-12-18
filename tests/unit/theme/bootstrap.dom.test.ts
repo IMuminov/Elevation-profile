@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SCHEMES, THEME_KEYS } from '../../../src/config';
 import { THEME_COLORS } from '../../../scripts/make-tokens.mjs';
-import { applyTheme, resolveGradeColors, resolveScheme, resolveTheme, setScheme } from '../../../src/util/theme';
+import { applyTheme, followDeviceTheme, resolveGradeColors, resolveScheme, resolveTheme, resolveThemeChoice, setScheme, setTheme } from '../../../src/util/theme';
 
 const html = readFileSync('index.html', 'utf8');
 const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
@@ -46,9 +46,11 @@ describe('the inline theme bootstrap in index.html', () => {
   const cases: Array<[string, Record<string, string>, boolean]> = [
     ['nothing stored, light system', {}, false],
     ['nothing stored, dark system', {}, true],
-    ['night + Carnival + classic', { 'ep:theme': 'dark', 'ep:scheme': 'carnival', 'ep:grades': 'classic' }, false],
-    ['day stored beats a dark system', { 'ep:theme': 'light', 'ep:scheme': 'ink' }, true],
-    ['unknown values', { 'ep:theme': 'sepia', 'ep:scheme': 'constructor', 'ep:grades': 'x' }, true],
+    ['night + Carnival + classic', { 'ep:appearance': 'dark', 'ep:scheme': 'carnival', 'ep:grades': 'classic' }, false],
+    ['day stored beats a dark system', { 'ep:appearance': 'light', 'ep:scheme': 'ink' }, true],
+    ['Match device stored, dark system', { 'ep:appearance': 'auto' }, true],
+    ['a night from before Match device does not stop the device being followed', { 'ep:theme': 'dark' }, false],
+    ['unknown values', { 'ep:appearance': 'sepia', 'ep:scheme': 'constructor', 'ep:grades': 'x' }, true],
   ];
   for (const [name, stored, dark] of cases) {
     it(`sets what theme.ts would: ${name}`, () => {
@@ -69,5 +71,47 @@ describe('theme.ts keeps the browser bar colour in step', () => {
     setScheme('carnival');
     expect(bar()).toBe('#f2f7ff');
     root.style.removeProperty('--c-bg');
+  });
+});
+
+describe('Match device: day or night follows the phone or iPad while the choice is auto', () => {
+  function fakeDevice(dark: boolean) {
+    const listeners = new Set<() => void>();
+    const mq = { get matches() { return dark; }, media: '', addEventListener: (_: string, f: () => void) => listeners.add(f), removeEventListener: (_: string, f: () => void) => listeners.delete(f) };
+    vi.stubGlobal('matchMedia', () => mq);
+    return { flip(next: boolean) { dark = next; for (const f of listeners) f(); }, count: () => listeners.size };
+  }
+
+  it('nothing stored follows the device, and switches the moment the device does (one repaint each)', () => {
+    localStorage.clear();
+    const device = fakeDevice(false);
+    applyTheme();
+    expect(resolveThemeChoice()).toBe('auto');
+    expect(root.dataset.theme).toBe('light');
+    const repaints = vi.fn();
+    window.addEventListener('ep:theme', repaints);
+    const stop = followDeviceTheme();
+    device.flip(true);
+    expect(root.dataset.theme).toBe('dark');
+    device.flip(true); // no change, no repaint
+    device.flip(false);
+    expect(root.dataset.theme).toBe('light');
+    expect(repaints).toHaveBeenCalledTimes(2);
+    stop();
+    expect(device.count()).toBe(0);
+    window.removeEventListener('ep:theme', repaints);
+  });
+
+  it('a day or night picked by hand stays put when the device changes; Match device hands it back', () => {
+    localStorage.clear();
+    const device = fakeDevice(false);
+    const stop = followDeviceTheme();
+    setTheme('light');
+    device.flip(true);
+    expect(root.dataset.theme).toBe('light');
+    setTheme('auto');
+    expect(root.dataset.theme).toBe('dark');
+    expect(localStorage.getItem(THEME_KEYS.theme)).toBe('auto');
+    stop();
   });
 });

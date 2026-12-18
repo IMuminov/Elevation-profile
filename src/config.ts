@@ -939,7 +939,9 @@ export type SchemeId = (typeof SCHEMES)[number]['id'];
 export const GRADE_COLOR_MODES = ['scheme', 'classic'] as const;
 export type GradeColorMode = (typeof GRADE_COLOR_MODES)[number];
 /** localStorage keys of the appearance choices. */
-export const THEME_KEYS = { theme: 'ep:theme', scheme: 'ep:scheme', grades: 'ep:grades' } as const;
+/** `theme`: 'auto' (follow the phone's or iPad's light/dark setting, the default), 'light' or 'dark'. A new key, not
+    the old 'ep:theme': a night or day picked before Match device existed does not keep a device from following. */
+export const THEME_KEYS = { theme: 'ep:appearance', scheme: 'ep:scheme', grades: 'ep:grades' } as const;
 /** The hatch over the steepest grade class in a scheme without hues (Ink): line spacing and width, px. */
 export const GRADE_HATCH = { spacingPx: 6, widthPx: 1.5 } as const;
 

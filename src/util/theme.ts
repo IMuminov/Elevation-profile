@@ -1,8 +1,10 @@
-// The look of the app: day or night (`ep:theme`), a colour scheme (`ep:scheme`) and the grade colours (`ep:grades`).
+// The look of the app: day or night (`ep:appearance`: follow the device, or day or night by hand), a colour scheme (`ep:scheme`) and the grade colours (`ep:grades`).
 // <html data-theme data-scheme data-grades> selects the token set in src/styles/tokens.css.
 import { GRADE_COLOR_MODES, SCHEMES, THEME_KEYS, type GradeColorMode, type SchemeId } from '../config';
 
 export type Theme = 'light' | 'dark';
+/** What the owner chose: follow the device (`auto`), or always day or always night. */
+export type ThemeChoice = 'auto' | Theme;
 export type { GradeColorMode, SchemeId };
 
 /** A stored scheme id, or the default for anything else (nothing stored, an id from a newer version). */
@@ -22,15 +24,26 @@ const store = (key: string, value: string): void => {
   try { localStorage.setItem(key, value); } catch { /* storage unavailable */ }
 };
 
-/** Stored choice, else the system appearance, else light. */
-export function resolveTheme(): Theme {
+/** The stored choice; anything else (nothing stored, an unknown value) follows the device. */
+export function resolveThemeChoice(): ThemeChoice {
   const s = stored(THEME_KEYS.theme);
-  if (s === 'dark' || s === 'light') return s;
+  return s === 'dark' || s === 'light' ? s : 'auto';
+}
+
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+/** The phone's or iPad's own setting (light when the browser cannot tell). */
+export function deviceTheme(): Theme {
   try {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light';
   } catch {
     return 'light';
   }
+}
+
+/** Day or night now: the stored choice, else the device's setting. */
+export function resolveTheme(): Theme {
+  const c = resolveThemeChoice();
+  return c === 'auto' ? deviceTheme() : c;
 }
 export const resolveScheme = (): SchemeId => parseScheme(stored(THEME_KEYS.scheme));
 export const resolveGradeColors = (): GradeColorMode => parseGradeColors(stored(THEME_KEYS.grades));
@@ -51,8 +64,8 @@ export function syncThemeColor(): void {
   if (meta && bg) meta.setAttribute('content', bg);
 }
 
-export function saveTheme(theme: Theme): void {
-  store(THEME_KEYS.theme, theme);
+export function saveTheme(choice: ThemeChoice): void {
+  store(THEME_KEYS.theme, choice);
 }
 
 /** Value of a CSS custom property on :root (for canvas drawing). */
@@ -62,11 +75,29 @@ export function cssVar(name: string): string {
 
 const repaint = (): void => { window.dispatchEvent(new Event('ep:theme')); };
 
-/** Applies and remembers a theme, and tells the map and the chart to repaint. */
-export function setTheme(theme: Theme): void {
-  saveTheme(theme);
-  applyTheme(theme);
+/** Applies and remembers a choice (`auto` follows the device), and tells the map and the chart to repaint. */
+export function setTheme(choice: ThemeChoice): void {
+  saveTheme(choice);
+  applyTheme(resolveTheme());
   repaint();
+}
+
+/** While the choice is `auto`, switches day/night the moment the phone or iPad does (its own dark mode, or its
+    automatic sunset switch). Call once at start-up; returns the stop function. */
+export function followDeviceTheme(): () => void {
+  let mq: MediaQueryList;
+  try { mq = window.matchMedia(DARK_QUERY); } catch { return () => undefined; }
+  const onChange = (): void => {
+    if (resolveThemeChoice() !== 'auto') return;
+    const next = resolveTheme();
+    if (document.documentElement.dataset.theme === next) return;
+    applyTheme(next);
+    repaint();
+  };
+  mq.addEventListener('change', onChange);
+  // a phone that was asleep in the cab can miss the change event: look again when the app comes back
+  document.addEventListener('visibilitychange', onChange);
+  return () => { mq.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', onChange); };
 }
 
 /** Applies and remembers a colour scheme; day or night stays as it is. */

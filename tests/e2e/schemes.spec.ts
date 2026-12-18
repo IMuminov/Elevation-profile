@@ -139,7 +139,7 @@ test('Grade colours: the scheme has its own; the classic green-to-red is a switc
 
 test('a stored night scheme is in place before the app script runs (no flash of the default day colours)', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('ep:theme', 'dark');
+    localStorage.setItem('ep:appearance', 'dark');
     localStorage.setItem('ep:scheme', 'carnival');
     localStorage.setItem('ep:grades', 'classic');
   });
@@ -153,8 +153,8 @@ test('a stored night scheme is in place before the app script runs (no flash of 
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#15102e');
 });
 
-test('an old stored theme still works, and the route line on the map follows the scheme', async ({ page }) => {
-  await page.addInitScript(() => { if (!localStorage.getItem('ep:theme')) localStorage.setItem('ep:theme', 'dark'); });
+test('a stored night still works, and the route line on the map follows the scheme', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('ep:appearance')) localStorage.setItem('ep:appearance', 'dark'); });
   await boot(page, '/?tab=map&debug');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('html')).toHaveAttribute('data-scheme', 'instrument');
@@ -165,4 +165,35 @@ test('an old stored theme still works, and the route line on the map follows the
   await page.evaluate(() => { localStorage.setItem('ep:scheme', 'ink'); document.documentElement.dataset.scheme = 'ink'; document.documentElement.dataset.theme = 'light'; window.dispatchEvent(new Event('ep:theme')); });
   expect(await token()).toMatch(/^#111(111)?$/);
   await expect.poll(line).toBe(await token());
+});
+
+test('Match device (the default): night comes and goes with the phone\'s or iPad\'s own dark mode, live; Night mode by hand stops it', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await boot(page, '/?tab=settings&debug');
+  const html = page.locator('html');
+  const settings = page.locator('.ns-page[data-page="settings"]');
+  const follow = settings.getByRole('switch', { name: /Match device/ });
+  const night = settings.getByRole('switch', { name: /Night mode/ });
+  await expect(follow).toHaveAttribute('aria-checked', 'true');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' }); // the device goes dark with the app open
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(night).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', /^#000(000)?$/);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  // Night mode by hand: Match device turns off, and the device no longer moves it
+  await night.click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(follow).toHaveAttribute('aria-checked', 'false');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  // Match device back on: the device's light again
+  await settings.getByRole('switch', { name: /Match device/ }).click();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(html).toHaveAttribute('data-theme', 'dark');
 });

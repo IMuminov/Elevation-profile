@@ -3,7 +3,7 @@ import './styles/tokens.css';
 import './styles/layout.css';
 import './styles/components.css';
 import './styles/theme.css';
-import { applyTheme } from './util/theme';
+import { applyTheme, followDeviceTheme } from './util/theme';
 import './styles/workspace.css';
 import './styles/tolls.css';
 import './styles/nav.css';
@@ -63,6 +63,7 @@ declare global {
 }
 
 applyTheme();
+followDeviceTheme();
 mountCompactFlag();
 
 const store = createStore({ ...defaultState(), ...loadSettings() });

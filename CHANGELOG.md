@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Night follows the device**: a new Settings switch, **Match device** (on by default), takes light or dark from the phone's or iPad's own setting and switches the moment the device does (its dark mode, or its automatic switch at sunset), even with the app open. Turning Night mode on or off by hand turns Match device off; turning Match device on hands it back. A day or night picked before this version no longer holds: every device starts by following its own setting
 - **New night: "Warm graphite"** replaces red on black. A true black page with clearly separated dark cards, warm off-white text, a soft blue for buttons and links, and muted green, amber and red; on Today the weather card is night blue and the fuel bar soft amber. Low glare, and every text still passes the readability check
 - **The pages bar is one floating pill, centred at the bottom of every page** (Today, Weeks, Map), on a phone and on the iPad alike; the iPad's side rail is gone (Settings opens from the gear on each page). A rotated phone keeps its slim rail, so the graph keeps its height
 - **Picked up / Delivered no longer float**: they have a row of their own, side by side and full width, right under the Add a load · Fill up · Fuel now row
