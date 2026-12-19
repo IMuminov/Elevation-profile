@@ -4,7 +4,6 @@
 // load the truck has moved on from comes last. A time that does not fit is asked about before it is saved.
 import type { Load } from '../loads/api';
 import { stopInstant } from '../loads/time';
-import type { Outbox } from '../sync/outbox';
 
 export type StampKind = 'pickedUp' | 'delivered';
 export const STAMP_MAX_PAST_DAYS = 14;
@@ -67,21 +66,6 @@ export function stampChoices(loads: readonly Load[], now: number): { kind: Stamp
 }
 
 export const stampPath = (loadId: string): string => `/loads/${encodeURIComponent(loadId)}/stamp`;
-
-/** One tap: the time now. Answers the change's id, for the Undo. */
-export function stampNow(outbox: Pick<Outbox, 'add'>, load: Pick<Load, 'id'>, kind: StampKind, now: Date): Promise<string> {
-  return outbox.add('load.stamp', stampPath(load.id), { kind, at: now.toISOString() });
-}
-
-/** Undo: a stamp still waiting in the outbox is simply dropped; one already sent is cleared with `at: null`. */
-export async function undoStamp(outbox: Pick<Outbox, 'changes' | 'discard' | 'add'>, changeId: string, load: Pick<Load, 'id'>, kind: StampKind): Promise<'discarded' | 'cleared'> {
-  if (outbox.changes().some((c) => c.id === changeId && c.state === 'waiting')) {
-    await outbox.discard(changeId);
-    return 'discarded';
-  }
-  await outbox.add('load.stamp', stampPath(load.id), { kind, at: null });
-  return 'cleared';
-}
 
 /** "2026-12-14" + "08:12" on the device's clock -> an ISO instant, or an error in plain words. */
 export function readStampTime(date: string, time: string, now: Date): { ok: true; at: string } | { ok: false; error: string } {

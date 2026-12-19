@@ -1,9 +1,11 @@
-// Settings → Appearance: night mode, the colour scheme (a sheet with one swatch row per scheme) and the grade colours.
+// Settings → Night mode (Auto / Day / Night, one sheet) and Colour scheme (a sheet with one swatch row per scheme, and
+// the classic grade colours switch under it). Design C, owner 2026-12-18.
 import { SCHEMES, type SchemeId } from '../config';
 import { h } from '../ui/dom';
-import { row, rowGroup } from '../ui/listRow';
+import { row } from '../ui/listRow';
 import { openSheet } from '../ui/sheet';
 import { resolveGradeColors, resolveScheme, resolveTheme, resolveThemeChoice, setGradeColors, setScheme, setTheme } from '../util/theme';
+import { setRowValue } from './truckGroup';
 
 /** The tokens a swatch strip shows: page, card, text, accent, ok / warning / problem, then the five grade classes. */
 const SWATCH_TOKENS = ['--c-bg', '--c-card', '--c-fg', '--c-primary', '--c-ok', '--c-warn', '--c-bad', '--grade-1', '--grade-2', '--grade-3', '--grade-4', '--grade-5'] as const;
@@ -13,10 +15,46 @@ const strip = (id: SchemeId, theme: 'light' | 'dark'): HTMLElement =>
   h('span', { class: 'ns-swatches', 'data-scheme': id, 'data-theme': theme, 'data-grades': 'scheme', 'aria-hidden': 'true' },
     ...SWATCH_TOKENS.map((t) => h('span', { class: 'ns-swatch', style: { background: `var(${t})` } })));
 
+type NightChoice = 'auto' | 'light' | 'dark';
+const NIGHT: readonly { id: NightChoice; label: string; note: string; value: string }[] = [
+  { id: 'auto', label: 'Match device', note: 'Day or night, as this phone or iPad is set', value: 'Auto' },
+  { id: 'light', label: 'Day', note: 'Light colours all the time', value: 'Off' },
+  { id: 'dark', label: 'Night', note: 'Darker colours for the cab', value: 'On' },
+];
+
+const nightNow = (): NightChoice => (resolveThemeChoice() === 'auto' ? 'auto' : resolveTheme() === 'dark' ? 'dark' : 'light');
+const nightValue = (): string => NIGHT.find((n) => n.id === nightNow())?.value ?? 'Auto';
+
+function choices<T extends string>(label: string, items: readonly { id: T; label: string; note?: string }[], current: T, pick: (id: T) => void): HTMLElement {
+  return h('div', { class: 'ns-choices', role: 'group', 'aria-label': label },
+    ...items.map((it) => h('button', { type: 'button', class: 'ns-choice', 'aria-pressed': String(it.id === current), onclick: () => pick(it.id) },
+      h('span', {}, h('strong', {}, it.label), it.note ? h('small', {}, it.note) : null))));
+}
+
+export function createNightRow(): HTMLElement {
+  const r: HTMLElement = row({
+    title: 'Night mode', icon: 'moon', tint: 'indigo', value: nightValue(),
+    onClick: () => {
+      const sheet = openSheet({
+        title: 'Night mode', opener: r,
+        content: choices('Night mode', NIGHT, nightNow(), (id) => { setTheme(id); setRowValue(r, nightValue()); sheet.close(); }),
+      });
+    },
+  });
+  r.dataset.setting = 'night';
+  // the theme can also change elsewhere (the device, the map's button): keep the value honest
+  window.addEventListener('ep:theme', () => setRowValue(r, nightValue()));
+  return r;
+}
+
 function schemeSheet(opener: HTMLElement, onPick: () => void): void {
   const current = resolveScheme();
   const list = h('div', { class: 'ns-schemes', role: 'group', 'aria-label': 'Colour schemes' });
-  const sheet = openSheet({ title: 'Colour scheme', content: list, opener });
+  const grades = row({
+    title: 'Classic grade colours', subtitle: 'Green to red on the hills, in any scheme',
+    toggle: { checked: resolveGradeColors() === 'classic', onChange: (on) => setGradeColors(on ? 'classic' : 'scheme') },
+  });
+  const sheet = openSheet({ title: 'Colour scheme', content: h('div', { class: 'ns-content' }, list, h('div', { class: 'ns-list' }, grades)), opener });
   for (const s of SCHEMES) {
     list.append(h('button', {
       type: 'button', class: 'ns-scheme', 'aria-pressed': String(s.id === current),
@@ -27,31 +65,9 @@ function schemeSheet(opener: HTMLElement, onPick: () => void): void {
   }
 }
 
-export function createAppearanceGroup(): HTMLElement {
-  const isDark = (): boolean => (document.documentElement.dataset.theme ?? resolveTheme()) === 'dark';
+export function createSchemeRow(): HTMLElement {
   const schemeName = (): string => SCHEMES.find((s) => s.id === resolveScheme())?.name ?? '';
-  const box = h('div', { class: 'ns-appearance' });
-  const draw = (): void => {
-    // Match device (the default): day or night as the phone or iPad is set. Night mode picks one by hand, which turns
-    // Match device off; turning Match device back on hands it to the device again.
-    const follow = row({
-      title: 'Match device', subtitle: 'Light or dark, as this phone or iPad is set', icon: 'sun',
-      toggle: { checked: resolveThemeChoice() === 'auto', onChange: (on) => setTheme(on ? 'auto' : resolveTheme()) },
-    });
-    const night = row({ title: 'Night mode', subtitle: 'Darker colours for the cab', icon: 'moon', toggle: { checked: isDark(), onChange: (on) => setTheme(on ? 'dark' : 'light') } });
-    const scheme: HTMLElement = row({ title: 'Colour scheme', subtitle: 'Each has a day and a night set', value: schemeName(), onClick: () => schemeSheet(scheme, draw) });
-    const grades = row({
-      title: 'Classic grade colours', subtitle: 'Green to red, in any scheme',
-      toggle: { checked: resolveGradeColors() === 'classic', onChange: (on) => setGradeColors(on ? 'classic' : 'scheme') },
-    });
-    box.replaceChildren(rowGroup([follow, night, scheme, grades], { heading: 'Appearance' }));
-  };
-  draw();
-  // the theme can also change elsewhere (the device, a test): keep both switches honest
-  window.addEventListener('ep:theme', () => {
-    const [follow, night] = box.querySelectorAll('[role="switch"]');
-    follow?.setAttribute('aria-checked', String(resolveThemeChoice() === 'auto'));
-    night?.setAttribute('aria-checked', String(isDark()));
-  });
-  return box;
+  const r: HTMLElement = row({ title: 'Colour scheme', icon: 'sun', tint: 'orange', value: schemeName(), onClick: () => schemeSheet(r, () => setRowValue(r, schemeName())) });
+  r.dataset.setting = 'scheme';
+  return r;
 }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mockMapNetwork, openSettings } from './helpers';
+import { mockMapNetwork, openAdvanced, openSettings } from './helpers';
 
 test('driving history controls persist and stay scoped to the account', async ({ page }, info) => {
   await mockMapNetwork(page);
@@ -18,6 +18,7 @@ test('driving history controls persist and stay scoped to the account', async ({
   });
   await page.goto('/?debug');
   await openSettings(page);
+  await openAdvanced(page);
   const panel = page.locator('.history-settings');
   await expect(panel).toContainText('Prospective validation');
   const toggle = panel.getByRole('button', { name: /^Driving history/ });
@@ -26,6 +27,7 @@ test('driving history controls persist and stay scoped to the account', async ({
   await expect(toggle).toContainText('Off');
   await page.reload();
   await openSettings(page);
+  await openAdvanced(page);
   await expect(toggle).toContainText('Off');
   await toggle.click();
   page.once('dialog', (d) => d.accept('Truck 42'));
@@ -42,6 +44,7 @@ test('driving history controls persist and stay scoped to the account', async ({
   await page.evaluate(() => sessionStorage.setItem('owner', '202'));
   await page.reload();
   await openSettings(page);
+  await openAdvanced(page);
   await expect(panel).toContainText('Truck 1');
   await expect(panel).not.toContainText('Truck 42');
 });

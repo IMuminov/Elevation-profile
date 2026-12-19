@@ -1,4 +1,5 @@
 // Money → Costs: the fixed weekly costs, the owner's own weekly rows, and the per-mile and per-load costs.
+import { localUndo } from '../ui/undo';
 import { LOADS_UI, TRIP } from '../config';
 import { FIXED_KEYS, FIXED_LABEL, isMileageRow, weeklyFixedTotal, type CostStore, type FixedKey } from '../money/costs';
 import { usdCents, usdWhole } from '../money/summary';
@@ -36,7 +37,7 @@ export function costsView(store: CostStore, mileage: MileageRate | null = null):
       title: x.name, opener,
       fields: [{ id: 'name', label: 'Name', kind: 'text', value: x.name, required: true }, amountField('Dollars per week', x.usdPerWeek, '')],
       onSubmit: (v) => store.set({ ...c, customWeekly: c.customWeekly.map((y) => (y.id === x.id ? { ...y, name: String(v.name), usdPerWeek: Number(v.amount ?? 0) } : y)) }),
-      remove: { label: 'Remove this cost', onRemove: () => store.set({ ...c, customWeekly: c.customWeekly.filter((y) => y.id !== x.id) }) },
+      remove: { label: 'Remove this cost', onRemove: () => { store.set({ ...c, customWeekly: c.customWeekly.filter((y) => y.id !== x.id) }); localUndo('Cost removed', 'Cost kept', () => store.set(c)); } },
     }));
   const addRow = sheetRow({ title: 'Add a weekly cost', icon: 'plus' }, (opener) => openFormSheet({
     title: 'Add a weekly cost', opener, submitLabel: 'Add',

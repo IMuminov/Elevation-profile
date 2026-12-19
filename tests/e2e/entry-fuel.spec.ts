@@ -44,10 +44,13 @@ test('a fill-up is entered with Here, sent as the bot expects, and axe-clean', a
   await page.screenshot({ path: 'tests/e2e/shots/entry-fuel-sheet.png' });
   const req = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/fuelups'));
   await sheet(page).getByRole('button', { name: 'Save' }).click();
+  // saved on the phone at once, with Undo; sent once the Undo window is over
+  await expect(page.getByText('Fill-up saved')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+  expect(t.posts).toHaveLength(0);
   const posted = (await req).postDataJSON() as Record<string, unknown>;
   expect(posted).toEqual({ id: expect.stringMatching(/^[A-Za-z0-9_-]{8,64}$/) as unknown, gallons: 100.5, partial: false, pricePerGal: 3.5, odometer: null, engineMinutes: null, when: null, place: { lat: 40.1, lng: -90.2 } });
-  await expect(page.getByText('Fill-up saved')).toBeVisible();
-  expect(t.posts).toHaveLength(1);
+  await expect.poll(() => t.posts.length).toBe(1);
 });
 
 test('a fill-up that cannot be sent shows "not sent yet" in the list', async ({ page, context }) => {
@@ -106,7 +109,7 @@ test('a fill-up is deleted after a confirm, and stays gone', async ({ page }) =>
   await openDataItem(page, 'Fill-ups');
   await page.locator('.fp-fillups').getByRole('button', { name: /Made-up Truck Stop/ }).first().click();
   await sheet(page).getByRole('button', { name: 'Delete this fill-up' }).click();
-  await expect(sheet(page)).toContainText('Delete this fill-up? It cannot be undone.');
+  await expect(sheet(page)).toContainText('Delete this fill-up? You can undo it for a few seconds.');
   const req = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/fuelups/F-made-up-0001/delete'));
   await sheet(page).getByRole('button', { name: 'Delete', exact: true }).click();
   await req;

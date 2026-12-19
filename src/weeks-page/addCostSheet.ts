@@ -1,6 +1,8 @@
 // "Add a cost" (docs/WEEKS_TRIPS_PLAN.md §6.5, §4.7, R12): a sheet with Date (today), Kind (Parking · Scale · Repair ·
 // Other, four buttons), Dollars and a Note. The same sheet changes or deletes a cost. It is a business expense of the
 // week of its date, on no trip. `readCost` is pure.
+import { localUndo } from '../ui/undo';
+import { confirmAction } from '../ui/confirm';
 import { COST_KINDS, COST_KIND_LABEL, kindOf, parseUsd, type CostKind, type CostStore, type OneOffExpense } from '../money/costs';
 import { h } from '../ui/dom';
 import { openSheet, type SheetHandle } from '../ui/sheet';
@@ -41,9 +43,14 @@ export function openCostSheet(o: CostSheetOptions): SheetHandle {
   const pick = (k: CostKind): void => { kind = k; kinds.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === k))); };
   const err = h('p', { class: 'ns-form-error', role: 'alert' });
   let sheet: SheetHandle | null = null;
-  const remove = e ? h('button', {
+  const remove: HTMLElement | null = e ? h('button', {
     type: 'button', class: 'ns-btn ns-btn-danger',
-    onclick: () => { const c = o.store.get(); o.store.set({ ...c, oneOffs: c.oneOffs.filter((x) => x.id !== e.id) }); sheet?.close(); },
+    onclick: () => {
+      confirmAction({
+        title: 'Delete this cost?', message: 'It is removed from the week. You can undo it for a few seconds.', confirmLabel: 'Delete cost', danger: true, opener: remove,
+        onConfirm: () => { const c = o.store.get(); o.store.set({ ...c, oneOffs: c.oneOffs.filter((x) => x.id !== e.id) }); sheet?.close(); localUndo('Cost deleted', 'Cost kept', () => o.store.set(c)); },
+      });
+    },
   }, 'Delete this cost') : null;
   const form = h('form', { class: 'ns-form wk-cost-form', novalidate: true },
     h('div', { class: 'ns-field' }, h('label', { for: date.id }, 'Date'), date),
@@ -60,6 +67,7 @@ export function openCostSheet(o: CostSheetOptions): SheetHandle {
     const oneOffs = e ? c.oneOffs.map((x) => (x.id === e.id ? { ...r.cost, id: e.id } : x)) : [...c.oneOffs, { ...r.cost, id: newId() }];
     o.store.set({ ...c, oneOffs });
     sheet?.close();
+    localUndo(e ? 'Cost changed' : 'Cost added', e ? 'Change undone' : 'Cost not added', () => o.store.set(c));
     o.onSaved?.(r.cost.date);
   });
   sheet = openSheet({ title: e ? 'Change the cost' : 'Add a cost', content: form, opener: o.opener ?? null });

@@ -47,6 +47,8 @@ export interface ForecastState {
   forecastId?: string;
   /** Null when the forecast ran in still air (no route weather yet). */
   weather?: WeatherImpact | null;
+  /** Changes when the weather the forecast ran with does ('' in still air). */
+  weatherKey?: string;
 }
 
 const EMPTY: ForecastState = {
@@ -172,7 +174,7 @@ export function createForecast(deps: ForecastDeps): Forecast {
       emit({
         status: 'ready', message: null, scenarios: main, reference, selected: have,
         scenario, hills: reference ? reference.sim.hills ?? hillForecasts(terrain, reference.sim) : [], forecastId: forecastId(route,prof,profile,scenario,seaLevelTempC,idleRate),
-        selectedPending: have === null, impact, routeLengthM: length, weather: wx,
+        selectedPending: have === null, impact, routeLengthM: length, weather: wx, weatherKey: wxKey,
       });
       if (have === null) {
         timer = setT(() => { timer = null; void withExtra(my, sel, main, reference, impact, length); }, TRUCK_OPT.sliderDebounceMs);
@@ -204,7 +206,7 @@ export function createForecast(deps: ForecastDeps): Forecast {
     if (my !== token || !all) return;
     emit({
       status: 'ready', message: null, scenario: state.scenario, hills: state.hills, forecastId: state.forecastId, scenarios: all, reference: all.find((x) => x.speedMph === reference?.speedMph) ?? reference,
-      selected: all.find((x) => x.speedMph === sel) ?? null, selectedPending: false, impact, routeLengthM: length, weather: state.weather ?? null,
+      selected: all.find((x) => x.speedMph === sel) ?? null, selectedPending: false, impact, routeLengthM: length, weather: state.weather ?? null, weatherKey: state.weatherKey ?? '',
     });
   }
 

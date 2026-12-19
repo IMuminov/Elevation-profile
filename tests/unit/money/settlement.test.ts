@@ -124,6 +124,18 @@ describe('the statement supersedes what was typed', () => {
     expect(added.map((x) => [x.id, x.totalUsd])).toEqual([['S1-20260107', 200]]);
     expect(applySettledFuel(added, [s])).toHaveLength(1); // the bot's copy (same id) replaces it, never both
   });
+  it('two transactions the same day within a gallon: each gets its own fill-up and id; a typed one takes the closest', () => {
+    const two = parseSettlements([{ ...RAW, id: 'ST-2', fuel: [
+      { date: '2026-01-07', city: 'A', state: 'UT', gallons: 40.8, retailUsd: 204, invoiceUsd: 163.2 },
+      { date: '2026-01-07', city: 'B', state: 'WY', gallons: 40.5, retailUsd: 202.5, invoiceUsd: 162 },
+    ] }])[0] as Settlement;
+    const added = applySettledFuel([], [two]);
+    expect(added.map((x) => [x.id, x.totalUsd]).sort()).toEqual([['S2-20260107', 163.2], ['S2-20260107-2', 162]]);
+    expect(applySettledFuel(added, [two])).toEqual(added); // twice = once
+    const typed = applySettledFuel([fill('f1', '2026-01-07T10:00', 40.4, 160)], [two]);
+    expect(typed.map((x) => [x.id, x.totalUsd]).sort()).toEqual([['S2-20260107', 163.2], ['f1', 162]]);
+    expect(applySettledFuel(typed, [two])).toEqual(typed);
+  });
   it('the ledger uses the statement for a settled week: typed weekly costs and tolls do not count; maintenance and costs added by hand do', () => {
     const loads = applySettledLoads(typed, [s]);
     const costs = { ...defaultCosts(), fixedWeekly: { ...defaultCosts().fixedWeekly, insurance: 999 }, tolls: { a: 50 }, maintPerMile: 0.1,

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, openDataItem, openFuelNow, openSettings, weeksPage } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openDataItem, openAdvanced, openFuelNow, openSettings, weeksPage } from './helpers';
 
 // What the Trips page held (Days · Fill-ups · Recorded), now on Weeks → Data since docs/WEEKS_TRIPS_PLAN.md Part 12, and
 // Today → Fuel now (design Part 8). Estimates are produced by the background job, as in fuel.spec.
@@ -52,9 +52,13 @@ test('phone: Weeks → Data lists the sources; Recorded days has the import and 
   await expect(page.getByText('Estimated', { exact: true })).toHaveCount(0);
 
   await openSettings(page);
-  await expect(page.getByRole('button', { name: /^Gross vehicle weight/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Cruising speed/ })).toBeVisible();
   await expect(page.locator('#tk-f-price')).toHaveCount(0); // no diesel price setting: it comes from the fill-ups
-  await expect(page.locator('.ns-page[data-page="settings"]')).toContainText('A load keeps the fuel estimate it was saved with');
+  await expect(page.locator('.ns-page[data-page="settings"]')).toContainText('The weight comes from each load');
+  // the settings the fill-ups replaced are under Advanced
+  const adv = await openAdvanced(page);
+  await expect(adv.getByRole('button', { name: /^Gross vehicle weight/ })).toBeVisible();
+  await expect(adv.getByRole('button', { name: /^Typical fuel economy/ })).toBeVisible();
   await expect(page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^(Import files|Check the bot|Recorded days)/ })).toHaveCount(0);
 });
 
@@ -83,7 +87,7 @@ test('iPad: the old Trips address opens Weeks; Data → Fill-ups, and Settings o
   await openDataItem(page, 'Fill-ups');
   await expect(page.locator('.fp-fillups')).toBeVisible();
   await openSettings(page);
-  await expect(page.getByRole('button', { name: /^Gross vehicle weight/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Cruising speed/ })).toBeVisible();
 });
 
 test("a load's saved estimate is the trip cost when its route is on the map", async ({ page }) => {

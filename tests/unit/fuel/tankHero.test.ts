@@ -16,7 +16,7 @@ describe('needleAt / gaugeWord', () => {
   });
   it('names the nearest mark', () => {
     expect(gaugeWord(0.27, 100)).toBe('about ¼ tank');
-    expect(gaugeWord(0.05, 50)).toBe('the gauge near E');
+    expect(gaugeWord(0.05, TANK.belowEGal + 5)).toBe('the gauge near E');
     expect(gaugeWord(0, 20)).toBe('below E on the gauge');
   });
 });
@@ -35,14 +35,14 @@ describe('tankHero', () => {
   it('enough fuel: arrives with the rest, no stop', () => {
     const t = tankHero(tank(142), 75, 'Oak Creek');
     expect(t.big).toBe('142');
-    expect(t.pill).toEqual({ text: '679 mi to E', tone: 'ok' });
+    expect(t.pill).toEqual({ text: `${Math.round((142 - TANK.belowEGal) * 7)} mi to E`, tone: 'ok' });
     expect(t.lead).toBe('Arrive in Oak Creek with ≈ 67 gal');
     expect(t.rest).toContain('No stop needed');
     expect(t.endAt!).toBeLessThan(t.nowAt!);
     expect(t.tone).toBe('ok');
   });
   it('reaches E on the way: warns', () => {
-    const t = tankHero(tank(70), 40, 'Oak Creek');
+    const t = tankHero(tank(TANK.belowEGal + 25), 40, 'Oak Creek');
     expect(t.tone).toBe('warn');
     expect(t.pill?.tone).toBe('ok');
     expect(t.rest).toContain('Fill up on the way');

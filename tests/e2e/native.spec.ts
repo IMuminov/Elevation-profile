@@ -41,11 +41,10 @@ async function installFakeApp(page: Page, extra: Record<string, unknown> = {}) {
   }, extra);
 }
 
-test('in the app: This phone group, and Export GPX saves through the app', async ({ page }) => {
+test('in the app: the Trip recorder and App version rows, and Export GPX saves through the app', async ({ page }) => {
   await installFakeApp(page);
   await boot(page, '/?tab=settings');
   const pg = page.locator('.ns-page[data-page="settings"]');
-  await expect(pg.getByRole('heading', { name: 'This phone' })).toBeVisible();
   await expect(pg.getByRole('button', { name: /Trip recorder/ })).toContainText('Recording · 12 rows not sent yet');
   await expect(pg.getByText('0.5.5')).toBeVisible();
   await pg.getByRole('button', { name: /Trip recorder/ }).click();
@@ -76,11 +75,11 @@ test('in the app: Export GPX calls file.save with a .gpx name and starts no down
   await expect(page.getByText(/Saved to Downloads\/Elevation\/route\.gpx/)).toBeVisible();
 });
 
-test('in a browser: no This phone group', async ({ page }) => {
+test('in a browser: no Trip recorder or App version row', async ({ page }) => {
   await boot(page, '/?tab=settings');
   const pg = page.locator('.ns-page[data-page="settings"]');
-  await expect(pg.getByRole('heading', { name: 'Fuel model' })).toBeVisible();
-  await expect(pg.getByRole('heading', { name: 'This phone' })).toHaveCount(0);
+  await expect(pg.getByRole('button', { name: /^Fuel model/ })).toBeVisible();
+  await expect(pg.getByRole('button', { name: /Trip recorder|App version/ })).toHaveCount(0);
 });
 
 test('in the app: recorded days are read from the phone with the bot down, and the day opens on the map', async ({ page }) => {
@@ -169,7 +168,7 @@ test('in a browser: no update check and no notice', async ({ page }) => {
   await mockMapNetwork(page);
   await page.goto('/?tab=settings');
   await page.clock.fastForward(10_000);
-  await expect(page.locator('.ns-page[data-page="settings"]').getByRole('heading', { name: 'Fuel model' })).toBeVisible();
+  await expect(page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Fuel model/ })).toBeVisible();
   expect(asked).not.toContain('/api/app/latest');
   await expect(page.locator('.toast-app-update')).toHaveCount(0);
 });

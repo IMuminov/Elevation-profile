@@ -100,14 +100,20 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
           import('../truck/live/liveController'),
           import('../truck/physics/transmissionModel'),
         ]);
-      const [{ lbToKg }, { monthSeaLevelTempC }] = await Promise.all([
+      const [{ lbToKg }, { monthSeaLevelTempC }, { loadRouteWeather }, { fetchJson }, { restsOn }, { spansKey }] = await Promise.all([
         import('../truck/physics/units'),
         import('../truck/physics/atmosphere'),
+        import('./loadWeather'),
+        import('../util/http'),
+        import('../weather/sharedRouteWeather'),
+        import('../weather/routeAir'),
       ]);
       client ??= new SimulationClient(createRouteWorker);
       const resolved = resolveSharedProfile();
       const now = Date.now();
       const load = loads.get(loadId);
+      // the weather forecast along the load's route, leaving at the pickup time (still air when none is reached)
+      const weather = await loadRouteWeather(route, profile, load ? stopInstant(load.pickup, 'start') : null, { fetchJ: fetchJson, now, rests: restsOn() });
       const before = inputs();
       const scenario = scenarioFor(route.coordinates, lbToKg(weightLb), cruiseMph, now);
       const costs = budget(fillups.all(), now, scenario);
@@ -116,7 +122,7 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
         terrain: terrainFromProfile(profile),
         profile: resolved.effective,
         drivetrain: defaultDrivetrain(),
-        base: { massKg: lbToKg(weightLb), seaLevelTempC: monthSeaLevelTempC(new Date()) },
+        base: { massKg: lbToKg(weightLb), seaLevelTempC: monthSeaLevelTempC(new Date()), ...(weather ? { weather } : {}) },
         speedsMph,
       });
       const generic = sims?.[0],
@@ -166,6 +172,7 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
             paired.promoted,
             version,
             monthSeaLevelTempC(new Date()),
+            weather ? spansKey(weather.spans) : '',
           ]),
           tripId: loadId,
           scope,
@@ -198,6 +205,7 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
         distanceM: sim.totals.distanceM,
         reducedFidelity: sim.coverage.reducedFidelity,
         terrainUsableFraction: sim.coverage.terrainUsableFraction,
+        weather: weather !== null,
       };
     },
     now: Date.now,

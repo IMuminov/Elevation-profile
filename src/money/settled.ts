@@ -38,25 +38,56 @@ export function applySettledLoads(loads: readonly Load[], settlements: readonly 
   });
 }
 
-/** The id of a billed transaction that had no fill-up (the bot uses the same one, so the two never both appear). */
-export const settlementFuelId = (s: Settlement, t: SettlementFuel): string => `S${s.id.replace(/\D/g, '')}-${t.date.replace(/-/g, '')}`;
+/** The id of a billed transaction that had no fill-up (the bot uses the same one, so the two never both appear). The
+ *  second transaction of the same day on a statement ends in "-2", the third in "-3". */
+export function settlementFuelId(s: Settlement, t: SettlementFuel): string {
+  const base = `S${s.id.replace(/\D/g, '')}-${t.date.replace(/-/g, '')}`;
+  const n = s.fuel.filter((x) => x.date === t.date).indexOf(t);
+  return n > 0 ? `${base}-${n + 1}` : base;
+}
 /** The fill-up's date on the clock where it was filled (a "Now" fill-up is a UTC instant, read in its own zone: the fuel
  *  card dates a transaction on the station's clock, so 11 PM in Mountain time is that day, not New York's next one). */
 export const fillupDay = (f: Pick<Fillup, 'when' | 'whenIsNow' | 'tz'>): string => (wallClock(f) ?? f.when).slice(0, 10);
 const sameFill = (f: Fillup, t: SettlementFuel): boolean => fillupDay(f) === t.date && Math.abs(f.gallons - t.gallons) <= 1;
 
+/** Which fill-up (index in `fillups`) each of a statement's transactions applies to: the one carrying its id; else one of
+ *  that day within 1 gallon, the closest pairs first, so two transactions the same day each take their own. Indexes in
+ *  `claimed` are taken already; the ones matched here are added to it. Same rule as the bot's. */
+function billedMatches(fillups: readonly Fillup[], s: Settlement, claimed: Set<number>): Map<SettlementFuel, number> {
+  const out = new Map<SettlementFuel, number>();
+  for (const t of s.fuel) {
+    const i = fillups.findIndex((f, k) => !claimed.has(k) && f.id === settlementFuelId(s, t));
+    if (i >= 0) { out.set(t, i); claimed.add(i); }
+  }
+  const pairs: { t: SettlementFuel; k: number; d: number }[] = [];
+  for (const t of s.fuel) {
+    if (out.has(t)) continue;
+    fillups.forEach((f, k) => { if (!claimed.has(k) && sameFill(f, t)) pairs.push({ t, k, d: Math.abs(f.gallons - t.gallons) }); });
+  }
+  pairs.sort((a, b) => a.d - b.d);
+  for (const { t, k } of pairs) {
+    if (out.has(t) || claimed.has(k)) continue;
+    out.set(t, k);
+    claimed.add(k);
+  }
+  return out;
+}
+
 /** Fill-ups with the statements' fuel applied (billed figures win; missing transactions added). Newest first. */
 export function applySettledFuel(fillups: readonly Fillup[], settlements: readonly Settlement[], removed: ReadonlySet<string> = new Set()): Fillup[] {
   const out = fillups.map((f) => ({ ...f }));
+  const claimed = new Set<number>(); // a fill-up takes one transaction only
   for (const s of settlements) {
+    const matched = billedMatches(out, s, claimed);
     for (const t of s.fuel) {
       const billed = { gallons: t.gallons, pricePerGal: round4(t.invoiceUsd / t.gallons), totalUsd: t.invoiceUsd, retailPerGal: round4(t.retailUsd / t.gallons), settlement: s.id };
-      const i = out.findIndex((f) => f.id === settlementFuelId(s, t) || sameFill(f, t));
+      const i = matched.get(t) ?? -1;
       if (i >= 0) {
         const f = out[i]!;
         out[i] = { ...f, ...billed, typedTotalUsd: f.typedTotalUsd ?? (f.settlement ? undefined : f.totalUsd) };
       } else if (!removed.has(settlementFuelId(s, t))) { // a billed fill-up the owner deleted stays deleted
         out.push({ id: settlementFuelId(s, t), ...billed, receiptNo: null, odometer: null, when: t.date, whenIsNow: false, location: { lat: null, lng: null, label: `${t.city}, ${t.state}` }, addedAt: s.statementDate });
+        claimed.add(out.length - 1);
       }
     }
   }

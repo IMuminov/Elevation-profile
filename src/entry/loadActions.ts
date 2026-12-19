@@ -1,11 +1,10 @@
 // The rate and deleting a load (phases/11.3): a one-field sheet and a confirm that names the route.
 import type { Load } from '../loads/api';
 import { routeTitle } from '../loads/format';
-import type { Outbox } from '../sync/outbox';
 import { sharedOutbox } from '../sync/shared';
 import { h } from '../ui/dom';
 import { openSheet, type SheetHandle } from '../ui/sheet';
-import { toast } from '../ui/toast';
+import { saveWithUndo, type UndoOutbox } from '../ui/undo';
 import { ENTRY } from '../config';
 import { parseNumber } from './fuelForm';
 
@@ -19,7 +18,7 @@ export function checkRate(text: string): { ok: true; rate: number } | { ok: fals
   return { ok: true, rate: Math.round(n * 100) / 100 };
 }
 
-export function openRateSheet(o: { load: Load; opener?: HTMLElement | null; outbox?: Pick<Outbox, 'add'> }): SheetHandle {
+export function openRateSheet(o: { load: Load; opener?: HTMLElement | null; outbox?: UndoOutbox }): SheetHandle {
   const n = ++seq;
   const outbox = o.outbox ?? sharedOutbox();
   const input = h('input', { id: `en-rate-${n}`, class: 'ns-input en-input en-big', name: 'rate', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'for example 2150', value: o.load.rate != null ? String(o.load.rate) : '' });
@@ -36,7 +35,7 @@ export function openRateSheet(o: { load: Load; opener?: HTMLElement | null; outb
     const r = checkRate(input.value);
     err.textContent = r.ok ? '' : r.error;
     if (!r.ok) { input.focus(); return; }
-    void outbox.add('load.rate', loadPath(o.load.id, 'rate'), { rate: r.rate }).then(() => { toast('Rate saved', { type: 'success' }); sheet?.close(); });
+    void saveWithUndo(outbox, { kind: 'load.rate', path: loadPath(o.load.id, 'rate'), body: { rate: r.rate }, message: 'Rate saved', undone: 'Rate not changed' }).then(() => { sheet?.close(); });
   });
   sheet = openSheet({ title: 'Rate', opener: o.opener ?? null, content: form });
   input.focus();
@@ -44,18 +43,18 @@ export function openRateSheet(o: { load: Load; opener?: HTMLElement | null; outb
   return sheet;
 }
 
-/** "Delete load": a confirm that names the route; nothing is deleted before the second tap. */
-export function confirmDeleteLoad(o: { load: Load; opener?: HTMLElement | null; outbox?: Pick<Outbox, 'add'>; onDeleted?(): void }): SheetHandle {
+/** "Delete load": a confirm that names the route; nothing is deleted before the second tap, and Undo for a few seconds after. */
+export function confirmDeleteLoad(o: { load: Load; opener?: HTMLElement | null; outbox?: UndoOutbox; onDeleted?(): void }): SheetHandle {
   const outbox = o.outbox ?? sharedOutbox();
   let sheet: SheetHandle | null = null;
   sheet = openSheet({
     title: 'Delete this load?', opener: o.opener ?? null,
     content: h('div', { class: 'ns-form en-form' },
-      h('p', null, `${routeTitle(o.load)} will be deleted. This cannot be undone.`),
+      h('p', null, `${routeTitle(o.load)} will be deleted. You can undo it for a few seconds.`),
       h('div', { class: 'ns-form-actions' },
         h('button', { type: 'button', class: 'ns-btn en-btn', onclick: () => sheet?.close() }, 'Keep it'),
         h('button', { type: 'button', class: 'ns-btn ns-btn-danger en-btn', onclick: () => {
-          void outbox.add('load.delete', loadPath(o.load.id, 'delete'), {}).then(() => { toast('Load deleted', { type: 'info' }); sheet?.close(); o.onDeleted?.(); });
+          void saveWithUndo(outbox, { kind: 'load.delete', path: loadPath(o.load.id, 'delete'), body: {}, message: 'Load deleted', undone: 'Load kept' }).then(() => { sheet?.close(); o.onDeleted?.(); });
         } }, 'Delete load'))),
   });
   return sheet;

@@ -69,8 +69,9 @@ test('logging out asks first when changes are waiting', async ({ page }) => {
   await add(page);
   await expect(weeksPage(page).locator('.sync-chip')).toContainText('1 not sent yet');
   await page.goto('/?tab=settings&debug');
-  await page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /Log out/ }).click();
+  await page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Load-board bot/ }).click();
+  await page.getByRole('dialog', { name: 'Log out?' }).getByRole('button', { name: 'Log out' }).click();
   await expect(page.getByRole('dialog')).toContainText('1 change was not sent yet. Log out anyway?');
   await page.getByRole('button', { name: 'Log out anyway' }).click();
-  await expect(page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /Log out/ })).toHaveCount(0);
+  await expect(page.locator('.ns-page[data-page="settings"]').getByRole('button', { name: /^Load-board bot/ })).toContainText('Log in');
 });

@@ -6,7 +6,7 @@ import { TANK } from '../config';
 import '../styles/fuel.css';
 import type { Load } from '../loads/api';
 import { routeTitle } from '../loads/format';
-import { addressesHash, isOutdated, loadGrossLb } from '../loads/fuelRecord';
+import { addressesHash, isOutdated, loadGrossLb, planWeather } from '../loads/fuelRecord';
 import { lbToKg } from '../truck/physics/units';
 import type { FuelView } from '../loads/fuelService';
 import { isLive } from '../loads/live';
@@ -39,8 +39,13 @@ import { savedMetrics } from './savedMetrics';
 import { tankLevel } from './tankLevel';
 import { tankHero } from './tankHero';
 import { weatherNote } from './routeFuel';
+import { createRoutesForecast } from '../weather/routesForecast';
+import { sharedRouteWeather } from '../weather/sharedRouteWeather';
 import { placeName, placeOf } from '../loads/summary';
 import type { FactSample } from '../work/dayFacts';
+
+/** What the saved plan says about the weather it drove through. */
+const PLAN_WX = { weather: ' · with the weather forecast', still: ' · no weather forecast for its days', before: '' } as const;
 
 export interface FuelNowDeps {
   store: Store;
@@ -100,7 +105,7 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
   const stopComparing = compareRoutes(store,forecast,getProfile,() => settings.get().cruiseMph,values => {
     predictions = values;
     for (const fn of listeners) fn();
-  });
+  }, deps.weather ? createRoutesForecast({ shared: sharedRouteWeather() }) : undefined);
   const unsubCalib = calib.subscribe(() => { syncProfile(); forecast.refresh(); });
   const metrics = createMetricsView();
   const speed = createSpeedPanel(settings);
@@ -171,7 +176,7 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
     const evidence = detail && detail.source !== 'default' ? ` · ${detail.tripCount} ${detail.source === 'lane' ? 'same-lane' : 'comparable'} trips${scenario?.promoted ? '' : ' (learning)'}` : '';
     summary.dataset.forecastId = f.forecastId ?? '';
     summary.hidden = !ref?.complete;
-    summary.textContent = showSaved ? `Saved plan · all miles including ${saved.deadheadMiles.toFixed(0)} empty mi${evidence}`
+    summary.textContent = showSaved ? `Saved plan · all miles including ${saved.deadheadMiles.toFixed(0)} empty mi${PLAN_WX[planWeather(saved)]}${evidence}`
       : `${scenario?.promoted ? 'Personalized' : 'Generic'} route · ${(idle*distance).toFixed(1)} gal planned idle · ${stopText}${f.weather ? ` · ${weatherNote(f.weather)}` : ''}${evidence}${arrival ? ' · Travel estimate without required breaks or appointments ' + arrival : ''}`;
     const revision = s.tripPlannedM !== null ? 'reroute' : 'late';
     if (s.liveMode !== 'gps') rerouteId = '';

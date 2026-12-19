@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, openFuelNow, openSettings, openTruckSheet, showMode, waitForProfile } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openAdvanced, openFuelNow, openSettings, openTruckSheet, showMode, waitForProfile } from './helpers';
 
 const A: [number, number] = [-74.1724, 40.7357];
 const B: [number, number] = [-87.9065, 43.035];
@@ -121,14 +121,17 @@ test('settings: three ordinary truck settings validate and persist after reload;
     await sheet.getByRole('button', { name: 'Done' }).click();
     await expect(sheet).toBeHidden();
   };
+  // cruising speed is on Settings itself; weight and typical MPG (replaced by the fill-ups) are under Advanced
+  await set('Cruising speed', '68');
+  const rows = page.locator('.ns-page[data-page="settings"]');
+  await expect(rows.getByRole('button', { name: /^Cruising speed/ })).toContainText('68 mph');
+  await expect(rows.getByRole('button', { name: /^Gross vehicle weight/ })).toHaveCount(0);
+  await openAdvanced(page);
   await set('Gross vehicle weight', '62000');
   await set('Typical fuel economy', '7.5');
-  await set('Normal cruising speed', '68');
   await expect(page.locator('#tk-f-price')).toHaveCount(0); // the price comes from the fill-ups
-  const rows = page.locator('.ns-page[data-page="settings"]');
   await expect(rows.getByRole('button', { name: /^Gross vehicle weight/ })).toContainText('62,000 lb');
   await expect(rows.getByRole('button', { name: /^Typical fuel economy/ })).toContainText('7.5 mpg');
-  await expect(rows.getByRole('button', { name: /^Normal cruising speed/ })).toContainText('68 mph');
   // invalid input is rejected with a message, the sheet stays open and nothing is saved
   const sheet = await openTruckSheet(page, 'Gross vehicle weight');
   await sheet.locator('input').fill('5');
@@ -143,11 +146,20 @@ test('settings: three ordinary truck settings validate and persist after reload;
   // the reload opens the page it was on, not the Map (the map starts with the Map page): wait for the app itself
   await page.waitForFunction(() => window.__store !== undefined);
   await openSettings(page);
+  await expect(rows.getByRole('button', { name: /^Cruising speed/ })).toContainText('68 mph');
+  await openAdvanced(page);
   await expect(rows.getByRole('button', { name: /^Gross vehicle weight/ })).toContainText('62,000 lb');
   await expect(rows.getByRole('button', { name: /^Typical fuel economy/ })).toContainText('7.5 mpg');
-  await expect(rows.getByRole('button', { name: /^Normal cruising speed/ })).toContainText('68 mph');
-  await rows.getByRole('button', { name: 'Reset to defaults' }).click();
+  // Reset asks first; Cancel keeps everything
+  await rows.getByRole('button', { name: /^Reset truck settings to defaults/ }).click();
+  await page.getByRole('dialog', { name: 'Reset truck settings?' }).getByRole('button', { name: 'Cancel' }).click();
+  await expect(rows.getByRole('button', { name: /^Gross vehicle weight/ })).toContainText('62,000 lb');
+  await rows.getByRole('button', { name: /^Reset truck settings to defaults/ }).click();
+  await page.getByRole('dialog', { name: 'Reset truck settings?' }).getByRole('button', { name: 'Reset' }).click();
   await expect(rows.getByRole('button', { name: /^Gross vehicle weight/ })).toContainText('55,000 lb');
+  // and Undo puts them back
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(rows.getByRole('button', { name: /^Gross vehicle weight/ })).toContainText('62,000 lb');
 });
 
 test('truck page: a forecast that cannot finish the route shows no misleading numbers', async ({ page }) => {
@@ -188,7 +200,7 @@ test('truck page: no serious axe violations (all sections open) and targets are 
   }
   await openSettings(page);
   await audit('.ns-page[data-page="settings"]');
-  await page.getByRole('button', { name: /^Advanced truck model/ }).click();
+  await openAdvanced(page);
   await expect(page.getByRole('heading', { name: 'Model parameters' })).toBeVisible();
   await audit('.ns-page[data-page="settings"]');
 });

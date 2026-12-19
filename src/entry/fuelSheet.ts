@@ -2,10 +2,9 @@
 // "Here" when saving, and hands the change to the outbox, which shows it at once and sends it when it can.
 import { ENTRY } from '../config';
 import { sharedOutbox } from '../sync/shared';
-import type { Outbox } from '../sync/outbox';
 import { h } from '../ui/dom';
 import { openSheet, type SheetHandle } from '../ui/sheet';
-import { toast } from '../ui/toast';
+import { saveWithUndo, type UndoOutbox } from '../ui/undo';
 import { checkFuel, fuelBody, totalLine, wallOf, type FuelErrors } from './fuelForm';
 import { browserHere, type HereFinder } from './geo';
 
@@ -14,7 +13,7 @@ let seq = 0;
 
 export interface FuelSheetOptions {
   opener?: HTMLElement | null;
-  outbox?: Pick<Outbox, 'add'>;
+  outbox?: UndoOutbox;
   here?: HereFinder;
   now?(): Date;
   uuid?(): string;
@@ -121,10 +120,13 @@ export function openFuelSheet(o: FuelSheetOptions = {}): SheetHandle {
       }
       if (!place) return;
       const id = (o.uuid ?? (() => crypto.randomUUID()))();
-      await outbox.add('fuelup.add', '/fuelups', fuelBody(id, f, place));
-      rememberPrice(f.pricePerGal);
       const offline = o.online ? !o.online() : typeof navigator !== 'undefined' && navigator.onLine === false;
-      toast(offline ? 'Fill-up saved on this phone. It will be sent when there is a connection.' : 'Fill-up saved', { type: 'success' });
+      await saveWithUndo(outbox, {
+        kind: 'fuelup.add', path: '/fuelups', body: fuelBody(id, f, place),
+        message: offline ? 'Fill-up saved on this phone. It will be sent when there is a connection.' : 'Fill-up saved',
+        undone: 'Fill-up not saved',
+      });
+      rememberPrice(f.pricePerGal);
       sheet?.close();
     })();
   });

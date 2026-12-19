@@ -416,9 +416,11 @@ export const FILLUPS = {
 export const TANK = {
   /** Gallons in both tanks filled to the click (2 × 120 less the air space at the top). */
   fullGal: 230,
-  /** Gallons still in the tanks when the dash needle reads E: the first fill-up with the gauge read before and after
-   *  (about 1/8 before, just under F after, 150 gal pumped). Refined as more readings come in. */
-  belowEGal: 45,
+  /** Gallons still in the tanks when the dash needle is down at E (the bottom of the red). Owner's readings, gallons
+   *  pumped to the click (2026-12-18): from 1/8 (where the red starts) 150 gal; from the middle of the red 167 gal;
+   *  one tank of dash readings F to about 1/2 on about 100 gal. So full to E is about 175 gal: 230 - 175 = 55.
+   *  Refined as more readings come in. */
+  belowEGal: 55,
   /** Driving since the fill-up comes from the recording; a fill-up this recent counts as no driving yet (ms). */
   freshMs: 60 * 60_000,
   /** The open Fuel now screen reads the recording again this often (ms). */
@@ -507,6 +509,9 @@ export const STATE_ZONES: Readonly<Record<string, string>> = {
 export const FINANCE = {
   /** Fuel model identity saved with every estimate; bump when the simulator changes. */
   fuelModelVersion: 'truck-sim-4',
+  /** Added to the saved model version: the plan drove through the weather forecast ('+wx'), or looked for one and found
+   *  none ('+still'). The bot keeps the version as it is. A plan without either is from before (owner, 2026-12-18). */
+  fuelWeatherTag: { weather: '+wx', still: '+still' },
   /** Mixed-trip MPG for deadhead miles that the route simulation does not cover, used only until the fill-ups give a
    *  measured one (src/fuel/measuredMpg.ts): an old 8.1 dash-mpg trip in ground miles. */
   deadheadMpg: 7.75,
@@ -1149,6 +1154,12 @@ export const DEVICE_BACKUP = {
   ] as readonly string[],
 } as const;
 /** Offline copy and outbox (src/sync/): changes made in the app are kept on the device until the bot has them. */
+/** Undo after a save or a delete (owner, 2026-12-18: "an undo that appears for at least 5 seconds"). A change to the
+ *  bot is held on the device this long before it is sent, so Undo only has to drop it. */
+export const UNDO = {
+  ms: 8_000,
+} as const;
+
 export const SYNC = {
   /** While something waits, the outbox is tried again this often. */
   flushEveryMs: 60_000,

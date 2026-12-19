@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Load } from '../../../src/loads/api';
 import { createFuelJob, type FuelJobDeps, type FuelSettings } from '../../../src/loads/fuelJob';
 import { LocalFuelStore } from '../../../src/loads/fuelStore';
+import { buildFuelRecord, loadGrossLb, planWeather } from '../../../src/loads/fuelRecord';
 import type { Profile, Route } from '../../../src/types';
 
 const load = (id: string, addedAt: string, over: Partial<Load> = {}): Load => ({
@@ -195,5 +196,29 @@ describe('fuelJob', () => {
     expect(t.store.get('a')).toBeNull();
     await t.advance(1100);
     expect(t.store.get('a')?.gallons).toBeCloseTo(50, 1);
+  });
+
+  it('redoes a plan made before the weather once, for a load not yet delivered only', async () => {
+    const t = setup({ simulate: async () => ({ speedMph: 65, fuelGal: 90, distanceM: 804672, reducedFidelity: false, terrainUsableFraction: 1, weather: true }) });
+    const open = load('open', '2026-12-08T10:00:00Z'), done = load('done', '2026-12-07T10:00:00Z', { deliveredAt: '2026-12-08T10:00:00Z' });
+    const old = (id: string) => ({ ...buildFuelRecord({ load: id === 'open' ? open : done, sim: { speedMph: 65, fuelGal: 80, distanceM: 804672, reducedFidelity: false, terrainUsableFraction: 1 }, weightLb: loadGrossLb(open).lb, cruiseMph: 65, zipOnly: false, nowIso: '2026-12-08T10:00:00Z' }) });
+    await t.store.put(old('open'), { replace: true });
+    await t.store.put(old('done'), { replace: true });
+    t.job.setLoads([open, done]);
+    await t.advance(1000);
+    expect(planWeather(t.store.get('open')!)).toBe('weather');
+    expect(planWeather(t.store.get('done')!)).toBe('before'); // a delivered load keeps its plan
+    t.job.setLoads([open, done]);
+    await t.advance(10_000);
+    expect(t.job.state('open')).toBe('done');
+  });
+
+  it('does not repeat the redo when the run cannot say whether it had the weather', async () => {
+    const t = setup();
+    const l = load('a', '2026-12-08T10:00:00Z');
+    t.job.setLoads([l]);
+    await t.advance(10_000);
+    expect(t.calls.simulate).toBe(1);
+    expect(t.job.state('a')).toBe('done');
   });
 });
