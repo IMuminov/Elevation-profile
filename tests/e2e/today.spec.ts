@@ -309,15 +309,24 @@ test('while the tracker follows the load the counters go by the miles driven', a
   await expect.poll(() => page.evaluate(() => { const s = window.__store!.get(); return s.routeSource.kind === 'load' && s.profile !== null; }), { timeout: 20_000 }).toBe(true);
   const safety = page.getByRole('button', { name: 'I understand' });
   if (await safety.isVisible()) await page.getByRole('button', { name: 'Cancel' }).click();
-  // the app starts live navigation by itself on a live load; with no GPS fix here it turns it off again a moment later,
-  // which can land after the simulator is switched on: switch it on again until it stays
-  await expect.poll(() => page.evaluate(() => {
-    const s = window.__store!.get();
-    if (s.liveMode !== 'sim' || !s.progress) {
-      window.__store!.set({ liveMode: 'sim', progress: { distanceAlong: s.profile!.stats.totalDistance * 0.4, offsetMeters: 0, segmentIndex: 0, offRoute: false, snapped: [0, 0] }, speedMps: 27 });
-    }
-    return document.querySelector<HTMLElement>('.ns-page[data-page="today"] .td-ct-note')?.hidden ?? false;
-  }), { timeout: 10_000 }).toBe(true);
+  // the truck is 40 % of the way along the load's route: a made-up position given to the browser, then Start driving
+  // (the app starts live navigation by itself on a live load, but with no position it had turned it off again)
+  const at = await page.evaluate(() => {
+    const p = window.__store!.get().profile!;
+    const want = p.stats.totalDistance * 0.405;
+    const q = p.points.find((x) => x.d >= want)!;
+    return [q.lng, q.lat] as const;
+  });
+  await page.context().grantPermissions(['geolocation']);
+  await page.context().setGeolocation({ longitude: at[0], latitude: at[1], accuracy: 10 });
+  await expect(async () => {
+    await page.evaluate(() => {
+      localStorage.setItem('ep:safety-ack', '1');
+      // as the app does when it opens on Today during a live load: driving starts, the page stays
+      if (window.__store!.get().liveMode === 'off') window.dispatchEvent(new CustomEvent('ep:start-nav', { detail: { showElevation: false } }));
+    });
+    expect(await page.evaluate(() => { const st = window.__store!.get(); return st.liveMode === 'gps' && st.progress !== null; })).toBe(true);
+  }).toPass({ timeout: 20_000 });
   await expect(today(page).locator('.td-ct-note')).toBeHidden();
   await expect(today(page).locator('.td-line')).toContainText('mi to go');
   // the route's own elevation instead of a plain bar, the truck on it at 40 %

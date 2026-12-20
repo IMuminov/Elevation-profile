@@ -1,0 +1,362 @@
+/*
+ * The Map page (src/ui/layout.ts). Two views, one switch (Route · Elevation), the same on every screen:
+ *
+ *   workspace (iPad and wider):  [side panel: stops, switch, the view's card] [ map            ]   Route
+ *                                                                              [ elevation band ]
+ *                                [side panel                               ] [ elevation chart ]   Elevation
+ *   phone:  stops card + switch over the map, the Route card in a bottom sheet                     Route
+ *           switch, then the chart with the Elevation card under it ("graph focus")                Elevation
+ *
+ * While driving the drive bar sits above the chart (and above the Route card in the phone's sheet).
+ * Colours come from tokens.css; the cards use the same shapes as Today and Weeks (native.css).
+ */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+#app {
+  --side-w: 360px;
+  --side-eff: 0px;
+  --band-h: 0px;
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+
+/* ---- the side panel: stops card, view switch (and, on a wide screen, the view's card) ---- */
+.side-panel {
+  position: absolute; z-index: 7; top: calc(8px + var(--safe-t)); left: 8px; right: 64px; max-height: 55vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  padding: 4px 6px 14px; margin: -4px -6px 0; /* room for card shadows inside the scroll container */
+}
+.side-panel > * { pointer-events: auto; }
+.route-panel { position: static; width: auto; max-height: none; overflow: visible; }
+.rp-actions .rp-btn:not(.primary) { width: var(--ctl-h); padding: 0; flex: none; }
+.rp-failed { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--c-bad); }
+.rp-failed[hidden] { display: none; }
+.rp-failed .rp-btn { margin-left: auto; color: var(--c-fg); }
+
+.offline-banner {
+  position: absolute; left: 50%; top: calc(8px + var(--safe-t)); transform: translateX(-50%); z-index: 30; padding: 8px 14px; border-radius: 20px;
+  background: #424242; color: #fff; font-size: 13px; box-shadow: var(--shadow); pointer-events: none;
+}
+.map-status {
+  position: absolute; z-index: 12; top: calc(var(--safe-t) + 10px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  max-width: min(560px, calc(100% - 24px)); padding: 6px 8px 6px 14px; border-radius: 14px; background: var(--c-panel); color: var(--c-fg);
+  border: 1px solid var(--c-border); box-shadow: var(--shadow); font-size: 14px;
+}
+.map-status .pp-btn { min-height: 44px; white-space: nowrap; }
+
+/* the live load's banner above the stops card */
+.live-load-banner {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border-radius: var(--radius);
+  border: 1px solid var(--c-border); background: var(--c-glass); color: var(--c-fg); box-shadow: var(--shadow-sm);
+}
+.live-load-banner[hidden] { display: none; }
+.llb-text { flex: 1; min-width: 0; font-size: 14px; }
+.llb-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-weight: 650; color: var(--c-primary); }
+
+/* ---- the view switch: one segmented control, like the tabs of Weeks ---- */
+.map-menu {
+  display: flex; flex: none; padding: 3px; border-radius: 14px; background: var(--c-field); border: 1px solid var(--c-border); box-shadow: var(--shadow-sm);
+}
+.mm-btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: var(--c-muted); font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; display: flex; align-items: stretch; -webkit-tap-highlight-color: transparent; }
+.mm-in { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 11px; padding: 0 10px; }
+.mm-btn[aria-pressed='true'] { color: var(--c-fg); }
+.mm-btn[aria-pressed='true'] .mm-in { background: var(--c-card); box-shadow: var(--shadow-sm); color: var(--c-primary); }
+.mm-btn:focus-visible { outline: none; }
+.mm-btn:focus-visible .mm-in { outline: 3px solid var(--c-primary); outline-offset: -3px; }
+
+/* ---- the card of the current view ---- */
+.mode-box { display: flex; flex-direction: column; flex: none; }
+.mode-card[hidden] { display: none !important; }
+.route-card, .elev-card, .ec-content, .rc-body { display: flex; flex-direction: column; gap: 12px; }
+.route-card [hidden], .elev-card [hidden] { display: none !important; }
+.route-card button, .elev-card button, .drive-bar button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.route-card :focus-visible, .elev-card :focus-visible, .drive-bar :focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
+.rc-empty, .rc-loading, .rc-note, .ec-note { margin: 0; font-size: 14px; line-height: 1.4; color: var(--c-muted); }
+.rc-loading { padding: 16px; border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-border); animation: rc-pulse 1.2s ease-in-out infinite; }
+@keyframes rc-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .rc-loading { animation: none; } }
+.rc-title, .ec-title { margin: 4px 4px -4px; font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--c-muted); }
+
+/* Route card: the selected route, big */
+.rc-hero { padding: var(--ns-card-pad, 16px); border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-border); display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
+.rc-name { font-size: 14px; font-weight: 650; color: var(--c-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.rc-big strong { font-size: 40px; line-height: 1.05; font-weight: 750; letter-spacing: -.02em; }
+.rc-big span { font-size: 18px; font-weight: 600; color: var(--c-muted); }
+.rc-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--c-border); }
+.rc-fig { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.rc-fig-l { font-size: 13px; color: var(--c-muted); }
+.rc-fig-v { font-size: 20px; font-weight: 700; white-space: nowrap; }
+.rc-fig-s { font-size: 12px; color: var(--c-muted); }
+.rc-fig[data-tone='warn'] .rc-fig-v, .rc-fig[data-tone='warn'] .rc-fig-s { color: var(--c-warn); }
+.rc-fig[data-tone='total'] .rc-fig-v { color: var(--c-primary); }
+
+/* Route card: the routes to choose from, each with its cost and the difference from the selected one */
+.rc-compare, .rc-routes { display: flex; flex-direction: column; gap: 8px; }
+.rc-route {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; min-height: 64px; padding: 12px 14px; border-radius: 14px;
+  border: 1px solid var(--c-border); background: var(--c-card); text-align: left; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.rc-route:active { background: var(--c-field-hover); }
+.rc-route[aria-pressed='true'] { border-color: var(--c-primary); box-shadow: inset 0 0 0 1px var(--c-primary); background: color-mix(in srgb, var(--c-primary) 7%, var(--c-card)); }
+.rc-route-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rc-route-title { font-size: 16px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-route-facts { font-size: 14px; }
+.rc-route-parts { font-size: 13px; color: var(--c-muted); }
+.rc-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.rc-badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 650; line-height: 1.35; background: var(--tag-entered-bg); color: var(--tag-entered-fg); }
+.rc-badge[data-kind='ok'] { background: var(--tag-measured-bg); color: var(--tag-measured-fg); }
+.rc-route-cost { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.rc-route-total { font-size: 20px; font-weight: 700; }
+.rc-diff { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.rc-diff[data-tone='ok'] { color: var(--c-ok); }
+.rc-diff[data-tone='bad'] { color: var(--c-bad); }
+.rc-diff[data-tone='muted'] { color: var(--c-muted); }
+.rc-note { margin: 0 4px; font-size: 13px; }
+
+.rc-drive {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border: 0; border-radius: 16px;
+  background: var(--c-primary); color: var(--c-on-primary) !important; font-size: 17px !important; font-weight: 650 !important; cursor: pointer;
+}
+.rc-drive:disabled { opacity: .45; cursor: default; }
+.rc-drive.is-driving { background: var(--c-field); color: var(--c-fg) !important; border: 1px solid var(--c-border); }
+.rc-rows .ns-row-sub { white-space: normal; }
+.rc-spark { flex: none; width: 84px; height: 30px; }
+.rc-spark path { fill: var(--grade-2); stroke: var(--c-fg); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.route-card .rp-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding-top: 0; border-top: 0; overflow: visible; }
+.route-card .rp-tools .rp-tool { width: auto; min-height: 52px; flex-direction: column; gap: 3px; padding: 4px 2px; border-radius: var(--radius-sm); }
+.rp-tool-text { font-size: 12px; font-weight: 600; line-height: 1.1; white-space: nowrap; }
+
+/* Elevation card: four figures, then the steep grades in the order they are driven */
+.ec-figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ec-fig { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 64px; padding: 12px 14px; border-radius: 14px; background: var(--c-card); border: 1px solid var(--c-border); text-align: left; font-variant-numeric: tabular-nums; }
+button.ec-fig { cursor: pointer; }
+button.ec-fig:active { background: var(--c-field-hover); }
+.ec-fig-l { font-size: 13px; color: var(--c-muted); }
+.ec-fig-v { font-size: 20px; font-weight: 700; white-space: nowrap; }
+.ec-fig-s { font-size: 12px; color: var(--c-muted); }
+.ec-list { border-radius: 14px; background: var(--c-card); border: 1px solid var(--c-border); overflow: hidden; }
+.ec-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 12px 8px 14px; border: 0; background: none; text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
+.ec-row + .ec-row { border-top: 1px solid var(--c-border); }
+.ec-row:active { background: var(--c-field-hover); }
+.ec-row-mark { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; color: #fff; background: var(--grade-climb); }
+.ec-row[data-dir='down'] .ec-row-mark { background: var(--grade-descent); }
+.ec-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ec-row-title { font-size: 16px; font-weight: 600; }
+.ec-row-sub { font-size: 13px; color: var(--c-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ec-row-where { flex: none; font-size: 13px; color: var(--c-muted); text-align: right; max-width: 42%; }
+.ec-row-chev { flex: none; display: inline-flex; color: var(--c-muted); }
+.ec-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 14px; background: var(--c-card); border: 1px solid var(--c-border); }
+.ec-empty p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--c-muted); }
+.ec-empty .rp-btn { padding: 0 16px; }
+
+/* ---- the drive bar (only while driving) ---- */
+.drive-bar { flex: none; container-type: inline-size; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-border); color: var(--c-fg); font-variant-numeric: tabular-nums; }
+.drive-bar[hidden], .drive-bar [hidden] { display: none !important; }
+.db-row { display: flex; align-items: stretch; gap: 10px; }
+.db-cells { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; }
+.db-cell { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.db-next { grid-column: 1 / -1; padding-top: 8px; border-top: 1px solid var(--c-border); flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.db-next .db-label { flex-basis: 100%; }
+.db-label { font-size: 12px; font-weight: 600; color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.db-num { font-size: 22px; font-weight: 750; line-height: 1.15; white-space: nowrap; letter-spacing: -.01em; }
+.db-sub { font-size: 13px; color: var(--c-muted); white-space: nowrap; }
+.db-next .db-num { font-size: 18px; }
+.drive-bar.is-waiting .db-cells { opacity: .55; }
+.db-stop { flex: none; align-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 60px; min-height: 56px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--c-border); background: var(--c-field); font-size: 13px !important; font-weight: 650 !important; cursor: pointer; }
+.db-off { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--c-warn-bg); color: var(--c-warn); font-size: 14px; font-weight: 600; }
+.db-off-text { flex: 1 1 180px; }
+.db-off-btn { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid currentColor; background: none; font-weight: 650 !important; cursor: pointer; }
+.db-off-btn:disabled { opacity: .6; cursor: default; }
+.db-wait { font-size: 13px; color: var(--c-muted); }
+@container (min-width: 620px) {
+  /* fixed widths: a figure that changes length must not push the ones beside it */
+  .db-cells { grid-template-columns: 76px 96px 88px minmax(0, 1fr); gap: 8px 20px; }
+  .db-next { grid-column: auto; padding-top: 0; border-top: 0; padding-left: 20px; border-left: 1px solid var(--c-border); }
+  .db-stop { flex-direction: row; gap: 6px; min-height: 48px; padding: 0 16px; font-size: 15px !important; }
+}
+
+/* ---- the elevation chart panel ---- */
+.pp-header { min-height: 44px; }
+.pp-title { font-size: 15px; font-weight: 700; }
+.pp-sub { font-size: 14px; opacity: 1; color: var(--c-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-head-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.pp-btn.pp-icon { width: 44px; min-width: 44px; padding: 0; }
+.pp-status:not(:empty) { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 2px; font-size: 15px; }
+.pp-legend { margin: 6px 0 0; align-items: center; color: var(--c-muted); }
+.pp-legend-cap { font-weight: 650; }
+.pp-back { gap: 6px; }
+.pp-back-text { font-weight: 700; }
+/* the live place name, between the first two distance labels of the dashboard chart (src/ui/cityLabel.ts) */
+.pp-city { position: absolute; z-index: 1; box-sizing: border-box; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; line-height: 1.2; color: var(--c-primary); pointer-events: none; }
+.pp-city[hidden] { display: none; }
+/* full screen: only the phone's Elevation view has it */
+.pp-full { display: none; }
+
+/* ============================ phone ============================ */
+.profile-panel.sheet {
+  position: fixed; left: var(--nav-l); right: 0; bottom: var(--nav-b); z-index: 8; display: flex; flex-direction: column; border-radius: 18px 18px 0 0;
+  padding: 0 var(--ns-gutter, 12px); max-width: none; will-change: transform; background: var(--c-bg); -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.sheet-handle { display: flex; justify-content: center; align-items: center; width: 100%; min-height: 28px; padding: 0; border: 0; background: transparent; cursor: grab; touch-action: none; flex: none; }
+.sheet-grip { width: 44px; height: 5px; border-radius: 3px; background: rgba(127, 127, 127, 0.6); }
+.profile-panel.sheet .pp-body { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
+.profile-panel.dock .sheet-handle { display: none; }
+#app:not(.workspace) .mode-box { padding: 0 0 14px; }
+/* Route view: the sheet carries the drive bar and the Route card; the chart is the Elevation view */
+:root[data-compact] #app:not(.graph-focus) .profile-panel :is(.pp-header, .pp-status, .pp-chart-wrap, .pp-legend) { display: none; }
+:root[data-compact] .pp-legend { display: none !important; }
+/* an opened planner sits above the sheet */
+#app:not(.workspace) .side-panel:has(.route-panel:not(.collapsed)) { z-index: 9; max-height: calc(100dvh - 16px - var(--safe-t)); }
+
+/* Elevation view ("graph focus"): the switch, then the chart, then the Elevation card. The map keeps its size and state;
+   hiding (not resizing) takes it and its controls out of view, focus and the accessibility tree. */
+:root #app.graph-focus { --gf-top: var(--safe-t); --gf-menu: 62px; }
+:root #app.graph-focus #map,
+:root #app.graph-focus .route-pill,
+:root #app.graph-focus .side-panel > :not(.map-menu) { visibility: hidden; pointer-events: none; }
+:root #app.graph-focus #ui-root .side-panel { z-index: 10; right: 8px; overflow: visible; }
+:root #app.graph-focus .side-panel > :not(.map-menu) { display: none; }
+:root #app.graph-focus .map-menu { box-shadow: none; }
+:root #app.graph-focus .profile-panel.sheet,
+:root #app.graph-focus .gf-empty {
+  position: fixed; z-index: 9; display: flex; flex-direction: column; box-sizing: border-box; top: 0; left: var(--nav-l); right: 0; bottom: var(--nav-b);
+  height: auto; transform: none; transition: none; border: 0; border-radius: 0; box-shadow: none; max-width: none; margin: 0;
+  padding: calc(var(--gf-top) + var(--gf-menu) + 4px) 0 0; background: var(--c-bg);
+}
+:root #app.graph-focus .profile-panel.sheet[hidden], :root #app.graph-focus .gf-empty[hidden] { display: none; }
+:root #app.graph-focus .profile-panel :is(.sheet-handle, .pp-expand) { display: none; }
+:root #app.graph-focus .pp-header { flex: none; padding: 0 calc(var(--ns-gutter, 12px) + var(--safe-r)) 0 calc(var(--ns-gutter, 12px) + 4px); }
+:root #app.graph-focus .pp-title { font-size: 17px; }
+:root #app.graph-focus .pp-full { display: inline-flex; }
+:root #app.graph-focus .pp-body { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; padding: 4px calc(var(--ns-gutter, 12px) + var(--safe-r)) 0 var(--ns-gutter, 12px); gap: 12px; }
+:root #app.graph-focus .pp-chart-wrap { flex: none; height: clamp(230px, 42vh, 400px); position: relative; border-radius: 18px; border: 1px solid var(--c-border); background: var(--c-card); overflow: hidden; }
+:root #app.graph-focus .pp-chart { position: absolute; inset: 6px 4px 2px 2px; height: auto; width: auto; }
+:root #app.graph-focus .gf-empty-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 0 24px; text-align: center; font-size: 18px; color: var(--c-muted); }
+:root #app.graph-focus .gf-empty-body p { margin: 0; }
+:root #app.graph-focus .gf-plan { min-height: 48px; padding: 0 18px; font-size: 16px; }
+.gf-empty { display: none; }
+/* a rotated phone, and full screen: the chart alone takes the room */
+@media (max-height: 520px) {
+  :root #app.graph-focus .pp-body { overflow: hidden; padding-bottom: 6px; }
+  :root #app.graph-focus .pp-chart-wrap { flex: 1 1 auto; height: auto; min-height: 0; }
+  :root #app.graph-focus .mode-box { display: none; }
+  :root #app.graph-focus .pp-sub { display: none; }
+  :root #app.graph-focus .pp-header { position: absolute; z-index: 3; top: calc(var(--gf-top) + var(--gf-menu) + 6px); right: 6px; padding: 0; min-height: 0; }
+  :root #app.graph-focus .pp-title { display: none; }
+  :root #app.graph-focus .side-panel { max-width: 320px; }
+  /* driving on a rotated phone: the bar is one short row and leaves the corner to the chart's two buttons */
+  :root #app.graph-focus .drive-bar { margin-right: 108px; padding: 6px 10px; gap: 4px; }
+  :root #app.graph-focus .db-cells { grid-template-columns: 84px 80px 72px minmax(0, 1fr); gap: 4px 12px; }
+  :root #app.graph-focus .db-next { grid-column: auto; padding-top: 0; border-top: 0; padding-left: 14px; border-left: 1px solid var(--c-border); flex-wrap: nowrap; flex-direction: column; align-items: stretch; gap: 1px; }
+  :root #app.graph-focus .db-next .db-label { flex-basis: auto; }
+  :root #app.graph-focus .db-num, :root #app.graph-focus .db-next .db-num { font-size: 18px; overflow: hidden; text-overflow: ellipsis; }
+  :root #app.graph-focus .db-next .db-sub { display: none; }
+  :root #app.graph-focus .db-left { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 4px; }
+  :root #app.graph-focus .db-left .db-label { flex-basis: 100%; }
+  :root #app.graph-focus .db-left .db-sub { font-size: 12px; }
+  :root #app.graph-focus .db-stop { flex-direction: row; gap: 6px; min-height: 44px; }
+}
+/* a small rotated phone: tighter columns and Stop as its square alone, so the next steep grade can be read whole */
+@media (max-height: 520px) and (max-width: 720px) {
+  :root #app.graph-focus .db-cells { grid-template-columns: 72px 62px 56px minmax(0, 1fr); gap: 4px 8px; }
+  :root #app.graph-focus .db-next { padding-left: 8px; }
+  :root #app.graph-focus .db-num { font-size: 16px; }
+  :root #app.graph-focus .db-next .db-num { font-size: 14px; line-height: 1.48; letter-spacing: 0; }
+  :root #app.graph-focus .db-stop { min-width: 48px; padding: 0; }
+  :root #app.graph-focus .db-stop > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+:root[data-fs] #app.graph-focus { --gf-menu: 0px; }
+:root[data-fs] #app.graph-focus .side-panel { visibility: hidden; pointer-events: none; }
+:root[data-fs] #app.graph-focus .pp-body { overflow: hidden; padding-bottom: 6px; }
+:root[data-fs] #app.graph-focus .pp-chart-wrap { flex: 1 1 auto; height: auto; min-height: 0; }
+:root[data-fs] #app.graph-focus .mode-box { display: none; }
+/* in full screen the page bar is gone and the chart takes its room */
+:root[data-fs][data-compact][data-nav] { --nav-b: 0px; --nav-l: 0px; }
+:root[data-fs][data-compact] .nav-shell { display: none; }
+
+/* ============================ workspace (iPad and wider) ============================ */
+#app.workspace { --side-eff: calc(var(--side-w) + var(--safe-l)); }
+#app.workspace.side-overlay,
+#app.workspace.side-closed { --side-eff: var(--safe-l); }
+.workspace #map { inset: 0 var(--safe-r) var(--band-h) var(--side-eff); }
+.workspace .recenter-btn { top: auto; right: calc(var(--safe-r) + 12px); bottom: calc(var(--band-h) + 44px); }
+.workspace .maplibregl-ctrl-bottom-left,
+.workspace .maplibregl-ctrl-bottom-right { margin-bottom: 0; }
+.workspace .map-status { left: calc(var(--side-eff) + (100% - var(--side-eff)) / 2); }
+
+.workspace .side-panel {
+  top: 0; left: 0; right: auto; bottom: 0; width: calc(var(--side-w) + var(--safe-l)); max-height: none; margin: 0; gap: 12px;
+  padding: calc(var(--safe-t) + 12px) 12px 16px calc(var(--safe-l) + 12px); background: var(--c-bg); border-right: 1px solid var(--c-border);
+  overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; z-index: 9;
+  transition: transform var(--side-ms, 180ms) ease-out, opacity var(--side-ms, 180ms) ease-out;
+}
+.workspace .side-panel > * { flex-shrink: 0; } /* a short window: the panel scrolls, its parts keep their height */
+.workspace .side-panel .route-panel { box-shadow: none; background: var(--c-card); border-radius: 18px; }
+.workspace .map-menu { box-shadow: none; }
+/* narrow Split View and iPad portrait: the panel floats over the map only, above the chart band */
+.workspace.side-overlay .side-panel {
+  top: 8px; left: 8px; bottom: calc(var(--band-h) + 8px); width: min(var(--side-w), calc(100% - 16px)); border: 1px solid var(--c-border); border-radius: 18px;
+  box-shadow: var(--shadow); padding-top: 12px;
+}
+.workspace.side-overlay.elev-expanded .side-panel { bottom: 8px; }
+.workspace.side-leaving .side-panel,
+.workspace.side-entering .side-panel { transform: translateX(-104%); opacity: 0; }
+.workspace.side-entering .side-panel { transition: none; }
+.workspace.side-closed .side-panel { visibility: hidden; transform: translateX(-104%); opacity: 0; }
+.route-pill {
+  position: absolute; z-index: 9; top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 10px);
+  max-width: min(520px, calc(100% - 140px)); /* layout.ts narrows this to the map's box */
+  min-height: 44px; padding: 0 16px 0 40px; border: 1px solid var(--c-border); border-radius: 22px;
+  background: var(--c-panel) no-repeat 14px 50% / 16px 16px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 4h12M2 8h12M2 12h12' stroke='%23808080' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  color: var(--c-fg); font: inherit; font-size: 15px; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: var(--shadow); cursor: pointer;
+}
+.route-pill:empty { width: 44px; padding: 0; }
+.route-pill[hidden] { display: none; }
+
+/* the elevation chart: a band under the map (Route), or the whole main area (Elevation) */
+.workspace .profile-panel.dock {
+  position: absolute; left: var(--side-eff); right: var(--safe-r); bottom: 0; top: auto; width: auto; height: auto; margin: 0; max-width: none; z-index: 8;
+  border: 0; border-top: 1px solid var(--c-border); border-radius: 0; box-shadow: none; background: var(--c-panel);
+  -webkit-backdrop-filter: none; backdrop-filter: none; padding: 4px 14px 8px; display: flex; flex-direction: column; overflow: hidden;
+}
+.workspace .profile-panel.dock .pp-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.workspace .profile-panel.dock .drive-bar { margin-top: 4px; background: var(--c-bg); }
+.workspace .profile-panel.dock .pp-chart-wrap { flex: none; height: clamp(226px, 30vh, 300px); }
+.workspace .profile-panel.dock .pp-chart { height: 100%; overflow: hidden; }
+.workspace:not(.elev-expanded) .profile-panel.dock .pp-legend { display: none; }
+.workspace.elev-expanded .profile-panel.dock { top: 0; z-index: 10; border-top: 0; padding: calc(var(--safe-t) + 8px) 16px 10px; }
+.workspace.elev-expanded .profile-panel.dock .pp-chart-wrap { flex: 1 1 0; height: auto; min-height: 120px; }
+.workspace.elev-expanded .route-pill { display: none; }
+/* the floating panel (narrow): the Elevation view's chart starts right of it, so the switch stays in sight */
+.workspace.side-overlay.elev-expanded:not(.side-closed) .profile-panel.dock { left: calc(8px + min(var(--side-w), 100% - 16px) + 8px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace .side-panel, .profile-panel.sheet { transition: none !important; }
+}
+
+/* ---- the tolls and settings sheets (src/ui/tollDetails.ts, tollInputs.ts) ---- */
+.toll-details { display: flex; flex-direction: column; gap: 12px; }
+.toll-charges { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.toll-charge { border: 1px solid var(--c-border); border-radius: 14px; padding: 10px 12px; background: var(--c-card); }
+.toll-charge dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.toll-charge dt { color: var(--c-muted); }
+.toll-charge dd { margin: 0; overflow-wrap: anywhere; }
+.toll-charge-head { display: flex; justify-content: space-between; gap: 8px; font-size: 16px; }
+.toll-amt { font-variant-numeric: tabular-nums; font-weight: 650; white-space: nowrap; }
+.toll-unidentified, .toll-no-charge { border-style: dashed; }
+.toll-warn { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--c-bad); }
+.toll-note, .toll-disclaimer { margin: 0; font-size: 13px; color: var(--c-muted); }
+.toll-charge .toll-note { margin-top: 6px; }
+.toll-inputs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 0; padding: 0; border: 0; }
+.toll-inputs legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.toll-field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
+.toll-field :is(select, input) { min-height: 44px; padding: 6px 10px; border: 1px solid var(--c-border); border-radius: 10px; background: var(--c-field); color: inherit; font: inherit; font-size: 16px; font-weight: 400; }
+.toll-field output { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.toll-field small { color: var(--c-muted); font-size: 13px; font-weight: 400; }

@@ -27,7 +27,7 @@ async function setRoute(page: Page): Promise<void> {
   await waitForProfile(page);
 }
 
-test('layout: sheet on mobile, side panel + dock on desktop', async ({ page }, info) => {
+test('layout: sheet on mobile, side panel + map with the chart band under it on desktop', async ({ page }, info) => {
   await setup(page);
   const mobile = info.project.name.startsWith('mobile');
   if (mobile) {
@@ -49,47 +49,77 @@ test('layout: sheet on mobile, side panel + dock on desktop', async ({ page }, i
   } else {
     await expect(page.locator('.side-panel')).toBeVisible();
     await setRoute(page);
-    // the Route view (the default): map and chart side by side
-    const dock = (await page.locator('.profile-panel').boundingBox())!;
+    // the Route view (the default): side panel | map, with the elevation chart in a band under the map
+    const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
     const vp = page.viewportSize()!;
-    const strip = (await page.locator('.stats-strip').boundingBox())!;
-    expect(Math.abs(dock.y + dock.height - strip.y)).toBeLessThan(2); // docked right above the stats strip
-    // the strip ends the map page, right above the room of the floating pages pill (nav.css)
-    const app = (await page.locator('#app').boundingBox())!;
-    expect(strip.y + strip.height).toBeGreaterThan(app.y + app.height - 2);
+    const app = await box('#app');
+    const side = await box('.side-panel');
+    await expect.poll(async () => { const m = await box('#map'), d = await box('.profile-panel'); return Math.abs(m.y + m.height - d.y); }).toBeLessThan(2);
+    const dock = await box('.profile-panel');
+    const map = await box('#map');
+    await expect(page.locator('#app')).toHaveClass(/workspace/);
+    // the band ends the map page, right above the room of the floating pages pill (nav.css)
+    expect(Math.abs(dock.y + dock.height - (app.y + app.height))).toBeLessThan(2);
     expect(app.y + app.height).toBeGreaterThan(vp.height - 100);
-    const side = (await page.locator('.side-panel').boundingBox())!;
-    expect(dock.x).toBeGreaterThanOrEqual(side.x + side.width - 2);
-    const map = (await page.locator('#map').boundingBox())!;
-    expect(Math.abs(map.x + map.width - dock.x)).toBeLessThan(2); // map on the left, chart on the right
-    expect(Math.abs(map.y + map.height - strip.y)).toBeLessThan(2);
-    // drag the divider left: the chart grows, the map shrinks, and they stay edge to edge
-    const handle = page.getByRole('separator', { name: 'Resize map and elevation profile' });
-    const hb = (await handle.boundingBox())!;
-    await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(hb.x + hb.width / 2 - 150, hb.y + hb.height / 2, { steps: 5 });
-    await page.mouse.up();
-    const dock2 = (await page.locator('.profile-panel').boundingBox())!;
-    const map2 = (await page.locator('#map').boundingBox())!;
-    expect(dock2.width).toBeGreaterThan(dock.width + 100);
-    expect(Math.abs(map2.x + map2.width - dock2.x)).toBeLessThan(2);
-    await handle.focus();
-    await page.keyboard.press('Enter'); // reset to an even split
-    await expect.poll(async () => (await page.locator('.profile-panel').boundingBox())!.width).toBeCloseTo(dock.width, 0);
+    // map and band share the column right of the side panel, edge to edge with it and with each other
+    expect(Math.abs(side.x + side.width - map.x)).toBeLessThan(2);
+    expect(Math.abs(dock.x - map.x)).toBeLessThan(2);
+    expect(Math.abs(dock.width - map.width)).toBeLessThan(2);
+    expect(Math.abs(map.x + map.width - vp.width)).toBeLessThan(2);
+    expect(Math.abs(map.y - app.y)).toBeLessThan(2);
+    expect(map.height).toBeGreaterThan(200); // the band leaves a real map above it
+    const chart = await box('.pp-chart');
+    expect(chart.height).toBeGreaterThanOrEqual(200);
+    expect(chart.y).toBeGreaterThanOrEqual(dock.y);
+    expect(chart.y + chart.height).toBeLessThanOrEqual(dock.y + dock.height + 0.5);
+    // the side panel holds the stops, the Route · Elevation switch and the Route card
+    for (const sel of ['.route-panel', '.map-menu', '.route-card']) {
+      const b = await box(`.side-panel ${sel}`);
+      expect(b.x).toBeGreaterThanOrEqual(side.x);
+      expect(b.x + b.width).toBeLessThanOrEqual(side.x + side.width + 0.5);
+    }
+    // Expand elevation (the same switch as Route · Elevation): the chart covers the map area, the side panel stays
+    await page.getByRole('button', { name: 'Expand elevation' }).click();
+    await expect(page.locator('.map-menu [data-mode="elevation"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => (await box('.profile-panel')).height).toBeGreaterThan(dock.height + 100);
+    const dock2 = await box('.profile-panel');
+    expect(Math.abs(dock2.y - app.y)).toBeLessThan(2);
+    expect(Math.abs(dock2.x - (side.x + side.width))).toBeLessThan(2);
+    expect(Math.abs(dock2.x + dock2.width - vp.width)).toBeLessThan(2);
+    expect(Math.abs(dock2.y + dock2.height - (app.y + app.height))).toBeLessThan(2);
+    expect((await box('.pp-chart')).height).toBeGreaterThan(chart.height + 100);
+    await expect(page.locator('.side-panel .elev-card')).toBeVisible();
+    await expect(page.locator('.side-panel .route-card')).toBeHidden();
+    // Show map: back to the band, the same size as before, the map edge to edge with it again
+    await page.getByRole('button', { name: 'Show map' }).click();
+    await expect.poll(async () => (await box('.profile-panel')).height).toBeCloseTo(dock.height, 0);
+    await expect.poll(async () => { const m = await box('#map'), d = await box('.profile-panel'); return Math.abs(m.y + m.height - d.y); }).toBeLessThan(2);
+    await expect.poll(() => page.evaluate(() => { const m = window.__map!.getCanvas(); return Math.abs(m.clientHeight - document.getElementById('map')!.clientHeight); })).toBeLessThan(2);
   }
 });
 
 test('units switch updates labels without reload', async ({ page }) => {
   await setup(page);
   await setRoute(page);
+  // the Route card's miles, the Elevation card's heights and places, the chart's span button
+  const miles = page.locator('.route-card .rc-big strong');
+  await expect(miles).toBeVisible();
+  await expect(miles).toHaveText(/\d mi$/);
   await showMode(page, 'elevation');
-  await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('mi');
+  const fig = (label: string) => page.locator('.elev-card .ec-fig', { hasText: label });
+  await expect(fig('Total climb')).toBeVisible();
+  await expect(fig('Total climb').locator('.ec-fig-v')).toHaveText(/\d ft$/);
+  await expect(fig('Highest point').locator('.ec-fig-v')).toHaveText(/\d ft$/);
+  await expect(fig('Highest point').locator('.ec-fig-s')).toHaveText(/^at mi \d/);
+  await expect(page.locator('.pp-sub')).toContainText('ft');
   await page.evaluate(() => window.__store!.set({ units: 'metric' }));
-  await showMode(page, 'elevation');
-  await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('km');
-  await showMode(page, 'elevation');
-  await expect(page.locator('.pp-tile', { hasText: 'Distance' })).not.toContainText(' mi');
+  await expect(fig('Total climb').locator('.ec-fig-v')).toHaveText(/\d m$/);
+  await expect(fig('Highest point').locator('.ec-fig-v')).toHaveText(/\d m$/);
+  await expect(fig('Highest point').locator('.ec-fig-s')).toHaveText(/^at km \d/);
+  await expect(page.locator('.elev-card')).not.toContainText(' ft');
+  await expect(page.locator('.pp-sub')).not.toContainText('ft');
+  await showMode(page, 'route');
+  await expect(miles).toHaveText(/\d km$/);
 });
 
 test('no serious axe violations on the main page', async ({ page }) => {

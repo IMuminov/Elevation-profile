@@ -1,31 +1,21 @@
 import { FOLLOW_PAUSE_MS, GRADE_CLASSES } from '../config';
-import { signedGradeVar } from './gradeTokens';
 import { clampWindow } from '../chart/chartMath';
-import { createOverview } from '../chart/overview';
 import { createProfileChart, type ProfileChart } from '../chart/profileChart';
 import type { ProfileSync } from '../map/profileSync';
 import type { Store } from '../state/store';
-import type { Profile, Segment } from '../types';
-import {
-  M_PER_MI,
-  formatDistance,
-  formatElevation,
-  formatGrade,
-  toDisplayDistance,
-  type Units,
-} from '../util/units';
+import type { Profile } from '../types';
+import { M_PER_MI, formatDistance, formatElevation, type Units } from '../util/units';
 import { h } from './dom';
 import { createCityLabel } from './cityLabel';
 import { createFullscreenButton } from './fullscreen';
 import { icon } from './icons';
-import { chooseMapMode, mapViewToReturnTo } from './mapMenu';
+import { chooseMapMode } from './mapMenu';
 
 export interface ProfilePanelDeps {
   store: Store;
   sync: ProfileSync;
   retry(): void;
   cancel?(): void;
-  /** Opens the Truck fuel page; its button is shown while the elevation view is expanded. */
 }
 
 const SPAN_PRESETS = [3, 10, 100];
@@ -38,59 +28,42 @@ declare global {
 }
 
 export interface ProfilePanelHandle {
-  attachForecast(f: import('../truck/ui/forecast').Forecast): void;
-  highlight(startM:number,endM:number): void;
-  /** Phone graph focus: dashboard axes and swipe-to-pan, whatever the expanded state. */
+  /** Show one stretch of the route: the chart zooms to it and the map fits it (the Elevation card's grades). */
+  showStretch(startD: number, endD: number): void;
+  /** Mark a point of the route on the chart and fly the map to it (the Elevation card's Highest and Steepest). */
+  showPoint(d: number): void;
+  /** Phone Elevation view: big axes and swipe-to-pan. */
   setGraphFocus(on: boolean): void;
   root: HTMLElement;
   body: HTMLElement;
   parts: {
     header: HTMLElement;
     status: HTMLElement;
-    live: HTMLElement | null;
-    expand: HTMLElement;
-    tiles: HTMLElement;
-    controls: HTMLElement;
     summaryP: HTMLElement;
     chartEl: HTMLElement;
     /** chart + its overlay button; the unit the layout moves around */
     chartWrap: HTMLElement;
-    back: HTMLElement;
-    overview: HTMLElement;
     legend: HTMLElement;
-    steepDetails: HTMLElement;
   };
 }
 
 export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): ProfilePanelHandle {
   const { store, sync } = deps;
 
-  const title = h('div', { class: 'pp-title' });
+  const title = h('div', { class: 'pp-title' }, 'Elevation');
   const sub = h('div', { class: 'pp-sub' });
-  const collapse = h(
-    'button',
-    { type: 'button', class: 'pp-collapse', 'aria-expanded': 'true', 'aria-label': 'Collapse profile' },
-    '▾',
-  );
-  // The same switch as the view menu's Elevation (src/ui/mapMenu.ts): the chart over the map, or the map back in the
-  // view it was left in. The span is one button that steps through the presets; units are one toggle.
+  // The same switch as the view menu (src/ui/mapMenu.ts): the chart takes the main area, or the map comes back.
   const expand = h('button', { type: 'button', class: 'pp-btn pp-icon pp-expand', 'aria-pressed': 'false', 'aria-label': 'Expand elevation', title: 'Expand elevation' }, icon('expand', 20));
-  expand.addEventListener('click', () => chooseMapMode(store, store.get().mapMode === 'elevation' ? mapViewToReturnTo(store) : 'elevation'));
-  // the removed zoom menu's slot: kept as an empty node so the layout's `parts.controls` stays valid
-  const controls = h('div', { class: 'pp-controls', hidden: true });
-  const unitsBtn = h('button', { type: 'button', class: 'pp-btn pp-units' });
-  unitsBtn.addEventListener('click', () => store.set({ units: store.get().units === 'imperial' ? 'metric' : 'imperial' }));
+  expand.addEventListener('click', () => chooseMapMode(store, store.get().mapMode === 'elevation' ? 'route' : 'elevation'));
   const spanBar = h('div', { class: 'pp-spans' });
   const header = h(
     'div',
     { class: 'pp-header' },
     h('div', { class: 'pp-head-text' }, title, sub),
-    h('div', { class: 'pp-head-actions' }, spanBar, unitsBtn, createFullscreenButton(), expand),
-    collapse,
+    h('div', { class: 'pp-head-actions' }, spanBar, createFullscreenButton(), expand),
   );
 
   const status = h('div', { class: 'pp-status', 'aria-live': 'polite' });
-  const tiles = h('div', { class: 'pp-tiles' });
   const summaryP = h('p', { class: 'sr-only', id: 'chart-summary' });
   const chartEl = h('div', {
     class: 'pp-chart',
@@ -100,7 +73,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
       'Elevation chart. Use left and right arrow keys to move along the route, Enter to show the point on the map.',
     'aria-describedby': 'chart-summary',
   });
-  // Shown while driving once the chart has been moved away from the truck (swipe, range menu, overview drag).
+  // Shown while driving once the chart has been moved away from the truck (swipe, range menu).
   const back = h(
     'button',
     { type: 'button', class: 'pp-btn primary pp-back', hidden: true, 'aria-label': 'Back to current elevation', title: 'Back to current elevation' },
@@ -108,23 +81,14 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     h('span', { class: 'pp-back-text', 'aria-hidden': 'true' }, 'Now'),
   );
   const chartWrap = h('div', { class: 'pp-chart-wrap' }, chartEl, back);
+  // one line: the five grade colours of the chart's fill, lightest to steepest
   const legend = h(
     'div',
     { class: 'pp-legend', 'aria-label': 'Grade colours' },
+    h('span', { class: 'pp-legend-cap' }, 'Grade'),
     ...GRADE_CLASSES.map((_, i) =>
       h('span', { class: 'pp-chip' }, h('i', { style: { background: `var(--grade-${i + 1})` } }), GRADE_LABELS[i]),
     ),
-    // G8: the strip under the profile
-    h('span', { class: 'pp-chip' }, h('i', { style: { background: signedGradeVar(2) } }), '▲ Climb'),
-    h('span', { class: 'pp-chip' }, h('i', { style: { background: signedGradeVar(-2) } }), '▼ Descent'),
-    h('span', { class: 'sr-only' }, 'The strip under the profile: climbs and descents, darker when steeper.'),
-  );
-  const steepList = h('div', { class: 'pp-steep-list' });
-  const steepDetails = h(
-    'details',
-    { class: 'pp-steep' },
-    h('summary', null, 'Steep grades on this route'),
-    steepList,
   );
   const body = h(
     'div',
@@ -155,7 +119,6 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     onHover: (d) => store.set({ hoverDistance: d }),
     onSelect: (d) => sync.flyToDistance(d),
     onWindowChange: (s, e) => {
-      overview.setWindow(s, e);
       // a resize (e.g. Expand elevation) re-reports the same range: that is not the user moving the chart
       const near = (w: [number, number]) => Math.abs(s - w[0]) <= 1 && Math.abs(e - w[1]) <= 1;
       // the first report after the chart is (re)built is its initial range, not a user move either
@@ -167,17 +130,7 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   });
   const city = createCityLabel(store, chartWrap, chart);
   layoutCity = city.place;
-  const overview = createOverview((s, e) => chart.setWindow(s, e));
-  body.insertBefore(overview.el, legend);
   window.__chart = chart;
-
-  collapse.addEventListener('click', () => {
-    const open = body.hidden;
-    body.hidden = !open;
-    collapse.setAttribute('aria-expanded', String(open));
-    collapse.textContent = open ? '▾' : '▴';
-    measure();
-  });
 
   // ---- window controls -------------------------------------------------------------------------
   const total = () => profile?.stats.totalDistance ?? 0;
@@ -213,11 +166,6 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   const spanSteps = (): number[] => [...SPAN_PRESETS.filter((n) => n * unitM() < total()).map((n) => n * unitM()), Infinity];
   const spanLabel = (span: number): string => (Number.isFinite(span) ? `${Math.round(span / unitM())} ${store.get().units === 'imperial' ? 'mi' : 'km'}` : 'Trip');
   const renderSpans = () => {
-    const units = store.get().units;
-    unitsBtn.textContent = units === 'imperial' ? 'mi · ft' : 'km · m';
-    const to = units === 'imperial' ? 'metric (km, m)' : 'imperial (mi, ft)';
-    unitsBtn.setAttribute('aria-label', unitsBtn.textContent);
-    unitsBtn.title = `Switch to ${to}`;
     const steps = spanSteps();
     spanBar.hidden = total() <= 0;
     const cur = shownSpan();
@@ -240,105 +188,18 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     );
   };
 
-  // ---- stats + steep list ----------------------------------------------------------------------
-  const tile = (label: string, value: string, extra?: string, onclick?: () => void) => {
-    const inner = [
-      h('span', { class: 'pp-tile-label' }, label),
-      h('strong', null, value),
-      extra ? h('small', null, extra) : null,
-    ];
-    return onclick
-      ? h('button', { type: 'button', class: 'pp-tile', onclick }, ...inner)
-      : h('div', { class: 'pp-tile' }, ...inner);
-  };
-  const focusAt = (d: number) => {
+  // ---- the Elevation card's links into the chart and the map -------------------------------------
+  const showPoint = (d: number) => {
     store.set({ hoverDistance: d });
     sync.flyToDistance(d);
   };
-  const mileText = (d: number, units: Units) =>
-    `${units === 'imperial' ? 'mi' : 'km'} ${toDisplayDistance(d, units).toFixed(0)}`;
-
-  const renderTiles = (p: Profile, units: Units) => {
-    const s = p.stats;
-    const steep =
-      Math.abs(s.maxGrade) >= Math.abs(s.minGrade)
-        ? { g: s.maxGrade, at: s.maxGradeAt }
-        : { g: s.minGrade, at: s.minGradeAt };
-    tiles.replaceChildren(
-      tile('Distance', formatDistance(s.totalDistance, units)),
-      tile('Climb ▲', formatElevation(s.ascent, units)),
-      tile('Descent ▼', formatElevation(s.descent, units)),
-      tile('Highest', formatElevation(s.maxElev, units), mileText(s.maxElevAt, units), () =>
-        focusAt(s.maxElevAt),
-      ),
-      tile('Lowest', formatElevation(s.minElev, units), mileText(s.minElevAt, units), () =>
-        focusAt(s.minElevAt),
-      ),
-      tile(
-        'Max estimated grade',
-        `${steep.g >= 0 ? '▲' : '▼'} ${formatGrade(Math.abs(steep.g)).replace('+', '')}`,
-        mileText(steep.at, units),
-        () => focusAt(steep.at),
-      ),
-    );
-  };
-
-  const showSection = (seg: Segment) => {
-    const w = (seg.endD - seg.startD) * 0.25;
-    setWin(seg.startD - w, seg.endD + w);
-    sync.fitSection(seg);
-  };
-  let forecast: import('../truck/ui/forecast').Forecast | null = null;
-  const highlight = (startD:number,endD:number) => {
-    const s = store.get();
-    store.set({hoverDistance:(startD+endD)/2});
-    if (s.liveMode !== 'off') return;
-    const padding = (endD-startD)*0.25;
-    setWin(startD-padding,endD+padding);
-    sync.fitSection({startD,endD});
-  };
-  const renderSteep = (p: Profile, units: Units) => {
-    const f = forecast?.get();
-    if (f?.status === 'ready' && f.reference?.complete) {
-      const hills = f.hills ?? [];
-      const unavailable = (p.missingFraction ?? 0) > 0 || f.reference.sim.coverage.lowQualityM > 0 ||
-        f.reference.sim.coverage.terrainUsableFraction < 1;
-      steepDetails.querySelector('summary')!.textContent = unavailable ? 'Hill forecast unavailable' : `Steep grades on this route (${hills.length})`;
-      if (unavailable || !hills.length) {
-        steepList.replaceChildren(h('p',{class:'pp-none'},unavailable ? 'Terrain quality is too low for hill predictions.' : 'No sustained steep grades found.'));
-        return;
-      }
-      steepList.replaceChildren(...hills.map(x => {
-        const up = x.gradePct>0;
-        const speed = (v:number) => Math.round(v*(units === 'metric' ? 3.6 : 2.236936));
-        const label = `${up ? 'Climb +' : 'Descent '}${x.gradePct.toFixed(1)}% · ${formatDistance(x.lengthM,units)} near ${mileText(x.startM,units)}`;
-        const extra = x.flatFuelGal == null ? '' : ` · ${(x.fuelGal-x.flatFuelGal).toFixed(2)} gal vs flat`;
-        const detail = h('p',{class:'pp-none',hidden:true},`${x.fuelGal.toFixed(2)} gal${extra} · ${Math.round(x.timeS)} s · ${formatElevation(x.elevationDeltaM,units)} change · Entry / low / exit ${[x.entryMps,x.minimumMps,x.exitMps].map(speed).join(' / ')} ${units === 'metric' ? 'km/h' : 'mph'} estimated`);
-        const button = h('button',{type:'button',class:'pp-steep-item','data-dir':up?'up':'down','aria-expanded':'false',onclick:()=>{
-          detail.hidden=!detail.hidden;
-          button.setAttribute('aria-expanded',String(!detail.hidden));
-          if(!detail.hidden) highlight(x.startM,x.endM);
-        }},label);
-        return h('div',{},button,detail);
-      }));
-      return;
-    }
-    steepDetails.querySelector('summary')!.textContent =
-      `Steep grades on this route (${p.steepSections.length})`;
-    if (p.steepSections.length === 0) {
-      steepList.replaceChildren(h('p', { class: 'pp-none' }, 'No sustained steep grades found.'));
-      return;
-    }
-    steepList.replaceChildren(
-      ...p.steepSections.map((s) => {
-        const up = s.avgGrade >= 0;
-        return h(
-          'button',
-          { type: 'button', class: 'pp-steep-item', 'data-dir': up ? 'up' : 'down', onclick: () => showSection(s) },
-          `${up ? '▲' : '▼'} ${Math.abs(s.avgGrade).toFixed(1)} % for ${formatDistance(s.endD - s.startD, units)} near ${mileText(s.startD, units)} (${formatElevation(s.startE, units)} → ${formatElevation(s.endE, units)})`,
-        );
-      }),
-    );
+  const showStretch = (startD: number, endD: number) => {
+    store.set({ hoverDistance: (startD + endD) / 2 });
+    // while driving the chart follows the truck: mark the stretch, do not move the chart or the map away
+    if (store.get().liveMode !== 'off') return;
+    const pad = (endD - startD) * 0.25;
+    setWin(startD - pad, endD + pad);
+    sync.fitSection({ startD, endD });
   };
 
   // ---- state rendering ---------------------------------------------------------------------------
@@ -354,18 +215,13 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
       measure();
       return;
     }
-    title.textContent = 'Elevation profile';
-    sub.textContent = '';
     const st = s.profileStatus;
     status.replaceChildren();
     chartEl.hidden = st !== 'ready';
     chartWrap.hidden = st !== 'ready';
-    overview.el.hidden = st !== 'ready';
-    unitsBtn.hidden = st !== 'ready';
     if (st !== 'ready') spanBar.hidden = true;
     legend.hidden = st !== 'ready';
-    steepDetails.hidden = st !== 'ready';
-    tiles.hidden = st !== 'ready';
+    if (st !== 'ready') sub.textContent = '';
     if (st === 'loading') {
       status.append(
         h('div', null, 'Building elevation profile…'),
@@ -389,12 +245,11 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
         // chart needs a laid-out container: build after unhiding
         lastWin = [NaN, NaN];
         chart.setProfile(profile, s.units);
-        overview.setProfile(profile);
       }
       const st2 = s.profile.stats;
       summaryP.textContent = `Elevation profile, ${formatDistance(st2.totalDistance, s.units)} long. Total climb ${formatElevation(st2.ascent, s.units)}, total descent ${formatElevation(st2.descent, s.units)}. Highest point ${formatElevation(st2.maxElev, s.units)} at ${formatDistance(st2.maxElevAt, s.units)}; lowest ${formatElevation(st2.minElev, s.units)}. ${s.profile.steepSections.length} steep sections.`;
-      renderTiles(s.profile, s.units);
-      renderSteep(s.profile, s.units);
+      // the two figures a driver wants beside the chart: total climb and total descent
+      sub.textContent = `▲ ${formatElevation(st2.ascent, s.units)} · ▼ ${formatElevation(st2.descent, s.units)}`;
     } else if (st !== 'ready') {
       profile = null;
     }
@@ -415,7 +270,6 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     renderSpans();
     lastWin = [NaN, NaN];
     chart.setProfile(s.profile, s.units);
-    overview.setProfile(s.profile);
     render();
   });
   store.subscribe(['hoverDistance'], (s) => chart.setHover(s.hoverDistance));
@@ -478,14 +332,8 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
   store.subscribe(['mapMode'], (s) => { const was = wasExpanded; syncExpanded(s); if (was !== wasExpanded) measure(); });
   render();
   return {
-    highlight,
-    attachForecast(f) {
-      if (forecast === f) return;
-      forecast=f;
-      const update = () => { const s=store.get(); if (s.profile) renderSteep(s.profile,s.units); };
-      f.subscribe(update);
-      update();
-    },
+    showStretch,
+    showPoint,
     setGraphFocus(on) {
       graphFocus = on;
       chart.setCompact(on);
@@ -497,17 +345,10 @@ export function mountProfilePanel(parent: HTMLElement, deps: ProfilePanelDeps): 
     parts: {
       header,
       status,
-      live: null,
-      expand,
-      tiles,
-      controls,
       summaryP,
       chartEl,
       chartWrap,
-      back,
-      overview: overview.el,
       legend,
-      steepDetails,
     },
   };
 }

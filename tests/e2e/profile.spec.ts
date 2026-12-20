@@ -33,11 +33,17 @@ test('profile panel, chart, hover sync and window controls (mocked network)', as
   const panel = page.locator('.profile-panel');
   await expect(panel).toBeVisible({ timeout: 30_000 });
   await waitForProfile(page);
-  await expect(page.locator('.pp-tile')).toHaveCount(6);
   await showMode(page, 'elevation');
-  await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('mi');
+  // the four figures that matter, in feet and miles
+  const figs = page.locator('.elev-card .ec-fig');
+  await expect(figs).toHaveCount(4);
+  await expect(figs.locator('.ec-fig-l')).toHaveText(['Total climb', 'Total descent', 'Highest point', 'Steepest']);
+  await expect(figs.nth(0).locator('.ec-fig-v')).toHaveText(/^▲ [\d,]+ ft$/);
+  await expect(figs.nth(2).locator('.ec-fig-s')).toHaveText(/^at mi \d+$/);
+  await expect(page.locator('.pp-sub')).toHaveText(/^▲ [\d,]+ ft · ▼ [\d,]+ ft$/);
   await expect(page.locator('.pp-chart canvas')).toBeVisible();
-  await expect(page.locator('.pp-chip')).toHaveCount(7); // five steepness classes + the G8 strip's climb and descent
+  // one line of legend: the five steepness classes (shown where there is room: not on a phone)
+  if (!(await page.evaluate(() => 'compact' in document.documentElement.dataset))) await expect(page.locator('.pp-legend .pp-chip')).toHaveCount(5);
   // G8: the strip along the bottom of the plot is painted in the signed grade tokens
   const strip = await page.evaluate(() => {
     const u = window.__chart!.u!;
@@ -87,11 +93,16 @@ test('profile panel, chart, hover sync and window controls (mocked network)', as
   for (let i = 0; i < 5 && (await span.textContent()) !== 'Trip'; i++) await span.click();
   await expect.poll(() => page.evaluate(() => window.__chart!.u!.scales.x!.max!)).toBeCloseTo(fullMax, 0);
 
-  // the units button switches the chart to km
-  await page.locator('.pp-units').click();
-  await expect(page.locator('.pp-units')).toHaveText('km · m');
-  await showMode(page, 'elevation');
-  await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toContainText('km');
+  // metric units (Settings) reach the figures and the chart
+  await page.evaluate(() => window.__store!.set({ units: 'metric' }));
+  await expect(figs.nth(0).locator('.ec-fig-v')).toHaveText(/^▲ [\d,]+ m$/);
+  await expect(figs.nth(2).locator('.ec-fig-s')).toHaveText(/^at km \d+$/);
+  await expect(span).toHaveText('Trip');
+  await expect.poll(() => page.evaluate(() => window.__chart!.u!.scales.x!.max!)).toBeGreaterThan(fullMax * 1.5);
+
+  // a figure that is a place (the highest point) shows it on the chart
+  await figs.nth(2).click();
+  await expect.poll(() => page.evaluate(() => window.__store!.get().hoverDistance)).not.toBeNull();
 
   await page.screenshot({ path: 'test-results/profile-panel.png' });
   expect(errors).toEqual([]);

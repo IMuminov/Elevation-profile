@@ -29,7 +29,6 @@
 .rp-icon-btn,
 .sb-btn,
 .pp-btn,
-.pp-collapse,
 .dlg-btn,
 .dlg-small,
 .terrain-btn {
@@ -82,15 +81,13 @@
   cursor: default;
 }
 .rp-icon-btn,
-.sb-btn,
-.pp-collapse {
+.sb-btn {
   padding: 0;
   background: transparent;
   color: var(--c-muted);
 }
 .rp-icon-btn:hover,
-.sb-btn:hover,
-.pp-collapse:hover {
+.sb-btn:hover {
   background: var(--c-field-hover);
   color: var(--c-fg);
 }
@@ -241,39 +238,6 @@
   font-size: 12px;
   color: var(--c-muted);
 }
-.rp-route {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  padding: 9px 12px;
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background-color 0.15s;
-}
-.rp-route:hover {
-  background: var(--c-field);
-}
-.rp-route[aria-pressed='true'] {
-  border-color: var(--c-primary);
-  background: var(--c-primary-soft);
-}
-.rp-route strong {
-  font-size: 14px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-.rp-route span {
-  font-size: 12px;
-  color: var(--c-muted);
-}
 
 /* ---- search boxes ---- */
 .sb {
@@ -395,7 +359,6 @@
   color: var(--c-muted);
   cursor: default !important;
 }
-
 
 /* ---- map controls ---- */
 /* clear of the status bar like the cards beside them: the page draws under it (viewport-fit=cover), and the Android
@@ -519,36 +482,10 @@ input[type='radio'] {
   color: var(--c-muted);
   opacity: 1;
 }
-.pp-tile {
-  border: 0;
-  background: var(--c-field);
-  border-radius: var(--radius-sm);
-}
-.pp-tile-label {
-  color: var(--c-muted);
-  opacity: 1;
-  font-size: 10px;
-  font-weight: 600;
-}
-.pp-tile strong {
-  font-size: 16px;
-}
-.pp-steep summary {
-  min-height: 32px;
-  font-size: 13px;
-}
-.pp-steep-item {
-  border: 0;
-  background: var(--c-field);
-  font-size: 13px;
-}
+
 .pp-legend {
   color: var(--c-muted);
   font-size: 11px;
-}
-.overview {
-  background: var(--c-field);
-  border-radius: 8px;
 }
 
 /* ---- toasts & dialog ---- */
@@ -594,7 +531,6 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-
 /* Colours come from tokens.css (one set per scheme, day and night). */
 .rp-btn.primary, .pp-btn.primary, .dlg-btn.primary, .recenter-btn { color: var(--c-on-primary); }
 .profile-panel, .pp-chart, .pp-body, .inspect-popup { color: var(--c-fg); }
@@ -604,7 +540,6 @@ a:focus-visible {
 .maplibregl-ctrl-attrib a { color: var(--c-muted); }
 .inspect-actions button { background: var(--c-field); }
 .pp-error, .dlg-error, .live-badge.stale { color: var(--c-bad); }
-.ahead-banner { background: var(--c-warn-bg); color: var(--c-warn); }
 
 :root[data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon,
 :root[data-theme="dark"] .maplibregl-ctrl-attrib-button { filter: invert(1); }

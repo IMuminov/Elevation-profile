@@ -42,6 +42,8 @@ export interface CandidateRow {
   extraHours: number;
   /** vs the selected route; positive = this route is cheaper; null unless both are fully priced */
   savings: number | null;
+  /** when `savings` is null: a provable bound (positive = saves at least this, negative = costs at least this more) */
+  savingsBound: number | null;
   breakEvenMiles: number | null;
   /** toll facilities used, e.g. "Pennsylvania Turnpike" */
   facilities: string[];
@@ -138,6 +140,7 @@ export function rankCandidates(
       extraMiles: c.extraMiles,
       extraHours: c.extraHours,
       savings: b.index === sel.index ? null : c.savings,
+      savingsBound: null,
       breakEvenMiles: c.breakEvenMiles,
       facilities: [
         ...new Set(
@@ -156,6 +159,7 @@ export function rankCandidates(
     let bound: number | null = null;
     if (c.savings == null && sb.lo != null && sb.lo > 0) bound = sb.lo;
     if (c.savings == null && sb.hi != null && sb.hi < 0) bound = sb.hi;
+    if (b.index !== sel.index && bound != null && Math.abs(bound) >= 0.005) row.savingsBound = bound;
     row.tradeoff = b.index === sel.index ? 'Selected route' : tradeoffOf(row, bound);
     return row;
   });

@@ -1,5 +1,6 @@
 import type { LngLat, Route, TollRun } from '../types';
 import { cumulativeDistances } from '../util/geo';
+import { mainRoads, type RoadPiece } from './mainRoads';
 import { RoutingError } from './types';
 
 export interface TruckTrip {
@@ -16,6 +17,8 @@ export interface TripManeuver {
   begin_shape_index: number;
   end_shape_index: number;
   toll?: boolean;
+  /** length of the maneuver (the request's units; only its share of the route is used) */
+  length?: number;
   street_names?: string[];
   type?: number;
   sign?: { exit_number_elements?: Array<{ text: string }> };
@@ -128,7 +131,9 @@ export function parseTrip(trip?: TruckTrip): Route {
   let complete = true;
   let tollData = true;
   const runs: TollRun[] = [];
+  const pieces: RoadPiece[] = [];
   for (const leg of trip.legs) {
+    for (const m of leg.maneuvers ?? []) pieces.push({ names: m.street_names ?? [], length: m.length ?? 0 });
     const base = route.coordinates.length ? route.coordinates.length - 1 : 0;
     if (leg.maneuvers) joinRuns(runs, tollRunsOf(leg.maneuvers, base), base);
     else tollData = false;
@@ -159,5 +164,7 @@ export function parseTrip(trip?: TruckTrip): Route {
   }
   if (complete) route.elevations = samples;
   if (tollData) route.tollRuns = runs;
+  const roads = mainRoads(pieces);
+  if (roads.length) route.summary = roads.join(', ');
   return route;
 }

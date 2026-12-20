@@ -145,18 +145,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     addStop.disabled = slots.via.length >= MAX_VIA;
     const short = (l?: string) => (l ? (l.split(',')[0] ?? l) : '…');
     titleEl.textContent = slots.start && slots.end ? `${short(slots.start.label)} → ${short(slots.end.label)}` : PLAN_TITLE;
-    renderStart();
   };
-  // Start driving (live GPS) once the route's elevation is there; while driving the same button stops it.
-  const renderStart = () => {
-    const s = store.get();
-    const driving = s.liveMode !== 'off';
-    startBtn.classList.toggle('primary', !driving);
-    startBtn.replaceChildren(icon(driving ? 'stop' : 'play'), driving ? 'Stop' : 'Start driving');
-    startBtn.title = driving ? 'Stop live navigation' : s.profile ? 'Start live navigation along this route' : 'Plan a route first';
-    startBtn.disabled = !driving && !s.profile;
-  };
-
   const addStop = h(
     'button',
     {
@@ -185,11 +174,6 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     h('span', null, 'No route found between these places.'),
     h('button', { type: 'button', class: 'rp-btn', onclick: () => deps.retry() }, icon('refresh', 18), 'Try again'));
   const renderFailed = () => { failed.hidden = store.get().routeStatus !== 'error'; };
-  const startBtn = h('button', {
-    type: 'button',
-    class: 'rp-btn primary rp-start',
-    onclick: () => window.dispatchEvent(new Event(store.get().liveMode !== 'off' ? 'ep:stop-nav' : 'ep:start-nav')),
-  });
   const settingsBtn = h(
     'button',
     {
@@ -254,7 +238,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     ),
     boxesEl,
     failed,
-    h('div', { class: 'rp-actions' }, addStop, swap, startBtn),
+    h('div', { class: 'rp-actions' }, addStop, swap),
   );
   parent.append(root);
   try {
@@ -263,8 +247,7 @@ export function mountRoutePanel(parent: HTMLElement, deps: RoutePanelDeps): HTML
     /* ignore */
   }
   renderSlots();
-  store.subscribe(['slots', 'profile'], renderSlots);
-  store.subscribe(['liveMode'], renderStart);
+  store.subscribe(['slots'], renderSlots);
   store.subscribe(['routeStatus'], renderFailed);
   renderFailed();
 

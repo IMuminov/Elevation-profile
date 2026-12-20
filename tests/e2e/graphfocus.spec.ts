@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, startDriving, waitForProfile } from './helpers';
 
 const ROUTE = '-74.17240,40.73570;-87.90650,43.03500';
 const SIZES: Array<[number, number]> = [[360, 780], [375, 667], [390, 844], [412, 915]];
@@ -18,23 +18,38 @@ async function phone(browser: Browser, w: number, h: number, scheme: 'light' | '
   return page;
 }
 
-/** Inner drawing rectangle (.u-over), and what else is visible, after layout has settled. */
+/** Inner drawing rectangle (.u-over), the boxes around it, and what else is visible, after layout has settled. */
 async function measure(page: Page) {
   await page.waitForTimeout(500);
   return page.evaluate(() => {
-    const vis = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].some((e) => {
+    const shown = (e: HTMLElement) => {
       const r = e.getBoundingClientRect();
       const st = getComputedStyle(e);
       return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none';
-    });
-    const over = document.querySelector('.pp-chart .u-over')!.getBoundingClientRect();
+    };
+    const vis = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].some(shown);
+    const box = (sel: string) => {
+      const r = document.querySelector(sel)!.getBoundingClientRect();
+      return { x: r.left, y: r.top, w: r.width, h: r.height, r: r.right, b: r.bottom };
+    };
+    const over = box('.pp-chart .u-over');
+    const body = document.querySelector<HTMLElement>('.pp-body')!;
     return {
       vw: window.innerWidth, vh: window.innerHeight,
-      plot: { x: over.left, y: over.top, w: Math.round(over.width), h: Math.round(over.height), r: over.right, b: over.bottom },
-      yLabels: [...document.querySelectorAll('.pp-chart .u-axis')].length,
+      plot: { ...over, w: Math.round(over.w), h: Math.round(over.h) },
+      wrap: box('.pp-chart-wrap'), menu: box('.map-menu'), body: box('.pp-body'), nav: box('.nav-shell'),
+      chips: [...document.querySelectorAll<HTMLElement>('.map-menu .mm-btn')].map((e) => ({ text: e.textContent, shown: shown(e), h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width })),
+      // the header's buttons (chart span, full screen): each a 44 px target
+      actions: [...document.querySelectorAll<HTMLElement>('.pp-head-actions button')].filter(shown).map((e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, x: r.left, y: r.top, r: r.right, b: r.bottom }; }),
+      figs: [...document.querySelectorAll<HTMLElement>('.ec-fig')].map((e) => {
+        const r = e.getBoundingClientRect();
+        return { label: e.querySelector('.ec-fig-l')?.textContent ?? '', shown: shown(e), x: r.left, y: r.top, r: r.right, b: r.bottom, h: r.height, clipped: e.scrollWidth > e.clientWidth + 1 };
+      }),
+      bodyScroll: { scrollH: body.scrollHeight, clientH: body.clientHeight, overflowY: getComputedStyle(body).overflowY },
       overflowX: document.documentElement.scrollWidth > window.innerWidth,
-      strip: vis('.stats-strip'), overview: vis('.overview'), legend: vis('.pp-legend'), tiles: vis('.pp-tile'),
-      grip: vis('.sheet-handle'), map: vis('#map'), compact: (window.__chart as unknown as { isCompact(): boolean }).isCompact(),
+      removed: document.querySelectorAll('.stats-strip, .overview, .pp-tile, .pp-steep').length, // gone with the redesign
+      card: vis('.elev-card'), legend: vis('.pp-legend'), grip: vis('.sheet-handle'), map: vis('#map'),
+      compact: (window.__chart as unknown as { isCompact(): boolean }).isCompact(),
     };
   });
 }
@@ -47,14 +62,60 @@ for (const [w, h] of SIZES) {
       await expect(page.locator('#app')).toHaveClass(/graph-focus/); // the phone's Elevation view of the Map
       const m = await measure(page);
       expect(m.compact).toBe(true);
-      expect([m.strip, m.overview, m.legend, m.tiles, m.grip, m.map]).toEqual([false, false, false, false, false, false]);
+      expect([m.removed, m.legend, m.grip, m.map]).toEqual([0, false, false, false]);
       expect(m.overflowX).toBe(false);
       expect(m.plot.r).toBeLessThanOrEqual(m.vw);
       expect(m.plot.b).toBeLessThanOrEqual(m.vh);
+      // the Route · Elevation switch on top, in the screen, each half a 44 px target, and the chart starts under it
+      expect(m.chips.map((c) => c.text)).toEqual(['Route', 'Elevation']);
+      for (const c of m.chips) {
+        expect(c.shown).toBe(true);
+        expect(c.h).toBeGreaterThanOrEqual(44);
+        expect(c.w).toBeGreaterThanOrEqual(44);
+      }
+      expect(m.menu.x).toBeGreaterThanOrEqual(0);
+      expect(m.menu.r).toBeLessThanOrEqual(m.vw);
+      expect(m.wrap.y).toBeGreaterThanOrEqual(m.menu.b);
+      expect(m.actions.length).toBeGreaterThanOrEqual(2);
+      for (const a of m.actions) {
+        expect(a.w).toBeGreaterThanOrEqual(44);
+        expect(a.h).toBeGreaterThanOrEqual(44);
+        expect(a.r).toBeLessThanOrEqual(m.vw);
+        // not under the switch
+        expect(a.y >= m.menu.b || a.x >= m.menu.r).toBe(true);
+      }
       if (!land) {
-        expect(m.plot.w / m.vw).toBeGreaterThanOrEqual(0.7);
-        expect(m.plot.h / m.vh).toBeGreaterThanOrEqual(0.65);
+        // the chart's card is about 42% of the screen's height (mappage.css) and spans the screen but for its gutters;
+        // the drawing fills most of it
+        const want = Math.min(400, Math.max(230, 0.42 * m.vh));
+        expect(Math.abs(m.wrap.h - want)).toBeLessThanOrEqual(2);
+        expect(m.wrap.w).toBeGreaterThanOrEqual(m.vw - 24);
+        expect(m.plot.w / m.wrap.w).toBeGreaterThanOrEqual(0.7);
+        expect(m.plot.h / m.wrap.h).toBeGreaterThanOrEqual(0.7);
+        // the Elevation card under the chart: its four figures, inside the screen's width, none clipped or overlapping
+        expect(m.card).toBe(true);
+        expect(m.figs.map((f) => f.label)).toEqual(['Total climb', 'Total descent', 'Highest point', 'Steepest']);
+        for (const f of m.figs) {
+          expect(f.shown).toBe(true);
+          expect(f.y).toBeGreaterThanOrEqual(m.wrap.b);
+          expect(f.x).toBeGreaterThanOrEqual(0);
+          expect(f.r).toBeLessThanOrEqual(m.vw);
+          expect(f.h).toBeGreaterThanOrEqual(44);
+          expect(f.clipped).toBe(false);
+        }
+        expect(m.figs[1]!.x).toBeGreaterThanOrEqual(m.figs[0]!.r);
+        expect(m.figs[2]!.y).toBeGreaterThanOrEqual(m.figs[0]!.b);
+        // chart and card scroll together, above the page bar; the last figure can be brought fully into view
+        expect(m.bodyScroll.overflowY).toBe('auto');
+        expect(m.body.b).toBeLessThanOrEqual(m.nav.y + 0.5);
+        await page.locator('.ec-fig').last().scrollIntoViewIfNeeded();
+        const last = (await page.locator('.ec-fig').last().boundingBox())!;
+        expect(last.y + last.height).toBeLessThanOrEqual(m.body.b + 0.5);
+        await page.locator('.pp-body').evaluate((e) => { e.scrollTop = 0; });
       } else {
+        // a rotated phone: the chart alone
+        expect(m.card).toBe(false);
+        expect(m.bodyScroll.scrollH).toBeLessThanOrEqual(m.bodyScroll.clientH);
         expect(m.plot.h / m.vh).toBeGreaterThanOrEqual(0.55);
         expect(m.plot.w / m.vw).toBeGreaterThanOrEqual(0.7);
       }
@@ -98,7 +159,7 @@ test('three y labels, rotation keeps the view, Route is one tap away and the map
   await page.evaluate(() => window.__store!.set({ units: 'metric' }));
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => (window.__chart as unknown as { u: { axes: Array<{ _splits?: number[] }> } }).u.axes[1]!._splits!.length)).toBe(3);
-  // the map is one tap away (the Route chip, still at the top over the graph; no strip on a phone) and returns at its
+  // the map is one tap away (the Route half of the switch, still at the top over the graph) and returns at its
   // correct size
   await expect(page).toHaveURL(/tab=map/); // the old ?tab=elevation address was rewritten
   const route = page.locator('.map-menu [data-mode="route"]');
@@ -107,17 +168,19 @@ test('three y labels, rotation keeps the view, Route is one tap away and the map
   await route.click();
   await expect(page.locator('#map')).toBeVisible();
   await expect(page.locator('#app')).not.toHaveClass(/graph-focus/);
-  await expect(page.locator('.stats-strip .strip-cells')).toBeHidden();
+  await expect(page.locator('.drive-bar')).toBeHidden(); // not driving: no bar of empty readings
   const box = await page.locator('#map canvas').first().boundingBox();
   expect(box!.width).toBeGreaterThan(300);
-  // Elevation is one of the Map's four views: its chip brings the graph back, and so does it fit beside the map controls
+  // Elevation is one of the Map's two views: its half of the switch brings the graph back, and the switch fits beside
+  // the map controls
   const chips = page.locator('.map-menu .mm-btn');
-  await expect(chips).toHaveText(['Route', 'Elevation', 'Tolls', 'Live']);
+  await expect(chips).toHaveText(['Route', 'Elevation']);
   const last = (await chips.last().boundingBox())!;
   const menu = (await page.locator('.map-menu').boundingBox())!;
   expect(last.x + last.width).toBeLessThanOrEqual(menu.x + menu.width + 0.5);
   await page.locator('.map-menu [data-mode="elevation"]').click();
   await expect(page.locator('#map')).toBeHidden();
+  await expect(page.locator('#app')).toHaveClass(/graph-focus/);
   // the Map item of the bar also leaves the graph
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' }).click();
   await expect(page.locator('#map')).toBeVisible();
@@ -134,7 +197,7 @@ test('no route: one Plan a route action that opens the planner; hidden controls 
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   const plan = page.getByRole('button', { name: 'Plan a route' });
   await expect(plan).toBeVisible();
-  await expect(page.locator('.map-menu [data-mode="elevation"]')).toBeVisible(); // the view chips stay over the graph
+  await expect(page.locator('.map-menu [data-mode="elevation"]')).toBeVisible(); // the view switch stays over the graph
   await plan.click();
   await expect(page).toHaveURL(/tab=map/);
   await expect(page.locator('.map-menu [data-mode="route"]')).toHaveAttribute('aria-pressed', 'true');
@@ -160,11 +223,13 @@ test('dark theme, flat ends, live position: chart still draws three labels', asy
   const page = await phone(browser, 390, 844, 'dark');
   await page.evaluate(() => window.__chart!.setPosition(300_000));
   await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window.__chart as unknown as { u: { axes: Array<{ _splits?: number[] }> } }).u.axes[1]!._splits!.length)).toBe(3);
+  await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
   await page.screenshot({ path: 'tests/e2e/shots/gf-dark.png' });
   await page.context().close();
 });
 
-test('a landscape phone is still a phone when its browser reports a fine pointer or a tall viewport: no stats bar', async ({ browser }) => {
+test('a landscape phone is still a phone when its browser reports a fine pointer or a tall viewport: the phone layout, not the workspace', async ({ browser }) => {
   // touch phone screen, but the browser reports a fine pointer and a 600 px tall landscape viewport
   const ctx = await browser.newContext({
     viewport: { width: 915, height: 600 }, screen: { width: 412, height: 915 }, hasTouch: true, isMobile: false, baseURL: 'http://localhost:4173', serviceWorkers: 'block',
@@ -174,7 +239,16 @@ test('a landscape phone is still a phone when its browser reports a fine pointer
   await page.goto(`/?debug&tab=elevation&r=${ROUTE}`);
   await waitForProfile(page);
   await expect(page.locator('#app')).toHaveClass(/graph-focus/);
-  await expect(page.locator('.stats-strip .stat').first()).toBeHidden();
+  // the phone's arrangement: no docked side panel and chart band, the switch on top and the Elevation card under the chart
+  await expect(page.locator('#app')).not.toHaveClass(/workspace/);
+  await expect(page.locator('.profile-panel')).toHaveClass(/sheet/);
+  await expect(page.locator('.profile-panel')).not.toHaveClass(/dock/);
+  expect(await page.evaluate(() => (window.__chart as unknown as { isCompact(): boolean }).isCompact())).toBe(true);
+  await expect(page.locator('.map-menu [data-mode="route"]')).toBeVisible();
+  const chart = (await page.locator('.pp-chart-wrap').boundingBox())!;
+  const card = (await page.locator('.elev-card').boundingBox())!;
+  expect(card.y).toBeGreaterThanOrEqual(chart.y + chart.height);
+  expect(Math.abs(card.x - chart.x)).toBeLessThan(2); // under the chart, not beside it in a side panel
   await ctx.close();
 });
 
@@ -189,12 +263,14 @@ test('full screen button on the phone Elevation view hides the page bar and give
   await full.click();
   await expect(nav).toBeHidden();
   await expect.poll(async () => (await page.locator('.pp-chart').boundingBox())!.height).toBeGreaterThan(before + 40);
+  await expect(page.locator('.elev-card')).toBeHidden(); // full screen is the chart alone
   const exit = page.getByRole('button', { name: 'Exit full screen' });
   await expect(exit).toHaveAttribute('aria-pressed', 'true');
   await exit.click();
   await expect(nav).toBeVisible();
   await expect.poll(async () => (await page.locator('.pp-chart').boundingBox())!.height).toBeLessThan(before + 5);
-  // full screen is the graph alone (no view chips either); going back to the map ends it, and the map has no such button
+  await expect(page.locator('.elev-card')).toBeVisible();
+  // full screen is the graph alone (no view switch either); going back to the map ends it, and the map has no such button
   await full.click();
   await expect(nav).toBeHidden();
   await expect(page.locator('.map-menu')).toBeHidden();
@@ -258,3 +334,63 @@ test('the live city name sits between the first two distance labels, stays put, 
   await expect(label).toBeHidden();
   await ctx.close();
 });
+
+// upright and rotated: two tests, so one arrangement's failure does not hide the other's result
+for (const [vw, vh] of [[360, 780], [780, 360]] as const) {
+  test(`while driving, the drive bar sits above the chart in the Elevation view (${vw}x${vh}): four readings and Stop, nothing cut off or covered`, async ({ browser }) => {
+    const page = await phone(browser, vw, vh);
+    const bar = page.locator('.drive-bar');
+    await expect(bar).toBeHidden(); // planning: no bar
+    await startDriving(page, [-74.1724, 40.7357]); // the route's start (made up for the test)
+    await expect(page.locator('#app')).toHaveClass(/graph-focus/);
+    await expect(bar).toBeVisible();
+    await expect(bar.locator('.db-cell[data-key="left"] .db-num')).toContainText(/\d/);
+    await expect(bar.locator('.db-cell[data-key="elev"] .db-num')).toContainText(/\d/);
+    await page.waitForTimeout(500);
+    const m = await page.evaluate(() => {
+      const box = (e: Element) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+      const q = (sel: string) => box(document.querySelector(sel)!);
+      return {
+        vw: window.innerWidth, vh: window.innerHeight,
+        bar: q('.drive-bar'), menu: q('.map-menu'), wrap: q('.pp-chart-wrap'), stop: q('.db-stop'), plot: q('.pp-chart .u-over'), nav: q('.nav-shell'),
+        cells: [...document.querySelectorAll<HTMLElement>('.drive-bar .db-cell')].map((e) => ({
+          key: e.dataset.key, ...box(e),
+          // a figure wider than its cell would run under its neighbour
+          cut: [...e.querySelectorAll<HTMLElement>('.db-num, .db-sub')].some((n) => n.getBoundingClientRect().right > e.getBoundingClientRect().right + 1),
+        })),
+        // the chart header's buttons (chart span, full screen) that lie over the drive bar's Stop
+        overStop: [...document.querySelectorAll<HTMLElement>('.pp-head-actions button')].filter((e) => {
+          const a = e.getBoundingClientRect(), s = document.querySelector('.db-stop')!.getBoundingClientRect();
+          return a.width > 0 && a.height > 0 && a.left < s.right && a.right > s.left && a.top < s.bottom && a.bottom > s.top;
+        }).map((e) => e.getAttribute('aria-label')),
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+      };
+    });
+    expect(m.cells.map((c) => c.key)).toEqual(['left', 'elev', 'grade', 'next']);
+    for (const c of m.cells) {
+      expect(c.w).toBeGreaterThan(0);
+      expect(c.h).toBeGreaterThan(0);
+      expect(c.x).toBeGreaterThanOrEqual(m.bar.x);
+      expect(c.r).toBeLessThanOrEqual(m.stop.x + 0.5); // left of Stop
+      expect(c.cut, `${c.key} at ${vw}x${vh}`).toBe(false);
+    }
+    // under the switch, above the chart, inside the screen
+    expect(m.bar.y).toBeGreaterThanOrEqual(m.menu.b);
+    expect(m.bar.b).toBeLessThanOrEqual(m.wrap.y + 0.5);
+    expect(m.bar.x).toBeGreaterThanOrEqual(0);
+    expect(m.bar.r).toBeLessThanOrEqual(m.vw);
+    expect(m.overflowX).toBe(false);
+    expect(m.stop.w).toBeGreaterThanOrEqual(44);
+    expect(m.stop.h).toBeGreaterThanOrEqual(44);
+    expect(m.stop.r).toBeLessThanOrEqual(m.bar.r);
+    expect(m.overStop, 'buttons lying over Stop').toEqual([]);
+    // the chart is still a chart with the bar above it, and it ends inside the screen
+    expect(m.plot.h, `plot height at ${vw}x${vh}`).toBeGreaterThanOrEqual(100);
+    expect(m.plot.b).toBeLessThanOrEqual(m.vh);
+    // Stop ends driving and the bar goes away (a real tap: it fails if anything lies over the button)
+    await bar.getByRole('button', { name: 'Stop' }).click();
+    await expect.poll(() => page.evaluate(() => window.__store!.get().liveMode)).toBe('off');
+    await expect(bar).toBeHidden();
+    await page.context().close();
+  });
+}

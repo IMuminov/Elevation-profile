@@ -183,7 +183,7 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
           paired,
           pricePerGal: currentDieselPrice()?.pricePerGal ?? null,
           sim: generic,
-          simulationMode: appStore.get().liveMode === 'sim',
+          simulationMode: false,
         });
         if (candidate)
           await sharedDepartureDb()

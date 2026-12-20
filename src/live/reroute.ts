@@ -4,7 +4,7 @@ import type { GeoFix, LngLat, Profile, RouteProgress, Waypoint } from '../types'
 import { haversine } from '../util/geo';
 
 export interface RerouteGate {
-  liveMode: 'off' | 'gps' | 'sim';
+  liveMode: 'off' | 'gps';
   progress: RouteProgress | null;
   position: GeoFix | null;
   /** last stop of the current route */

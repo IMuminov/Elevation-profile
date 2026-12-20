@@ -1,7 +1,7 @@
 // iPad acceptance checks (browser emulation of a 13-inch iPad Pro; not a physical device).
 // Network is fully mocked: Youngstown, OH → Jersey City, NJ fixtures, flat terrain tiles, minimal basemap.
 import { expect, test, type Page } from '@playwright/test';
-import { fixture, showMode, waitForProfile } from './helpers';
+import { fixture, startDriving, waitForProfile } from './helpers';
 
 const LANDSCAPE = { width: 1376, height: 1032 };
 const PORTRAIT = { width: 1032, height: 1376 };
@@ -84,16 +84,32 @@ async function setRoute(page: Page): Promise<void> {
   await waitForProfile(page);
 }
 
-async function startSim(page: Page): Promise<void> {
-  await showMode(page, 'live');
-  await page.getByRole('button', { name: 'Simulate' }).click();
-  await expect.poll(() => page.evaluate(() => window.__store!.get().liveMode)).toBe('sim');
-  await page.evaluate(() => window.__live!.seek(window.__store!.get().profile!.stats.totalDistance * 0.4));
-  await expect.poll(() => page.evaluate(() => window.__store!.get().progress?.distanceAlong ?? 0)).toBeGreaterThan(1000);
+/** A point of the route, [lng, lat], at fraction `f` of its length: where the made-up GPS puts the truck. */
+const routePoint = (page: Page, f: number): Promise<[number, number]> =>
+  page.evaluate((frac) => {
+    const pts = window.__store!.get().profile!.points;
+    const p = pts[Math.round((pts.length - 1) * frac)]!;
+    return [p.lng, p.lat] as [number, number];
+  }, f);
+
+/** Start driving with the truck 40 % along the route (there is no simulator: the browser's GPS position is set). */
+async function startDrive(page: Page, f = 0.4): Promise<void> {
+  await startDriving(page, await routePoint(page, f));
+  await expect.poll(() => along(page)).toBeGreaterThan(1000);
+  await expect(page.locator('.drive-bar')).toBeVisible();
 }
 
-const stat = (page: Page, key: string) => page.locator(`.stat[data-key="${key}"] .stat-num`);
+/** The next GPS fix: the truck is now at fraction `f` of the route. */
+async function moveTo(page: Page, f: number): Promise<void> {
+  const [longitude, latitude] = await routePoint(page, f);
+  await page.context().setGeolocation({ longitude, latitude, accuracy: 10 });
+}
+
+const cell = (page: Page, key: 'left' | 'elev' | 'grade' | 'next') => page.locator(`.db-cell[data-key="${key}"]`);
+const num = (page: Page, key: 'left' | 'elev' | 'grade' | 'next') => cell(page, key).locator('.db-num');
 const along = (page: Page) => page.evaluate(() => window.__store!.get().progress?.distanceAlong ?? 0);
+/** "▲ +3.2%", "▼ −3.2%", or a level grade with no arrow: the arrow always agrees with the sign. */
+const SIGNED_GRADE = /^(?:▲ \+|▼ \u2212|[+\u2212\u2007])\d+\.\d%$/;
 
 test('planner works while the basemap style is delayed 8 s: one routing request, inputs kept, no extra tap', async ({
   page,
@@ -143,13 +159,22 @@ test('basemap failure offers a retry; route and elevation stay usable', async ({
     .toBeGreaterThan(0);
 });
 
-test('live start shows the Live panel and shrinks the planner to its summary; one tap reopens it with entries intact', async ({
+test('driving start shows the drive bar and shrinks the planner to its summary; one tap reopens it with entries intact', async ({
   page,
+  context,
 }) => {
   await mockAll(page);
   await page.goto('/?map&debug');
   await setRoute(page);
-  await startSim(page);
+  // the Route card's own button, with a made-up GPS position 40 % along the route
+  const [longitude, latitude] = await routePoint(page, 0.4);
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ longitude, latitude, accuracy: 10 });
+  await page.locator('.route-card').getByRole('button', { name: 'Start driving' }).click();
+  await expect.poll(() => page.evaluate(() => window.__store!.get().liveMode)).toBe('gps');
+  await expect.poll(() => along(page)).toBeGreaterThan(1000);
+  await expect(page.locator('.drive-bar')).toBeVisible();
+  await expect(page.locator('.route-card').getByRole('button', { name: 'Stop driving' })).toBeVisible();
   const side = page.locator('.side-panel');
   const panel = page.locator('.route-panel');
   await expect(panel).toHaveClass(/collapsed/);
@@ -162,31 +187,46 @@ test('live start shows the Live panel and shrinks the planner to its summary; on
   await expect(page.locator('.route-panel input[role=combobox]').first()).toHaveValue(/Youngstown/);
   // GPS updates keep an explicitly reopened planner open
   const d0 = await along(page);
+  await moveTo(page, 0.42);
   await expect.poll(() => along(page), { timeout: 10_000 }).toBeGreaterThan(d0);
   await expect(panel).not.toHaveClass(/collapsed/);
 });
 
-test('stats strip: fixed order, signed grades, ≥44 px targets', async ({ page }) => {
+test('drive bar: fixed order, signed grades, ≥44 px targets', async ({ page }) => {
   await mockAll(page);
   await page.goto('/?map&debug');
   await setRoute(page);
-  const labels = await page.locator('.stat-label').allTextContents();
-  expect(labels).toEqual([
-    'Miles left',
-    'Elevation',
-    'Grade',
-    'Grade +3 s',
-    'Next steep',
-  ]);
-  await startSim(page);
-  await expect(stat(page, 'grade3')).toHaveText(/^[+\u2212\u2007]\d+\.\d%$/, { timeout: 10_000 });
-  await expect(stat(page, 'grade')).toHaveText(/^[+\u2212\u2007]\d+\.\d%$/);
-  // the strip does not shift sideways as values change
-  const x0 = await page.locator('.stat[data-key="grade3"]').boundingBox();
-  await page.waitForTimeout(2500);
-  const x1 = await page.locator('.stat[data-key="grade3"]').boundingBox();
-  expect(Math.abs(x0!.x - x1!.x)).toBeLessThan(1);
-  expect(Math.abs(x0!.width - x1!.width)).toBeLessThan(1);
+  // planning shows no empty readings: the bar is there only while driving
+  await expect(page.locator('.drive-bar')).toBeHidden();
+  await startDrive(page);
+  expect(await page.locator('.db-cell').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.key))).toEqual(['left', 'elev', 'grade', 'next']);
+  expect(await page.locator('.db-label').allTextContents()).toEqual(['To go', 'Elevation', 'Grade', 'Next steep grade']);
+  await expect(num(page, 'grade')).toHaveText(SIGNED_GRADE, { timeout: 10_000 });
+  await expect(num(page, 'left')).toHaveText(/^\d+$/);
+  await expect(cell(page, 'left').locator('.db-sub')).toHaveText('mi left');
+  await expect(num(page, 'elev')).toHaveText(/^[\d,]+ ft$/);
+  // nothing in the bar shifts as the values change: every figure keeps its place
+  const boxes = async () => ({
+    bar: (await page.locator('.drive-bar').boundingBox())!,
+    left: (await cell(page, 'left').boundingBox())!,
+    elev: (await cell(page, 'elev').boundingBox())!,
+    grade: (await cell(page, 'grade').boundingBox())!,
+    next: (await cell(page, 'next').boundingBox())!,
+    stop: (await page.locator('.db-stop').boundingBox())!,
+  });
+  const b0 = await boxes();
+  const text0 = await page.locator('.db-cells').textContent();
+  await moveTo(page, 0.55);
+  await expect.poll(() => page.locator('.db-cells').textContent(), { timeout: 10_000 }).not.toBe(text0);
+  await expect(num(page, 'grade')).toHaveText(SIGNED_GRADE);
+  const b1 = await boxes();
+  for (const k of ['bar', 'left', 'elev', 'grade', 'next', 'stop'] as const) {
+    expect(Math.abs(b0[k].x - b1[k].x)).toBeLessThan(1);
+    expect(Math.abs(b0[k].y - b1[k].y)).toBeLessThan(1);
+    expect(Math.abs(b0[k].height - b1[k].height)).toBeLessThan(1);
+  }
+  expect(Math.abs(b0.bar.width - b1.bar.width)).toBeLessThan(1);
+  expect(Math.abs(b0.stop.width - b1.stop.width)).toBeLessThan(1);
   const small = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('#ui-root button, #ui-root summary, .route-pill')]
       .filter((b) => b.offsetParent && b.getBoundingClientRect().width > 0)
@@ -198,12 +238,12 @@ test('stats strip: fixed order, signed grades, ≥44 px targets', async ({ page 
   expect(small).toEqual([]);
 });
 
-test('expand elevation while driving: stats keep updating, camera and chart window restored', async ({ page }) => {
+test('expand elevation while driving: the drive bar keeps updating, camera and chart window restored', async ({ page }) => {
   test.setTimeout(120_000);
   await mockAll(page);
   await page.goto('/?map&debug');
   await setRoute(page);
-  await startSim(page);
+  await startDrive(page);
   const spanButton = page.locator('.pp-span');
   for (let i = 0; i < 8 && await spanButton.textContent() !== '10 mi'; i++) await spanButton.click();
   await expect(spanButton).toHaveText('10 mi');
@@ -222,19 +262,27 @@ test('expand elevation while driving: stats keep updating, camera and chart wind
   await expect(restore).toHaveAttribute('aria-pressed', 'true');
   const chart = (await page.locator('.pp-chart').boundingBox())!;
   expect(chart.height).toBeGreaterThan(LANDSCAPE.height * 0.45);
-  await expect(page.locator('.stats-strip')).toBeVisible();
-  // the drive keeps going while expanded and the strip keeps updating. "Miles left" alone is too coarse to wait on
-  // (whole miles at this distance: over a minute per step at 1× speed), so any change of the strip's figures counts.
+  const bar = page.locator('.drive-bar');
+  await expect(bar).toBeVisible();
+  // the drive keeps going while expanded and the bar keeps updating: the next GPS fix is 6 % further along the route
   const d0 = await along(page);
-  const strip0 = await page.locator('.stats-strip').textContent();
+  const left0 = await num(page, 'left').textContent();
+  const bar0 = await bar.textContent();
+  await moveTo(page, 0.46);
   await expect.poll(() => along(page), { timeout: 20_000 }).toBeGreaterThan(d0);
-  await expect.poll(() => page.locator('.stats-strip').textContent(), { timeout: 45_000 }).not.toBe(strip0);
-  expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('sim');
+  await expect.poll(() => bar.textContent(), { timeout: 20_000 }).not.toBe(bar0);
+  await expect.poll(async () => Number(await num(page, 'left').textContent()), { timeout: 20_000 }).toBeLessThan(Number(left0));
+  await expect(num(page, 'grade')).toHaveText(SIGNED_GRADE);
+  expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('gps');
   // after the "Show 10 mi" pick, live follow resumes with its own window (look-ahead + 10 % behind);
   // wait for that before sampling, then Restore must not reset or rescale it
   const followSpan = await page.evaluate(() => (window.__store!.get().lookaheadMeters * 1.1) / 1609.344);
   await expect.poll(span, { timeout: 20_000 }).toBeCloseTo(followSpan, 1);
   const span0 = await span();
+  // the chart followed the truck to its new place
+  const [ws, we] = await page.evaluate(() => window.__chart!.getWindow());
+  expect(await along(page)).toBeGreaterThanOrEqual(ws);
+  expect(await along(page)).toBeLessThanOrEqual(we);
   await restore.click();
   await expect(expand).toBeVisible();
   expect(await camera()).toEqual(cam0); // map box never changed
@@ -243,12 +291,13 @@ test('expand elevation while driving: stats keep updating, camera and chart wind
   expect(await page.evaluate(() => window.__store!.get().followMode)).toBe(true);
 });
 
-test('rotate, narrow, toggle sidebar and theme during a drive: route, progress and stats survive', async ({ page }) => {
+test('rotate, narrow, toggle sidebar and theme during a drive: route, progress and the drive bar survive', async ({ page }) => {
   test.setTimeout(90_000);
   await mockAll(page);
   await page.goto('/?map&debug');
   await setRoute(page);
-  await startSim(page);
+  await startDrive(page);
+  let f = 0.4;
   for (const [vp, theme] of [
     [PORTRAIT, 'dark'],
     [SPLIT, 'light'],
@@ -260,11 +309,18 @@ test('rotate, narrow, toggle sidebar and theme during a drive: route, progress a
       document.documentElement.dataset.theme = t;
       window.dispatchEvent(new Event('ep:theme'));
     }, theme);
+    // the GPS keeps coming in the new arrangement
+    f += 0.02;
+    await moveTo(page, f);
     await expect.poll(() => along(page), { timeout: 20_000 }).toBeGreaterThan(d0);
-    await expect(page.locator('.stats-strip')).toBeVisible();
-    await expect(stat(page, 'left')).toHaveText(/^\d+$/);
-    const strip = (await page.locator('.stats-strip').boundingBox())!;
-    expect(strip.y + strip.height).toBeLessThanOrEqual(vp.height + 1);
+    const bar = page.locator('.drive-bar');
+    await expect(bar).toBeVisible();
+    await expect(num(page, 'left')).toHaveText(/^\d+$/);
+    await expect(num(page, 'grade')).toHaveText(SIGNED_GRADE);
+    await expect(page.locator('.db-stop')).toBeVisible();
+    const box = (await bar.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(vp.height + 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(vp.width + 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     // the route survives the theme/size change in the map's data at once…
     expect(
@@ -279,18 +335,23 @@ test('rotate, narrow, toggle sidebar and theme during a drive: route, progress a
       .toBeGreaterThan(0);
     await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
   }
-  // Split View: with no side rail any more the strip has the whole width: its cells stay on screen, in one row
+  // Split View: the bar has the whole width: its cells and Stop stay on screen, in one row
   await page.setViewportSize(SPLIT);
-  const g = (await page.locator('.stat[data-key="grade"]').boundingBox())!;
-  const l = (await page.locator('.stat[data-key="left"]').boundingBox())!;
+  const g = (await cell(page, 'grade').boundingBox())!;
+  const l = (await cell(page, 'left').boundingBox())!;
+  const n = (await cell(page, 'next').boundingBox())!;
+  const stop = (await page.locator('.db-stop').boundingBox())!;
   expect(g.x + g.width).toBeLessThanOrEqual(SPLIT.width + 1);
   expect(Math.abs(g.y - l.y)).toBeLessThan(2);
+  expect(Math.abs(n.y - l.y)).toBeLessThan(2);
+  expect(n.x + n.width).toBeLessThanOrEqual(stop.x + 1);
+  expect(stop.x + stop.width).toBeLessThanOrEqual(SPLIT.width + 1);
   // sidebar toggle during the drive
   await page.setViewportSize(LANDSCAPE);
   const pill = page.locator('.route-pill');
   if (await pill.isVisible()) await pill.click();
   await expect(page.locator('.side-panel')).toBeVisible();
-  expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('sim');
+  expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('gps');
 });
 
 test('3D terrain on and off changes only terrain rendering', async ({ page }) => {
@@ -313,41 +374,69 @@ test('3D terrain on and off changes only terrain rendering', async ({ page }) =>
   expect(await page.evaluate(() => window.__store!.get().profileStatus)).toBe('ready');
 });
 
-async function openTolls(page: Page): Promise<void> {
-  await page.locator('.toll-row').click();
-  // a fixed departure inside the verified tariff period (rates depend on the date and time of entry)
-  await page.getByLabel('Departure').fill('2026-12-09T10:00');
-  await page.getByLabel('Departure').dispatchEvent('change');
+/** The dialog of a Route card row ("Tolls on this route", "Truck, payment and fuel", "How this is worked out"). */
+async function openRow(page: Page, title: string): Promise<import('@playwright/test').Locator> {
+  await page.locator('.rc-rows').getByRole('button', { name: new RegExp(`^${title}`) }).click();
+  const dlg = page.getByRole('dialog', { name: title });
+  await expect(dlg).toBeVisible();
+  return dlg;
 }
+async function closeSheet(page: Page, dlg: import('@playwright/test').Locator): Promise<void> {
+  await dlg.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+/** A fixed departure inside the verified tariff period (rates depend on the date and time of entry). */
+async function setDeparture(page: Page): Promise<void> {
+  const dlg = await openRow(page, 'Truck, payment and fuel');
+  await dlg.getByLabel('Departure').fill('2026-12-09T10:00');
+  await dlg.getByLabel('Departure').dispatchEvent('change');
+  await closeSheet(page, dlg);
+}
+const routeRows = (page: Page) => page.locator('.rc-routes .rc-route');
+/** A figure of the Route card's hero: Fuel, Tolls, Fuel + tolls. */
+const figure = (page: Page, label: string) => page.locator('.rc-hero .rc-fig').filter({ has: page.getByText(label, { exact: true }) }).locator('.rc-fig-v');
+const tollsRow = (page: Page) => page.locator('.rc-rows .rc-row-tolls');
+const cheapest = (page: Page) => page.locator('.rc-routes .rc-badge', { hasText: 'Cheapest' });
 
 test('toll comparison: Youngstown OH → Jersey City NJ, official tariffs, per-charge details', async ({ page }) => {
   test.setTimeout(90_000);
   const m = await mockAll(page);
   await page.goto('/?map&debug');
   await setRoute(page);
-  const routes = page.locator('.rp-route');
+  const routes = routeRows(page);
   await expect(routes).toHaveCount(3, { timeout: 15_000 });
-  await showMode(page, 'tolls');
-  const row = page.locator('.toll-row');
   // the first route reaches Jersey City by the Holland Tunnel approach, which is only charged New York-bound
-  await expect(row).toContainText('Estimated tolls: No tolls', { timeout: 15_000 });
-  // the toll-avoiding request was sent once and found the same road: not listed twice
+  await expect(tollsRow(page)).toContainText('No tolls', { timeout: 15_000 });
+  await expect(figure(page, 'Tolls')).toHaveText('None');
+  // the toll-avoiding request was sent once and found the same road: not listed twice, and nothing is said to be missing
   await expect.poll(() => m.avoid).toBe(1);
   expect(m.routing).toBe(1);
-  await openTolls(page);
-  await expect(page.locator('.toll-body')).toContainText('returned a route already listed');
-  const cands = page.locator('.toll-cand');
-  await expect(cands).toHaveCount(3);
-  await expect(cands.nth(1)).toContainText(/Est\. tolls\$29(?!\d)/);
-  await expect(cands.nth(1)).toContainText('Pennsylvania Turnpike, New Jersey Turnpike');
+  await setDeparture(page);
+  await expect(routes).toHaveCount(3);
+  await expect(page.locator('.rc-compare .rc-note')).toBeHidden();
+  await expect(routes.nth(0)).toHaveAttribute('aria-pressed', 'true');
+  await expect(routes.nth(0)).toContainText('Tolls none');
+  await expect(routes.nth(1)).toContainText(/Tolls \$29(?!\d)/);
   // the selected route is fully priced (no tolls); route 2 is longer and pays $29 (its flagged I-78 stretch before
   // Turnpike 14 is the entry plaza's maneuver: "No charge", QA 2026-12-15)
-  await expect(cands.nth(1)).toContainText(/costs \$\d+ more/);
-  // every route is fully priced: the cheapest is named
-  await expect(page.locator('.toll-best')).toHaveText('Lowest estimated cost among the routes compared');
-  // per-charge details of route 2
-  await cands.nth(1).locator('.toll-cand-head').click();
-  await expect(page.locator('.toll-charge')).toHaveCount(3);
+  await expect(routes.nth(1)).toContainText(/\$\d+ more/);
+  await expect(routes.nth(1)).toContainText(/\d+ min longer/);
+  // every route is fully priced: the cheapest is named, once, and the card says what "cheapest" means
+  await expect(cheapest(page)).toHaveCount(1);
+  await expect(routes.nth(0).locator('.rc-badge', { hasText: 'Cheapest' })).toBeVisible();
+  const how = await openRow(page, 'How this is worked out');
+  await expect(how).toContainText('“Cheapest” is the lowest cost among the routes shown that could be priced in full, not among every possible road.');
+  await closeSheet(page, how);
+  // per-charge details of route 2: selecting it puts its tolls in the card…
+  await routes.nth(1).click();
+  await expect(routes.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(figure(page, 'Tolls')).toHaveText('$29');
+  await expect(tollsRow(page)).toContainText('2 tolls');
+  await expect(tollsRow(page)).toContainText('Pennsylvania Turnpike, New Jersey Turnpike');
+  await expect(tollsRow(page)).toContainText(/\$29(?!\d)/);
+  // …and one by one in its sheet
+  let sheet = await openRow(page, 'Tolls on this route');
+  await expect(sheet.locator('.toll-details .toll-charge')).toHaveCount(3);
   const pa = page.locator('.toll-charge.toll-ticket', { hasText: 'Pennsylvania Turnpike' });
   await expect(pa).toContainText(/\$15(?!\d)/);
   await expect(pa).toContainText('(95) →');
@@ -355,12 +444,25 @@ test('toll comparison: Youngstown OH → Jersey City NJ, official tariffs, per-c
   await expect(pa).toContainText('E-ZPass');
   await expect(page.locator('.toll-charge.toll-ticket', { hasText: 'New Jersey Turnpike' })).toContainText(/\$14(?!\d)/);
   await expect(page.locator('.toll-charge.toll-no-charge')).toContainText('where the route gets on the New Jersey Turnpike');
+  await closeSheet(page, sheet);
   // the map highlights the charged stretches of the selected route
   await expect.poll(() => page.evaluate(() => window.__map!.querySourceFeatures('toll-runs').length)).toBeGreaterThan(0);
   // inputs re-price: 6 axles
-  await page.getByLabel('Axles').selectOption('6');
+  const settings = await openRow(page, 'Truck, payment and fuel');
+  await settings.getByLabel('Axles').selectOption('6');
+  for (const el of await settings.locator(':is(button, select, input)').all()) {
+    expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await closeSheet(page, settings);
+  await expect(page.locator('.rc-rows')).toContainText('6 axles');
+  await expect(figure(page, 'Tolls')).toHaveText(/^\$\d+$/);
+  await expect(figure(page, 'Tolls')).not.toHaveText('$29');
+  sheet = await openRow(page, 'Tolls on this route');
+  await expect(pa).toContainText('6 axles');
+  await expect(pa.locator('.toll-amt')).toHaveText(/^\$\d+$/);
   await expect(pa).not.toContainText(/\$15(?!\d)/);
-  for (const el of await page.locator('.toll-body :is(button, select, input)').all()) {
+  await closeSheet(page, sheet);
+  for (const el of await page.locator('.route-card :is(.rc-route, .rc-drive, .rc-rows button)').all()) {
     expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
 });
@@ -382,22 +484,28 @@ test('toll comparison: a toll-avoiding candidate is added after the first route 
   });
   await page.goto('/?map&debug');
   await setRoute(page);
-  const routes = page.locator('.rp-route');
+  const routes = routeRows(page);
   await expect(routes).toHaveCount(2, { timeout: 15_000 });
-  await showMode(page, 'tolls');
-  await expect(page.locator('.toll-row-sum')).toHaveText('Estimated tolls: $29', { timeout: 15_000 });
-  await openTolls(page);
-  const cands = page.locator('.toll-cand');
-  await expect(cands.nth(1)).toContainText('Avoids tolls');
-  await expect(cands.nth(1)).toContainText('No tolls');
-  await expect(cands.nth(0)).toHaveAttribute('aria-current', 'true');
+  await setDeparture(page);
+  await expect(figure(page, 'Tolls')).toHaveText('$29', { timeout: 15_000 });
+  await expect(tollsRow(page)).toContainText(/\$29(?!\d)/);
+  await expect(routes.nth(1).locator('.rc-route-title')).toContainText(/avoids tolls/i);
+  await expect(routes.nth(1).locator('.rc-badge', { hasText: 'No tolls' })).toBeVisible();
+  await expect(routes.nth(1)).toContainText('Tolls none');
+  await expect(routes.nth(0)).toHaveAttribute('aria-pressed', 'true');
+  await expect(routes.nth(0)).toContainText('Selected');
   // both are fully priced: the free route saves the tolls less its extra fuel
-  await expect(cands.nth(1)).toContainText(/saves \$\d+/);
+  await expect(routes.nth(1).locator('.rc-diff[data-tone="ok"]')).toHaveText(/^\$\d+ less$/);
+  await expect(cheapest(page)).toHaveCount(1);
+  await expect(routes.nth(1).locator('.rc-badge', { hasText: 'Cheapest' })).toBeVisible();
   // selecting the candidate keeps the comparison and swaps the selected route
-  await cands.nth(1).locator('.toll-cand-head').click();
-  await expect(cands.nth(1)).toHaveAttribute('aria-current', 'true');
-  await expect(page.locator('.toll-row')).toContainText('Estimated tolls: No tolls');
-  await expect(cands.nth(0)).toContainText(/costs \$\d+ more/);
+  await routes.nth(1).click();
+  await expect(routes).toHaveCount(2);
+  await expect(routes.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(routes.nth(0)).toHaveAttribute('aria-pressed', 'false');
+  await expect(tollsRow(page)).toContainText('No tolls');
+  await expect(figure(page, 'Tolls')).toHaveText('None');
+  await expect(routes.nth(0).locator('.rc-diff[data-tone="bad"]').first()).toHaveText(/^\$\d+ more$/);
 });
 
 test('toll comparison: a toll-free trip is verified against the tariffs and sends no extra request', async ({ page }) => {
@@ -410,29 +518,51 @@ test('toll comparison: a toll-free trip is verified against the tariffs and send
   });
   await page.goto('/?map&debug');
   await setRoute(page);
-  await expect(page.locator('.rp-route')).toHaveCount(3, { timeout: 15_000 });
-  await showMode(page, 'tolls');
-  await expect(page.locator('.toll-row')).toContainText('Estimated tolls: No tolls', { timeout: 15_000 });
-  await openTolls(page);
-  await expect(page.locator('.toll-kind-free')).toHaveCount(3);
-  await expect(page.locator('.toll-body')).toContainText('No tolled stretch on this route.');
+  const routes = routeRows(page);
+  await expect(routes).toHaveCount(3, { timeout: 15_000 });
+  await expect(tollsRow(page)).toContainText('No tolls', { timeout: 15_000 });
+  await setDeparture(page);
+  await expect(figure(page, 'Tolls')).toHaveText('None');
+  // all three are free, and verified so (an unverified one would say "not verified" and carry no badge)
+  await expect(page.locator('.rc-routes .rc-badge', { hasText: 'No tolls' })).toHaveCount(3);
+  await expect(page.locator('.rc-hero')).not.toContainText('not verified');
+  const sheet = await openRow(page, 'Tolls on this route');
+  await expect(sheet.locator('.toll-details')).toContainText('No tolled stretch on this route.');
+  await closeSheet(page, sheet);
   // all three are fully priced: the cheapest is named, with the honest wording
-  await expect(page.locator('.toll-best')).toHaveText('Lowest estimated cost among the routes compared');
+  await expect(cheapest(page)).toHaveCount(1);
+  const how = await openRow(page, 'How this is worked out');
+  await expect(how).toContainText('“Cheapest” is the lowest cost among the routes shown that could be priced in full, not among every possible road.');
+  await closeSheet(page, how);
   expect(avoid + m.avoid).toBe(0);
 });
 
-test('Split View: the floating sidebar leaves the chart and its drive controls reachable', async ({ page }) => {
+test('Split View: the floating sidebar leaves the chart and its drive controls reachable', async ({ page, context }) => {
   await page.setViewportSize(SPLIT);
   await mockAll(page);
   await page.goto('/?map&debug');
   await setRoute(page);
-  await expect(page.locator('#app')).toHaveClass(/side-overlay/); // the Route view: map and chart side by side
+  await expect(page.locator('#app')).toHaveClass(/side-overlay/); // the Route view: the planner floats over the map, the chart is the band under it
   await expect(page.locator('.side-panel')).toBeVisible();
-  const side = (await page.locator('.side-panel').boundingBox())!;
-  const chart = (await page.locator('.profile-panel').boundingBox())!;
-  expect(side.x + side.width).toBeLessThanOrEqual(chart.x);
-  await showMode(page, 'live');
-  await page.getByRole('button', { name: 'Simulate' }).first().click({ trial: true });
+  const clear = async () => {
+    const side = (await page.locator('.side-panel').boundingBox())!;
+    const chart = (await page.locator('.profile-panel').boundingBox())!;
+    expect(side.y + side.height).toBeLessThanOrEqual(chart.y);
+    expect(chart.x).toBeGreaterThanOrEqual(0);
+    expect(chart.x + chart.width).toBeLessThanOrEqual(SPLIT.width + 1);
+  };
+  await clear();
+  await page.getByRole('button', { name: 'Expand elevation' }).click({ trial: true });
+  // driving is started from the Route card in the floating sidebar; its bar and Stop sit above the chart, uncovered
+  const [longitude, latitude] = await routePoint(page, 0.4);
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ longitude, latitude, accuracy: 10 });
+  await page.locator('.route-card').getByRole('button', { name: 'Start driving' }).click();
+  await expect(page.locator('.drive-bar')).toBeVisible();
+  await expect.poll(() => along(page)).toBeGreaterThan(1000);
+  await clear();
+  await page.getByRole('button', { name: 'Stop', exact: true }).click({ trial: true });
+  await page.getByRole('button', { name: 'Expand elevation' }).click({ trial: true });
 });
 
 test('expanded elevation: swipe left/right on the chart pans the range; hold-and-drag still scrubs', async ({ page }) => {
@@ -459,8 +589,8 @@ test('expanded elevation: swipe left/right on the chart pans the range; hold-and
   };
 
   const spanButton = page.locator('.pp-span');
-  for (let i = 0; i < 8 && await spanButton.textContent() !== '30 mi'; i++) await spanButton.click();
-  await expect(spanButton).toHaveText('30 mi');
+  for (let i = 0; i < 8 && await spanButton.textContent() !== '10 mi'; i++) await spanButton.click();
+  await expect(spanButton).toHaveText('10 mi');
   const expandBtn = page.getByRole('button', { name: 'Expand elevation' });
   if (await expandBtn.isVisible()) await expandBtn.click();
   await expect(page.getByRole('button', { name: 'Show map' })).toBeVisible();
@@ -515,11 +645,11 @@ test('"Back to current elevation" appears after moving the chart away while driv
   await setRoute(page);
   const back = page.getByRole('button', { name: 'Back to current elevation' });
   await expect(back).toBeHidden(); // not driving: there is no current position
-  await startSim(page);
+  await startDrive(page);
   const expandBtn = page.getByRole('button', { name: 'Expand elevation' });
   if (await expandBtn.isVisible()) await expandBtn.click();
   await expect(back).toBeHidden(); // following the truck
-  // move the chart to the start of the route, away from the truck (as a swipe or the overview would)
+  // move the chart to the start of the route, away from the truck (as a swipe would)
   await page.evaluate(() => window.__chart!.setWindow(0, 5000));
   await expect(back).toBeVisible();
   const box = (await back.boundingBox())!;
@@ -535,27 +665,38 @@ test('"Back to current elevation" appears after moving the chart away while driv
   await expect(back).toBeHidden();
 });
 
-test('stats strip: five equal cells with one number size; its side button hides it and the chart takes the room', async ({ page }) => {
+test('drive bar: hidden while planning; driving puts its four readings in one row above the chart; Stop gives the room back', async ({ page }) => {
   await page.setViewportSize({ width: 1194, height: 834 });
   await mockAll(page);
   await page.goto('/?map&debug');
   await setRoute(page);
-  const strip = page.locator('.stats-strip');
-  await expect(strip).toBeVisible();
-  const cells = await page.locator('.stat').evaluateAll((els) => els.map((e) => ({
-    w: Math.round(e.getBoundingClientRect().width), f: getComputedStyle(e.querySelector('.stat-num')!).fontSize,
-  })));
-  expect(cells).toHaveLength(5);
-  expect(Math.max(...cells.map((c) => c.w)) - Math.min(...cells.map((c) => c.w))).toBeLessThanOrEqual(1);
-  expect(new Set(cells.map((c) => c.f)).size).toBe(1);
-  const toggle = strip.getByRole('button', { name: 'Hide driving statistics' });
-  const chartBefore = (await page.locator('.pp-chart').boundingBox())!.height;
-  expect((await toggle.boundingBox())!.width).toBeLessThan(48); // small, at the side
-  await toggle.click();
-  await expect(page.locator('.stat').first()).toBeHidden();
-  await expect.poll(async () => (await page.locator('.pp-chart').boundingBox())!.height).toBeGreaterThan(chartBefore + 40);
-  // remembered for the next visit; the corner button brings it back
-  expect(await page.evaluate(() => localStorage.getItem('ep:strip-hidden:v1'))).toBe('1');
-  await page.getByRole('button', { name: 'Show driving statistics' }).click();
-  await expect(page.locator('.stat').first()).toBeVisible();
+  const bar = page.locator('.drive-bar');
+  await expect(bar).toBeHidden();
+  const mapH = async () => (await page.locator('#map').boundingBox())!.height;
+  const map0 = await mapH();
+  await startDrive(page);
+  const cells = await page.locator('.db-cell').evaluateAll((els) => els.map((e) => {
+    const r = e.getBoundingClientRect();
+    return { key: (e as HTMLElement).dataset.key, x: r.x, y: Math.round(r.y), right: r.right, f: getComputedStyle(e.querySelector('.db-num')!).fontSize };
+  }));
+  expect(cells.map((c) => c.key)).toEqual(['left', 'elev', 'grade', 'next']);
+  // one row, left to right, none over the next
+  expect(new Set(cells.map((c) => c.y)).size).toBe(1);
+  for (let i = 1; i < cells.length; i++) expect(cells[i]!.x).toBeGreaterThanOrEqual(cells[i - 1]!.right);
+  // the three figures share one number size
+  expect(new Set(cells.slice(0, 3).map((c) => c.f)).size).toBe(1);
+  // the bar sits above the chart, inside the chart band; the map gave it the room
+  const barBox = (await bar.boundingBox())!;
+  const chart = (await page.locator('.pp-chart').boundingBox())!;
+  expect(barBox.y + barBox.height).toBeLessThanOrEqual(chart.y + 1);
+  await expect.poll(mapH).toBeLessThan(map0 - 40);
+  const stop = bar.getByRole('button', { name: 'Stop', exact: true });
+  expect((await stop.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await stop.click();
+  await expect(bar).toBeHidden();
+  expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('off');
+  await expect.poll(mapH).toBe(map0);
+  // not remembered as hidden: the next drive shows it again
+  await startDrive(page);
+  await expect(bar).toBeVisible();
 });

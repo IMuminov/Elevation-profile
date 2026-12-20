@@ -25,7 +25,8 @@ export interface PickTarget {
   index: number;
 }
 
-export const MAP_MODES = ['route', 'elevation', 'tolls', 'live'] as const;
+/** The Map page's two views: the route on the map (its cost, tolls and the other routes), or its elevation. */
+export const MAP_MODES = ['route', 'elevation'] as const;
 export type MapMode = (typeof MAP_MODES)[number];
 
 export interface AppState {
@@ -57,7 +58,8 @@ export interface AppState {
   smoothing: Smoothing;
   vehicle: Vehicle;
   online: boolean;
-  liveMode: 'off' | 'gps' | 'sim';
+  /** Driving with GPS: the position follows the route and a new route is found when the truck leaves it. */
+  liveMode: 'off' | 'gps';
   followMode: boolean;
   lookaheadMeters: number;
   /** Who set the waypoints: the user, or the app from a load (so it never replaces a route the user made). */
@@ -70,7 +72,7 @@ export interface AppState {
    * on the current route (src/live/tripDistance.ts).
    */
   tripPlannedM: number | null;
-  /** Which panel the Map page shows: the route, its elevation, tolls, or live driving. */
+  /** Which view the Map page shows: the route (with its tolls and the other routes), or its elevation. */
   mapMode: MapMode;
 }
 
@@ -203,7 +205,11 @@ export function loadSettings(): Partial<PersistedSettings> {
         width: num(v.width) ?? DRY_VAN.width,
       };
     }
-    if ((MAP_MODES as readonly unknown[]).includes(src.mapMode)) out.mapMode = src.mapMode as MapMode;
+    if (typeof src.mapMode === 'string') {
+      // The old Tolls and Live views are part of Route now, so a saved one opens there.
+      if ((MAP_MODES as readonly unknown[]).includes(src.mapMode)) out.mapMode = src.mapMode as MapMode;
+      else if (src.mapMode === 'tolls' || src.mapMode === 'live') out.mapMode = 'route';
+    }
     if (typeof src.alertsEnabled === 'boolean') out.alertsEnabled = src.alertsEnabled;
     if (typeof src.lookaheadMeters === 'number' && src.lookaheadMeters > 0) {
       out.lookaheadMeters = src.lookaheadMeters;

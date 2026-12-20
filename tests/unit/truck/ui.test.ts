@@ -129,7 +129,7 @@ describe('six primary metrics', () => {
     const m = buildMetrics(inputs());
     expect(m.map((x) => x.id)).toEqual(['currentMpg', 'tripMpg', 'totalFuel', 'currentSpeed', 'tripCost', 'terrainImpact']);
     for (const x of m) expect(`${x.value} ${x.unit} ${x.note}`).not.toMatch(/NaN|Infinity|undefined|null/);
-    expect(m[0]!.note).toMatch(/GPS|Simulate/);
+    expect(m[0]!.note).toMatch(/Start driving/);
     expect(m.every((x) => x.empty)).toBe(true);
   });
   it('current speed shows live mph from the GPS fix', () => {

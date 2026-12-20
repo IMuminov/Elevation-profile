@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CandidateRow } from '../../src/tolls/rank';
-import { tollText } from '../../src/ui/tollPanel';
+import { tollText } from '../../src/tolls/compareView';
 
 const row = (over: Partial<CandidateRow>): CandidateRow =>
   ({ tollKind: 'priced', tolls: 94.15, tollsMax: 94.15, unpriced: 0, estimated: 0, ...over }) as CandidateRow;

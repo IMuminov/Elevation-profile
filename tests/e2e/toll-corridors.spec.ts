@@ -15,7 +15,7 @@ const trips: Record<string, Recorded> = {
 
 // rates depend on the time of entry: leave Wednesday 2026-12-16 at 10:00 Eastern, as the unit test does
 test.use({ timezoneId: 'America/New_York' });
-test.skip(({ isMobile }) => isMobile, 'the toll panel is checked once, in the desktop project');
+test.skip(({ isMobile }) => isMobile, 'the toll figures are checked once, in the desktop project');
 
 const CORRIDORS: Array<{ key: string; name: string; total: string; payment?: string; file?: string; unidentified?: number }> = [
   { key: 'nj-chicago', name: 'New Jersey → Chicago', total: '≈ $222' },
@@ -24,8 +24,9 @@ const CORRIDORS: Array<{ key: string; name: string; total: string; payment?: str
   { key: 'philly-pittsburgh', name: 'Philadelphia → Pittsburgh', total: '$156' },
   // I-94 / I-65 are free; central Indiana lies inside the midwest region since T2-F (RiverLink, Mackinac), so verified
   { key: 'chicago-indy', name: 'Chicago → Indianapolis', total: 'No tolls' },
-  // the Kansas Turnpike publishes cash fares only (a transponder is "unpriced")
-  { key: 'kc-wichita', name: 'Kansas City → Wichita', total: '$37', payment: 'cash' },
+  // the Kansas Turnpike by plate: $53.86 since it went cashless in September 2026 (tests/unit/tollQaCorridors.test.ts;
+  // this line still had the 2022 cash chart's $37, which only applies to a trip before that)
+  { key: 'kc-wichita', name: 'Kansas City → Wichita', total: '$54', payment: 'cash' },
   { key: 'okc-tulsa', name: 'Oklahoma City → Tulsa', total: '$44' },
   // Part QA-2 (Tier 2)
   { file: 'valhalla-qa2.json', key: 'dallas-houston', name: 'Dallas → Houston', total: 'No tolls' },
@@ -77,15 +78,27 @@ for (const c of CORRIDORS) {
       [a, b, vias, c.name] as const,
     );
     await waitForProfile(page, 60_000);
-    await showMode(page, 'tolls');
-    const row = page.locator('.toll-row');
-    await expect(row).toContainText('Estimated tolls:', { timeout: 15_000 });
-    await row.click();
-    await page.getByLabel('Departure').fill('2026-12-16T10:00');
-    await page.getByLabel('Departure').dispatchEvent('change');
-    if (c.payment) await page.getByLabel('Payment').selectOption(c.payment);
-    await expect(row.locator('.toll-row-sum')).toHaveText(`Estimated tolls: ${c.total}`);
-    // nothing on the corridor is left unidentified (except where the unit test explains it)
-    await expect(page.locator('.toll-charge.toll-unidentified')).toHaveCount(c.unidentified ?? 0);
+    await showMode(page, 'route');
+    const card = page.locator('.route-card');
+    // the Tolls figure of the route card (the second of Fuel · Tolls · Fuel + tolls), priced
+    const tolls = card.locator('.rc-fig').nth(1);
+    await expect(tolls.locator('.rc-fig-l')).toHaveText('Tolls');
+    await expect(tolls.locator('.rc-fig-v')).not.toHaveText('…', { timeout: 15_000 });
+    // departure and payment are with the truck's settings, opened from the same card
+    await card.getByRole('button', { name: /Truck, payment and fuel/ }).click();
+    const settings = page.getByRole('dialog', { name: 'Truck, payment and fuel' });
+    await settings.getByLabel('Departure').fill('2026-12-16T10:00');
+    await settings.getByLabel('Departure').dispatchEvent('change');
+    if (c.payment) await settings.getByLabel('Payment').selectOption(c.payment);
+    await settings.getByRole('button', { name: 'Close' }).click();
+    await expect(tolls.locator('.rc-fig-v')).toHaveText(c.total === 'No tolls' ? 'None' : c.total);
+    // each charge is listed under "Tolls on this route"; nothing on the corridor is left unidentified (except where
+    // the unit test explains it)
+    await card.getByRole('button', { name: /Tolls on this route/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Tolls on this route' });
+    await expect(sheet.locator('.toll-details')).toBeVisible();
+    // (a free corridor can still list a stretch at "No charge", so only priced corridors must list something)
+    if (c.total !== 'No tolls') expect(await sheet.locator('.toll-charge').count()).toBeGreaterThan(0);
+    await expect(sheet.locator('.toll-charge.toll-unidentified')).toHaveCount(c.unidentified ?? 0);
   });
 }

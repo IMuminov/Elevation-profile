@@ -1,16 +1,12 @@
 import './styles/base.css';
 import './styles/tokens.css';
-import './styles/layout.css';
 import './styles/components.css';
 import './styles/theme.css';
 import { applyTheme, followDeviceTheme } from './util/theme';
-import './styles/workspace.css';
-import './styles/tolls.css';
 import './styles/nav.css';
 import './styles/native.css';
 import './styles/charts.css';
-import './styles/mapmodes.css';
-import './styles/graphfocus.css';
+import './styles/mappage.css';
 import { FX, WORK } from './config';
 import { sampleElevation } from './elevation/sampler';
 import { startLiveController } from './live/controller';
@@ -29,18 +25,18 @@ import { startRoutingController } from './routing/controller';
 import { startPersistence } from './state/persist';
 import { createStore, defaultState, loadSettings, saveSettings } from './state/store';
 import { isCompact, mountCompactFlag } from './ui/compact';
-import { createAheadPanel } from './ui/aheadPanel';
+import { createDriveBar } from './ui/driveBar';
+import { startDriveStart } from './ui/driveStart';
+import { createElevationCard } from './ui/elevationCard';
 import { h, qs } from './ui/dom';
 import { mountLayout } from './ui/layout';
 import { createLiveLoadBanner } from './ui/liveLoadBanner';
-import { createMapMenu, mapViewToReturnTo } from './ui/mapMenu';
+import { createMapMenu } from './ui/mapMenu';
 import { createModeBox } from './ui/modeBox';
-import { createRouteSummary } from './ui/routeSummary';
+import { createRouteCard } from './ui/routeCard';
 import { createRouteFuelSource } from './fuel/routeFuelSource';
-import { createLiveControls } from './ui/liveControls';
 import { mountProfilePanel } from './ui/profilePanel';
 import { mountRoutePanel } from './ui/routePanel';
-import { createTollPanel } from './ui/tollPanel';
 import { sharedTextOf } from './entry/loadText';
 import { onEvent } from './native/bridge';
 import { checkAppNow, startUpdateNotice } from './native/updateNotice';
@@ -49,7 +45,6 @@ import type { ChangeKind } from './sync/types';
 import { loadsCopy, onOutboxSent, sharedOutbox, startSync } from './sync/shared';
 import { startTollController } from './tolls/controller';
 import { createTollStore } from './tolls/state';
-import { createStatsStrip } from './ui/statsStrip';
 import { toast } from './ui/toast';
 
 declare global {
@@ -233,26 +228,23 @@ const profilePanel = mountProfilePanel(uiRoot, {
   retry: () => store.set({ routes: [...store.get().routes] }),
   cancel: () => profileCtl.cancel(),
 });
-const ahead = createAheadPanel(store, { highlight:profilePanel.highlight, rerouteNow: () => autoReroute.now() });
-const strip = createStatsStrip(store, ahead);
-// the Map page's four panels (Route · Elevation · Tolls · Live): built once, shown by `store.mapMode`
+startDriveStart(store, live);
+// while driving: miles left, elevation, grade, the next steep grade, Stop, and the off-route notice
+const driveBar = createDriveBar(store, { rerouteNow: () => autoReroute.now() });
+// the Map page's two views (Route · Elevation): their cards are built once, shown by `store.mapMode`
 const menu = createMapMenu(store);
-// the Route card's fuel line: the fill-ups' MPG at once, the truck model's forecast once its chunk is loaded (it is
-// loaded as soon as a route is on the map)
+// the Route card's fuel: the fill-ups' MPG at once, the truck model's forecast once its chunk is loaded (it is loaded
+// as soon as a route is on the map)
 const routeFuel = createRouteFuelSource();
+const elevationCard = createElevationCard({ store, showStretch: profilePanel.showStretch, showPoint: profilePanel.showPoint });
 const wantTruck = (s: { routes: unknown[] }): void => {
-  if (s.routes.length) void ensureTruck().then((t) => { routeFuel.attachForecast(t.forecast,t.now); ahead.attachForecast(t.forecast); profilePanel.attachForecast(t.forecast); }).catch(() => undefined);
+  if (s.routes.length) void ensureTruck().then((t) => { routeFuel.attachForecast(t.forecast, t.now); elevationCard.attachForecast(t.forecast); }).catch(() => undefined);
 };
 store.subscribe(['routes'], wantTruck);
 wantTruck(store.get());
-const modeBox = createModeBox(store, {
-  route: [createRouteSummary(store, tolls, routeFuel)],
-  elevation: [profilePanel.parts.tiles, profilePanel.parts.steepDetails],
-  tolls: [createTollPanel(store, tolls, routeFuel)],
-  live: [createLiveControls(store, live), ahead.cards],
-});
+const modeBox = createModeBox(store, { route: createRouteCard(store, tolls, routeFuel), elevation: elevationCard.el });
 const banner = createLiveLoadBanner({ store, loads: savedLoads, showLoads: () => shell.go('weeks') });
-const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, strip, store, menu, modeBox, banner, hillStrip:ahead.compact, getMap: () => mapRef });
+const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, driveBar, store, menu, modeBox, banner, getMap: () => mapRef });
 startPersistence(store);
 // the elevation chart's library is its own chunk: fetch it as soon as there is a route whose profile it will draw
 const wantChart = (s: { routes: unknown[] }) => { if (s.routes.length) void loadUPlot().catch(() => undefined); };
@@ -282,15 +274,15 @@ const shell = mountShell({
   },
   onMapShown: () => { requestAnimationFrame(() => mapRef?.resize()); autoLiveRoute(); },
   // a phone showing the graph over the map: the Map item brings the map back
-  onReselect: (t) => { if (t === 'map' && isCompact() && store.get().mapMode === 'elevation') store.set({ mapMode: mapViewToReturnTo(store) }); },
+  onReselect: (t) => { if (t === 'map' && isCompact() && store.get().mapMode === 'elevation') store.set({ mapMode: 'route' }); },
 });
 window.addEventListener('ep:go', (e) => {
   const t = (e as CustomEvent<unknown>).detail;
   const tab = typeof t === 'string' ? resolvePage(t) : null;
   if (tab) shell.go(tab);
 });
-// The planner's Start driving on a phone: driving shows the elevation graph, full screen over the map (a wider screen
-// shows the Live view, map and chart side by side: src/ui/layout.ts).
+// Start driving on a phone (the Route card's button, or the app opening during a live load): driving shows the
+// Elevation view. A wider screen keeps the map with the chart under it (src/ui/layout.ts).
 window.addEventListener('ep:start-nav', (e) => {
   const d = (e as CustomEvent<unknown>).detail;
   const show = !(typeof d === 'object' && d !== null && 'showElevation' in d && d.showElevation === false);
