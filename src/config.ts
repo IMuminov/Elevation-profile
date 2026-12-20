@@ -570,6 +570,12 @@ export const MILEAGE = {
   storageKey: 'ep:mileage-log:v1',
   /** Highest reading accepted (miles since pickup). */
   maxMiles: 500_000,
+  /** At most this many truck changes, and as many times not in the truck (the bot keeps the same). */
+  maxTruckEvents: 200,
+  /** Longest note on a time not in the truck. */
+  noteLength: 120,
+  /** Longest single time not in the truck (days): a longer one is a typing mistake. */
+  maxOffTruckDays: 14,
   seed: {
     start: { date: '2026-12-03', place: 'Allentown, PA' },
     readings: [{ id: 'seed-2026-12-11', date: '2026-12-11', miles: 6246.9 }],

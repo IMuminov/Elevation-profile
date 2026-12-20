@@ -223,6 +223,40 @@ test('mileage log (Weeks → Data): miles since pickup, loaded miles of the load
   await page.screenshot({ path: 'test-results/loads-mileage-phone.png', fullPage: true });
 });
 
+test('mileage log: a truck change and a time not in the truck (a rental car to the new truck) are saved', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockBot(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
+    localStorage.setItem('ep:safety-ack', '1');
+  });
+  await boot(page);
+  const screen = await openDataItem(page, 'Mileage log');
+  const card = screen.getByRole('region', { name: /Mileage log/ });
+  const show = card.getByRole('button', { name: 'Show the mileage log' });
+  if (await show.isVisible()) await show.click();
+  // made-up times and places
+  await card.getByLabel('From').fill('2026-12-08T08:00');
+  await card.getByLabel('To').fill('2026-12-08T07:00');
+  await card.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(card.getByRole('alert')).toContainText('The end must be after the start.');
+  await card.getByLabel('To').fill('2026-12-08T15:00');
+  await card.getByLabel('Note').fill('Rental car to the new truck');
+  await card.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(card.locator('.truck-events')).toContainText('Rental car to the new truck');
+  await card.getByLabel('Picked up the other truck').fill('2026-12-08T15:30');
+  await card.getByLabel('Where').fill('Sample City, NV');
+  await card.getByRole('button', { name: 'Save truck change' }).click();
+  // the log starts again at the new truck
+  await expect(card.getByRole('heading', { name: /Mileage log · since Dec 8 · Sample City, NV/ })).toBeVisible();
+  await expect(card).toContainText('Loaded 870 mi'); // only the loads picked up since the change count
+  await page.reload();
+  await openDataItem(page, 'Mileage log');
+  await expect(page.locator('.truck-events')).toContainText('Sample City, NV');
+  await expect(page.locator('.truck-events')).toContainText('Rental car to the new truck');
+  await page.screenshot({ path: 'test-results/loads-truck-change-phone.png', fullPage: true });
+});
+
 test('the Map tab leaves the loads for the map, and ?map starts there', async ({ page }) => {
   await mockBot(page);
   await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));

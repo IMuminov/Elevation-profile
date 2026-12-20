@@ -17,10 +17,12 @@ const PARTS: Omit<HourPart, 's'>[] = [
   { id: 'betweenIdleS', label: 'Idle (engine on)', group: 'between', color: 'var(--grade-4)' },
   { id: 'betweenOffS', label: 'Stopped, engine off', group: 'between', color: 'var(--act-stop)' },
   { id: 'unrecordedS', label: 'Not recorded', group: 'none', color: 'var(--viz-dim)' },
+  { id: 'offTruckS', label: 'Not in the truck', group: 'none', color: 'var(--c-muted)' },
 ];
 
-/** The seven parts in the bar's order, with their seconds. */
-export const hourParts = (hrs: WeekHours): HourPart[] => PARTS.map((p) => ({ ...p, s: hrs[p.id] }));
+/** The parts in the bar's order, with their seconds. */
+/** The parts in the bar's order, with their seconds (Not in the truck only in a week that has some). */
+export const hourParts = (hrs: WeekHours): HourPart[] => PARTS.filter((p) => p.id !== 'offTruckS' || hrs.offTruckS > 0).map((p) => ({ ...p, s: hrs[p.id] }));
 
 export function hoursBar(w: Week): HTMLElement {
   const hrs = w.hours;
