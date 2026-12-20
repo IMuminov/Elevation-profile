@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { sameRoute, startRoutingController, type AvoidStatus } from '../../src/routing/controller';
+import { sameRoute, startRoutingController, type AvoidStatus, type MoreStatus } from '../../src/routing/controller';
 import { createStore, defaultState } from '../../src/state/store';
 import type { Route, Waypoint } from '../../src/types';
 
 const route: Route = { coordinates: [[0, 0], [1, 1]], distance: 1000, duration: 60, provider: 'valhalla' };
 vi.mock('../../src/routing/index', () => ({
-  getRouter: () => ({ id: 'osrm', route: calls }),
+  getRouter: () => ({ id: routerId, route: calls }),
 }));
+let routerId: 'osrm' | 'valhalla' = 'osrm';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const calls = vi.fn(async (..._args: unknown[]): Promise<Route[]> => [route]);
 const wp = (id: string, lng: number): Waypoint => ({ id, lngLat: [lng, 40], label: id });
@@ -174,5 +175,91 @@ describe('routing controller', () => {
       expect(sameRoute(r, { ...r, distance: 1_004_000 })).toBe(false);
       expect(sameRoute(r, { ...r, duration: 610 * 60 })).toBe(false);
     });
+  });
+});
+
+describe('other ways to go (a long trip the truck router gives one route for)', () => {
+  // made-up trip from 110° W to 90° W along 40° N, about 1,700 km: the router's own route goes straight across
+  const straight = (via: number | null, distance: number, duration: number): Route => ({
+    // a point every 0.1° of longitude, as a real route has many
+    coordinates: Array.from({ length: 201 }, (_, i): [number, number] => {
+      const lng = -110 + i / 10;
+      return [lng, via === null ? 40 : 40 + (via - 40) * (1 - Math.abs(lng + 100) / 10)];
+    }),
+    distance, duration, provider: 'valhalla', candidate: 'standard',
+  });
+  const opts = (a: unknown): { corridorVia?: [number, number]; avoidTolls?: boolean } => a as { corridorVia?: [number, number] };
+  afterEach(() => {
+    routerId = 'osrm';
+    calls.mockImplementation(async () => [route]);
+  });
+
+  it('routes through hub cities away from the first route until there are three, then stops', async () => {
+    vi.useFakeTimers();
+    routerId = 'valhalla';
+    calls.mockImplementation(async (...args: unknown[]) => {
+      const via = opts(args[1]).corridorVia;
+      // each way through a hub comes back as a road through the hub's latitude
+      return [via ? straight(via[1], 1_800_000 + Math.abs(via[1] - 40) * 100_000 + Math.abs(via[0] + 100) * 50_000, 70_000 + Math.abs(via[1] - 40) * 3000 + Math.abs(via[0] + 100) * 1500) : straight(null, 1_750_000, 68_000)];
+    });
+    const more: MoreStatus[] = [];
+    const store = createStore(defaultState());
+    startRoutingController(store, { onMore: (m) => more.push(m) });
+    store.set({ waypoints: [wp('a', -110), wp('b', -90)] });
+    await vi.advanceTimersByTimeAsync(20_000);
+    const routes = store.get().routes;
+    expect(routes).toHaveLength(3);
+    const vias = calls.mock.calls.map((c) => opts(c[1]).corridorVia).filter(Boolean);
+    expect(vias).toHaveLength(2); // two hubs were enough: no more requests once there are three routes
+    // the two hubs are on different sides or far apart: each away from the routes found before it
+    expect(Math.abs(vias[0]![1] - 40)).toBeGreaterThan(1);
+    expect(more).toEqual(['idle', 'loading', 'added']);
+    expect(store.get().activeRouteIndex).toBe(0); // the first route stays selected
+  });
+
+  it('a way much slower than the fastest is not offered; a failed hub is skipped; "none" when nothing came', async () => {
+    vi.useFakeTimers();
+    routerId = 'valhalla';
+    let n = 0;
+    calls.mockImplementation(async (...args: unknown[]) => {
+      if (!opts(args[1]).corridorVia) return [straight(null, 1_750_000, 68_000)];
+      n++;
+      if (n === 1) throw new Error('router busy');
+      return [straight(43, 2_600_000, 68_000 * 1.5)];
+    });
+    const more: MoreStatus[] = [];
+    const store = createStore(defaultState());
+    startRoutingController(store, { onMore: (m) => more.push(m) });
+    store.set({ waypoints: [wp('a', -110), wp('b', -90)] });
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(store.get().routes).toHaveLength(1);
+    expect(n).toBeGreaterThan(1);
+    expect(more.at(-1)).toBe('none');
+  });
+
+  it('a trip the router already gave two routes for asks for no more', async () => {
+    vi.useFakeTimers();
+    routerId = 'valhalla';
+    calls.mockImplementation(async () => [straight(null, 1_750_000, 68_000), straight(41, 1_800_000, 70_000)]);
+    const store = createStore(defaultState());
+    startRoutingController(store);
+    store.set({ waypoints: [wp('a', -110), wp('b', -90)] });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(store.get().routes).toHaveLength(2);
+    expect(calls).toHaveBeenCalledTimes(1);
+  });
+
+  it('short trips and other routers keep the router\'s own routes', async () => {
+    vi.useFakeTimers();
+    routerId = 'valhalla';
+    const store = createStore(defaultState());
+    startRoutingController(store);
+    store.set({ waypoints: [wp('a', -100), wp('b', -99)] }); // about 85 km
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(calls.mock.calls.some((c) => opts(c[1]).corridorVia)).toBe(false);
+    routerId = 'osrm';
+    store.set({ waypoints: [wp('a', -110), wp('b', -90)] });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(calls.mock.calls.some((c) => opts(c[1]).corridorVia)).toBe(false);
   });
 });

@@ -63,7 +63,7 @@ export interface CompareRow {
   selected: boolean;
   /** "I-80, I-76", "Avoids tolls", or "Route 2". */
   title: string;
-  /** "Cheapest", "Fastest", "No tolls". */
+  /** "Cheapest", "Fastest", "No tolls", "Best weather". */
   badges: string[];
   /** "799 mi · 13 h 09 m" */
   facts: string;
@@ -88,7 +88,7 @@ export function routeTitle(r: CandidateRow): string {
 }
 
 /** One row per route, in the router's order, each compared with the selected one. */
-export function compareRows(rk: Ranking, selected: number, units: Units): CompareRow[] {
+export function compareRows(rk: Ranking, selected: number, units: Units, bestWeather: number | null = null): CompareRow[] {
   const many = rk.rows.length > 1;
   const durations = rk.rows.map((r) => r.route.duration).filter((d) => d > 0);
   const fastest = many && durations.length === rk.rows.length ? Math.min(...durations) : null;
@@ -101,6 +101,7 @@ export function compareRows(rk: Ranking, selected: number, units: Units): Compar
       badges.push('Fastest');
     }
     if (many && r.tollKind === 'free') badges.push('No tolls');
+    if (many && bestWeather === r.index) badges.push('Best weather');
     const isSel = r.index === selected;
     let money: CompareRow['money'] = null;
     if (!isSel && r.savings != null) {

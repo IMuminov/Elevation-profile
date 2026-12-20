@@ -360,3 +360,33 @@ button.ec-fig:active { background: var(--c-field-hover); }
 .toll-field :is(select, input) { min-height: 44px; padding: 6px 10px; border: 1px solid var(--c-border); border-radius: 10px; background: var(--c-field); color: inherit; font: inherit; font-size: 16px; font-weight: 400; }
 .toll-field output { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .toll-field small { color: var(--c-muted); font-size: 13px; font-weight: 400; }
+
+/* ---- weather on each route (src/ui/routeWeather.ts) ---- */
+.rc-route-wx { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--c-muted); min-width: 0; }
+.rc-route-wx > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-route-wx[data-hazard='clear'] { color: var(--c-ok); }
+:is(.rc-route-wx, .wx-col-head, .wx-place)[data-hazard='snow'], :is(.rc-route-wx, .wx-col-head, .wx-place)[data-hazard='wind'], :is(.rc-route-wx, .wx-col-head, .wx-place)[data-hazard='fog'], :is(.rc-route-wx, .wx-col-head, .wx-place)[data-hazard='heavy-rain'] { color: var(--c-warn); }
+:is(.rc-route-wx, .wx-col-head, .wx-place)[data-hazard='ice'], :is(.rc-route-wx, .wx-col-head, .wx-place)[data-hazard='storm'] { color: var(--c-bad); }
+.rc-badge[data-kind='ok'] { white-space: nowrap; }
+.wx-sheet { max-width: min(1100px, 100vw); }
+.wx-compare { display: flex; flex-direction: column; gap: 12px; }
+.wx-lead, .wx-status { margin: 0; font-size: 14px; line-height: 1.4; color: var(--c-muted); }
+/* the routes side by side: as many columns as fit, a narrow screen scrolls sideways (two fit on a phone) */
+.wx-cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(168px, 1fr); gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 4px; }
+.wx-col { scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px; border-radius: 14px; background: var(--c-card); border: 1px solid var(--c-border); }
+.wx-col[data-selected='true'] { border-color: var(--c-primary); box-shadow: inset 0 0 0 1px var(--c-primary); }
+.wx-col-title { margin: 0; font-size: 16px; font-weight: 750; line-height: 1.2; }
+.wx-col-facts { margin: 0; font-size: 13px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.wx-col-head { display: flex; align-items: flex-start; gap: 6px; margin: 4px 0 0; font-size: 15px; font-weight: 700; line-height: 1.3; }
+.wx-col-head > :first-child { flex: none; margin-top: 1px; }
+.wx-col-head[data-hazard='clear'] { color: var(--c-fg); }
+.wx-col-detail { margin: 0; font-size: 13px; line-height: 1.35; color: var(--c-muted); }
+.wx-places { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--c-border); }
+.wx-place { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; padding: 7px 0; border-bottom: 1px solid var(--c-border); color: var(--c-fg); font-size: 13px; }
+.wx-place-time { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wx-place-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--c-muted); }
+.wx-place-wx { grid-column: 1 / -1; display: flex; gap: 6px; align-items: baseline; color: var(--c-muted); }
+.wx-place-wx strong { color: var(--c-fg); font-variant-numeric: tabular-nums; }
+.wx-place[data-hazard]:not([data-hazard='']) .wx-place-wx { color: inherit; font-weight: 650; }
+.wx-chip { font-weight: 700; }
+.wx-use { margin-top: auto; min-height: 44px; }

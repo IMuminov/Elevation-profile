@@ -34,6 +34,8 @@ export interface TollState {
   free: Array<TollFree | null>;
   /** the extra toll-avoiding request for long trips */
   avoid: 'idle' | 'loading' | 'added' | 'same' | 'none' | 'error';
+  /** the search for other ways to go when the router offered too few routes (src/routing/controller.ts) */
+  more: 'idle' | 'loading' | 'added' | 'none';
 }
 
 const KEY = 'ep:tolls:v1';
@@ -78,6 +80,7 @@ export function createTollStore(storage: Pick<Storage, 'getItem' | 'setItem'> | 
     results: [],
     free: [],
     avoid: 'idle',
+    more: 'idle',
   };
   const subs = new Set<(s: TollState) => void>();
   return {

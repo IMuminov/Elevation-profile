@@ -1,4 +1,6 @@
-import { MAX_ROUTE_CANDIDATES, ROUTE_REQUEST_DEBOUNCE_MS, TOLL_AVOID_MIN_M } from '../config';
+import { CORRIDOR, MAX_ROUTE_CANDIDATES, ROUTE_REQUEST_DEBOUNCE_MS, TOLL_AVOID_MIN_M } from '../config';
+import { haversine } from '../util/geo';
+import { corridorHubs } from './corridors';
 import type { Store } from '../state/store';
 import type { Route } from '../types';
 import { announce } from '../ui/announce';
@@ -12,6 +14,8 @@ import { RoutingError, type RoutingProvider } from './types';
 const PUBLIC_MIN_INTERVAL_MS = 1100;
 
 export type AvoidStatus = 'idle' | 'loading' | 'added' | 'same' | 'none' | 'error';
+/** The search for other ways to go (through hub cities) when the router offered too few routes. */
+export type MoreStatus = 'idle' | 'loading' | 'added' | 'none';
 
 /** Same road, give or take: the provider returned the route we already have. */
 export const sameRoute = (a: Route, b: Route): boolean =>
@@ -21,6 +25,8 @@ export const sameRoute = (a: Route, b: Route): boolean =>
 export interface RoutingControllerOptions {
   /** progress of the extra toll-avoiding request for long trips */
   onAvoid?: (status: AvoidStatus) => void;
+  /** progress of the search for other ways to go */
+  onMore?: (status: MoreStatus) => void;
 }
 
 export interface RoutingController {
@@ -37,6 +43,7 @@ export function startRoutingController(
   opts: RoutingControllerOptions = {},
 ): RoutingController {
   const onAvoid = opts.onAvoid ?? (() => {});
+  const onMore = opts.onMore ?? (() => {});
   let ctl: AbortController | null = null;
   let lastPublicRequestAt = 0;
   let seq = 0;
@@ -69,6 +76,7 @@ export function startRoutingController(
     const c = (ctl = new AbortController());
     store.set({ routeStatus: 'loading', routes: [], activeRouteIndex: 0 });
     onAvoid('idle');
+    onMore('idle');
     try {
       const router = getRouter(s);
       if (!(await politeWait(router, c.signal))) return;
@@ -84,19 +92,17 @@ export function startRoutingController(
       const r0 = routes[0]!;
       const u = store.get().units;
       announce(`Route found: ${formatDistance(r0.distance, u)}, ${formatDuration(r0.duration)}`);
-      // long two-stop trips with tolls also get a toll-avoiding candidate, after the first routes are on screen
-      if (
-        s.waypoints.length === 2 &&
-        r0.distance >= TOLL_AVOID_MIN_M &&
-        routes.some((r) => r.tollRuns?.length)
-      ) {
-        void addAvoidCandidate(
-          router,
-          s.waypoints.map((w) => w.lngLat),
-          c,
-          mine,
-        );
-      }
+      // after the first routes are on screen: other ways to go when the router offered too few, then, for long
+      // two-stop trips with tolls, a toll-avoiding candidate
+      const points = s.waypoints.map((w) => w.lngLat);
+      const tolled = routes.some((r) => r.tollRuns?.length);
+      void (async () => {
+        if (s.waypoints.length === 2 && router.id === 'valhalla' && routes.length < CORRIDOR.minRoutes && haversine(points[0]!, points[1]!) >= CORRIDOR.minTripM) {
+          await addCorridors(router, points, c, mine);
+        }
+        if (mine !== seq || c.signal.aborted) return;
+        if (s.waypoints.length === 2 && r0.distance >= TOLL_AVOID_MIN_M && tolled) await addAvoidCandidate(router, points, c, mine);
+      })();
     } catch (err) {
       if (mine !== seq || c.signal.aborted) return;
       inflightKey = null;
@@ -116,6 +122,41 @@ export function startRoutingController(
     if (signal.aborted) return false;
     lastPublicRequestAt = Date.now();
     return true;
+  }
+
+  /**
+   * Other ways to go: routes through hub cities well away from every route found (src/routing/corridors.ts), one at a
+   * time, until there are CORRIDOR.wantRoutes or CORRIDOR.maxTries hubs were tried. A route much slower than the fastest
+   * is not offered. A failed hub is skipped; the routes on screen are never touched.
+   */
+  async function addCorridors(router: RoutingProvider, points: Route['coordinates'], c: AbortController, mine: number) {
+    onMore('loading');
+    const tried = new Set<string>();
+    let added = 0;
+    while (tried.size < CORRIDOR.maxTries) {
+      const routes = store.get().routes;
+      if (routes.length >= CORRIDOR.wantRoutes || routes.length >= MAX_ROUTE_CANDIDATES) break;
+      const hub = corridorHubs(points[0]!, points[points.length - 1]!, routes.map((r) => r.coordinates)).find((x) => !tried.has(x.name));
+      if (!hub) break;
+      tried.add(hub.name);
+      if (!(await politeWait(router, c.signal))) return;
+      let found: Route[];
+      try {
+        found = await router.route(points, { alternatives: false, corridorVia: hub.at, signal: c.signal });
+      } catch (err) {
+        if (mine !== seq || c.signal.aborted) return;
+        console.warn('route by way of', hub.name, 'failed', err);
+        continue;
+      }
+      if (mine !== seq || c.signal.aborted) return;
+      const now = store.get().routes;
+      const fastest = Math.min(...now.map((r) => r.duration).filter((d) => d > 0));
+      const fresh = found.filter((r) => !now.some((x) => sameRoute(x, r)) && !(r.duration > fastest * CORRIDOR.maxSlower));
+      if (!fresh.length) continue;
+      store.set({ routes: [...now, fresh[0]!] });
+      added++;
+    }
+    if (mine === seq && !c.signal.aborted) onMore(added ? 'added' : 'none');
   }
 
   async function addAvoidCandidate(
