@@ -15,19 +15,18 @@ test('phone: Route is the map with the route card, Elevation the chart with its 
   await open(page);
   await waitForProfile(page).catch(() => undefined);
   const card = page.locator('.route-card');
-  await expect(card.locator('.rc-route')).toHaveCount(2, { timeout: 15_000 });
+  await expect(card.locator('.hh-side')).toHaveCount(2, { timeout: 15_000 });
   const menu = page.locator('.map-menu');
   for (const b of await menu.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
   // two views, the same on every screen; Elevation puts the chart on top of the page (see graphfocus.spec.ts)
   await expect(menu.getByRole('button')).toHaveText(['Route', 'Elevation']);
   await expect(menu.locator('[data-mode="route"]')).toHaveAttribute('aria-pressed', 'true');
-  // Route: miles and time, then fuel, tolls and their total; no chart, no driving bar while planning
-  await expect(card.locator('.rc-big')).toContainText('870 mi');
-  await expect(card.locator('.rc-fig-l')).toHaveText(['Fuel', 'Tolls', 'Fuel + tolls']);
-  // the fuel figure: the truck model once its forecast is ready (no fill-ups here: assumed MPG until then)
-  await expect(card.locator('.rc-fig').first().locator('.rc-fig-s')).toHaveText(/^[\d,]+ gal$/);
-  await expect(card.locator('.rc-fig').nth(1).locator('.rc-fig-v')).toHaveText(/\$|No tolls|—|…/);
+  // Route: two routes head to head (weather, tolls + fuel, time, distance, climb); no chart, no driving bar while planning
+  await expect(card.locator('.rc-hero')).toBeHidden();
+  await expect(card.locator('.hh-row .hh-k')).toHaveText(['Weather', 'Tolls + fuel', 'Time', 'Distance', 'Climb']);
+  await expect(card.locator('.hh-row[data-factor="miles"] .hh-main').first()).toContainText('870 mi');
+  await expect(card.locator('.hh-row[data-factor="cost"] .hh-cell').first()).toContainText(/\$[\d,]+/);
   await expect(page.getByRole('button', { name: 'Share' })).toBeVisible();
   await expect(page.locator('.pp-chart-wrap')).toBeHidden();
   await expect(page.locator('.drive-bar')).toBeHidden();
@@ -62,12 +61,12 @@ test('a view saved by an older build (Tolls or Live) opens on Route', async ({ p
   await page.addInitScript(() => localStorage.setItem('ep:settings:v1', JSON.stringify({ mapMode: 'tolls' })));
   await open(page);
   await expect(page.locator('.map-menu [data-mode="route"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.route-card .rc-route')).toHaveCount(2, { timeout: 15_000 });
+  await expect(page.locator('.route-card .hh-side')).toHaveCount(2, { timeout: 15_000 });
 });
 
 test('route mode: Export GPX still downloads', async ({ page }) => {
   await open(page);
-  await expect(page.locator('.rc-route')).toHaveCount(2, { timeout: 15_000 });
+  await expect(page.locator('.hh-side')).toHaveCount(2, { timeout: 15_000 });
   await showMode(page, 'route');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export GPX' }).click();
@@ -122,13 +121,11 @@ test('opening the Map during a live load puts that load\'s route on it, with the
   await open(page, '?tab=map&debug');
   await expect.poll(() => page.evaluate(() => window.__store!.get().waypoints.length), { timeout: 20_000 }).toBe(2);
   expect(await page.evaluate(() => window.__store!.get().routeSource)).toEqual({ kind: 'load', loadId: 'L1' });
-  // a phone starts live navigation in the Elevation view, which covers the map: wait for it, then go back to the map
-  // with the view chips that stay over the graph
-  if (await page.evaluate(() => matchMedia('(max-width: 600px)').matches)) {
-    await expect(page.locator('#app')).toHaveClass(/graph-focus/, { timeout: 30_000 });
-    await page.locator('.map-menu [data-mode="route"]').click();
-    await expect(page.locator('#app')).not.toHaveClass(/graph-focus/);
-  }
+  // no position: the app cannot tell whether the truck is still at the pickup, so it waits for Start driving
+  await expect(page.locator('.route-card .rc-drive')).toBeEnabled({ timeout: 30_000 });
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('off');
+  await expect(page.locator('#app')).not.toHaveClass(/graph-focus/);
   const banner = page.locator('.live-load-banner');
   await expect(banner).toBeVisible();
   await expect(banner).toContainText("Live load's route, loaded for you");
@@ -137,10 +134,11 @@ test('opening the Map during a live load puts that load\'s route on it, with the
   await expect(page.locator('.ns-page[data-page="weeks"]')).toBeVisible();
 });
 
-test('reload during a live load: its route replaces the restored one and live navigation starts', async ({ page, context }) => {
+test('reload during a live load, away from the pickup: its route replaces the restored one and live navigation starts', async ({ page, context }) => {
   await withLoads(page);
   await context.grantPermissions(['geolocation']);
-  await context.setGeolocation({ latitude: 40.7357, longitude: -74.1724 });
+  // on the way, about 60 miles west of the pickup (made-up position)
+  await context.setGeolocation({ latitude: 40.6, longitude: -75.35 });
   // the address a reload carries: the last route (?r=…)
   await open(page, `?map&debug&r=${ROUTE.replace('-87.90650,43.03500', '-80.00000,40.00000')}`);
   await expect.poll(() => page.evaluate(() => window.__store!.get().routeSource), { timeout: 20_000 }).toEqual({ kind: 'load', loadId: 'L1' });
@@ -156,6 +154,37 @@ test('reload during a live load: its route replaces the restored one and live na
   }
   await expect(page.locator('.drive-bar')).toBeVisible();
   await expect(page.locator('.drive-bar .db-cell[data-key="left"] .db-num')).toHaveText(/\d/);
+});
+
+test('reload during a live load, near the pickup: the app waits for Start driving and shows the whole trip', async ({ page, context }) => {
+  await withLoads(page);
+  await context.grantPermissions(['geolocation']);
+  // a few miles from the pickup (made-up position): still planning
+  await context.setGeolocation({ latitude: 40.7357, longitude: -74.1724 });
+  await open(page, '?map&debug');
+  await expect.poll(() => page.evaluate(() => window.__store!.get().routeSource), { timeout: 20_000 }).toEqual({ kind: 'load', loadId: 'L1' });
+  await waitForProfile(page);
+  const drive = page.locator('.route-card .rc-drive');
+  await expect(drive).toBeEnabled({ timeout: 30_000 });
+  await expect(drive).toContainText('Start driving');
+  // the position check takes a moment: give it time, then it must still be planning
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('off');
+  await expect(page.locator('.drive-bar')).toBeHidden();
+  await expect(page.locator('#app')).not.toHaveClass(/graph-focus/);
+  // the map shows the whole trip, not the truck up close
+  const view = await page.evaluate(() => {
+    const m = window.__map!;
+    const r = window.__store!.get().routes;
+    const b = m.getBounds();
+    const all = r.flatMap((x) => x.coordinates);
+    return { zoom: m.getZoom(), inside: all.filter(([x, y]) => b.contains([x, y])).length / all.length };
+  });
+  expect(view.zoom).toBeLessThan(9);
+  expect(view.inside).toBeGreaterThan(0.95);
+  // the button starts it
+  await drive.click();
+  await expect.poll(() => page.evaluate(() => window.__store!.get().liveMode)).toBe('gps');
 });
 
 test('a route the user makes after start is not replaced by the live load', async ({ page }) => {

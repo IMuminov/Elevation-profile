@@ -3,9 +3,10 @@
 // then one row each for the tolls one by one, the weather on each route side by side, the elevation, and the settings
 // the prices rest on. Every state says what
 // to do next: no route yet, finding one, or the route itself (a failed search is told in the planner, by the stops).
+import { DECIDE } from '../config';
 import type { RouteFuelSource } from '../fuel/routeFuelSource';
 import type { Store } from '../state/store';
-import { compareRows, routeTitle, tollShort, tollText, totalShort, type CompareRow } from '../tolls/compareView';
+import { compareRows, routeTitle, tollShort, tollText, totalShort } from '../tolls/compareView';
 import { rankCandidates, type CandidateRow } from '../tolls/rank';
 import type { TollStore } from '../tolls/state';
 import type { Profile } from '../types';
@@ -18,9 +19,11 @@ import { chooseMapMode } from './mapMenu';
 import { createRouteTools } from './routeTools';
 import { openSheet, type SheetHandle } from './sheet';
 import { TOLL_DISCLAIMER, tollDetails } from './tollDetails';
-import { weatherLine, weatherSheetContent } from './routeWeather';
+import { weatherSheetContent } from './routeWeather';
 import type { WeatherCompare } from '../weather/compareService';
 import { createTollInputs } from './tollInputs';
+import type { RouteClimbs } from '../profile/routeClimbs';
+import { headToHead, routeFacts } from './headToHead';
 
 export const NO_ROUTE_TEXT = 'Enter a start and a destination above. The route is found as soon as both are set.';
 
@@ -52,7 +55,7 @@ export function sparkPath(profile: Profile, n = 80): string {
   return `${d}L100 32L0 32Z`;
 }
 
-export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuelSource, wx?: WeatherCompare): HTMLElement {
+export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuelSource, wx?: WeatherCompare, climbs?: RouteClimbs): HTMLElement {
   const empty = h('p', { class: 'rc-empty' }, NO_ROUTE_TEXT);
   const loading = h('div', { class: 'rc-loading', role: 'status', hidden: true }, 'Finding the route…');
   const hero = h('div', { class: 'rc-hero' });
@@ -68,6 +71,9 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
   const root = h('section', { class: 'route-card', 'aria-label': 'Route' }, empty, loading, body, tools);
   const inputs = createTollInputs(tolls);
 
+  /** The route chosen in "Compare with" (null: the selected one, or the runner-up). */
+  let rival: number | null = null;
+  let firstRoute: unknown = store.get().routes[0];
   let sheet: { handle: SheetHandle; kind: 'tolls' | 'settings' | 'weather' } | null = null;
   const ranking = () => {
     const s = store.get();
@@ -122,20 +128,6 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
         figure('Fuel + tolls', pricing === 'ready' ? totalShort(sel) : usd(sel.fuel), undefined, 'total')),
     );
   };
-
-  const routeRow = (r: CompareRow): HTMLElement =>
-    h('button', { type: 'button', class: 'rc-route', 'aria-pressed': String(r.selected), onclick: () => store.set({ activeRouteIndex: r.index }) },
-      h('span', { class: 'rc-route-main' },
-        h('span', { class: 'rc-route-title' }, r.title),
-        r.badges.length ? h('span', { class: 'rc-badges' }, ...r.badges.map((b) => h('span', { class: 'rc-badge', 'data-kind': b === 'Cheapest' || b === 'Best weather' ? 'ok' : '' }, b))) : null,
-        h('span', { class: 'rc-route-facts' }, r.facts),
-        h('span', { class: 'rc-route-parts' }, r.parts),
-        weatherLine(wx?.get().routes[r.index])),
-      h('span', { class: 'rc-route-cost' },
-        h('span', { class: 'rc-route-total' }, r.total),
-        r.selected ? h('span', { class: 'rc-diff', 'data-tone': 'muted' }, 'Selected') : null,
-        r.money ? h('span', { class: 'rc-diff', 'data-tone': r.money.tone }, r.money.text) : null,
-        r.time ? h('span', { class: 'rc-diff', 'data-tone': r.time.tone }, r.time.text) : null));
 
   const renderRows = (sel: CandidateRow, pricing: 'loading' | 'error' | 'ready') => {
     const s = store.get();
@@ -192,8 +184,9 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
       title: 'How this is worked out', icon: 'list',
       onClick: () => openInfoSheet('How this is worked out', [
         line ? `${line.text}. ${line.note}.` : 'Fuel is the route’s miles at your measured miles per gallon, at your last fill-up price.',
-        'Each route’s cost is its fuel plus its tolls. The difference shown on a route is against the route now selected.',
-        '“Cheapest” is the lowest cost among the routes shown that could be priced in full, not among every possible road.',
+        'Each route’s cost is its fuel plus its tolls.',
+        `The best route is picked in this order: bad weather first, then tolls + fuel, then time, then distance, then climb. A difference counts only when it is big enough to matter: about one place with snow or ice on the way, $${DECIDE.costUsd} in tolls + fuel, ${Math.round(DECIDE.timeS / 60)} minutes, ${formatDistance(DECIDE.distanceM, s.units).replace('.0 ', ' ')} or ${formatElevation(DECIDE.climbM, s.units)} of climb. A smaller difference leaves it to the next one.`,
+        'Only the routes shown are compared, not every possible road. A toll that could not be priced leaves money out of the comparison.',
         TOLL_DISCLAIMER,
       ], info),
     });
@@ -219,18 +212,30 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
     const more = MORE_TEXT[t.more] && !(t.more === 'none' && many) ? MORE_TEXT[t.more] : '';
     routesBox.hidden = !many && !AVOID_TEXT[t.avoid] && !more;
     routesTitle.hidden = routesList.hidden = !many;
+    let driveName = '';
     if (many) {
-      // the list is drawn again on every change: a keyboard user's place in it is kept
-      const had = document.activeElement instanceof HTMLElement && routesList.contains(document.activeElement) ? [...routesList.children].indexOf(document.activeElement) : -1;
-      routesList.replaceChildren(...compareRows(rk, s.activeRouteIndex, s.units, wx?.get().best ?? null).map(routeRow));
-      if (had >= 0) (routesList.children[had] as HTMLElement | undefined)?.focus({ preventScroll: true });
-    }
-    const note = more || (AVOID_TEXT[t.avoid] ?? (many && rk.best === null && pricing === 'ready' ? 'Not every route could be priced in full, so none is marked cheapest.' : ''));
+      // drawn again on every change: a keyboard user's place in it is kept
+      const focusables = (): HTMLElement[] => [...routesList.querySelectorAll<HTMLElement>('button')];
+      const had = document.activeElement instanceof HTMLElement ? focusables().indexOf(document.activeElement) : -1;
+      const w = wx?.get() ?? null;
+      const hh = headToHead({
+        facts: routeFacts(rk, w, (i) => climbs?.get(i) ?? null, s.units),
+        selected: s.activeRouteIndex, wanted: rival, units: s.units,
+        weatherLoading: !!wx && w?.status !== 'ready',
+        select: (i) => store.set({ activeRouteIndex: i }),
+        compareWith: (i) => { rival = i; store.set({ activeRouteIndex: i }); },
+      });
+      routesList.replaceChildren(...(hh ? [hh.el] : []));
+      if (had >= 0) focusables()[had]?.focus({ preventScroll: true });
+      driveName = hh?.name ?? routeTitle(sel);
+    } else rival = null;
+    hero.hidden = many;
+    const note = more || (AVOID_TEXT[t.avoid] ?? (many && rk.best === null && pricing === 'ready' ? 'Some tolls could not be priced, so money is compared only where it is known.' : ''));
     routesNote.hidden = !note;
     routesNote.textContent = note;
     const driving = s.liveMode !== 'off';
     driveBtn.classList.toggle('is-driving', driving);
-    driveBtn.replaceChildren(icon(driving ? 'stop' : 'play', 18), driving ? 'Stop driving' : 'Start driving');
+    driveBtn.replaceChildren(icon(driving ? 'stop' : 'play', 18), driving ? 'Stop driving' : driveName ? `Start driving on ${driveName}` : 'Start driving');
     driveBtn.disabled = !driving && !s.profile;
     driveHint.hidden = driving;
     renderRows(sel, pricing);
@@ -249,10 +254,13 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
       }
     }
   };
+  // a new search starts a new comparison (subscribed first, so the render below sees it)
+  store.subscribe(['routes'], (st) => { if (!st.routes.length || st.routes[0] !== firstRoute) rival = null; firstRoute = st.routes[0]; });
   store.subscribe(['routes', 'routeStatus', 'activeRouteIndex', 'units', 'slots', 'profile', 'profileStatus', 'profileProgress', 'liveMode'], render);
   tolls.subscribe(render);
   fuel?.subscribe(render);
   wx?.subscribe(render);
+  climbs?.subscribe(render);
   render();
   return root;
 }

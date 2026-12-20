@@ -101,10 +101,10 @@ test('layout: sheet on mobile, side panel + map with the chart band under it on 
 test('units switch updates labels without reload', async ({ page }) => {
   await setup(page);
   await setRoute(page);
-  // the Route card's miles, the Elevation card's heights and places, the chart's span button
-  const miles = page.locator('.route-card .rc-big strong');
+  // the Route card's miles (Compare routes' Distance row), the Elevation card's heights and places, the chart's span button
+  const miles = page.locator('.route-card .hh-row[data-factor="miles"] .hh-main').first();
   await expect(miles).toBeVisible();
-  await expect(miles).toHaveText(/\d mi$/);
+  await expect(miles).toHaveText(/\d mi( ✓)?$/);
   await showMode(page, 'elevation');
   const fig = (label: string) => page.locator('.elev-card .ec-fig', { hasText: label });
   await expect(fig('Total climb')).toBeVisible();
@@ -119,7 +119,7 @@ test('units switch updates labels without reload', async ({ page }) => {
   await expect(page.locator('.elev-card')).not.toContainText(' ft');
   await expect(page.locator('.pp-sub')).not.toContainText('ft');
   await showMode(page, 'route');
-  await expect(miles).toHaveText(/\d km$/);
+  await expect(miles).toHaveText(/\d km( ✓)?$/);
 });
 
 test('no serious axe violations on the main page', async ({ page }) => {

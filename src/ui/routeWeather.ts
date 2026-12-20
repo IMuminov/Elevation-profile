@@ -1,5 +1,4 @@
-// Weather on each route, side by side: the line under each route in Compare routes (the worst on the way, or clear),
-// and the sheet with one column per route: its worst, how much of each hazard, the temperatures, and the places along
+// Weather on each route, side by side: the sheet with one column per route: its worst, how much of each hazard, the temperatures, and the places along
 // it with the time the truck is there and the forecast for that hour. Leaving at the planned departure or now.
 import type { Store } from '../state/store';
 import { formatTempShort } from '../util/units';
@@ -15,12 +14,6 @@ import { icon, type IconName } from './icons';
 const ICON: Record<Hazard, IconName> = { ice: 'alert', storm: 'alert', snow: 'snow', wind: 'wind', fog: 'fog', 'heavy-rain': 'rain' };
 
 const iconOf = (w: RouteWeather): IconName => (w.summary.worst ? ICON[w.summary.worst.hazard] : w.summary.covered ? 'sun' : 'clock');
-
-/** The line under a route in Compare routes; null before the first forecast. */
-export function weatherLine(w: RouteWeather | undefined): HTMLElement | null {
-  if (!w) return null;
-  return h('span', { class: 'rc-route-wx', 'data-hazard': w.summary.worst?.hazard ?? (w.summary.covered ? 'clear' : 'none') }, icon(iconOf(w), 16), h('span', null, w.summary.headline));
-}
 
 /** "Leaving now" or "Leaving Tue 10:00". */
 export function leavingText(st: WeatherCompareState, now: number): string {

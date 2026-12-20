@@ -67,10 +67,14 @@ export function setRoutes(map: MlMap, routes: Route[], activeIndex: number): voi
   });
 }
 
-/** Fits the map to the route. Its camera events carry `routeFit`, so the fit keeper knows the move is the fit itself. */
-export function fitRoute(map: MlMap, route: Route): void {
-  if (route.coordinates.length < 2) return;
-  map.fitBounds(bbox(route.coordinates), { padding: 32, duration: 900, maxZoom: 14 }, { routeFit: true });
+/**
+ * Fits the map to the routes (the whole trip with every way offered, for planning). Its camera events carry
+ * `routeFit`, so the fit keeper knows the move is the fit itself.
+ */
+export function fitRoute(map: MlMap, routes: Route | readonly Route[]): void {
+  const coords = (Array.isArray(routes) ? routes : [routes]).flatMap((r: Route) => r.coordinates);
+  if (coords.length < 2) return;
+  map.fitBounds(bbox(coords), { padding: 32, duration: 900, maxZoom: 14 }, { routeFit: true });
 }
 
 /** Draws the store's routes now (state may predate the map) and follows later changes. */
@@ -86,9 +90,9 @@ export function mountRouteLayer(map: MlMap, store: Store): void {
     const c = map.getCanvas();
     return { width: c.clientWidth, height: c.clientHeight, padding: map.getPadding() };
   };
-  const fit = (route: Route) => {
+  const fit = (routes: readonly Route[]) => {
     keeper.fitted(box());
-    fitRoute(map, route);
+    fitRoute(map, routes);
   };
   // Refit once the event that asked for it is over: a fit started inside MapLibre's own jumpTo or resize could be
   // cancelled by it. One frame also gathers the padding steps of a sheet that is still moving.
@@ -101,7 +105,7 @@ export function mountRouteLayer(map: MlMap, store: Store): void {
       const active = s.routes[s.activeRouteIndex];
       const b = box();
       // a hidden map (a phone's full-screen graph) has no room to fit into; its return to view refits
-      if (keeper.active && active && s.liveMode === 'off' && b.width > 0 && b.height > 0) fit(active);
+      if (keeper.active && active && s.liveMode === 'off' && b.width > 0 && b.height > 0) fit(s.routes);
     });
   };
   const update = () => {
@@ -110,11 +114,20 @@ export function mountRouteLayer(map: MlMap, store: Store): void {
     const active = s.routes[s.activeRouteIndex];
     // a new route set refits; picking an alternative or adding a candidate keeps the camera
     const fresh = s.routes !== lastRoutes && active !== lastActive;
+    // another way to go was added: take it in too, unless the user has moved the map since
+    const added = s.routes !== lastRoutes && !fresh && keeper.active;
     lastRoutes = s.routes;
     lastActive = active ?? null;
     // never yank the camera away from a live drive
-    if (fresh && active && s.liveMode === 'off') fit(active);
+    if ((fresh || added) && active && s.liveMode === 'off') fit(s.routes);
   };
+  // driving stopped: back to the whole trip
+  let wasLive = store.get().liveMode !== 'off';
+  store.subscribe(['liveMode'], (s) => {
+    const live = s.liveMode !== 'off';
+    if (wasLive && !live && s.routes[s.activeRouteIndex]) fit(s.routes);
+    wasLive = live;
+  });
   map.on('movestart', (e) => {
     const ev = e as { originalEvent?: unknown; routeFit?: unknown };
     keeper.moveStart(ev.originalEvent != null, ev.routeFit === true);

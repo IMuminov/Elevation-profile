@@ -7,7 +7,7 @@ import './styles/nav.css';
 import './styles/native.css';
 import './styles/charts.css';
 import './styles/mappage.css';
-import { FX, WORK } from './config';
+import { AUTO_DRIVE, FX, WORK } from './config';
 import { sampleElevation } from './elevation/sampler';
 import { startLiveController } from './live/controller';
 import { startAutoReroute } from './live/autoReroute';
@@ -34,6 +34,7 @@ import { createLiveLoadBanner } from './ui/liveLoadBanner';
 import { createMapMenu } from './ui/mapMenu';
 import { createModeBox } from './ui/modeBox';
 import { createRouteCard } from './ui/routeCard';
+import { mountChartFold } from './ui/chartFold';
 import { createRouteFuelSource } from './fuel/routeFuelSource';
 import { mountProfilePanel } from './ui/profilePanel';
 import { mountRoutePanel } from './ui/routePanel';
@@ -46,6 +47,7 @@ import { loadsCopy, onOutboxSent, sharedOutbox, startSync } from './sync/shared'
 import { startTollController } from './tolls/controller';
 import { createTollStore } from './tolls/state';
 import { createWeatherCompare } from './weather/compareService';
+import { createRouteClimbs } from './profile/routeClimbs';
 import { createRoutesForecast } from './weather/routesForecast';
 import { restsOn, sharedRouteWeather } from './weather/sharedRouteWeather';
 import { toast } from './ui/toast';
@@ -200,9 +202,16 @@ const autoLiveRoute = (startup = false): void => {
         open: (l) => r.openLoadRoute(l, { store, search: (q) => g.searchPlaces(q), showMap: () => undefined, toast: (m) => toast(m, { type: 'error' }) }),
       });
       autoRouting = false;
-      // app start (first open or reload) during a live load: begin live navigation on its route
+      // app start (first open or reload) during a live load: begin live navigation on its route, once more than
+      // AUTO_DRIVE.pickupRadiusM from the pickup
       if (!startup || !load || !(await n.waitForLoadProfile({ store, loadId: load.id }))) return;
       if (store.get().liveMode !== 'off') return;
+      // still near the pickup: the driver is planning (weather, tolls, climb) and starts driving with the button
+      const here = await import('./entry/geo').then((g) => g.browserHere(AUTO_DRIVE.hereTimeoutMs)).catch(() => null);
+      const pickup = store.get().waypoints[0]?.lngLat ?? null;
+      if (!n.mayAutoDrive(here ? [here.lng, here.lat] : null, pickup)) return;
+      const src = store.get().routeSource;
+      if (store.get().liveMode !== 'off' || src.kind !== 'load' || src.loadId !== load.id) return;
       // only bring up the elevation graph when the app opened on the map (not on Today or Weeks)
       const onMap = shell.tab() === 'map';
       window.dispatchEvent(new CustomEvent('ep:start-nav', { detail: { showElevation: onMap } }));
@@ -231,6 +240,8 @@ const profilePanel = mountProfilePanel(uiRoot, {
   retry: () => store.set({ routes: [...store.get().routes] }),
   cancel: () => profileCtl.cancel(),
 });
+// Hide / Show the chart under the map while planning (iPad and computer)
+mountChartFold(store, qs('#app'), profilePanel.parts.header.querySelector<HTMLElement>('.pp-head-actions')!);
 startDriveStart(store, live);
 // while driving: miles left, elevation, grade, the next steep grade, Stop, and the off-route notice
 const driveBar = createDriveBar(store, { rerouteNow: () => autoReroute.now() });
@@ -248,7 +259,9 @@ wantTruck(store.get());
 // the weather along every route found, for comparing them (one forecast call for all; the active route's places come
 // from the forecast the Weather screen already has)
 const routeWx = createWeatherCompare({ store, tolls, forecast: createRoutesForecast({ shared: sharedRouteWeather() }), name: (p) => import('./geocode/photon').then((m) => m.reverseCity(p)), rests: restsOn });
-const modeBox = createModeBox(store, { route: createRouteCard(store, tolls, routeFuel, routeWx), elevation: elevationCard.el });
+// the climb of every route found, for comparing them (the selected route's from its chart, the others after it)
+const routeClimbs = createRouteClimbs(store);
+const modeBox = createModeBox(store, { route: createRouteCard(store, tolls, routeFuel, routeWx, routeClimbs), elevation: elevationCard.el });
 const banner = createLiveLoadBanner({ store, loads: savedLoads, showLoads: () => shell.go('weeks') });
 const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, driveBar, store, menu, modeBox, banner, getMap: () => mapRef });
 startPersistence(store);
@@ -256,7 +269,8 @@ startPersistence(store);
 const wantChart = (s: { routes: unknown[] }) => { if (s.routes.length) void loadUPlot().catch(() => undefined); };
 store.subscribe(['routes'], wantChart);
 wantChart(store.get());
-// First open or reload during a live load: route it (replacing the restored last route) and start live navigation.
+// First open or reload during a live load: route it (replacing the restored last route) and start live navigation
+// (unless still near the pickup).
 // Started before the shell so the Map page's own auto-route (onMapShown) does not run a second time.
 autoLiveRoute(true);
 // an address from before the regrouping (`?tab=elevation`) opens the Map on its Elevation view

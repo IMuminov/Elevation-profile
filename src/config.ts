@@ -348,6 +348,31 @@ export const MAX_ROUTE_CANDIDATES = 4;
  * straight line, and not within `endShare` of the trip from either end. At most `maxTries` hubs are tried; a route more
  * than `maxSlower` times the fastest is dropped. The hubs are interstate junction cities (public places, rounded).
  */
+/**
+ * Picking the best route (src/routing/decide.ts). The owner's order: bad weather first, then money (tolls + fuel), then
+ * time, then miles, then climb. A factor decides only when two routes differ by at least its margin; a smaller
+ * difference passes the decision to the next factor.
+ */
+export const DECIDE = {
+  /** Weather score (src/weather/routesCompare.ts HAZARD_WEIGHT): about one snowy place. */
+  weatherScore: 4,
+  /** Tolls + fuel (dollars). */
+  costUsd: 10,
+  /** Driving time (s): half an hour. */
+  timeS: 1_800,
+  /** Distance (m): 25 miles. */
+  distanceM: 40_234,
+  /** Total climb (m): about 3,000 ft. */
+  climbM: 914.4,
+} as const;
+
+/** Planning near the pickup: the app does not start driving by itself until the truck is this far from it (30 miles). */
+export const AUTO_DRIVE = {
+  pickupRadiusM: 48_280,
+  /** How long to wait for a position before deciding (ms); no position means no automatic start. */
+  hereTimeoutMs: 10_000,
+} as const;
+
 export const CORRIDOR = {
   minTripM: 300_000,
   minRoutes: 2,

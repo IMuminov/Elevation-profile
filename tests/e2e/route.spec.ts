@@ -18,11 +18,11 @@ test('search two places and get a route with alternatives', async ({ page }) => 
   await page.getByPlaceholder('Destination').fill('Milwaukee');
   await page.getByRole('listbox').getByRole('option').first().click();
 
-  const routes = page.locator('.route-card .rc-route');
-  await expect(routes).toHaveCount(2, { timeout: 15_000 });
-  await expect(routes.first()).toContainText('870 mi');
-  await expect(routes.first()).toContainText('14 h 00 m');
-  await expect(routes.first()).toContainText(/\d+ mi/);
+  const card = page.locator('.route-card');
+  await expect(card.locator('.hh-side')).toHaveCount(2, { timeout: 15_000 });
+  // head to head: the shorter route is best (the times differ by less than half an hour)
+  await expect(card.locator('.hh-row[data-factor="miles"] .hh-main').first()).toContainText('870 mi');
+  await expect(card.locator('.hh-row[data-factor="time"] .hh-main').first()).toContainText('14 h 00 m');
 
   const hasRoute = await page.evaluate(
     () => window.__map?.getSource('route') != null && window.__map?.getLayer('route-line') != null,
@@ -33,8 +33,8 @@ test('search two places and get a route with alternatives', async ({ page }) => 
   const toggle = page.getByRole('button', { name: 'Collapse route planner' });
   if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) === 'false')
     await toggle.click();
-  await routes.nth(1).click();
-  await expect(routes.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await card.locator('.hh-side').nth(1).click();
+  await expect(card.locator('.hh-side').nth(1)).toHaveAttribute('aria-pressed', 'true');
   expect(errors).toEqual([]);
 });
 

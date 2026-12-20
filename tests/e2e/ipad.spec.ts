@@ -392,45 +392,47 @@ async function setDeparture(page: Page): Promise<void> {
   await dlg.getByLabel('Departure').dispatchEvent('change');
   await closeSheet(page, dlg);
 }
-const routeRows = (page: Page) => page.locator('.rc-routes .rc-route');
-/** A figure of the Route card's hero: Fuel, Tolls, Fuel + tolls. */
-const figure = (page: Page, label: string) => page.locator('.rc-hero .rc-fig').filter({ has: page.getByText(label, { exact: true }) }).locator('.rc-fig-v');
+/** Compare routes, head to head: the two sides (best first), and a route's cell in one factor's row. */
+const sides = (page: Page) => page.locator('.route-card .hh-side');
+const side = (page: Page, i: number) => page.locator(`.route-card .hh-side[data-index="${i}"]`);
+const hhCell = (page: Page, factor: string, nth: number) => page.locator(`.route-card .hh-row[data-factor="${factor}"] .hh-cell`).nth(nth);
+const routeCount = (page: Page) => page.evaluate(() => window.__store!.get().routes.length);
 const tollsRow = (page: Page) => page.locator('.rc-rows .rc-row-tolls');
-const cheapest = (page: Page) => page.locator('.rc-routes .rc-badge', { hasText: 'Cheapest' });
+const HOW = 'The best route is picked in this order: bad weather first, then tolls + fuel, then time, then distance, then climb.';
 
 test('toll comparison: Youngstown OH → Jersey City NJ, official tariffs, per-charge details', async ({ page }) => {
   test.setTimeout(90_000);
   const m = await mockAll(page);
   await page.goto('/?map&debug');
   await setRoute(page);
-  const routes = routeRows(page);
-  await expect(routes).toHaveCount(3, { timeout: 15_000 });
+  await expect(sides(page)).toHaveCount(2, { timeout: 15_000 });
+  await expect.poll(() => routeCount(page)).toBe(3);
   // the first route reaches Jersey City by the Holland Tunnel approach, which is only charged New York-bound
   await expect(tollsRow(page)).toContainText('No tolls', { timeout: 15_000 });
-  await expect(figure(page, 'Tolls')).toHaveText('None');
   // the toll-avoiding request was sent once and found the same road: not listed twice, and nothing is said to be missing
   await expect.poll(() => m.avoid).toBe(1);
   expect(m.routing).toBe(1);
   await setDeparture(page);
-  await expect(routes).toHaveCount(3);
   await expect(page.locator('.rc-compare .rc-note')).toBeHidden();
-  await expect(routes.nth(0)).toHaveAttribute('aria-pressed', 'true');
-  await expect(routes.nth(0)).toContainText('Tolls none');
-  await expect(routes.nth(1)).toContainText(/Tolls \$29(?!\d)/);
-  // the selected route is fully priced (no tolls); route 2 is longer and pays $29 (its flagged I-78 stretch before
-  // Turnpike 14 is the entry plaza's maneuver: "No charge", QA 2026-12-15)
-  await expect(routes.nth(1)).toContainText(/\$\d+ more/);
-  await expect(routes.nth(1)).toContainText(/\d+ min longer/);
-  // every route is fully priced: the cheapest is named, once, and the card says what "cheapest" means
-  await expect(cheapest(page)).toHaveCount(1);
-  await expect(routes.nth(0).locator('.rc-badge', { hasText: 'Cheapest' })).toBeVisible();
+  // the free, shorter route is best and selected; the others are picked with "Compare with"
+  await expect(sides(page).first()).toHaveAttribute('data-index', '0');
+  await expect(side(page, 0)).toHaveAttribute('aria-pressed', 'true');
+  await expect(side(page, 0).locator('.hh-tag')).toHaveText('Best for you');
+  await expect(hhCell(page, 'cost', 0).locator('.hh-sub')).toHaveText(/^tolls none · fuel \$\d+$/);
+  await expect(page.locator('.route-card .hh-chip')).toHaveCount(2);
+  // route 2 is longer and pays $29 (its flagged I-78 stretch before Turnpike 14 is the entry plaza's maneuver:
+  // "No charge", QA 2026-12-15): it costs more, by more than the $10 that counts
+  await page.locator('.route-card .hh-chip[data-index="1"]').click();
+  await expect(side(page, 1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(hhCell(page, 'cost', 1).locator('.hh-sub')).toHaveText(/^tolls \$29 · fuel \$\d+$/);
+  await expect(hhCell(page, 'cost', 1)).toHaveAttribute('data-tone', 'bad');
+  await expect(hhCell(page, 'cost', 1).locator('.hh-diff')).toHaveText(/^\+\$\d+$/);
+  await expect(page.locator('.route-card .hh-verdict strong')).toHaveText(/^Take I-80 to save \$\d+ in tolls and fuel\.$/);
   const how = await openRow(page, 'How this is worked out');
-  await expect(how).toContainText('“Cheapest” is the lowest cost among the routes shown that could be priced in full, not among every possible road.');
+  await expect(how).toContainText(HOW);
+  await expect(how).toContainText('$10 in tolls + fuel, 30 minutes, 25 mi or 3,000 ft of climb.');
   await closeSheet(page, how);
   // per-charge details of route 2: selecting it puts its tolls in the card…
-  await routes.nth(1).click();
-  await expect(routes.nth(1)).toHaveAttribute('aria-pressed', 'true');
-  await expect(figure(page, 'Tolls')).toHaveText('$29');
   await expect(tollsRow(page)).toContainText('2 tolls');
   await expect(tollsRow(page)).toContainText('Pennsylvania Turnpike, New Jersey Turnpike');
   await expect(tollsRow(page)).toContainText(/\$29(?!\d)/);
@@ -455,16 +457,17 @@ test('toll comparison: Youngstown OH → Jersey City NJ, official tariffs, per-c
   }
   await closeSheet(page, settings);
   await expect(page.locator('.rc-rows')).toContainText('6 axles');
-  await expect(figure(page, 'Tolls')).toHaveText(/^\$\d+$/);
-  await expect(figure(page, 'Tolls')).not.toHaveText('$29');
+  await expect(hhCell(page, 'cost', 1).locator('.hh-sub')).toHaveText(/^tolls \$\d+ · fuel/);
+  await expect(hhCell(page, 'cost', 1).locator('.hh-sub')).not.toHaveText(/tolls \$29(?!\d)/);
   sheet = await openRow(page, 'Tolls on this route');
   await expect(pa).toContainText('6 axles');
   await expect(pa.locator('.toll-amt')).toHaveText(/^\$\d+$/);
   await expect(pa).not.toContainText(/\$15(?!\d)/);
   await closeSheet(page, sheet);
-  for (const el of await page.locator('.route-card :is(.rc-route, .rc-drive, .rc-rows button)').all()) {
-    expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  }
+  // touch targets (measured in one step: the card is drawn again as the climbs come in)
+  const heights = await page.locator('.route-card').evaluate((el) => [...el.querySelectorAll(':is(.hh-side, .hh-chip, .rc-drive, .rc-rows button)')].map((b) => b.getBoundingClientRect().height));
+  expect(heights.length).toBeGreaterThan(6);
+  for (const ht of heights) expect(ht).toBeGreaterThanOrEqual(44);
 });
 
 test('toll comparison: a toll-avoiding candidate is added after the first route and ranked honestly', async ({ page }) => {
@@ -484,28 +487,25 @@ test('toll comparison: a toll-avoiding candidate is added after the first route 
   });
   await page.goto('/?map&debug');
   await setRoute(page);
-  const routes = routeRows(page);
-  await expect(routes).toHaveCount(2, { timeout: 15_000 });
+  await expect(sides(page)).toHaveCount(2, { timeout: 15_000 });
   await setDeparture(page);
-  await expect(figure(page, 'Tolls')).toHaveText('$29', { timeout: 15_000 });
-  await expect(tollsRow(page)).toContainText(/\$29(?!\d)/);
-  await expect(routes.nth(1).locator('.rc-route-title')).toContainText(/avoids tolls/i);
-  await expect(routes.nth(1).locator('.rc-badge', { hasText: 'No tolls' })).toBeVisible();
-  await expect(routes.nth(1)).toContainText('Tolls none');
-  await expect(routes.nth(0)).toHaveAttribute('aria-pressed', 'true');
-  await expect(routes.nth(0)).toContainText('Selected');
+  await expect(tollsRow(page)).toContainText(/\$29(?!\d)/, { timeout: 15_000 });
+  await expect(side(page, 1).locator('.hh-name')).toContainText(/avoids tolls/i);
+  await expect(side(page, 0)).toHaveAttribute('aria-pressed', 'true');
+  await expect(side(page, 0).locator('.hh-on')).toHaveText('On the map');
   // both are fully priced: the free route saves the tolls less its extra fuel
-  await expect(routes.nth(1).locator('.rc-diff[data-tone="ok"]')).toHaveText(/^\$\d+ less$/);
-  await expect(cheapest(page)).toHaveCount(1);
-  await expect(routes.nth(1).locator('.rc-badge', { hasText: 'Cheapest' })).toBeVisible();
+  const free = await sides(page).evaluateAll((els) => els.findIndex((e) => e.getAttribute('data-index') === '1'));
+  await expect(hhCell(page, 'cost', free).locator('.hh-sub')).toHaveText(/^tolls none · fuel \$\d+$/);
+  await expect(hhCell(page, 'cost', 1 - free).locator('.hh-sub')).toHaveText(/^tolls \$29 · fuel \$\d+$/);
+  // no other choice to compare with
+  await expect(page.locator('.route-card .hh-chip')).toHaveCount(0);
   // selecting the candidate keeps the comparison and swaps the selected route
-  await routes.nth(1).click();
-  await expect(routes).toHaveCount(2);
-  await expect(routes.nth(1)).toHaveAttribute('aria-pressed', 'true');
-  await expect(routes.nth(0)).toHaveAttribute('aria-pressed', 'false');
+  await side(page, 1).click();
+  await expect(sides(page)).toHaveCount(2);
+  await expect(side(page, 1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(side(page, 0)).toHaveAttribute('aria-pressed', 'false');
   await expect(tollsRow(page)).toContainText('No tolls');
-  await expect(figure(page, 'Tolls')).toHaveText('None');
-  await expect(routes.nth(0).locator('.rc-diff[data-tone="bad"]').first()).toHaveText(/^\$\d+ more$/);
+  await expect(page.locator('.route-card .rc-drive')).toContainText(/Start driving on .*avoids tolls/i);
 });
 
 test('toll comparison: a toll-free trip is verified against the tariffs and sends no extra request', async ({ page }) => {
@@ -518,21 +518,18 @@ test('toll comparison: a toll-free trip is verified against the tariffs and send
   });
   await page.goto('/?map&debug');
   await setRoute(page);
-  const routes = routeRows(page);
-  await expect(routes).toHaveCount(3, { timeout: 15_000 });
+  await expect(sides(page)).toHaveCount(2, { timeout: 15_000 });
+  await expect.poll(() => routeCount(page)).toBe(3);
   await expect(tollsRow(page)).toContainText('No tolls', { timeout: 15_000 });
   await setDeparture(page);
-  await expect(figure(page, 'Tolls')).toHaveText('None');
-  // all three are free, and verified so (an unverified one would say "not verified" and carry no badge)
-  await expect(page.locator('.rc-routes .rc-badge', { hasText: 'No tolls' })).toHaveCount(3);
-  await expect(page.locator('.rc-hero')).not.toContainText('not verified');
+  // all three are free, and verified so (an unverified one would say "not verified")
+  for (const i of [0, 1]) await expect(hhCell(page, 'cost', i).locator('.hh-sub')).toHaveText(/^tolls none · fuel \$\d+$/);
+  await expect(page.locator('.rc-rows')).not.toContainText('not verified');
   const sheet = await openRow(page, 'Tolls on this route');
   await expect(sheet.locator('.toll-details')).toContainText('No tolled stretch on this route.');
   await closeSheet(page, sheet);
-  // all three are fully priced: the cheapest is named, with the honest wording
-  await expect(cheapest(page)).toHaveCount(1);
   const how = await openRow(page, 'How this is worked out');
-  await expect(how).toContainText('“Cheapest” is the lowest cost among the routes shown that could be priced in full, not among every possible road.');
+  await expect(how).toContainText(HOW);
   await closeSheet(page, how);
   expect(avoid + m.avoid).toBe(0);
 });
@@ -700,3 +697,4 @@ test('drive bar: hidden while planning; driving puts its four readings in one ro
   await startDrive(page);
   await expect(bar).toBeVisible();
 });
+

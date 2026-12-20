@@ -16,14 +16,14 @@ async function mocks(page: Page): Promise<void> {
 test('loading a shared link restores route, units and profile', async ({ page }) => {
   await mocks(page);
   await page.goto('/?debug&r=-74.17240,40.73570;-87.90650,43.03500&p=osrm&u=m');
-  await expect(page.locator('.rc-route').first())
+  await expect(page.locator('.hh-side').first())
     .toBeVisible({ timeout: 30_000 })
     .catch(() => undefined);
   await waitForProfile(page);
   await showMode(page, 'elevation');
   await expect(page.locator('.elev-card .ec-fig').nth(2).locator('.ec-fig-s')).toContainText('at km');
   await showMode(page, 'route');
-  await expect(page.locator('.route-card .rc-big')).toContainText('km');
+  await expect(page.locator('.route-card .hh-row[data-factor="miles"] .hh-main').first()).toContainText('km');
   await expect(page.getByPlaceholder('Destination')).toHaveValue(/Newark/, {
     timeout: 20_000,
   });

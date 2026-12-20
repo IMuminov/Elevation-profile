@@ -1,5 +1,7 @@
 // After the live load's route is set at app start: wait for its elevation profile, so live navigation can begin.
-import { LOADS_UI } from '../config';
+import { AUTO_DRIVE, LOADS_UI } from '../config';
+import type { LngLat } from '../types';
+import { haversine } from '../util/geo';
 import type { Store } from '../state/store';
 
 export interface WaitDeps {
@@ -39,4 +41,14 @@ export async function waitForLoadProfile(deps: WaitDeps): Promise<boolean> {
     (deps.setTimeout ?? ((fn, ms) => window.setTimeout(fn, ms)))(() => finish(false), LOADS_UI.autoNavTimeoutMs);
     check();
   });
+}
+
+/**
+ * Whether the app may start driving by itself on the live load's route. Near the pickup (within
+ * AUTO_DRIVE.pickupRadiusM) the driver is still planning: weather, tolls and climb decide the route, so the app waits
+ * for Start driving. With no position it waits too.
+ */
+export function mayAutoDrive(here: LngLat | null, pickup: LngLat | null, radiusM: number = AUTO_DRIVE.pickupRadiusM): boolean {
+  if (!here || !pickup) return false;
+  return haversine(here, pickup) > radiusM;
 }

@@ -95,27 +95,42 @@
 .rc-fig[data-tone='warn'] .rc-fig-v, .rc-fig[data-tone='warn'] .rc-fig-s { color: var(--c-warn); }
 .rc-fig[data-tone='total'] .rc-fig-v { color: var(--c-primary); }
 
-/* Route card: the routes to choose from, each with its cost and the difference from the selected one */
+/* Route card: Compare routes, head to head (src/ui/headToHead.ts) */
 .rc-compare, .rc-routes { display: flex; flex-direction: column; gap: 8px; }
-.rc-route {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; min-height: 64px; padding: 12px 14px; border-radius: 14px;
-  border: 1px solid var(--c-border); background: var(--c-card); text-align: left; cursor: pointer; font-variant-numeric: tabular-nums;
-}
-.rc-route:active { background: var(--c-field-hover); }
-.rc-route[aria-pressed='true'] { border-color: var(--c-primary); box-shadow: inset 0 0 0 1px var(--c-primary); background: color-mix(in srgb, var(--c-primary) 7%, var(--c-card)); }
-.rc-route-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.rc-route-title { font-size: 16px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rc-route-facts { font-size: 14px; }
-.rc-route-parts { font-size: 13px; color: var(--c-muted); }
 .rc-badges { display: flex; flex-wrap: wrap; gap: 4px; }
 .rc-badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 650; line-height: 1.35; background: var(--tag-entered-bg); color: var(--tag-entered-fg); }
-.rc-badge[data-kind='ok'] { background: var(--tag-measured-bg); color: var(--tag-measured-fg); }
-.rc-route-cost { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
-.rc-route-total { font-size: 20px; font-weight: 700; }
-.rc-diff { font-size: 13px; font-weight: 600; white-space: nowrap; }
-.rc-diff[data-tone='ok'] { color: var(--c-ok); }
-.rc-diff[data-tone='bad'] { color: var(--c-bad); }
-.rc-diff[data-tone='muted'] { color: var(--c-muted); }
+.rc-badge[data-kind='ok'] { background: var(--tag-measured-bg); color: var(--tag-measured-fg); white-space: nowrap; }
+.hh { display: flex; flex-direction: column; gap: 10px; font-variant-numeric: tabular-nums; }
+.hh-vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: stretch; }
+.hh-vs-word { align-self: center; font-size: 13px; font-weight: 700; color: var(--c-muted); }
+.hh-side {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 8px 10px; border-radius: 14px;
+  border: 1px solid var(--c-border); background: var(--c-card); color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.hh-side:active { background: var(--c-field-hover); }
+.hh-side[aria-pressed='true'] { border-color: var(--c-primary); box-shadow: inset 0 0 0 1px var(--c-primary); background: color-mix(in srgb, var(--c-primary) 7%, var(--c-card)); }
+.hh-tag { font-size: 12px; font-weight: 700; color: var(--c-muted); }
+.hh-side:first-child .hh-tag { color: var(--tag-measured-fg); }
+.hh-name { font-size: 15px; font-weight: 650; line-height: 1.25; }
+.hh-on { font-size: 12px; color: var(--c-muted); }
+.hh-side[aria-pressed='true'] .hh-on { color: var(--c-primary); font-weight: 600; }
+.hh-verdict { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--c-primary) 10%, var(--c-card)); font-size: 15px; line-height: 1.4; }
+.hh-verdict strong { font-weight: 650; }
+.hh-table { display: flex; flex-direction: column; border-radius: 12px; border: 1px solid var(--c-border); background: var(--c-card); overflow: hidden; }
+.hh-row { display: grid; grid-template-columns: minmax(72px, 0.7fr) 1fr 1fr; gap: 8px; padding: 9px 10px; align-items: start; }
+.hh-row + .hh-row { border-top: 1px solid var(--c-border); }
+.hh-k { font-size: 13px; font-weight: 650; color: var(--c-muted); padding-top: 1px; }
+.hh-cell { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.hh-main { font-size: 15px; font-weight: 600; }
+.hh-diff { font-size: 13px; font-weight: 600; }
+.hh-sub { font-size: 12px; color: var(--c-muted); overflow-wrap: anywhere; }
+.hh-cell[data-tone='ok'] .hh-main { color: var(--c-ok); }
+.hh-cell[data-tone='bad'] :is(.hh-main, .hh-diff) { color: var(--c-bad); }
+.hh-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hh-pick-l { font-size: 13px; font-weight: 650; color: var(--c-muted); margin-right: 2px; }
+.hh-chip { min-height: 44px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--c-border); background: var(--c-card); color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.hh-chip[aria-pressed='true'] { border-color: var(--c-primary); color: var(--c-primary); font-weight: 650; }
+.hh-note { margin: 0 4px; font-size: 12px; color: var(--c-muted); }
 .rc-note { margin: 0 4px; font-size: 13px; }
 
 .rc-drive {
@@ -331,6 +346,10 @@ button.ec-fig:active { background: var(--c-field-hover); }
 .workspace .profile-panel.dock .pp-chart-wrap { flex: none; height: clamp(226px, 30vh, 300px); }
 .workspace .profile-panel.dock .pp-chart { height: 100%; overflow: hidden; }
 .workspace:not(.elev-expanded) .profile-panel.dock .pp-legend { display: none; }
+/* Hide / Show (src/ui/chartFold.ts): folded, the band is its header line (and the drive bar while driving) */
+.pp-fold { display: none; gap: 4px; min-height: 44px; padding: 0 12px; font-weight: 600; }
+.workspace:not(.elev-expanded) .profile-panel.dock .pp-fold { display: inline-flex; align-items: center; }
+.workspace.chart-folded:not(.elev-expanded) .profile-panel.dock :is(.pp-status, .pp-chart-wrap) { display: none; }
 .workspace.elev-expanded .profile-panel.dock { top: 0; z-index: 10; border-top: 0; padding: calc(var(--safe-t) + 8px) 16px 10px; }
 .workspace.elev-expanded .profile-panel.dock .pp-chart-wrap { flex: 1 1 0; height: auto; min-height: 120px; }
 .workspace.elev-expanded .route-pill { display: none; }
@@ -362,12 +381,9 @@ button.ec-fig:active { background: var(--c-field-hover); }
 .toll-field small { color: var(--c-muted); font-size: 13px; font-weight: 400; }
 
 /* ---- weather on each route (src/ui/routeWeather.ts) ---- */
-.rc-route-wx { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--c-muted); min-width: 0; }
-.rc-route-wx > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rc-route-wx[data-hazard='clear'] { color: var(--c-ok); }
-:is(.rc-route-wx, .wx-col-head, .wx-place)[data-hazard='snow'], :is(.rc-route-wx, .wx-col-head, .wx-place)[data-hazard='wind'], :is(.rc-route-wx, .wx-col-head, .wx-place)[data-hazard='fog'], :is(.rc-route-wx, .wx-col-head, .wx-place)[data-hazard='heavy-rain'] { color: var(--c-warn); }
-:is(.rc-route-wx, .wx-col-head, .wx-place)[data-hazard='ice'], :is(.rc-route-wx, .wx-col-head, .wx-place)[data-hazard='storm'] { color: var(--c-bad); }
-.rc-badge[data-kind='ok'] { white-space: nowrap; }
+.wx-col-head[data-hazard='clear'] { color: var(--c-ok); }
+:is(.wx-col-head, .wx-place)[data-hazard='snow'], :is(.wx-col-head, .wx-place)[data-hazard='wind'], :is(.wx-col-head, .wx-place)[data-hazard='fog'], :is(.wx-col-head, .wx-place)[data-hazard='heavy-rain'] { color: var(--c-warn); }
+:is(.wx-col-head, .wx-place)[data-hazard='ice'], :is(.wx-col-head, .wx-place)[data-hazard='storm'] { color: var(--c-bad); }
 .wx-sheet { max-width: min(1100px, 100vw); }
 .wx-compare { display: flex; flex-direction: column; gap: 12px; }
 .wx-lead, .wx-status { margin: 0; font-size: 14px; line-height: 1.4; color: var(--c-muted); }

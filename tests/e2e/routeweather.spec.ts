@@ -5,7 +5,7 @@ import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile } from './helpers';
 // freezing after it: black ice, the worst hazard, leads
 const ROUTE = '-74.17240,40.73570;-87.90650,43.03500';
 
-test('each route in Compare routes shows its weather; the sheet puts the routes side by side and can switch route', async ({ page }) => {
+test('Compare routes shows each route\'s weather head to head; the sheet puts the routes side by side and can switch route', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await mockMapNetwork(page);
@@ -15,12 +15,14 @@ test('each route in Compare routes shows its weather; the sheet puts the routes 
   await page.goto(`/?map&debug&r=${ROUTE}`);
   await waitForProfile(page);
   const card = page.locator('.route-card');
-  const routes = card.locator('.rc-route');
-  await expect(routes).toHaveCount(2, { timeout: 15_000 });
+  await expect(card.locator('.hh-side')).toHaveCount(2, { timeout: 15_000 });
 
-  // a weather line under each route: the worst on the way, with the place and the time the truck is there
-  for (const r of await routes.all()) await expect(r.locator('.rc-route-wx')).toContainText(/^Black ice likely · .+ · [A-Z][a-z]{2} \d\d:\d\d$/, { timeout: 15_000 });
-  await expect(routes.first().locator('.rc-route-wx')).toHaveAttribute('data-hazard', 'ice');
+  // the weather row first: the worst on each route, with the place and the time the truck is there
+  const wx = card.locator('.hh-row[data-factor="weather"] .hh-cell');
+  for (const c of await wx.all()) {
+    await expect(c.locator('.hh-main')).toContainText('Black ice likely', { timeout: 15_000 });
+    await expect(c.locator('.hh-sub')).toHaveText(/^.+ · [A-Z][a-z]{2} \d\d:\d\d$/);
+  }
 
   // one row opens the comparison: a column per route, the selected one marked, leaving now
   await card.getByRole('button', { name: /Weather on each route/ }).click();
@@ -44,6 +46,8 @@ test('each route in Compare routes shows its weather; the sheet puts the routes 
   const [a, b] = await boxes();
   expect(b!.x).toBeGreaterThan(a!.x + a!.w - 1);
 
+  // one forecast call for both routes (counted before switching: the Weather screen then loads the selected route's)
+  expect(forecastCalls.length).toBeLessThanOrEqual(2);
   // "Use this route" picks the other route; the sheet follows
   const use = cols.nth(1).getByRole('button', { name: 'Use this route' });
   await expect.poll(() => use.evaluate((e) => e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
@@ -51,7 +55,5 @@ test('each route in Compare routes shows its weather; the sheet puts the routes 
   await expect.poll(() => page.evaluate(() => window.__store!.get().activeRouteIndex)).toBe(1);
   await expect(sheet.locator('.wx-col').nth(1)).toHaveAttribute('data-selected', 'true');
   await expect(sheet.locator('.wx-col').first().getByRole('button', { name: 'Use this route' })).toBeVisible();
-  // one forecast call for both routes
-  expect(forecastCalls.length).toBeLessThanOrEqual(2);
   await page.screenshot({ path: `tests/e2e/shots/route-weather-${test.info().project.name}.png` });
 });

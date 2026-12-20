@@ -80,10 +80,9 @@ for (const c of CORRIDORS) {
     await waitForProfile(page, 60_000);
     await showMode(page, 'route');
     const card = page.locator('.route-card');
-    // the Tolls figure of the route card (the second of Fuel · Tolls · Fuel + tolls), priced
-    const tolls = card.locator('.rc-fig').nth(1);
-    await expect(tolls.locator('.rc-fig-l')).toHaveText('Tolls');
-    await expect(tolls.locator('.rc-fig-v')).not.toHaveText('…', { timeout: 15_000 });
+    // the selected route's "Tolls on this route" row, priced
+    const tolls = card.locator('.rc-rows .rc-row-tolls');
+    await expect(tolls.locator('.ns-row-sub')).not.toHaveText('Pricing…', { timeout: 15_000 });
     // departure and payment are with the truck's settings, opened from the same card
     await card.getByRole('button', { name: /Truck, payment and fuel/ }).click();
     const settings = page.getByRole('dialog', { name: 'Truck, payment and fuel' });
@@ -91,7 +90,8 @@ for (const c of CORRIDORS) {
     await settings.getByLabel('Departure').dispatchEvent('change');
     if (c.payment) await settings.getByLabel('Payment').selectOption(c.payment);
     await settings.getByRole('button', { name: 'Close' }).click();
-    await expect(tolls.locator('.rc-fig-v')).toHaveText(c.total === 'No tolls' ? 'None' : c.total);
+    if (c.total === 'No tolls') await expect(tolls.locator('.ns-row-sub')).toHaveText('No tolls');
+    else await expect(tolls.locator('.ns-row-v1')).toHaveText(c.total);
     // each charge is listed under "Tolls on this route"; nothing on the corridor is left unidentified (except where
     // the unit test explains it)
     await card.getByRole('button', { name: /Tolls on this route/ }).click();

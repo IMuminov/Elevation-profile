@@ -32,7 +32,7 @@ test('Pilot / Flying J stops along the selected route, a heart where the owner f
   await page.getByRole('listbox').getByRole('option').first().click();
   await page.getByPlaceholder('Destination').fill('Milwaukee');
   await page.getByRole('listbox').getByRole('option').first().click();
-  await expect(page.locator('.rc-route')).toHaveCount(2, { timeout: 15_000 });
+  await expect(page.locator('.hh-side')).toHaveCount(2, { timeout: 15_000 });
 
   await expect(page.locator('.stop-pin')).toHaveCount(2);
   const fav = page.locator('.stop-pin.is-fav');

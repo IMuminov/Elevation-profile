@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { waitForLoadProfile } from '../../../src/loads/autoNav';
+import { mayAutoDrive, waitForLoadProfile } from '../../../src/loads/autoNav';
 import { createStore, defaultState, type AppState } from '../../../src/state/store';
 
 const PROFILE = { fake: true } as unknown as NonNullable<AppState['profile']>;
@@ -40,5 +40,18 @@ describe('waitForLoadProfile', () => {
     await Promise.resolve();
     t.fireTimeout();
     expect(await t.p).toBe(false);
+  });
+});
+
+describe('mayAutoDrive', () => {
+  // made-up places: a pickup, a truck 10 miles from it, one 60 miles from it
+  const pickup: [number, number] = [-117.6, 34.06];
+  it('waits for the button within 30 miles of the pickup, and with no position', () => {
+    expect(mayAutoDrive([-117.42, 34.06], pickup)).toBe(false);
+    expect(mayAutoDrive(null, pickup)).toBe(false);
+    expect(mayAutoDrive([-117.42, 34.06], null)).toBe(false);
+  });
+  it('starts by itself once the truck is farther out', () => {
+    expect(mayAutoDrive([-116.55, 34.06], pickup)).toBe(true);
   });
 });
