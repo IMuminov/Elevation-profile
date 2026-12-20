@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, openDataItem } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openDataItem, openTripSub } from './helpers';
 
 // What the Money page held, on Weeks since docs/WEEKS_TRIPS_PLAN.md Part 12: the week (Weeks → Week), the load sheet
 // (the trip's screen and its receipt), the costs (Data → Costs, the + button). "Now" is Wed 2026-12-09 10:00 in New York; the week is Dec 7 – 13.
@@ -95,6 +95,10 @@ async function openTrip(page: Page, id: string) {
   await expect(t).toBeVisible();
   return t;
 }
+/** Weeks → a trip → What did it cost me? (Money and fuel: the receipt and the tolls row, design C). */
+const openMoney = async (page: Page, id: string) => openTripSub(await openTrip(page, id), 'money');
+/** Back from Money and fuel, past the Trip screen, to the week. */
+async function closeTrip(page: Page) { await page.goBack(); await page.goBack(); }
 async function tapTargets(page: Page) {
   for (const b of await fin(page).locator('button:not([inert] button)').all()) {
     // a redraw can replace a button between the two reads: a detached one has no box and is skipped
@@ -145,12 +149,12 @@ test.describe('phone', () => {
     await expect(hero(page)).toHaveText('$1,640'); // the settled week does not use the weekly costs
 
     // the trip's receipt shows the statement's figures: company as paid ($1,500 − $1,320), its tolls; no toll box
-    const trip = await openTrip(page, 'T3');
+    const trip = await openMoney(page, 'T3');
     const receipt = trip.locator('.wk-receipt');
     await expect(receipt.locator('.viz-wf-row[data-id="cut"] .viz-wf-amt').first()).toHaveText('− $180');
     await expect(receipt.locator('.viz-wf-row[data-id="tolls"] .viz-wf-amt').first()).toHaveText('− $25');
     await expect(trip.getByRole('button', { name: /^Tolls on this load/ })).toHaveCount(0);
-    await page.goBack();
+    await closeTrip(page);
 
     const costs = await openDataItem(page, 'Costs');
     await expect(costs).toContainText('Prepass');
@@ -174,7 +178,7 @@ test.describe('phone', () => {
     await page.screenshot({ path: 'tests/e2e/shots/finance-week-phone.png' });
 
     // the trip's screen: gross − company − fuel − tolls = earned
-    const trip = await openTrip(page, 'MADE-LOAD-1');
+    const trip = await openMoney(page, 'MADE-LOAD-1');
     const flow = trip.locator('.wk-receipt .viz-wf').first();
     await expect(flow.locator('.viz-wf-row[data-id="gross"] .viz-wf-amt')).toHaveText('$2,400');
     await expect(flow.locator('.viz-wf-row[data-id="cut"] .viz-wf-amt')).toHaveText('− $288');
@@ -190,7 +194,7 @@ test.describe('phone', () => {
     await expect(sheet).toHaveCount(0);
     await expect(flow.locator('.viz-wf-row[data-kind="total"] .viz-wf-amt')).toHaveText('$1,592');
     await expect(trip.getByRole('button', { name: /^Tolls on this load/ })).toContainText('$20.00');
-    await page.goBack();
+    await closeTrip(page);
     await expect(hero(page)).toHaveText('$2,472');
   });
 
@@ -333,14 +337,17 @@ test.describe('phone', () => {
       };
       await expect(hero(page)).toHaveText('$2,492');
       await check();
-      const trip = await openTrip(page, 'MADE-LOAD-1');
+      const main = await openTrip(page, 'MADE-LOAD-1');
+      await page.waitForTimeout(350);
+      await check();
+      const trip = await openTripSub(main, 'money');
       await page.waitForTimeout(350);
       await check();
       await trip.getByRole('button', { name: /^Tolls on this load/ }).click();
       await page.waitForTimeout(350);
       await check();
       await page.keyboard.press('Escape');
-      await page.goBack();
+      await closeTrip(page);
       await openDataItem(page, 'Costs');
       await page.waitForTimeout(350);
       await check();
@@ -366,12 +373,12 @@ test.describe('iPad', () => {
     await expect(hero(page)).toHaveText('$864');
     await fin(page).getByRole('button', { name: 'Newer week' }).click();
     await expect(hero(page)).toHaveText('$2,492');
-    const trip = await openTrip(page, 'MADE-LOAD-1');
+    const trip = await openMoney(page, 'MADE-LOAD-1');
     await expect(trip.locator('.wk-receipt .viz-wf-row[data-kind="total"] .viz-wf-amt').first()).toHaveText('$1,612');
     await noOverflow(page);
     await page.waitForTimeout(400);
     await page.screenshot({ path: 'tests/e2e/shots/finance-load-ipad.png' });
-    await page.goBack();
+    await closeTrip(page);
     await page.waitForTimeout(400);
     await page.screenshot({ path: 'tests/e2e/shots/finance-week-ipad.png' });
   });

@@ -1,6 +1,6 @@
 import { gunzipSync } from 'node:zlib';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openTripSub } from './helpers';
 import { buildFacts } from '../unit/work/factsKit';
 
 // Weeks Part 10: the bot keeps the derived data. Two browser profiles share one made-up bot (the rules of
@@ -91,6 +91,8 @@ async function open(ctx: BrowserContext, bot: Bot, o: { facts?: boolean } = {}):
   return page;
 }
 const weeks = (page: Page) => page.locator('.ns-page[data-page="weeks"]');
+/** The stop rows of W1, on its Stops and phases screen (design C). */
+const STOPS = '.wk-trip-sub[data-trip="W1"][data-sub="time"] .wk-stop';
 const hero = (page: Page) => weeks(page).locator('.wk-hero .wk-hero-value');
 
 test.describe('the bot keeps the derived data (Part 10)', () => {
@@ -117,7 +119,8 @@ test.describe('the bot keeps the derived data (Part 10)', () => {
     await expect.poll(() => bot.facts.size, { timeout: 15_000 }).toBe(FACTS.length);
     await weeks(a).getByRole('button', { name: 'Newer week' }).click();
     await weeks(a).locator('.wk-ttile[data-trip="W1"]').click();
-    const stopsA = await weeks(a).locator('.wk-trip[data-trip="W1"] .wk-stop').allInnerTexts();
+    await openTripSub(weeks(a).locator('.wk-trip[data-trip="W1"]'), 'time');
+    const stopsA = await weeks(a).locator(STOPS).allInnerTexts();
     expect(stopsA).toHaveLength(2);
     // its copy when the bot had none, then the cost
     expect(bot.posts).toEqual(['costs 0', 'costs 1']);
@@ -137,9 +140,10 @@ test.describe('the bot keeps the derived data (Part 10)', () => {
     await expect(hero(b)).toHaveText(lastNet);
     await weeks(b).getByRole('button', { name: 'Newer week' }).click();
     await weeks(b).locator('.wk-ttile[data-trip="W1"]').click();
+    await openTripSub(weeks(b).locator('.wk-trip[data-trip="W1"]'), 'time');
     // the pipeline starts a few seconds after the app opens and takes the bot's facts
-    await expect(weeks(b).locator('.wk-trip[data-trip="W1"] .wk-stop')).toHaveCount(2, { timeout: 20_000 });
-    expect(await weeks(b).locator('.wk-trip[data-trip="W1"] .wk-stop').allInnerTexts()).toEqual(stopsA);
+    await expect(weeks(b).locator(STOPS)).toHaveCount(2, { timeout: 20_000 });
+    expect(await weeks(b).locator(STOPS).allInnerTexts()).toEqual(stopsA);
     // The pipeline tries to cache the most recent 14 days. The bot returned 404 for every
     // such request, so recovered stops must come solely from the synced day facts.
     for (const path of bot.rawAsked) expect(FACTS.some(day => path === '/trip/day/' + day.date)).toBe(true);

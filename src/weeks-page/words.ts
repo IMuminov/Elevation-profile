@@ -7,6 +7,8 @@ import type { Num, Src, TripStatus } from '../work/types';
 
 export const WORDS = {
   page: 'Weeks',
+  /** The back button of a screen pushed over the Trip screen. */
+  trip: 'Trip',
   segments: { week: 'Week', trips: 'Trips', month: 'Month' },
   between: 'Between loads',
   betweenSince: 'Between loads since',

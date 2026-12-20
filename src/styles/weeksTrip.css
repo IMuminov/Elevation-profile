@@ -1,0 +1,93 @@
+/* The Trip screen, design C "Four answers" (owner, 2026-12-20): four question cards in the Weeks look, a short rows
+   card, and its own bar (a round back button, the route and one line under it). Colours are the theme's and the Weeks
+   page's (weeksMain.css), so night and the other schemes follow. */
+
+/* the bar: ‹ in a round button, the title and its line left-aligned, Refresh on the right */
+.ns-layer[data-look='trip'] { --trip-w: 760px; }
+.ns-layer[data-look='trip'] .ns-layer-bar { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; border-bottom: 0;
+  padding-inline: max(12px, calc((100% - var(--trip-w)) / 2 + 12px)); }
+@media (min-width: 1000px) { .ns-layer[data-look='trip'] { --trip-w: 1120px; } .ns-content.wk-trip { max-width: var(--trip-w); } }
+.ns-layer[data-look='trip'] .ns-back { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 22px; background: var(--td-line, var(--c-field)); color: var(--c-fg); }
+.ns-layer[data-look='trip'] .ns-back > span:not(.icon) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ns-layer-head { min-width: 0; display: flex; flex-direction: column; }
+/* the title takes the focus for screen readers when the screen opens: it is not a control, so no ring on it */
+.ns-layer[data-look='trip'] .ns-layer-title:focus { outline: none; }
+.ns-layer[data-look='trip'] .ns-layer-bar { padding-top: calc(env(safe-area-inset-top, 0px) + 4px); padding-bottom: 4px; }
+.ns-layer[data-look='trip'] .ns-layer-title { font-size: 17px; font-weight: 700; line-height: 21px; text-align: left; }
+.ns-layer-sub { margin: 0; font-size: 13px; line-height: 17px; color: var(--c-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.wk-trip { container: trip / inline-size; gap: 12px; padding-top: 4px; }
+.wk-ans-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@container trip (min-width: 900px) { .wk-ans-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.ns-page .wk-ans { position: relative; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; width: 100%; margin: 0;
+  padding: 16px 18px; border: 0; border-radius: 26px; background: var(--c-card); box-shadow: 0 1px 2px rgba(0, 0, 0, .04); color: var(--c-fg); font: inherit; text-align: left; }
+.ns-page button.wk-ans { cursor: pointer; }
+.ns-page button.wk-ans:active { transform: scale(.99); }
+.wk-ans-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--c-muted); }
+.wk-ans-q { font-size: 15px; font-weight: 600; }
+.wk-ans-value { margin-left: -2px; font-family: var(--td-round); font-size: 68px; font-weight: 700; line-height: 76px; letter-spacing: -.035em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wk-ans-value[data-tone='ok'] { color: var(--c-ok); }
+.wk-ans-value[data-tone='bad'] { color: var(--c-bad); }
+.wk-ans-value.wk-ans-mid { font-size: 48px; line-height: 56px; letter-spacing: -.03em; }
+@container trip (max-width: 370px) { .wk-ans-value { font-size: 58px; line-height: 66px; } .wk-ans-value.wk-ans-mid { font-size: 42px; line-height: 50px; } }
+.wk-ans-line1 { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 10px; }
+.wk-ans-sub { font-size: 14px; color: var(--c-muted); }
+.wk-ans-rank { margin: 16px 0 0; font-size: 13px; font-weight: 600; }
+.wk-ans-note { display: block; margin-top: 10px; font-size: 13px; color: var(--c-muted); }
+.wk-ans-line { display: block; margin-top: 12px; padding: 10px 12px; border-radius: 14px; font-size: 13px; line-height: 18px; font-weight: 600; background: var(--c-field); }
+.wk-ans-line[data-tone='ok'] { background: var(--wk-green-soft); color: var(--c-ok); }
+.wk-ans-line[data-tone='warn'] { background: var(--c-warn-bg); color: var(--c-warn); }
+
+/* How much did I make: the dot strip of the last trips, this one ringed */
+.wk-strip { position: relative; height: 34px; margin: 6px 7px 0; }
+.wk-strip-line { position: absolute; left: -7px; right: -7px; top: 16px; height: 2px; background: var(--td-line, var(--c-field)); }
+.wk-strip-dot, .wk-strip-me { position: absolute; top: 11px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--wk-grey); }
+.wk-strip-me { top: 7px; width: 14px; height: 14px; margin-left: -11px; border: 4px solid var(--c-ok); background: var(--c-card); }
+.wk-strip-labels { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--c-muted); }
+
+/* What did it cost me: one bar per cost, against the largest */
+.wk-cost-parts { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.wk-cost-part { display: flex; flex-direction: column; }
+.wk-cost-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
+.wk-cost-l { min-width: 0; }
+.wk-cost-n { font-size: 13px; color: var(--c-muted); }
+.wk-cost-top b { font-weight: 600; white-space: nowrap; }
+.wk-cost-track { display: block; height: 10px; margin-top: 5px; border-radius: 5px; background: var(--c-bg); overflow: hidden; }
+.wk-cost-fill { display: block; height: 100%; border-radius: 5px; }
+.wk-cost-part[data-part='fuel'] .wk-cost-fill, .wk-legend-sw[data-part='fuel'] { background: #c07a1a; }
+.wk-cost-part[data-part='cut'] .wk-cost-fill { background: #7d8590; }
+.wk-cost-part[data-part='tolls'] .wk-cost-fill { background: #9a6fb0; }
+
+/* How long did it take: the hours as one bar and a legend */
+.wk-hours-bar { display: flex; gap: 2px; height: 28px; margin-top: 10px; border-radius: 8px; overflow: hidden; font-size: 11px; font-weight: 700; color: #fff; }
+.wk-hours-bar > span { min-width: 3px; display: flex; align-items: center; padding-left: 6px; overflow: hidden; white-space: nowrap; }
+.wk-hours-bar [data-part='pickup'], .wk-legend-sw[data-part='pickup'] { background: var(--c-start); }
+.wk-hours-bar [data-part='driving'], .wk-legend-sw[data-part='driving'], .wk-hours-bar [data-part='road'], .wk-legend-sw[data-part='road'] { background: var(--c-primary); }
+.wk-hours-bar [data-part='rest'], .wk-legend-sw[data-part='rest'] { background: var(--wk-grey); color: var(--c-fg); }
+.wk-hours-bar [data-part='fuel'] { background: #c07a1a; }
+.wk-hours-bar [data-part='other'], .wk-legend-sw[data-part='other'] { background: #5f7f99; }
+.wk-hours-bar [data-part='delivery'], .wk-legend-sw[data-part='delivery'] { background: var(--c-end); }
+[data-theme='dark'] .wk-hours-bar { color: #000; }
+[data-theme='dark'] .wk-hours-bar [data-part='rest'] { color: var(--c-fg); }
+.wk-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin-top: 12px; font-size: 13px; }
+.wk-legend-item { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.wk-legend-item b { margin-left: auto; font-weight: 600; white-space: nowrap; }
+.wk-legend-sw { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+
+/* How did it go: one word, then a box per thing that went well (green), not so well (amber) or is just told (grey) */
+.wk-went { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.wk-went-box { min-width: 0; padding: 10px 12px; border-radius: 16px; background: var(--c-field); display: flex; flex-direction: column; }
+.wk-went-box[data-id='road'] { grid-column: span 2; }
+.wk-went-l { font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--c-muted); }
+.wk-went-t { margin-top: 2px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.wk-went-box[data-tone='good'] { background: var(--wk-green-soft); }
+.wk-went-box[data-tone='good'] .wk-went-l { color: var(--c-ok); }
+.wk-went-box[data-tone='warn'] { background: var(--c-warn-bg); }
+.wk-went-box[data-tone='warn'] .wk-went-l { color: var(--c-warn); }
+.wk-went-box[data-tone='none'] .wk-went-t { font-weight: 500; color: var(--c-muted); }
+
+.wk-trip > .ns-group .ns-list { border: 0; border-radius: 22px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.wk-ans-foot { margin: 0 4px; }
+.wk-trip-sub { padding-top: 12px; }
+.wk-ans-none { display: block; margin-top: 6px; }

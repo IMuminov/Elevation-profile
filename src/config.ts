@@ -1090,7 +1090,14 @@ export const WORK = {
   ui: { /** Weeks a rate is compared with. */ compareWeeks: 4, tripsListMax: 300,
     /** Month calendar: a gap of at most this many hours is "between loads" (waiting for the next one); longer is off. */ homeGapH: 48,
     /** The month's pace ("≈ $9,300 pace") shows from this day of the month. */ paceMinDays: 3, /** Remembered segment of the Weeks page. */ segmentKey: 'weeks', /** Weeks: two columns from this page width (px). */ twoColumnMinWidth: 1000,
-    /** The trip chart (Part 8): at most this many speed bins over the trip (longer trips get longer bins). */ chartMaxBins: 240 },
+    /** The trip chart (Part 8): at most this many speed bins over the trip (longer trips get longer bins). */ chartMaxBins: 240,
+    /** The Trip screen's answers (design C, 2026-12-20): "usual" is the middle of this many trips before it, shown from `usualMin` of them. */
+    usualTrips: 12, usualMin: 3,
+    /** How it went: a shipper stay this long or longer is slow; arriving later than the appointment by more than `lateGraceMin` is late. */
+    slowSiteH: 1.5, lateGraceMin: 15,
+    /** How it went: up to this many harsh events (brakes, starts, turns) on a trip is smooth driving. */ harshOk: 3,
+    /** How it went: one word (Great, Good…) only when at least this many things could be judged. */ judgeMin: 2,
+    /** "Fuel was $31 less than usual": a difference under this many dollars reads "about usual". */ fuelSameUsd: 10 },
   /** The work model is rebuilt when a source changes, and at least this often while it is read (a live trip grows). */
   service: { maxAgeMs: 60_000 },
   /** "Correct the pickup and delivery times" (Part 12): recorded stops within this many hours of a moment are offered, at most `choices` of them. */

@@ -9,6 +9,7 @@ import '../styles/fuel.css';
 import '../styles/today.css';
 import '../styles/weeks.css';
 import '../styles/weeksMain.css';
+import '../styles/weeksTrip.css';
 import { LOADS, LOADS_UI, WORK } from '../config';
 import { rememberPlace } from '../finance-page/keepPlace';
 import type { FillupStore } from '../fuel/fillupStore';
@@ -48,7 +49,9 @@ import type { EditsStore } from '../work/editsStore';
 import { gapScreen } from './gapScreen';
 import { dataScreen, openData, type DataDeps, type DataItem } from './dataScreen';
 import { monthScreen } from './monthScreen';
-import { tripScreen } from './tripScreen';
+import { tripScreen, type TripScreenDeps } from './tripScreen';
+import { SUB_SCREEN, SUB_TITLE, type TripSub } from './tripDetails';
+import { shortTitle, tripSubtitle } from './tripAnswers';
 import { editTolls, fuelStatusOf } from './tripActions';
 import { neighborTrip, tripsList, type TripSort } from './tripsList';
 import { weekScreen } from './weekScreen';
@@ -142,38 +145,60 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   // the Trip screen on top, redrawn from the new model when it changes (a Refresh brings the bot's Picked up / Delivered)
   let shownTrip: { id: string; holder: HTMLElement } | null = null;
   const fuel = deps.fuel;
-  const tripContent = (t: Trip): HTMLElement => {
+  const tripContent = (t: Trip): HTMLElement => tripScreen(t, tripDeps(t));
+  const tripDeps = (t: Trip): TripScreenDeps => {
     const m = model();
-    return tripScreen(t, {
-      now: Date.now(), today: m.today, fillups: deps.fillups.all(), track: m.track, profile: m.profiles[t.id] ?? null, loads,
+    return ({
+      now: Date.now(), today: m.today, fillups: deps.fillups.all(), trips: m.trips, track: m.track, profile: m.profiles[t.id] ?? null, loads,
+      openSub: (x, kind) => openSub(x, kind),
       openRoute: (x) => deps.onShowRoute(x.load), openDays: () => openData(dataDeps, 'days'), showTrack: (x) => void showTrack(x),
       correct: (x, opener) => { openCorrectSheet({ trip: x, stops: stopsAround(x, model().gaps), edits: deps.edits, opener }); },
       editTolls: (x, opener) => editTolls(deps.costs, x, opener),
-      afterDelete: () => page.stack.pop(),
+      afterDelete: () => page.stack.reset(),
       fuelStatus: fuel ? (x) => fuelStatusOf(fuel, x) : undefined,
     });
   };
+  const refreshButton = (): HTMLElement => h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.refresh, onclick: () => { warned = false; void svc.refresh(); } }, icon('refresh', 22));
+  // the screens pushed over it (Money and fuel, Stops and phases, How it went, The load) redraw with it
+  let subs: { id: string; kind: TripSub; holder: HTMLElement }[] = [];
+  const openSub = (t: Trip, kind: TripSub): void => {
+    const holder = h('div', { class: 'wk-trip-holder' }, SUB_SCREEN[kind](t, tripDeps(t)));
+    subs = [...subs.filter((x) => x.holder.isConnected), { id: t.id, kind, holder }];
+    page.stack.push({ title: SUB_TITLE[kind], backLabel: WORDS.trip, content: holder, actions: [refreshButton()] });
+  };
+  /** Replaces a holder's screen, keeping the trip chart's cursor where it was (new facts or an estimate came in). */
+  const swap = (holder: HTMLElement, next: HTMLElement): void => {
+    const focused = holder.querySelector<HTMLElement>('.wk-tc-plots:focus');
+    const cursorTs = focused?.dataset.cursorTs;
+    holder.replaceChildren(next);
+    if (focused) {
+      const plots = holder.querySelector<HTMLElement>('.wk-tc-plots');
+      if (plots && cursorTs !== undefined) plots.dataset.cursorTs = cursorTs;
+      plots?.focus({ preventScroll: true });
+    }
+  };
+  const redrawSubs = (): void => {
+    subs = subs.filter((x) => x.holder.isConnected);
+    for (const x of subs) {
+      const t = model().trips.find((y) => y.id === x.id);
+      if (t) swap(x.holder, SUB_SCREEN[x.kind](t, tripDeps(t)));
+    }
+  };
   const redrawTrip = (): void => {
+    redrawSubs();
     if (!shownTrip?.holder.isConnected) { shownTrip = null; return; }
     const t = model().trips.find((x) => x.id === shownTrip?.id);
     if (!t) return;
     const holder = shownTrip.holder;
-    const focused = holder.querySelector<HTMLElement>('.wk-tc-plots:focus');
-    const cursorTs = focused?.dataset.cursorTs;
-    holder.replaceChildren(tripContent(t));
-    // Retain the selected instant when new trip facts or a fuel estimate arrive in the background.
-    if (focused) {
-      const next = holder.querySelector<HTMLElement>('.wk-tc-plots');
-      if (next && cursorTs !== undefined) next.dataset.cursorTs = cursorTs;
-      next?.focus({ preventScroll: true });
-    }
+    swap(holder, tripContent(t));
+    // the bar's second line follows the trip (Loaded → Closed), while no screen is pushed over it
+    if (!holder.closest('.ns-layer')?.hasAttribute('inert')) page.stack.retitle(shortTitle(t), tripSubtitle(t, Date.now()));
   };
 
   function openTrip(t: Trip): void {
     const holder = h('div', { class: 'wk-trip-holder' }, tripContent(t));
     shownTrip = { id: t.id, holder };
-    const refresh = h('button', { type: 'button', class: 'ns-icon-btn', 'aria-label': WORDS.refresh, onclick: () => { warned = false; void svc.refresh(); } }, icon('refresh', 22));
-    page.stack.push({ title: routeTitle(t.load), backLabel: WORDS.page, content: holder, actions: [refresh] });
+    page.stack.push({ title: shortTitle(t), subtitle: tripSubtitle(t, Date.now()), look: 'trip', backLabel: WORDS.page, content: holder, actions: [refreshButton()] });
     // a side swipe anywhere on the screen turns to the previous (left to right) or next (right to left) trip, in place
     const screen = holder.closest<HTMLElement>('.ns-layer-body') ?? holder;
     attachPageSwipe(screen, { enabled: () => shownTrip?.holder === holder && holder.isConnected, turn: (step) => turnTrip(holder, step) });
@@ -190,7 +215,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
     content.dataset['enter'] = step === 1 ? 'next' : 'prev';
     holder.replaceChildren(content);
     holder.closest('.ns-layer-body')?.scrollTo({ top: 0 });
-    page.stack.retitle(routeTitle(t.load));
+    page.stack.retitle(shortTitle(t), tripSubtitle(t, Date.now()));
     announce(routeTitle(t.load));
     history.replaceState(history.state, '', urlForTrip(t.id, location.href));
   }

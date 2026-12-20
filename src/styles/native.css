@@ -21,6 +21,9 @@
 .ns-layer-body { position: relative; flex: 1 1 auto; inset: auto; padding: 0 var(--ns-gutter) 24px; }
 /* a pushed screen's content brings its own side margin (.ns-content): not a second one around it */
 .ns-layer-body:has(.ns-content) { padding-inline: 0; }
+/* the scrolling body takes focus so a keyboard can scroll a screen with no buttons; only a keyboard focus shows */
+.ns-layer-body:focus { outline: none; }
+.ns-layer-body:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -2px; }
 .ns-layer-bar { flex: none; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); column-gap: 4px; align-items: center; min-height: calc(var(--ns-bar-h) + env(safe-area-inset-top, 0px));
   padding: env(safe-area-inset-top, 0px) 8px 0; background: var(--c-bg); border-bottom: 1px solid var(--c-border); }
 .ns-layer-title { margin: 0; min-width: 0; font-size: 17px; font-weight: 650; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -25,7 +25,8 @@ import { groupTrips, neighborTrip, sortTrips } from '../../../src/weeks-page/tri
 import { heroText } from '../../../src/weeks-page/weekHero';
 import { weekItems } from '../../../src/weeks-page/weekOrder';
 import { changeText, hoursText } from '../../../src/weeks-page/words';
-import { tripTiles } from '../../../src/weeks-page/tripScreen';
+import { costAnswer, madeAnswer } from '../../../src/weeks-page/tripAnswers';
+import { timeAnswer } from '../../../src/weeks-page/tripWent';
 import { FIXTURE, Z } from './helpers';
 
 const costs = (over: Partial<CostSettings> = {}): CostSettings => ({
@@ -124,12 +125,12 @@ describe('the week screen', () => {
 
 describe('the trip card and the Trip screen print the same figures', () => {
   const m = model();
-  it('card and tiles agree for every trip; the receipt adds up to earned and net', () => {
+  it('card and answers agree for every trip; the receipt adds up to earned and net', () => {
     for (const t of m.trips) {
       const c = cardText(t, FIXTURE.now);
-      const tiles = tripTiles(t, FIXTURE.now);
-      expect(tiles.find((x) => x.label === 'Took')!.value).toBe(c.took ?? '—');
-      if (t.fuel.mpg !== null) expect(c.rates.join(' ')).toContain(tiles.find((x) => x.label === 'MPG')!.value.replace('≈ ', ''));
+      expect(timeAnswer(t, FIXTURE.now).value).toBe(c.took ?? '—');
+      expect(madeAnswer(t, m.trips).value).toBe(c.earned);
+      if (t.fuel.mpg !== null) expect(costAnswer(t, m.trips).parts[0]!.note).toContain(t.fuel.mpg.toFixed(1));
       const r = receiptRows(t, FIXTURE.now);
       if (t.money.earnedUsd !== null) expect(waterfallSum(r.earned)).toBeCloseTo(t.money.earnedUsd, 6);
       if (t.money.netUsd !== null) expect(waterfallSum(r.net)).toBeCloseTo(t.money.netUsd, 6);
