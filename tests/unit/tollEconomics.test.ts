@@ -143,7 +143,7 @@ describe('rankCandidates', () => {
 
 describe('pickSource', () => {
   it('cites the schedule for the vehicle class and payment actually used', async () => {
-    const { pickSource } = await import('../../src/ui/tollPanel');
+    const { pickSource } = await import('../../src/ui/tollDetails');
     const nj = [2, 3, 4, 5, 6].map((c) => ({ title: `NJ Turnpike 2026 toll schedule, class ${c}` }));
     expect(pickSource(nj, 5, 'E-ZPass')!.title).toMatch(/class 5$/);
     expect(pickSource(nj, 7, 'E-ZPass')!.title).toMatch(/class 6$/);

@@ -54,9 +54,14 @@ describe('store', () => {
   it('keeps the map mode between visits, ignores a bad one, and starts on Route', () => {
     expect(defaultState().mapMode).toBe('route');
     const s = createStore(defaultState());
-    s.set({ mapMode: 'tolls' });
+    s.set({ mapMode: 'elevation' });
     saveSettings(s.get());
-    expect(loadSettings().mapMode).toBe('tolls');
+    expect(loadSettings().mapMode).toBe('elevation');
+    // A view saved before Tolls and Live moved into Route opens on Route.
+    for (const old of ['tolls', 'live']) {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ mapMode: old }));
+      expect(loadSettings().mapMode).toBe('route');
+    }
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ mapMode: 'nope' }));
     expect(loadSettings().mapMode).toBeUndefined();
   });

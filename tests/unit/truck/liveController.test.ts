@@ -26,7 +26,7 @@ function setup() {
     buildTerrain: () => terrain,
     visibility: { addEventListener: () => undefined, removeEventListener: () => undefined, hidden: () => false },
   });
-  store.set({ profile: { points: [] } as unknown as Profile, liveMode: 'sim' });
+  store.set({ profile: { points: [] } as unknown as Profile, liveMode: 'gps' });
   const feed = (ms: number, d: number): void => {
     clock = T0 + ms;
     store.set({ position: fix(ms), progress: progress(d), speedMps: 30 });

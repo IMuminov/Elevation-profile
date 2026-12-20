@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile, showMode } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, showMode, startDriving, waitForProfile } from './helpers';
 
 const A: [number, number] = [-74.1724, 40.7357];
 const B: [number, number] = [-87.9065, 43.035];
@@ -31,55 +31,67 @@ async function setup(page: Page) {
   await waitForProfile(page);
 }
 
-test('simulator drives the route and the ahead panel updates', async ({ page }) => {
+/** A place `t` of the way along the straight line from A to B (the mocked route follows it closely enough). */
+const at = (t: number, dLat = 0, dLng = 0) => ({
+  latitude: A[1] + (B[1] - A[1]) * t + dLat,
+  longitude: A[0] + (B[0] - A[0]) * t + dLng,
+  accuracy: 10,
+});
+
+test('driving: the bar shows miles to go, elevation, grade and the next steep grade, follows the truck, and Stop ends it', async ({ page, context }) => {
   test.slow();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await setup(page);
-  await showMode(page, 'live');
-  await page.getByRole('button', { name: 'Simulate' }).click();
-  await page.getByRole('button', { name: 'I understand' }).click();
-  await page.getByLabel('Simulation speed').selectOption('60');
-  await showMode(page, 'live');
-  await expect(page.locator('.ahead-card').first()).toContainText('ft', { timeout: 15_000 });
-  const d1 = await page.evaluate(() => window.__store!.get().progress?.distanceAlong ?? 0);
-  await expect
-    .poll(() => page.evaluate(() => window.__store!.get().progress?.distanceAlong ?? 0))
-    .toBeGreaterThan(d1 + 1000);
+  const bar = page.locator('.drive-bar');
+  await expect(bar).toBeHidden(); // planning shows no empty driving figures
+  await expect(page.getByRole('button', { name: 'Simulate' })).toHaveCount(0);
+  await startDriving(page, [at(0.3).longitude, at(0.3).latitude]);
+  await expect(bar).toBeVisible();
+  const num = (key: string) => bar.locator(`.db-cell[data-key="${key}"] .db-num`);
+  await expect(num('left')).toHaveText(/^[\d,]+$/, { timeout: 15_000 });
+  await expect(num('elev')).toHaveText(/ft$/);
+  await expect(num('grade')).toHaveText(/%$/);
+  await expect(bar.locator('.db-cell[data-key="next"]')).toContainText(/climb|descent|No steep/i);
   const st = await page.evaluate(() => window.__store!.get());
-  expect(st.liveMode).toBe('sim');
+  expect(st.liveMode).toBe('gps');
   expect(st.progress!.offRoute).toBe(false);
   expect(st.lookahead).not.toBeNull();
-  await showMode(page, 'live');
-  await expect(page.locator('.ahead-card').nth(2)).toContainText(/steep|No steep/i);
-  const hasMe = await page.evaluate(() => window.__map!.getSource('me') != null);
-  expect(hasMe).toBe(true);
+  expect(await page.evaluate(() => window.__map!.getSource('me') != null)).toBe(true);
 
-  // detour → off-route banner
-  await page.getByLabel('Detour').check();
-  await expect(page.locator('.ahead-banner')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('.ahead-banner')).toContainText('Off route');
-  await page.getByLabel('Detour').uncheck();
-  await expect(page.locator('.ahead-banner')).toBeHidden({ timeout: 15_000 });
+  // the truck moves on: fewer miles to go
+  const left1 = Number((await num('left').textContent())!.replace(/,/g, ''));
+  const d1 = st.progress!.distanceAlong;
+  await context.setGeolocation(at(0.4));
+  await expect.poll(() => page.evaluate(() => window.__store!.get().progress?.distanceAlong ?? 0), { timeout: 15_000 }).toBeGreaterThan(d1 + 50_000);
+  await expect.poll(async () => Number((await num('left').textContent())!.replace(/,/g, ''))).toBeLessThan(left1 - 30);
 
-  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+  // leaving the route: the bar says so while the new route is on its way (the answer is held back here to see it)
+  await page.route('**/valhalla1.openstreetmap.de/**', async (r) => {
+    await new Promise((done) => setTimeout(done, 4000));
+    await r.fallback();
+  });
+  await expect(async () => {
+    await context.setGeolocation(at(0.4, 0.05, Math.floor(Math.random() * 1000) * 1e-5));
+    await page.waitForTimeout(500);
+    await expect(bar.locator('.db-off')).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 30_000 });
+  await expect(bar.locator('.db-off')).toContainText(/^Off route · [\d.,]+ mi away/);
+  await expect(bar.locator('.db-off')).toContainText('finding a new route');
+  // and the notice goes once the new route from here has come
+  await expect.poll(() => page.evaluate(() => window.__store!.get().waypoints[0]?.label), { timeout: 30_000 }).toBe('My location');
+  await expect(bar.locator('.db-off')).toBeHidden({ timeout: 15_000 });
+  await expect(bar).toBeVisible();
+
+  await bar.getByRole('button', { name: 'Stop' }).click();
   expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('off');
   expect(await page.evaluate(() => window.__store!.get().progress)).toBeNull();
-  // The simulator must never create a departure candidate or a real driver profile.
-  expect(await page.evaluate(async () => {
-    const names = (await indexedDB.databases()).map(db => db.name);
-    return { owner: localStorage.getItem('ep:loads-auth'), departure: names.includes('ep-departure-forecasts'),
-      prefs: Object.keys(localStorage).filter(k => k.startsWith('history:')) };
-  })).toEqual({ owner: null, departure: false, prefs: [] });
+  await expect(bar).toBeHidden();
   expect(errors).toEqual([]);
 });
 
 test('GPS: snaps to the route; off it, a new route is found from here while the profile stays on screen', async ({ page, context }) => {
   await context.grantPermissions(['geolocation']);
-  const at = (t: number, dLat = 0, dLng = 0) => ({
-    latitude: A[1] + (B[1] - A[1]) * t + dLat,
-    longitude: A[0] + (B[0] - A[0]) * t + dLng,
-  });
   await context.setGeolocation(at(0.3));
   await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1'));
   const asked: string[] = [];
@@ -87,8 +99,8 @@ test('GPS: snaps to the route; off it, a new route is found from here while the 
     if (r.url().includes('valhalla1.openstreetmap.de')) asked.push(r.url());
   });
   await setup(page);
-  await showMode(page, 'live');
-  await page.locator('.live-controls').getByRole('button', { name: 'Start driving' }).click();
+  await showMode(page, 'route');
+  await page.locator('.route-card').getByRole('button', { name: 'Start driving' }).click();
   await expect
     .poll(() => page.evaluate(() => window.__store!.get().progress !== null), { timeout: 20_000 })
     .toBe(true);

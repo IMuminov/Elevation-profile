@@ -5,34 +5,23 @@ import type { GeoFix } from '../types';
 import { haversine } from '../util/geo';
 import { startGps } from './geolocation';
 import { computeLookahead } from './lookahead';
-import { startSimulator, type SimOptions, type Simulator } from './simulator';
 import { advanceProgress, createTrackerState, updateTracker, type TrackerState } from './tracker';
 import { acquireWakeLock } from './wakeLock';
 
 export interface LiveController {
   startGps(): void;
-  startSim(opts?: SimOptions): void;
   stop(): void;
-  setMultiplier(n: number): void;
-  detour(on: boolean): void;
-  /** Simulation only: jump along the route. */
-  seek(d: number): void;
 }
 
 export function startLiveController(store: Store): LiveController {
   let tracker: TrackerState = createTrackerState();
   let stopSource: (() => void) | null = null;
-  let sim: Simulator | null = null;
   let releaseWake: (() => void) | null = null;
   let fixes: GeoFix[] = [];
   let speed: number | null = null;
   const alerted = new Set<number>();
-  let multiplier = 1;
-  let detouring = false;
 
   const speedFrom = (fix: GeoFix): number | null => {
-    // Simulation time can be accelerated independently of vehicle speed.
-    if (store.get().liveMode === 'sim' && fix.speed != null) return (speed = fix.speed);
     const last = fixes[fixes.length - 1];
     if (last && fix.timestamp <= last.timestamp) return speed;
     if (last && fix.timestamp - last.timestamp > 15000) { fixes = []; speed = null; }
@@ -123,22 +112,20 @@ export function startLiveController(store: Store): LiveController {
     }
   });
 
-  function begin(mode: 'gps' | 'sim') {
+  function begin() {
     stop();
     tracker = createTrackerState();
     fixes = [];
     speed = null;
     base = null;
     alerted.clear();
-    store.set({ liveMode: mode, followMode: true, position: null, progress: null, lookahead: null });
+    store.set({ liveMode: 'gps', followMode: true, position: null, progress: null, lookahead: null });
     releaseWake = acquireWakeLock();
   }
 
   function stop() {
     stopSource?.();
     stopSource = null;
-    sim?.stop();
-    sim = null;
     releaseWake?.();
     releaseWake = null;
     if (store.get().liveMode !== 'off' || store.get().position) {
@@ -157,38 +144,9 @@ export function startLiveController(store: Store): LiveController {
   return {
     startGps() {
       if (!store.get().profile) return;
-      begin('gps');
+      begin();
       stopSource = startGps(store);
     },
-    startSim(opts = {}) {
-      const profile = store.get().profile;
-      if (!profile) return;
-      begin('sim');
-      sim = startSimulator(store, profile, {
-        multiplier,
-        intervalMs: LIVE_TICK_MS,
-        ...opts,
-        onEnd: () => {
-          opts.onEnd?.();
-          stop();
-        },
-      });
-      sim.detour(detouring);
-    },
     stop,
-    setMultiplier(n) {
-      multiplier = n;
-      sim?.setMultiplier(n);
-    },
-    detour(on) {
-      detouring = on;
-      sim?.detour(on);
-    },
-    seek(d) {
-      if (!sim) return;
-      tracker = createTrackerState();
-      fixes = [];
-      sim.seek(d);
-    },
   };
 }

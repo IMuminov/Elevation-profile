@@ -39,6 +39,36 @@ describe('routing controller', () => {
     expect(store.get().routes).toEqual([route]);
   });
 
+  it('one change asks for the route at once; a burst asks once, after the last change', async () => {
+    vi.useFakeTimers();
+    const store = createStore(defaultState());
+    startRoutingController(store);
+    store.set({ waypoints: [wp('a', -80), wp('b', -74)] });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls).toHaveBeenCalledTimes(1); // no waiting for a single change
+    await vi.advanceTimersByTimeAsync(5000);
+    calls.mockClear();
+    // a pin dragged: many changes close together
+    for (let i = 1; i <= 5; i++) {
+      store.set({ waypoints: [wp('a', -80), wp('b', -74 - i / 100)] });
+      await vi.advanceTimersByTimeAsync(50);
+    }
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(calls.mock.calls.length).toBeLessThanOrEqual(2); // the first position and the last, none in between
+    expect(store.get().routeStatus).toBe('ready');
+  });
+
+  it('stops set together with their route (adopt) are not routed again, and the route stays', async () => {
+    vi.useFakeTimers();
+    const store = createStore(defaultState());
+    const ctl = startRoutingController(store);
+    store.set({ waypoints: [wp('a', -80), wp('b', -74)], routes: [route], routeStatus: 'ready' });
+    ctl.adopt();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(calls).not.toHaveBeenCalled();
+    expect(store.get().routes).toEqual([route]);
+  });
+
   it('changing the destination re-routes', async () => {
     vi.useFakeTimers();
     const store = createStore(defaultState());

@@ -1,4 +1,4 @@
-import { MAX_ROUTE_CANDIDATES, TOLL_AVOID_MIN_M } from '../config';
+import { MAX_ROUTE_CANDIDATES, ROUTE_REQUEST_DEBOUNCE_MS, TOLL_AVOID_MIN_M } from '../config';
 import type { Store } from '../state/store';
 import type { Route } from '../types';
 import { announce } from '../ui/announce';
@@ -145,8 +145,26 @@ export function startRoutingController(
     }
   }
 
-  const debounced = debounce(() => void run(), 400);
-  store.subscribe(['waypoints', 'routingProvider', 'orsApiKey', 'vehicle'], debounced);
+  // The first change after a quiet moment goes out at once (a load opened, a place picked, a stop removed); only a
+  // burst of changes (a pin being dragged, a number being typed) waits for the last one. "At once" is the next turn of
+  // the event loop, so whoever set the stops together with their route (`adopt`) can still say so.
+  const later = debounce(() => void run(), ROUTE_REQUEST_DEBOUNCE_MS);
+  const soon = debounce(() => void run(), 0);
+  const debounced = {
+    cancel: () => {
+      later.cancel();
+      soon.cancel();
+    },
+  };
+  let lastChangeAt = -Infinity;
+  store.subscribe(['waypoints', 'routingProvider', 'orsApiKey', 'vehicle'], () => {
+    const now = Date.now();
+    const quiet = now - lastChangeAt > ROUTE_REQUEST_DEBOUNCE_MS;
+    lastChangeAt = now;
+    debounced.cancel();
+    if (quiet) soon();
+    else later();
+  });
   return {
     reroute: () => {
       debounced.cancel();

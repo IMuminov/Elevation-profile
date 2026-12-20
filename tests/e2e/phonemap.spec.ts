@@ -2,7 +2,7 @@
 // (the map's padding). Two bugs: a new route was never zoomed to (the sheet's padding jump cancelled the fit,
 // src/map/fitKeeper.ts), and while driving the truck sat under the sheet (src/map/travel.ts followOffsetY).
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, showMode, waitForProfile } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, showMode, startDriving, waitForProfile } from './helpers';
 
 const A: [number, number] = [-74.1724, 40.7357];
 const B: [number, number] = [-87.9065, 43.035];
@@ -81,7 +81,8 @@ test('a route the user has moved away from stays where the user put it when the 
   const before = await camera();
   const sheet = () => page.evaluate(() => window.__map!.getPadding().bottom);
   const sheetBefore = await sheet();
-  await showMode(page, 'tolls');
+  // a tap on the sheet's handle opens it to its next height
+  await page.locator('.sheet-handle').click();
   await expect.poll(sheet).not.toBe(sheetBefore); // the padding did change: the check below means something
   await page.waitForTimeout(1500);
   const after = await camera();
@@ -90,18 +91,16 @@ test('a route the user has moved away from stays where the user put it when the 
   expect(after.centre[1]).toBeCloseTo(before.centre[1]!, 6);
 });
 
-test('while driving, the truck is in the part of the map you can see, above the sheet', async ({ page, context }) => {
+test('while driving, the truck is in the part of the map you can see, above the sheet', async ({ page }) => {
   test.slow();
-  // a GPS fix that stays put, a third of the way along the route: the follow camera comes to rest on it
-  await context.grantPermissions(['geolocation']);
-  await context.setGeolocation({ latitude: A[1] + (B[1] - A[1]) * 0.3, longitude: A[0] + (B[0] - A[0]) * 0.3 });
   await open(page);
   await setRoute(page, 1);
-  await showMode(page, 'live');
-  await page.locator('.live-controls').getByRole('button', { name: 'Start driving' }).click();
-  await expect.poll(() => page.evaluate(() => window.__store!.get().progress !== null), { timeout: 20_000 }).toBe(true);
-  // on a phone, driving opens the full-screen graph; the Live view is the map with the look-ahead sheet
-  await showMode(page, 'live');
+  // a GPS fix that stays put, a third of the way along the route: the follow camera comes to rest on it
+  await startDriving(page, [A[0] + (B[0] - A[0]) * 0.3, A[1] + (B[1] - A[1]) * 0.3]);
+  // driving is not a view: the Route view stays, the map with the drive bar and the Route card in the sheet
+  await showMode(page, 'route');
+  const bar = page.locator('.drive-bar');
+  await expect(bar).toBeVisible();
   const where = () =>
     page.evaluate(() => {
       const m = window.__map!;
@@ -128,5 +127,23 @@ test('while driving, the truck is in the part of the map you can see, above the 
   expect(w.y).toBeGreaterThan(w.top);
   expect(w.y).toBeLessThan(w.sheetTop - 20);
   expect(w.y).toBeGreaterThan((w.top + w.sheetTop) / 2);
-  await page.locator('.live-controls').getByRole('button', { name: 'Stop', exact: true }).click();
+  // the drive bar is the first thing in the sheet, in view above the page bar, with Stop in reach (a 44 px target)
+  const vp = page.viewportSize()!;
+  const bb = (await bar.boundingBox())!;
+  const nav = (await page.locator('.nav-shell').boundingBox())!;
+  expect(bb.y).toBeGreaterThan(w.sheetTop);
+  expect(bb.x).toBeGreaterThanOrEqual(0);
+  expect(bb.x + bb.width).toBeLessThanOrEqual(vp.width);
+  expect(bb.y + bb.height).toBeLessThanOrEqual(nav.y + 0.5);
+  const card = (await page.locator('.route-card').boundingBox())!;
+  expect(card.y).toBeGreaterThanOrEqual(bb.y + bb.height); // the Route card comes after it
+  await expect(bar.locator('.db-cell')).toHaveCount(4);
+  await expect(bar.locator('.db-cell[data-key="left"] .db-num')).toContainText(/\d/);
+  const stop = bar.getByRole('button', { name: 'Stop', exact: true });
+  const sb = (await stop.boundingBox())!;
+  expect(sb.width).toBeGreaterThanOrEqual(44);
+  expect(sb.height).toBeGreaterThanOrEqual(44);
+  await stop.click();
+  await expect.poll(() => page.evaluate(() => window.__store!.get().liveMode)).toBe('off');
+  await expect(bar).toBeHidden();
 });

@@ -69,11 +69,10 @@ test('truck page: six metrics from the real engine, no NaN, route preserved', as
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map' }).click();
   await expect(page.locator(NOW)).toBeHidden();
   expect(await page.evaluate(() => window.__store!.get().profileStatus)).toBe('ready');
-  // existing elevation chart and stats strip still render (on a phone the chart shows in Elevation mode)
+  // the elevation chart and its figures still render (on a phone the chart shows in the Elevation view)
   await showMode(page, 'elevation');
   await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
-  // the strip shows beside the chart, but not on a phone's graph-only view
-  if (!(await page.evaluate(() => 'compact' in document.documentElement.dataset))) await expect(page.locator('.stats-strip')).toBeVisible();
+  await expect(page.locator('.elev-card .ec-fig')).toHaveCount(4);
   expect(errors).toEqual([]);
 });
 

@@ -66,7 +66,7 @@ test('in the app: Export GPX calls file.save with a .gpx name and starts no down
   await boot(page, `/?map&debug&r=${ROUTE}`);
   let downloaded = false;
   page.on('download', () => { downloaded = true; });
-  await expect(page.locator('.rp-route')).toHaveCount(2, { timeout: 15_000 });
+  await expect(page.locator('.rc-route')).toHaveCount(2, { timeout: 15_000 });
   await showMode(page, 'route');
   await page.getByRole('button', { name: 'Export GPX' }).click();
   const name = () => page.evaluate(() => (window as unknown as { __nativeCalls: { method: string; params?: { name?: string } }[] }).__nativeCalls.find((c) => c.method === 'file.save')?.params?.name);

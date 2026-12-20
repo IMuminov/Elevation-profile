@@ -10,60 +10,71 @@ async function open(page: Page, query = `?map&debug&r=${ROUTE}`): Promise<void> 
   await page.goto(`/${query}`);
 }
 
-test('phone: the sheet shows only the panel of the current mode', async ({ page }) => {
+test('phone: Route is the map with the route card, Elevation the chart with its card; tolls are part of Route', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
   await waitForProfile(page).catch(() => undefined);
-  await expect(page.locator('.rp-route')).toHaveCount(2, { timeout: 15_000 });
+  const card = page.locator('.route-card');
+  await expect(card.locator('.rc-route')).toHaveCount(2, { timeout: 15_000 });
   const menu = page.locator('.map-menu');
   for (const b of await menu.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
-  // a phone's Map page has the same four views; Elevation puts the chart over the whole page (see graphfocus.spec.ts)
-  await expect(menu.getByRole('button')).toHaveText(['Route', 'Elevation', 'Tolls', 'Live']);
+  // two views, the same on every screen; Elevation puts the chart on top of the page (see graphfocus.spec.ts)
+  await expect(menu.getByRole('button')).toHaveText(['Route', 'Elevation']);
   await expect(menu.locator('[data-mode="route"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.stats-strip .strip-cells')).toBeHidden();
-  // Route: distance, time, tolls line, alternatives, Share / GPX; no chart
-  await expect(page.locator('.route-summary')).toBeVisible();
-  await expect(page.locator('.rs-big')).toContainText('870 mi');
-  await expect(page.locator('.rs-sub')).toContainText(/Tolls|Pricing|unavailable/);
-  // the fuel line: the truck model once its forecast is ready (no fill-ups here: assumed MPG until then, no price)
-  await expect(page.locator('.rs-fuel-text')).toHaveText(/^Fuel: [\d,]+ gal$/);
-  await expect(page.locator('.rs-fuel .rs-note')).toContainText(/Truck model at \d+ mph|mpg assumed/);
+  // Route: miles and time, then fuel, tolls and their total; no chart, no driving bar while planning
+  await expect(card.locator('.rc-big')).toContainText('870 mi');
+  await expect(card.locator('.rc-fig-l')).toHaveText(['Fuel', 'Tolls', 'Fuel + tolls']);
+  // the fuel figure: the truck model once its forecast is ready (no fill-ups here: assumed MPG until then)
+  await expect(card.locator('.rc-fig').first().locator('.rc-fig-s')).toHaveText(/^[\d,]+ gal$/);
+  await expect(card.locator('.rc-fig').nth(1).locator('.rc-fig-v')).toHaveText(/\$|No tolls|—|…/);
   await expect(page.getByRole('button', { name: 'Share' })).toBeVisible();
   await expect(page.locator('.pp-chart-wrap')).toBeHidden();
+  await expect(page.locator('.drive-bar')).toBeHidden();
+  await expect(card.getByRole('button', { name: 'Start driving' })).toBeVisible();
 
-  await showMode(page, 'elevation'); // the Elevation page
-  await expect(page.locator('.route-summary')).toBeHidden();
+  // the tolls of the route open from the same card, as a sheet
+  await card.getByRole('button', { name: /Tolls on this route/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Tolls on this route' });
+  await expect(sheet.locator('.toll-details')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(sheet).toBeHidden();
+
+  await showMode(page, 'elevation'); // the Elevation view
+  await expect(card).toBeHidden();
   await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
-  // graph only on a phone: no summary tiles, strip, overview or legends
-  await expect(page.locator('.pp-tile', { hasText: 'Distance' })).toBeHidden();
-  await expect(page.locator('.overview')).toBeHidden();
+  const elev = page.locator('.elev-card');
+  await expect(elev.locator('.ec-fig-l')).toHaveText(['Total climb', 'Total descent', 'Highest point', 'Steepest']);
 
-  await showMode(page, 'tolls');
-  await expect(page.locator('.pp-chart-wrap')).toBeHidden();
-  await expect(page.locator('.toll-row')).toBeVisible();
-
-  await showMode(page, 'live');
-  await expect(page.getByRole('button', { name: 'Simulate' })).toBeVisible();
-  await expect(page.locator('.toll-row')).toBeHidden();
+  // the Elevation row on the route card is the other way in
+  await showMode(page, 'route');
+  await card.locator('.rc-row-elev').click();
+  await expect(menu.locator('[data-mode="elevation"]')).toHaveAttribute('aria-pressed', 'true');
 
   // the choice is kept between visits
   await page.reload();
-  await expect(menu.locator('[data-mode="live"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Simulate' })).toBeVisible();
+  await expect(menu.locator('[data-mode="elevation"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
   await showMode(page, 'route');
+});
+
+test('a view saved by an older build (Tolls or Live) opens on Route', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ep:settings:v1', JSON.stringify({ mapMode: 'tolls' })));
+  await open(page);
+  await expect(page.locator('.map-menu [data-mode="route"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.route-card .rc-route')).toHaveCount(2, { timeout: 15_000 });
 });
 
 test('route mode: Export GPX still downloads', async ({ page }) => {
   await open(page);
-  await expect(page.locator('.rp-route')).toHaveCount(2, { timeout: 15_000 });
+  await expect(page.locator('.rc-route')).toHaveCount(2, { timeout: 15_000 });
   await showMode(page, 'route');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export GPX' }).click();
   expect((await download).suggestedFilename()).toBe('route.gpx');
 });
 
-test('iPad: menu and card in the side panel, the chart stays docked under the map in every mode', async ({ page }) => {
+test('iPad: switch and card in the side panel; the chart sits under the map in Route and takes the map\'s place in Elevation', async ({ page }) => {
   await page.setViewportSize({ width: 1194, height: 834 });
   await open(page);
   await waitForProfile(page);
@@ -71,14 +82,20 @@ test('iPad: menu and card in the side panel, the chart stays docked under the ma
   const menu = side.locator('.map-menu');
   await expect(menu).toBeVisible();
   const widths = (await menu.getByRole('button').all()).map(async (b) => Math.round((await b.boundingBox())!.width));
-  expect(new Set(await Promise.all(widths)).size).toBe(1); // a 4-column segmented control
-  for (const mode of ['route', 'elevation', 'tolls', 'live'] as const) {
+  expect(new Set(await Promise.all(widths)).size).toBe(1); // two equal halves
+  for (const mode of ['route', 'elevation'] as const) {
     await showMode(page, mode);
     await expect(side.locator(`.mode-card[data-mode="${mode}"]`)).toBeVisible();
     await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
   }
-  await showMode(page, 'elevation');
-  await expect(side.locator('.pp-tile').first()).toBeVisible(); // summary + steep sections in the card, chart docked
+  const chartH = async (): Promise<number> => (await page.locator('.pp-chart').boundingBox())!.height;
+  const tall = await chartH();
+  await expect(side.locator('.ec-fig').first()).toBeVisible(); // the four figures and the steep grades, in the card
+  await showMode(page, 'route');
+  await expect.poll(chartH).toBeLessThan(tall * 0.7); // a band under the map
+  const map = (await page.locator('#map').boundingBox())!;
+  const panel = (await page.locator('.profile-panel').boundingBox())!;
+  expect(panel.y).toBeGreaterThanOrEqual(map.y + 200); // the map keeps most of the height
 });
 
 // the Map opens on the live load's route; a route the user made is never replaced
@@ -131,12 +148,14 @@ test('reload during a live load: its route replaces the restored one and live na
   const wps = await page.evaluate(() => window.__store!.get().waypoints.map((w) => w.lngLat));
   expect(wps).toHaveLength(2);
   expect(wps[1]![0]).not.toBeCloseTo(-80, 1);
-  // a phone shows the Map's Elevation view (the chart, full screen); a wider screen the Live view (map and chart)
+  // a phone shows the Map's Elevation view (the chart on top); a wider screen keeps its view (map and chart together).
+  // Either way the driving bar is there.
   if (await page.evaluate(() => matchMedia('(max-width: 600px)').matches)) {
     await expect(page.locator('#app')).toHaveAttribute('data-tab', 'map');
     await expect(page.locator('#app')).toHaveClass(/graph-focus/);
   }
-  else expect(await page.evaluate(() => window.__store!.get().mapMode)).toBe('live');
+  await expect(page.locator('.drive-bar')).toBeVisible();
+  await expect(page.locator('.drive-bar .db-cell[data-key="left"] .db-num')).toHaveText(/\d/);
 });
 
 test('a route the user makes after start is not replaced by the live load', async ({ page }) => {

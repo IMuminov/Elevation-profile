@@ -121,7 +121,11 @@ export const CHART_FLING_TAU_MS = 325;
 /** Fling stops below this speed (px/ms); a release slower than it starts no fling at all. */
 export const CHART_FLING_MIN_PX_PER_MS = 0.05;
 export const ALERT_DISTANCE_M = 3218.688; // 2 mi
-export const SIM_SPEED_MPS = 26.8224; // 60 mph
+/** A route's name on the Map (src/routing/mainRoads.ts): at most `maxRoads` roads, each at least `minShare` of its length. */
+export const ROUTE_NAME = { maxRoads: 3, minShare: 0.08 } as const;
+/** A burst of changes to the stops or the truck (a pin dragged, a number typed) asks for a route once, this long after
+ *  the last one. A single change asks at once. */
+export const ROUTE_REQUEST_DEBOUNCE_MS = 400;
 /** "Grade in 3 sec": project the truck this many seconds ahead at its current speed. */
 export const PREDICT_HORIZON_S = 3;
 export const MIN_MOVING_MPS = 2;
@@ -293,21 +297,6 @@ export const CHART_COMPACT = { fontPx: 17, outlinePx: 3, liveTickPx: 20 } as con
 export const SIDEBAR_DOCK_MIN_WIDTH = 900;
 export const SIDEBAR_WIDTH = 360;
 export const SIDEBAR_TRANSITION_MS = 180;
-/** Map | elevation divider: the chart's share of the space right of the sidebar. */
-export const SPLIT_DEFAULT = 0.5;
-export const SPLIT_MIN = 0.25;
-export const SPLIT_MAX = 0.75;
-/** Keyboard step for the divider (fraction per arrow press). */
-export const SPLIT_STEP = 0.05;
-export const SPLIT_KEY = 'ep:split:v1';
-/** Stats strip size multiplier (1 = original design); the strip's top handle drags it. */
-export const STRIP_SCALE_DEFAULT = 1.2;
-export const STRIP_SCALE_MIN = 0.8;
-export const STRIP_SCALE_MAX = 2;
-export const STRIP_SCALE_STEP = 0.1;
-export const STRIP_SCALE_KEY = 'ep:strip-scale:v1';
-/** Whether the driving stats strip is hidden (its side button); the elevation chart then takes its room. */
-export const STRIP_HIDDEN_KEY = 'ep:strip-hidden:v1';
 
 // ---- tolls (estimated; see docs/TOLLS.md) ----
 /** Static tariff files built by scripts/tolls/build.mjs from official sources. */

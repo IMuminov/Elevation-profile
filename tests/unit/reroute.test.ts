@@ -23,7 +23,6 @@ describe('reroute decisions', () => {
   it('asks once the tracker says off route, with GPS live', () => {
     expect(shouldAutoReroute(gate())).toBe(true);
     expect(shouldAutoReroute(gate({ progress: { ...off, offRoute: false } }))).toBe(false);
-    expect(shouldAutoReroute(gate({ liveMode: 'sim' }))).toBe(false);
     expect(shouldAutoReroute(gate({ liveMode: 'off' }))).toBe(false);
     expect(shouldAutoReroute(gate({ inFlight: true }))).toBe(false);
   });

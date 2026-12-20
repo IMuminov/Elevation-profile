@@ -18,7 +18,7 @@ test('search two places and get a route with alternatives', async ({ page }) => 
   await page.getByPlaceholder('Destination').fill('Milwaukee');
   await page.getByRole('listbox').getByRole('option').first().click();
 
-  const routes = page.locator('.rp-route');
+  const routes = page.locator('.route-card .rc-route');
   await expect(routes).toHaveCount(2, { timeout: 15_000 });
   await expect(routes.first()).toContainText('870 mi');
   await expect(routes.first()).toContainText('14 h 00 m');

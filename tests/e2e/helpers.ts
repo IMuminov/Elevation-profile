@@ -194,14 +194,29 @@ export async function openDataItem(page: Page, item: 'Fill-ups' | 'Recorded days
 }
 
 /**
- * Switch the Map page's view: Route · Elevation · Tolls · Live (the chips under the stops card, or the rail's segmented
- * control). The same chips stay at the top over a phone's full-screen graph, so the way out of Elevation is the way in.
+ * Switch the Map page's view: Route · Elevation (the switch under the stops card). The same switch stays at the top
+ * over a phone's chart, so the way out of Elevation is the way in.
  */
-export async function showMode(page: Page, mode: 'route' | 'elevation' | 'tolls' | 'live'): Promise<void> {
+export async function showMode(page: Page, mode: 'route' | 'elevation'): Promise<void> {
   const link = page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Map', exact: true });
   if ((await link.getAttribute('aria-current')) !== 'page') await goTab(page, 'map');
   const b = page.locator(`.map-menu [data-mode="${mode}"]`);
   if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click();
+}
+
+/**
+ * Start driving with a made-up GPS position (there is no simulator: the browser's position is set instead). `at` is
+ * [lng, lat]; move the truck later with `context.setGeolocation`. The safety notice is acknowledged first.
+ */
+export async function startDriving(page: Page, at: readonly [number, number]): Promise<void> {
+  const ctx = page.context();
+  await ctx.grantPermissions(['geolocation']);
+  await ctx.setGeolocation({ longitude: at[0], latitude: at[1], accuracy: 10 });
+  await page.evaluate(() => {
+    localStorage.setItem('ep:safety-ack', '1');
+    window.dispatchEvent(new Event('ep:start-nav'));
+  });
+  await page.waitForFunction(() => window.__store!.get().liveMode === 'gps' && window.__store!.get().progress !== null, null, { timeout: 20_000 });
 }
 
 /**

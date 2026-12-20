@@ -45,7 +45,7 @@ export function hasGpsFix(live: LiveResult | null): live is LiveResult {
 
 function currentMetric(live: LiveResult | null, liveOn: boolean): Metric {
   const base = { id: 'currentMpg', label: 'Current MPG', unit: 'mpg' } as const;
-  if (!liveOn) return { ...base, value: DASH, note: 'Start GPS or Simulate on the map', empty: true };
+  if (!liveOn) return { ...base, value: DASH, note: 'Start driving on the Map page', empty: true };
   if (!hasGpsFix(live)) {
     return { ...base, value: DASH, note: 'Waiting for a usable GPS fix', empty: true };
   }
@@ -61,7 +61,7 @@ function currentMetric(live: LiveResult | null, liveOn: boolean): Metric {
 
 function speedMetric(live: LiveResult | null, liveOn: boolean): Metric {
   const base = { id: 'currentSpeed', label: 'Current speed', unit: 'mph' } as const;
-  if (!liveOn) return { ...base, value: DASH, note: 'Start GPS or Simulate on the map', empty: true };
+  if (!liveOn) return { ...base, value: DASH, note: 'Start driving on the Map page', empty: true };
   if (!live || live.state === 'unavailable' || !live.accepted || live.speedMps === null) {
     return { ...base, value: DASH, note: 'Waiting for a usable GPS fix', empty: true };
   }

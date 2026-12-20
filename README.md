@@ -24,7 +24,7 @@ the look button (here *Satellite*, the look it switches to) and **3D** sit under
 - Two map looks, one button on the map flips them: **Map** (the road map with height colours and shading) and **Satellite** (USGS aerial photos under the roads and names); a **3D** button tilts the terrain (off until you tap it). Nothing else to set, and nothing of the map is downloaded until you open the Map page
 - Search (Photon), tap-on-map waypoints, up to 3 stops, Valhalla truck routing with optional OpenRouteService HGV
 - Elevation profile (uPlot) colored by grade, synced with the map; climb/descent/max-grade stats, steep-section list
-- Live GPS position snapped to the route, "What's ahead" (net climb, next steep grade), optional steep alerts, simulator
+- Live GPS position snapped to the route: miles to go, the elevation and grade under the truck, the next steep grade, optional steep alerts, and a new route from where you are when you leave the planned one
 - Shareable links, GPX import/export, remembered last route and recent searches
 - Imperial / metric everywhere, dark mode, keyboard/screen-reader support, installable PWA with tile caching
 
@@ -35,7 +35,7 @@ from 600 px wide: iPad, desktop, a rotated phone) opens them:
 
 - **Today** (the opening page): the load now, with its phase, time and miles so far, or *Between loads since …* with the next booked load under it; **This week so far** (net, per hour of the week's 168, trips, loaded miles); **Fuel now** (the current route's fuel forecast, with Speed vs fuel and Compare routes as their own screens) and what needs attention, data gaps included (a fill-up without trip miles, a day the phone did not record, a load without weight or rate, a delivered load with no Delivered tap and no recording).
 - **Weeks** (`Week · Trips · Month`): log in with Telegram here. *Week* shows the week's net (the paycheck), where the gross went, the week in order (each trip and the time between loads), the 168 hours, fuel and a settled week's pay statement; *Trips* lists every trip; *Month* the months with their weeks. A trip opens its screen: the receipt (gross − company − fuel − tolls = earned, then net), the tolls you paid, the trip in time and its stops, the load, miles, fuel (with its background estimate: Retry, Recalculate), road, weather, driving, Open the route on the Map, Show the recorded track, and **Correct the pickup and delivery times** (the four moments, prefilled with what is used now and its source; the recorded stops near each are offered; each can be cleared). The header's **Data** holds the sources: Fill-ups (the log, MPG and price charts), Recorded days (the Trip Logger's days, Import files, Check the bot), Costs, Statements and the Mileage log; **+** adds a cost.
-- **Map**: the 3D terrain map, the route planner and live GPS, with four views: `Route · Elevation · Tolls · Live`. On a phone *Elevation* shows the grade-coloured profile over the whole page (the corner Map button goes back); wider screens dock it under the map. The map's buttons (top right): zoom and compass, full screen, the look (Map ⇄ Satellite) and 3D; night mode is in Settings → Appearance.
+- **Map**: the 3D terrain map, the route planner and live GPS, with two views: `Route · Elevation`. *Route* is the map with the route card: miles and time, fuel, tolls and fuel + tolls, and **Compare routes** (every route found, named by its main roads, with its total and the money and time difference to the one picked; tolls, the truck and payment settings open from the same card). *Elevation* is the grade-coloured profile with total climb, total descent, the highest point, the steepest grade and the list of steep grades; on a wide screen the profile also sits in a band under the map. While driving a bar shows miles to go, elevation, grade, the next steep grade and Stop. The map's buttons (top right): zoom and compass, full screen, the look (Map ⇄ Satellite) and 3D; night mode is in Settings → Appearance.
 - **Settings** (the gear; the bottom item on the rail): the truck (weight, MPG, cruising speed, advanced model), the fuel model's calibration, Appearance (Night mode, the colour scheme, classic grade colours) and Log out. Everything is stored on this device.
 
 Links from before the pages were regrouped still work (in any letter case): `?tab=money`, `?tab=trips`, `?tab=loads`, `?tab=finance` and `?tab=fuel` open Weeks, `?tab=elevation` opens the Map on its Elevation view.
@@ -51,16 +51,16 @@ Links from before the pages were regrouped still work (in any letter case): `?ta
 
 ## How to use
 
-Routes, the profile and live GPS are on the **Map** page. Under the planner card, four views — **Route · Elevation ·
-Tolls · Live** — choose what the page shows; the same switch is there on every screen size (on a phone it stays at the
-top of the full-screen graph). Elevation puts the chart in the main area; the other three show the map with their panel.
+Routes, the profile and live GPS are on the **Map** page. Under the planner card, one switch — **Route · Elevation** —
+chooses what the page shows; it is the same on every screen size (on a phone it stays at the top of the chart).
 
 1. **Search** a start and destination (or tap the 🗺 button, then the map; or type `lat, lng`). The route is found as
-   soon as both are set; pick an alternative in the Route view.
+   soon as both are set; pick another one under **Compare routes** (each shows fuel, tolls, the total, and how much more or less it costs and takes).
 2. **Truck routing:** Valhalla works without a key. Under the route panel's Settings button (the gear on the Map), enter the loaded combination dimensions and gross weight. Defaults assume a 53-foot dry van, 65 feet overall, 13 ft 6 in high, 8 ft 6 in wide, and 80,000 lb.
-3. **Profile:** open the *Elevation* view (or the chart's Expand button; *Show map* goes back); hover/drag the chart to move the map marker; use the window buttons to zoom to the next 10/50/100 miles.
-4. **Live mode:** "Start driving" in the planner or the Live view (HTTPS or localhost only), or "Simulate" to preview the look-ahead. Don't use the app
-   while driving — have a passenger operate it.
+3. **Profile:** open the *Elevation* view (or the chart's Expand button, or the Elevation row on the route card); hover/drag the chart to move the map marker; tap a steep grade to see it on the chart and the map; the span button zooms to the next 10/50/100 miles.
+4. **Driving:** "Start driving" on the route card (HTTPS or localhost only). If you take a different road, a new route
+   is found from where you are, by itself; "New route from here" asks for it at once. Don't use the app while driving —
+   have a passenger operate it.
 5. **Share / GPX:** "Share" copies a link that restores the route; "Import GPX" / "Export GPX" in the route panel.
 
 ## Development

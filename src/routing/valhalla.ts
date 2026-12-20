@@ -1,4 +1,4 @@
-import { DRY_VAN, TRUCK_MAX_LEG_M, VALHALLA_URL } from '../config';
+import { DRY_VAN, ROUTE_NAME, TRUCK_MAX_LEG_M, VALHALLA_URL } from '../config';
 import type { Vehicle } from '../state/store';
 import type { LngLat, Route } from '../types';
 import { fetchJson, HttpError } from '../util/http';
@@ -110,6 +110,7 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
         duration: 0,
         summary: 'Via selected stops',
       };
+      const roads: string[] = [];
       let offset = 0;
       combined.elevations = [];
       combined.tollRuns = [];
@@ -118,6 +119,7 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
         signal?.throwIfAborted();
         const [leg] = await request(points.slice(i - 1, i + 1), i === 1);
         if (!leg) return [];
+        for (const road of leg.summary?.split(', ') ?? []) if (!roads.includes(road)) roads.push(road);
         const last = combined.coordinates.at(-1);
         const first = leg.coordinates[0]!;
         if (last && (last[0] !== first[0] || last[1] !== first[1])) {
@@ -139,6 +141,8 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
         combined.distance += leg.distance;
         combined.duration += leg.duration;
       }
+      // the biggest roads of the legs, in order; without any the route keeps its plain name
+      if (roads.length) combined.summary = roads.slice(0, ROUTE_NAME.maxRoads + 1).join(', ');
       return [combined];
     },
   };

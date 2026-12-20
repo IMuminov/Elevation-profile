@@ -43,7 +43,6 @@ h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
 
 /* things that are fixed to the window sit above the bar */
 .profile-panel.sheet { bottom: var(--nav-b); left: var(--nav-l); }
-#app:not(.workspace) .profile-panel.sheet { bottom: calc(var(--strip-h) + var(--nav-b)); }
 .toasts { bottom: calc(16px + var(--nav-b)); }
 
 /* a rotated phone: a slim rail on the left that clears the notch, so the graph keeps its height and most of its width */

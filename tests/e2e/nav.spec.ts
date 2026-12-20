@@ -68,9 +68,9 @@ test('a shared route link (r=) opens the Map, and the map keeps its size while a
   await page.waitForFunction(() => document.documentElement.dataset.mapReady === '1');
   await expect(weeks(page)).toBeHidden();
   await expect(nav(page).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
-  await page.waitForFunction(() => window.__store?.get().profileStatus === 'ready'); // the strip settles its height first
-  // the strip shows beside the map on wider screens; phones have none
-  if (!(await page.evaluate(() => 'compact' in document.documentElement.dataset))) await expect(page.locator('.stats-strip')).toBeVisible();
+  await page.waitForFunction(() => window.__store?.get().profileStatus === 'ready'); // the chart band settles its height first
+  // the chart sits in a band under the map on wider screens; a phone's map has none
+  if (!(await page.evaluate(() => 'compact' in document.documentElement.dataset))) await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
   const before = await page.locator('#map').boundingBox();
   await nav(page).getByRole('link', { name: 'Weeks' }).click();
   await expect(weeks(page)).toBeVisible();
@@ -79,7 +79,7 @@ test('a shared route link (r=) opens the Map, and the map keeps its size while a
   const hidden = await page.locator('#map').boundingBox();
   expect(hidden?.width).toBeGreaterThan(100);
   await nav(page).getByRole('link', { name: 'Map' }).click();
-  // the reload rebuilt the route and its profile: the stats strip under the map settles its height once that is done
+  // the reload rebuilt the route and its profile: the chart band under the map settles its height once that is done
   await expect.poll(async () => (await page.locator('#map').boundingBox())?.height, { timeout: 20_000 }).toBe(before?.height);
   const after = await page.locator('#map').boundingBox();
   expect(after?.width).toBe(before?.width);

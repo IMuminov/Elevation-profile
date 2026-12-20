@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, showMode, waitForProfile } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, showMode, startDriving, waitForProfile } from './helpers';
 
 const A: [number, number] = [-74.1724, 40.7357];
 const B: [number, number] = [-87.9065, 43.035];
@@ -116,24 +116,23 @@ test('geolocation denied gives a clear message and the app keeps working', async
   await open(page);
   await setRoute(page);
   await waitForProfile(page);
-  await showMode(page, 'live');
-  await page.locator('.live-controls').getByRole('button', { name: 'Start driving' }).click();
+  await showMode(page, 'route');
+  await page.locator('.route-card').getByRole('button', { name: 'Start driving' }).click();
   const safety = page.getByRole('button', { name: 'I understand' });
   if (await safety.isVisible().catch(() => false)) await safety.click();
   await expect(page.locator('.toast-error', { hasText: /location/i })).toBeVisible({ timeout: 15_000 });
   await waitForProfile(page);
 });
 
-test('switching units and route while the simulator runs throws nothing', async ({ page }) => {
+test('switching units and route while driving throws nothing', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await base(page);
   await open(page);
   await setRoute(page);
   await waitForProfile(page);
-  await showMode(page, 'live');
-  await page.getByRole('button', { name: 'Simulate' }).click();
-  await page.getByRole('button', { name: 'I understand' }).click();
+  await startDriving(page, [A[0] + (B[0] - A[0]) * 0.3, A[1] + (B[1] - A[1]) * 0.3]);
+  await expect(page.locator('.drive-bar')).toBeVisible();
   await page.waitForTimeout(1500);
   await page.evaluate(() => window.__store!.set({ units: 'metric' }));
   await setRoute(page, [B[0] + 0.5, B[1]]);
