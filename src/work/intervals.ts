@@ -30,10 +30,10 @@ export interface FuelTimeline {
  * The closed intervals of `fillups` (`fillupIntervals`, no track: miles, engine hours and gallons are the dash's and the
  * receipts'), with their dollars, and the stretches around them. `tz` is the zone of a fill-up time without its own.
  */
-export function fuelTimeline(fillups: readonly Fillup[], tz: ZoneOf): FuelTimeline {
+export function fuelTimeline(fillups: readonly Fillup[], tz: ZoneOf, swaps?: readonly number[]): FuelTimeline {
   const timed = fillups.map((f) => ({ f, ts: fillupInstant(f, tz)?.ts ?? null }))
     .filter((x): x is { f: Fillup; ts: number } => x.ts !== null).sort((a, b) => a.ts - b.ts);
-  const closed = fillupIntervals(fillups, [], tz).map((i): ClosedInterval => {
+  const closed = fillupIntervals(fillups, [], tz, swaps).map((i): ClosedInterval => {
     // the receipts after the earlier full fill-up up to the later one: the later one, its partials, a split first receipt
     const own = timed.filter((x) => x.ts > i.fromTs && x.ts <= i.toTs);
     return {

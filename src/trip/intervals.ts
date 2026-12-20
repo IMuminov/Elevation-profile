@@ -9,10 +9,11 @@ import { intervalTrack } from './intervalTrack';
 import type { Step } from './steps';
 import { M_PER_MI as M_PER_MILE } from '../util/units';
 import type { EngineTime } from './engineHours';
+import { truckSwapTimes } from '../loads/truckLog';
 
 
 export type IntervalFlagKind = 'mpg-low' | 'mpg-high' | 'odo-gps-mismatch' | 'trip-miles-bad' | 'small-fill' | 'includes-partial'
-  | 'time-approximate' | 'low-coverage' | 'no-miles' | 'outside-days';
+  | 'time-approximate' | 'low-coverage' | 'no-miles' | 'outside-days' | 'truck-change';
 export interface IntervalFlag { kind: IntervalFlagKind; message: string }
 
 /** Flags that only inform: the interval's numbers still count everywhere. */
@@ -120,8 +121,12 @@ function readings(b: Timed): { dash: number | null; ground: number | null; engin
   };
 }
 
-/** Intervals between the full fill-ups in time order; fill-ups with unreadable times are skipped. */
-export function fillupIntervals(fillups: readonly Fillup[], steps: readonly Step[], tz: ZoneOf): FillupInterval[] {
+/**
+ * Intervals between the full fill-ups in time order; fill-ups with unreadable times are skipped. `swaps`: when another
+ * truck was picked up (default: the app's mileage log). An interval across one ends in another truck's tank: its gallons
+ * still count as fuel bought, but it has no MPG and is never used to measure or calibrate.
+ */
+export function fillupIntervals(fillups: readonly Fillup[], steps: readonly Step[], tz: ZoneOf, swaps: readonly number[] = truckSwapTimes()): FillupInterval[] {
   const L = TRIP.link;
   const list = foldFills(fillups.map((f) => ({ f, inst: fillupInstant(f, tz) })).filter((x): x is { f: Fillup; inst: NonNullable<typeof x.inst> } => x.inst !== null)
     .sort((a, b) => a.inst.ts - b.inst.ts));
@@ -148,10 +153,12 @@ export function fillupIntervals(fillups: readonly Fillup[], steps: readonly Step
     // with them the coverage is the share of those miles the track holds, not the share of the time.
     const coverage = odoOk ? Math.min(1, milesGps / milesOdometer!) : timeCoverage;
     const gpsOk = timeCoverage >= L.minCoverage && milesGps > 0;
-    const mpgSource = odoOk ? 'odometer' : gpsOk ? 'gps' : null;
+    const swapped = swaps.some((t) => t > fromTs && t <= toTs);
+    if (swapped) flags.push({ kind: 'truck-change', message: 'The truck was changed between these fill-ups: the gallons went into another truck’s tank, so there is no MPG for this stretch.' });
+    const mpgSource = swapped ? null : odoOk ? 'odometer' : gpsOk ? 'gps' : null;
     const miles = mpgSource === 'odometer' ? milesOdometer : mpgSource === 'gps' ? milesGps : null;
     const mpg = miles !== null && gallons > 0 ? miles / gallons : null;
-    if (mpgSource === null) flags.push({ kind: 'no-miles', message: 'No trip miles entered and too little track to count miles.' });
+    if (mpgSource === null && !swapped) flags.push({ kind: 'no-miles', message: 'No trip miles entered and too little track to count miles.' });
     if (partials.length) {
       flags.push({ kind: 'includes-partial', message: `Includes a partial fill-up (${partials.map((p) => `${r1(p.gallons)} gal`).join(', ')}): its gallons are added to this one's, which filled the tank.` });
     }
@@ -167,7 +174,7 @@ export function fillupIntervals(fillups: readonly Fillup[], steps: readonly Step
       flags.push({ kind: 'odo-gps-mismatch', message: `Out of the ordinary: the track has ${Math.round(milesGps)} mi, more than the ${Math.round(milesOdometer!)} trip miles (ground). A fill-up between them is probably not logged.` });
     }
     if (!a.inst.exact || !b.inst.exact) flags.push({ kind: 'time-approximate', message: 'A fill-up has only a date, so the track miles for this interval are approximate.' });
-    if (coverage < L.minCoverage) {
+    if (coverage < L.minCoverage && !swapped) {
       flags.push({ kind: 'low-coverage', message: odoOk
         ? `The track has ${Math.round(milesGps)} of the ${Math.round(milesOdometer!)} trip miles (${Math.round(coverage * 100)} %): the measured MPG stands, but the miles without track cannot be split into highway, idle and the rest.`
         : `The track covers ${Math.round(coverage * 100)} % of this interval's time.` });

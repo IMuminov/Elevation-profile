@@ -9,6 +9,7 @@ import { barShares } from '../ui/nativeLogic';
 import type { Load } from './api';
 import { routeTitle } from './format';
 import { addReading, mileageHistory, parseMilesText, removeReading, type MileageStore } from './mileage';
+import { truckEventsView } from './truckEventsView';
 import { localDate } from './weeks';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -78,8 +79,9 @@ export function createMileageCard(ctx: MileageCardCtx): MileageCard {
   });
   const readings = h('div', { class: 'mileage-readings' });
   const detail = h('div', { class: 'mileage-detail' });
+  const truck = truckEventsView(ctx.store);
   body.append(form, h('h3', { class: 'fin-day' }, 'Readings'), readings, detail,
-    h('p', { class: 'fin-hint' }, 'Loaded miles are each load’s loaded miles from its message. Saved on this device.'));
+    h('p', { class: 'fin-hint' }, 'Loaded miles are each load’s loaded miles from its message. Kept on the bot with your other data.'), truck.el);
 
   function render(): void {
     const log = ctx.store.get();
@@ -126,7 +128,7 @@ export function createMileageCard(ctx: MileageCardCtx): MileageCard {
     ] : []));
   }
 
-  ctx.store.subscribe(render);
+  ctx.store.subscribe(() => { render(); truck.render(); });
   render();
   const el = h('section', { class: 'mileage-card', 'aria-labelledby': 'mileage-cap' },
     h('div', { class: 'week-head' }, h('div', { class: 'week-sum' }, caption, summary), toggle), body);

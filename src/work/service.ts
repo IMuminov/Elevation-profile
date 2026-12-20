@@ -10,6 +10,7 @@ import type { CostSettings } from '../money/costs';
 import type { Settlement } from '../money/settlement';
 import type { LoadPlaces } from '../trip/link';
 import type { DayFacts } from './dayFacts';
+import type { Span } from './offTruck';
 import type { EnrichRecord } from './enrich';
 import { buildWork } from './model';
 import { sameEdit } from './editsStore';
@@ -29,6 +30,8 @@ export interface WorkSources {
   /** The day facts of the recorded days (the pipeline keeps them); none: no track. */ facts?: Source<readonly DayFacts[]>;
   /** The loads' geocoded places (the pipeline finds them). */ places?: Source<readonly LoadPlaces[]>;
   /** The trip enrichment by `enrichKey` (the enrichment job makes it, Part 9); none: tier `model` is not used. */ enrich?: Source<Readonly<Record<string, EnrichRecord>>>;
+  /** The mileage log's truck changes and times not in the truck; none: one truck, always in it. */
+  truck?: Source<{ swaps: readonly number[]; offTruck: readonly Span[] }>;
   now?(): number;
 }
 
@@ -53,7 +56,7 @@ export function createWorkService(src: WorkSources): WorkService {
     model = null;
     for (const fn of [...subs]) fn();
   };
-  for (const s of [src.loads, src.fillups, src.costs, src.settlements, src.estimates, src.edits, src.seen, src.facts, src.places, src.enrich]) s?.subscribe(changed);
+  for (const s of [src.loads, src.fillups, src.costs, src.settlements, src.estimates, src.edits, src.seen, src.facts, src.places, src.enrich, src.truck]) s?.subscribe(changed);
   /** Keeps the final moments seen at the pins (after the build: a change rebuilds, and the same moments are not written again). */
   const keep = (m: WorkModel): void => {
     const store = src.seen;
@@ -71,7 +74,7 @@ export function createWorkService(src: WorkSources): WorkService {
       model = buildWork({
         loads: src.loads.get(), fillups: src.fillups.get(), settlements: src.settlements.get(), costs: src.costs.get(),
         estimates: Object.fromEntries(src.estimates.get()), edits: src.edits?.get() ?? {}, seen: src.seen?.get() ?? {},
-        facts: src.facts?.get() ?? [], places: src.places?.get() ?? [], enrich: src.enrich?.get() ?? {}, now: t,
+        facts: src.facts?.get() ?? [], places: src.places?.get() ?? [], enrich: src.enrich?.get() ?? {}, truck: src.truck?.get(), now: t,
       });
       keep(model);
       return model;

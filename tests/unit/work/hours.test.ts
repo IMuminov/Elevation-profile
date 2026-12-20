@@ -60,6 +60,7 @@ describe('weekHours: the calendar week in seven classes', () => {
       loadDrivingS: 6 * H, onSiteS: 2 * H, loadStoppedS: 3 * H,
       emptyDrivingS: 2 * H, betweenIdleS: 3 * H, betweenOffS: 4.5 * H, // engine off and not known, and the pause
       unrecordedS: WEEK_S - 22 * H + 1 * H + 0.5 * H, // what no trip or gap holds, and the two holes
+      offTruckS: 0,
     });
     expect(hoursTotalS(h)).toBe(WEEK_S);
   });
