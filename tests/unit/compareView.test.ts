@@ -25,6 +25,11 @@ describe('compareRows', () => {
     expect(rows[0]).toMatchObject({ selected: true, facts: '800 mi · 12 h 30 m', parts: 'Fuel $400 · Tolls $190', total: '$590', badges: ['Fastest'], money: null, time: null });
     expect(rows[1]).toMatchObject({ selected: false, parts: 'Fuel $420 · Tolls none', total: '$420', badges: ['Cheapest', 'No tolls'] });
   });
+  it('marks the route with the best weather when there is one', () => {
+    expect(compareRows(rk(0), 0, 'imperial', 0)[0]!.badges).toEqual(['Fastest', 'Best weather']);
+    expect(compareRows(rk(0), 0, 'imperial', 1)[1]!.badges).toEqual(['Cheapest', 'No tolls', 'Best weather']);
+    expect(compareRows(rk(0), 0, 'imperial', null).flatMap((x) => x.badges)).not.toContain('Best weather');
+  });
   it('says the difference from the selected route in money and time', () => {
     const rows = compareRows(rk(0), 0, 'imperial');
     expect(rows[1]!.money).toEqual({ text: '$170 less', tone: 'ok' });

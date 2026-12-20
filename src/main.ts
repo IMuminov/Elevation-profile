@@ -45,6 +45,9 @@ import type { ChangeKind } from './sync/types';
 import { loadsCopy, onOutboxSent, sharedOutbox, startSync } from './sync/shared';
 import { startTollController } from './tolls/controller';
 import { createTollStore } from './tolls/state';
+import { createWeatherCompare } from './weather/compareService';
+import { createRoutesForecast } from './weather/routesForecast';
+import { restsOn, sharedRouteWeather } from './weather/sharedRouteWeather';
 import { toast } from './ui/toast';
 
 declare global {
@@ -90,7 +93,7 @@ window.setInterval(() => void sharedFx().refresh(), FX.recheckMs);
 // ---- 1. planning and driving logic: independent of the map ----------------------------------------------
 const uiRoot = qs('#ui-root');
 const tolls = createTollStore();
-const routing = startRoutingController(store, { onAvoid: (avoid) => tolls.set({ avoid }) });
+const routing = startRoutingController(store, { onAvoid: (avoid) => tolls.set({ avoid }), onMore: (more) => tolls.set({ more }) });
 startTollController(store, tolls); // tariffs load lazily, only for the area of a route
 const profileCtl = startProfileController(store);
 const live = startLiveController(store);
@@ -242,7 +245,10 @@ const wantTruck = (s: { routes: unknown[] }): void => {
 };
 store.subscribe(['routes'], wantTruck);
 wantTruck(store.get());
-const modeBox = createModeBox(store, { route: createRouteCard(store, tolls, routeFuel), elevation: elevationCard.el });
+// the weather along every route found, for comparing them (one forecast call for all; the active route's places come
+// from the forecast the Weather screen already has)
+const routeWx = createWeatherCompare({ store, tolls, forecast: createRoutesForecast({ shared: sharedRouteWeather() }), name: (p) => import('./geocode/photon').then((m) => m.reverseCity(p)), rests: restsOn });
+const modeBox = createModeBox(store, { route: createRouteCard(store, tolls, routeFuel, routeWx), elevation: elevationCard.el });
 const banner = createLiveLoadBanner({ store, loads: savedLoads, showLoads: () => shell.go('weeks') });
 const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, driveBar, store, menu, modeBox, banner, getMap: () => mapRef });
 startPersistence(store);

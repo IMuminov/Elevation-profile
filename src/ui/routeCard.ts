@@ -1,6 +1,7 @@
 // The Route view's card: the one place a route is planned and priced. The selected route's miles and time with what it
 // costs (fuel, tolls, both), the routes to choose from with the difference each makes in money and time, Start driving,
-// then one row each for the tolls one by one, the elevation, and the settings the prices rest on. Every state says what
+// then one row each for the tolls one by one, the weather on each route side by side, the elevation, and the settings
+// the prices rest on. Every state says what
 // to do next: no route yet, finding one, or the route itself (a failed search is told in the planner, by the stops).
 import type { RouteFuelSource } from '../fuel/routeFuelSource';
 import type { Store } from '../state/store';
@@ -17,6 +18,8 @@ import { chooseMapMode } from './mapMenu';
 import { createRouteTools } from './routeTools';
 import { openSheet, type SheetHandle } from './sheet';
 import { TOLL_DISCLAIMER, tollDetails } from './tollDetails';
+import { weatherLine, weatherSheetContent } from './routeWeather';
+import type { WeatherCompare } from '../weather/compareService';
 import { createTollInputs } from './tollInputs';
 
 export const NO_ROUTE_TEXT = 'Enter a start and a destination above. The route is found as soon as both are set.';
@@ -26,6 +29,11 @@ const AVOID_TEXT: Record<string, string> = {
   loading: 'Looking for a route without tolls…',
   none: 'No route without tolls was found.',
   error: 'The route without tolls could not be loaded. The routes above are not affected.',
+};
+/** The search for other ways to go (src/routing/controller.ts), when the router offered too few routes. */
+const MORE_TEXT: Record<string, string> = {
+  loading: 'Looking for other ways to go…',
+  none: 'No other sensible way was found for this trip.',
 };
 
 /** The profile as a small filled line (the Elevation row's preview): at most `n` points, drawn in a 100 × 32 box. */
@@ -44,7 +52,7 @@ export function sparkPath(profile: Profile, n = 80): string {
   return `${d}L100 32L0 32Z`;
 }
 
-export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuelSource): HTMLElement {
+export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuelSource, wx?: WeatherCompare): HTMLElement {
   const empty = h('p', { class: 'rc-empty' }, NO_ROUTE_TEXT);
   const loading = h('div', { class: 'rc-loading', role: 'status', hidden: true }, 'Finding the route…');
   const hero = h('div', { class: 'rc-hero' });
@@ -60,7 +68,7 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
   const root = h('section', { class: 'route-card', 'aria-label': 'Route' }, empty, loading, body, tools);
   const inputs = createTollInputs(tolls);
 
-  let sheet: { handle: SheetHandle; kind: 'tolls' | 'settings' } | null = null;
+  let sheet: { handle: SheetHandle; kind: 'tolls' | 'settings' | 'weather' } | null = null;
   const ranking = () => {
     const s = store.get();
     const t = tolls.get();
@@ -75,6 +83,20 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
   const openTolls = (opener: HTMLElement) => {
     const handle = openSheet({ title: 'Tolls on this route', content: tollSheetContent(), opener, onClose: () => { sheet = null; } });
     sheet = { handle, kind: 'tolls' };
+  };
+  const weatherContent = (): HTMLElement => {
+    const s = store.get();
+    const rk = ranking();
+    const titles = compareRows(rk, s.activeRouteIndex, s.units).map((r) => ({ title: r.title, facts: r.facts }));
+    return weatherSheetContent(wx!.get(), store, titles, Date.now());
+  };
+  let wxShown: unknown[] = [];
+  const openWeather = (opener: HTMLElement) => {
+    const handle = openSheet({ title: 'Weather on each route', content: weatherContent(), opener, onClose: () => { sheet = null; } });
+    handle.el.classList.add('wx-sheet');
+    const s = store.get();
+    wxShown = [wx?.get(), s.activeRouteIndex, s.routes, s.units];
+    sheet = { handle, kind: 'weather' };
   };
   const openSettings = (opener: HTMLElement) => {
     const handle = openSheet({ title: 'Truck, payment and fuel', content: h('div', { class: 'toll-details' }, inputs, h('p', { class: 'toll-disclaimer' }, 'Every change prices the routes again.')), opener, onClose: () => { sheet = null; } });
@@ -105,9 +127,10 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
     h('button', { type: 'button', class: 'rc-route', 'aria-pressed': String(r.selected), onclick: () => store.set({ activeRouteIndex: r.index }) },
       h('span', { class: 'rc-route-main' },
         h('span', { class: 'rc-route-title' }, r.title),
-        r.badges.length ? h('span', { class: 'rc-badges' }, ...r.badges.map((b) => h('span', { class: 'rc-badge', 'data-kind': b === 'Cheapest' ? 'ok' : '' }, b))) : null,
+        r.badges.length ? h('span', { class: 'rc-badges' }, ...r.badges.map((b) => h('span', { class: 'rc-badge', 'data-kind': b === 'Cheapest' || b === 'Best weather' ? 'ok' : '' }, b))) : null,
         h('span', { class: 'rc-route-facts' }, r.facts),
-        h('span', { class: 'rc-route-parts' }, r.parts)),
+        h('span', { class: 'rc-route-parts' }, r.parts),
+        weatherLine(wx?.get().routes[r.index])),
       h('span', { class: 'rc-route-cost' },
         h('span', { class: 'rc-route-total' }, r.total),
         r.selected ? h('span', { class: 'rc-diff', 'data-tone': 'muted' }, 'Selected') : null,
@@ -127,6 +150,17 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
     });
     tollRow.classList.add('rc-row-tolls');
     out.push(tollRow);
+    if (wx) {
+      const w = wx.get();
+      const mine = w.routes[s.activeRouteIndex];
+      const wxRow = row({
+        title: s.routes.length > 1 ? 'Weather on each route' : 'Weather on the way', icon: 'rain',
+        subtitle: mine ? mine.summary.headline : w.status === 'loading' ? 'Getting the forecast…' : 'Forecast not available',
+        onClick: () => openWeather(wxRow),
+      });
+      wxRow.classList.add('rc-row-wx');
+      out.push(wxRow);
+    }
     const p = s.profile;
     if (p && s.profileStatus === 'ready') {
       const spark = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -182,15 +216,16 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
     const pricing = t.status === 'loading' ? 'loading' : t.status === 'error' ? 'error' : 'ready';
     renderHero(sel, pricing);
     const many = s.routes.length > 1;
-    routesBox.hidden = !many && !AVOID_TEXT[t.avoid];
+    const more = MORE_TEXT[t.more] && !(t.more === 'none' && many) ? MORE_TEXT[t.more] : '';
+    routesBox.hidden = !many && !AVOID_TEXT[t.avoid] && !more;
     routesTitle.hidden = routesList.hidden = !many;
     if (many) {
       // the list is drawn again on every change: a keyboard user's place in it is kept
       const had = document.activeElement instanceof HTMLElement && routesList.contains(document.activeElement) ? [...routesList.children].indexOf(document.activeElement) : -1;
-      routesList.replaceChildren(...compareRows(rk, s.activeRouteIndex, s.units).map(routeRow));
+      routesList.replaceChildren(...compareRows(rk, s.activeRouteIndex, s.units, wx?.get().best ?? null).map(routeRow));
       if (had >= 0) (routesList.children[had] as HTMLElement | undefined)?.focus({ preventScroll: true });
     }
-    const note = AVOID_TEXT[t.avoid] ?? (many && rk.best === null && pricing === 'ready' ? 'Not every route could be priced in full, so none is marked cheapest.' : '');
+    const note = more || (AVOID_TEXT[t.avoid] ?? (many && rk.best === null && pricing === 'ready' ? 'Not every route could be priced in full, so none is marked cheapest.' : ''));
     routesNote.hidden = !note;
     routesNote.textContent = note;
     const driving = s.liveMode !== 'off';
@@ -200,10 +235,24 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
     driveHint.hidden = driving;
     renderRows(sel, pricing);
     if (sheet?.kind === 'tolls') sheet.handle.body.replaceChildren(tollSheetContent());
+    if (sheet?.kind === 'weather') {
+      // only when what it shows changed, keeping where it was scrolled to (a phone scrolls the routes sideways)
+      const key = [wx?.get(), s.activeRouteIndex, s.routes, s.units];
+      if (key.some((x, i) => x !== wxShown[i])) {
+        wxShown = key;
+        const cols = sheet.handle.body.querySelector('.wx-cols');
+        const left = cols?.scrollLeft ?? 0, top = sheet.handle.body.scrollTop;
+        sheet.handle.body.replaceChildren(weatherContent());
+        const next = sheet.handle.body.querySelector('.wx-cols');
+        if (next) next.scrollLeft = left;
+        sheet.handle.body.scrollTop = top;
+      }
+    }
   };
   store.subscribe(['routes', 'routeStatus', 'activeRouteIndex', 'units', 'slots', 'profile', 'profileStatus', 'profileProgress', 'liveMode'], render);
   tolls.subscribe(render);
   fuel?.subscribe(render);
+  wx?.subscribe(render);
   render();
   return root;
 }

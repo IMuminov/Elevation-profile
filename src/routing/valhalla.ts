@@ -31,10 +31,30 @@ async function withAutoStops(waypoints: LngLat[], signal?: AbortSignal): Promise
   return out;
 }
 
+/**
+ * The stops for a trip from `a` to `b` by way of `via`: a driving route through `via` gives the road, the point of it
+ * nearest `via` becomes a stop (so the truck route goes that way), and each side is split like any long trip.
+ */
+async function corridorStops(a: LngLat, via: LngLat, b: LngLat, signal?: AbortSignal): Promise<LngLat[]> {
+  const [guide] = await osrmProvider.route([a, via, b], { alternatives: false, signal });
+  const coords = guide?.coordinates ?? [];
+  if (coords.length < 3) throw new RoutingError('NO_ROUTE', 'No route found');
+  let k = 1;
+  for (let i = 1; i < coords.length - 1; i++)
+    if (haversine(coords[i]!, via) < haversine(coords[k]!, via)) k = i;
+  return [
+    a,
+    ...pickViaPoints(coords.slice(0, k + 1), TRUCK_MAX_LEG_M),
+    coords[k]!,
+    ...pickViaPoints(coords.slice(k), TRUCK_MAX_LEG_M),
+    b,
+  ];
+}
+
 export function truckProvider(vehicle?: Vehicle): RoutingProvider {
   return {
     id: 'valhalla',
-    async route(waypoints, { signal, alternatives, avoidTolls, startHeading }) {
+    async route(waypoints, { signal, alternatives, avoidTolls, startHeading, corridorVia }) {
       const truck = {
         height: vehicle?.height ?? DRY_VAN.height,
         width: vehicle?.width ?? DRY_VAN.width,
@@ -47,7 +67,9 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
           'json',
           JSON.stringify({
             locations: points.map(([lon, lat], i) =>
-              i === 0 && fromStart && startHeading !== undefined ? { lon, lat, heading: Math.round(startHeading), heading_tolerance: 45 } : { lon, lat },
+              i === 0 && fromStart && startHeading !== undefined
+                ? { lon, lat, heading: Math.round(startHeading), heading_tolerance: 45 }
+                : { lon, lat },
             ),
             // alternates are only offered for two-stop trips; long trips get up to two
             alternates:
@@ -95,6 +117,9 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
           throw err;
         }
       }
+      // another way to go: through a hub city, leg by leg (the hub is not one of the driver's stops)
+      if (corridorVia && waypoints.length === 2)
+        return byLegs(await corridorStops(waypoints[0]!, corridorVia, waypoints[1]!, signal));
       try {
         return await request(waypoints);
       } catch (err) {
@@ -102,48 +127,55 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
       }
       // Too long for the public server (1500 km per request): add intermediate stops along a driving route and
       // route the trip leg by leg. Stops the driver chose stay in place.
-      const points = await withAutoStops(waypoints, signal);
-      const combined: Route = {
-        provider: 'valhalla',
-        coordinates: [],
-        distance: 0,
-        duration: 0,
-        summary: 'Via selected stops',
-      };
-      const roads: string[] = [];
-      let offset = 0;
-      combined.elevations = [];
-      combined.tollRuns = [];
-      for (let i = 1; i < points.length; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 1100));
-        signal?.throwIfAborted();
-        const [leg] = await request(points.slice(i - 1, i + 1), i === 1);
-        if (!leg) return [];
-        for (const road of leg.summary?.split(', ') ?? []) if (!roads.includes(road)) roads.push(road);
-        const last = combined.coordinates.at(-1);
-        const first = leg.coordinates[0]!;
-        if (last && (last[0] !== first[0] || last[1] !== first[1])) {
-          throw new RoutingError(
-            'STOP',
-            'Truck routes reach different sides of this stop. Choose a stop on a connecting road.',
+      return byLegs(await withAutoStops(waypoints, signal));
+
+      async function byLegs(points: LngLat[]): Promise<Route[]> {
+        const combined: Route = {
+          provider: 'valhalla',
+          coordinates: [],
+          distance: 0,
+          duration: 0,
+          summary: 'Via selected stops',
+        };
+        const roads: string[] = [];
+        let offset = 0;
+        combined.elevations = [];
+        combined.tollRuns = [];
+        for (let i = 1; i < points.length; i++) {
+          await new Promise((resolve) => setTimeout(resolve, 1100));
+          signal?.throwIfAborted();
+          const [leg] = await request(points.slice(i - 1, i + 1), i === 1);
+          if (!leg) return [];
+          for (const road of leg.summary?.split(', ') ?? []) if (!roads.includes(road)) roads.push(road);
+          const last = combined.coordinates.at(-1);
+          const first = leg.coordinates[0]!;
+          if (last && (last[0] !== first[0] || last[1] !== first[1])) {
+            throw new RoutingError(
+              'STOP',
+              'Truck routes reach different sides of this stop. Choose a stop on a connecting road.',
+            );
+          }
+          const base = last ? combined.coordinates.length - 1 : 0;
+          if (combined.tollRuns && leg.tollRuns) {
+            for (const r of leg.tollRuns)
+              combined.tollRuns.push({ ...r, from: r.from + base, to: r.to + base });
+          } else delete combined.tollRuns;
+          combined.coordinates = combined.coordinates.concat(
+            last ? leg.coordinates.slice(1) : leg.coordinates,
           );
+          if (combined.elevations && leg.elevations) {
+            for (const [d, e] of leg.elevations)
+              if (!last || d > 0) combined.elevations.push([offset + d, e]);
+          } else delete combined.elevations;
+          offset += cumulativeDistances(leg.coordinates).at(-1)!;
+          combined.distance += leg.distance;
+          combined.duration += leg.duration;
         }
-        const base = last ? combined.coordinates.length - 1 : 0;
-        if (combined.tollRuns && leg.tollRuns) {
-          for (const r of leg.tollRuns)
-            combined.tollRuns.push({ ...r, from: r.from + base, to: r.to + base });
-        } else delete combined.tollRuns;
-        combined.coordinates = combined.coordinates.concat(last ? leg.coordinates.slice(1) : leg.coordinates);
-        if (combined.elevations && leg.elevations) {
-          for (const [d, e] of leg.elevations) if (!last || d > 0) combined.elevations.push([offset + d, e]);
-        } else delete combined.elevations;
-        offset += cumulativeDistances(leg.coordinates).at(-1)!;
-        combined.distance += leg.distance;
-        combined.duration += leg.duration;
+        // the biggest roads of the legs, in order; without any the route keeps its plain name
+        if (roads.length) combined.summary = roads.slice(0, ROUTE_NAME.maxRoads + 1).join(', ');
+        combined.candidate = avoidTolls ? 'avoid-tolls' : 'standard';
+        return [combined];
       }
-      // the biggest roads of the legs, in order; without any the route keeps its plain name
-      if (roads.length) combined.summary = roads.slice(0, ROUTE_NAME.maxRoads + 1).join(', ');
-      return [combined];
     },
   };
 }
