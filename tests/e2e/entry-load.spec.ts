@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openTripSub } from './helpers';
 
 const BOT = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -101,6 +101,7 @@ test('Other time opens a sheet with a date and a time', async ({ page }) => {
 test('rate and delete are on the trip screen; delete asks first', async ({ page }) => {
   const posts = await boot(page);
   await page.goto(`/?tab=weeks&trip=${encodeURIComponent(LOAD.id)}`);
+  await openTripSub(page.locator(`.wk-trip[data-trip="${LOAD.id}"]`), 'load');
   await page.getByRole('button', { name: /^Rate/ }).click();
   await sheet(page).getByLabel(/Rate for the whole load/).fill('1,800');
   await sheet(page).getByRole('button', { name: 'Save' }).click();
@@ -149,6 +150,7 @@ test('Delivered offers today\'s load, not an old one; a time on the wrong load i
   await expect(today(page).getByRole('button', { name: /^Delivered ·/ })).toContainText('Nowville', { timeout: 15_000 });
   // Delivered typed on the old load's trip: asked first; Cancel saves nothing, Save anyway saves it
   await page.goto(`/?tab=weeks&trip=${OLD.id}`);
+  await openTripSub(page.locator(`.wk-trip[data-trip="${OLD.id}"]`), 'load');
   await page.getByRole('button', { name: /^Delivered/ }).click();
   await sheet(page).getByRole('button', { name: 'Save' }).click();
   const ask = page.getByRole('dialog', { name: 'Is this the right load?' });
