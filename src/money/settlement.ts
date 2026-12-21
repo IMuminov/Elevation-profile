@@ -5,7 +5,11 @@
 export type DeductionKind = 'deposit' | 'insurance' | 'ifta' | 'eld' | 'fee' | 'rental' | 'mileage' | 'fuel' | 'toll' | 'other';
 const KINDS: readonly DeductionKind[] = ['deposit', 'insurance', 'ifta', 'eld', 'fee', 'rental', 'mileage', 'fuel', 'toll', 'other'];
 
-export interface SettlementLoad { loadNo: string; from: string; to: string; pickupDate: string; grossUsd: number; emptyMiles: number; paidUsd: number }
+export interface SettlementLoad {
+  loadNo: string; from: string; to: string; pickupDate: string; grossUsd: number; emptyMiles: number; paidUsd: number;
+  /** The number printed on the statement, when the line was tied to an app load under another number. */
+  printedLoadNo?: string;
+}
 export interface SettlementDeduction {
   type: string; description: string; kind: DeductionKind; usd: number; from?: string; to?: string;
   /** Truck mileage only: what the carrier charges per truck mile ($0.09 → miles = usd / rate). */
@@ -57,7 +61,7 @@ function parseOne(o: Obj): Settlement | null {
     loads: list(o.loads, (l) => {
       const loadNo = str(l.loadNo), gross = num(l.grossUsd), paid = num(l.paidUsd);
       return loadNo && gross !== null && paid !== null
-        ? { loadNo, from: str(l.from), to: str(l.to), pickupDate: date(l.pickupDate) ?? start, grossUsd: gross, emptyMiles: num(l.emptyMiles) ?? 0, paidUsd: paid }
+        ? { loadNo, from: str(l.from), to: str(l.to), pickupDate: date(l.pickupDate) ?? start, grossUsd: gross, emptyMiles: num(l.emptyMiles) ?? 0, paidUsd: paid, ...(str(l.printedLoadNo) ? { printedLoadNo: str(l.printedLoadNo) } : {}) }
         : null;
     }),
     deductions: list(o.deductions, (d) => {

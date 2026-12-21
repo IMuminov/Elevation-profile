@@ -4,6 +4,7 @@ import { parseFillups } from '../fuel/fillups';
 import { sharedFillups, type FillupStore } from '../fuel/fillupStore';
 import { applySettledFuel, applySettledLoads } from '../money/settled';
 import { parseSettlements, sharedSettlements } from '../money/settlement';
+import { linkStatementLoads } from '../money/statementLinks';
 import { fetchLoadsData, LoadsError, type Load, type LoadsData } from './api';
 import { loadAuth, saveAuth, type LoadsAuth } from './auth';
 import type { FuelView } from './fuelService';
@@ -112,7 +113,7 @@ export function createLoadsService(deps: LoadsServiceDeps = {}): LoadsService {
       raw = data; rawAsOf = now().getTime(); fromCopy = false;
       void deps.cache?.save(data, rawAsOf).catch(() => undefined);
       // the pay settlements first: what they charged and paid supersedes what was typed (src/money/settled.ts)
-      if (data.settlements !== undefined) sharedSettlements().set(parseSettlements(data.settlements));
+      if (data.settlements !== undefined) sharedSettlements().set(linkStatementLoads(parseSettlements(data.settlements), data.loads));
       const settled = sharedSettlements().all();
       recompute();
       const removed = new Set(Array.isArray(data.removedFuelups) ? data.removedFuelups.filter((x): x is string => typeof x === 'string') : []); // empty from an older bot

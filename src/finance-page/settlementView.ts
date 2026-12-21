@@ -37,6 +37,7 @@ function loadCheckRow(c: LoadCheck, today: string): HTMLElement {
   const bits: string[] = [];
   if (!c.load) bits.push('not in the app');
   else {
+    if (s.printedLoadNo) bits.push(`printed as ${s.printedLoadNo}`);
     if (c.grossDiffUsd === null) bits.push('no rate was typed');
     else if (c.grossDiffUsd !== 0) bits.push(`typed ${usdWhole(s.grossUsd + c.grossDiffUsd)} (${diff(c.grossDiffUsd)})`);
     if (!c.sameWeek && c.appWeek) bits.push(`moved here from ${weekLabel(c.appWeek, today).range || weekLabel(c.appWeek, today).name}`);
