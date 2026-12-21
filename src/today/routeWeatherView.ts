@@ -5,6 +5,7 @@ import type { RouteWeatherRow, RouteWeatherService, RouteWeatherState } from '..
 import { HAZARD_TEXT, arrivalText, inText, milesText, skyText, tempText, windText } from '../weather/routeForecast';
 import { conditionGlyph } from '../weather/now';
 import { h } from '../ui/dom';
+import { rememberPlace } from '../finance-page/keepPlace';
 
 export interface RouteWeatherSection {
   el: HTMLElement;
@@ -70,6 +71,7 @@ export function routeWeatherSection(o: {
     h('h2', { class: 'rw-title' }, 'Along the route'), note, leaveRow, restRow, warn, list, foot);
 
   let key = '';
+  let shown = 0;
   const draw = (): void => {
     const s: RouteWeatherState = o.svc.get();
     const now = o.now();
@@ -85,10 +87,19 @@ export function routeWeatherSection(o: {
     const w = s.status === 'ready' ? warningText(s.rows, now) : null;
     warn.hidden = !w;
     warn.textContent = w ? `⚠️ ${w}` : '';
+    // While the forecast is loading again (a retry, a changed route) the rows already shown stay: emptying the list would
+    // shrink the page and the browser would throw the reader back to the top.
+    const hold = s.status !== 'ready' && s.status !== 'no-route' && shown > 0;
     const rows = s.status === 'ready' ? s.rows : [];
     // rebuilt only when what it shows changes (the screen redraws on every GPS fix)
     const k = JSON.stringify(rows.map((r) => [r.cp.kind, r.place, r.timezone, r.hour, r.hazards, Math.round(r.cp.arriveTs / 60_000), Math.round(r.cp.aheadM / 1609)]).concat([Math.floor(now / 60_000)]));
-    if (k !== key) { key = k; list.replaceChildren(...rows.map((r) => rowView(r, now))); }
+    if (!hold && k !== key) {
+      key = k;
+      const restore = rememberPlace(el);
+      list.replaceChildren(...rows.map((r) => rowView(r, now)));
+      restore();
+      shown = rows.length;
+    }
     foot.textContent = s.status === 'loading' ? 'Loading the forecast along the route…'
       : s.status === 'error' ? (s.problem ?? 'The forecast along the route could not load.')
         : s.status === 'ready' ? `Forecast: Open-Meteo · times at the router's average pace${s.problem ? ` · ${s.problem}` : ''}` : '';

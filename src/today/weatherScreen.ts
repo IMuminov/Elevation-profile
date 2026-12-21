@@ -3,6 +3,7 @@
 // The other hazards shrink to three small tiles, then a truck stop before the worst, the road line (here, where the
 // weather turns, the end), and one tap away the hour-by-hour list, the details here and the phone compass. Colours are
 // the theme's only: the Calm scheme by day and Warm graphite at night.
+import { rememberPlace } from '../finance-page/keepPlace';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { detailRows } from '../weather/now';
@@ -77,7 +78,9 @@ export function weatherScreen(d: WeatherScreenDeps): { el: HTMLElement; here: HT
   compassBox.addEventListener('toggle', () => { if (compassBox.open && open) d.compass.start(); else d.compass.stop(); });
   const el = h('div', { class: 'wx-screen wx2 wxh-screen' }, heroHost, tiles, stopEl, road, more, compassBox);
 
+  let lastStops: ReturnType<typeof roadStops> = [];
   const draw = (): void => {
+    const restore = rememberPlace(el); // a redraw must not move the reader
     const t = d.clock();
     const n: WeatherNowState = d.nowSvc.get();
     const w = n.weather;
@@ -112,7 +115,8 @@ export function weatherScreen(d: WeatherScreenDeps): { el: HTMLElement; here: HT
     }
 
     // the road line
-    const stops = r.status === 'ready' ? roadStops(r.rows) : [];
+    // a reload keeps the line already shown (it would shrink the page and throw the reader to the top)
+    const stops = r.status === 'ready' ? (lastStops = roadStops(r.rows)) : r.status === 'loading' ? lastStops : (lastStops = []);
     road.hidden = !stops.length;
     allText.textContent = r.status === 'ready' ? `All ${r.rows.length} places` : 'All places';
     roadList.replaceChildren(...stops.map((x) => {
@@ -126,6 +130,7 @@ export function weatherScreen(d: WeatherScreenDeps): { el: HTMLElement; here: HT
 
     rows.replaceChildren(...(w ? detailRows(w).flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)]) : []));
     when.textContent = w ? `Where you are now · updated ${ago(t - n.fetchedAt)} · Open-Meteo${n.problem ? ` · ${n.problem}` : ''}` : n.problem ?? '';
+    restore();
   };
 
   const offs: Array<() => void> = [];
