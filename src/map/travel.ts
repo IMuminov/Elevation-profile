@@ -60,3 +60,8 @@ export function sameFix(a: VisualFix | null, b: VisualFix): boolean {
 export function mapOnScreen(tab: string | undefined, graphFocus: boolean, pageVisible: boolean): boolean {
   return pageVisible && (tab === undefined || tab === 'map') && !graphFocus;
 }
+
+/** The radius on screen (px) of a circle of `accuracyM` metres at this latitude and zoom. */
+export function accuracyPx(accuracyM: number, lat: number, zoom: number): number {
+  return (Math.max(accuracyM, 1) * 2 ** zoom) / (78271.517 * Math.cos((lat * Math.PI) / 180));
+}

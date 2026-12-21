@@ -5,6 +5,7 @@ import type { GeoFix } from '../types';
 import { haversine } from '../util/geo';
 import { startGps } from './geolocation';
 import { computeLookahead } from './lookahead';
+import { afterFix, isParked, type Standing } from './parked';
 import { advanceProgress, createTrackerState, updateTracker, type TrackerState } from './tracker';
 import { acquireWakeLock } from './wakeLock';
 
@@ -20,6 +21,16 @@ export function startLiveController(store: Store): LiveController {
   let fixes: GeoFix[] = [];
   let speed: number | null = null;
   const alerted = new Set<number>();
+  let standing: Standing = { at: null, since: 0 };
+  /** The screen stays on while driving; parked for long it may go dark (GPS and the trip go on when it is lit again). */
+  const syncScreen = () => {
+    const keepOn = stopSource !== null && store.get().liveMode !== 'off' && !isParked(standing, Date.now());
+    if (keepOn) releaseWake ??= acquireWakeLock();
+    else {
+      releaseWake?.();
+      releaseWake = null;
+    }
+  };
 
   const speedFrom = (fix: GeoFix): number | null => {
     const last = fixes[fixes.length - 1];
@@ -80,6 +91,7 @@ export function startLiveController(store: Store): LiveController {
   // Between GPS fixes (~1 Hz, often slower) keep every live number moving: project the last snapped fix forward.
   let base: { progress: RouteProgress; at: number } | null = null;
   const tick = () => {
+    syncScreen();
     const s = store.get();
     if (!base || !s.profile || s.liveMode !== 'gps') return;
     // fixes are arriving: they move the numbers; dead-reckoning only bridges a late fix
@@ -97,6 +109,8 @@ export function startLiveController(store: Store): LiveController {
 
   store.subscribe(['position'], (s) => {
     if (!s.position) return;
+    standing = afterFix(standing, s.position, Date.now());
+    syncScreen();
     speedFrom(s.position);
     recompute();
   });
@@ -120,16 +134,15 @@ export function startLiveController(store: Store): LiveController {
     fixes = [];
     speed = null;
     base = null;
+    standing = { at: null, since: 0 };
     alerted.clear();
     store.set({ liveMode: 'gps', followMode: true, position: null, progress: null, lookahead: null });
-    releaseWake = acquireWakeLock();
   }
 
   function stop() {
     stopSource?.();
     stopSource = null;
-    releaseWake?.();
-    releaseWake = null;
+    syncScreen();
     if (store.get().liveMode !== 'off' || store.get().position) {
       store.set({
         liveMode: 'off',
@@ -148,6 +161,8 @@ export function startLiveController(store: Store): LiveController {
       if (!store.get().profile) return;
       begin();
       stopSource = startGps(store);
+      if (store.get().liveMode === 'off') stop(); // no GPS on this device
+      else syncScreen();
     },
     stop,
   };

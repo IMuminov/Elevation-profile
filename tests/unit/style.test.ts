@@ -11,14 +11,14 @@ describe('mergeStyle (basemap swap keeps app layers)', () => {
       'dem-terrain': { type: 'raster-dem', tiles: ['x'] },
       'dem-hillshade': { type: 'raster-dem', tiles: ['x'] },
       route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
-      me: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      'me-accuracy': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     },
     layers: [
       layer('bg', 'background'),
       layer('hillshade', 'hillshade', 'dem-hillshade'),
       layer('route-casing', 'line', 'route'),
       layer('route-line', 'line', 'route'),
-      layer('me', 'circle', 'me'),
+      layer('me-accuracy', 'circle', 'me-accuracy'),
     ],
     terrain: { source: 'dem-terrain', exaggeration: 3 },
   };
@@ -43,12 +43,12 @@ describe('mergeStyle (basemap swap keeps app layers)', () => {
       'route-casing',
       'route-line',
       'label_city',
-      'me',
+      'me-accuracy',
     ]);
   });
   it('keeps the app sources, terrain and glyphs; drops the start-up background', () => {
     const out = mergeStyle(prev, next);
-    expect(Object.keys(out.sources).sort()).toEqual(['dem-hillshade', 'dem-terrain', 'me', 'openmaptiles', 'route']);
+    expect(Object.keys(out.sources).sort()).toEqual(['dem-hillshade', 'dem-terrain', 'me-accuracy', 'openmaptiles', 'route']);
     expect(out.terrain).toEqual({ source: 'dem-terrain', exaggeration: 3 });
     expect(out.glyphs).toBeDefined();
     expect(out.layers.some((l) => l.id === 'bg')).toBe(false);

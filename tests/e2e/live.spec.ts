@@ -54,7 +54,7 @@ test('driving: the bar shows the grade, follows the truck, and the off-route not
   expect(st.liveMode).toBe('gps');
   expect(st.progress!.offRoute).toBe(false);
   expect(st.lookahead).not.toBeNull();
-  expect(await page.evaluate(() => window.__map!.getSource('me') != null)).toBe(true);
+  await expect(page.locator('.me-marker')).toHaveCount(1);
 
   // the truck moves on
   const d1 = st.progress!.distanceAlong;

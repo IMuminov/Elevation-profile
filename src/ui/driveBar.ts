@@ -93,6 +93,7 @@ export function createDriveBar(store: Store, opts: DriveBarOptions): DriveBar {
     if (on !== shown) {
       shown = on;
       root.hidden = !on;
+      document.documentElement.toggleAttribute('data-driving', on); // decorations hold still (components.css)
       if (!on) off.hidden = true;
       if (on) ask();
       window.dispatchEvent(new Event('ep:layout'));
