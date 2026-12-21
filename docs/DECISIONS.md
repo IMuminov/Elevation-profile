@@ -2637,3 +2637,4 @@ chose **head to head**, with **fuel added to tolls** (money as one factor in the
 | What | Why |
 |---|---|
 | The truck stop pins (`src/map/stopsLayer.ts`, with their popup, heart and styles) and their e2e test are removed. The stop list (`public/stops/`, `src/stops/`, `TRUCK_STOPS`) stays: the Weather screen's "Stop before it" still names the Pilot or Flying J before a serious hazard, and `visitedStops` (the match of a fill-up's position to a stop, unit-tested) stays for the fill-ups. | The owner does not need them on the map; the stops still count in the background. |
+- 2026-12-21 · post-release · Truck router timeouts/network failures now have their own messages (TIMEOUT, NETWORK), and when the public truck router is down, slow or busy the app falls back to an OSRM car route with a warning toast (bridge heights/restrictions not checked). Why: the generic 'check your connection' toast hid the real cause and left the driver with no route.

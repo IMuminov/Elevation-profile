@@ -1,7 +1,7 @@
 import { DRY_VAN, ROUTE_NAME, TRUCK_MAX_LEG_M, VALHALLA_URL } from '../config';
 import type { Vehicle } from '../state/store';
 import type { LngLat, Route } from '../types';
-import { fetchJson, HttpError } from '../util/http';
+import { fetchJson, HttpError, TimeoutError } from '../util/http';
 import { parseTrip, type TruckTrip } from './trip';
 import { cumulativeDistances, haversine } from '../util/geo';
 import { pickViaPoints } from './autoVia';
@@ -114,6 +114,12 @@ export function truckProvider(vehicle?: Vehicle): RoutingProvider {
                 : 'Truck route unavailable. Check the stops and vehicle profile, then retry.',
             );
           }
+          if (signal?.aborted) throw err;
+          if (err instanceof TimeoutError)
+            throw new RoutingError('TIMEOUT', 'The truck router is too slow right now (public service). Try again in a minute.');
+          // fetch() rejects with a TypeError when offline, blocked, or the server's reply could not be read
+          if (err instanceof TypeError)
+            throw new RoutingError('NETWORK', 'Could not reach the truck router. Check your connection, or it may be busy.');
           throw err;
         }
       }

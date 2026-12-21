@@ -9,9 +9,12 @@ import { toast } from '../ui/toast';
 import { debounce } from '../util/debounce';
 import { isGpxHeld } from './gpxGuard';
 import { getRouter } from './index';
+import { osrmProvider } from './osrm';
 import { RoutingError, type RoutingProvider } from './types';
 
 const PUBLIC_MIN_INTERVAL_MS = 1100;
+/** Truck-router failures worth falling back to car routing for (not a bad request or no route). */
+const TRUCK_DOWN = new Set(['TIMEOUT', 'NETWORK', 'TRUCK_ROUTE']);
 
 export type AvoidStatus = 'idle' | 'loading' | 'added' | 'same' | 'none' | 'error';
 /** The search for other ways to go (through hub cities) when the router offered too few routes. */
@@ -80,15 +83,28 @@ export function startRoutingController(
     try {
       const router = getRouter(s);
       if (!(await politeWait(router, c.signal))) return;
-      const routes = await router.route(
-        s.waypoints.map((w) => w.lngLat),
-        { alternatives: true, signal: c.signal },
-      );
+      const stops = s.waypoints.map((w) => w.lngLat);
+      let routes: Route[];
+      let fellBack = false;
+      try {
+        routes = await router.route(stops, { alternatives: true, signal: c.signal });
+      } catch (err) {
+        // the public truck router is down, slow or busy: show a car route instead (clearly flagged) rather than nothing
+        if (!(router.id === 'valhalla' && err instanceof RoutingError && TRUCK_DOWN.has(err.code)) || c.signal.aborted) throw err;
+        console.warn('truck router failed, falling back to car routing', err);
+        routes = await osrmProvider.route(stops, { alternatives: true, signal: c.signal });
+        fellBack = true;
+      }
       if (mine !== seq) return;
       if (routes.length === 0) throw new RoutingError('NO_ROUTE', 'No route found');
       inflightKey = null;
       doneKey = key;
       store.set({ routes, activeRouteIndex: 0, routeStatus: 'ready' });
+      if (fellBack)
+        toast('Truck router unavailable — showing a car route. Check bridge heights and truck restrictions yourself.', {
+          type: 'info',
+          timeoutMs: 9000,
+        });
       const r0 = routes[0]!;
       const u = store.get().units;
       announce(`Route found: ${formatDistance(r0.distance, u)}, ${formatDuration(r0.duration)}`);

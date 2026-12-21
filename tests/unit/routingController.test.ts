@@ -3,11 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sameRoute, startRoutingController, type AvoidStatus, type MoreStatus } from '../../src/routing/controller';
 import { createStore, defaultState } from '../../src/state/store';
 import type { Route, Waypoint } from '../../src/types';
+import { RoutingError } from '../../src/routing/types';
+import { osrmProvider } from '../../src/routing/osrm';
 
 const route: Route = { coordinates: [[0, 0], [1, 1]], distance: 1000, duration: 60, provider: 'valhalla' };
 vi.mock('../../src/routing/index', () => ({
   getRouter: () => ({ id: routerId, route: calls }),
 }));
+vi.mock('../../src/routing/osrm', () => ({ osrmProvider: { id: 'osrm', route: vi.fn() } }));
 let routerId: 'osrm' | 'valhalla' = 'osrm';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const calls = vi.fn(async (..._args: unknown[]): Promise<Route[]> => [route]);
@@ -261,5 +264,32 @@ describe('other ways to go (a long trip the truck router gives one route for)', 
     store.set({ waypoints: [wp('a', -110), wp('b', -90)] });
     await vi.advanceTimersByTimeAsync(5000);
     expect(calls.mock.calls.some((c) => opts(c[1]).corridorVia)).toBe(false);
+  });
+});
+
+describe('truck router down', () => {
+  const carRoute: Route = { ...route, provider: 'osrm' };
+  const run = async (err: unknown) => {
+    vi.useFakeTimers();
+    routerId = 'valhalla';
+    calls.mockRejectedValueOnce(err);
+    const store = createStore(defaultState());
+    startRoutingController(store);
+    store.set({ waypoints: [wp('a', -80), wp('b', -74)] });
+    await vi.advanceTimersByTimeAsync(3000);
+    return store;
+  };
+  it.each(['TIMEOUT', 'NETWORK', 'TRUCK_ROUTE'])('%s falls back to a car route and says so', async (code) => {
+    vi.mocked(osrmProvider.route).mockResolvedValueOnce([carRoute]);
+    const store = await run(new RoutingError(code, 'x'));
+    expect(store.get().routeStatus).toBe('ready');
+    expect(store.get().routes[0]?.provider).toBe('osrm');
+    expect(document.body.textContent).toContain('Truck router unavailable');
+  });
+  it('a real "no route" answer is not replaced by a car route', async () => {
+    vi.mocked(osrmProvider.route).mockClear();
+    const store = await run(new RoutingError('DISTANCE', 'too long'));
+    expect(store.get().routeStatus).toBe('error');
+    expect(osrmProvider.route).not.toHaveBeenCalled();
   });
 });
