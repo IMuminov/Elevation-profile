@@ -137,6 +137,12 @@ export default defineConfig({
             options: { cacheName: 'ep-stops', expiration: { maxEntries: 4 }, cacheableResponse: { statuses: [200] } },
           },
           {
+            // the state outlines ("150 mi → AZ" on the chart): one static file, fetched when driving first needs it
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/states\/[^/]+\.json$/.test(url.pathname),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'ep-states', expiration: { maxEntries: 2 }, cacheableResponse: { statuses: [200] } },
+          },
+          {
             urlPattern:
               /^https:\/\/(photon\.komoot\.io|nominatim\.openstreetmap\.org|api\.zippopotam\.us|router\.project-osrm\.org|api\.openrouteservice\.org)\//,
             handler: 'NetworkOnly',

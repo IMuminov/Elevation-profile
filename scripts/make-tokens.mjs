@@ -182,6 +182,7 @@ export function buildTokensCss() {
   css += `/* classic grade colours in any scheme, day and night */\n[data-grades='classic'], [data-grades='classic'][data-theme='dark'] {\n${CLASSIC.map((c, i) => `  --grade-${i + 1}: ${c};`).join('\n')}\n  --grade-hatch: 0;\n  --grade-marks: 0;\n}\n`;
   css += `[data-grades='classic']:not([data-theme='dark']) { --grade-descent: #1f5fbf; --grade-descent-soft: #9dbbe9; --grade-climb-soft: #ef9a9a; --grade-climb: #c62828; }\n`;
   css += `[data-grades='classic'][data-theme='dark'] { --grade-descent: #6ea8ff; --grade-descent-soft: #2f4f80; --grade-climb-soft: #8c3b38; --grade-climb: #ff7b72; }\n`;
+  css += `/* the elevation chart's running tags, in every scheme: amber for the current elevation, blue for the current mile */\n:root {\n  --chart-live-elev: #f2a900; --chart-on-live-elev: #1b1300;\n  --chart-live-dist: #0b4f9e; --chart-on-live-dist: #ffffff;\n}\n[data-theme='dark'] { --chart-live-elev: #f2b33d; --chart-live-dist: #2f6fbf; }\n`;
   css += `\n/* the same in every scheme */\n:root {\n  --c-via: var(--c-primary);\n  --act-drive: var(--viz-1); --act-held: var(--viz-2);\n  --fin-ok: var(--c-ok); --fin-warn: var(--c-warn); --fin-bad: var(--c-bad);\n}\n`;
   return css;
 }

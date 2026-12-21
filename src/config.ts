@@ -95,6 +95,12 @@ export const GPS_STALE_MS = 15000;
 export const LIVE_TICK_MS = 300;
 /** The place name on the dashboard chart: ask the geocoder again only after this far and this long. */
 export const CITY_LABEL = { minMoveM: 1500, minGapMs: 15_000 } as const;
+/**
+ * "150 mi → AZ" beside the city name: miles to the next state line (owner, 2026-12-21). Outlines: public/states/, made by
+ * scripts/states/build.mjs from the US Census 1:5,000,000 state boundaries (public domain). The route's state is looked
+ * up every `strideM` and each change narrowed down; a stay in a state shorter than `minStayM` is a wobble over the line.
+ */
+export const STATE_LINES = { url: './states/borders.json', strideM: 2000, minStayM: 500, fetchTimeoutMs: 15000 } as const;
 /** Never extrapolate further than this past the last GPS fix. */
 export const LIVE_EXTRAPOLATE_MAX_MS = 4000;
 export const FOLLOW_PAUSE_MS = 10000;
@@ -291,8 +297,12 @@ export const COMPACT_QUERY = [
 export const PHONE_SCREEN_MAX_PX = 540;
 /** A chart whose box is smaller than this switches to the three-label dashboard axes (also on tablets). */
 export const CHART_CRAMPED = { width: 420, height: 220 } as const;
-/** Dashboard chart: axis numerals, profile outline and the size of the red live-elevation tag. */
-export const CHART_COMPACT = { fontPx: 17, outlinePx: 3, liveTickPx: 20 } as const;
+/**
+ * Dashboard chart: axis numerals, profile outline and the size of the live tags (amber elevation, blue distance). `liveTagShift`: the live elevation
+ * tag's centre sits this many times as far from the chart's left edge as it would right against the plot (1.5 = 50 %
+ * further right, owner's request).
+ */
+export const CHART_COMPACT = { fontPx: 17, outlinePx: 3, liveTickPx: 20, liveTagShift: 1.5 } as const;
 /** Below this width the sidebar floats over the map instead of taking a column. */
 export const SIDEBAR_DOCK_MIN_WIDTH = 900;
 export const SIDEBAR_WIDTH = 360;

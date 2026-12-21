@@ -122,3 +122,33 @@ describe('three-label dashboard axis', () => {
     expect(distanceSplits(5, 5, 400, 50)).toEqual([5]);
   });
 });
+
+import { captionGap, clampedTagLeft, endSplit, liveTagRight } from '../../src/chart/chartMath';
+
+describe('dashboard axes: one label each, running tags', () => {
+  it('labels only the top elevation and the end distance', () => {
+    expect(endSplit(1200, 4800)).toEqual([4800]);
+    expect(endSplit(0, 312.5)).toEqual([312.5]);
+  });
+  it('moves the live elevation tag half as far again to the right', () => {
+    // plot starts at 70 px, the tag is 60 px wide and used to end 2 px before the plot: centre 38 → 57
+    const right = liveTagRight(70, 60, 2, 1.5);
+    expect(right - 30).toBeCloseTo(57);
+    expect(liveTagRight(70, 60, 2, 1)).toBeCloseTo(68);
+  });
+  it('keeps the running distance tag inside the chart', () => {
+    expect(clampedTagLeft(100, 40, 0, 300)).toBe(80);
+    expect(clampedTagLeft(5, 40, 0, 300)).toBe(0);
+    expect(clampedTagLeft(295, 40, 0, 300)).toBe(260);
+  });
+  it('finds the free room on the distance row around the running tag', () => {
+    expect(captionGap(50, 300, null, 8)).toEqual([50, 292]);
+    // tag near the start: the room after it
+    expect(captionGap(50, 300, [60, 100], 8)).toEqual([108, 292]);
+    // tag near the end: the room before it
+    expect(captionGap(50, 300, [250, 290], 8)).toEqual([50, 242]);
+    // no room at all
+    const [l, r] = captionGap(50, 60, [40, 70], 8);
+    expect(r - l).toBe(0);
+  });
+});

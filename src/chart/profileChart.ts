@@ -14,9 +14,10 @@ import { h } from '../ui/dom';
 import { cssVar } from '../util/theme';
 import { CHART_COMPACT, CHART_CRAMPED, GRADE_STRIP, Y_MIN_SPAN_FT, Y_MIN_SPAN_M } from '../config';
 import { rangeWithStripRoom } from '../profile/gradeStrip';
-import { compactRange, distanceSplits, gainOverNext, interpolateY, paddedRange, threeSplits } from './chartMath';
+import { captionGap, compactRange, endSplit, gainOverNext, interpolateY, liveTagRight, paddedRange } from './chartMath';
 import { attachSwipe, type SwipeHandle } from './swipePan';
-import { drawAxisUnits, drawElevationTick, drawGradeFill, drawGradeStrip, drawPositionMarker, drawSteepBands } from './gradePaint';
+import { drawAxisUnits, drawGradeFill, drawGradeStrip, drawPositionMarker, drawSteepBands } from './gradePaint';
+import { distanceTagSpan, drawDistanceTick, drawElevationTick, liveTagWidth } from './liveTags';
 
 export interface ProfileChartOptions {
   onHover?: (dMeters: number | null) => void;
@@ -41,9 +42,9 @@ export interface ProfileChart {
   /** True while the dashboard axes are in use. */
   isCompact(): boolean;
   /**
-   * Dashboard axes: the free space (px, relative to the chart box) between the first two distance labels, where a caption
-   * fits, and the top of the label row. The labels sit at the start, middle and end of the range, so the gap does not move
-   * while the range scrolls. null when the chart is not in dashboard mode.
+   * Dashboard axes: the free space (px, relative to the chart box) on the distance-label row, where a caption fits, and
+   * the top of the label row. The row holds only the end label and the running distance tag (which stays at the same
+   * place while the chart follows the truck). null when the chart is not in dashboard mode.
    */
   axisGap(): { left: number; right: number; top: number; fontPx: number } | null;
   destroy(): void;
@@ -98,6 +99,20 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
   const fmtElev = (v: number) => Math.round(v).toLocaleString().replace('-', '−');
   let axisFont = '';
   const fmtDist = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 1 });
+  const compactAxisRowPx = () => CHART_COMPACT.fontPx + 18;
+  /** Dashboard: where the running distance tag sits now (CSS px from the chart's left edge), null when not shown. */
+  const distanceTag = (self: uPlot): [number, number] | null => {
+    if (positionM == null) return null;
+    const x = toDispD(positionM);
+    return distanceTagSpan(self, x, liveTagWidth(fmtDist(x), CHART_COMPACT.liveTickPx, textWidth));
+  };
+  /** Dashboard: the end distance label's left and right edges (CSS px from the chart's left edge). */
+  const endLabelSpan = (self: uPlot, text: string): [number, number] => {
+    const dpr = devicePixelRatio || 1;
+    const mid = (self.bbox.left + self.bbox.width) / dpr;
+    const w = textWidth(text, axisFont);
+    return [mid - w / 2, mid + w / 2];
+  };
 
   const emitHover = rafThrottle((d: number | null) => opts.onHover?.(d));
 
@@ -114,7 +129,13 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
       // y on the plotted line itself, not the next vertex's elevation
       const curY = interpolateY(xs, ys, x);
       drawPositionMarker(self, x, curY);
-      drawElevationTick(self, curY, Math.round(curY).toLocaleString(), compact ? CHART_COMPACT.liveTickPx : undefined);
+      const elevText = Math.round(curY).toLocaleString();
+      if (compact) {
+        const tagPx = CHART_COMPACT.liveTickPx;
+        const right = liveTagRight(self.bbox.left / (devicePixelRatio || 1), liveTagWidth(elevText, tagPx, textWidth), 2, CHART_COMPACT.liveTagShift);
+        drawElevationTick(self, curY, elevText, tagPx, right);
+        drawDistanceTick(self, x, fmtDist(x), tagPx, compactAxisRowPx());
+      } else drawElevationTick(self, curY, elevText);
     }
     const dt = performance.now() - t0;
     if (dt > 16 && new URLSearchParams(location.search).has('debug'))
@@ -187,11 +208,11 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     const plotGuessPx = height - (compact ? COMPACT_TOP_PAD + fontPx + 18 : 8 + FULL_X_AXIS_PX);
     const yRange = (lo: number, hi: number, plotPx: number): [number, number] => rangeWithStripRoom(
       (a, b) => (compact ? compactRange(a, b, minSpan) : paddedRange(a, b, minSpan)), lo, hi, stripRoomPx, plotPx);
-    const [dLo, dHi] = yRange(Math.min(...ys), Math.max(...ys), plotGuessPx);
+    const [, dHi] = yRange(Math.min(...ys), Math.max(...ys), plotGuessPx);
     // …and from the live elevation tag, which sits in the same gutter
     const tagFont = `700 ${CHART_COMPACT.liveTickPx}px system-ui, sans-serif`;
     const tagW = textWidth(fmtElev(dHi), tagFont) + 2 * Math.round(CHART_COMPACT.liveTickPx / 4) + 2;
-    const yGutter = Math.ceil(Math.max(tagW, ...threeSplits(dLo, dHi).map((v) => textWidth(fmtElev(v), cFont)).map((w) => w + 14)));
+    const yGutter = Math.ceil(Math.max(tagW, textWidth(fmtElev(dHi), cFont) + 14));
     const xEndLabel = fmtDist(xs.length ? xs[xs.length - 1]! : 0);
     const xHalf = Math.ceil(textWidth(xEndLabel, cFont) / 2);
     const axisColor = () => cssVar('--c-fg');
@@ -201,11 +222,17 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
         grid: { show: false },
         ticks: { show: false },
         font: cFont,
-        size: fontPx + 18,
+        size: compactAxisRowPx(),
         gap: 8,
-        splits: (self, _i, min, max) =>
-          distanceSplits(min, max, self.bbox.width / (devicePixelRatio || 1), textWidth(xEndLabel, cFont)),
-        values: (_u, vals) => vals.map(fmtDist),
+        // only the end of the range: the running distance tag shows where the truck is
+        splits: (_u, _i, min, max) => endSplit(min, max),
+        values: (self, vals) => vals.map((v) => {
+          const text = fmtDist(v);
+          const tag = distanceTag(self);
+          const [l, r] = endLabelSpan(self, text);
+          // the running tag covers the end label when the truck is there
+          return tag && tag[0] < r + 4 && tag[1] > l - 4 ? '' : text;
+        }),
       },
       {
         stroke: axisColor,
@@ -214,7 +241,8 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
         font: cFont,
         size: yGutter,
         gap: 6,
-        splits: (_u, _i, min, max) => threeSplits(min, max),
+        // only the top of the range: the running elevation tag shows the current elevation
+        splits: (_u, _i, min, max) => endSplit(min, max),
         values: (_u, vals) => vals.map(fmtElev),
       },
     ];
@@ -443,7 +471,8 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
     },
     setPosition(d) {
       positionM = d;
-      u?.redraw(false, false);
+      // dashboard: the end label hides under the running distance tag, so the axes are redone too
+      u?.redraw(false, compact);
     },
     setWindow,
     resetWindow,
@@ -464,19 +493,12 @@ export function createProfileChart(el: HTMLElement, opts: ProfileChartOptions = 
       const min = u.scales.x?.min;
       const max = u.scales.x?.max;
       if (min == null || max == null || !(max > min)) return null;
-      const plotL = u.bbox.left / dpr;
-      const plotW = u.bbox.width / dpr;
-      // the widest label the axis can show (the end of the route): the gap never depends on the labels' current text
-      const widest = textWidth(fmtDist(xs.length ? xs[xs.length - 1]! : 0), axisFont);
-      const splits = distanceSplits(min, max, plotW, widest);
-      if (splits.length < 2) return null;
-      const at = (v: number) => plotL + (plotW * (v - min)) / (max - min);
-      const [from, to] = [at(splits[0]!), at(splits[1]!)];
-      const room = Math.max(0, to - from - widest - 16);
-      const mid = (from + to) / 2;
+      // the widest end label the axis can show (the end of the route): the gap does not depend on its current text
+      const [endL] = endLabelSpan(u, fmtDist(xs.length ? xs[xs.length - 1]! : 0));
+      const [left, right] = captionGap(u.bbox.left / dpr, endL, distanceTag(u), 8);
       return {
-        left: mid - room / 2,
-        right: mid + room / 2,
+        left,
+        right,
         top: (u.bbox.top + u.bbox.height) / dpr + 8,
         fontPx: CHART_COMPACT.fontPx,
       };

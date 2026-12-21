@@ -202,3 +202,38 @@ export function distanceSplits(min: number, max: number, plotWidthPx: number, la
   const midFits = plotWidthPx >= labelWidthPx * 4.5;
   return midFits ? [min, (min + max) / 2, max] : [min, max];
 }
+
+/** Dashboard axes: one label per axis, at the top of the elevation range and at the end of the distance range. */
+export function endSplit(_min: number, max: number): number[] {
+  return [max];
+}
+
+/**
+ * Right edge (px) of the live elevation tag in the dashboard chart. The tag used to end `gapPx` left of the plot;
+ * its centre is now `shift` times as far from the chart's left edge (1.5 = half as far again to the right).
+ */
+export function liveTagRight(plotLeft: number, tagWidth: number, gapPx: number, shift: number): number {
+  const centre = plotLeft - gapPx - tagWidth / 2;
+  return centre * shift + tagWidth / 2;
+}
+
+/** Left edge (px) of a tag `width` wide centred on `x`, kept inside [minLeft, maxRight]. */
+export function clampedTagLeft(x: number, width: number, minLeft: number, maxRight: number): number {
+  return Math.max(minLeft, Math.min(x - width / 2, maxRight - width));
+}
+
+/**
+ * The widest free stretch [left, right] of the distance-label row: from the plot's left edge to the end label, minus
+ * the running distance tag (when shown) and `padPx` around each label. The wider side of the tag wins.
+ */
+export function captionGap(
+  plotLeft: number, endLabelLeft: number, tag: [number, number] | null, padPx: number,
+): [number, number] {
+  const right = endLabelLeft - padPx;
+  if (!tag) return [plotLeft, Math.max(plotLeft, right)];
+  const before: [number, number] = [plotLeft, Math.min(right, tag[0] - padPx)];
+  const after: [number, number] = [Math.max(plotLeft, tag[1] + padPx), right];
+  const w = (g: [number, number]) => g[1] - g[0];
+  const best = w(after) >= w(before) ? after : before;
+  return w(best) > 0 ? best : [best[0], best[0]];
+}

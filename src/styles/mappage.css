@@ -207,7 +207,10 @@ button.ec-fig:active { background: var(--c-field-hover); }
 .pp-back { gap: 6px; }
 .pp-back-text { font-weight: 700; }
 /* the live place name, between the first two distance labels of the dashboard chart (src/ui/cityLabel.ts) */
-.pp-city { position: absolute; z-index: 1; box-sizing: border-box; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; line-height: 1.2; color: var(--c-primary); pointer-events: none; }
+.pp-city { position: absolute; z-index: 1; box-sizing: border-box; display: flex; justify-content: center; gap: 12px; white-space: nowrap; overflow: hidden; font-weight: 700; line-height: 1.2; color: var(--c-primary); pointer-events: none; }
+.pp-city-name { overflow: hidden; text-overflow: ellipsis; }
+.pp-city-next { flex: none; color: var(--c-fg); }
+.pp-city-name[hidden], .pp-city-next[hidden] { display: none; }
 .pp-city[hidden] { display: none; }
 /* full screen: only the phone's Elevation view has it */
 .pp-full { display: none; }

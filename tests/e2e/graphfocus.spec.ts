@@ -126,7 +126,7 @@ for (const [w, h] of SIZES) {
   }
 }
 
-test('three y labels, rotation keeps the view, Route is one tap away and the map returns', async ({ browser }) => {
+test('one y label (the top), rotation keeps the view, Route is one tap away and the map returns', async ({ browser }) => {
   const page = await phone(browser, 390, 844);
   const labels = () => page.evaluate(() => {
     const u = (window.__chart as unknown as { u: { axes: unknown[]; scales: { x: { min: number; max: number }; y: { min: number; max: number } } } }).u;
@@ -148,17 +148,18 @@ test('three y labels, rotation keeps the view, Route is one tap away and the map
   const after = await labels();
   expect((after.y.min + after.y.max) / 2).toBeCloseTo((after.y.min + after.y.max) / 2);
   expect(before.y.max).toBeGreaterThan(before.y.min);
-  // exactly three horizontal grid labels: the axis splits
-  const ySplits = await page.evaluate(() => {
-    const u = (window.__chart as unknown as { u: { axes: Array<{ _splits?: number[] }> } }).u;
-    return u.axes[1]!._splits ?? [];
+  // one elevation label, at the top of the range, and one distance label, at its end: nothing crowds the corner
+  const splits = () => page.evaluate(() => {
+    const u = (window.__chart as unknown as { u: { axes: Array<{ _splits?: number[] }>; scales: { x: { max: number }; y: { max: number } } } }).u;
+    return { x: u.axes[0]!._splits ?? [], y: u.axes[1]!._splits ?? [], xMax: u.scales.x.max, yMax: u.scales.y.max };
   });
-  expect(ySplits).toHaveLength(3);
-  expect(ySplits[1]).toBe((ySplits[0]! + ySplits[2]!) / 2);
-  // units change keeps graph focus and three levels
+  const s0 = await splits();
+  expect(s0.y).toEqual([s0.yMax]);
+  expect(s0.x).toEqual([s0.xMax]);
+  // units change keeps graph focus and the one label
   await page.evaluate(() => window.__store!.set({ units: 'metric' }));
   await page.waitForTimeout(300);
-  expect(await page.evaluate(() => (window.__chart as unknown as { u: { axes: Array<{ _splits?: number[] }> } }).u.axes[1]!._splits!.length)).toBe(3);
+  expect((await splits()).y).toHaveLength(1);
   // the map is one tap away (the Route half of the switch, still at the top over the graph) and returns at its
   // correct size
   await expect(page).toHaveURL(/tab=map/); // the old ?tab=elevation address was rewritten
@@ -219,11 +220,23 @@ test('no route: one Plan a route action that opens the planner; hidden controls 
   await ctx.close();
 });
 
-test('dark theme, flat ends, live position: chart still draws three labels', async ({ browser }) => {
+test('dark theme, flat ends, live position: one label per axis, the running distance tag hides the end label under it', async ({ browser }) => {
   const page = await phone(browser, 390, 844, 'dark');
+  const axes = () => page.evaluate(() => {
+    const u = (window.__chart as unknown as { u: { axes: Array<{ _splits?: number[]; _values?: string[] }> } }).u;
+    return { y: u.axes[1]!._splits!.length, x: u.axes[0]!._values ?? [] };
+  });
   await page.evaluate(() => window.__chart!.setPosition(300_000));
   await page.waitForTimeout(300);
-  expect(await page.evaluate(() => (window.__chart as unknown as { u: { axes: Array<{ _splits?: number[] }> } }).u.axes[1]!._splits!.length)).toBe(3);
+  const a = await axes();
+  expect(a.y).toBe(1);
+  expect(a.x).toHaveLength(1);
+  expect(a.x[0]).not.toBe('');
+  // the truck at the end of the visible range: its tag takes the end label's place
+  const [, end] = await page.evaluate(() => window.__chart!.getWindow());
+  await page.evaluate((d) => window.__chart!.setPosition(d - 100), end);
+  await page.waitForTimeout(300);
+  expect((await axes()).x).toEqual(['']);
   await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
   await page.screenshot({ path: 'tests/e2e/shots/gf-dark.png' });
   await page.context().close();
@@ -281,7 +294,7 @@ test('full screen button on the phone Elevation view hides the page bar and give
   await page.context().close();
 });
 
-test('the live city name sits between the first two distance labels, stays put, and changes only for a new city', async ({ browser }) => {
+test('the live city name sits in the free room of the distance-label row, stays put, and changes only for a new city', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, baseURL: 'http://localhost:4173', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
@@ -304,23 +317,29 @@ test('the live city name sits between the first two distance labels, stays put, 
   }), [lng, lat]);
   await fix(-74.1724, 40.7357);
   await expect(label).toHaveAttribute('title', 'Newark, NJ');
+  // to its right: the miles to the next state line, an arrow and the state ("150 mi → AZ")
+  const next = page.locator('.pp-city-next');
+  await expect(next).toHaveText(/^(<1|\d[\d,]*) mi → (?!NJ)[A-Z]{2}$/);
+  const nameBox = (await page.locator('.pp-city-name').boundingBox())!;
+  const nextBox = (await next.boundingBox())!;
+  expect(nextBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width);
+  await page.locator('.pp-chart-wrap').screenshot({ path: 'tests/e2e/shots/gf-city-next-state.png' });
   const where = async () => (await label.boundingBox())!;
   const plot = async () => (await page.locator('.pp-chart .u-over').boundingBox())!;
   const b0 = await where();
   const p0 = await plot();
-  // in the left half of the plot, below it (the axis row), inside the screen, centred in the gap
+  // below the plot (the axis row), inside it horizontally and clear of the end label at its right edge
   expect(b0.x).toBeGreaterThanOrEqual(p0.x);
-  expect(b0.x + b0.width).toBeLessThanOrEqual(p0.x + p0.width / 2 + 1);
+  expect(b0.x + b0.width).toBeLessThan(p0.x + p0.width - 8);
   expect(b0.y).toBeGreaterThanOrEqual(p0.y + p0.height);
-  // the same place a few kilometres on: no new request answer, same name, same spot; the range scrolls, the label does not
+  // the same place a few kilometres on: no new request answer, same name, same row
   await page.clock.runFor(20_000);
   await fix(-74.14, 40.74);
-  await page.evaluate(() => window.__chart!.setWindow(100_000, 400_000));
   await page.clock.runFor(1000);
   await expect(label).toHaveAttribute('title', 'Newark, NJ');
   const b1 = await where();
-  expect(Math.abs(b1.x - b0.x)).toBeLessThan(1);
   expect(Math.abs(b1.y - b0.y)).toBeLessThan(1);
+  expect(b1.x + b1.width).toBeLessThan(p0.x + p0.width - 8);
   // a new city appears
   city = 'Toledo';
   await page.clock.runFor(20_000);
