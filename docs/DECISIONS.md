@@ -2656,3 +2656,15 @@ chose **head to head**, with **fuel added to tolls** (money as one factor in the
 | Nothing is drawn on the map while it is not on screen (another page, the phone's full elevation chart over it, the app in the background). It catches up at once when it shows again. | Measured: with the Today page open during a drive the hidden map still redrew 100–120 times a second; now 0. |
 | `LIVE_TICK_MS` 300 → 1000 ms, and dead-reckoning runs only when no GPS fix came for `LIVE_DEAD_RECKON_AFTER_MS` (1.5 s) (`src/live/controller.ts`). | GPS fixes come about once a second; the 300 ms ticks redrew the chart, drive bar, fuel and Today cards three extra times a second for an invisible change (~8 m at highway speed). Measured: live updates per 10 s of driving 40 → 10. No data lost: tracking, the trip, alerts and the recorder use the real fixes; dead-reckoning was only for display and still bridges late fixes. |
 Not tested on a phone: the measurements are from headless Chromium with simulated GPS.
+
+## 2026-12-21 — Less battery and heat while driving, part 2 (owner's yes to the energy report)
+| What | Why |
+|---|---|
+| **Correction to the entry above:** the visible map was not fixed by it. That measurement used the test basemap, which has no road or place names. With the real basemap the map still redrew about 62 times a second while driving (the hidden map was fixed: 0). | Measured again with real OpenFreeMap and terrain tiles, a simulated GPS fix a second at 65 mph. |
+| MapLibre `fadeDuration` 0 (`MAP_LABEL_FADE_MS`): names appear at once. | Each camera step starts new label fades (300 ms), and a fade redraws every frame. |
+| The truck on the map is an HTML marker (`.me-marker`, `src/map/liveLayer.ts`), not a GeoJSON source with two layers. The accuracy circle stays a map layer, drawn only when it reaches past the dot (`ACCURACY_CIRCLE_MIN_PX`). | Each step sent new data to two sources, and each answer redrew the map once more: fade off alone gave 48 a second. |
+| `LIVE_DRAW_FRAME_MS` 66 → 200 ms. | 5 steps a second. All three together: 62 → 4.5 redraws a second. |
+| After 10 minutes without a move of 75 m the screen may go dark; moving keeps it on again (`PARKED_SCREEN`, `src/live/parked.ts`). Driving mode stays on. | It stayed lit until Stop was tapped, all night at a dock. A web page cannot light a dark screen: the driver does. |
+| While driving (`data-driving` on `<html>`) blinking dots and weather pictures hold still. | One blinking dot kept Today and Weeks at 60 frames a second; now 1. |
+| The route forecast never asks for the same places and hours twice within `WEATHER.route.retryMs`; the weather here waits `WEATHER.now.retryMs` after a failure. | An answer lacking a place or hour was "due" again at once: over 100 requests a second with a bad test answer (not seen with a real one). Offline, each GPS fix made a request. |
+Not tested on a phone.

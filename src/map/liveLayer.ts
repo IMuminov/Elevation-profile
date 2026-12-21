@@ -1,39 +1,31 @@
 import type { Feature, FeatureCollection, Point } from 'geojson';
-import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
-import { FOLLOW_AHEAD_FRACTION, FOLLOW_PAUSE_MS, LIVE_DRAW_FRAME_MS, MAP_TILT } from '../config';
+import { Marker, type GeoJSONSource, type Map as MlMap } from 'maplibre-gl';
+import { ACCURACY_CIRCLE_MIN_PX, FOLLOW_AHEAD_FRACTION, FOLLOW_PAUSE_MS, LIVE_DRAW_FRAME_MS, MAP_TILT } from '../config';
 import type { Store } from '../state/store';
-import { blendFix, followOffsetY, mapOnScreen, sameFix, travelHeading, type VisualFix } from './travel';
-import { h } from '../ui/dom';
+import { accuracyPx, blendFix, followOffsetY, mapOnScreen, sameFix, travelHeading, type VisualFix } from './travel';
+import { h, svg } from '../ui/dom';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
-function arrowImage(): ImageData {
-  const size = 64;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#ffffff';
-  ctx.strokeStyle = '#1565c0';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(size / 2, 4);
-  ctx.lineTo(size - 16, size / 2 + 6);
-  ctx.lineTo(size / 2, size / 2 - 2);
-  ctx.lineTo(16, size / 2 + 6);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  return ctx.getImageData(0, 0, size, size);
+/** The truck: a dot with an arrow for its heading. An HTML marker, so moving it never redraws the map by itself. */
+function truckMarker(): { marker: Marker; draw(v: VisualFix): void } {
+  const el = h('div', { class: 'me-marker', role: 'img', 'aria-label': 'Your position' },
+    svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' },
+      svg('circle', { class: 'me-dot', cx: 12, cy: 12, r: 10.5 }),
+      svg('path', { class: 'me-arrow', d: 'M12 5l4 8.5-4-2-4 2z' })));
+  const marker = new Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map', opacityWhenCovered: '1' });
+  return {
+    marker,
+    draw(v) {
+      el.classList.toggle('is-off', v.off);
+      el.classList.toggle('no-heading', v.heading < 0);
+      marker.setRotation(Math.max(v.heading, 0)).setLngLat(v.at);
+    },
+  };
 }
 
 export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): void {
   map.addSource('me-accuracy', { type: 'geojson', data: EMPTY });
-  map.addSource('me', { type: 'geojson', data: EMPTY });
-  map.addImage('me-arrow', arrowImage(), { pixelRatio: 2 });
-  // a basemap swap (setStyle) drops images added at runtime; add it back on demand
-  map.on('styleimagemissing', (e: { id: string }) => {
-    if (e.id === 'me-arrow' && !map.hasImage('me-arrow')) map.addImage('me-arrow', arrowImage(), { pixelRatio: 2 });
-  });
   map.addLayer({
     id: 'me-accuracy',
     type: 'circle',
@@ -53,32 +45,6 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
       'circle-pitch-alignment': 'map',
     },
   });
-  map.addLayer({
-    id: 'me',
-    type: 'circle',
-    source: 'me',
-    paint: {
-      'circle-radius': 9,
-      'circle-color': ['case', ['get', 'offRoute'], '#757575', '#1565c0'],
-      'circle-stroke-color': '#ffffff',
-      'circle-stroke-width': 3,
-    },
-  });
-  map.addLayer({
-    id: 'me-heading',
-    type: 'symbol',
-    source: 'me',
-    filter: ['>=', ['get', 'heading'], 0],
-    layout: {
-      'icon-image': 'me-arrow',
-      'icon-size': 0.5,
-      'icon-rotate': ['get', 'heading'],
-      'icon-rotation-alignment': 'map',
-      'icon-allow-overlap': true,
-      'icon-ignore-placement': true,
-    },
-  });
-
   let pausedUntil = 0;
   let initialFollow = true;
   const recenterBtn = h(
@@ -137,17 +103,25 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
     window.clearTimeout(timer);
     timer = 0;
   };
+  const truck = truckMarker();
+  let truckShown = false;
+  let circleShown = false;
+  const hideCircle = () => {
+    if (circleShown) (map.getSource('me-accuracy') as GeoJSONSource).setData(EMPTY);
+    circleShown = false;
+  };
   const paint = (v: VisualFix) => {
+    truck.draw(v);
+    if (!truckShown) truck.marker.addTo(map);
+    truckShown = true;
+    if (accuracyPx(v.accuracy, v.at[1], map.getZoom()) < ACCURACY_CIRCLE_MIN_PX) return hideCircle();
     const f: Feature<Point> = {
       type: 'Feature',
-      properties: { heading: v.heading, offRoute: v.off },
+      properties: { offRoute: v.off, r0: accuracyPx(v.accuracy, v.at[1], 0) },
       geometry: { type: 'Point', coordinates: v.at },
     };
-    (map.getSource('me') as GeoJSONSource).setData(f);
-    const mpp = 78271.517 * Math.cos(v.at[1] * Math.PI / 180);
-    (map.getSource('me-accuracy') as GeoJSONSource).setData({
-      ...f, properties: { ...f.properties, r0: Math.max(v.accuracy, 1) / mpp },
-    });
+    circleShown = true;
+    (map.getSource('me-accuracy') as GeoJSONSource).setData(f);
   };
   const draw = (v: VisualFix) => {
     stale = false;
@@ -156,15 +130,14 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
   };
   const update = () => {
     const s = store.get();
-    const src = map.getSource('me') as GeoJSONSource;
-    const acc = map.getSource('me-accuracy') as GeoJSONSource;
     if (s.liveMode === 'off' || !s.position) {
       stopTimer();
       displayed = target = null;
       lastFix = 0;
       stale = false;
-      src.setData(EMPTY);
-      acc.setData(EMPTY);
+      truck.marker.remove();
+      truckShown = false;
+      hideCircle();
       refreshBtn();
       return;
     }
@@ -198,7 +171,7 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
       draw(displayed);
       if (t < 1) timer = window.setTimeout(step, LIVE_DRAW_FRAME_MS);
     };
-    step();
+    timer = window.setTimeout(step, LIVE_DRAW_FRAME_MS); // drawn at `from` already
   };
   store.subscribe(['position', 'progress', 'liveMode'], update);
   // the map can start after driving began (it opens with the Map page): show the position at once, not at the next fix

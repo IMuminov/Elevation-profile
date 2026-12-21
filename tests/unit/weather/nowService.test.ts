@@ -56,4 +56,13 @@ describe('createWeatherNowService', () => {
     expect(s.svc.get().loading).toBe(false);
     expect(seen).toHaveBeenCalled();
   });
+  it('offline: a fix every second does not mean a request every second', async () => {
+    const s = setup();
+    s.fetchJ.mockRejectedValue(new Error('offline'));
+    for (let i = 0; i < 20; i++) { await s.svc.refresh(); s.tick(1000); }
+    expect(s.fetchJ).toHaveBeenCalledTimes(1);
+    s.tick(WEATHER.now.retryMs);
+    await s.svc.refresh();
+    expect(s.fetchJ).toHaveBeenCalledTimes(2);
+  });
 });

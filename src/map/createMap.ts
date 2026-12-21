@@ -1,7 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { BASEMAP_STYLE_URL, MAP_MAX_PITCH, STYLE_TIMEOUT_MS, US_BOUNDS } from '../config';
+import { BASEMAP_STYLE_URL, MAP_LABEL_FADE_MS, MAP_MAX_PITCH, STYLE_TIMEOUT_MS, US_BOUNDS } from '../config';
 import type { Store } from '../state/store';
 import { toast } from '../ui/toast';
 import { fetchJson } from '../util/http';
@@ -41,6 +41,7 @@ export function createMap(
     fitBoundsOptions: { padding: 20 },
     maxPitch: MAP_MAX_PITCH,
     attributionControl: false,
+    fadeDuration: MAP_LABEL_FADE_MS,
     pixelRatio: Math.min(window.devicePixelRatio, 2),
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showCompass: true }), 'top-right');

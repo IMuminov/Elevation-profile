@@ -99,10 +99,16 @@ export const GPS_STALE_MS = 15000;
 export const LIVE_TICK_MS = 1000;
 export const LIVE_DEAD_RECKON_AFTER_MS = 1500;
 /**
- * The truck on the map and the follow camera move in steps this far apart (~15 a second), each one map redraw. A
- * 900 ms camera glide started on every update kept the map redrawing ~60 times a second for a whole drive.
+ * The truck on the map and the follow camera move in steps this far apart (5 a second), each one map redraw: a redraw
+ * is the most expensive thing the app does on a phone (DECISIONS 2026-12-21).
  */
-export const LIVE_DRAW_FRAME_MS = 66;
+export const LIVE_DRAW_FRAME_MS = 200;
+/** Road and place names appear at once: MapLibre redraws the map every frame while a name fades in or out. */
+export const MAP_LABEL_FADE_MS = 0;
+/** The GPS accuracy circle shows only when it reaches past the truck's dot (px): each move of it redraws the map again. */
+export const ACCURACY_CIRCLE_MIN_PX = 14;
+/** Parked while driving mode is on: with no move of `moveM` for `afterMs` the screen may go dark; moving keeps it on again. */
+export const PARKED_SCREEN = { afterMs: 10 * 60_000, moveM: 75 } as const;
 /** The place name on the dashboard chart: ask the geocoder again only after this far and this long. */
 export const CITY_LABEL = { minMoveM: 1500, minGapMs: 15_000 } as const;
 /**
@@ -956,6 +962,8 @@ export const WEATHER = {
     current: 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,is_day',
     refreshMs: 5 * 60_000,
     moveKm: 15,
+    /** After a failed try, wait this long: a GPS fix asks every second, and offline each would be a new request. */
+    retryMs: 30_000,
     /** Older than this, the tile says how old (the phone was offline). */
     staleMs: 30 * 60_000,
   },
@@ -1027,6 +1035,8 @@ export const WEATHER = {
     headingStepM: 500,
     fuelTickMs: 60_000,
     refreshMs: 30 * 60_000,
+    /** The same places and hours are never asked twice within this, even when the answer lacked some; also the wait after a failure. */
+    retryMs: 2 * 60_000,
     /** Open-Meteo forecasts 16 days ahead. */
     maxForecastHours: 384,
     /** An arrival further than this from the nearest forecast hour has no forecast. */
