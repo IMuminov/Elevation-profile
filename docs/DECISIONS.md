@@ -2675,3 +2675,11 @@ Not tested on a phone: the measurements are from headless Chromium with simulate
 | While driving (`data-driving` on `<html>`) blinking dots and weather pictures hold still. | One blinking dot kept Today and Weeks at 60 frames a second; now 1. |
 | The route forecast never asks for the same places and hours twice within `WEATHER.route.retryMs`; the weather here waits `WEATHER.now.retryMs` after a failure. | An answer lacking a place or hour was "due" again at once: over 100 requests a second with a bad test answer (not seen with a real one). Offline, each GPS fix made a request. |
 Not tested on a phone.
+
+## 2026-12-21 — The new truck's dash counts miles differently (owner's request)
+| What | Why |
+|---|---|
+| Trip miles of fill-ups from Dec 19, 2026, 1 PM (the clock where the truck was) are × 106 / 105.1 to ground miles; earlier ones stay × 33 / 34.5 (`TRIP.link.laterTrucks`, `fuel/dashMiles.ts`). MPG, fuel per load, the week's dash miles and the calibration all read `groundMiles`, so all follow. | Owner's milepost check: 106 miles by the mileposts read 105.1 on this dash (0.85 % low); the truck before read 4.35 % high. Using the old factor would have put the new truck's MPG about 5 % too low. |
+| The mileage log's readings of this truck (log started Dec 19 or later) are corrected the same way; the row also shows the dash number typed. Readings of the truck before stay as typed. | Miles driven are compared with the loads' miles. |
+| The start is in the config, not taken from "Changed trucks". | It works even if the truck change is not logged. The next truck is one more line. |
+| Not changed: the engine-speed (RPM) model still uses the truck before's speedometer check. | No speedometer or RPM readings of the new truck. |

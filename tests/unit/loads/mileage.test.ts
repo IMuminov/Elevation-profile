@@ -100,6 +100,20 @@ describe('store', () => {
   });
 });
 
+describe('the dash correction', () => {
+  const loads = [mk('a', '12-20-2026', '12-20-2026', 100)];
+  const reading = { id: 'n', date: '2026-12-20', miles: 210.2 };
+  it('a reading of the truck picked up Dec 19 counts in milepost miles; the typed one is kept', () => {
+    const s = splitReading({ ...LOG, start: { date: '2026-12-19', place: 'X' } }, reading, loads);
+    expect(s.driven).toBeCloseTo(212, 6);
+    expect(s.other).toBeCloseTo(112, 6);
+    expect(s.reading.miles).toBe(210.2);
+  });
+  it('a log of the truck before is as typed', () => {
+    expect(splitReading(LOG, reading, loads).driven).toBe(210.2);
+  });
+});
+
 describe('truck changes and times not in the truck', () => {
   const T = Date.parse('2026-12-19T18:00:00Z');
   it('a truck change starts the log again there; the readings before stay as the old truck\'s', () => {

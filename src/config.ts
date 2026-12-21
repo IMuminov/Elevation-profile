@@ -807,6 +807,9 @@ export const TRIP = {
     /** Dash odometer miles → ground miles (owner's check, measured more than once: the dash reads 4.35 % high; same as
      *  src/truck/config.ts). The fill-up's odometer is the dash TRIP counter, reset at every fill-up: never in doubt. */
     groundMilesPerDashMile: 33 / 34.5,
+    /** The trucks after that one, oldest first: fill-ups from `from` on (local clock where the truck was) use that
+     *  truck's own factor. Owner's milepost check, 2026-12-21: 106 miles by the mileposts read 105.1 on the dash. */
+    laterTrucks: [{ from: '2026-12-19T13:00', groundMilesPerDashMile: 106 / 105.1 }] as readonly { from: string; groundMilesPerDashMile: number }[],
     /** Fill-ups whose trip miles were worked out on a map, so they are ground miles already (no dash → ground factor).
      *  Owner, 2026-12-12: one fill-up's trip miles were taken off a map, not the dash. */
     groundTripMilesIds: ['F1796903241521'] as readonly string[],

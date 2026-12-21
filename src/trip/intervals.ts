@@ -3,7 +3,8 @@
 // The `odometer` of a fill-up is the dash TRIP counter, reset at every fill-up (owner, 2026-12-12): the miles driven since
 // the previous fill-up, not the truck's total. So an interval's dash miles are the LATER fill-up's reading alone.
 import { TRIP } from '../config';
-import type { Fillup } from '../fuel/fillups';
+import { dashFactorAt } from '../fuel/dashMiles';
+import { wallClock, type Fillup } from '../fuel/fillups';
 import { fillupInstant, type ZoneOf } from './fillupLink';
 import { intervalTrack } from './intervalTrack';
 import type { Step } from './steps';
@@ -103,9 +104,9 @@ export function foldPartials(list: readonly Timed[]): Timed[] {
 /** The fill-ups as the intervals see them: split fills joined, partial fills folded into the next full one. */
 export const foldFills = (list: readonly Timed[]): Timed[] => foldPartials(mergeSplitFills(list));
 
-/** Dash trip miles → ground miles, except a reading worked out on a map (already ground miles). */
+/** Dash trip miles → ground miles by the factor of the truck driven then, except a reading worked out on a map (already ground miles). */
 export const groundMiles = (f: Fillup): number | null =>
-  f.odometer === null ? null : f.odometer * (TRIP.link.groundTripMilesIds.includes(f.id) ? 1 : TRIP.link.groundMilesPerDashMile);
+  f.odometer === null ? null : f.odometer * (TRIP.link.groundTripMilesIds.includes(f.id) ? 1 : dashFactorAt(wallClock(f)));
 
 /** The interval's trip miles (ground) and engine minutes: the later fill-up's readings plus its partial fill-ups' (when entered). */
 function readings(b: Timed): { dash: number | null; ground: number | null; engine: number | null } {
