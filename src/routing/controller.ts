@@ -9,7 +9,9 @@ import { toast } from '../ui/toast';
 import { debounce } from '../util/debounce';
 import { isGpxHeld } from './gpxGuard';
 import { getRouter } from './index';
+import { orsProvider } from './ors';
 import { osrmProvider } from './osrm';
+import { isLongTrip } from './longTrip';
 import { RoutingError, type RoutingProvider } from './types';
 
 const PUBLIC_MIN_INTERVAL_MS = 1100;
@@ -56,7 +58,7 @@ export function startRoutingController(
     JSON.stringify([
       s.waypoints.map((w) => w.lngLat),
       s.routingProvider,
-      s.routingProvider === 'ors-hgv' ? s.orsApiKey : null,
+      s.orsApiKey,
       s.vehicle,
     ]);
   let inflightKey: string | null = null;
@@ -81,20 +83,39 @@ export function startRoutingController(
     onAvoid('idle');
     onMore('idle');
     try {
-      const router = getRouter(s);
-      if (!(await politeWait(router, c.signal))) return;
+      let router = getRouter(s);
       const stops = s.waypoints.map((w) => w.lngLat);
-      let routes: Route[];
-      let fellBack = false;
+      // a trip too long for the public truck router goes to OpenRouteService in one request, when the owner has a key
+      const longViaOrs = router.id === 'valhalla' && !!s.orsApiKey && isLongTrip(stops);
+      if (longViaOrs) router = orsProvider(s.orsApiKey!, s.vehicle);
+      if (!(await politeWait(router, c.signal))) return;
+      /** One router's answer; the public truck router being down means a car route, clearly flagged. */
+      const fetchRoutes = async (r: RoutingProvider, alternatives: boolean): Promise<{ routes: Route[]; fellBack: boolean }> => {
+        try {
+          return { routes: await r.route(stops, { alternatives, signal: c.signal }), fellBack: false };
+        } catch (err) {
+          if (!(r.id === 'valhalla' && err instanceof RoutingError && TRUCK_DOWN.has(err.code)) || c.signal.aborted) throw err;
+          console.warn('truck router failed, falling back to car routing', err);
+          return { routes: await osrmProvider.route(stops, { alternatives: true, signal: c.signal }), fellBack: true };
+        }
+      };
+      let got: { routes: Route[]; fellBack: boolean };
       try {
-        routes = await router.route(stops, { alternatives: true, signal: c.signal });
+        // ORS offers no alternatives past 100 km, so none are asked for on a long trip
+        got = await fetchRoutes(router, !longViaOrs);
       } catch (err) {
-        // the public truck router is down, slow or busy: show a car route instead (clearly flagged) rather than nothing
-        if (!(router.id === 'valhalla' && err instanceof RoutingError && TRUCK_DOWN.has(err.code)) || c.signal.aborted) throw err;
-        console.warn('truck router failed, falling back to car routing', err);
-        routes = await osrmProvider.route(stops, { alternatives: true, signal: c.signal });
-        fellBack = true;
+        if (!longViaOrs || c.signal.aborted) throw err;
+        // ORS did not answer (key, daily quota, network): the public truck router takes the trip leg by leg
+        console.warn('OpenRouteService failed on a long trip, routing leg by leg', err);
+        toast(err instanceof RoutingError ? `${err.userMessage}. Routing this long trip leg by leg instead.` : 'Routing this long trip leg by leg instead.', {
+          type: 'info',
+          timeoutMs: 7000,
+        });
+        router = getRouter(s);
+        if (!(await politeWait(router, c.signal))) return;
+        got = await fetchRoutes(router, true);
       }
+      const { routes, fellBack } = got;
       if (mine !== seq) return;
       if (routes.length === 0) throw new RoutingError('NO_ROUTE', 'No route found');
       inflightKey = null;

@@ -347,6 +347,12 @@ export const TOLL_ZONE_CREDIT_M = 3000;
 export const TOLL_AVOID_MIN_M = 80_000;
 /** The public truck router rejects one request longer than 1500 km; long trips are split into legs of at most this. */
 export const TRUCK_MAX_LEG_M = 1_000_000;
+/**
+ * A trip this long by road (straight line × `roadFactor`) is sent to OpenRouteService's truck profile, when the owner
+ * has entered a key: it takes up to 6,000 km in one request (public API, 2,000 requests a day), where the public truck
+ * router refuses over 1,500 km and the trip would be split into legs. Without a key, or if ORS fails, the legs are used.
+ */
+export const LONG_TRIP = { roadFactor: 1.2, minRoadM: 1_300_000 } as const;
 /** At most this many route candidates are shown. */
 export const MAX_ROUTE_CANDIDATES = 4;
 
