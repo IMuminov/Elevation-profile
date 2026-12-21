@@ -293,3 +293,41 @@ describe('truck router down', () => {
     expect(osrmProvider.route).not.toHaveBeenCalled();
   });
 });
+
+describe('long trips and OpenRouteService', () => {
+  const far = (id: string, lng: number, lat: number): Waypoint => ({ id, lngLat: [lng, lat], label: id });
+  const longTrip = [far('a', -74.17, 40.73), far('b', -118.24, 34.05)];
+
+  it('without a key a long trip goes to the usual router', async () => {
+    vi.useFakeTimers();
+    routerId = 'valhalla';
+    const store = createStore({ ...defaultState(), orsApiKey: null });
+    startRoutingController(store);
+    store.set({ waypoints: longTrip });
+    const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(calls).toHaveBeenCalled(); // (other ways to go may follow the first request)
+    expect(fetchMock).not.toHaveBeenCalled(); // OpenRouteService was not asked
+    expect(store.get().routeStatus).toBe('ready');
+    vi.unstubAllGlobals();
+    routerId = 'osrm';
+  });
+
+  it('with a key a long trip is asked of OpenRouteService in one request, and if that fails the usual router takes over', async () => {
+    vi.useFakeTimers();
+    routerId = 'valhalla';
+    const fetchMock = vi.fn(async () => new Response('{}', { status: 429 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const store = createStore({ ...defaultState(), orsApiKey: 'k' });
+    startRoutingController(store);
+    store.set({ waypoints: longTrip });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(fetchMock).toHaveBeenCalled(); // (the http helper retries once)
+    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toContain('driving-hgv');
+    expect(calls).toHaveBeenCalled(); // the fall back (other ways to go may follow)
+    expect(store.get().routeStatus).toBe('ready');
+    vi.unstubAllGlobals();
+    routerId = 'osrm';
+  });
+});

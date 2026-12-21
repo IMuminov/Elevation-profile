@@ -105,11 +105,12 @@ export function createMileageCard(ctx: MileageCardCtx): MileageCard {
     readings.replaceChildren(...(hist.length ? hist.map((s) => h('div', { class: 'mileage-row' },
       h('span', { class: 'fin-row-main' },
         h('span', { class: 'fin-row-title' }, `${md(s.reading.date)} · ${mi(s.driven, true)}`),
+        s.driven !== s.reading.miles ? h('span', { class: 'fin-row-sub' }, `dash ${mi(s.reading.miles, true)}, corrected to the mileposts`) : null,
         h('span', { class: 'fin-row-sub' }, `loaded ${mi(s.loaded)} (${s.counted.length} load${s.counted.length === 1 ? '' : 's'}) · deadhead + personal ${mi(s.other)}`),
         s.sincePrev ? h('span', { class: 'fin-row-sub' }, `since the reading before: ${mi(s.sincePrev.driven, true)} driven, ${mi(s.sincePrev.loaded)} loaded, ${mi(s.sincePrev.other)} other`) : null),
       h('button', { type: 'button', class: 'fin-btn', 'aria-label': `Delete the ${md(s.reading.date)} reading`, onclick: (ev: MouseEvent) => {
         confirmAction({
-          title: 'Delete this reading?', message: `The ${md(s.reading.date)} reading (${mi(s.driven, true)}) is removed. You can undo it for a few seconds.`,
+          title: 'Delete this reading?', message: `The ${md(s.reading.date)} reading (${mi(s.reading.miles, true)}) is removed. You can undo it for a few seconds.`,
           confirmLabel: 'Delete reading', danger: true, opener: ev.currentTarget as HTMLElement,
           onConfirm: () => { const before = ctx.store.get(); ctx.store.set(removeReading(before, s.reading.id)); localUndo('Reading deleted', 'Reading kept', () => ctx.store.set(before)); },
         });

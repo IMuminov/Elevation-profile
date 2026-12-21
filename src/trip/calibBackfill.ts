@@ -4,6 +4,7 @@
 // pipeline as the Days view on each, one at a time, quietly: read the days, match loads, weather, the fuel model, save
 // the usable rows. `planBackfill` is pure; `createCalibBackfill` only schedules. Storage and the pipeline are injected.
 import { TRIP } from '../config';
+import { dashFactorAt } from '../fuel/dashMiles';
 import { wallClock, type Fillup } from '../fuel/fillups';
 import type { KeyValueStorage } from '../truck/state/truckStore';
 import type { CalibRow } from './calibrate';
@@ -21,7 +22,11 @@ export interface PendingInterval {
 }
 
 const addDay = (date: string, n: number): string => new Date(Date.parse(`${date}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-const fillSig = (f: Fillup): string => `${f.when}:${f.gallons}:${f.odometer ?? ''}`;
+/** A later truck's dash factor is part of it, so its intervals are tried again when the factor changes. */
+const fillSig = (f: Fillup): string => {
+  const k = dashFactorAt(wallClock(f));
+  return `${f.when}:${f.gallons}:${f.odometer ?? ''}${k === TRIP.link.groundMilesPerDashMile ? '' : `:${k.toFixed(5)}`}`;
+};
 
 /**
  * The intervals worth modelling, newest first: consecutive fill-ups with exact times (a date-only fill-up is never usable),

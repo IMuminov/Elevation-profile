@@ -363,6 +363,12 @@ export const TOLL_ZONE_CREDIT_M = 3000;
 export const TOLL_AVOID_MIN_M = 80_000;
 /** The public truck router rejects one request longer than 1500 km; long trips are split into legs of at most this. */
 export const TRUCK_MAX_LEG_M = 1_000_000;
+/**
+ * A trip this long by road (straight line × `roadFactor`) is sent to OpenRouteService's truck profile, when the owner
+ * has entered a key: it takes up to 6,000 km in one request (public API, 2,000 requests a day), where the public truck
+ * router refuses over 1,500 km and the trip would be split into legs. Without a key, or if ORS fails, the legs are used.
+ */
+export const LONG_TRIP = { roadFactor: 1.2, minRoadM: 1_300_000 } as const;
 /** At most this many route candidates are shown. */
 export const MAX_ROUTE_CANDIDATES = 4;
 
@@ -801,6 +807,9 @@ export const TRIP = {
     /** Dash odometer miles → ground miles (owner's check, measured more than once: the dash reads 4.35 % high; same as
      *  src/truck/config.ts). The fill-up's odometer is the dash TRIP counter, reset at every fill-up: never in doubt. */
     groundMilesPerDashMile: 33 / 34.5,
+    /** The trucks after that one, oldest first: fill-ups from `from` on (local clock where the truck was) use that
+     *  truck's own factor. Owner's milepost check, 2026-12-21: 106 miles by the mileposts read 105.1 on the dash. */
+    laterTrucks: [{ from: '2026-12-19T13:00', groundMilesPerDashMile: 106 / 105.1 }] as readonly { from: string; groundMilesPerDashMile: number }[],
     /** Fill-ups whose trip miles were worked out on a map, so they are ground miles already (no dash → ground factor).
      *  Owner, 2026-12-12: one fill-up's trip miles were taken off a map, not the dash. */
     groundTripMilesIds: ['F1796903241521'] as readonly string[],

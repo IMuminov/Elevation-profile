@@ -3,6 +3,7 @@
 // (another truck picked up: its miles start again there, MPG is never measured across it) and the times the owner was
 // not in the truck (a rental car to the new truck: no truck miles, fuel, hours or MPG from that drive).
 import { MILEAGE } from '../config';
+import { readingFactor } from '../fuel/dashMiles';
 import type { KeyValueStorage } from '../truck/state/truckStore';
 import type { Load } from './api';
 import { barMiles } from './summary';
@@ -12,7 +13,7 @@ export interface Reading {
   id: string;
   /** Calendar date of the reading, 'YYYY-MM-DD'. */
   date: string;
-  /** Miles driven since the rental was picked up. */
+  /** Dash miles since the truck was picked up, as typed. */
   miles: number;
 }
 /** Another truck picked up at `ts` (ms). */
@@ -128,6 +129,7 @@ export interface LoadMiles { load: Load; loaded: number; listedDeadhead: number 
 
 export interface MileageSplit {
   reading: Reading;
+  /** The reading in milepost miles (the truck's dash correction applied). */
   driven: number;
   /** Loaded miles of the loads picked up on or after the start and delivered by the reading's date. */
   loaded: number;
@@ -161,8 +163,9 @@ export function splitReading(log: MileageLog, reading: Reading, loads: readonly 
   }
   const loaded = counted.reduce((s, c) => s + c.loaded, 0);
   const dh = counted.map((c) => c.listedDeadhead).filter((x): x is number => x !== null);
+  const driven = reading.miles * readingFactor(log.start.date);
   return {
-    reading, driven: reading.miles, loaded, counted, other: reading.miles - loaded,
+    reading, driven, loaded, counted, other: driven - loaded,
     listedDeadhead: dh.length ? dh.reduce((s, x) => s + x, 0) : null, inProgress, noMiles,
   };
 }
