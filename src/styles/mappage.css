@@ -73,8 +73,8 @@
 .mode-card[hidden] { display: none !important; }
 .route-card, .elev-card, .ec-content, .rc-body { display: flex; flex-direction: column; gap: 12px; }
 .route-card [hidden], .elev-card [hidden] { display: none !important; }
-.route-card button, .elev-card button, .drive-bar button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.route-card :focus-visible, .elev-card :focus-visible, .drive-bar :focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
+.route-card button, .elev-card button, .drive-bar button, .db-off button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.route-card :focus-visible, .elev-card :focus-visible, .drive-bar :focus-visible, .db-off :focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
 .rc-empty, .rc-loading, .rc-note, .ec-note { margin: 0; font-size: 14px; line-height: 1.4; color: var(--c-muted); }
 .rc-loading { padding: 16px; border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-border); animation: rc-pulse 1.2s ease-in-out infinite; }
 @keyframes rc-pulse { 50% { opacity: .55; } }
@@ -169,31 +169,45 @@ button.ec-fig:active { background: var(--c-field-hover); }
 .ec-empty p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--c-muted); }
 .ec-empty .rp-btn { padding: 0 16px; }
 
-/* ---- the drive bar (only while driving) ---- */
-.drive-bar { flex: none; container-type: inline-size; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-border); color: var(--c-fg); font-variant-numeric: tabular-nums; }
-.drive-bar[hidden], .drive-bar [hidden] { display: none !important; }
-.db-row { display: flex; align-items: stretch; gap: 10px; }
-.db-cells { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; }
-.db-cell { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.db-next { grid-column: 1 / -1; padding-top: 8px; border-top: 1px solid var(--c-border); flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.db-next .db-label { flex-basis: 100%; }
-.db-label { font-size: 12px; font-weight: 600; color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.db-num { font-size: 22px; font-weight: 750; line-height: 1.15; white-space: nowrap; letter-spacing: -.01em; }
-.db-sub { font-size: 13px; color: var(--c-muted); white-space: nowrap; }
-.db-next .db-num { font-size: 18px; }
-.drive-bar.is-waiting .db-cells { opacity: .55; }
-.db-stop { flex: none; align-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 60px; min-height: 56px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--c-border); background: var(--c-field); font-size: 13px !important; font-weight: 650 !important; cursor: pointer; }
-.db-off { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--c-warn-bg); color: var(--c-warn); font-size: 14px; font-weight: 600; }
+/* ---- the drive bar (only while driving): a slim column of pictures down the left edge of the chart ---- */
+.drive-bar[hidden], .drive-bar [hidden], .db-off[hidden] { display: none !important; }
+/* the chart steps right of the column (it floats over the body's left edge); the cards under the chart keep the full width */
+.pp-body:has(> .drive-bar:not([hidden])) { position: relative; min-height: 232px; }
+.pp-body:has(> .drive-bar:not([hidden])) > :not(.drive-bar, .db-off, .mode-box) { margin-left: 64px; }
+/* in the Route sheet (no chart beside it) the card steps right of the column as well */
+:root #app:not(.graph-focus) .pp-body:has(> .drive-bar:not([hidden])) > .mode-box { margin-left: 64px; }
+/* two or three warning signs make the column taller: the room beside it grows (the chart, or the body) */
+.pp-body:has(> .drive-bar .db-sign:nth-child(2)) { min-height: 262px; }
+.pp-body:has(> .drive-bar .db-sign:nth-child(3)) { min-height: 312px; }
+@media (min-height: 521px) {
+  :root #app.graph-focus .pp-body:has(> .drive-bar .db-sign:nth-child(2)) .pp-chart-wrap { min-height: 262px; }
+  :root #app.graph-focus .pp-body:has(> .drive-bar .db-sign:nth-child(3)) .pp-chart-wrap { min-height: 312px; }
+}
+.drive-bar {
+  color: var(--c-fg); font-variant-numeric: tabular-nums;
+  position: absolute; z-index: 2; left: var(--db-left, 0px); top: calc(var(--db-off-h, 0px) + 4px); width: 56px; max-height: calc(100% - 8px); overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px; border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-border);
+}
+:root #app.graph-focus { --db-left: var(--ns-gutter, 12px); }
+.db-cell { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center; }
+.db-cell .icon { color: var(--c-muted); display: inline-flex; }
+.db-num { font-size: 17px; font-weight: 750; line-height: 1.15; white-space: nowrap; letter-spacing: -.01em; }
+.db-sub { font-size: 11px; line-height: 1.1; color: var(--c-muted); white-space: nowrap; }
+.db-sub:empty { display: none; }
+.db-grade { padding-top: 6px; border-top: 1px solid var(--c-border); }
+.db-wind.is-warn .icon, .db-wind.is-warn .db-num { color: var(--c-warn); }
+.db-signs { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.db-signs:not(:empty) { padding-top: 8px; border-top: 1px solid var(--c-border); }
+/* a warning: the picture alone, in amber */
+.db-sign { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: var(--c-warn-bg); color: var(--c-warn); }
+.db-gps { display: flex; color: var(--c-muted); animation: db-pulse 1.4s ease-in-out infinite; }
+@keyframes db-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .db-gps { animation: none; } }
+.drive-bar.is-waiting .db-cell { opacity: .55; }
+.db-off { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; padding: 8px 10px; border-radius: 12px; background: var(--c-warn-bg); color: var(--c-warn); font-size: 14px; font-weight: 600; }
 .db-off-text { flex: 1 1 180px; }
 .db-off-btn { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid currentColor; background: none; font-weight: 650 !important; cursor: pointer; }
 .db-off-btn:disabled { opacity: .6; cursor: default; }
-.db-wait { font-size: 13px; color: var(--c-muted); }
-@container (min-width: 620px) {
-  /* fixed widths: a figure that changes length must not push the ones beside it */
-  .db-cells { grid-template-columns: 76px 96px 88px minmax(0, 1fr); gap: 8px 20px; }
-  .db-next { grid-column: auto; padding-top: 0; border-top: 0; padding-left: 20px; border-left: 1px solid var(--c-border); }
-  .db-stop { flex-direction: row; gap: 6px; min-height: 48px; padding: 0 16px; font-size: 15px !important; }
-}
 
 /* ---- the elevation chart panel ---- */
 .pp-header { min-height: 44px; }
@@ -267,26 +281,13 @@ button.ec-fig:active { background: var(--c-field-hover); }
   :root #app.graph-focus .pp-header { position: absolute; z-index: 3; top: calc(var(--gf-top) + var(--gf-menu) + 6px); right: 6px; padding: 0; min-height: 0; }
   :root #app.graph-focus .pp-title { display: none; }
   :root #app.graph-focus .side-panel { max-width: 320px; }
-  /* driving on a rotated phone: the bar is one short row and leaves the corner to the chart's two buttons */
-  :root #app.graph-focus .drive-bar { margin-right: 108px; padding: 6px 10px; gap: 4px; }
-  :root #app.graph-focus .db-cells { grid-template-columns: 84px 80px 72px minmax(0, 1fr); gap: 4px 12px; }
-  :root #app.graph-focus .db-next { grid-column: auto; padding-top: 0; border-top: 0; padding-left: 14px; border-left: 1px solid var(--c-border); flex-wrap: nowrap; flex-direction: column; align-items: stretch; gap: 1px; }
-  :root #app.graph-focus .db-next .db-label { flex-basis: auto; }
-  :root #app.graph-focus .db-num, :root #app.graph-focus .db-next .db-num { font-size: 18px; overflow: hidden; text-overflow: ellipsis; }
-  :root #app.graph-focus .db-next .db-sub { display: none; }
-  :root #app.graph-focus .db-left { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 4px; }
-  :root #app.graph-focus .db-left .db-label { flex-basis: 100%; }
-  :root #app.graph-focus .db-left .db-sub { font-size: 12px; }
-  :root #app.graph-focus .db-stop { flex-direction: row; gap: 6px; min-height: 44px; }
-}
-/* a small rotated phone: tighter columns and Stop as its square alone, so the next steep grade can be read whole */
-@media (max-height: 520px) and (max-width: 720px) {
-  :root #app.graph-focus .db-cells { grid-template-columns: 72px 62px 56px minmax(0, 1fr); gap: 4px 8px; }
-  :root #app.graph-focus .db-next { padding-left: 8px; }
-  :root #app.graph-focus .db-num { font-size: 16px; }
-  :root #app.graph-focus .db-next .db-num { font-size: 14px; line-height: 1.48; letter-spacing: 0; }
-  :root #app.graph-focus .db-stop { min-width: 48px; padding: 0; }
-  :root #app.graph-focus .db-stop > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* driving on a rotated phone: the column is tighter so all of it fits the short screen */
+  :root #app.graph-focus .drive-bar { gap: 3px; padding: 5px 2px; }
+  :root #app.graph-focus .db-num { font-size: 15px; }
+  :root #app.graph-focus .db-sub { display: none; }
+  :root #app.graph-focus .db-grade { padding-top: 3px; }
+  :root #app.graph-focus .db-signs { gap: 3px; padding-top: 4px; }
+  :root #app.graph-focus .db-sign { width: 36px; height: 36px; }
 }
 :root[data-fs] #app.graph-focus { --gf-menu: 0px; }
 :root[data-fs] #app.graph-focus .side-panel { visibility: hidden; pointer-events: none; }
@@ -345,7 +346,7 @@ button.ec-fig:active { background: var(--c-field-hover); }
   -webkit-backdrop-filter: none; backdrop-filter: none; padding: 4px 14px 8px; display: flex; flex-direction: column; overflow: hidden;
 }
 .workspace .profile-panel.dock .pp-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
-.workspace .profile-panel.dock .drive-bar { margin-top: 4px; background: var(--c-bg); }
+.workspace .profile-panel.dock .drive-bar { background: var(--c-bg); }
 .workspace .profile-panel.dock .pp-chart-wrap { flex: none; height: clamp(226px, 30vh, 300px); }
 .workspace .profile-panel.dock .pp-chart { height: 100%; overflow: hidden; }
 .workspace:not(.elev-expanded) .profile-panel.dock .pp-legend { display: none; }

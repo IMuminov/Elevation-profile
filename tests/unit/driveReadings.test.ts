@@ -29,47 +29,31 @@ describe('driveReadings', () => {
     ...over,
   });
 
-  it('not driving: only the route length, the rest is a dash', () => {
+  it('not driving: dashes and no notices', () => {
     const r = driveReadings({ ...defaultState(), profile: p }, NOW);
-    expect(r.left.text).toBe('7');
-    expect(r.left.sub).toBe('mi left');
-    expect(r.elev.text).toBe('—');
-    expect(r.next.text).toBe('—');
+    expect(r.grade.text).toBe('—');
     expect(r.offRoute).toBeNull();
     expect(r.waiting).toBe(false);
   });
-  it('driving on the flat: the climb ahead, how far and how steep', () => {
-    const r = driveReadings(at(1000), NOW);
-    expect(r.left.text).toBe('7');
-    expect(r.elev.text).toBe('328 ft');
-    expect(r.grade.dir).toBe('level');
-    expect(r.next.text).toMatch(/^Climb in 2\.\d mi$/);
-    expect(r.next.sub).toMatch(/^\d\.\d% for 1\.\d mi$/);
-    expect(r.next.dir).toBe('up');
+  it('driving: the grade under the truck, with its direction', () => {
+    expect(driveReadings(at(1000), NOW).grade.dir).toBe('level');
+    const up = driveReadings(at(6000), NOW).grade;
+    expect(up.dir).toBe('up');
+    expect(up.text).toMatch(/^\+\d\.\d%$/);
+    expect(up.value).toBeGreaterThan(5);
+    const down = driveReadings(at(10500), NOW).grade;
+    expect(down.dir).toBe('down');
+    expect(down.text).toMatch(/^−\d\.\d%$/);
   });
-  it('on the climb it is "now", then the descent is next', () => {
-    const on = driveReadings(at(6000), NOW);
-    expect(on.next.text).toBe('Climb now');
-    expect(on.grade.dir).toBe('up');
-    const after = driveReadings(at(8000), NOW);
-    expect(after.next.text).toMatch(/^Descent in/);
-    expect(after.next.dir).toBe('down');
-  });
-  it('metric', () => {
-    const r = driveReadings(at(1000, { units: 'metric' }), NOW);
-    expect(r.left).toEqual({ text: '11', sub: 'km left' });
-    expect(r.elev.text).toBe('100 m');
-  });
-  it('off the route: says so, and the readings that would be wrong are dashes', () => {
+  it('off the route: says so, and the grade that would be wrong is a dash', () => {
     const r = driveReadings(at(1000, { rerouteStatus: 'loading' }, { offRoute: true, offsetMeters: 800 }), NOW);
     expect(r.offRoute).toEqual({ text: 'Off route · 0.5 mi away', finding: true, failed: false });
     expect(r.grade.text).toBe('—');
-    expect(r.next.text).toBe('—');
   });
   it('an old position is waiting for GPS', () => {
     const r = driveReadings(at(1000), NOW + 60_000);
     expect(r.waiting).toBe(true);
-    expect(r.elev.text).toBe('—');
+    expect(r.grade.text).toBe('—');
     expect(driveReadings(at(1000, { position: null }), NOW).waiting).toBe(true);
   });
 });

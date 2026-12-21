@@ -26,6 +26,7 @@ import { startPersistence } from './state/persist';
 import { createStore, defaultState, loadSettings, saveSettings } from './state/store';
 import { isCompact, mountCompactFlag } from './ui/compact';
 import { createDriveBar } from './ui/driveBar';
+import { createWeatherNowService } from './weather/nowService';
 import { startDriveStart } from './ui/driveStart';
 import { createElevationCard } from './ui/elevationCard';
 import { h, qs } from './ui/dom';
@@ -248,8 +249,12 @@ const profilePanel = mountProfilePanel(uiRoot, {
 // Hide / Show the chart under the map while planning (iPad and computer)
 mountChartFold(store, qs('#app'), profilePanel.parts.header.querySelector<HTMLElement>('.pp-head-actions')!);
 startDriveStart(store, live);
-// while driving: miles left, elevation, grade, the next steep grade, Stop, and the off-route notice
-const driveBar = createDriveBar(store, { rerouteNow: () => autoReroute.now() });
+// while driving: a slim column of temperature, wind, grade and weather warning signs, and the off-route notice
+const { bar: driveBar, notice: driveNotice } = createDriveBar(store, {
+  rerouteNow: () => autoReroute.now(),
+  // the weather where the truck is (the GPS fix; no one-off browser position needed while driving)
+  weather: createWeatherNowService({ position: async () => store.get().position?.lngLat ?? null }),
+});
 // the Map page's two views (Route · Elevation): their cards are built once, shown by `store.mapMode`
 const menu = createMapMenu(store);
 // the Route card's fuel: the fill-ups' MPG at once, the truck model's forecast once its chunk is loaded (it is loaded
@@ -268,7 +273,7 @@ const routeWx = createWeatherCompare({ store, tolls, forecast: createRoutesForec
 const routeClimbs = createRouteClimbs(store);
 const modeBox = createModeBox(store, { route: createRouteCard(store, tolls, routeFuel, routeWx, routeClimbs), elevation: elevationCard.el });
 const banner = createLiveLoadBanner({ store, loads: savedLoads, showLoads: () => shell.go('weeks') });
-const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, driveBar, store, menu, modeBox, banner, getMap: () => mapRef });
+const layout = mountLayout({ uiRoot, routePanel, profile: profilePanel, driveBar, driveNotice, store, menu, modeBox, banner, getMap: () => mapRef });
 startPersistence(store);
 // the elevation chart's library is its own chunk: fetch it as soon as there is a route whose profile it will draw
 const wantChart = (s: { routes: unknown[] }) => { if (s.routes.length) void loadUPlot().catch(() => undefined); };

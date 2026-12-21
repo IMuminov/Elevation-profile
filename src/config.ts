@@ -949,6 +949,8 @@ export const WEATHER = {
     /** Older than this, the tile says how old (the phone was offline). */
     staleMs: 30 * 60_000,
   },
+  /** The drive bar's weather (the left rail): air at or under this (°C, 0°F) counts as dangerously cold; a reading older than `now.staleMs` is not shown. */
+  drive: { coldC: -18 },
   /** The live compass: heading smoothing (0..1 of the new reading per event) and the "calibrate" hint threshold (°). */
   compass: {
     smoothing: 0.25, badAccuracyDeg: 25,

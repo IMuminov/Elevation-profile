@@ -7,9 +7,10 @@ import { rememberPlace } from '../finance-page/keepPlace';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { detailRows } from '../weather/now';
+import { hourNow } from '../weather/hereHour';
 import type { WeatherNow } from '../weather/now';
 import type { WeatherNowService, WeatherNowState } from '../weather/nowService';
-import { arrivalText, hazardsOf, milesText, skyText, tempText, type ForecastHour } from '../weather/routeForecast';
+import { arrivalText, hazardsOf, milesText, skyText, tempText } from '../weather/routeForecast';
 import type { RouteWeatherRow, RouteWeatherService } from '../weather/routeForecastService';
 import { iceRisk } from '../weather/blackIce';
 import { placeName } from '../weather/hazardSummary';
@@ -42,10 +43,7 @@ const ago = (ms: number): string => { const m = Math.round(ms / 60_000); return 
 
 /** Where the truck is now, as a one-place route (no route on the map). */
 export function hereRows(w: WeatherNow): RouteWeatherRow[] {
-  const hour: ForecastHour = {
-    ts: w.at, tempC: w.tempC, precipPct: null, precipMm: w.precipMm, code: w.code, windMps: w.windMps, windFromDeg: w.windFromDeg,
-    gustMps: w.gustMps, visibilityM: w.visibilityM, isDay: w.isDay, dewC: null, surfaceC: null, cloudPct: w.cloudPct,
-  };
+  const hour = hourNow(w);
   const ice = iceRisk([hour], hour);
   return [{ cp: { kind: 'here', alongM: 0, lngLat: w.lngLat, aheadM: 0, arriveTs: w.at }, place: null, hour, timezone: null, hazards: hazardsOf(hour, ice.level === 2), ice }];
 }
