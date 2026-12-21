@@ -38,7 +38,7 @@ const at = (t: number, dLat = 0, dLng = 0) => ({
   accuracy: 10,
 });
 
-test('driving: the bar shows miles to go, elevation, grade and the next steep grade, follows the truck, and Stop ends it', async ({ page, context }) => {
+test('driving: the bar shows the grade, follows the truck, and the off-route notice appears', async ({ page, context }) => {
   test.slow();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -49,22 +49,21 @@ test('driving: the bar shows miles to go, elevation, grade and the next steep gr
   await startDriving(page, [at(0.3).longitude, at(0.3).latitude]);
   await expect(bar).toBeVisible();
   const num = (key: string) => bar.locator(`.db-cell[data-key="${key}"] .db-num`);
-  await expect(num('left')).toHaveText(/^[\d,]+$/, { timeout: 15_000 });
-  await expect(num('elev')).toHaveText(/ft$/);
-  await expect(num('grade')).toHaveText(/%$/);
-  await expect(bar.locator('.db-cell[data-key="next"]')).toContainText(/climb|descent|No steep/i);
+  await expect(num('grade')).toHaveText(/%$/, { timeout: 15_000 });
   const st = await page.evaluate(() => window.__store!.get());
   expect(st.liveMode).toBe('gps');
   expect(st.progress!.offRoute).toBe(false);
   expect(st.lookahead).not.toBeNull();
-  expect(await page.evaluate(() => window.__map!.getSource('me') != null)).toBe(true);
+  // a phone drives on the Elevation view, where the map is covered and draws nothing: the truck is there once the map shows
+  const mode = await page.evaluate(() => window.__store!.get().mapMode);
+  await showMode(page, 'route');
+  await expect(page.locator('.me-marker')).toBeVisible();
+  await showMode(page, mode);
 
-  // the truck moves on: fewer miles to go
-  const left1 = Number((await num('left').textContent())!.replace(/,/g, ''));
+  // the truck moves on
   const d1 = st.progress!.distanceAlong;
   await context.setGeolocation(at(0.4));
   await expect.poll(() => page.evaluate(() => window.__store!.get().progress?.distanceAlong ?? 0), { timeout: 15_000 }).toBeGreaterThan(d1 + 50_000);
-  await expect.poll(async () => Number((await num('left').textContent())!.replace(/,/g, ''))).toBeLessThan(left1 - 30);
 
   // leaving the route: the bar says so while the new route is on its way (the answer is held back here to see it)
   await page.route('**/valhalla1.openstreetmap.de/**', async (r) => {
@@ -74,16 +73,17 @@ test('driving: the bar shows miles to go, elevation, grade and the next steep gr
   await expect(async () => {
     await context.setGeolocation(at(0.4, 0.05, Math.floor(Math.random() * 1000) * 1e-5));
     await page.waitForTimeout(500);
-    await expect(bar.locator('.db-off')).toBeVisible({ timeout: 500 });
+    await expect(page.locator('.db-off')).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 30_000 });
-  await expect(bar.locator('.db-off')).toContainText(/^Off route · [\d.,]+ mi away/);
-  await expect(bar.locator('.db-off')).toContainText('finding a new route');
+  await expect(page.locator('.db-off')).toContainText(/^Off route · [\d.,]+ mi away/);
+  await expect(page.locator('.db-off')).toContainText('finding a new route');
   // and the notice goes once the new route from here has come
   await expect.poll(() => page.evaluate(() => window.__store!.get().waypoints[0]?.label), { timeout: 30_000 }).toBe('My location');
-  await expect(bar.locator('.db-off')).toBeHidden({ timeout: 15_000 });
+  await expect(page.locator('.db-off')).toBeHidden({ timeout: 15_000 });
   await expect(bar).toBeVisible();
 
-  await bar.getByRole('button', { name: 'Stop' }).click();
+  // the bar has no Stop of its own: driving ends with the event the Route card's button sends
+  await page.evaluate(() => window.dispatchEvent(new Event('ep:stop-nav')));
   expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('off');
   expect(await page.evaluate(() => window.__store!.get().progress)).toBeNull();
   await expect(bar).toBeHidden();

@@ -15,7 +15,7 @@ const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
 
 /** Layers the app adds. They survive basemap swaps; everything else belongs to the basemap. */
 const UNDER_ROADS = new Set(['imagery-satellite', 'elevation-tint', 'hillshade']);
-const TOP = new Set(['hover-point', 'me-accuracy', 'me', 'me-heading']);
+const TOP = new Set(['hover-point', 'me-accuracy']);
 const isRouteLayer = (id: string) => /^(route-|toll-|trip-)/.test(id);
 export const isOwnLayer = (id: string): boolean => UNDER_ROADS.has(id) || TOP.has(id) || isRouteLayer(id);
 

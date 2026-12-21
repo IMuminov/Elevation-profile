@@ -176,6 +176,30 @@ describe('createRouteWeatherService', () => {
     await settle();
     expect(s.svc.get().status).toBe('ready');
   });
+  it('an answer that lacks a place is not asked for again at once (it looped over 100 times a second)', async () => {
+    const s = setup();
+    s.fetchJ.mockImplementation(async (url: string) => (answerFor(url) as unknown[]).map((x, i) => (i === 1 ? {} : x)));
+    s.svc.subscribe(() => { if (s.fetchJ.mock.calls.length < 10) s.svc.ensure(input()); }); // as the fuel forecast does
+    s.svc.update(input());
+    for (let i = 0; i < 20; i++) await settle();
+    expect(s.fetchJ).toHaveBeenCalledTimes(1);
+    // another route is asked at once; the same one again after the wait
+    s.svc.ensure(input({ routeKey: 'r2' }));
+    await settle();
+    expect(s.fetchJ).toHaveBeenCalledTimes(2);
+    s.tick(WEATHER.route.retryMs);
+    s.svc.ensure(input({ routeKey: 'r2' }));
+    await settle();
+    expect(s.fetchJ).toHaveBeenCalledTimes(3);
+  });
+  it('an answer too short, or from other days, is not asked for again at once', async () => {
+    const s = setup();
+    s.fetchJ.mockImplementation(async (url: string) => (answerFor(url) as Array<{ hourly: { time: number[] } }>).map((x) => ({ ...x, hourly: { ...x.hourly, time: x.hourly.time.map((v) => v - 12 * 86_400) } })));
+    s.svc.subscribe(() => { if (s.fetchJ.mock.calls.length < 10) s.svc.ensure(input()); });
+    s.svc.update(input());
+    for (let i = 0; i < 20; i++) await settle();
+    expect(s.fetchJ).toHaveBeenCalledTimes(1);
+  });
   it('another reader (the fuel forecast) shares the same call: asks only when due, never touches the screen', async () => {
     const s = setup();
     s.svc.update(null);

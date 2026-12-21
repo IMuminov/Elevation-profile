@@ -407,3 +407,14 @@ a:focus-visible {
 .pp-spans { display: flex; gap: 4px; align-items: center; }
 .pp-spans .pp-span { min-width: 44px; min-height: 44px; padding: 0 8px; font-weight: 600; }
 
+
+/* Driving: decorations hold still. One blinking dot keeps the phone's screen redrawing 60 times a second. */
+[data-driving] :is(.td-live-dot, .td-wx-drops, .wk-live-dot, .load-live-dot, .db-gps, .wxa-flake, .wxa-drop, .wxa-gust, .wxa-rays,
+  .wxa-cloud, .wxa-shine, .wxa-star, .wxa-frost, .wxa-rig, .wxa-bolt, .wxa-band, .wxa-heat) { animation: none; }
+/* the truck on the map (src/map/liveLayer.ts) */
+.me-marker { width: 24px; height: 24px; pointer-events: none; }
+.me-marker svg { display: block; width: 100%; height: 100%; }
+.me-dot { fill: #1565c0; stroke: #fff; stroke-width: 3; }
+.me-marker.is-off .me-dot { fill: #757575; }
+.me-arrow { fill: #fff; }
+.me-marker.no-heading .me-arrow { display: none; }

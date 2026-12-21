@@ -55,8 +55,6 @@ export interface RouteWeatherDeps {
   now?(): number;
 }
 
-const RETRY_MS = 2 * 60_000;
-
 export function createRouteWeatherService(deps: RouteWeatherDeps = {}): RouteWeatherService {
   const now = (): number => (deps.now ?? Date.now)();
   const fetchJ = deps.fetchJ ?? fetchJson;
@@ -64,6 +62,8 @@ export function createRouteWeatherService(deps: RouteWeatherDeps = {}): RouteWea
   let series = new Map<string, ForecastSeries>();
   let coveredTo = 0;
   let failedAt = -Infinity;
+  /** What was asked for lately. An answer that lacks a place or an hour would otherwise be "due" again the moment it came. */
+  let asked = { at: -Infinity, cells: new Set<string>(), reach: 0 };
   let busy = false;
   /** What the last fetch came to, whatever the screen's route: shown once the screen has one. */
   let net: 'loading' | 'ready' | 'error' = 'loading';
@@ -124,8 +124,12 @@ export function createRouteWeatherService(deps: RouteWeatherDeps = {}): RouteWea
     if (!cps.length) return false;
     if (now() - state.fetchedAt >= WEATHER.route.refreshMs) return true;
     const reach = Math.min(cps[cps.length - 1]!.arriveTs, now() + WEATHER.route.maxForecastHours * 3_600_000);
-    if (reach > coveredTo + WEATHER.route.hourReachMs) return true;
-    return cps.some((cp) => !series.has(cellKey(forecastCell(cp.lngLat))));
+    const recent = now() - asked.at < WEATHER.route.retryMs;
+    if (reach > Math.max(coveredTo, recent ? asked.reach : 0) + WEATHER.route.hourReachMs) return true;
+    return cps.some((cp) => {
+      const k = cellKey(forecastCell(cp.lngLat));
+      return !series.has(k) && !(recent && asked.cells.has(k));
+    });
   };
 
   async function fetchFor(cps: RouteCheckpoint[]): Promise<void> {
@@ -133,6 +137,8 @@ export function createRouteWeatherService(deps: RouteWeatherDeps = {}): RouteWea
     if (net !== 'ready') { net = 'loading'; state = { ...state, status: 'loading', problem: null }; }
     rebuild();
     const cells = [...new Map(cps.map((cp) => { const c = forecastCell(cp.lngLat); return [cellKey(c), c] as const; })).values()];
+    const before = now() - asked.at < WEATHER.route.retryMs ? asked : null;
+    asked = { at: now(), cells: new Set([...(before?.cells ?? []), ...cells.map(cellKey)]), reach: Math.max(before?.reach ?? 0, cps[cps.length - 1]!.arriveTs) };
     const hours = (cps[cps.length - 1]!.arriveTs - now()) / 3_600_000 + 2;
     try {
       const got = parseRouteForecast(await fetchJ<unknown>(routeForecastUrl(cells, hours), { timeoutMs: WEATHER.requestTimeoutMs }), cells);
@@ -155,14 +161,14 @@ export function createRouteWeatherService(deps: RouteWeatherDeps = {}): RouteWea
   let force = false;
   let seriesRoute = '';
   const sameRoute = (input: RoutePlanInput): void => {
-    if (input.routeKey !== seriesRoute) { seriesRoute = input.routeKey; series = new Map(); coveredTo = 0; net = 'loading'; state = { ...state, fetchedAt: 0 }; }
+    if (input.routeKey !== seriesRoute) { seriesRoute = input.routeKey; series = new Map(); coveredTo = 0; asked = { at: -Infinity, cells: new Set(), reach: 0 }; net = 'loading'; state = { ...state, fetchedAt: 0 }; }
   };
   return {
     get: () => state,
     ensure(input) {
       sameRoute(input);
       const cps = planRoute(input);
-      if (!busy && (force || due(cps)) && now() - failedAt >= RETRY_MS) { force = false; void fetchFor(cps); }
+      if (!busy && (force || due(cps)) && now() - failedAt >= WEATHER.route.retryMs) { force = false; void fetchFor(cps); }
     },
     known(cell) {
       const s = series.get(cell);
@@ -180,7 +186,7 @@ export function createRouteWeatherService(deps: RouteWeatherDeps = {}): RouteWea
       last = { input, labels };
       if (!input) { rebuild(); return; }
       const cps = planRoute(input);
-      if (!busy && (force || due(cps)) && now() - failedAt >= RETRY_MS) { force = false; void fetchFor(cps); return; }
+      if (!busy && (force || due(cps)) && now() - failedAt >= WEATHER.route.retryMs) { force = false; void fetchFor(cps); return; }
       rebuild();
     },
     invalidate() { force = true; failedAt = -Infinity; },

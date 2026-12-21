@@ -53,6 +53,9 @@ const SHAPES = {
   fog: '<path d="M4 8h16M2 12h14M6 16h16M4 20h12"/>',
   thermometer: '<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  ice: '<path d="M7 21 9.5 3M17 21 14.5 3"/><path d="M8.5 9c2.5 2 4.5-2 7 0M7.5 15c2.5 2 4.5-2 9 0"/>',
+  cold: '<path d="M10 14.8V4a2 2 0 0 1 4 0v10.8a4 4 0 1 1-4 0z"/><path d="M12 9v8"/><path d="M18 5v6M15.4 6.5l5.2 3M15.4 9.5l5.2-3"/>',
+  storm: '<path d="M7 14h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 14z"/><path d="m12.5 14-2 4h3l-2 4"/>',
 } as const;
 
 export type IconName = keyof typeof SHAPES;

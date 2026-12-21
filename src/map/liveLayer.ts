@@ -1,39 +1,31 @@
 import type { Feature, FeatureCollection, Point } from 'geojson';
-import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
-import { FOLLOW_AHEAD_FRACTION, FOLLOW_PAUSE_MS, MAP_TILT } from '../config';
+import { Marker, type GeoJSONSource, type Map as MlMap } from 'maplibre-gl';
+import { ACCURACY_CIRCLE_MIN_PX, FOLLOW_AHEAD_FRACTION, FOLLOW_PAUSE_MS, LIVE_DRAW_FRAME_MS, MAP_TILT } from '../config';
 import type { Store } from '../state/store';
-import { followOffsetY, travelHeading } from './travel';
-import { h } from '../ui/dom';
+import { accuracyPx, blendFix, followOffsetY, mapOnScreen, sameFix, travelHeading, type VisualFix } from './travel';
+import { h, svg } from '../ui/dom';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
-function arrowImage(): ImageData {
-  const size = 64;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#ffffff';
-  ctx.strokeStyle = '#1565c0';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(size / 2, 4);
-  ctx.lineTo(size - 16, size / 2 + 6);
-  ctx.lineTo(size / 2, size / 2 - 2);
-  ctx.lineTo(16, size / 2 + 6);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  return ctx.getImageData(0, 0, size, size);
+/** The truck: a dot with an arrow for its heading. An HTML marker, so moving it never redraws the map by itself. */
+function truckMarker(): { marker: Marker; draw(v: VisualFix): void } {
+  const el = h('div', { class: 'me-marker', role: 'img', 'aria-label': 'Your position' },
+    svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' },
+      svg('circle', { class: 'me-dot', cx: 12, cy: 12, r: 10.5 }),
+      svg('path', { class: 'me-arrow', d: 'M12 5l4 8.5-4-2-4 2z' })));
+  const marker = new Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map', opacityWhenCovered: '1' });
+  return {
+    marker,
+    draw(v) {
+      el.classList.toggle('is-off', v.off);
+      el.classList.toggle('no-heading', v.heading < 0);
+      marker.setRotation(Math.max(v.heading, 0)).setLngLat(v.at);
+    },
+  };
 }
 
 export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): void {
   map.addSource('me-accuracy', { type: 'geojson', data: EMPTY });
-  map.addSource('me', { type: 'geojson', data: EMPTY });
-  map.addImage('me-arrow', arrowImage(), { pixelRatio: 2 });
-  // a basemap swap (setStyle) drops images added at runtime; add it back on demand
-  map.on('styleimagemissing', (e: { id: string }) => {
-    if (e.id === 'me-arrow' && !map.hasImage('me-arrow')) map.addImage('me-arrow', arrowImage(), { pixelRatio: 2 });
-  });
   map.addLayer({
     id: 'me-accuracy',
     type: 'circle',
@@ -53,32 +45,6 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
       'circle-pitch-alignment': 'map',
     },
   });
-  map.addLayer({
-    id: 'me',
-    type: 'circle',
-    source: 'me',
-    paint: {
-      'circle-radius': 9,
-      'circle-color': ['case', ['get', 'offRoute'], '#757575', '#1565c0'],
-      'circle-stroke-color': '#ffffff',
-      'circle-stroke-width': 3,
-    },
-  });
-  map.addLayer({
-    id: 'me-heading',
-    type: 'symbol',
-    source: 'me',
-    filter: ['>=', ['get', 'heading'], 0],
-    layout: {
-      'icon-image': 'me-arrow',
-      'icon-size': 0.5,
-      'icon-rotate': ['get', 'heading'],
-      'icon-rotation-alignment': 'map',
-      'icon-allow-overlap': true,
-      'icon-ignore-placement': true,
-    },
-  });
-
   let pausedUntil = 0;
   let initialFollow = true;
   const recenterBtn = h(
@@ -93,103 +59,135 @@ export function mountLiveLayer(map: MlMap, store: Store, parent: HTMLElement): v
   };
 
   const heading = (): number | null => travelHeading(store.get());
+  const app = map.getContainer().closest<HTMLElement>('#app');
+  const onScreen = (): boolean =>
+    mapOnScreen(app?.dataset.tab, !!app?.classList.contains('graph-focus'), document.visibilityState !== 'hidden');
+  const pitch = (): number => (store.get().terrain.enabled3d ? MAP_TILT : 0); // 3D: drive at MAP_TILT
+  const offset = (): [number, number] =>
+    [0, followOffsetY(map.getContainer().clientHeight, map.getPadding(), FOLLOW_AHEAD_FRACTION)];
 
+  /** A one-off glide to the truck: the start of a drive, Re-center, follow switched back on. */
   const follow = (force = false) => {
     const s = store.get();
-    if (!s.position || s.liveMode === 'off') return;
+    if (!s.position || s.liveMode === 'off' || !onScreen()) return;
     if (!force && (!s.followMode || Date.now() < pausedUntil)) return;
     const starting = initialFollow;
     initialFollow = false;
     const center = s.progress && !s.progress.offRoute ? s.progress.snapped : s.position.lngLat;
-    const pitch = s.terrain.enabled3d ? MAP_TILT : 0; // 3D: drive at MAP_TILT
     if (starting) {
       // Complete initial zoom immediately so subsequent GPS updates cannot interrupt it.
-      map.jumpTo({ center, zoom: 16, bearing: heading() ?? map.getBearing(), pitch });
+      map.jumpTo({ center, zoom: 16, bearing: heading() ?? map.getBearing(), pitch: pitch() });
     }
-    map.easeTo({
-      center,
-      bearing: heading() ?? map.getBearing(),
-      pitch,
-      // Keep the vehicle below the centre of the part of the map you can see, to show more of the road ahead.
-      offset: [0, followOffsetY(map.getContainer().clientHeight, map.getPadding(), FOLLOW_AHEAD_FRACTION)],
-      // Preserve the user's selected zoom on every GPS update.
-      duration: 900,
-    });
+    // Preserve the user's selected zoom; keep the vehicle below the centre of the part of the map you can see.
+    map.easeTo({ center, bearing: heading() ?? map.getBearing(), pitch: pitch(), offset: offset(), duration: 900 });
+  };
+
+  /**
+   * While following, the camera moves with the drawn truck in the same steps (LIVE_DRAW_FRAME_MS apart), each one
+   * redraw of the map. A camera glide per GPS update kept the map redrawing every frame for the whole drive.
+   */
+  const camera = (v: VisualFix) => {
+    const s = store.get();
+    if (initialFollow || s.liveMode === 'off' || !s.followMode || Date.now() < pausedUntil) return;
+    map.easeTo({ center: v.at, bearing: v.heading >= 0 ? v.heading : map.getBearing(), pitch: pitch(), offset: offset(), duration: 0 });
   };
 
   // Animate only the displayed position; route progress remains based on real fixes.
-  type VisualFix = { at: [number, number]; heading: number; off: boolean; accuracy: number };
   let displayed: VisualFix | null = null;
   let target: VisualFix | null = null;
-  let frame = 0;
+  let timer = 0;
   let lastFix = 0;
-  let lastPaint = 0;
-  const angleDelta = (a: number, b: number) => ((b - a + 540) % 360) - 180;
+  /** Something changed while the map was off screen: draw it when the map shows again. */
+  let stale = false;
+  const stopTimer = () => {
+    window.clearTimeout(timer);
+    timer = 0;
+  };
+  const truck = truckMarker();
+  let truckShown = false;
+  let circleShown = false;
+  const hideCircle = () => {
+    if (circleShown) (map.getSource('me-accuracy') as GeoJSONSource).setData(EMPTY);
+    circleShown = false;
+  };
   const paint = (v: VisualFix) => {
+    truck.draw(v);
+    if (!truckShown) truck.marker.addTo(map);
+    truckShown = true;
+    if (accuracyPx(v.accuracy, v.at[1], map.getZoom()) < ACCURACY_CIRCLE_MIN_PX) return hideCircle();
     const f: Feature<Point> = {
       type: 'Feature',
-      properties: { heading: v.heading, offRoute: v.off },
+      properties: { offRoute: v.off, r0: accuracyPx(v.accuracy, v.at[1], 0) },
       geometry: { type: 'Point', coordinates: v.at },
     };
-    (map.getSource('me') as GeoJSONSource).setData(f);
-    const mpp = 78271.517 * Math.cos(v.at[1] * Math.PI / 180);
-    (map.getSource('me-accuracy') as GeoJSONSource).setData({
-      ...f, properties: { ...f.properties, r0: Math.max(v.accuracy, 1) / mpp },
-    });
+    circleShown = true;
+    (map.getSource('me-accuracy') as GeoJSONSource).setData(f);
+  };
+  const draw = (v: VisualFix) => {
+    stale = false;
+    paint(v);
+    camera(v);
   };
   const update = () => {
     const s = store.get();
-    const src = map.getSource('me') as GeoJSONSource;
-    const acc = map.getSource('me-accuracy') as GeoJSONSource;
     if (s.liveMode === 'off' || !s.position) {
-      cancelAnimationFrame(frame);
-      frame = 0;
+      stopTimer();
       displayed = target = null;
       lastFix = 0;
-      src.setData(EMPTY);
-      acc.setData(EMPTY);
+      stale = false;
+      truck.marker.remove();
+      truckShown = false;
+      hideCircle();
       refreshBtn();
       return;
     }
     const off = !s.progress || s.progress.offRoute;
     const at = off ? s.position.lngLat : s.progress!.snapped;
     const next: VisualFix = { at: [at[0], at[1]], heading: heading() ?? -1, off, accuracy: s.position.accuracy };
-    if (target && target.at[0] === next.at[0] && target.at[1] === next.at[1] &&
-        target.heading === next.heading && target.off === next.off && target.accuracy === next.accuracy) return;
+    if (sameFix(target, next)) return;
     const now = performance.now();
     const duration = lastFix ? Math.max(250, Math.min(1100, (now - lastFix) * 0.9)) : 900;
     // Position and progress can arrive in the same tick; don't treat that as a new GPS cadence.
     if (now - lastFix > 100) lastFix = now;
     target = next;
-    cancelAnimationFrame(frame);
-    if (!displayed) {
+    stopTimer();
+    if (!displayed || !onScreen()) {
+      // nothing to glide from, or nobody sees it: jump (an off-screen map is not redrawn at all)
       displayed = next;
-      paint(next);
+      if (onScreen()) draw(next);
+      else stale = true;
       return;
     }
     const from = displayed;
-    const animate = (time: number) => {
-      const t = Math.min(1, Math.max(0, (time - now) / duration));
-      const lng = from.at[0] + angleDelta(from.at[0], next.at[0]) * t;
-      displayed = {
-        ...next,
-        at: [lng, from.at[1] + (next.at[1] - from.at[1]) * t],
-        heading: from.heading < 0 || next.heading < 0 ? next.heading :
-          (from.heading + angleDelta(from.heading, next.heading) * t + 360) % 360,
-      };
-      // Limit GeoJSON worker updates to about 30 fps on mobile Safari.
-      if (time - lastPaint >= 30 || t === 1) {
-        paint(displayed);
-        lastPaint = time;
+    const step = () => {
+      timer = 0;
+      if (!onScreen()) {
+        displayed = next;
+        stale = true;
+        return;
       }
-      frame = t < 1 ? requestAnimationFrame(animate) : 0;
+      const t = Math.min(1, Math.max(0, (performance.now() - now) / duration));
+      displayed = blendFix(from, next, t);
+      draw(displayed);
+      if (t < 1) timer = window.setTimeout(step, LIVE_DRAW_FRAME_MS);
     };
-    frame = requestAnimationFrame(animate);
+    timer = window.setTimeout(step, LIVE_DRAW_FRAME_MS); // drawn at `from` already
   };
   store.subscribe(['position', 'progress', 'liveMode'], update);
   // the map can start after driving began (it opens with the Map page): show the position at once, not at the next fix
   update();
-  store.subscribe(['position', 'progress'], () => follow());
+  // the first fix of a drive zooms in to the truck; after that the camera moves with the drawn truck (camera())
+  store.subscribe(['position', 'progress'], () => { if (initialFollow) follow(); });
+  // back on screen (Map page, chart closed, app in front): draw what changed meanwhile
+  const shown = () => {
+    if (!onScreen()) return;
+    if (stale && displayed) draw(displayed);
+    if (initialFollow) follow(); // a drive that started while the map was away: zoom in to the truck now
+  };
+  window.addEventListener('ep:tab', shown);
+  window.addEventListener('ep:layout', shown);
+  document.addEventListener('visibilitychange', shown);
+  map.on('resize', shown); // the chart closed over the map on a phone
 
   map.on('movestart', (e) => {
     if ((e as { originalEvent?: unknown }).originalEvent && store.get().liveMode !== 'off') {

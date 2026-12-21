@@ -18,6 +18,8 @@ export interface LayoutDeps {
   profile: ProfilePanelHandle;
   /** Miles left, elevation, grade, next steep grade and Stop: shown only while driving, in both views. */
   driveBar: HTMLElement;
+  /** The off-route notice, a full-width line above the chart. */
+  driveNotice: HTMLElement;
   /** Route · Elevation, under the stops card (and alone at the top over the phone's chart). */
   menu: HTMLElement;
   /** "Live load's route, loaded for you", above the stops card. */
@@ -60,7 +62,7 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
  * rotation, resize, theme switch and sidebar toggle. The map is resized only when its box changes.
  */
 export function mountLayout(deps: LayoutDeps): Layout {
-  const { uiRoot, routePanel, profile, store, menu, modeBox, banner, driveBar } = deps;
+  const { uiRoot, routePanel, profile, store, menu, modeBox, banner, driveBar, driveNotice } = deps;
   const app = uiRoot.parentElement!;
   const mapEl = document.getElementById('map')!;
 
@@ -97,7 +99,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
   uiRoot.append(gfEmpty);
 
   const { root, body, parts } = profile;
-  const dockParts = [driveBar, parts.status, parts.summaryP, parts.chartWrap, parts.legend];
+  const dockParts = [driveNotice, driveBar, parts.status, parts.summaryP, parts.chartWrap, parts.legend];
 
   body.replaceChildren(...dockParts, modeBox);
   const sheet = createBottomSheet(
@@ -285,6 +287,7 @@ export function mountLayout(deps: LayoutDeps): Layout {
   new ResizeObserver(relayout).observe(sidePanel);
   new ResizeObserver(relayout).observe(modeBox); // the sheet opens to its content's height
   new ResizeObserver(relayout).observe(driveBar);
+  new ResizeObserver(relayout).observe(driveNotice);
   new ResizeObserver(() => schedule()).observe(root); // the chart band's height is the map's bottom edge
   new MutationObserver(() => schedule()).observe(root, { attributes: true, attributeFilter: ['hidden'] });
   arrange();

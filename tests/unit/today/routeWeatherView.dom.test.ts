@@ -44,6 +44,18 @@ describe('routeWeatherSection', () => {
     // driving: the times run from the truck, no "Leaving"
     expect(s.el.querySelector<HTMLElement>('.rw-leave')!.hidden).toBe(true);
   });
+  it('a reload keeps the rows on screen, so the page never shrinks under the reader', () => {
+    const svc = service({ status: 'ready', rows: ROWS, live: true, fetchedAt: T0, problem: null });
+    const s = routeWeatherSection({ svc, now: () => T0, rests: true, setRests: vi.fn(), setLeaveAt: vi.fn() });
+    s.draw();
+    svc.set({ status: 'loading' });
+    s.draw();
+    expect(s.el.querySelectorAll('.rw-row')).toHaveLength(3);
+    svc.set({ status: 'error', problem: 'could not load' });
+    s.draw();
+    expect(s.el.querySelectorAll('.rw-row')).toHaveLength(3);
+    expect(s.el.querySelector('.rw-foot')!.textContent).toBe('could not load');
+  });
   it('not driving: "Leaving" and the rest breaks change the plan', () => {
     const svc = service({ status: 'ready', rows: ROWS.slice(1), live: false, fetchedAt: T0, problem: null });
     const setLeaveAt = vi.fn(), setRests = vi.fn();

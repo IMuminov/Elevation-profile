@@ -153,7 +153,7 @@ test('reload during a live load, away from the pickup: its route replaces the re
     await expect(page.locator('#app')).toHaveClass(/graph-focus/);
   }
   await expect(page.locator('.drive-bar')).toBeVisible();
-  await expect(page.locator('.drive-bar .db-cell[data-key="left"] .db-num')).toHaveText(/\d/);
+  await expect(page.locator('.drive-bar .db-cell[data-key="grade"] .db-num')).toHaveText(/\d/);
 });
 
 test('reload during a live load, near the pickup: the app waits for Start driving and shows the whole trip', async ({ page, context }) => {

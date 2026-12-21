@@ -33,6 +33,7 @@ export function createWeatherNowService(deps: WeatherNowDeps): WeatherNowService
   const now = (): number => (deps.now ?? Date.now)();
   const fetchJ = deps.fetchJ ?? fetchJson;
   let state: WeatherNowState = { weather: null, fetchedAt: 0, problem: null, loading: false };
+  let failedAt = -Infinity;
   let asked: { at: number; lngLat: LngLat } | null = null;
   let busy: Promise<void> | null = null;
   const subs = new Set<() => void>();
@@ -44,7 +45,7 @@ export function createWeatherNowService(deps: WeatherNowDeps): WeatherNowService
       if (!state.weather) set({ problem: 'Location is off: the weather needs to know where you are.' });
       return;
     }
-    if (!force && !weatherDue(asked, now(), here, haversine)) return;
+    if (!force && (now() - failedAt < WEATHER.now.retryMs || !weatherDue(asked, now(), here, haversine))) return;
     set({ loading: true });
     try {
       const w = parseWeatherNow(await fetchJ<unknown>(weatherNowUrl(here), { timeoutMs: WEATHER.requestTimeoutMs }));
@@ -52,6 +53,7 @@ export function createWeatherNowService(deps: WeatherNowDeps): WeatherNowService
       asked = { at: now(), lngLat: here };
       set({ weather: w, fetchedAt: asked.at, problem: null, loading: false });
     } catch {
+      failedAt = now();
       set({ problem: 'The weather could not load.', loading: false });
     }
   };
