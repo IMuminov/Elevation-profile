@@ -542,8 +542,9 @@ export const TANK = {
   lowToEMi: 150,
 } as const;
 
-/** Pilot / Flying J truck stops on the map (src/stops/, src/map/stopsLayer.ts). Locations: public/stops/, made by
- *  scripts/make-truck-stops.mjs from All the Places (CC0). */
+/** Pilot / Flying J truck stops (src/stops/), not shown on the map (owner, 2026-12-21): the Weather screen's "Stop before
+ *  it" and the fill-ups' match to a stop use them. Locations: public/stops/, made by scripts/make-truck-stops.mjs from
+ *  All the Places (CC0). */
 export const TRUCK_STOPS = {
   url: './stops/pilot-flying-j.json',
   /** A stop this close to the selected route (straight line to the line) is "along the route": an exit's stop sits

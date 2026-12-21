@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Pilot and Flying J pins are gone from the map.** The app still knows the stops: the Weather screen still names the truck stop before bad weather
 - **Compare routes, head to head.** The best route for you is set against one other, row by row in your order of importance: **weather**, then **tolls + fuel**, then **time**, **distance** and **climb**. The better side of each row is green with ✓, the worse is red with the difference, and one sentence says which to take and what it costs: "Take I-40 to miss the snow near Vail, CO (Mon 22:00). The catch: 1 h 36 m more driving and 102 mi more." Small differences don't count (under about one place with snow or ice, $10, half an hour, 25 miles or 3,000 ft of climb), so they pass the choice to the next row. Tap a route's name to see it on the map; with three or more routes, *Compare with* picks the other one. The climb of every route is measured, not only the one on the map
 - **The map shows the whole trip while you plan**, with every route offered, and goes back to it when you stop driving
 - **Near the pickup the app waits for you.** When the app opens during a live load within 30 miles of the pickup (or when it can't tell where you are), it no longer starts driving by itself: pick a route and press Start driving. Farther out it starts by itself as before

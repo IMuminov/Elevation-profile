@@ -2632,3 +2632,8 @@ chose **head to head**, with **fuel added to tolls** (money as one factor in the
 | `fillupIntervals` takes the truck change times (default: the app's mileage log, `src/loads/truckLog.ts`). An interval across one gets flag `truck-change`: no MPG, never usable, its gallons and dollars still counted. | The later fill-up filled another truck's tank and its trip counter is that truck's. |
 | A truck change moves the log's start (date, place) when it is the newest; readings before the start stay stored as the old truck's but are not shown or compared. | The new truck's dash miles start at 0. |
 | Not done: the Trip Logger's own day screens still show the rental drive as recorded (they show what the phone saw); only the work model (Weeks, Today, money, history) leaves it out. | The day screens are a record of the phone, not of the truck. |
+
+## 2026-12-21 — Pilot / Flying J pins removed from the map (owner's request)
+| What | Why |
+|---|---|
+| The truck stop pins (`src/map/stopsLayer.ts`, with their popup, heart and styles) and their e2e test are removed. The stop list (`public/stops/`, `src/stops/`, `TRUCK_STOPS`) stays: the Weather screen's "Stop before it" still names the Pilot or Flying J before a serious hazard, and `visitedStops` (the match of a fill-up's position to a stop, unit-tested) stays for the fill-ups. | The owner does not need them on the map; the stops still count in the background. |

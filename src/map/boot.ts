@@ -11,7 +11,6 @@ import { mountLiveLayer } from './liveLayer';
 import { mountMarkers } from './markers';
 import { mountProfileSync } from './profileSync';
 import { mountRouteLayer } from './routeLayer';
-import { mountStopsLayer } from './stopsLayer';
 import { mountTollLayer } from './tollLayer';
 import { mountTripTrackLayer } from './tripTrackLayer';
 
@@ -39,7 +38,6 @@ export function bootMap(d: MapBootDeps): ReturnType<typeof createMap> {
     mountMarkers(map, store);
     mountRouteLayer(map, store); // draws the latest routes once, then follows the store
     mountTollLayer(map, store, tolls);
-    mountStopsLayer(map, store); // Pilot / Flying J along the selected route, a heart where the owner filled up
     mountTripTrackLayer(map); // a recorded day (Trips → Recorded → Show on map)
     const sync = mountProfileSync(map, store);
     mountLiveLayer(map, store, uiRoot);
