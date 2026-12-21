@@ -704,6 +704,12 @@
 }
 [data-grades='classic']:not([data-theme='dark']) { --grade-descent: #1f5fbf; --grade-descent-soft: #9dbbe9; --grade-climb-soft: #ef9a9a; --grade-climb: #c62828; }
 [data-grades='classic'][data-theme='dark'] { --grade-descent: #6ea8ff; --grade-descent-soft: #2f4f80; --grade-climb-soft: #8c3b38; --grade-climb: #ff7b72; }
+/* the elevation chart's running tags, in every scheme: amber for the current elevation, blue for the current mile */
+:root {
+  --chart-live-elev: #f2a900; --chart-on-live-elev: #1b1300;
+  --chart-live-dist: #0b4f9e; --chart-on-live-dist: #ffffff;
+}
+[data-theme='dark'] { --chart-live-elev: #f2b33d; --chart-live-dist: #2f6fbf; }
 
 /* the same in every scheme */
 :root {

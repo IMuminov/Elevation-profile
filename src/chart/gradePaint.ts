@@ -245,33 +245,6 @@ export function drawPositionMarker(u: uPlot, x: number, y: number): void {
   ctx.restore();
 }
 
-/** Red live elevation tick drawn in the y-axis gutter at the current elevation. */
-export function drawElevationTick(u: uPlot, y: number, text: string, fontPx = 14): void {
-  const { ctx, bbox } = u;
-  const dpr = devicePixelRatio || 1;
-  const py = u.valToPos(y, 'y', true);
-  if (py < bbox.top || py > bbox.top + bbox.height) return;
-  ctx.save();
-  ctx.font = `700 ${fontPx * dpr}px system-ui, sans-serif`;
-  const padX = Math.round(fontPx / 4) * dpr;
-  const h = Math.round(fontPx * 1.45) * dpr;
-  const w = ctx.measureText(text).width + padX * 2;
-  const right = bbox.left - 2 * dpr;
-  ctx.strokeStyle = cssVar('--c-end') || '#d32f2f';
-  ctx.lineWidth = 1.5 * dpr;
-  ctx.beginPath();
-  ctx.moveTo(bbox.left - 4 * dpr, py);
-  ctx.lineTo(bbox.left + 8 * dpr, py);
-  ctx.stroke();
-  ctx.fillStyle = cssVar('--c-end') || '#d32f2f';
-  ctx.fillRect(right - w, py - h / 2, w, h);
-  ctx.fillStyle = '#fff';
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, right - padX, py);
-  ctx.restore();
-}
-
 /** Dashboard chart: the elevation unit above the left labels and the distance unit under them, once each. */
 export function drawAxisUnits(u: uPlot, yUnit: string, xUnit: string): void {
   const { ctx, bbox } = u;
