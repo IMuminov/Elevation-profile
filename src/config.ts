@@ -91,8 +91,18 @@ export const TRACKER_FULL_SCAN_M = 1000;
 export const TRACKER_PREFER_AHEAD_M = 30;
 export const TRACKER_BEHIND_TOLERANCE_M = 30;
 export const GPS_STALE_MS = 15000;
-/** Live numbers (chart marker, stats, lookahead) refresh this often (~3×/s), dead-reckoning between GPS fixes. */
-export const LIVE_TICK_MS = 300;
+/**
+ * Live numbers (chart marker, stats, lookahead) move with each GPS fix (~1/s). When a fix is late (none for
+ * `LIVE_DEAD_RECKON_AFTER_MS`), they are carried forward every `LIVE_TICK_MS` by dead-reckoning. Was 300 ms always:
+ * three redraws of every live screen a second for no visible change (battery, phone heat; DECISIONS 2026-12-21).
+ */
+export const LIVE_TICK_MS = 1000;
+export const LIVE_DEAD_RECKON_AFTER_MS = 1500;
+/**
+ * The truck on the map and the follow camera move in steps this far apart (~15 a second), each one map redraw. A
+ * 900 ms camera glide started on every update kept the map redrawing ~60 times a second for a whole drive.
+ */
+export const LIVE_DRAW_FRAME_MS = 66;
 /** The place name on the dashboard chart: ask the geocoder again only after this far and this long. */
 export const CITY_LABEL = { minMoveM: 1500, minGapMs: 15_000 } as const;
 /**

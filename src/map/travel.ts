@@ -31,3 +31,32 @@ export function travelHeading(s: TravelState): number | null {
   const b = pts[Math.min(i + 1, pts.length - 1)];
   return a && b ? bearing([a.lng, a.lat], [b.lng, b.lat]) : null;
 }
+
+/** What the live layer draws: where the truck is shown, which way it points (-1: unknown), off route, GPS accuracy (m). */
+export interface VisualFix { at: LngLat; heading: number; off: boolean; accuracy: number }
+
+/** Signed shortest turn from angle `a` to `b` (degrees, -180..180). */
+export function angleDelta(a: number, b: number): number {
+  return ((b - a + 540) % 360) - 180;
+}
+
+/** The drawn position a share `t` (0..1) of the way from `from` to `to`: place and heading glide, the rest is `to`'s. */
+export function blendFix(from: VisualFix, to: VisualFix, t: number): VisualFix {
+  const k = Math.min(1, Math.max(0, t));
+  if (k === 1) return to; // exactly on the fix, no rounding left over
+  return {
+    ...to,
+    at: [from.at[0] + angleDelta(from.at[0], to.at[0]) * k, from.at[1] + (to.at[1] - from.at[1]) * k],
+    heading: from.heading < 0 || to.heading < 0 ? to.heading : (from.heading + angleDelta(from.heading, to.heading) * k + 360) % 360,
+  };
+}
+
+/** Same place, heading, route state and accuracy: nothing new to draw. */
+export function sameFix(a: VisualFix | null, b: VisualFix): boolean {
+  return !!a && a.at[0] === b.at[0] && a.at[1] === b.at[1] && a.heading === b.heading && a.off === b.off && a.accuracy === b.accuracy;
+}
+
+/** Whether the map is on screen: the Map page is showing, the chart does not cover it, and the app is in front. */
+export function mapOnScreen(tab: string | undefined, graphFocus: boolean, pageVisible: boolean): boolean {
+  return pageVisible && (tab === undefined || tab === 'map') && !graphFocus;
+}

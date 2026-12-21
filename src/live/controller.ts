@@ -1,4 +1,4 @@
-import { ALERT_DISTANCE_M, LIVE_EXTRAPOLATE_MAX_MS, LIVE_TICK_MS } from '../config';
+import { ALERT_DISTANCE_M, LIVE_DEAD_RECKON_AFTER_MS, LIVE_EXTRAPOLATE_MAX_MS, LIVE_TICK_MS } from '../config';
 import type { RouteProgress } from '../types';
 import type { Store } from '../state/store';
 import type { GeoFix } from '../types';
@@ -82,6 +82,8 @@ export function startLiveController(store: Store): LiveController {
   const tick = () => {
     const s = store.get();
     if (!base || !s.profile || s.liveMode !== 'gps') return;
+    // fixes are arriving: they move the numbers; dead-reckoning only bridges a late fix
+    if (Date.now() - base.at < LIVE_DEAD_RECKON_AFTER_MS) return;
     const elapsed = Math.min(Date.now() - base.at, LIVE_EXTRAPOLATE_MAX_MS) / 1000;
     const progress = advanceProgress(s.profile, base.progress, speed, elapsed);
     if (progress === s.progress) return;
