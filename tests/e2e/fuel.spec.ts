@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, weeksPage } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openTripSub, weeksPage } from './helpers';
 
 // Part 4: each load's fuel estimate is calculated once in the background and saved. Its state and note are on the
 // Weeks trip screen since the Money page went (docs/WEEKS_TRIPS_PLAN.md Part 12).
@@ -59,14 +59,14 @@ async function boot(page: Page, opts: { loads?: unknown[]; fuelups?: unknown[]; 
   return n;
 }
 
-/** Weeks → the trip's screen (a reload keeps it: its address is the trip's). Returns the screen. */
+/** Weeks → the trip's screen (a reload keeps it: its address is the trip's) → Money and fuel. Returns that screen. */
 async function openTrip(page: Page, id = 'A') {
   const screen = weeksPage(page).locator(`.wk-trip[data-trip="${id}"]`);
   const card = weeksPage(page).locator(`.wk-card[data-trip="${id}"]`).first();
   // after a reload the trip's address opens its screen on its own
   if (!(await screen.waitFor({ state: 'visible', timeout: 3_000 }).then(() => true, () => false))) await card.click();
   await expect(screen).toBeVisible();
-  return screen;
+  return openTripSub(screen, 'money');
 }
 
 const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('ep:fuel:v1') ?? '{}') as Record<string, { gallons: number; costUsd: number | null; addressesHash: string }>);
@@ -95,7 +95,7 @@ test('each load is estimated once in the background and saved; a reload does not
   await expect(trip).toContainText('in the 7 days before delivery');
   await expect(trip).toContainText('mpg');
   // the trip has a net now that it has its fuel
-  await expect(trip.locator('.ns-hero-value').first()).toHaveText(/^≈?\s?[−-]?\$[\d,]+$/);
+  await expect(p.locator('.wk-trip[data-trip="A"] [data-ans="made"] .wk-ans-value')).toHaveText(/^≈?\s?[−-]?\$[\d,]+$/);
   const routesBefore = n.routes;
   expect(routesBefore).toBeGreaterThanOrEqual(2);
   await page.reload();

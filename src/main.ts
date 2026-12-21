@@ -156,8 +156,11 @@ let pipeP: Promise<import('./work/appPipeline').AppPipeline> | null = null;
 const pipeline = () => (pipeP ??= Promise.all([import('./work/appPipeline'), loadsSvc()]).then(([m, svc]) => m.createAppPipeline(svc)));
 // One work model for the app (docs/WEEKS_TRIPS_PLAN.md I5): Weeks and Today read it; rebuilt when a source changes.
 let workP: Promise<import('./work/service').WorkService> | null = null;
-const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), ensureFuel(), loadsSvc(), pipeline(), import('./work/enrichStore'), import('./work/editsStore')])
-  .then(([w, fs, cs, ss, fuel, svc, pipe, es, eds]) => {
+const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('./fuel/fillupStore'), import('./money/costs'), import('./money/settlement'), ensureFuel(), loadsSvc(), pipeline(), import('./work/enrichStore'), import('./work/editsStore'), import('./loads/mileage')])
+  .then(([w, fs, cs, ss, fuel, svc, pipe, es, eds, ml]) => {
+    const mileage = ml.sharedMileage();
+    const truckOf = (log: import('./loads/mileage').MileageLog) => ({ swaps: log.swaps.map((s) => s.ts), offTruck: log.offTruck });
+    let truck = truckOf(mileage.get());
     const fillups = fs.sharedFillups(), costs = cs.sharedCostStore(), settlements = ss.sharedSettlements(), enrich = es.sharedEnrichStore(), edits = eds.sharedEditsStore(), seen = eds.sharedSeenStore();
     const work = w.createWorkService({
       edits: { get: () => edits.all(), subscribe: (fn) => edits.subscribe(fn) },
@@ -170,6 +173,8 @@ const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('
       costs: { get: () => costs.get(), subscribe: (fn) => costs.subscribe(fn) },
       settlements: { get: () => settlements.all(), subscribe: (fn) => settlements.subscribe(fn) },
       estimates: { get: () => fuel.lookupRecords(), subscribe: (fn) => fuel.subscribe(fn) },
+      // a reading saved does not rebuild the model: only a truck change or a time not in the truck does
+      truck: { get: () => truck, subscribe: (fn) => mileage.subscribe(() => { const next = truckOf(mileage.get()); if (JSON.stringify(next) !== JSON.stringify(truck)) { truck = next; fn(); } }) },
     });
     void import('./history/runtime').then(({ startHistory }) =>
       startHistory(work, () => pipe.facts.current(), () => fillups.all(), () => enrich.all()));

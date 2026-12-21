@@ -513,6 +513,9 @@ Wide screens: two columns (1–6 left, 7–11 right), as Design Part 6.
 
 ### 6.3 Trip (pushed screen; `?tab=weeks&trip=<load id>`)
 
+> 2026-12-20: redesigned as four answer cards (made, cost, time, how it went), with the sections below moved onto
+> pushed screens Money and fuel, Stops and phases, How it went, The load. See DECISIONS 2026-12-20.
+
 | # | Section | Content |
 |---|---|---|
 | 1 | Header | "Dallas, TX → Atlanta, GA"; load number · broker · week chip; status (`Booked`, `At shipper`, `Loaded`, `At receiver`, `Closed`) |

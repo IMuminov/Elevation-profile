@@ -74,6 +74,8 @@ export function rebaseCosts(base: CostsCopy, mine: CostsCopy, theirs: CostsCopy)
   const mileage = parseLog({
     start: pick(base.mileage.start, mine.mileage.start, theirs.mileage.start),
     readings: pickRows(base.mileage.readings, mine.mileage.readings, theirs.mileage.readings),
+    swaps: pickRows(base.mileage.swaps, mine.mileage.swaps, theirs.mileage.swaps),
+    offTruck: pickRows(base.mileage.offTruck, mine.mileage.offTruck, theirs.mileage.offTruck),
   });
   return { costs, mileage };
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Load } from '../../../src/loads/api';
 import { MILEAGE } from '../../../src/config';
 import {
+  addOffTruck, addSwap, currentReadings, removeOffTruck, removeSwap,
   addReading, createMileageStore, mileageHistory, parseLog, parseMilesText, removeReading, seedLog, splitReading, type MileageLog,
 } from '../../../src/loads/mileage';
 import type { KeyValueStorage } from '../../../src/truck/state/truckStore';
@@ -14,7 +15,7 @@ const mk = (id: string, pickup: string | null, delivery: string | null, loaded: 
   delivery: delivery === null ? null : { when: delivery, address: WI, zip: null },
   miles: { deadhead, loaded, total },
 });
-const LOG: MileageLog = { start: { date: '2026-12-03', place: 'Allentown, PA' }, readings: [{ id: 'a', date: '2026-12-11', miles: 6246.9 }] };
+const LOG: MileageLog = { start: { date: '2026-12-03', place: 'Allentown, PA' }, readings: [{ id: 'a', date: '2026-12-11', miles: 6246.9 }], swaps: [], offTruck: [] };
 
 describe('seed', () => {
   it('starts at the Allentown pickup with the 12/11 reading', () => {
@@ -96,5 +97,46 @@ describe('store', () => {
     s.data.set(MILEAGE.storageKey, '{bad');
     expect(createMileageStore(s).get()).toEqual(seedLog());
     expect(parseLog({ start: { date: '2026-12-03' }, readings: [{ id: 'z', date: '2026-12-04', miles: -1 }] }).readings).toEqual([]);
+  });
+});
+
+describe('truck changes and times not in the truck', () => {
+  const T = Date.parse('2026-12-19T18:00:00Z');
+  it('a truck change starts the log again there; the readings before stay as the old truck\'s', () => {
+    const r = addSwap(LOG, { id: 's1', ts: T, place: ' Las Vegas, NV ' }, '2026-12-19');
+    if (!r.ok) throw new Error(r.error);
+    expect(r.log.start).toEqual({ date: '2026-12-19', place: 'Las Vegas, NV', ts: T });
+    expect(r.log.readings).toHaveLength(1);
+    expect(currentReadings(r.log)).toEqual([]);
+    // a reading of the new truck is not compared with the old truck's
+    const a = addReading(r.log, { id: 'n', date: '2026-12-20', miles: 280 });
+    expect(a.ok).toBe(true);
+    if (a.ok) expect(currentReadings(a.log).map((x) => x.miles)).toEqual([280]);
+    expect(removeSwap(r.log, 's1').swaps).toEqual([]);
+  });
+  it('an older truck change does not move the start', () => {
+    const one = addSwap(LOG, { id: 's2', ts: T, place: 'B' }, '2026-12-19');
+    if (!one.ok) throw new Error(one.error);
+    const two = addSwap(one.log, { id: 's1', ts: T - 5 * 86_400_000, place: 'A' }, '2026-12-14');
+    if (!two.ok) throw new Error(two.error);
+    expect(two.log.start.place).toBe('B');
+    expect(two.log.swaps.map((x) => x.id)).toEqual(['s1', 's2']);
+  });
+  it('a time not in the truck: in order, no overlap, the end after the start', () => {
+    const o = { id: 'o1', fromTs: T - 10 * 3_600_000, toTs: T, note: 'Rental car to the new truck' };
+    const r = addOffTruck(LOG, o, T);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.log.offTruck).toEqual([o]);
+    expect(addOffTruck(r.log, { ...o, id: 'o2', fromTs: T - 3_600_000, toTs: T + 3_600_000 }, T + 7_200_000)).toEqual({ ok: false, error: 'It overlaps another time not in the truck.' });
+    expect(addOffTruck(r.log, { ...o, id: 'o3', toTs: o.fromTs }, T).ok).toBe(false);
+    expect(removeOffTruck(r.log, 'o1').offTruck).toEqual([]);
+  });
+  it('reads both back from storage, dropping bad ones; a log without them reads as before', () => {
+    const raw = { ...LOG, start: { ...LOG.start, ts: T }, swaps: [{ id: 's', ts: T, place: 'Las Vegas, NV' }, { id: 'x', ts: 'no' }], offTruck: [{ id: 'o', fromTs: 2, toTs: 1 }] };
+    const p = parseLog(raw);
+    expect(p.start.ts).toBe(T);
+    expect(p.swaps).toEqual([{ id: 's', ts: T, place: 'Las Vegas, NV' }]);
+    expect(p.offTruck).toEqual([]);
+    expect(parseLog({ start: LOG.start, readings: LOG.readings })).toEqual(LOG);
   });
 });

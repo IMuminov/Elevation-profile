@@ -64,7 +64,8 @@ export interface Gap { id: string; fromTripId: string; toTripId: string | null; 
 /** The part of a gap inside one week. */
 export interface GapPiece { gapId: string; weekKey: string; startTs: number; endTs: number; emptyMiles: Num | null; time: TimeSplit; fuel: FuelShare }
 
-export interface WeekHours { loadDrivingS: number; onSiteS: number; loadStoppedS: number; emptyDrivingS: number; betweenIdleS: number; betweenOffS: number; unrecordedS: number }
+export interface WeekHours { loadDrivingS: number; onSiteS: number; loadStoppedS: number; emptyDrivingS: number; betweenIdleS: number; betweenOffS: number; unrecordedS: number;
+  /** Not in the truck (a rental car to another truck: the mileage log's times not in the truck). */ offTruckS: number }
 export interface WeekBetween { pieces: GapPiece[]; emptyMiles: number | null; hours: number; idleS: number | null; fuelGal: number | null; fuelUsd: number | null; truckUsd: number | null; fixedUsd: number | null; costUsd: number | null; perLoadedMile: number | null }
 export interface Week {
   key: string; status: 'future' | 'current' | 'closed' | 'settled'; trips: Trip[]; between: WeekBetween;

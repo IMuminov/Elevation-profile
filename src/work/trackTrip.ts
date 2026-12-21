@@ -16,6 +16,7 @@ import { factsByDate, holesOf, stepsOf, type DayFacts, type FactHole, type FactS
 import { drivingOf } from './driving';
 import { shareOffTrack, type IdleSlice } from './idleAlloc';
 import type { GpsOf } from './miles';
+import { cutHoles, offMs, withoutOffTruck, type Span } from './offTruck';
 import type { TimeSplit, TripDriving } from './types';
 
 /** A closed fill-up interval as the idle sees it (`ClosedInterval`: id `<from>><to>`). */
@@ -44,7 +45,11 @@ export interface Track {
   recordedUntil: number | null;
 }
 
-export interface TrackInput { facts: readonly DayFacts[]; places: readonly LoadPlaces[]; fillups: readonly Fillup[] }
+export interface TrackInput {
+  facts: readonly DayFacts[]; places: readonly LoadPlaces[]; fillups: readonly Fillup[];
+  /** Times not in the truck (a rental car): their recording is cut out, and they count in no coverage. */
+  offTruck?: readonly Span[];
+}
 
 const clip = (a: number, b: number, from: number, to: number): number => Math.max(0, Math.min(b, to) - Math.max(a, from));
 const noon = (date: string): number => Date.parse(`${date}T12:00:00Z`);
@@ -61,11 +66,15 @@ export function zoneOfFacts(days: readonly DayFacts[]): (date: string) => string
 
 /** The track of `facts` (one set per date: the device with most rows); null without any sample or stop. */
 export function trackOf(input: TrackInput): Track | null {
-  const days = factsByDate(input.facts);
+  const off = input.offTruck ?? [];
+  const raw = factsByDate(input.facts);
+  // the holes of the whole recording, cut at the times not in the truck: the jump from where the truck was left to
+  // where the next one was picked up is no hole the truck moved across
+  const holes = cutHoles(holesOf(raw.flatMap((d) => d.samples).sort((a, b) => a.t0 - b.t0)), off);
+  const days = withoutOffTruck(raw, off);
   const samples: FactSample[] = days.flatMap((d) => d.samples).sort((a, b) => a.t0 - b.t0);
   if (!samples.length && !days.some((d) => d.stops.length)) return null;
   const steps = stepsOf(samples);
-  const holes = holesOf(samples);
   const segments = days.flatMap((d) => d.segments).sort((a, b) => a.startTs - b.startTs);
   const zone = zoneOfFacts(days);
   const linked = linkTrip({ stops: days.flatMap((d) => d.stops), steps, fillups: input.fillups, loads: input.places, tz: zone });
@@ -90,7 +99,9 @@ export function trackOf(input: TrackInput): Track | null {
     if (!(toTs > fromTs)) return null;
     const c = cover(fromTs, toTs);
     if (c.coveredS <= 0) return null;
-    return { miles: (c.driveM + c.movedM) / M_PER_MI, coverage: Math.min(1, (c.coveredS + c.parkedS) / ((toTs - fromTs) / 1000)) };
+    // the time not in the truck is no time the truck's recording should cover
+    const spanS = (toTs - fromTs - offMs(off, fromTs, toTs)) / 1000;
+    return { miles: (c.driveM + c.movedM) / M_PER_MI, coverage: spanS > 0 ? Math.min(1, (c.coveredS + c.parkedS) / spanS) : 1 };
   };
   const onAt = (fromTs: number, toTs: number): number => engineSeconds(stops, fromTs, toTs).on;
 
@@ -100,7 +111,7 @@ export function trackOf(input: TrackInput): Track | null {
     const e = engineSeconds(stops, fromTs, toTs);
     if (c.coveredS <= 0 && e.stoppedS <= 0) return { movingS: null, stoppedS: null, idleS: null, offS: null, unknownS: null, unrecordedS: null };
     const spanS = (toTs - fromTs) / 1000;
-    return { movingS: c.movingS, stoppedS: e.stoppedS, idleS: e.on, offS: e.off, unknownS: e.unknown, unrecordedS: Math.max(0, spanS - c.coveredS - c.parkedS) };
+    return { movingS: c.movingS, stoppedS: e.stoppedS, idleS: e.on, offS: e.off, unknownS: e.unknown, unrecordedS: Math.max(0, spanS - offMs(off, fromTs, toTs) / 1000 - c.coveredS - c.parkedS) };
   };
 
   const idle: IdleOf = (interval, slices) => {

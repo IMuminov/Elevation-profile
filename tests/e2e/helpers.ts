@@ -259,3 +259,19 @@ export async function openTruckSheet(page: Page, title: string): Promise<import(
   await sheet.waitFor({ state: 'visible' });
   return sheet;
 }
+
+/**
+ * The Trip screen, design C (2026-12-20): opens one of the screens behind it — `money` (What did it cost me? → Money
+ * and fuel), `time` (Stops and phases), `went` (How did it go?), `load` (The load) — and returns it.
+ */
+export async function openTripSub(trip: import('@playwright/test').Locator, kind: 'money' | 'time' | 'went' | 'load'): Promise<import('@playwright/test').Locator> {
+  const id = await trip.getAttribute('data-trip');
+  const opener = kind === 'money' ? trip.locator('[data-ans="cost"]') : kind === 'went' ? trip.locator('[data-ans="went"]')
+    : trip.getByRole('button', { name: kind === 'time' ? /^Stops and phases/ : /^The load/ });
+  await opener.click();
+  const sub = trip.page().locator(`.wk-trip-sub[data-trip="${id}"][data-sub="${kind}"]`);
+  await sub.waitFor({ state: 'visible' });
+  return sub;
+}
+/** Back from a screen behind the Trip screen to the Trip screen. */
+export const backToTrip = (page: Page): Promise<void> => weeksPage(page).getByRole('button', { name: 'Trip', exact: true }).last().click();

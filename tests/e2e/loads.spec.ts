@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { goTab, mockGeocodeAndRoute, mockMapNetwork, openDataItem, openSettings, weeksPage } from './helpers';
+import { goTab, mockGeocodeAndRoute, mockMapNetwork, backToTrip, openDataItem, openSettings, openTripSub, weeksPage } from './helpers';
 
 // The loads from the Telegram load-board bot, after a Telegram login. They were the Money page's rows; since
 // docs/WEEKS_TRIPS_PLAN.md Part 12 they are the Weeks trips (the old ?tab=loads address opens Weeks).
@@ -71,7 +71,7 @@ test('log in with Telegram, then the bot\'s loads', async ({ page }) => {
   await expect(card(page, 'MADE-LOAD-1').locator('.wk-card-l3')).toContainText('/mi gross');
   // the trip's screen: the load number and broker under the title, and the load's gross
   const trip = await openTrip(page, 'MADE-LOAD-1');
-  await expect(trip.locator('.wk-trip-hero .ns-hero-sub')).toContainText('from $2,400 gross');
+  await expect(trip.locator('[data-ans="made"] .wk-ans-sub')).toContainText('from $2,400 gross');
   await expect(trip).toContainText('MADE-LOAD-1 · MADE-UP FREIGHT');
   expect(auths.at(-1)).toMatch(/^tg [\w-]+$/);
   // stays logged in after a reload; Log out (on Settings → Account) returns to the login
@@ -120,12 +120,12 @@ test('Weeks · Trips and Week: the week\'s trips, the loaded one first; the Sat�
   await expect(p.locator('.wk-ttile[data-trip="T0001"]')).toBeVisible();
   await expect(p.locator('.wk-hero .ns-wait-chip')).toContainText('1 trip without a rate');
   const t3 = await openTrip(page, 'T3');
-  await expect(t3.locator('.wk-trip-meta')).toContainText('Last week · Nov 30 – Dec 6');
-  await expect(t3).toContainText('Sat');
-  await expect(t3).toContainText('Mon');
+  // the load row names its week; the bar, its days (Sat Dec 5 → Mon Dec 7)
+  await expect(t3.getByRole('button', { name: /^The load/ })).toContainText('Last week');
+  await expect(p.locator('.ns-layer-sub').last()).toHaveText('Dec 5 – 7 · 780 mi · Closed');
   await page.goBack();
   const t0 = await openTrip(page, 'T0001');
-  await expect(t0.locator('.wk-trip-hero .ns-hero-sub')).toHaveText('no rate yet');
+  await expect(t0.locator('[data-ans="made"] .wk-ans-sub')).toHaveText('no rate yet');
   await page.goBack();
   await p.getByRole('button', { name: 'Newer week' }).click();
   await expect(card(page, 'MADE-LOAD-1').locator('.wk-live-chip')).toHaveText('Loaded');
@@ -143,7 +143,9 @@ test('phone: a trip opens its screen, with Open the route on the Map', async ({ 
   await boot(page);
   const p = weeksPage(page);
   const trip = await openTrip(page, 'T2');
-  await expect(trip.getByRole('group', { name: 'What the trip earned' }).or(trip.locator('.wk-receipt')).first()).toContainText('Gross');
+  const money = await openTripSub(trip, 'money');
+  await expect(money.locator('.wk-receipt')).toContainText('Gross');
+  await backToTrip(page);
   await trip.getByRole('button', { name: /^Open the route on the Map/ }).click();
   await expect(page).toHaveURL(/tab=map/);
   await expect(p).toBeHidden();
@@ -219,6 +221,40 @@ test('mileage log (Weeks → Data): miles since pickup, loaded miles of the load
   await openDataItem(page, 'Mileage log');
   await expect(page.locator('.mileage-row')).toHaveCount(2); // saved on the device
   await page.screenshot({ path: 'test-results/loads-mileage-phone.png', fullPage: true });
+});
+
+test('mileage log: a truck change and a time not in the truck (a rental car to the new truck) are saved', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockBot(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
+    localStorage.setItem('ep:safety-ack', '1');
+  });
+  await boot(page);
+  const screen = await openDataItem(page, 'Mileage log');
+  const card = screen.getByRole('region', { name: /Mileage log/ });
+  const show = card.getByRole('button', { name: 'Show the mileage log' });
+  if (await show.isVisible()) await show.click();
+  // made-up times and places
+  await card.getByLabel('From').fill('2026-12-08T08:00');
+  await card.getByLabel('To').fill('2026-12-08T07:00');
+  await card.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(card.getByRole('alert')).toContainText('The end must be after the start.');
+  await card.getByLabel('To').fill('2026-12-08T15:00');
+  await card.getByLabel('Note').fill('Rental car to the new truck');
+  await card.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(card.locator('.truck-events')).toContainText('Rental car to the new truck');
+  await card.getByLabel('Picked up the other truck').fill('2026-12-08T15:30');
+  await card.getByLabel('Where').fill('Sample City, NV');
+  await card.getByRole('button', { name: 'Save truck change' }).click();
+  // the log starts again at the new truck
+  await expect(card.getByRole('heading', { name: /Mileage log · since Dec 8 · Sample City, NV/ })).toBeVisible();
+  await expect(card).toContainText('Loaded 870 mi'); // only the loads picked up since the change count
+  await page.reload();
+  await openDataItem(page, 'Mileage log');
+  await expect(page.locator('.truck-events')).toContainText('Sample City, NV');
+  await expect(page.locator('.truck-events')).toContainText('Rental car to the new truck');
+  await page.screenshot({ path: 'test-results/loads-truck-change-phone.png', fullPage: true });
 });
 
 test('the Map tab leaves the loads for the map, and ?map starts there', async ({ page }) => {

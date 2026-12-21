@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { backToTrip, mockGeocodeAndRoute, mockMapNetwork, openTripSub } from './helpers';
 import { buildFacts } from '../unit/work/factsKit';
 import { anchorsOf, momentTimes } from '../../src/work/anchors';
 import type { Load } from '../../src/loads/api';
@@ -154,17 +154,27 @@ for (const vp of VIEWPORTS) {
       const line2 = await card.locator('.wk-card-l2').innerText();
       await card.click();
       const trip = weeks(page).locator('.wk-trip[data-trip="W3"]');
-      await expect(trip.locator('.wk-trip-hero .ns-hero-value')).toHaveText(earned);
-      await expect(trip.locator('.wk-trip-hero .ns-hero-sub')).toContainText(/^from \$[\d,]+ gross/);
-      const took = await trip.locator('.ns-tile', { hasText: 'Took' }).locator('.ns-tile-v').innerText();
+      // design C: four answers; the earned and the time are the card's
+      await expect(trip.locator('[data-ans="made"] .wk-ans-value')).toHaveText(earned);
+      await expect(trip.locator('[data-ans="made"] .wk-ans-sub')).toContainText(/^from \$[\d,]+ gross/);
+      const took = await trip.locator('[data-ans="time"] .wk-ans-value').innerText();
       expect(line2).toContain(took);
       expect(line2).toContain('780 mi'); // the load's miles, before the truck route's 724 (owner, 2026-12-13)
-      await expect(trip.locator('.viz-wf-row[data-id="net"]').first().locator('.viz-wf-amt')).toHaveText(earned.replace('≈ ', ''));
-      await expect(trip.locator('.ns-row', { hasText: 'Loaded miles' })).toContainText('780 mi · the load');
+      await expect(weeks(page).locator('.ns-layer-title').last()).toHaveText('Dallas → Atlanta');
+      await expect(weeks(page).locator('.ns-layer-sub').last()).toHaveText('Dec 2 – 3 · 780 mi · Closed');
+      await expect(trip.locator('[data-ans="went"] .wk-went-box')).toHaveCount(5);
       await expect.poll(() => page.evaluate(() => location.search)).toContain('trip=W3');
       await noOverflow(page, trip);
       await tapTargets(page, trip);
+      await axe(page);
       await page.screenshot({ path: `tests/e2e/shots/weeks-trip-${vp.name}.png` });
+      // What did it cost me opens Money and fuel: the receipt ends on the same earned
+      await trip.locator('[data-ans="cost"]').click();
+      const money = weeks(page).locator('.wk-trip-sub[data-trip="W3"][data-sub="money"]');
+      await expect(money.locator('.viz-wf-row[data-id="net"]').first().locator('.viz-wf-amt')).toHaveText(earned.replace('≈ ', ''));
+      await weeks(page).getByRole('button', { name: 'Trip', exact: true }).last().click();
+      await trip.getByRole('button', { name: /^The load/ }).click();
+      await expect(weeks(page).locator('.wk-trip-sub[data-sub="load"] .ns-row', { hasText: 'Loaded miles' })).toContainText('780 mi · the load');
     });
 
     test('a cost added for last Tuesday lands in last week and lowers its net by that amount', async ({ page }) => {
@@ -308,6 +318,19 @@ test.describe('device screenshots', () => {
         await page.screenshot({ path: `tests/e2e/shots/weeks-whole-${seg.toLowerCase()}-${vp.name}.png`, clip: { x: 0, y: 0, width: vp.viewport.width, height: Math.min(h, 2600) } });
       }
     });
+    test(`${vp.name}: the Trip screen whole (design C), light and dark`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.viewport.width, height: 2400 });
+      await boot(page, '/?tab=weeks&trip=W1', { facts: true });
+      const trip = weeks(page).locator('.wk-trip[data-trip="W1"]');
+      await expect(trip.locator('[data-ans="time"] .wk-hours-bar [data-part="driving"]')).toBeVisible();
+      for (const theme of ['light', 'dark'] as const) {
+        await setTheme(page, theme);
+        await noOverflow(page, trip);
+        const h = await trip.evaluate((el) => Math.ceil(el.getBoundingClientRect().bottom) + 24);
+        await page.screenshot({ path: `tests/e2e/shots/weeks-trip-whole-${vp.name}-${theme}.png`, clip: { x: 0, y: 0, width: vp.viewport.width, height: Math.min(h, 2400) } });
+      }
+      await axe(page);
+    });
   }
 });
 
@@ -320,7 +343,12 @@ test.describe('the trip in time, stops, the 168 hours (Part 8)', () => {
       await page.setViewportSize(vp.viewport);
       await boot(page, '/?tab=weeks', { facts: true, view: 'trips' });
       await weeks(page).locator('.wk-card[data-trip="W1"]').click();
-      const trip = weeks(page).locator('.wk-trip[data-trip="W1"]');
+      const main = weeks(page).locator('.wk-trip[data-trip="W1"]');
+      // How did it go → Driving, from the recording
+      const went = await openTripSub(main, 'went');
+      await expect(went.locator('.ns-row', { hasText: 'Mean moving speed' })).toContainText('mph');
+      await backToTrip(page);
+      const trip = await openTripSub(main, 'time');
       const chart = trip.locator('.wk-tc');
       await expect(chart).toBeVisible();
       const rows = trip.locator('.wk-stop');
@@ -336,7 +364,6 @@ test.describe('the trip in time, stops, the 168 hours (Part 8)', () => {
         await expect(r).toContainText(clock(start));
       }
       await expect(chart.locator('.wk-tc-day')).toHaveCount(1); // midnight Dec 9
-      await expect(trip.locator('.ns-row', { hasText: 'Mean moving speed' })).toContainText('mph');
       await expect(trip.locator('.ns-row', { hasText: 'Arrived at the shipper' })).toBeVisible();
       await noOverflow(page, trip);
       await tapTargets(page, trip);
@@ -401,7 +428,7 @@ test.describe('addresses', () => {
   test('a trip has its own address: a reload opens it again', async ({ page }) => {
     await boot(page, '/?tab=weeks&trip=W3');
     await expect(weeks(page).locator('.wk-trip[data-trip="W3"]')).toBeVisible();
-    await expect(weeks(page).locator('.ns-layer-title').last()).toHaveText('Dallas, TX → Atlanta, GA');
+    await expect(weeks(page).locator('.ns-layer-title').last()).toHaveText('Dallas → Atlanta');
     await page.reload();
     await expect(weeks(page).locator('.wk-trip[data-trip="W3"]')).toBeVisible();
     // Back closes it and leaves Weeks on the week
@@ -437,7 +464,8 @@ test.describe('side swipes turn the week and the trip', () => {
     await expect(weeks(page).locator('.wk-trip[data-trip="W3"]')).toBeVisible();
     await swipe(page, 320, 80);
     await expect(weeks(page).locator('.wk-trip[data-trip="W1"]')).toBeVisible();
-    await expect(weeks(page).locator('.ns-layer-title').last()).toHaveText('Jersey City, NJ → Oak Creek, WI');
+    await expect(weeks(page).locator('.ns-layer-title').last()).toHaveText('Jersey City → Oak Creek');
+    await expect(weeks(page).locator('.ns-layer-sub').last()).toContainText('Loaded');
     expect(new URL(page.url()).searchParams.get('trip')).toBe('W1');
     await swipe(page, 80, 320);
     await expect(weeks(page).locator('.wk-trip[data-trip="W3"]')).toBeVisible();
@@ -468,20 +496,29 @@ test.describe('road, weather and where the fuel went (Part 9)', () => {
     await boot(page, '/?tab=weeks&trip=W3');
     const trip = weeks(page).locator('.wk-trip[data-trip="W3"]');
     await expect(trip).toBeVisible();
-    const value = (title: string) => trip.locator('.ns-row', { hasText: title }).first().locator('.ns-row-v1');
+    // How did it go: the road and the weather in one line
+    await expect(trip.locator('[data-ans="went"] .wk-went-box[data-id="road"]')).toContainText('3,281 ft climb · 30 min snow · 2 h rain · down to −1°C');
+    const wentScreen = await openTripSub(trip, 'went');
+    const value = (title: string) => wentScreen.locator('.ns-row', { hasText: title }).first().locator('.ns-row-v1');
     await expect(value('Climb')).toHaveText('3,281 ft');
     await expect(value('Highest point')).toHaveText('1,969 ft');
     await expect(value('Steepest grade')).toHaveText('4.5 % over 0.5 mi');
     await expect(value('Miles over 4 %')).toHaveText('60 mi');
-    await expect(trip.locator('svg.wk-elev')).toBeVisible();
+    await expect(wentScreen.locator('svg.wk-elev')).toBeVisible();
     await expect(value('Temperature')).toHaveText('−1°C to 9°C · mean 4°C');
     await expect(value('Wind')).toHaveText('5 mph head wind');
     await expect(value('Snow')).toHaveText('30 min');
-    const went = trip.locator('figure.viz-dv', { hasText: 'Where the fuel went' });
+    await tapTargets(page, wentScreen);
+    await axe(page);
+    await backToTrip(page);
+    // What did it cost me → Money and fuel: where the fuel went
+    const money = await openTripSub(trip, 'money');
+    const went = money.locator('figure.viz-dv', { hasText: 'Where the fuel went' });
     await expect(went).toBeVisible();
     await expect(went.locator('.viz-dv-row[data-id="terrain"]')).toHaveCount(1);
-    await tapTargets(page, trip);
+    await tapTargets(page, money);
     await axe(page);
+    await backToTrip(page);
     // the week (last week) sums its trips' road and weather
     await weeks(page).getByRole('button', { name: 'Weeks', exact: true }).click();
     await expect(hero(page)).toBeVisible();
@@ -510,19 +547,21 @@ test.describe('the bot\'s Picked up and Delivered taps (Part 11)', () => {
       { drive: -73, until: '2026-12-09T02:00:00Z' },
     ],
   });
-  const leftReceiver = (page: Page) => weeks(page).locator('.wk-trip[data-trip="T1"] .ns-row', { hasText: 'Left the receiver' });
+  const TIME = '.wk-trip-sub[data-trip="T1"][data-sub="time"]';
+  const leftReceiver = (page: Page) => weeks(page).locator(`${TIME} .ns-row`, { hasText: 'Left the receiver' });
 
   test('a Delivered tap moves the trip\'s end on the Trip screen after Refresh; the recording never does', async ({ page }) => {
     let tap: Record<string, string> = {};
     await boot(page, '/?tab=weeks&trip=T1', { facts: TAP_FACTS, loads: () => [{ ...T1, ...tap }] });
+    await openTripSub(weeks(page).locator('.wk-trip[data-trip="T1"]'), 'time');
     await expect(leftReceiver(page)).toContainText('4:00 PM · ≈ Appointment', { timeout: 20_000 }); // not the Logger's 6:00 PM
-    await expect(weeks(page).locator('.wk-trip[data-trip="T1"] .ns-row', { hasText: 'Left the shipper' })).toContainText('8:00 AM · ≈ Appointment');
+    await expect(weeks(page).locator(`${TIME} .ns-row`, { hasText: 'Left the shipper' })).toContainText('8:00 AM · ≈ Appointment');
     tap = { pickedUpAt: '2026-12-08T14:40:00.000Z', deliveredAt: '2026-12-08T22:15:00.000Z' };
-    await weeks(page).getByRole('button', { name: 'Refresh' }).click();
+    await weeks(page).getByRole('button', { name: 'Refresh' }).last().click();
     await expect(leftReceiver(page)).toContainText('5:15 PM · Bot');
-    await expect(weeks(page).locator('.wk-trip[data-trip="T1"] .ns-row', { hasText: 'Left the shipper' })).toContainText('9:40 AM · Bot');
+    await expect(weeks(page).locator(`${TIME} .ns-row`, { hasText: 'Left the shipper' })).toContainText('9:40 AM · Bot');
     // the phase at the receiver now ends at the tap
-    await expect(weeks(page).locator('.wk-trip[data-trip="T1"] .wk-phases .ns-row', { hasText: 'At the receiver' }).first()).toContainText(/→ .*5:15 PM/);
+    await expect(weeks(page).locator(`${TIME} .wk-phases .ns-row`, { hasText: 'At the receiver' }).first()).toContainText(/→ .*5:15 PM/);
   });
 });
 
@@ -540,11 +579,13 @@ test.describe('correct the pickup and delivery times (Part 12)', () => {
       { drive: -73, until: '2026-12-09T02:00:00Z' },
     ],
   });
-  const trip = (page: Page) => weeks(page).locator('.wk-trip[data-trip="T1"]');
+  // the moments and the sheet's row are on the trip's Stops and phases screen (design C)
+  const trip = (page: Page) => weeks(page).locator('.wk-trip-sub[data-trip="T1"][data-sub="time"]');
   const moment = (page: Page, name: string) => trip(page).locator('.wk-phases .ns-row', { hasText: name });
 
   test('the sheet shows each moment with its source and the recorded stops near it; a correction wins, and clears', async ({ page }) => {
     await boot(page, '/?tab=weeks&trip=T1', { facts: FIX_FACTS, loads: () => [T1] });
+    await openTripSub(weeks(page).locator('.wk-trip[data-trip="T1"]'), 'time');
     await expect(moment(page, 'Left the receiver')).toContainText('4:00 PM · ≈ Appointment', { timeout: 20_000 });
     await trip(page).getByRole('button', { name: /Correct the pickup and delivery times/ }).click();
     const sheet = page.getByRole('dialog', { name: 'Correct the pickup and delivery times' });

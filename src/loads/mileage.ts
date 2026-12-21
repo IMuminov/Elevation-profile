@@ -1,5 +1,7 @@
 // Mileage log (pure + a tiny store): the truck's miles since the rental was picked up, compared with the loaded miles
-// of the loads done since then. What is left is deadhead and personal driving.
+// of the loads done since then. What is left is deadhead and personal driving. The log also keeps the truck changes
+// (another truck picked up: its miles start again there, MPG is never measured across it) and the times the owner was
+// not in the truck (a rental car to the new truck: no truck miles, fuel, hours or MPG from that drive).
 import { MILEAGE } from '../config';
 import type { KeyValueStorage } from '../truck/state/truckStore';
 import type { Load } from './api';
@@ -13,21 +15,35 @@ export interface Reading {
   /** Miles driven since the rental was picked up. */
   miles: number;
 }
+/** Another truck picked up at `ts` (ms). */
+export interface TruckSwap { id: string; ts: number; place: string }
+/** Not in the truck from `fromTs` to `toTs` (ms): the recording of that time is not the truck's. */
+export interface OffTruck { id: string; fromTs: number; toTs: number; note: string }
 export interface MileageLog {
-  /** When and where the truck was picked up: loads picked up from this date on count. */
-  start: { date: string; place: string };
-  /** Oldest first. */
+  /** When and where the truck was picked up (`ts` when it was a truck change): loads picked up from this date on count. */
+  start: { date: string; place: string; ts?: number };
+  /** Oldest first. Readings before the start date belong to the truck before. */
   readings: Reading[];
+  /** Truck changes, oldest first. */
+  swaps: TruckSwap[];
+  /** Times not in the truck, oldest first. */
+  offTruck: OffTruck[];
 }
 
 export const seedLog = (): MileageLog => ({
   start: { ...MILEAGE.seed.start },
   readings: MILEAGE.seed.readings.map((r) => ({ ...r })),
+  swaps: [],
+  offTruck: [],
 });
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = (x: unknown): x is string => typeof x === 'string' && DATE.test(x) && !Number.isNaN(Date.parse(`${x}T00:00:00Z`));
 const isMiles = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= MILEAGE.maxMiles;
+const isTs = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0 && x < 8.64e15;
+const objs = (x: unknown): Record<string, unknown>[] =>
+  (Array.isArray(x) ? (x as unknown[]) : []).filter((o): o is Record<string, unknown> => typeof o === 'object' && o !== null).slice(0, MILEAGE.maxTruckEvents);
+const text = (x: unknown, max: number): string => (typeof x === 'string' ? x.slice(0, max) : '');
 
 /** Readings oldest first; same date: the smaller reading first. */
 const sortReadings = (rs: Reading[]): Reading[] => [...rs].sort((a, b) => a.date.localeCompare(b.date) || a.miles - b.miles);
@@ -44,8 +60,45 @@ export function parseLog(raw: unknown): MileageLog {
     const o = x as Record<string, unknown>;
     if (typeof o.id === 'string' && isDate(o.date) && isMiles(o.miles)) readings.push({ id: o.id, date: o.date, miles: o.miles });
   }
-  return { start: { date: s.date, place: typeof s.place === 'string' ? s.place.slice(0, 80) : '' }, readings: sortReadings(readings) };
+  const swaps: TruckSwap[] = objs(r.swaps).filter((o) => typeof o.id === 'string' && isTs(o.ts))
+    .map((o) => ({ id: o.id as string, ts: o.ts as number, place: text(o.place, 80) })).sort((a, b) => a.ts - b.ts);
+  const offTruck: OffTruck[] = objs(r.offTruck).filter((o) => typeof o.id === 'string' && isTs(o.fromTs) && isTs(o.toTs) && (o.toTs as number) > (o.fromTs as number))
+    .map((o) => ({ id: o.id as string, fromTs: o.fromTs as number, toTs: o.toTs as number, note: text(o.note, MILEAGE.noteLength) })).sort((a, b) => a.fromTs - b.fromTs);
+  const start = { date: s.date, place: text(s.place, 80), ...(isTs(s.ts) ? { ts: s.ts } : {}) };
+  return { start, readings: sortReadings(readings), swaps, offTruck };
 }
+
+/** The readings of the truck in use now (on or after the start date). */
+export const currentReadings = (log: MileageLog): Reading[] => log.readings.filter((r) => r.date >= log.start.date);
+
+/**
+ * Adds a truck change. The newest one becomes the log's start (its local date `date`): the miles since pickup start
+ * again there; the readings before it stay, as the truck before's.
+ */
+export function addSwap(log: MileageLog, swap: TruckSwap, date: string): { ok: true; log: MileageLog } | { ok: false; error: string } {
+  if (!isTs(swap.ts) || !isDate(date)) return { ok: false, error: 'Pick when the other truck was picked up.' };
+  const swaps = [...log.swaps.filter((x) => x.id !== swap.id), { ...swap, place: swap.place.trim().slice(0, 80) }].sort((a, b) => a.ts - b.ts);
+  const newest = swaps.at(-1)!;
+  const start = newest.id === swap.id ? { date, place: newest.place, ts: newest.ts } : log.start;
+  return { ok: true, log: { ...log, start, swaps } };
+}
+
+/** Takes a truck change out; the start stays where it is (change it with another truck change). */
+export const removeSwap = (log: MileageLog, id: string): MileageLog => ({ ...log, swaps: log.swaps.filter((x) => x.id !== id) });
+
+/** Adds a time not in the truck; it may not overlap another one. */
+export function addOffTruck(log: MileageLog, o: OffTruck, now: number): { ok: true; log: MileageLog } | { ok: false; error: string } {
+  if (!isTs(o.fromTs) || !isTs(o.toTs)) return { ok: false, error: 'Pick both times.' };
+  if (o.toTs <= o.fromTs) return { ok: false, error: 'The end must be after the start.' };
+  if (o.fromTs > now) return { ok: false, error: 'The start is in the future.' };
+  if (o.toTs - o.fromTs > MILEAGE.maxOffTruckDays * 86_400_000) return { ok: false, error: `At most ${MILEAGE.maxOffTruckDays} days at a time.` };
+  const rest = log.offTruck.filter((x) => x.id !== o.id);
+  if (rest.some((x) => x.fromTs < o.toTs && o.fromTs < x.toTs)) return { ok: false, error: 'It overlaps another time not in the truck.' };
+  const next = { ...o, note: o.note.trim().slice(0, MILEAGE.noteLength) };
+  return { ok: true, log: { ...log, offTruck: [...rest, next].sort((a, b) => a.fromTs - b.fromTs) } };
+}
+
+export const removeOffTruck = (log: MileageLog, id: string): MileageLog => ({ ...log, offTruck: log.offTruck.filter((x) => x.id !== id) });
 
 /** Text typed in the miles box → miles ("6,246.9" reads). */
 export function parseMilesText(text: string): { ok: true; value: number } | { ok: false; error: string } {
@@ -60,12 +113,13 @@ export function parseMilesText(text: string): { ok: true; value: number } | { ok
 export function addReading(log: MileageLog, r: Reading): { ok: true; log: MileageLog } | { ok: false; error: string } {
   if (!isDate(r.date)) return { ok: false, error: 'Pick the date of the reading.' };
   if (r.date < log.start.date) return { ok: false, error: 'The reading is before the truck was picked up.' };
-  const rest = log.readings.filter((x) => x.date !== r.date);
+  const rest = currentReadings(log).filter((x) => x.date !== r.date);
+  const older = log.readings.filter((x) => x.date < log.start.date);
   const before = rest.filter((x) => x.date < r.date).at(-1);
   const after = rest.find((x) => x.date > r.date);
   if (before && r.miles < before.miles) return { ok: false, error: `Less than the ${before.date} reading (${before.miles.toLocaleString('en-US')} mi).` };
   if (after && r.miles > after.miles) return { ok: false, error: `More than the ${after.date} reading (${after.miles.toLocaleString('en-US')} mi).` };
-  return { ok: true, log: { ...log, readings: sortReadings([...rest, r]) } };
+  return { ok: true, log: { ...log, readings: sortReadings([...older, ...rest, r]) } };
 }
 
 export const removeReading = (log: MileageLog, id: string): MileageLog => ({ ...log, readings: log.readings.filter((r) => r.id !== id) });
@@ -115,7 +169,7 @@ export function splitReading(log: MileageLog, reading: Reading, loads: readonly 
 
 /** Every reading split, newest first, with the miles since the reading before it. */
 export function mileageHistory(log: MileageLog, loads: readonly Load[]): (MileageSplit & { sincePrev: { driven: number; loaded: number; other: number } | null })[] {
-  const splits = log.readings.map((r) => splitReading(log, r, loads));
+  const splits = currentReadings(log).map((r) => splitReading(log, r, loads));
   return splits.map((s, i) => {
     const p = splits[i - 1];
     return { ...s, sincePrev: p ? { driven: s.driven - p.driven, loaded: s.loaded - p.loaded, other: s.other - p.other } : null };

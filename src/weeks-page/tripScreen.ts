@@ -1,42 +1,33 @@
-// The Trip screen (docs/WEEKS_TRIPS_PLAN.md §6.3), pushed over Weeks (`?tab=weeks&trip=<load id>`): header, hero and
-// tiles, the receipt, the trip in time and its phases, the load, miles, fuel, what this stands on, and the actions.
-// The trip chart, stops and driving read the Trip Logger's track (Part 8); road, weather and where the fuel went, the
-// fuel model's run over the trip's days (Part 9). A section without its data draws `—` and the reason, so the page has one shape. Every figure is the work model's (I5); the card prints the same ones.
-import { destinationTime } from '../history/arrival';
-import { sharedDepartureDb } from '../history/departureStore';
-import { preferences, savePreferences, historyScope } from '../history/scope';
+// The Trip screen (docs/WEEKS_TRIPS_PLAN.md §6.3), pushed over Weeks (`?tab=weeks&trip=<load id>`), as design C "Four
+// answers" (owner, 2026-12-20): four cards, each a question the owner asks of a trip and its answer against his usual
+// trip — How much did I make? What did it cost me? How long did it take? How did it go? — then a short list of rows.
+// Every older section is one tap away on a screen of its own (`tripDetails.ts`): Money and fuel, Stops and phases,
+// How it went, The load. Every figure is the work model's (I5); the card prints the same ones.
+import { WORK } from '../config';
 import type { Fillup } from '../fuel/fillups';
-import { usdCents, usdWhole } from '../money/summary';
-import { h } from '../ui/dom';
-import { hero } from '../ui/hero';
-import { row, rowGroup } from '../ui/listRow';
-import type { Trip, WorkModel } from '../work/types';
-import { weekLabel } from '../loads/weeks';
-import { tripFuelSection } from './fuelSection';
-import { tripMilesRows } from './milesSection';
-import { phaseBar, phasesSection } from './phaseBar';
-import { loadRows, standsOn } from './standsOn';
-import { drivingSection } from './drivingSection';
-import { stopsSection } from './stopsSection';
-import { cardText } from './tripCard';
-import { tripChart } from './tripChart';
-import { tripReceipt } from './tripReceipt';
-import { confirmDeleteLoad, openRateSheet } from '../entry/loadActions';
 import type { Load } from '../loads/api';
-import { openStampSheet } from '../entry/stampSheet';
-import { STAMP_WORD, stampLabel, type StampKind } from '../entry/stamps';
-import { openWeightSheet } from '../entry/weightSheet';
-import { roadSection, weatherSection } from './roadSection';
+import { weekLabel } from '../loads/weeks';
+import { h } from '../ui/dom';
+import { icon } from '../ui/icons';
+import { row, rowGroup } from '../ui/listRow';
 import type { TerrainProfile } from '../work/terrainOf';
-import { approx, WORDS } from './words';
+import type { Trip, WorkModel } from '../work/types';
+import { costAnswer, madeAnswer } from './tripAnswers';
+import { fuelEstimated } from './tripCard';
+import { SUB_TITLE, type TripSub } from './tripDetails';
+import { timeAnswer, wentAnswer } from './tripWent';
+import { plural, WORDS } from './words';
 
 export interface TripScreenDeps {
   now: number;
   today: string;
   fillups: readonly Fillup[];
+  /** Every trip of the model: "usual" is read off the ones before this trip. */ trips: readonly Trip[];
   /** The model's recorded track (the trip chart). */ track: WorkModel['track'];
   /** All the loads: a Picked up / Delivered time that does not fit is asked about before it is saved. */ loads?: readonly Load[];
   /** The elevation profile of the loaded phase (Part 9), when the trip was modelled. */ profile?: TerrainProfile | null;
+  /** Pushes a screen over the Trip screen (Money and fuel, Stops and phases, How it went, The load): `SUB_SCREEN`. */
+  openSub(t: Trip, kind: TripSub): void;
   openRoute(t: Trip): void;
   openDays(): void;
   /** Draws the trip's recorded track on the Map and shows it. */ showTrack(t: Trip): void;
@@ -49,118 +40,79 @@ export interface TripScreenDeps {
   afterDelete?(): void;
 }
 
-const corrected = (t: Trip): boolean => [t.pickup.arrive, t.pickup.depart, t.delivery.arrive, t.delivery.depart].some((m) => m?.src === 'override');
+const span = (cls: string, ...kids: (Node | string | null)[]): HTMLElement => h('span', { class: cls }, ...kids);
+const pctW = (share: number): string => `${(Math.max(0, Math.min(1, share)) * 100).toFixed(2)}%`;
 
-export function tripTiles(t: Trip, now: number): { label: string; value: string }[] {
-  const c = cardText(t, now);
-  const r = t.money.rates;
-  return [
-    { label: 'Gross per loaded mile', value: r.grossPerLoadedMile === null ? '—' : usdCents(r.grossPerLoadedMile) },
-    { label: 'Earned per loaded mile', value: r.earnedPerLoadedMile === null ? '—' : `${approx(c.est)}${usdCents(r.earnedPerLoadedMile)}` },
-    { label: 'MPG', value: t.fuel.mpg === null ? '—' : `${approx(c.est)}${t.fuel.mpg.toFixed(1)}` },
-    { label: 'Took', value: c.took ?? '—' },
-  ];
+/** A card that opens the screen behind it: the question, a chevron, then the answer. */
+function card(t: Trip, deps: TripScreenDeps, kind: TripSub, ans: string, q: string, ...kids: (Node | null)[]): HTMLElement {
+  return h('button', { type: 'button', class: 'wk-ans', 'data-ans': ans, onclick: () => deps.openSub(t, kind) },
+    span('wk-ans-head', span('wk-ans-q', q), icon('chevronRight', 14)), ...kids);
 }
 
-/** The tolls of a trip not on a statement: typed by hand (Data → Costs keeps them by load). */
-function tollsRow(t: Trip, edit: (t: Trip, opener: HTMLElement) => void): HTMLElement {
-  const r: HTMLElement = row({ title: 'Tolls on this load', value: t.money.tollsUsd ? usdCents(t.money.tollsUsd) : 'Add', icon: 'receipt', onClick: () => edit(t, r) });
-  return rowGroup([r]);
+function madeCard(t: Trip, deps: TripScreenDeps): HTMLElement {
+  const a = madeAnswer(t, deps.trips);
+  const s = a.strip;
+  const strip = s ? h('div', { class: 'wk-strip', role: 'img', 'aria-label': `${a.rank}. Lowest ${s.lo}, ${s.usual}, highest ${s.hi}.` },
+    span('wk-strip-line'), ...s.dots.map((d) => h('span', { class: 'wk-strip-dot', style: `left:${pctW(d)}` })), h('span', { class: 'wk-strip-me', style: `left:${pctW(s.me)}` })) : null;
+  return h('section', { class: 'wk-ans wk-ans-made', 'data-ans': 'made', 'aria-label': a.caption },
+    span('wk-ans-head', span('wk-ans-q', a.caption)),
+    h('span', { class: 'wk-ans-value', 'data-tone': a.tone ?? undefined }, a.value),
+    span('wk-ans-sub', a.sub),
+    a.rank ? h('p', { class: 'wk-ans-rank' }, a.rank) : null,
+    strip,
+    s ? h('div', { class: 'wk-strip-labels', 'aria-hidden': 'true' }, span('', s.lo), span('', s.usual), span('', s.hi)) : null);
+}
+
+function costCard(t: Trip, deps: TripScreenDeps): HTMLElement {
+  const a = costAnswer(t, deps.trips);
+  return card(t, deps, 'money', 'cost', 'What did it cost me?',
+    span('wk-ans-line1', span('wk-ans-value wk-ans-mid', a.value), span('wk-ans-sub', a.sub)),
+    span('wk-cost-parts', ...a.parts.map((p) => h('span', { class: 'wk-cost-part', 'data-part': p.id },
+      span('wk-cost-top', span('wk-cost-l', p.label, p.note ? span('wk-cost-n', ` ${p.note}`) : null), h('b', null, p.value)),
+      span('wk-cost-track', h('span', { class: 'wk-cost-fill', style: `width:${pctW(p.share)}` }))))),
+    a.line ? h('span', { class: 'wk-ans-line', 'data-tone': a.line.tone }, a.line.text) : null);
+}
+
+function timeCard(t: Trip, deps: TripScreenDeps): HTMLElement {
+  const a = timeAnswer(t, deps.now);
+  const total = a.parts.reduce((s, p) => s + p.hours, 0);
+  const bar = total > 0 ? h('span', { class: 'wk-hours-bar', 'aria-hidden': 'true' }, ...a.parts.filter((p) => p.hours > 0).map((p) =>
+    h('span', { 'data-part': p.id, style: `flex:${(p.hours / total).toFixed(4)} 1 0` }, p.hours / total >= 0.18 ? p.label : ''))) : null;
+  return card(t, deps, 'time', 'time', a.caption,
+    span('wk-ans-line1', span('wk-ans-value wk-ans-mid', a.value), span('wk-ans-sub', a.sub)),
+    bar,
+    a.parts.length ? span('wk-legend', ...a.parts.map((p) => span('wk-legend-item', h('span', { class: 'wk-legend-sw', 'data-part': p.id }), span('', p.label), h('b', null, p.value)))) : null,
+    a.idle ? span('wk-ans-note', a.idle) : null,
+    a.parts.length && !a.recorded ? span('wk-ans-note', `Driving and rest: — ${WORDS.noRecording}`) : null);
+}
+
+function wentCard(t: Trip, deps: TripScreenDeps): HTMLElement {
+  const a = wentAnswer(t, deps.trips, deps.now);
+  return card(t, deps, 'went', 'went', a.caption,
+    a.word ? span('wk-ans-line1', span('wk-ans-value wk-ans-mid', a.word), span('wk-ans-sub', a.sub)) : span('wk-ans-sub wk-ans-none', a.sub),
+    span('wk-went', ...a.boxes.map((b) => h('span', { class: 'wk-went-box', 'data-tone': b.tone, 'data-id': b.id }, span('wk-went-l', b.label), span('wk-went-t', b.text)))));
 }
 
 export function tripScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
-  const { now } = deps;
-  const c = cardText(t, now);
+  const est = fuelEstimated(t);
   const week = t.weekKey ? weekLabel(t.weekKey, deps.today) : null;
-  const head = h('header', { class: 'wk-trip-head' },
-    h('h3', { class: 'wk-trip-title' }, c.title),
-    h('p', { class: 'wk-trip-meta' }, [t.load.loadNo, t.load.broker].filter(Boolean).join(' · '),
-      week ? h('span', { class: 'wk-chip' }, `${week.name} · ${week.range}`) : h('span', { class: 'wk-chip' }, WORDS.undated),
-      h('span', { class: 'wk-chip', 'data-status': t.status }, c.status)));
-  const earned = t.money.earnedUsd;
-  const top = hero({ caption: WORDS.tripEarned, value: c.earned, tone: earned === null ? undefined : earned < 0 ? 'bad' : 'ok', sub: t.money.grossUsd === null ? 'no rate yet' : `from ${usdWhole(t.money.grossUsd)} gross` });
-  top.classList.add('wk-trip-hero');
-  const tiles = h('div', { class: 'ns-tiles wk-tiles' }, ...tripTiles(t, now).map((x) => h('div', { class: 'ns-tile' }, h('span', { class: 'ns-tile-l' }, x.label), h('span', { class: 'ns-tile-v' }, x.value))));
-  const stands = standsOn(t);
-  const departureForecast = h('div', { hidden: true });
-  const prefs = preferences();
-  const active = historyScope();
-  const scope = active ? prefs.assignments[t.id] ?? active : null;
-  if (scope) void sharedDepartureDb().then(async db => Promise.all([db.original(scope,t.id),db.candidates(scope,t.id)])).then(([record,versions]) => {
-    if (historyScope() !== active) return;
-    const latest = versions.filter(v => v.id !== record?.id && (!record || v.createdAt >= record.createdAt)).sort((a,b) => b.createdAt-a.createdAt)[0];
-    const updates = latest ? [row({title: latest.version === 'reroute' ? 'Reroute estimate' : latest.remainingFromM != null ? 'Remaining route estimate' : latest.version === 'late' ? 'Late full-route estimate' : 'Revised estimate',
-      value:`${latest.curve.fuelGal.at(-1)?.toFixed(1)} gal`,subtitle:`${new Date(latest.createdAt).toLocaleString()} · ${latest.remainingFromM == null ? '' : 'Partial coverage · '}Moving fuel only · excluded from original scoring`})] : [];
-    if (!record) {
-      if (latest) {
-        departureForecast.replaceChildren(rowGroup(updates,{heading:'No locked departure forecast'}));
-        departureForecast.hidden=false;
-      }
-      return;
-    }
-    const pair = record.paired;
-    const curve = pair?.promoted ? pair.personal : record.curve;
-    const idle = pair ? (pair.promoted ? pair.personalIdlePerM : pair.genericIdlePerM) * (curve.distanceM.at(-1) ?? 0) : 0;
-    const gal = (curve.fuelGal.at(-1) ?? 0) + idle;
-    const seconds = curve.timeS.at(-1);
-    if (gal === undefined || seconds === undefined) return;
-    departureForecast.replaceChildren(rowGroup([
-      row({ title: 'Original departure forecast', value: `${gal.toFixed(1)} gal`, subtitle: pair ? `Loaded route including ${idle.toFixed(1)} gal planned idle · ${pair.promoted ? 'personalized' : 'generic'}` : 'Loaded route, moving fuel only' }),
-      ...(pair?.deadheadGal != null ? [row({title:'All planned miles',value:`${(gal+pair.deadheadGal).toFixed(1)} gal`,subtitle:'Includes estimated deadhead fuel'})] : []),
-      ...(pair?.promoted && pair.stopS != null ? [row({title:'Expected arrival',value:destinationTime((record.departedAt ?? record.createdAt)+(seconds+pair.stopS)*1000,t.load.delivery),subtitle:`Includes ${Math.round(pair.stopS/60)} min of expected stops`})] : []),
-      ...updates,
-      ...(t.miles.gps != null ? [row({title:'Recorded vs planned loaded distance',value:`${(t.miles.gps-(curve.distanceM.at(-1) ?? 0)/1609.344).toFixed(1)} mi`,subtitle:'GPS miles minus original route miles'})] : []),
-      row({ title: 'Predicted moving time', value: `${(seconds / 3600).toFixed(1)} h` }),
-    ], { heading: 'Departure forecast' }));
-    departureForecast.hidden = false;
-  }).catch(() => undefined);
-  const actions: HTMLElement[] = [
-    row({ title: 'Open the route on the Map', icon: 'foldedMap', onClick: () => deps.openRoute(t) }),
-    row({ title: WORDS.showTrack, subtitle: deps.track ? 'From the Trip Logger' : `— ${WORDS.noRecording}`, icon: 'foldedMap', onClick: () => deps.showTrack(t) }),
-    row({ title: 'Open the recorded days', subtitle: 'Data → Recorded days', icon: 'list', onClick: () => deps.openDays() }),
-  ];
-  const fix: HTMLElement = row({ title: 'Correct the pickup and delivery times', subtitle: corrected(t) ? 'Some times are corrected by hand' : 'Typed by you, else Picked up / Delivered, else the Trip Logger at the address, else the load’s own times', icon: 'clock', onClick: () => deps.correct(t, fix) });
-  actions.push(fix);
-  if (active && scope !== active) actions.push(row({ title:'Assign to current truck and trailer',
-    subtitle:`${prefs.vehicle} · ${prefs.trailer}`,onClick:() => {
-      if (active !== historyScope()) return;
-      const p = preferences();
-      p.assignments[t.id] = active;
-      savePreferences(p);
-      void import('../history/runtime').then(m => m.rebuildHistory());
-    } }));
-  // typed in the app (phases/11): the bot's own Picked up / Delivered times, the rate, and deleting the load
-  const stampRow = (kind: StampKind): HTMLElement => {
-    const at = kind === 'pickedUp' ? t.load.pickedUpAt : t.load.deliveredAt;
-    const r: HTMLElement = row({ title: STAMP_WORD[kind], value: at ? stampLabel(at) : 'Not tapped', icon: 'pencil', onClick: () => openStampSheet({ load: t.load, kind, opener: r, loads: deps.loads }) });
-    return r;
-  };
-  const rateRow: HTMLElement = row({ title: 'Rate', value: t.load.rate != null ? usdWhole(t.load.rate) : 'Add', icon: 'pencil', onClick: () => openRateSheet({ load: t.load, opener: rateRow }) });
-  const deleteRow: HTMLElement = row({ title: 'Delete load', icon: 'trash', onClick: () => confirmDeleteLoad({ load: t.load, opener: deleteRow, onDeleted: deps.afterDelete }) });
-  actions.push(deleteRow);
+  const open = (kind: TripSub): void => deps.openSub(t, kind);
+  const drove = deps.track !== null && t.miles.gps !== null;
+  const fix: HTMLElement = row({ title: 'Correct the times', subtitle: 'Picked up, delivered, arrived', icon: 'clock', onClick: () => deps.correct(t, fix) });
+  const made = madeAnswer(t, deps.trips);
+  const usual = made.strip !== null || costAnswer(t, deps.trips).line !== null;
+  const notes = [
+    usual ? `“Usual” is the middle of your last ${WORK.ui.usualTrips} trips.` : null,
+    est ? '≈ Fuel is an estimate until the next fill-up.' : null,
+  ].filter((x): x is string => x !== null);
   return h('div', { class: 'ns-content wk-trip', 'data-trip': t.id },
-    head, top, tiles,
-    tripReceipt(t, now),
-    deps.editTolls && !t.money.settlementId ? tollsRow(t, deps.editTolls) : null,
-    h('section', { class: 'wk-time' }, phaseBar(t, now), tripChart(t, deps.track, now)),
-    phasesSection(t, now),
-    stopsSection(t.stops, t, t.phases.some((p) => p.time.movingS !== null)),
-    rowGroup([rateRow, stampRow('pickedUp'), stampRow('delivered')], { heading: 'Typed in the app' }),
-    rowGroup(loadRows(t).map((x) => {
-      if (x.label !== 'Gross weight') return row({ title: x.label, value: x.value });
-      // the scale weight is typed here (phases/10): a pencil row that opens the Scale weight sheet
-      const r: HTMLElement = row({ title: x.label, value: x.value, icon: 'pencil', onClick: () => openWeightSheet({ load: t.load, opener: r }) });
-      r.setAttribute('aria-label', `${x.label}, ${x.value}. Change the scale weight`);
-      return r;
-    }), { heading: 'Load' }),
-    rowGroup(tripMilesRows(t).map((x) => row({ title: x.label, value: x.value })), { heading: 'Miles' }),
-    tripFuelSection(t, deps.fillups, new Date(now)),
-    departureForecast,
-    deps.fuelStatus?.(t) ?? null,
-    roadSection(t, deps.profile),
-    weatherSection(t),
-    drivingSection(t),
-    h('section', { class: 'ns-group wk-stands' }, h('h2', { class: 'ns-group-title' }, 'What this stands on'),
-      h('ul', { class: 'wk-stands-list' }, ...stands.map((s) => h('li', { 'data-level': s.level }, s.text, s.fix ? h('span', { class: 'wk-fix' }, ` ${s.fix}.`) : null)))),
-    rowGroup(actions, { heading: 'Actions' }));
+    h('div', { class: 'wk-ans-grid' }, madeCard(t, deps), costCard(t, deps), timeCard(t, deps), wentCard(t, deps)),
+    rowGroup([
+      row({ title: SUB_TITLE.load, subtitle: [t.load.loadNo, t.load.broker, week ? week.name : WORDS.undated].filter(Boolean).join(' · '), icon: 'list', onClick: () => open('load') }),
+      row({ title: SUB_TITLE.time, value: t.stops.length ? plural(t.stops.length, 'stop') : undefined, icon: 'flag', onClick: () => open('time') }),
+      drove ? row({ title: 'Show the drive on the Map', icon: 'foldedMap', onClick: () => deps.showTrack(t) })
+        : row({ title: 'Open the route on the Map', icon: 'foldedMap', onClick: () => deps.openRoute(t) }),
+      fix,
+    ]),
+    notes.length ? h('p', { class: 'wk-foot-note wk-ans-foot' }, notes.join(' ')) : null);
 }

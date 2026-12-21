@@ -18,6 +18,7 @@ import { allocate, milesTier, type FuelPlan, type FuelSpan, type IntervalAlloc, 
 import { enrichKey, modelTier, recordFor, type EnrichRecord } from './enrich';
 import { routeTerrain, scaledParts } from './enrichApply';
 import type { TerrainProfile } from './terrainOf';
+import type { Span } from './offTruck';
 import { fuelTimeline, type ClosedInterval } from './intervals';
 import { gapsOf, noFuel, type TripSpan } from './gaps';
 import type { DayFacts } from './dayFacts';
@@ -50,6 +51,8 @@ export interface WorkInput {
   /** Trip enrichment (Part 9) by `enrichKey`: the model's gallons per slice, parts, terrain, weather. */ enrich: Readonly<Record<string, EnrichRecord>>;
   /** Stops given directly (tests); default: the facts' stops, linked to loads by `places`. */ stops?: readonly Stop[];
   /** The track over a span given directly (tests); default: the facts'. None of either: no GPS figure anywhere. */ gps?: GpsOf | null;
+  /** The mileage log's truck changes (ms) and times not in the truck; none: one truck, always in it. */
+  truck?: { swaps: readonly number[]; offTruck: readonly Span[] };
   now: number;
 }
 
@@ -92,7 +95,7 @@ function recordingNote(track: Track, fromTs: number, toTs: number, used: Num | n
 /** The whole model. Trips in trip order; weeks newest first (the current week is always there). */
 export function buildWork(input: WorkInput): WorkModel {
   const { now, settlements } = input;
-  const track = input.facts.length ? trackOf({ facts: input.facts, places: input.places ?? [], fillups: input.fillups }) : null;
+  const track = input.facts.length ? trackOf({ facts: input.facts, places: input.places ?? [], fillups: input.fillups, offTruck: input.truck?.offTruck ?? [] }) : null;
   const stops = input.stops ?? track?.stops ?? [];
   const gpsOf = input.gps ?? track?.gps ?? null;
   const timeOf = (p: { startTs: number; endTs: number | null }): Phase['time'] | null => {
@@ -180,7 +183,7 @@ export function buildWork(input: WorkInput): WorkModel {
     settledWeeks: new Set(settlements.map((s) => mondayOfDate(s.periodStart))), gpsOf,
   });
   // §6.2 section 8: the calendar week cut out of every trip's phases and the week's gap pieces
-  for (const w of weeks) if (w.status !== 'future') w.hours = weekHours(w.key, trips, w.between.pieces, now, track?.time ?? null);
+  for (const w of weeks) if (w.status !== 'future') w.hours = weekHours(w.key, trips, w.between.pieces, now, track?.time ?? null, input.truck?.offTruck ?? []);
   const live = trips.filter((t) => t.status !== 'booked' && t.status !== 'closed');
   return {
     trips, gaps, weeks, undated: ordered.undated, intervals: fuel.intervals, current: live[live.length - 1] ?? null, seen,
@@ -207,7 +210,7 @@ function fuelOf(input: WorkInput, trips: readonly Trip[], gaps: readonly Gap[], 
   const { now } = input;
   const plan: FuelPlan = input.fuelPlan ?? { mpg: planningFuel(input.fillups).mpg, idleGalPerH: TRUCK.priors.idleFuelGalPerH, runMph: TRIP.engineHours.fallbackRunMph };
   // with a track, fill-up times are read on the zone the truck was in that day (as the track's links read them)
-  const timeline = fuelTimeline(input.fillups, track?.zone ?? WORK.weekZone);
+  const timeline = fuelTimeline(input.fillups, track?.zone ?? WORK.weekZone, input.truck?.swaps ?? []);
   const pieceId = (p: Gap['pieces'][number]): string => `${p.gapId}@${p.startTs}`;
   const gps = input.gps ?? track?.gps ?? null;
   const spans: FuelSpan[] = [];

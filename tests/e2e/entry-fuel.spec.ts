@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, openDataItem } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openDataItem, openTripSub } from './helpers';
 
 const BOT = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -91,6 +91,7 @@ test('the scale weight is entered from the trip and sent', async ({ page }) => {
   await page.goto('/?tab=weeks&debug');
   await page.waitForFunction(() => Boolean(window.__outbox));
   await page.goto(`/?tab=weeks&trip=${encodeURIComponent(LOAD.id)}`);
+  await openTripSub(page.locator(`.wk-trip[data-trip="${LOAD.id}"]`), 'load');
   const row = page.getByRole('button', { name: /Gross weight/ });
   await expect(row).toBeVisible();
   await row.click();

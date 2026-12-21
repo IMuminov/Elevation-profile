@@ -2556,6 +2556,21 @@ short list", from three mock-ups); and every action that changes data asks first
 | `src/ui/undo.ts` + `UNDO.ms` (8 s) in config: a change to the bot (load, fill-up, weight, rate, stop time, delete) is saved on the phone with `holdUntil` and not sent until the Undo toast is gone, so Undo only drops it. Changes saved after it wait too, so the bot gets them in order. Changes kept on the device (costs, readings, truck settings, learning resets) are put back as they were. | Undo of something already sent would need a second change to the bot (and a bot that may not support undoing every kind); holding it is simpler and always works. The cost: a change reaches the bot 8 s later. |
 | The old map Settings dialog's Reset (a modal dialog, where a sheet would open behind it) arms on the first tap and resets on a second tap within 5 s. | Same rule, without `window.confirm`. |
 
+## 2026-12-20 — Trip screen redesigned (design C, "Four answers")
+Owner's request: the Trip screen (Weeks → a trip) in the new look, answering how much I made, what it cost me, how long it
+took and how it went. The owner picked design C from four mock-ups.
+
+| What | Why |
+|---|---|
+| The Trip screen is four cards titled with the owner's questions: "How much did I make?" (net, the gross and $ a loaded mile, the rank among the last trips and a dot strip), "What did it cost me?" (fuel, company cut and tolls as bars; fuel against the usual), "How long did it take?" (one bar: shipper, driving, rest, fuel stops, other stops, receiver; engine idling as a line), "How did it go?" (one word over boxes: on time, mileage, pickup wait, driving, road and weather). Live trips ask "How much will I make?", "How long so far?", "How is it going?". Pure logic in `tripAnswers.ts` and `tripWent.ts`, tested. | The four questions, answered on the first screen. |
+| "Usual" is the middle (median) of the last 12 closed trips (`WORK.ui.usualTrips`), shown only with at least 3 (`usualMin`). Thresholds in `WORK.ui`: a slow shipper from 1.5 h, 15 min late grace, up to 3 hard brakes or turns is smooth, $10 of fuel is "about usual", and a one-word verdict only with at least 2 things judged (`judgeMin`). | Plain comparisons the owner can trust; one judged box is too little for "Great". |
+| The on-time box is titled "On time" or "Late" from the data (the mock-up always said ON TIME); with no recorded arrival it says so, and a live trip says "not there yet". | Never claim what was not recorded. |
+| The old sections move onto four pushed screens (`tripDetails.ts`): Money and fuel (receipt, tolls, fuel, departure forecast, fuel status), Stops and phases (phase bar, chart, phases, stops, Correct the times, Map, recorded days), How it went (road, weather, driving, what this stands on), The load (typed in the app, load rows, miles, actions). The cards for cost, time and how it went open their screen. | Same as the Week redesign: nothing removed, only off the first screen. |
+| The stack's pushed screens can have a subtitle and a look (`StackScreen.subtitle`, `look`, `retitle(title, subtitle)`); the trip bar is a round ‹ button with the route and "Dec 8 – 9 · 870 mi · Closed". The scrolling body of a pushed screen takes keyboard focus (`tabindex=0`, ring on keyboard focus only). | The mock-up's bar; a screen with no buttons (How it went) must still scroll from a keyboard (axe `scrollable-region-focusable`). |
+| Pushed screens keep a Refresh button. | Pull-to-refresh works only on the page's base screen. |
+| "Rest" instead of the mock-up's "10-h break"; "The load" row shows load number · broker · week as a line under it, not a value on the right. | Rest stops are not always 10 h; the line is too long for the right side on a phone. |
+| Delete load on the trip now closes all the pushed screens. | The trip and its sub-screens are gone. |
+
 ## 2026-12-20 — The Map page redesigned around route planning: two views, tolls inside Route, no simulator (owner's request)
 Owner's request: map, route, tolls and elevation as one page built for planning a load's route (tolls, comparing routes,
 what each costs and the difference); the simulator removed; a route that follows how the truck is really driven; a
@@ -2608,3 +2623,12 @@ chose **head to head**, with **fuel added to tolls** (money as one factor in the
 | The weather line under each route (`weatherLine`) and the route-list styles were removed with the list; the "Weather on each route" sheet stays. "How this is worked out" explains the order and the margins. | No dead code. |
 | Tests: unit tests for the decision, the sentence, the climbs and the pickup rule; e2e `compare.spec.ts` (head to head, Hide / Show), the toll comparisons in `ipad.spec.ts` rewritten for the new card, the live-load tests in `mapmodes.spec.ts` now start away from the pickup, plus one near it that waits and shows the whole trip. | No check was weakened. |
 
+## 2026-12-20 — Truck changes and times not in the truck (owner's request)
+| What | Why |
+|---|---|
+| Kept in the mileage log (`swaps: [{ id, ts, place }]`, `offTruck: [{ id, fromTs, toTs, note }]`, `start.ts`), which already syncs to the bot with the costs (`POST /api/work/costs`, rev'd, three-way merge by row id). No new endpoint. | The log is already "the truck since pickup"; a new truck is a new start. One sync path, no new bot call. The bot (2026-12-20a) keeps the two lists; an older bot drops them, so deploy the bot first. |
+| `src/work/offTruck.ts`: the day facts' samples, segments and stops centred in a time not in the truck are cut out before the work model reads them; the holes of the whole recording are cut at its edges; GPS coverage leaves that time out. | One cut fixes trip and gap GPS miles (deadhead), time, idle, engine hours, the fuel spans and the history. The jump from the broken truck to the new one is not a hole the truck "moved" across. |
+| Week hours have an eighth class, `offTruckS` ("Not in the truck"), shown only in a week that has some. | Otherwise the rental drive would read as "Stopped, engine off" or "Not recorded". |
+| `fillupIntervals` takes the truck change times (default: the app's mileage log, `src/loads/truckLog.ts`). An interval across one gets flag `truck-change`: no MPG, never usable, its gallons and dollars still counted. | The later fill-up filled another truck's tank and its trip counter is that truck's. |
+| A truck change moves the log's start (date, place) when it is the newest; readings before the start stay stored as the old truck's but are not shown or compared. | The new truck's dash miles start at 0. |
+| Not done: the Trip Logger's own day screens still show the rental drive as recorded (they show what the phone saw); only the work model (Weeks, Today, money, history) leaves it out. | The day screens are a record of the phone, not of the truck. |
