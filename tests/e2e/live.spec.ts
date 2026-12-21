@@ -54,7 +54,11 @@ test('driving: the bar shows the grade, follows the truck, and the off-route not
   expect(st.liveMode).toBe('gps');
   expect(st.progress!.offRoute).toBe(false);
   expect(st.lookahead).not.toBeNull();
-  await expect(page.locator('.me-marker')).toHaveCount(1);
+  // a phone drives on the Elevation view, where the map is covered and draws nothing: the truck is there once the map shows
+  const mode = await page.evaluate(() => window.__store!.get().mapMode);
+  await showMode(page, 'route');
+  await expect(page.locator('.me-marker')).toBeVisible();
+  await showMode(page, mode);
 
   // the truck moves on
   const d1 = st.progress!.distanceAlong;
