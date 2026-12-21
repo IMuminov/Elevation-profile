@@ -127,7 +127,7 @@ test('while driving, the truck is in the part of the map you can see, above the 
   expect(w.y).toBeGreaterThan(w.top);
   expect(w.y).toBeLessThan(w.sheetTop - 20);
   expect(w.y).toBeGreaterThan((w.top + w.sheetTop) / 2);
-  // the drive bar is the first thing in the sheet, in view above the page bar, with Stop in reach (a 44 px target)
+  // the drive bar is the first thing in the sheet, in view above the page bar, as a slim column of pictures
   const vp = page.viewportSize()!;
   const bb = (await bar.boundingBox())!;
   const nav = (await page.locator('.nav-shell').boundingBox())!;
@@ -136,14 +136,10 @@ test('while driving, the truck is in the part of the map you can see, above the 
   expect(bb.x + bb.width).toBeLessThanOrEqual(vp.width);
   expect(bb.y + bb.height).toBeLessThanOrEqual(nav.y + 0.5);
   const card = (await page.locator('.route-card').boundingBox())!;
-  expect(card.y).toBeGreaterThanOrEqual(bb.y + bb.height); // the Route card comes after it
-  await expect(bar.locator('.db-cell')).toHaveCount(4);
-  await expect(bar.locator('.db-cell[data-key="left"] .db-num')).toContainText(/\d/);
-  const stop = bar.getByRole('button', { name: 'Stop', exact: true });
-  const sb = (await stop.boundingBox())!;
-  expect(sb.width).toBeGreaterThanOrEqual(44);
-  expect(sb.height).toBeGreaterThanOrEqual(44);
-  await stop.click();
+  expect(card.x).toBeGreaterThanOrEqual(bb.x + bb.width - 1); // the Route card steps right of it
+  await expect(bar.locator('.db-cell')).toHaveCount(3);
+  await expect(bar.locator('.db-cell[data-key="grade"] .db-num')).toContainText(/\d/);
+  await page.locator('.route-card').getByRole('button', { name: 'Stop driving' }).click();
   await expect.poll(() => page.evaluate(() => window.__store!.get().liveMode)).toBe('off');
   await expect(bar).toBeHidden();
 });

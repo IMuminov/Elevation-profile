@@ -295,7 +295,8 @@ test('full screen button on the phone Elevation view hides the page bar and give
 });
 
 test('the live city name sits in the free room of the distance-label row, stays put, and changes only for a new city', async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, baseURL: 'http://localhost:4173', serviceWorkers: 'block' });
+  // 430 wide: the drive bar's column takes 64 px beside the chart, and the name needs what is left after the next state
+  const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, baseURL: 'http://localhost:4173', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
@@ -356,58 +357,59 @@ test('the live city name sits in the free room of the distance-label row, stays 
 
 // upright and rotated: two tests, so one arrangement's failure does not hide the other's result
 for (const [vw, vh] of [[360, 780], [780, 360]] as const) {
-  test(`while driving, the drive bar sits above the chart in the Elevation view (${vw}x${vh}): four readings and Stop, nothing cut off or covered`, async ({ browser }) => {
+  test(`while driving, the drive bar is a slim column left of the chart in the Elevation view (${vw}x${vh}): temperature, wind, grade; no words, no Stop; nothing cut off or covered`, async ({ browser }) => {
     const page = await phone(browser, vw, vh);
     const bar = page.locator('.drive-bar');
     await expect(bar).toBeHidden(); // planning: no bar
     await startDriving(page, [-74.1724, 40.7357]); // the route's start (made up for the test)
     await expect(page.locator('#app')).toHaveClass(/graph-focus/);
     await expect(bar).toBeVisible();
-    await expect(bar.locator('.db-cell[data-key="left"] .db-num')).toContainText(/\d/);
-    await expect(bar.locator('.db-cell[data-key="elev"] .db-num')).toContainText(/\d/);
+    await expect(bar.locator('.db-cell[data-key="grade"] .db-num')).toContainText(/\d/);
     await page.waitForTimeout(500);
     const m = await page.evaluate(() => {
       const box = (e: Element) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
       const q = (sel: string) => box(document.querySelector(sel)!);
       return {
         vw: window.innerWidth, vh: window.innerHeight,
-        bar: q('.drive-bar'), menu: q('.map-menu'), wrap: q('.pp-chart-wrap'), stop: q('.db-stop'), plot: q('.pp-chart .u-over'), nav: q('.nav-shell'),
+        bar: q('.drive-bar'), menu: q('.map-menu'), wrap: q('.pp-chart-wrap'), plot: q('.pp-chart .u-over'), nav: q('.nav-shell'),
         cells: [...document.querySelectorAll<HTMLElement>('.drive-bar .db-cell')].map((e) => ({
           key: e.dataset.key, ...box(e),
           // a figure wider than its cell would run under its neighbour
           cut: [...e.querySelectorAll<HTMLElement>('.db-num, .db-sub')].some((n) => n.getBoundingClientRect().right > e.getBoundingClientRect().right + 1),
         })),
-        // the chart header's buttons (chart span, full screen) that lie over the drive bar's Stop
-        overStop: [...document.querySelectorAll<HTMLElement>('.pp-head-actions button')].filter((e) => {
-          const a = e.getBoundingClientRect(), s = document.querySelector('.db-stop')!.getBoundingClientRect();
+        stops: document.querySelectorAll('.db-stop').length,
+        labels: document.querySelectorAll('.db-label').length,
+        // the chart header's buttons (chart span, full screen) that lie over the column
+        overBar: [...document.querySelectorAll<HTMLElement>('.pp-head-actions button')].filter((e) => {
+          const a = e.getBoundingClientRect(), s = document.querySelector('.drive-bar')!.getBoundingClientRect();
           return a.width > 0 && a.height > 0 && a.left < s.right && a.right > s.left && a.top < s.bottom && a.bottom > s.top;
         }).map((e) => e.getAttribute('aria-label')),
         overflowX: document.documentElement.scrollWidth > window.innerWidth,
       };
     });
-    expect(m.cells.map((c) => c.key)).toEqual(['left', 'elev', 'grade', 'next']);
+    expect(m.cells.map((c) => c.key)).toEqual(['temp', 'wind', 'grade']);
+    expect(m.stops).toBe(0);
+    expect(m.labels).toBe(0);
     for (const c of m.cells) {
       expect(c.w).toBeGreaterThan(0);
       expect(c.h).toBeGreaterThan(0);
       expect(c.x).toBeGreaterThanOrEqual(m.bar.x);
-      expect(c.r).toBeLessThanOrEqual(m.stop.x + 0.5); // left of Stop
+      expect(c.r).toBeLessThanOrEqual(m.bar.r + 0.5);
       expect(c.cut, `${c.key} at ${vw}x${vh}`).toBe(false);
     }
-    // under the switch, above the chart, inside the screen
-    expect(m.bar.y).toBeGreaterThanOrEqual(m.menu.b);
-    expect(m.bar.b).toBeLessThanOrEqual(m.wrap.y + 0.5);
+    // a slim column on the left, under the switch, inside the screen, left of the chart and not over it
+    expect(m.bar.w).toBeLessThanOrEqual(64);
     expect(m.bar.x).toBeGreaterThanOrEqual(0);
-    expect(m.bar.r).toBeLessThanOrEqual(m.vw);
+    expect(m.bar.y).toBeGreaterThanOrEqual(m.menu.b - 0.5);
+    expect(m.bar.b).toBeLessThanOrEqual(m.vh);
+    expect(m.bar.r).toBeLessThanOrEqual(m.wrap.x + 0.5);
     expect(m.overflowX).toBe(false);
-    expect(m.stop.w).toBeGreaterThanOrEqual(44);
-    expect(m.stop.h).toBeGreaterThanOrEqual(44);
-    expect(m.stop.r).toBeLessThanOrEqual(m.bar.r);
-    expect(m.overStop, 'buttons lying over Stop').toEqual([]);
-    // the chart is still a chart with the bar above it, and it ends inside the screen
+    expect(m.overBar, 'buttons lying over the column').toEqual([]);
+    // the chart is still a chart beside the column, and it ends inside the screen
     expect(m.plot.h, `plot height at ${vw}x${vh}`).toBeGreaterThanOrEqual(100);
     expect(m.plot.b).toBeLessThanOrEqual(m.vh);
-    // Stop ends driving and the bar goes away (a real tap: it fails if anything lies over the button)
-    await bar.getByRole('button', { name: 'Stop' }).click();
+    // driving ends with the same event the Route card's button sends (the bar has no Stop of its own)
+    await page.evaluate(() => window.dispatchEvent(new Event('ep:stop-nav')));
     await expect.poll(() => page.evaluate(() => window.__store!.get().liveMode)).toBe('off');
     await expect(bar).toBeHidden();
     await page.context().close();

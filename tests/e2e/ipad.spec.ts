@@ -105,11 +105,11 @@ async function moveTo(page: Page, f: number): Promise<void> {
   await page.context().setGeolocation({ longitude, latitude, accuracy: 10 });
 }
 
-const cell = (page: Page, key: 'left' | 'elev' | 'grade' | 'next') => page.locator(`.db-cell[data-key="${key}"]`);
-const num = (page: Page, key: 'left' | 'elev' | 'grade' | 'next') => cell(page, key).locator('.db-num');
+const cell = (page: Page, key: 'temp' | 'wind' | 'grade') => page.locator(`.db-cell[data-key="${key}"]`);
+const num = (page: Page, key: 'temp' | 'wind' | 'grade') => cell(page, key).locator('.db-num');
 const along = (page: Page) => page.evaluate(() => window.__store!.get().progress?.distanceAlong ?? 0);
-/** "▲ +3.2%", "▼ −3.2%", or a level grade with no arrow: the arrow always agrees with the sign. */
-const SIGNED_GRADE = /^(?:▲ \+|▼ \u2212|[+\u2212\u2007])\d+\.\d%$/;
+/** "▲3.2%", "▼3.2%", or a level grade with no arrow: the arrow says the direction, the colour says the steepness. */
+const SIGNED_GRADE = /^[▲▼]?\d+\.\d%$/;
 
 test('planner works while the basemap style is delayed 8 s: one routing request, inputs kept, no extra tap', async ({
   page,
@@ -181,7 +181,7 @@ test('driving start shows the drive bar and shrinks the planner to its summary; 
   await expect(panel.locator('.rp-title')).toContainText('Youngstown');
   await expect(side).toBeVisible();
   // the drive controls stay reachable while the planner is a summary
-  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Stop driving' })).toBeVisible();
   await panel.locator('.rp-title').click();
   await expect(panel).not.toHaveClass(/collapsed/);
   await expect(page.locator('.route-panel input[role=combobox]').first()).toHaveValue(/Youngstown/);
@@ -192,41 +192,43 @@ test('driving start shows the drive bar and shrinks the planner to its summary; 
   await expect(panel).not.toHaveClass(/collapsed/);
 });
 
-test('drive bar: fixed order, signed grades, ≥44 px targets', async ({ page }) => {
+test('drive bar: a slim column of pictures at the left, fixed order, no Stop, ≥44 px targets', async ({ page }) => {
   await mockAll(page);
   await page.goto('/?map&debug');
   await setRoute(page);
   // planning shows no empty readings: the bar is there only while driving
   await expect(page.locator('.drive-bar')).toBeHidden();
   await startDrive(page);
-  expect(await page.locator('.db-cell').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.key))).toEqual(['left', 'elev', 'grade', 'next']);
-  expect(await page.locator('.db-label').allTextContents()).toEqual(['To go', 'Elevation', 'Grade', 'Next steep grade']);
+  expect(await page.locator('.db-cell').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.key))).toEqual(['temp', 'wind', 'grade']);
+  // pictures, not words: no visible labels, no miles-left, no elevation figure, no next-steep-grade text, no Stop button
+  expect(await page.locator('.db-label').count()).toBe(0);
+  await expect(page.locator('.drive-bar').getByText(/to go|mi left|next steep/i)).toHaveCount(0);
+  await expect(page.locator('.db-stop')).toHaveCount(0);
   await expect(num(page, 'grade')).toHaveText(SIGNED_GRADE, { timeout: 10_000 });
-  await expect(num(page, 'left')).toHaveText(/^\d+$/);
-  await expect(cell(page, 'left').locator('.db-sub')).toHaveText('mi left');
-  await expect(num(page, 'elev')).toHaveText(/^[\d,]+ ft$/);
-  // nothing in the bar shifts as the values change: every figure keeps its place
+  // the column is narrow and sits left of the chart
+  const rail = (await page.locator('.drive-bar').boundingBox())!;
+  const chart = (await page.locator('.pp-chart').boundingBox())!;
+  expect(rail.width).toBeLessThanOrEqual(64);
+  expect(rail.x + rail.width).toBeLessThanOrEqual(chart.x + 1);
+  // nothing in the column shifts as the grade changes: every figure keeps its place
   const boxes = async () => ({
-    bar: (await page.locator('.drive-bar').boundingBox())!,
-    left: (await cell(page, 'left').boundingBox())!,
-    elev: (await cell(page, 'elev').boundingBox())!,
+    rail: (await page.locator('.drive-bar').boundingBox())!,
+    temp: (await cell(page, 'temp').boundingBox())!,
+    wind: (await cell(page, 'wind').boundingBox())!,
     grade: (await cell(page, 'grade').boundingBox())!,
-    next: (await cell(page, 'next').boundingBox())!,
-    stop: (await page.locator('.db-stop').boundingBox())!,
   });
   const b0 = await boxes();
-  const text0 = await page.locator('.db-cells').textContent();
+  const text0 = await page.locator('.drive-bar').textContent();
   await moveTo(page, 0.55);
-  await expect.poll(() => page.locator('.db-cells').textContent(), { timeout: 10_000 }).not.toBe(text0);
+  await expect.poll(() => page.locator('.drive-bar').textContent(), { timeout: 10_000 }).not.toBe(text0);
   await expect(num(page, 'grade')).toHaveText(SIGNED_GRADE);
   const b1 = await boxes();
-  for (const k of ['bar', 'left', 'elev', 'grade', 'next', 'stop'] as const) {
+  for (const k of ['rail', 'temp', 'wind', 'grade'] as const) {
     expect(Math.abs(b0[k].x - b1[k].x)).toBeLessThan(1);
     expect(Math.abs(b0[k].y - b1[k].y)).toBeLessThan(1);
+    expect(Math.abs(b0[k].width - b1[k].width)).toBeLessThan(1);
     expect(Math.abs(b0[k].height - b1[k].height)).toBeLessThan(1);
   }
-  expect(Math.abs(b0.bar.width - b1.bar.width)).toBeLessThan(1);
-  expect(Math.abs(b0.stop.width - b1.stop.width)).toBeLessThan(1);
   const small = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('#ui-root button, #ui-root summary, .route-pill')]
       .filter((b) => b.offsetParent && b.getBoundingClientRect().width > 0)
@@ -266,12 +268,10 @@ test('expand elevation while driving: the drive bar keeps updating, camera and c
   await expect(bar).toBeVisible();
   // the drive keeps going while expanded and the bar keeps updating: the next GPS fix is 6 % further along the route
   const d0 = await along(page);
-  const left0 = await num(page, 'left').textContent();
   const bar0 = await bar.textContent();
   await moveTo(page, 0.46);
   await expect.poll(() => along(page), { timeout: 20_000 }).toBeGreaterThan(d0);
   await expect.poll(() => bar.textContent(), { timeout: 20_000 }).not.toBe(bar0);
-  await expect.poll(async () => Number(await num(page, 'left').textContent()), { timeout: 20_000 }).toBeLessThan(Number(left0));
   await expect(num(page, 'grade')).toHaveText(SIGNED_GRADE);
   expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('gps');
   // after the "Show 10 mi" pick, live follow resumes with its own window (look-ahead + 10 % behind);
@@ -315,9 +315,8 @@ test('rotate, narrow, toggle sidebar and theme during a drive: route, progress a
     await expect.poll(() => along(page), { timeout: 20_000 }).toBeGreaterThan(d0);
     const bar = page.locator('.drive-bar');
     await expect(bar).toBeVisible();
-    await expect(num(page, 'left')).toHaveText(/^\d+$/);
     await expect(num(page, 'grade')).toHaveText(SIGNED_GRADE);
-    await expect(page.locator('.db-stop')).toBeVisible();
+    await expect(page.locator('.drive-bar')).toBeVisible();
     const box = (await bar.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(vp.height + 1);
     expect(box.x + box.width).toBeLessThanOrEqual(vp.width + 1);
@@ -335,17 +334,14 @@ test('rotate, narrow, toggle sidebar and theme during a drive: route, progress a
       .toBeGreaterThan(0);
     await expect(page.locator('.pp-chart canvas').first()).toBeVisible();
   }
-  // Split View: the bar has the whole width: its cells and Stop stay on screen, in one row
+  // Split View: the column stays on screen, left of the chart
   await page.setViewportSize(SPLIT);
   const g = (await cell(page, 'grade').boundingBox())!;
-  const l = (await cell(page, 'left').boundingBox())!;
-  const n = (await cell(page, 'next').boundingBox())!;
-  const stop = (await page.locator('.db-stop').boundingBox())!;
-  expect(g.x + g.width).toBeLessThanOrEqual(SPLIT.width + 1);
-  expect(Math.abs(g.y - l.y)).toBeLessThan(2);
-  expect(Math.abs(n.y - l.y)).toBeLessThan(2);
-  expect(n.x + n.width).toBeLessThanOrEqual(stop.x + 1);
-  expect(stop.x + stop.width).toBeLessThanOrEqual(SPLIT.width + 1);
+  const t = (await cell(page, 'temp').boundingBox())!;
+  const sc = (await page.locator('.pp-chart').boundingBox())!;
+  expect(g.x).toBeGreaterThanOrEqual(0);
+  expect(g.x + g.width).toBeLessThanOrEqual(sc.x + 1);
+  expect(Math.abs(g.x - t.x)).toBeLessThan(2);
   // sidebar toggle during the drive
   await page.setViewportSize(LANDSCAPE);
   const pill = page.locator('.route-pill');
@@ -558,7 +554,7 @@ test('Split View: the floating sidebar leaves the chart and its drive controls r
   await expect(page.locator('.drive-bar')).toBeVisible();
   await expect.poll(() => along(page)).toBeGreaterThan(1000);
   await clear();
-  await page.getByRole('button', { name: 'Stop', exact: true }).click({ trial: true });
+  await page.getByRole('button', { name: 'Stop driving' }).click({ trial: true });
   await page.getByRole('button', { name: 'Expand elevation' }).click({ trial: true });
 });
 
@@ -662,7 +658,7 @@ test('"Back to current elevation" appears after moving the chart away while driv
   await expect(back).toBeHidden();
 });
 
-test('drive bar: hidden while planning; driving puts its four readings in one row above the chart; Stop gives the room back', async ({ page }) => {
+test('drive bar: hidden while planning; driving puts a slim column of pictures left of the chart; Stop driving gives the room back', async ({ page }) => {
   await page.setViewportSize({ width: 1194, height: 834 });
   await mockAll(page);
   await page.goto('/?map&debug');
@@ -674,22 +670,23 @@ test('drive bar: hidden while planning; driving puts its four readings in one ro
   await startDrive(page);
   const cells = await page.locator('.db-cell').evaluateAll((els) => els.map((e) => {
     const r = e.getBoundingClientRect();
-    return { key: (e as HTMLElement).dataset.key, x: r.x, y: Math.round(r.y), right: r.right, f: getComputedStyle(e.querySelector('.db-num')!).fontSize };
+    return { key: (e as HTMLElement).dataset.key, x: Math.round(r.x), y: r.y, bottom: r.bottom, f: getComputedStyle(e.querySelector('.db-num')!).fontSize };
   }));
-  expect(cells.map((c) => c.key)).toEqual(['left', 'elev', 'grade', 'next']);
-  // one row, left to right, none over the next
-  expect(new Set(cells.map((c) => c.y)).size).toBe(1);
-  for (let i = 1; i < cells.length; i++) expect(cells[i]!.x).toBeGreaterThanOrEqual(cells[i - 1]!.right);
+  expect(cells.map((c) => c.key)).toEqual(['temp', 'wind', 'grade']);
+  // one column, top to bottom, none over the next, all at the same left edge
+  expect(new Set(cells.map((c) => c.x)).size).toBe(1);
+  for (let i = 1; i < cells.length; i++) expect(cells[i]!.y).toBeGreaterThanOrEqual(cells[i - 1]!.bottom - 0.5);
   // the three figures share one number size
-  expect(new Set(cells.slice(0, 3).map((c) => c.f)).size).toBe(1);
-  // the bar sits above the chart, inside the chart band; the map gave it the room
+  expect(new Set(cells.map((c) => c.f)).size).toBe(1);
+  // the column sits left of the chart, inside the chart band, and takes no height from the map
   const barBox = (await bar.boundingBox())!;
   const chart = (await page.locator('.pp-chart').boundingBox())!;
-  expect(barBox.y + barBox.height).toBeLessThanOrEqual(chart.y + 1);
-  await expect.poll(mapH).toBeLessThan(map0 - 40);
-  const stop = bar.getByRole('button', { name: 'Stop', exact: true });
-  expect((await stop.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await stop.click();
+  const band = (await page.locator('.profile-panel').boundingBox())!;
+  expect(barBox.x + barBox.width).toBeLessThanOrEqual(chart.x + 1);
+  expect(barBox.y).toBeGreaterThanOrEqual(band.y);
+  expect(barBox.y + barBox.height).toBeLessThanOrEqual(band.y + band.height + 1);
+  expect(await mapH()).toBeGreaterThanOrEqual(map0 - 60);
+  await page.locator('.route-card').getByRole('button', { name: 'Stop driving' }).click();
   await expect(bar).toBeHidden();
   expect(await page.evaluate(() => window.__store!.get().liveMode)).toBe('off');
   await expect.poll(mapH).toBe(map0);
