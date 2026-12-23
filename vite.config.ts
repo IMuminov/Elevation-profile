@@ -60,7 +60,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,mjs}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,mjs,woff2}'],
         globIgnores: ['**/*.map'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // control the page the worker was installed from, so the first visit's tiles are cached too (there is no older
