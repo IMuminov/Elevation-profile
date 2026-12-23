@@ -2697,3 +2697,12 @@ Not tested on a phone.
 | What | Why |
 |---|---|
 | `linkStatementLoads` now needs the same pickup and delivery city and a pickup date within 2 days (`STATEMENT_LINK.pickupDays`), besides the same pay and a week next to the statement's. A load without a date or a readable city is not tied. | Pay and week alone tied a load booked for the next week to last week's statement line, so it left this week's figures (the finance e2e test showed it). A line spelled differently from the load now stays apart, and can count twice until the bot ties it. |
+
+## 2026-12-23 — Log page: Fill-ups (owner's choice E of the mock-ups)
+| What | Why |
+|---|---|
+| A fourth tab, Log, heading "Fill-ups". Weeks → Data keeps Fill-ups and Recorded days. | Owner: a page beside Today, Weeks and Map; the driving habits come to it later. Nothing is taken away until then. |
+| The graphs hold the newest 30 fill-ups; the trend is the gallon-weighted average of 5 (from the third on); the arrow compares the newest 5 with the 5 before, fewer when there are fewer. | One fill-up's price depends on the state, one tank's MPG on the load: only an average shows a direction. |
+| An MPG an out-of-the-ordinary rule points at is a hollow dot, left out of the trend and the arrow. | Usually a partial or a missing fill-up; the planning MPG leaves it out too. |
+| The states count the last 12 months, by gallons; the state comes from the coordinates (`borders.json`), else from the place text. A place that names no state is "Place not known". | Where most of the diesel comes from, not how many stops; some fill-ups have only a typed place. |
+| The "•••" of the mock-up is Settings (and Full screen), as on the other pages. | Its menu was for the recorded days, which are not on this page. |

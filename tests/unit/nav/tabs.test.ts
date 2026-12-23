@@ -7,7 +7,7 @@ describe('tabFromUrl', () => {
   it('reads ?tab=', () => {
     for (const t of TABS) expect(tabFromUrl(at(`?tab=${t}`))).toBe(t);
   });
-  it('the bar is Today · Weeks · Map, plus Settings', () => expect(TABS).toEqual(['today', 'weeks', 'map', 'settings']));
+  it('the bar is Today · Weeks · Log · Map, plus Settings', () => expect(TABS).toEqual(['today', 'weeks', 'log', 'map', 'settings']));
   it('sends every old address to the page that took its place (§6.1)', () => {
     expect(tabFromUrl(at('?tab=trips'))).toBe('weeks');
     expect(tabFromUrl(at('?tab=money'))).toBe('weeks');
@@ -66,7 +66,7 @@ describe('resolveTab and resolvePage', () => {
     expect(resolvePage('loads')).toBe('weeks');
     expect(resolvePage('fuel')).toBe('weeks');
     expect(resolvePage('nope')).toBeNull();
-    expect(PAGES).toEqual(['today', 'weeks', 'map', 'settings']);
+    expect(PAGES).toEqual(['today', 'weeks', 'log', 'map', 'settings']);
   });
   it('every removed page name is in LEGACY_TABS (no address of an old page opens Today)', () => {
     for (const old of ['trips', 'money', 'loads', 'finance', 'fuel']) expect(LEGACY_TABS[old]).toBe('weeks');

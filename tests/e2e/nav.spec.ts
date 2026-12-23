@@ -97,8 +97,8 @@ test('one floating pill, centred at the bottom, on a tablet and a phone alike', 
     expect(box.height).toBe(62);
     // the page under it is the whole width: no rail
     expect((await weeks(page).boundingBox())!.x).toBe(0);
-    // Today · Weeks · Map (Settings opens from the gear), labels on one line, each a 44 px target or more
-    await expect(nav(page).getByRole('link')).toHaveText(['Today', 'Weeks', 'Map']);
+    // Today · Weeks · Log · Map (Settings opens from the gear), labels on one line, each a 44 px target or more
+    await expect(nav(page).getByRole('link')).toHaveText(['Today', 'Weeks', 'Log', 'Map']);
     await expect(nav(page).getByRole('link', { name: 'Settings' })).toBeHidden();
     for (const l of await nav(page).locator('.nav-item:visible').all()) expect((await l.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     for (const l of await nav(page).locator('.nav-item:visible .nav-label').all()) expect((await l.boundingBox())!.height).toBeLessThan(16);

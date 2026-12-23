@@ -1,9 +1,7 @@
 // Weeks → Data (docs/WEEKS_TRIPS_PLAN.md §6.5), pushed from the header: the sources the weeks and trips are read from.
 // Fill-ups (the log, the MPG and price charts) · Recorded days (the Days list and Day screen, the bot check, file
 // import) · Costs (weekly and per mile) · Statements · Mileage log. Nothing new is read off them here.
-import { saveWithUndo } from '../ui/undo';
-import { sharedOutbox } from '../sync/shared';
-import { renderFillups } from '../fuel/fillupsView';
+import { fillupsScreen } from '../fuel/fillupsScreen';
 import type { FillupStore } from '../fuel/fillupStore';
 import { costsView } from '../finance-page/costsView';
 import { settlementSection, shortDate } from '../finance-page/settlementView';
@@ -13,7 +11,6 @@ import { loadAuth } from '../loads/auth';
 import { isNative } from '../native/bridge';
 import { sharedMileage } from '../loads/mileage';
 import { createMileageCard } from '../loads/mileageCard';
-import { todayKey } from '../loads/weeks';
 import type { CostStore } from '../money/costs';
 import { mileageRateOf } from '../money/settled';
 import type { SettlementStore } from '../money/settlement';
@@ -47,25 +44,6 @@ export interface DataDeps {
 }
 
 export type DataItem = 'fillups' | 'days' | 'costs' | 'statements' | 'mileage' | 'audit';
-
-function fillupsScreen(d: DataDeps): HTMLElement {
-  const box = h('div', { class: 'fp-fillups' });
-  let week: string | null = null;
-  let reached: boolean | null = null;
-  const paint = (): void => {
-    box.replaceChildren(renderFillups({
-      fillups: d.fillups.all(), syncedAt: d.fillups.syncedAt(), botReached: reached, now: new Date(), loggedIn: loadAuth() !== null, openLoads: d.showLogin,
-      onAdd: (opener) => { void import('../entry/fuelSheet').then((m) => m.openFuelSheet({ opener })); },
-      onDelete: (f) => { void saveWithUndo(sharedOutbox(), { kind: 'fuelup.delete', path: `/fuelups/${encodeURIComponent(f.id)}/delete`, body: {}, message: 'Fill-up deleted', undone: 'Fill-up kept' }); },
-      weekKey: week, onWeek: (k) => { week = k === todayKey(Date.now()) ? null : k; paint(); },
-    }));
-  };
-  paint();
-  // an entry made in the app (or a deleted one) shows at once; the subscription ends when the screen is gone
-  const off = d.fillups.subscribe(() => { if (box.isConnected) paint(); else off(); });
-  void d.sync().then((ok) => { reached = ok; paint(); }, () => { reached = false; paint(); });
-  return h('div', { class: 'ns-content' }, box);
-}
 
 function daysScreen(d: DataDeps): HTMLElement {
   const box = h('div', { class: 'ns-content wk-days' }, h('div', { class: 'ns-skeleton', role: 'status', 'aria-label': 'Loading the recorded days' }, h('span'), h('span')));
