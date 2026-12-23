@@ -61,16 +61,18 @@ export function mountLogPage(app: HTMLElement, deps: LogPageDeps): LogPage {
   }
 
   function build(): HTMLElement[] {
-    const all = deps.fillups.all(), now = new Date();
-    const trends = fillupTrends(all);
+    const trends = fillupTrends(deps.fillups.all());
     if (!trends.points.length) return [empty()];
-    const states = stateSummary(all, Array.isArray(shapes) ? shapes : null, now.getTime() - LOG_UI.statesDays * DAY_MS);
+    return [trendCards(trends, new Date(), selected, (f, newest) => { selected = newest ? null : f.id; }), side()];
+  }
+
+  /** The states and the way to the full list. */
+  function side(): HTMLElement {
+    const all = deps.fillups.all(), now = Date.now();
+    const states = stateSummary(all, Array.isArray(shapes) ? shapes : null, now - LOG_UI.statesDays * DAY_MS);
     const openStates = (): void => { if (states) page.stack.push({ title: 'States', backLabel: 'Fill-ups', content: statesScreen(states) }); };
     const list = h('button', { type: 'button', class: 'lg-card lg-all', 'data-fkey': 'all', onclick: openList }, h('span', null, 'All fill-ups'), h('strong', null, all.length.toLocaleString('en-US')), icon('chevronRight', 18));
-    return [
-      trendCards(trends, now, selected, (f, newest) => { selected = newest ? null : f.id; }),
-      h('div', { class: 'lg-side' }, states ? statesCard(states, shapes, openStates) : null, list),
-    ];
+    return h('div', { class: 'lg-side' }, states ? statesCard(states, shapes, openStates) : null, list);
   }
 
   function openList(): void {
@@ -91,13 +93,22 @@ export function mountLogPage(app: HTMLElement, deps: LogPageDeps): LogPage {
     return h('section', { class: 'ns-empty' }, h('p', null, 'No fill-ups yet. Tap Fill up to add the first one.'));
   }
 
+  /** The outlines came (or did not): only the states are drawn again, so a finger on a graph keeps its hold. */
+  function drawSide(): void {
+    const shown = body.querySelector('.lg-side');
+    if (!isOpen || !shown) return;
+    const restore = rememberPlace(body);
+    shown.replaceWith(side());
+    restore();
+  }
+
   function readShapes(): void {
     if (Array.isArray(shapes)) return;
-    void loadShapes().then((s) => { shapes = s; render(); }, () => {
+    void loadShapes().then((s) => { shapes = s; drawSide(); }, () => {
       const first = shapes !== 'failed';
       shapes = 'failed';
       if (first && isOpen) toast('The map of the states could not load.', { type: 'error' });
-      render();
+      drawSide();
     });
   }
 

@@ -15,13 +15,14 @@ const FUELUPS = ROWS.map(([d, price, mpg, label], i) => ({
   location: { lat: null, lng: null, label }, addedAt: `2026-${d}T14:00:00Z`,
 }));
 
-async function boot(page: Page, fuelups: unknown[], opts: { login?: boolean; shapes?: boolean } = {}): Promise<void> {
+async function boot(page: Page, fuelups: unknown[], opts: { login?: boolean; shapes?: boolean | Promise<void> } = {}): Promise<void> {
   await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await mockMapNetwork(page);
   await mockGeocodeAndRoute(page);
   if (opts.shapes === false) await page.route('**/states/borders.json', (r) => r.fulfill({ status: 404, body: '' }));
+  if (opts.shapes instanceof Promise) await page.route('**/states/borders.json', async (r) => { await opts.shapes; await r.continue(); });
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
   await page.route(`${API}/**`, (r) => (r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: cors })
     : r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: [], fuelups }) })));
@@ -58,6 +59,22 @@ test('one finger moves both graphs, and the figures are the fill-up under it', a
   await slider(page, /^MPG/).press('ArrowRight');
   await expect(price.locator('.lg-big')).toHaveText('$3.66');
   await expect(slider(page, /^Price/)).toHaveAttribute('aria-valuetext', 'Mon, Oct 5, Tulsa, OK: $3.66 a gallon');
+});
+
+test('the map arriving during a drag does not take the graph from under the finger', async ({ page }) => {
+  let arrive = (): void => undefined;
+  await boot(page, FUELUPS, { shapes: new Promise<void>((done) => { arrive = done; }) });
+  const plot = slider(page, /^Price/);
+  await expect(plot).toBeVisible();
+  await expect(log(page).locator('.lg-map-wait')).toBeAttached();
+  const box = (await plot.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.9, box.y + 40);
+  await page.mouse.down();
+  arrive();
+  await expect(log(page).locator('.lg-map svg')).toBeAttached();
+  await page.mouse.move(box.x + 4, box.y + 40, { steps: 4 });
+  await expect(log(page).locator('[data-card="price"] .lg-big')).toHaveText('$3.68');
+  await page.mouse.up();
 });
 
 test('the states: the headline, the map, the prices, and every state behind "All states"', async ({ page }) => {
