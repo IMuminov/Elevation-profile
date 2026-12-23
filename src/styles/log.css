@@ -6,9 +6,11 @@
 .ns-page[data-page='log'] .ns-stack-base .ns-content { gap: 0; padding-top: env(safe-area-inset-top, 0px); font-variant-numeric: tabular-nums; }
 
 .lg-top { display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 8px -6px 6px 4px; }
-.lg-top h1 { flex: 1; min-width: 0; margin: 0; font-size: 22px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.lg-top .ns-seg-wrap { position: static; flex: 0 1 212px; min-width: 0; margin-right: auto; padding: 0; background: none; }
+.lg-top .ns-seg-tab > span { white-space: nowrap; }
 .lg-top .app-fs + .td-gear { margin-left: -8px; }
 .ns-page .lg-add { flex: none; display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--c-primary); color: var(--c-bg); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+@container log (max-width: 460px) { .ns-page .lg-add { width: 44px; padding: 0; justify-content: center; } .lg-add > span:last-child { display: none; } }
 .ns-page .lg-add[hidden] { display: none; }
 .lg-add:active { opacity: .85; }
 .lg-add:focus-visible, .lg-more:focus-visible, .lg-all:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }

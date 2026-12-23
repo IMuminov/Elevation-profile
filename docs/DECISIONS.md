@@ -2706,3 +2706,18 @@ Not tested on a phone.
 | An MPG an out-of-the-ordinary rule points at is a hollow dot, left out of the trend and the arrow. | Usually a partial or a missing fill-up; the planning MPG leaves it out too. |
 | The states count the last 12 months, by gallons; the state comes from the coordinates (`borders.json`), else from the place text. A place that names no state is "Place not known". | Where most of the diesel comes from, not how many stops; some fill-ups have only a typed place. |
 | The "•••" of the mock-up is Settings (and Full screen), as on the other pages. | Its menu was for the recorded days, which are not on this page. |
+
+## 2026-12-23: Log → Driving (design R)
+
+| What | Why |
+|---|---|
+| A driving day runs from one rest of 7 h or more to the next, not from midnight to midnight; its date is the day it began. | A night drive is one day's work, and nights stay out of the averages. A long wait at a dock (under 7 h) is still a stop of the day. |
+| A stop is 10 minutes or more standing; a light or a shorter wait is part of the drive. Two times parked with under half a mile between them are one stop. | The mock-ups' rule. Gate to dock and pump to parking are not drives. |
+| "Usual" is the middle value (median) of the finished days of the last 28 days, from 3 days on; the drawn usual day is scaled so its drives add up to the usual hours. | One odd day does not move it. |
+| Trends compare the last 14 days with the 14 before (4 driving days in each), at most two signs, and only changes over a floor (10 min of driving at a time, 20 min a day or of the start, 5 min a stop, 1 mph). Else "Steady as ever". | The mock-up said "4 weeks ago"; one week alone is too few days to call a trend. |
+| Trends, places and 0 to 50 mph stand only on the usual day; a single day has its own signs, and "Past your usual" where a drive was longer. | They come from many days, not from that one. |
+| A stretch that moved without a recording for over 10 minutes is "Not recorded"; the drives beside it are in no average. | Their true length is not known. |
+| Places are named from the loads' exact addresses and the bundled truck stops; any other place is "Near" or "… mi from" the closest listed stop's city. No lookup on the network. | The owner's stops are not sent to a public service. |
+| 0 to 50 mph is read from the raw days still on the device (the newest 14), and shown from 5 runs on. | The day facts have a sample a minute, too coarse for it. |
+| From 900 px the road and the driver's view stand side by side. | An iPad has the room for both. |
+| The scene keeps its colours in the dark theme except the road view's ground. The sign font Overpass (OFL) is in the build and the offline cache. | Road signs are recognised by their colours; the page must not call a font server. |
