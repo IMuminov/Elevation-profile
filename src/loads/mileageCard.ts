@@ -1,6 +1,7 @@
 // The Mileage log card on Money → Month: miles driven since the rental pickup, the loads' loaded miles,
 // and what is left (deadhead + personal). Opens to add a reading, see each reading and the loads counted.
 // Built once per page: the page's redraws call update(), which leaves the form (and anything being typed) alone.
+import { MILEAGE } from '../config';
 import { localUndo } from '../ui/undo';
 import { confirmAction } from '../ui/confirm';
 import { h } from '../ui/dom';
@@ -60,7 +61,7 @@ export function createMileageCard(ctx: MileageCardCtx): MileageCard {
 
   // ---- add a reading (built once) ----
   const date = h('input', { type: 'date', id: 'mileage-date', class: 'fin-date' }) as HTMLInputElement;
-  const milesIn = h('input', { type: 'text', id: 'mileage-miles', inputmode: 'decimal', autocomplete: 'off', placeholder: 'e.g. 6246.9', class: 'fin-search mileage-miles' }) as HTMLInputElement;
+  const milesIn = h('input', { type: 'text', id: 'mileage-miles', inputmode: 'decimal', autocomplete: 'off', placeholder: 'e.g. 5432.1', class: 'fin-search mileage-miles' }) as HTMLInputElement;
   const err = h('p', { class: 'loads-note', role: 'alert', hidden: true });
   const form = h('form', { class: 'mileage-form' },
     h('label', { for: 'mileage-miles' }, 'Miles since pickup'), milesIn,
@@ -87,7 +88,7 @@ export function createMileageCard(ctx: MileageCardCtx): MileageCard {
     const log = ctx.store.get();
     const hist = mileageHistory(log, loads);
     const last = hist[0];
-    caption.textContent = `Mileage log · since ${md(log.start.date)}${log.start.place ? ` · ${log.start.place}` : ''}`;
+    caption.textContent = log.start.date === MILEAGE.noStart ? 'Mileage log' : `Mileage log · since ${md(log.start.date)}${log.start.place ? ` · ${log.start.place}` : ''}`;
     const today = localDate(now);
     date.min = log.start.date;
     date.max = today;

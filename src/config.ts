@@ -635,7 +635,8 @@ export const LOADS_UI = {
 
 /**
  * Mileage log on Money → Month: the truck's miles since the rental was picked up, against the loaded miles of the loads
- * since then; the rest is deadhead and personal driving. Saved on this device. `seed` is the log a device starts with.
+ * since then; the rest is deadhead and personal driving. Saved on this device and in the
+ * bot's private storage. No real reading belongs in this file: the repository is public.
  */
 export const MILEAGE = {
   storageKey: 'ep:mileage-log:v1',
@@ -647,10 +648,8 @@ export const MILEAGE = {
   noteLength: 120,
   /** Longest single time not in the truck (days): a longer one is a typing mistake. */
   maxOffTruckDays: 14,
-  seed: {
-    start: { date: '2026-12-03', place: 'Allentown, PA' },
-    readings: [{ id: 'seed-2026-12-11', date: '2026-12-11', miles: 6246.9 }],
-  },
+  /** The start date of a log with nothing in it yet: before any load, and never shown. */
+  noStart: '2000-01-01',
 } as const;
 
 /** One IANA time zone per US state (+ DC); split states use their most populous zone. Used to read a stop's local time. */

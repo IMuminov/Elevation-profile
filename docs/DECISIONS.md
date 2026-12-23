@@ -734,8 +734,7 @@ Where things moved (old → new):
 
 ### 2026-12-11 — Mileage log (Loads page)
 - **Where it is kept**: on the device (localStorage `ep:mileage-log:v1`), like the trip cost settings, not on the bot.
-  Every device starts from a seed in `MILEAGE.seed` (`src/config.ts`): rental picked up 2026-12-03 in Allentown, PA;
-  6,246.9 mi driven by 2026-12-11. Readings added on one device do not reach the others until the bot stores them.
+  A new device starts with an empty log. Readings added on one device do not reach the others until the bot stores them.
 - **Which loads count for a reading**: picked up on/after the pickup date and delivered (no delivery date: picked up)
   on/before the reading's date. A load picked up but not yet delivered is listed as "not counted yet" so a half-driven
   load does not count in full. Loaded miles = the load's bar miles (loaded, else total), as on the week cards.
@@ -2697,3 +2696,7 @@ Not tested on a phone.
 | What | Why |
 |---|---|
 | `linkStatementLoads` now needs the same pickup and delivery city and a pickup date within 2 days (`STATEMENT_LINK.pickupDays`), besides the same pay and a week next to the statement's. A load without a date or a readable city is not tied. | Pay and week alone tied a load booked for the next week to last week's statement line, so it left this week's figures (the finance e2e test showed it). A line spelled differently from the load now stays apart, and can count twice until the bot ties it. |
+
+## 2026-12-23 — No built-in mileage log (owner's request)
+- `MILEAGE.seed` is gone: the log is kept only on the owner's devices and in the bot's owner-only storage (it already
+  syncs with the costs). Tests use made-up readings.
