@@ -11,7 +11,7 @@ import { reconcile } from '../../../src/money/reconcile';
 const us = (iso: string): string => `${iso.slice(5, 7)}-${iso.slice(8, 10)}-${iso.slice(0, 4)}`;
 const load = (id: string, loadNo: string | null, rate: number | null, pick: string): Load => ({
   id, loadNo, rate, broker: null, weight: null, equipment: null, commodity: null,
-  miles: { deadhead: 10, loaded: 500, total: 510 }, pickup: { when: `${us(pick)} 08:00`, address: null, zip: null }, delivery: { when: `${us(pick)} 20:00`, address: null, zip: null },
+  miles: { deadhead: 10, loaded: 500, total: 510 }, pickup: { when: `${us(pick)} 08:00`, address: null, zip: null, city: 'Town A', state: 'AA' }, delivery: { when: `${us(pick)} 20:00`, address: null, zip: null, city: 'TownB', state: 'BB' },
 });
 const line = (loadNo: string, grossUsd: number, pickupDate: string): Record<string, unknown> => ({ loadNo, from: 'TownA, AA', to: 'Townb, BB', pickupDate, grossUsd, emptyMiles: 0, paidUsd: grossUsd * 0.88 });
 const statement = (id: string, start: string, end: string, lines: Record<string, unknown>[]): Settlement => parseSettlements([{
@@ -44,7 +44,7 @@ describe('linkStatementLoads', () => {
     // two app loads with that pay
     expect(linkStatementLoads([s], [...loads, load('c', 'QQ222', 3000, '2030-03-08')])[0]!.loads[1]!.loadNo).toBe('XX999');
     // two open lines with that pay
-    const two = statement('ST-8', '2030-03-04', '2030-03-10', [line('XX1', 3000, '2030-03-04'), line('XX2', 3000, '2030-03-06')]);
+    const two = statement('ST-8', '2030-03-04', '2030-03-10', [line('XX1', 3000, '2030-03-06'), line('XX2', 3000, '2030-03-08')]);
     expect(linkStatementLoads([two], loads)[0]!.loads.map((l) => l.loadNo)).toEqual(['XX1', 'XX2']);
     // another pay, or a load weeks away
     expect(linkStatementLoads([s], [loads[0]!, load('b', 'QQ111', 2500, '2030-03-07')])[0]!.loads[1]!.loadNo).toBe('XX999');
@@ -53,8 +53,19 @@ describe('linkStatementLoads', () => {
     const other = statement('ST-7', '2030-02-25', '2030-03-03', [line('QQ111', 3000, '2030-02-26')]);
     expect(linkStatementLoads([s, other], loads)[0]!.loads[1]!.loadNo).toBe('XX999');
   });
+  it('wants both cities and the pickup date to agree', () => {
+    const not = (l: Load): void => expect(linkStatementLoads([s], [loads[0]!, l])[0]!.loads[1]!.loadNo).toBe('XX999');
+    const b = loads[1]!;
+    not({ ...b, pickup: { ...b.pickup!, city: 'Elsewhere' } });
+    not({ ...b, delivery: { ...b.delivery!, state: 'CC' } });
+    // the way back, between the same two towns
+    not({ ...b, pickup: b.delivery, delivery: b.pickup });
+    // booked for the week after the line's pickup, same towns and pay
+    not(load('b', 'QQ111', 3000, '2030-03-11'));
+    not({ ...b, pickup: { ...b.pickup!, when: null } });
+  });
   it('a load is tied to one statement only', () => {
-    const next = statement('ST-10', '2030-03-11', '2030-03-17', [line('YY5', 3000, '2030-03-12')]);
+    const next = statement('ST-10', '2030-03-11', '2030-03-17', [line('YY5', 3000, '2030-03-09')]);
     const out = linkStatementLoads([next, s], loads);
     expect(out.flatMap((x) => x.loads).filter((l) => l.loadNo === 'QQ111')).toHaveLength(1);
     // the statement of the load's own week takes it, not the next week's

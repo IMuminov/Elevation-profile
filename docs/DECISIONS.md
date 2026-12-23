@@ -2692,3 +2692,8 @@ Not tested on a phone.
 | Each truck learns on its own fill-ups: the mileage log's truck changes and `TRIP.link.laterTrucks` (Dec 19, 2026, 1 PM). After a truck change Fuel now says "Not known yet" until the new truck's first full fill-up. | The last fill-up went into the truck before. |
 | The gallons below E cannot be measured from a gauge: a fixed share of the span (55 / 175, the truck before). The miles to E do not depend on it; the total gallons and the miles until empty do. | No reading shows what is under E. |
 | The two weekly tank warnings use the model (`maxFillGal` with its doubt, `fullGal`); `WORK.tank` (190 / 200 gal) is removed. | Two different tanks in one app; a real fill-up over 200 gal was flagged. |
+
+## 2026-12-23 — A statement line is tied to a load only when cities and pickup date agree (bug fix)
+| What | Why |
+|---|---|
+| `linkStatementLoads` now needs the same pickup and delivery city and a pickup date within 2 days (`STATEMENT_LINK.pickupDays`), besides the same pay and a week next to the statement's. A load without a date or a readable city is not tied. | Pay and week alone tied a load booked for the next week to last week's statement line, so it left this week's figures (the finance e2e test showed it). A line spelled differently from the load now stays apart, and can count twice until the bot ties it. |

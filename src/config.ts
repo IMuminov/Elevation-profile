@@ -1381,3 +1381,9 @@ export const HISTORY = {
   modelVersion: 'history-2',
   departureDbName: 'ep-departure-forecasts',
 } as const;
+
+/** Tying a pay statement line under another number to the app's load (src/money/statementLinks.ts). */
+export const STATEMENT_LINK = {
+  /** The app's pickup date may be this many days from the statement's. */
+  pickupDays: 2,
+} as const;
