@@ -96,6 +96,8 @@ function infoSigns(v: DayView, all: HabitsView): Sign[] {
   return [...speed, ...(first ? [first] : []), ...(all.places.length ? [{ k: 'places' as const }] : []), ...(all.launchS === null ? [] : [{ k: 'launch' as const }]), ...rest];
 }
 
+/** A sign is read best this long before the truck is at it (hours). */
+export const BEFORE_H = 0.1;
 /** A drive this much longer than usual (hours) gets the "Past your usual" sign. */
 const PAST_H = 0.2;
 const pastOf = (v: DayView, all: HabitsView, p: ViewPart): number | null => {
@@ -116,7 +118,7 @@ export function cabSigns(v: DayView, all: HabitsView): PlacedSign[] {
       driven += p.b - p.a;
     } else out.push({ sign: p.kind === 'stop' ? { k: 'stop', n: ++n, part: p } : { k: 'gap', part: p }, at: driven + 0.09 });
   }
-  out.push({ sign: { k: 'end' }, at: driven + 0.09 });
+  out.push({ sign: { k: 'end' }, at: driven + BEFORE_H });
   const byAt = (a: PlacedSign, b: PlacedSign): number => a.at - b.at;
   // each goes in the middle of the longest free stretch left; then they are named in the order they stand
   const info = infoSigns(v, all), spots: number[] = [];

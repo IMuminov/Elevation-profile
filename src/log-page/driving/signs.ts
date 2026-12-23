@@ -65,7 +65,7 @@ export function signEl(s: Sign, v: DayView, all: HabitsView): HTMLElement {
       h('ul', { class: 'dr-board' }, ...all.places.map((p) => h('li', null, h('strong', null, p.name), h('span', null, p.city), h('b', null, `${p.visits}×`))))));
     case 'launch': return h('div', { class: 'dr-launch' }, trafficLight(), h('div', null, h('span', null, `0 to ${HABITS.launch.mph} mph`), h('strong', null, `${Math.round(all.launchS ?? 0)} sec`)));
     case 'end': {
-      const where = v.endPlace ? v.endPlace.city : null;
+      const p = v.endPlace, where = p ? (/^[A-Z]{2}$/.test(p.city) ? `${p.name}, ${p.city}` : p.city) : null; // a place with no name of its own has only its state there
       return h('div', { class: 'dr-park', 'data-open': v.open ? '' : null }, h('strong', { 'aria-hidden': 'true' }, v.open ? '…' : 'P'),
         h('span', null, v.open ? 'So far' : clock(v.t1), h('br'), `${hm(v.driveH)} driven`, where ? h('br') : null, where));
     }

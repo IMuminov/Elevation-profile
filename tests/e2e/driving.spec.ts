@@ -88,7 +88,7 @@ test('the driver’s view: from the truck, from a stop, the next sign, playing, 
   await cab.getByRole('button', { name: 'Drive', exact: true }).click();
   await page.clock.runFor(60_000);
   await expect(cab.locator('.dr-state')).toHaveText('Parked');
-  await expect(cab.locator('.dr-park')).toBeVisible();
+  await expect(cab.locator('.dr-park')).toContainText(/driven.*Amarillo, TX/);
 });
 
 test('an iPad shows both side by side; a stop on the road moves the driver’s view', async ({ page }) => {

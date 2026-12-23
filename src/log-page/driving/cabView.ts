@@ -1,7 +1,7 @@
 // From the driver's seat (Log → Driving, owner's choice R): the day driven again. Drive plays it, Next sign goes to the
 // next road sign, the strip moves to any hour. Everything on it is drawn for one moment `t` (hours on the clock).
 import { HABITS } from '../../config';
-import { cabSigns, drivenAt, partAt, whenDriven, type DayView, type HabitsView, type PlacedSign } from '../../habits/dayView';
+import { BEFORE_H, cabSigns, drivenAt, partAt, whenDriven, type DayView, type HabitsView, type PlacedSign } from '../../habits/dayView';
 import { h, svg } from '../../ui/dom';
 import { dashAt, gaugeMax, ground, signPose, skyAt } from './cabMath';
 import { createDial } from './dials';
@@ -14,7 +14,6 @@ export interface CabView { el: HTMLElement; /** Go to an hour of the clock; none
 /** The design's size between the bars, and the height of the dashboard in it. */
 const DESIGN_W = 402, DESIGN_H = 668, DASH = 228;
 const OVERHEAD = new Set(['head', 'places', 'end']);
-const BEFORE = 0.1; // a sign is read this many hours before the truck is at it
 
 /** A row of hills from x0 to x1, `high` at most over `base`. */
 function hills(base: number, high: number, x0: number, x1: number, seed: number): string {
@@ -30,7 +29,7 @@ export function createCabView(v: DayView, all: HabitsView, o: CabOpts): CabView 
   const W = o.width / k, Hv = heightPx / k, top = o.top / k, dashY = Hv - o.bottom / k - DASH;
   const horizon = top + (dashY - top) * 0.525, depth = dashY + 30 - horizon, cx = W / 2 - 201, x0 = -cx - 40, x1 = W - cx + 40;
   const signs: (PlacedSign & { el: HTMLElement })[] = cabSigns(v, all).map((s) => ({ ...s, el: h('div', { class: 'dr-hang', 'data-over': OVERHEAD.has(s.sign.k) ? '' : null }, h('div', null, signEl(s.sign, v, all))) }));
-  const when = (s: PlacedSign): number => whenDriven(v, Math.max(0, s.at - BEFORE));
+  const when = (s: PlacedSign): number => whenDriven(v, Math.max(0, s.at - BEFORE_H));
   let t = signs[0] ? when(signs[0]) : v.t0, raf = 0;
 
   // ---- the drawing ----
