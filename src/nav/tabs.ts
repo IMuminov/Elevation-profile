@@ -1,12 +1,12 @@
 /**
- * The pages and how they map to the address bar. Pure, so it is unit-tested. The bar holds Today · Weeks · Map, plus
- * Settings (docs/WEEKS_TRIPS_PLAN.md §6.1). Weeks took the place of Trips and Money (their pages were removed in Part
+ * The pages and how they map to the address bar. Pure, so it is unit-tested. The bar holds Today · Weeks · Log · Map,
+ * plus Settings (docs/WEEKS_TRIPS_PLAN.md §6.1). Log is the Fill-ups page (owner, 2026-12-23). Weeks took the place of Trips and Money (their pages were removed in Part
  * 12): every old address (`?tab=trips|money|loads|finance|fuel`) and the Telegram login links open Weeks.
  */
-export type BarTab = 'today' | 'weeks' | 'map' | 'settings';
+export type BarTab = 'today' | 'weeks' | 'log' | 'map' | 'settings';
 export type Tab = BarTab;
 /** `settings` is not in the phone's bottom bar (the gear in a page header opens it); on the rail it is the bottom item. */
-export const TABS: readonly BarTab[] = ['today', 'weeks', 'map', 'settings'];
+export const TABS: readonly BarTab[] = ['today', 'weeks', 'log', 'map', 'settings'];
 /** Every page the shell mounts. */
 export const PAGES: readonly Tab[] = TABS;
 

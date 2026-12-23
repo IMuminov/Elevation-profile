@@ -554,6 +554,26 @@ export const FILLUPS = {
   planningIntervals: 10,
 } as const;
 
+/** The Fill-ups page (Log in the bar; owner's choice E, 2026-12-23): price and MPG with their trend, and the states. */
+export const LOG_UI = {
+  /** The newest this many fill-ups are on the two graphs. */
+  chartFills: 30,
+  /** The trend line is the average of this many fill-ups up to each one; it starts once there are `trendMin`. */
+  trendFills: 5, trendMin: 3,
+  /** The arrow compares the newest `trendFills` with as many before; fewer when there are fewer, never under this. */
+  arrowMin: 2,
+  /** The states count the fill-ups of the last this many days. */
+  statesDays: 365,
+  /** Rows shown on the page (the rest behind "All states"), and how many states the heading names. */
+  stateRows: 4, headStates: 3,
+  /** Height of a graph (px), the marks' inset from its left and right (% of the width), and its smallest value span. */
+  plotPx: 110, plotLeftPct: 14, plotRightPct: 97, minSpanUsd: 0.2, minSpanMpg: 1,
+  /** Month names under a graph are at least this far apart (% of the width). */
+  axisGapPct: 12,
+  /** The map of the states: its drawing width (units) and how many shades from "less" to "more" (log.css has them). */
+  mapWidth: 358, mapShades: 4,
+} as const;
+
 /** The fuel in the tanks (Today → Fuel now): an estimate that counts down from the newest full fill-up
  *  (src/fuel/tankLevel.ts). How much the tanks hold is learned from the gauge readings (src/fuel/tankModel.ts). */
 export const TANK = {

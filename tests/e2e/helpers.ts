@@ -162,8 +162,8 @@ export async function waitForProfile(page: Page, timeout = 30_000): Promise<void
   await page.locator('.pp-chart canvas').first().waitFor({ state: 'attached', timeout });
 }
 
-/** Shows a page (Today · Weeks · Map · Settings), on a phone or the rail. */
-export async function goTab(page: Page, tab: 'today' | 'weeks' | 'map' | 'settings'): Promise<void> {
+/** Shows a page (Today · Weeks · Log · Map · Settings), on a phone or the rail. */
+export async function goTab(page: Page, tab: 'today' | 'weeks' | 'log' | 'map' | 'settings'): Promise<void> {
   await page.evaluate((t) => window.dispatchEvent(new CustomEvent('ep:go', { detail: t })), tab);
 }
 

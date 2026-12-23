@@ -25,10 +25,10 @@ export interface ShellDeps {
   onReselect?(tab: Tab): void;
 }
 
-const LABELS: Record<Tab, string> = { today: 'Today', weeks: 'Weeks', map: 'Map', settings: 'Settings' };
-const ICONS: Record<Tab, IconName> = { today: 'sun', weeks: 'truck', map: 'foldedMap', settings: 'settings' };
+const LABELS: Record<Tab, string> = { today: 'Today', weeks: 'Weeks', log: 'Log', map: 'Map', settings: 'Settings' };
+const ICONS: Record<Tab, IconName> = { today: 'sun', weeks: 'truck', log: 'list', map: 'foldedMap', settings: 'settings' };
 const HEADINGS: Record<Tab, string> = {
-  today: '.ns-page[data-page="today"] h1', weeks: '.ns-page[data-page="weeks"] h1', map: '.rp-title', settings: '.ns-page[data-page="settings"] h1',
+  today: '.ns-page[data-page="today"] h1', weeks: '.ns-page[data-page="weeks"] h1', log: '.ns-page[data-page="log"] h1', map: '.rp-title', settings: '.ns-page[data-page="settings"] h1',
 };
 
 /**

@@ -6,7 +6,9 @@ import { goTab, mockGeocodeAndRoute, mockMapNetwork, openDataItem } from './help
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const SCHEMES = ['instrument', 'paper', 'roadsign', 'carnival', 'ink'] as const;
 // the four pages, and Weeks' screens that hold what the Trips and Money pages held (docs/WEEKS_TRIPS_PLAN.md Part 12)
-const PAGES = ['today', 'weeks', 'weeks-trip', 'weeks-data', 'settings', 'map'] as const;
+// made-up fill-ups for the Log page: two states, and enough of them for the trend, the arrows and an "over" and an "under"
+const FUELUPS = [3.8, 3.7, 3.9, 3.6, 3.5, 3.4].map((p, i) => ({ id: `S${i}`, gallons: 100, pricePerGal: p, totalUsd: p * 100, odometer: 700 - i * 8, when: `2026-11-${10 + i * 3}T08:00`, whenIsNow: false, location: { lat: null, lng: null, label: i % 2 ? 'Tulsa, OK' : 'Joplin, MO' }, addedAt: `2026-11-${10 + i * 3}T14:00:00Z` }));
+const PAGES = ['today', 'weeks', 'weeks-trip', 'weeks-data', 'log', 'settings', 'map'] as const;
 const base = { broker: 'MADE-UP FREIGHT', weight: null, equipment: null, commodity: null, addedAt: '2026-12-08T15:00:00Z', updatedAt: '2026-12-08T15:00:00Z' };
 const stopOf = (when: string, address: string, zip: string) => ({ when, address, zip });
 const JC = '100 TEST RD JERSEY CITY, NJ 07097';
@@ -25,7 +27,7 @@ async function boot(page: Page, path = '/?debug', scheme?: string): Promise<void
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await page.route(`${API}/**`, (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
-    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: [LIVE, NORATE] }) });
+    return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ loads: [LIVE, NORATE], fuelups: FUELUPS }) });
   });
   await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await mockMapNetwork(page);
