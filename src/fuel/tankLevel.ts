@@ -1,8 +1,8 @@
 // How much fuel is in the tanks now (Today → Fuel now; owner, 2026-12-17: "an estimate for now, improved day by day").
-// The tanks are full at the newest full fill-up (TANK.fullGal); since then the truck has burned the GPS miles driven ÷
+// The tanks are full at this truck's newest full fill-up (how much that is, src/fuel/tankModel.ts learns); since then the truck has burned the GPS miles driven ÷
 // the MPG of the last tank (the miles and gallons of the fill-up before, the same figures as Weeks → Data → Fill-ups).
 // Partial fill-ups since then add their gallons. Range = gallons left × that MPG; "until E" leaves out what the gauge
-// hides below E (TANK.belowEGal). Pure.
+// hides below E (the model's `belowEGal`). Pure.
 import { TANK } from '../config';
 import { fillupInstant } from '../trip/fillupLink';
 import { isPartial } from '../trip/intervals';
@@ -10,10 +10,14 @@ import type { FactSample } from '../work/dayFacts';
 import { mpgSeries } from './fillupSeries';
 import type { Fillup } from './fillups';
 import { planningFuel } from './measuredMpg';
+import { sameTruck, tankModels, type TankModel } from './tankModel';
+import { truckSwapTimes } from '../loads/truckLog';
 
 const M_PER_MI = 1609.344;
 
 export interface TankLevel {
+  /** How much the tanks hold, as learned so far. */
+  tank: TankModel;
   /** When the tanks were last filled to the click. */
   fullAt: number;
   /** Gallons added by partial fill-ups since. */
@@ -53,10 +57,12 @@ function drivenSince(samples: readonly FactSample[], from: number): { m: number;
   return to === null ? null : { m, to };
 }
 
-/** The tank now; null before the first full fill-up. `samples`: the recorded minute samples (null: none on this device). */
-export function tankLevel(fillups: readonly Fillup[], samples: readonly FactSample[] | null, now: number): TankLevel | null {
-  const full = lastFull(fillups);
+/** The tank now; null before this truck's first full fill-up. `samples`: the recorded minute samples (null: none on this
+ *  device). `swaps`: when another truck was picked up (default: the app's mileage log). */
+export function tankLevel(fillups: readonly Fillup[], samples: readonly FactSample[] | null, now: number, swaps: readonly number[] = truckSwapTimes()): TankLevel | null {
+  const full = lastFull(sameTruck(fillups, now, swaps));
   if (!full) return null;
+  const tank = tankModels(fillups, swaps)(now);
   const partialGal = full.after.filter(isPartial).reduce((t, f) => t + f.gallons, 0);
 
   const series = mpgSeries(fillups);
@@ -69,13 +75,13 @@ export function tankLevel(fillups: readonly Fillup[], samples: readonly FactSamp
   const fresh = now - full.at < TANK.freshMs;
   const milesSince = d ? d.m / M_PER_MI : fresh ? 0 : null;
   if (milesSince === null || !(mpg > 0)) {
-    return { fullAt: full.at, partialGal, milesSince: null, recordedTo: null, mpg, mpgSource, burnedGal: null, leftGal: null, rangeMi: null, toEMi: null };
+    return { tank, fullAt: full.at, partialGal, milesSince: null, recordedTo: null, mpg, mpgSource, burnedGal: null, leftGal: null, rangeMi: null, toEMi: null };
   }
   const burnedGal = milesSince / mpg;
-  const leftGal = Math.min(TANK.fullGal, Math.max(0, TANK.fullGal - burnedGal + partialGal));
+  const leftGal = Math.min(tank.fullGal, Math.max(0, tank.fullGal - burnedGal + partialGal));
   return {
-    fullAt: full.at, partialGal, milesSince, recordedTo: d?.to ?? null, mpg, mpgSource, burnedGal, leftGal,
-    rangeMi: leftGal * mpg, toEMi: Math.max(0, leftGal - TANK.belowEGal) * mpg,
+    tank, fullAt: full.at, partialGal, milesSince, recordedTo: d?.to ?? null, mpg, mpgSource, burnedGal, leftGal,
+    rangeMi: leftGal * mpg, toEMi: Math.max(0, leftGal - tank.belowEGal) * mpg,
   };
 }
 
@@ -96,7 +102,7 @@ export function arrivalAt(t: TankLevel, routeGal: number | null, aheadMi: number
   const left = t.leftGal - routeGal;
   const ahead = `Route forecast: ${n0(routeGal)} gal for the ${n0(aheadMi)} mi ahead`;
   if (left < 0) return { value: `${n0(-left)} gal short`, subtitle: `Not enough to finish: fill up on the way · ${ahead}`, level: 'bad' };
-  if (left < TANK.belowEGal) return { value: `≈ ${n0(left)} gal`, subtitle: `The gauge reads E before you arrive · ${ahead}`, level: 'warn' };
+  if (left < t.tank.belowEGal) return { value: `≈ ${n0(left)} gal`, subtitle: `The gauge reads E before you arrive · ${ahead}`, level: 'warn' };
   return { value: `≈ ${n0(left)} gal`, subtitle: ahead, level: 'ok' };
 }
 

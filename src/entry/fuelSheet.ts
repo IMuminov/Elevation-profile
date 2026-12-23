@@ -6,6 +6,7 @@ import { h } from '../ui/dom';
 import { openSheet, type SheetHandle } from '../ui/sheet';
 import { saveWithUndo, type UndoOutbox } from '../ui/undo';
 import { checkFuel, fuelBody, totalLine, wallOf, type FuelErrors } from './fuelForm';
+import { createGaugeSlider } from './gaugeSlider';
 import { browserHere, type HereFinder } from './geo';
 
 const LAST_PRICE_KEY = 'ep:entry:last-price';
@@ -34,6 +35,7 @@ export function openFuelSheet(o: FuelSheetOptions = {}): SheetHandle {
     input.setAttribute('aria-describedby', err.id);
     return { input, err, wrap: h('div', { class: 'ns-field' }, h('label', { for: input.id }, label), input, err) };
   };
+  const gauge = createGaugeSlider(`en-fuel-gauge-${n}`);
   const gallons = field('gallons', 'Gallons', { inputmode: 'decimal', placeholder: 'for example 112.4' });
   const price = field('price', 'Price per gallon (after the discount)', { inputmode: 'decimal', placeholder: lastPrice() || 'for example 3.459' });
   const miles = field('tripMiles', 'Trip miles', { inputmode: 'decimal', placeholder: 'optional' });
@@ -71,6 +73,7 @@ export function openFuelSheet(o: FuelSheetOptions = {}): SheetHandle {
   let sheet: SheetHandle | null = null;
   const cancel = h('button', { type: 'button', class: 'ns-btn en-btn', onclick: () => sheet?.close() }, 'Cancel');
   const form = h('form', { class: 'ns-form en-form', novalidate: true },
+    gauge.el,
     gallons.wrap,
     h('label', { class: 'en-switch', for: partial.id }, partial, h('span', null, 'Tank not filled up')),
     price.wrap, total,
@@ -95,7 +98,7 @@ export function openFuelSheet(o: FuelSheetOptions = {}): SheetHandle {
     if (busy) return;
     formErr.textContent = '';
     const r = checkFuel({
-      gallons: gallons.input.value, partial: partial.checked, price: price.input.value,
+      gauge: gauge.value(), gallons: gallons.input.value, partial: partial.checked, price: price.input.value,
       tripMiles: miles.input.value, engineHours: engine.input.value,
       when: whenMode === 'now' ? 'now' : { date: date.value, time: time.value },
       place: placeMode === 'here' ? 'here' : { text: placeText.input.value },
@@ -131,7 +134,7 @@ export function openFuelSheet(o: FuelSheetOptions = {}): SheetHandle {
     })();
   });
 
+  // no field takes the focus: the phone's keyboard would cover the gauge, which comes first
   sheet = openSheet({ title: 'Fill up', opener: o.opener ?? null, content: form });
-  gallons.input.focus();
   return sheet;
 }

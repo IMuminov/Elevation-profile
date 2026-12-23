@@ -320,9 +320,9 @@ and the saved estimate as a load's fuel. The saved estimate stays as the fuel **
 **No DEF.** The truck takes none (owner, 2026-12-13): `defFromGallons`, every `defUsd`, the DEF price setting and
 `TRIP.costs.defShareOfDiesel` / `defPerGalAssumed` are removed (Part 5).
 
-**Tank.** About 180–200 gal, the owner is not sure (`WORK.tank.approxGal: 190`, `maxGal: 200`). It is used for two
-warnings only: a fill-up above `maxGal` ("check the gallons"), and an open stretch whose estimate is above
-`approxGal` ("a fill-up is probably missing"). No tank level is shown.
+**Tank.** Learned per truck from the gauge readings of the fill-ups (`src/fuel/tankModel.ts`, 2026-12-23; before: a fixed
+190–200 gal). Used here for two warnings: a fill-up above the model's `maxFillGal` ("check the gallons"), and an open
+stretch whose estimate is above its `fullGal` ("a fill-up is probably missing").
 
 ### 4.5 Terrain, weather, driving, weight (per trip)
 

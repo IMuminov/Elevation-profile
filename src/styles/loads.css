@@ -164,6 +164,15 @@
 .en-choice[aria-pressed="true"] { background: var(--c-primary); color: var(--c-on-primary); border-color: transparent; }
 .en-switch { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; }
 .en-check { width: 28px; height: 28px; }
+.en-gauge-head, .en-gauge-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.en-gauge-value { font-weight: 700; font-size: 17px; white-space: nowrap; }
+.en-gauge[data-set="false"] .en-gauge-value { font-weight: 600; font-size: 15px; color: var(--c-muted); }
+.en-gauge[data-set="false"] .en-gauge-input { opacity: .55; }
+.en-gauge-input { touch-action: pan-y; }
+.en-gauge-marks { display: flex; justify-content: space-between; padding: 0 9px; font-size: 13px; font-weight: 600; color: var(--c-muted); }
+.en-gauge-foot { min-height: 44px; }
+.en-gauge-foot .en-hint { margin: 0; font-size: 14px; }
+.en-gauge-clear { min-height: 44px; }
 .en-total { margin: 0; min-height: 1.4em; font-weight: 700; font-size: 17px; }
 .en-sub { margin: 0; font-weight: 600; }
 .en-error:empty { display: none; }

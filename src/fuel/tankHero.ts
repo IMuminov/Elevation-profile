@@ -3,6 +3,7 @@
 // says whether a stop is needed. Pure: the screen only lays out what this returns.
 import { TANK } from '../config';
 import type { TankLevel } from './tankLevel';
+import { tankBasis, type TankModel } from './tankModel';
 
 export type Tone = 'ok' | 'warn' | 'bad';
 
@@ -18,7 +19,7 @@ export interface TankHero {
   lead: string;
   rest: string;
   tone: Tone;
-  /** What the figure stands on (miles since the fill-up, the MPG it uses), muted under the line. */
+  /** What the figure stands on (miles since the fill-up, the MPG it uses, the tank's size), muted under the line. */
   basis: string;
 }
 
@@ -26,14 +27,14 @@ const n0 = (x: number): string => Math.round(x).toLocaleString('en-US');
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 const MPG_WORD: Record<TankLevel['mpgSource'], string> = { last: 'the last tank', recent: 'recent tanks', assumed: 'assumed' };
 
-/** Where the dash needle stands with `gal` in the tanks: E at TANK.belowEGal, F at TANK.fullGal. */
-export function needleAt(gal: number): number {
-  return clamp01((gal - TANK.belowEGal) / (TANK.fullGal - TANK.belowEGal));
+/** Where the dash needle stands with `gal` in the tanks: E at the tank's `belowEGal`, F at its `fullGal`. */
+export function needleAt(gal: number, t: Pick<TankModel, 'belowEGal' | 'fullGal'>): number {
+  return clamp01((gal - t.belowEGal) / (t.fullGal - t.belowEGal));
 }
 
 /** "about ¼ tank" for a needle position; "below E" under it. */
-export function gaugeWord(at: number, gal: number): string {
-  if (gal < TANK.belowEGal) return 'below E on the gauge';
+export function gaugeWord(at: number, gal: number, belowEGal: number): string {
+  if (gal < belowEGal) return 'below E on the gauge';
   const marks: Array<[number, string]> = [[0, 'E'], [0.25, '¼ tank'], [0.5, '½ tank'], [0.75, '¾ tank'], [1, 'a full tank']];
   let best = marks[0]!;
   for (const m of marks) if (Math.abs(m[0] - at) < Math.abs(best[0] - at)) best = m;
@@ -54,8 +55,8 @@ export function tankHero(tank: TankLevel | null, routeGal: number | null, place:
   const left = tank.leftGal;
   const toE = tank.toEMi;
   const pill = { text: toE <= 0 ? 'At E' : `${n0(toE)} mi to E`, tone: (toE <= 0 ? 'bad' : toE < TANK.lowToEMi ? 'warn' : 'ok') as Tone };
-  const nowAt = needleAt(left);
-  const basis = `${n0(tank.milesSince)} mi since the fill-up at ${tank.mpg.toFixed(1)} mpg (${MPG_WORD[tank.mpgSource]})`;
+  const nowAt = needleAt(left, tank.tank);
+  const basis = `${n0(tank.milesSince)} mi since the fill-up at ${tank.mpg.toFixed(1)} mpg (${MPG_WORD[tank.mpgSource]}) · ${tankBasis(tank.tank)}`;
   const base = { big: n0(left), pill, nowAt, basis };
   if (routeGal === null || !Number.isFinite(routeGal) || routeGal < 0) {
     return { ...base, endAt: null, lead: `≈ ${n0(tank.rangeMi ?? 0)} mi`, rest: ' until the tanks are empty.', tone: 'ok' };
@@ -65,8 +66,8 @@ export function tankHero(tank: TankLevel | null, routeGal: number | null, place:
   if (end < 0) {
     return { ...base, endAt: 0, lead: `${n0(-end)} gal short of${there}`, rest: ' · fill up on the way.', tone: 'bad' };
   }
-  const endAt = needleAt(end);
+  const endAt = needleAt(end, tank.tank);
   const arrive = place ? `Arrive in ${place} with ≈ ${n0(end)} gal` : `≈ ${n0(end)} gal at the end of the route`;
-  if (end < TANK.belowEGal) return { ...base, endAt, lead: arrive, rest: ' · the gauge reads E before you get there. Fill up on the way.', tone: 'warn' };
-  return { ...base, endAt, lead: arrive, rest: ` · ${gaugeWord(endAt, end)}. No stop needed for this route.`, tone: 'ok' };
+  if (end < tank.tank.belowEGal) return { ...base, endAt, lead: arrive, rest: ' · the gauge reads E before you get there. Fill up on the way.', tone: 'warn' };
+  return { ...base, endAt, lead: arrive, rest: ` · ${gaugeWord(endAt, end, tank.tank.belowEGal)}. No stop needed for this route.`, tone: 'ok' };
 }

@@ -1,23 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { TANK } from '../../../src/config';
 import { gaugeWord, needleAt, tankHero } from '../../../src/fuel/tankHero';
 import type { TankLevel } from '../../../src/fuel/tankLevel';
 
+const TANK = { fullGal: 230, belowEGal: 55, maxFillGal: 300, readings: 0 };
 const tank = (leftGal: number, mpg = 7): TankLevel => ({
-  fullAt: 0, partialGal: 0, milesSince: 300, recordedTo: null, mpg, mpgSource: 'last',
+  tank: TANK, fullAt: 0, partialGal: 0, milesSince: 300, recordedTo: null, mpg, mpgSource: 'last',
   burnedGal: TANK.fullGal - leftGal, leftGal, rangeMi: leftGal * mpg, toEMi: Math.max(0, leftGal - TANK.belowEGal) * mpg,
 });
 
 describe('needleAt / gaugeWord', () => {
   it('reads E at the gallons below E and F at a full tank', () => {
-    expect(needleAt(TANK.belowEGal)).toBe(0);
-    expect(needleAt(TANK.fullGal)).toBe(1);
-    expect(needleAt(0)).toBe(0);
+    expect(needleAt(TANK.belowEGal, TANK)).toBe(0);
+    expect(needleAt(TANK.fullGal, TANK)).toBe(1);
+    expect(needleAt(0, TANK)).toBe(0);
   });
   it('names the nearest mark', () => {
-    expect(gaugeWord(0.27, 100)).toBe('about ¼ tank');
-    expect(gaugeWord(0.05, TANK.belowEGal + 5)).toBe('the gauge near E');
-    expect(gaugeWord(0, 20)).toBe('below E on the gauge');
+    expect(gaugeWord(0.27, 100, 55)).toBe('about ¼ tank');
+    expect(gaugeWord(0.05, TANK.belowEGal + 5, 55)).toBe('the gauge near E');
+    expect(gaugeWord(0, 20, 55)).toBe('below E on the gauge');
   });
 });
 
@@ -40,6 +40,7 @@ describe('tankHero', () => {
     expect(t.rest).toContain('No stop needed');
     expect(t.endAt!).toBeLessThan(t.nowAt!);
     expect(t.tone).toBe('ok');
+    expect(t.basis).toContain('tank ≈ 230 gal, a guess until');
   });
   it('reaches E on the way: warns', () => {
     const t = tankHero(tank(TANK.belowEGal + 25), 40, 'Oak Creek');

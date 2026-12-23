@@ -179,7 +179,7 @@ export function buildWork(input: WorkInput): WorkModel {
   const ledger = ledgerInputs((id) => byId.get(id)?.fuel ?? null, input.costs ?? defaultCosts(), settledLookup(settlements, loads));
   for (const t of trips) t.money = tripMoney(t, { ledger, now });
   const weeks = buildWeeks({
-    trips, gaps, fillups: input.fillups, closed: fuel.closed, ledger, now, today, thisWeek: mondayOfDate(today),
+    trips, gaps, fillups: input.fillups, closed: fuel.closed, swaps: input.truck?.swaps ?? [], ledger, now, today, thisWeek: mondayOfDate(today),
     settledWeeks: new Set(settlements.map((s) => mondayOfDate(s.periodStart))), gpsOf,
   });
   // §6.2 section 8: the calendar week cut out of every trip's phases and the week's gap pieces

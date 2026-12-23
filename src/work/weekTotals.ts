@@ -2,6 +2,7 @@
 // its money by the paycheck and by the work, its rates and how they compare with the weeks before. Pure.
 import { WORK } from '../config';
 import type { Fillup } from '../fuel/fillups';
+import { tankModels } from '../fuel/tankModel';
 import { wallToEpoch } from '../loads/time';
 import { daysCounted, weekMoney, type LedgerInputs, type WeekFacts } from '../money/ledger';
 import { betweenPerLoadedMile } from './betweenMoney';
@@ -18,6 +19,7 @@ const H = 3_600_000;
 
 export interface WeeksInput {
   trips: readonly Trip[]; gaps: readonly Gap[]; fillups: readonly Fillup[]; closed: readonly ClosedInterval[];
+  /** When another truck was picked up (ms): each truck's tank is its own. */ swaps?: readonly number[];
   /** The ledger's inputs without `work` (added here). */ ledger: LedgerInputs;
   settledWeeks: ReadonlySet<string>;
   thisWeek: string; today: string; now: number;
@@ -45,12 +47,13 @@ export function buildWeeks(w: WeeksInput): Week[] {
   for (const t of trips) if (t.weekKey) keys.add(t.weekKey);
   for (const g of gaps) for (const p of g.pieces) keys.add(p.weekKey);
   const pendingGal = trips.filter((t) => t.status !== 'booked').reduce((s, t) => s + t.fuel.pendingGal, 0) + gaps.flatMap((g) => g.pieces).reduce((s, p) => s + p.fuel.pendingGal, 0);
-  const openNote = openStretchNote(pendingGal);
+  const tankOf = tankModels(w.fillups, w.swaps ?? []);
+  const openNote = openStretchNote(pendingGal, tankOf(now));
 
   const parts = [...keys].sort().reverse().map((key) => {
     const members = trips.filter((t) => t.weekKey === key);
     const pieces = gaps.flatMap((g) => g.pieces.filter((p) => p.weekKey === key));
-    const fuel = weekFuel(key, members, pieces, w.fillups, w.closed);
+    const fuel = weekFuel(key, members, pieces, w.fillups, w.closed, tankOf);
     if (key === thisWeek && openNote) fuel.notes.push(openNote);
     const bf = betweenFuel(pieces);
     return { key, members, pieces, fuel, bf, facts: factsOf(members, pieces, fuel, { fuelUsd: bf.fuelUsd }) };

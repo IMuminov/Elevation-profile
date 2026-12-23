@@ -3,7 +3,7 @@ import { ENTRY } from '../../../src/config';
 import { checkFuel, fuelBody, parseEngineHours, totalLine, type FuelInput } from '../../../src/entry/fuelForm';
 
 const NOW = new Date(2026, 11, 14, 15, 0);
-const ok: FuelInput = { gallons: '112.4', partial: false, price: '3.459', tripMiles: '', engineHours: '', when: 'now', place: 'here' };
+const ok: FuelInput = { gauge: null, gallons: '112.4', partial: false, price: '3.459', tripMiles: '', engineHours: '', when: 'now', place: 'here' };
 const check = (over: Partial<FuelInput>) => checkFuel({ ...ok, ...over }, ENTRY.fuel, NOW);
 
 describe('checkFuel', () => {
@@ -15,9 +15,17 @@ describe('checkFuel', () => {
       id: 'abcdefgh', gallons: 112.4, partial: false, pricePerGal: 3.459, odometer: null, engineMinutes: null, when: null, place: { lat: 1.5, lng: -2.5 },
     });
   });
+  it('sends the gauge only when it was set (0 = E counts)', () => {
+    for (const gauge of [0, 35]) {
+      const r = check({ gauge });
+      expect(r.ok && fuelBody('abcdefgh', r.fields, { text: 'x' }).gaugePct).toBe(gauge);
+    }
+    const none = check({});
+    expect(none.ok && 'gaugePct' in fuelBody('abcdefgh', none.fields, { text: 'x' })).toBe(false);
+  });
   it('reads optional fields, a picked time and a typed place', () => {
     const r = check({ partial: true, tripMiles: '470.34', engineHours: '12:34', when: { date: '2026-12-14', time: '08:30' }, place: { text: ' Dallas, TX ' } });
-    expect(r).toEqual({ ok: true, fields: { gallons: 112.4, partial: true, pricePerGal: 3.459, odometer: 470.3, engineMinutes: 754, when: '2026-12-14T08:30', place: { text: 'Dallas, TX' } } });
+    expect(r).toEqual({ ok: true, fields: { gaugePct: null, gallons: 112.4, partial: true, pricePerGal: 3.459, odometer: 470.3, engineMinutes: 754, when: '2026-12-14T08:30', place: { text: 'Dallas, TX' } } });
   });
   it.each([['0'], ['501'], ['abc'], ['']])('refuses gallons %j', (g) => {
     const r = check({ gallons: g });

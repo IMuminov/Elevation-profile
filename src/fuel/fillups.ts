@@ -22,6 +22,8 @@ export interface Fillup {
   tz?: string | null;
   /** The tank was not filled up (typed "partial" in the bot, or listed in TRIP.link.partialFillIds). */
   partial?: boolean;
+  /** The dash fuel gauge just before filling, percent of E to F (0 = E, 100 = F); absent when not given. */
+  gaugePct?: number;
   /** The bot's moment: an ISO instant when the person tapped Now, else what they typed ("2026-12-08" or "2026-12-08T15:45", no zone). */
   when: string;
   whenIsNow: boolean;
@@ -64,6 +66,7 @@ export function parseFillups(raw: unknown): Fillup[] {
       engineMinutes: num(r.engineMinutes) && r.engineMinutes >= 0 ? r.engineMinutes : null,
       tz: validZone(r.tz) ? r.tz : null,
       ...(r.partial === true ? { partial: true } : {}),
+      ...(num(r.gaugePct) && r.gaugePct >= 0 && r.gaugePct <= 100 ? { gaugePct: r.gaugePct } : {}),
       when, whenIsNow: r.whenIsNow === true,
       location: { lat: geo ? (loc.lat as number) : null, lng: geo ? (loc.lng as number) : null, label: text(loc.label) },
       addedAt: text(r.addedAt) ?? '',
@@ -142,6 +145,7 @@ export const engineClock = (min: number): string => `${Math.floor(min / 60)}:${S
 /** "112.4 gal × $3.459/gal · partial · 1,045 mi since last fill-up · 16:20 engine hours" (as entered). */
 export const detailLine = (f: Fillup): string =>
   [`${trim(f.gallons)} gal × ${pricePerGal(f.pricePerGal)}`, f.partial ? 'partial fill' : '',
+    f.gaugePct !== undefined ? `gauge ${trim(f.gaugePct)}% before` : '',
     f.odometer !== null ? `${Math.round(f.odometer).toLocaleString('en-US')} mi since last fill-up` : '',
     f.engineMinutes != null ? `${engineClock(f.engineMinutes)} engine hours` : ''].filter(Boolean).join(' · ');
 

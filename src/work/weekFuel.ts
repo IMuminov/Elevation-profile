@@ -1,8 +1,8 @@
 // A week's fuel (docs/WEEKS_TRIPS_PLAN.md §3.3, §4.4): the fuel bought in it (by `fillupDay`), the fuel burned on its
 // trips and between loads, the measured MPG of the intervals that end in it, the tank delta, and the two tank warnings.
 // Pure.
-import { WORK } from '../config';
 import type { Fillup } from '../fuel/fillups';
+import { tankModels, type TankModel } from '../fuel/tankModel';
 import { fillupDay } from '../money/settled';
 import { mondayOfDate } from './clock';
 import type { ClosedInterval } from './intervals';
@@ -31,23 +31,24 @@ export function betweenFuel(pieces: readonly GapPiece[]): { fuelGal: number | nu
   return { fuelGal: sum(f, (x) => x.gal), fuelUsd: sum(f, (x) => x.usd), idleS: sumKnown(f, (x) => x.idleS) };
 }
 
-/** A fill-up above the tank's most: "check the gallons". */
-export function fillupNote(f: Fillup): QualityNote | null {
-  if (!(f.gallons > WORK.tank.maxGal)) return null;
-  return { level: 'warn', text: `A fill-up of ${r0(f.gallons)} gal on ${fillupDay(f)} is more than the tank holds (${WORK.tank.maxGal} gal)`, fix: 'Check the gallons in the bot' };
+/** A fill-up above the most its truck's tank can hold (as learned from the fill-ups): "check the gallons". */
+export function fillupNote(f: Fillup, tank: TankModel): QualityNote | null {
+  if (!(f.gallons > tank.maxFillGal)) return null;
+  return { level: 'warn', text: `A fill-up of ${r0(f.gallons)} gal on ${fillupDay(f)} is more than the tank holds (≈ ${r0(tank.fullGal)} gal)`, fix: 'Check the gallons in the bot' };
 }
 
 /** The open stretch's estimate above the tank: "a fill-up is probably missing". */
-export function openStretchNote(pendingGal: number): QualityNote | null {
-  if (!(pendingGal > WORK.tank.approxGal)) return null;
-  return { level: 'warn', text: `About ${r0(pendingGal)} gal burned since the last full fill-up, more than the tank holds`, fix: 'A fill-up is probably missing: add it in the bot' };
+export function openStretchNote(pendingGal: number, tank: TankModel): QualityNote | null {
+  if (!(pendingGal > tank.fullGal)) return null;
+  return { level: 'warn', text: `About ${r0(pendingGal)} gal burned since the last full fill-up, more than the tank holds (≈ ${r0(tank.fullGal)} gal)`, fix: 'A fill-up is probably missing: add it in the bot' };
 }
 
 /**
  * The fuel of week `key`. `trips` are its member trips (a booked trip has burned nothing yet and is left out), `pieces`
  * its gap pieces, `fillups` all of them, `closed` every closed interval (the MPG is of those whose later fill-up is in it).
+ * `tankOf`: the tank of the truck each fill-up went into.
  */
-export function weekFuel(key: string, trips: readonly Trip[], pieces: readonly GapPiece[], fillups: readonly Fillup[], closed: readonly ClosedInterval[]): Week['fuel'] {
+export function weekFuel(key: string, trips: readonly Trip[], pieces: readonly GapPiece[], fillups: readonly Fillup[], closed: readonly ClosedInterval[], tankOf = tankModels(fillups, [])): Week['fuel'] {
   const bought = fillups.filter((f) => fillupWeek(f) === key);
   const boughtUsd = bought.reduce((s, f) => s + f.totalUsd, 0);
   const shares = [...trips.filter((t) => t.status !== 'booked').map((t) => t.fuel), ...pieces.map((p) => p.fuel)];
@@ -62,6 +63,6 @@ export function weekFuel(key: string, trips: readonly Trip[], pieces: readonly G
     mpg: mi > 0 && gal > 0 ? { v: mi / gal, src: 'fillups', est: false } : null,
     idleS, idleGal: sumKnown(shares, (x) => x.idleGal), idleUsd: sumKnown(shares, (x) => x.idleUsd),
     tankDeltaUsd: burnedUsd === null ? null : boughtUsd - burnedUsd,
-    notes: bought.map(fillupNote).filter((n): n is QualityNote => n !== null),
+    notes: bought.map((f) => fillupNote(f, tankOf(f))).filter((n): n is QualityNote => n !== null),
   };
 }

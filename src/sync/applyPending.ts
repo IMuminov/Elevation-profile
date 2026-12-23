@@ -25,7 +25,7 @@ export function pendingFillup(c: Change, now: Date): Record<string, unknown> | n
     odometer: typeof b.odometer === 'number' ? b.odometer : null, engineMinutes: typeof b.engineMinutes === 'number' ? b.engineMinutes : null,
     when: whenIsNow ? new Date(c.createdAt).toISOString() : b.when, whenIsNow,
     location: { lat: geo ? place.lat : null, lng: geo ? place.lng : null, label: str(place.label) ?? str(place.text) },
-    ...(b.partial === true ? { partial: true } : {}), addedAt: now.toISOString(), pending: true,
+    ...(b.partial === true ? { partial: true } : {}), ...(typeof b.gaugePct === 'number' ? { gaugePct: b.gaugePct } : {}), addedAt: now.toISOString(), pending: true,
   };
 }
 

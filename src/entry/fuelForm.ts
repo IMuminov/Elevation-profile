@@ -2,6 +2,7 @@
 import type { ENTRY } from '../config';
 
 export interface FuelInput {
+  /** The fuel gauge before filling, percent; null: not given. */ gauge: number | null;
   gallons: string; partial: boolean; price: string; tripMiles: string; engineHours: string;
   when: 'now' | { date: string; time: string };
   place: 'here' | { text: string };
@@ -9,13 +10,13 @@ export interface FuelInput {
 export type FuelLimits = typeof ENTRY.fuel;
 /** The request body of `POST /api/fuelups` (PLAN §7.3). */
 export interface FuelupBody {
-  id: string; gallons: number; partial: boolean; pricePerGal: number; odometer: number | null; engineMinutes: number | null;
+  id: string; /** Only when given; a bot from before it ignores it. */ gaugePct?: number; gallons: number; partial: boolean; pricePerGal: number; odometer: number | null; engineMinutes: number | null;
   when: string | null;
   place: { text: string } | { lat: number; lng: number; label?: string };
 }
 export type FuelErrors = Partial<Record<keyof FuelInput, string>>;
 /** What the form can say before the place is known (`'here'` is resolved when saving). */
-export interface FuelFields { gallons: number; partial: boolean; pricePerGal: number; odometer: number | null; engineMinutes: number | null; when: string | null; place: 'here' | { text: string } }
+export interface FuelFields { gaugePct: number | null; gallons: number; partial: boolean; pricePerGal: number; odometer: number | null; engineMinutes: number | null; when: string | null; place: 'here' | { text: string } }
 
 /** A plain decimal ("112.4", "1,234.5", ".5"), or null. */
 export function parseNumber(text: string): number | null {
@@ -70,12 +71,12 @@ export function checkFuel(i: FuelInput, limits: FuelLimits, now: Date = new Date
   }
   if (i.place !== 'here' && !i.place.text.trim()) errors.place = 'Where: a city or ZIP, or choose Here';
   if (Object.keys(errors).length || g === null || p === null) return { ok: false, errors };
-  return { ok: true, fields: { gallons: round(g, 3), partial: i.partial, pricePerGal: round(p, 4), odometer, engineMinutes, when, place: i.place === 'here' ? 'here' : { text: i.place.text.trim() } } };
+  return { ok: true, fields: { gaugePct: i.gauge, gallons: round(g, 3), partial: i.partial, pricePerGal: round(p, 4), odometer, engineMinutes, when, place: i.place === 'here' ? 'here' : { text: i.place.text.trim() } } };
 }
 
 /** Puts the id and the resolved place on the checked fields. */
 export function fuelBody(id: string, f: FuelFields, place: FuelupBody['place']): FuelupBody {
-  return { id, gallons: f.gallons, partial: f.partial, pricePerGal: f.pricePerGal, odometer: f.odometer, engineMinutes: f.engineMinutes, when: f.when, place };
+  return { id, ...(f.gaugePct !== null ? { gaugePct: f.gaugePct } : {}), gallons: f.gallons, partial: f.partial, pricePerGal: f.pricePerGal, odometer: f.odometer, engineMinutes: f.engineMinutes, when: f.when, place };
 }
 
 /** "Total $388.80" for the live line, or '' while the two numbers are not usable. */

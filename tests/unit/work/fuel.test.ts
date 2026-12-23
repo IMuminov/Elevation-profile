@@ -1,7 +1,7 @@
 // §4.4 and §4.3: fuel from the fill-ups around the trip. The worked example to the cent; I2 on the fixture; a partial
 // fill; a trip inside one interval and over three; a gap over a Monday; the open stretch pending; idle; a week's fuel.
 import { describe, expect, it } from 'vitest';
-import { TRIP, WORK } from '../../../src/config';
+import { TRIP } from '../../../src/config';
 import type { Fillup } from '../../../src/fuel/fillups';
 import { allocate, milesTier, slicesOf, splitInterval, timeTier, type FuelPlan, type FuelSpan, type Slice } from '../../../src/work/fuelAlloc';
 import { idleNoGps, shareOffTrack } from '../../../src/work/idleAlloc';
@@ -231,14 +231,16 @@ describe('the fuel of the work model (fixture)', () => {
 
 describe('the tank warnings (§4.4)', () => {
   it('a fill-up above the tank\'s most; an open stretch above the tank', () => {
-    expect(fillupNote(fill('x', '2026-11-10T06:00', WORK.tank.maxGal + 10, 800))?.text).toMatch(/more than the tank holds/);
-    expect(fillupNote(fill('x', '2026-11-10T06:00', 120, 456))).toBeNull();
-    expect(openStretchNote(WORK.tank.approxGal + 1)?.fix).toMatch(/fill-up is probably missing/);
-    expect(openStretchNote(WORK.tank.approxGal)).toBeNull();
+    const tank = { fullGal: 230, belowEGal: 55, maxFillGal: 260, readings: 2 };
+    expect(fillupNote(fill('x', '2026-11-10T06:00', 240, 800), tank)).toBeNull(); // within the model's doubt
+    expect(fillupNote(fill('x', '2026-11-10T06:00', 270, 800), tank)?.text).toMatch(/more than the tank holds/);
+    expect(fillupNote(fill('x', '2026-11-10T06:00', 120, 456), tank)).toBeNull();
+    expect(openStretchNote(231, tank)?.fix).toMatch(/fill-up is probably missing/);
+    expect(openStretchNote(230, tank)).toBeNull();
   });
   it('the open-stretch warning lands on the current week (an MPG low enough that ~550 mi since the last fill-up overflow the tank)', () => {
     const now = Z('2026-12-20T12:00:00Z');
-    const m = buildWork({ loads: FIXTURE.loads, fillups: FIXTURE.fillups, settlements: FIXTURE.settlements, costs: null, estimates: {}, edits: {}, facts: [], enrich: {}, stops: FIXTURE.stops, now, fuelPlan: { ...plan, mpg: 2.5 } });
+    const m = buildWork({ loads: FIXTURE.loads, fillups: FIXTURE.fillups, settlements: FIXTURE.settlements, costs: null, estimates: {}, edits: {}, facts: [], enrich: {}, stops: FIXTURE.stops, now, fuelPlan: { ...plan, mpg: 2 } });
     const current = m.weeks.find((w) => w.status === 'current')!;
     expect(current.fuel.notes.some((n) => /fill-up is probably missing/.test(n.fix ?? ''))).toBe(true);
   });

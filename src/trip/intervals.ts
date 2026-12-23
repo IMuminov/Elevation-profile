@@ -72,8 +72,10 @@ export function mergeSplitFills(list: readonly Timed[]): Timed[] {
     const reset = x.f.odometer !== null && x.f.odometer <= eps;
     const sameTrip = last && (last.f.odometer === null || x.f.odometer === null || reset || Math.abs(x.f.odometer - last.f.odometer) <= eps);
     if (last && close && sameTrip) {
+      const f = { ...x.f };
+      delete f.gaugePct; // the gauge before the whole fill is the first receipt's
       out[out.length - 1] = {
-        f: { ...x.f, gallons: last.f.gallons + x.f.gallons, odometer: last.f.odometer ?? (reset ? null : x.f.odometer), engineMinutes: last.f.engineMinutes ?? x.f.engineMinutes ?? null },
+        f: { ...f, ...(last.f.gaugePct !== undefined ? { gaugePct: last.f.gaugePct } : {}), gallons: last.f.gallons + x.f.gallons, odometer: last.f.odometer ?? (reset ? null : x.f.odometer), engineMinutes: last.f.engineMinutes ?? x.f.engineMinutes ?? null },
         inst: { ts: x.inst.ts, exact: x.inst.exact && last.inst.exact },
       };
     } else out.push(x);

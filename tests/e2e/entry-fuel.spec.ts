@@ -35,6 +35,13 @@ test('a fill-up is entered with Here, sent as the bot expects, and axe-clean', a
   await openDataItem(page, 'Fill-ups');
   await page.getByRole('button', { name: 'Fill up' }).click();
   await expect(sheet(page)).toBeVisible();
+  const gauge = sheet(page).getByRole('slider', { name: /Fuel gauge before filling/ });
+  await expect(gauge).toHaveAttribute('aria-valuetext', 'Not set');
+  await gauge.fill('38');
+  await expect(gauge).toHaveAttribute('aria-valuetext', '38%');
+  await sheet(page).getByRole('button', { name: 'Clear' }).click();
+  await expect(gauge).toHaveAttribute('aria-valuetext', 'Not set');
+  await gauge.fill('30');
   await sheet(page).getByLabel('Gallons').fill('100.5');
   await sheet(page).getByLabel(/Price per gallon/).fill('3.5');
   await expect(sheet(page)).toContainText('Total $351.75');
@@ -49,7 +56,7 @@ test('a fill-up is entered with Here, sent as the bot expects, and axe-clean', a
   await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
   expect(t.posts).toHaveLength(0);
   const posted = (await req).postDataJSON() as Record<string, unknown>;
-  expect(posted).toEqual({ id: expect.stringMatching(/^[A-Za-z0-9_-]{8,64}$/) as unknown, gallons: 100.5, partial: false, pricePerGal: 3.5, odometer: null, engineMinutes: null, when: null, place: { lat: 40.1, lng: -90.2 } });
+  expect(posted).toEqual({ id: expect.stringMatching(/^[A-Za-z0-9_-]{8,64}$/) as unknown, gaugePct: 30, gallons: 100.5, partial: false, pricePerGal: 3.5, odometer: null, engineMinutes: null, when: null, place: { lat: 40.1, lng: -90.2 } });
   await expect.poll(() => t.posts.length).toBe(1);
 });
 

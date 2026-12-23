@@ -554,16 +554,29 @@ export const FILLUPS = {
   planningIntervals: 10,
 } as const;
 
-/** The fuel in the tanks (Today → Fuel now, src/fuel/tankLevel.ts): an estimate that counts down from the newest full
- *  fill-up. Owner's truck, 2026-12-17: two 120-gallon tanks, both filled to the click at every full fill-up. */
+/** The fuel in the tanks (Today → Fuel now): an estimate that counts down from the newest full fill-up
+ *  (src/fuel/tankLevel.ts). How much the tanks hold is learned from the gauge readings (src/fuel/tankModel.ts). */
 export const TANK = {
-  /** Gallons in both tanks filled to the click (2 × 120 less the air space at the top). */
-  fullGal: 230,
-  /** Gallons still in the tanks when the dash needle is down at E (the bottom of the red). Owner's readings, gallons
-   *  pumped to the click (2026-12-18): from 1/8 (where the red starts) 150 gal; from the middle of the red 167 gal;
-   *  one tank of dash readings F to about 1/2 on about 100 gal. So full to E is about 175 gal: 230 - 175 = 55.
-   *  Refined as more readings come in. */
-  belowEGal: 55,
+  /** The starting guess, gallons from F down to E on the dash, and how far off it may be (one standard deviation).
+   *  Owner's readings of the truck before, gallons pumped to the click (2026-12-18): from 1/8 150 gal, from 1/16 167 gal. */
+  spanGal: 175,
+  spanSdGal: 35,
+  /** Gallons below E per gallon from E to F, and the doubt in them (gal). No gauge shows them: the truck before had two
+   *  120-gallon tanks, 230 gal to the click, so 55 below E. */
+  belowEPerSpan: 55 / 175,
+  belowESdGal: 15,
+  /** How far off one reading is (gal): the needle read by eye, the click. At E itself the needle may have been lower. */
+  readingSdGal: 8,
+  atESdGal: 20,
+  /** A fill-up of less than this share of the gauge says nothing about the tank. */
+  minEmptyShare: 0.1,
+  /** Readings that would make the span smaller or bigger than this are mistakes. */
+  minSpanGal: 80,
+  maxSpanGal: 300,
+  /** A reading this many standard deviations from what the others say is left out. */
+  outlierSd: 4,
+  /** No truck holds more (two 150-gallon tanks). */
+  maxFullGal: 300,
   /** Driving since the fill-up comes from the recording; a fill-up this recent counts as no driving yet (ms). */
   freshMs: 60 * 60_000,
   /** The open Fuel now screen reads the recording again this often (ms). */
@@ -1187,8 +1200,6 @@ export const WORK = {
   /** A statement's date (no time on it) is read at this wall time on the week clock: noon. */
   statementMinutes: 12 * 60,
   miles: { /** GPS counts for a span only above this share of its time. */ minCoverage: 0.9, /** GPS against the load's miles: say so above this. */ crossCheckWarnShare: 0.05 },
-  /** The owner's estimate (180–200 gal): warnings only, no tank level. */
-  tank: { approxGal: 190, maxGal: 200 },
   terrain: {
     /** The steepest grade is the mean over this length. */ steepWindowM: 800,
     /** A recorded trip's terrain is not believed (and not shown) when its climb or descent is more than this per metre

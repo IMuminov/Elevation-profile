@@ -2683,3 +2683,12 @@ Not tested on a phone.
 | The mileage log's readings of this truck (log started Dec 19 or later) are corrected the same way; the row also shows the dash number typed. Readings of the truck before stay as typed. | Miles driven are compared with the loads' miles. |
 | The start is in the config, not taken from "Changed trucks". | It works even if the truck change is not logged. The next truck is one more line. |
 | Not changed: the engine-speed (RPM) model still uses the truck before's speedometer check. | No speedometer or RPM readings of the new truck. |
+
+## 2026-12-23 — The tank learns from the fill-ups (owner's request)
+| What | Why |
+|---|---|
+| The fill-up form starts with an optional gauge slider (E to F, "Not set" until touched), sent as `gaugePct` (percent) only when set; the bot asks for the percent first (Skip). The form no longer puts the cursor in Gallons. | Owner: the gauge question first, optional. The phone's keyboard would cover the slider. |
+| `src/fuel/tankModel.ts` replaces the fixed 230 / 55 gal: gallons pumped = span × (1 − gauge). A weighted fit of the readings to a starting guess (175 ± 35 gal from F to E); a low fill-up weighs more than a top-up; partial and impossible readings are left out, and from three readings on one the others contradict. | Owner: another truck, probably a bigger tank; the capacity should calibrate itself at every fill-up. |
+| Each truck learns on its own fill-ups: the mileage log's truck changes and `TRIP.link.laterTrucks` (Dec 19, 2026, 1 PM). After a truck change Fuel now says "Not known yet" until the new truck's first full fill-up. | The last fill-up went into the truck before. |
+| The gallons below E cannot be measured from a gauge: a fixed share of the span (55 / 175, the truck before). The miles to E do not depend on it; the total gallons and the miles until empty do. | No reading shows what is under E. |
+| The two weekly tank warnings use the model (`maxFillGal` with its doubt, `fullGal`); `WORK.tank` (190 / 200 gal) is removed. | Two different tanks in one app; a real fill-up over 200 gal was flagged. |
