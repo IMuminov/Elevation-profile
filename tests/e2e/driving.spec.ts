@@ -2,14 +2,15 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { daysFrom, FOUR_WEEKS, HOME, type Row } from '../unit/habits/daysKit';
 import { lngFor } from '../unit/work/factsKit';
-import { goTab, mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { fakeAndroidApp, mockGeocodeAndRoute, mockMapNetwork } from './helpers';
 
-// Log → Driving (owner's choice R, 2026-12-23): the road and the driver's view. Every day and place here is made up.
+// Settings → Driving habits → Your days as a road (inside a made-up Android app): the road and the driver's view.
+// Every day and place here is made up.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const FACTS = daysFrom(FOUR_WEEKS);
 const STOPS: { stops: unknown[][] } = { stops: [[HOME, 35.2, '1', 'P', 'Pilot', '1 Test Rd', 'Amarillo', 'TX'], [HOME + 3.1, 35.2, '2', 'F', 'Flying J', '2 Test Rd', 'Weatherford', 'OK'], [HOME + 6, 35.2, '3', 'P', 'Pilot', '3 Test Rd', 'Joplin', 'MO']] };
 
-async function boot(page: Page, facts: unknown[] = FACTS, login = true): Promise<void> {
+async function boot(page: Page, facts: unknown[] = FACTS): Promise<void> {
   await page.clock.install({ time: new Date('2026-12-20T18:00:00Z') });
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
@@ -22,8 +23,9 @@ async function boot(page: Page, facts: unknown[] = FACTS, login = true): Promise
     const days = new URL(r.request().url()).pathname.endsWith('/trip/days');
     return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(days ? { tz: 'America/Chicago', devices: [], days: [] } : { loads: [], fuelups: [] }) });
   });
-  await page.addInitScript(([list, auth]) => {
-    if (auth) localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
+  await fakeAndroidApp(page);
+  await page.addInitScript((list) => {
+    localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
     localStorage.setItem('ep:safety-ack', '1');
     // what pulling away was on two made-up days
     localStorage.setItem('ep:launches:v1', JSON.stringify({ 'trip:day:X:2026-12-18': { n: 1, s: [47, 48, 49] }, 'trip:day:X:2026-12-19': { n: 1, s: [46, 50] } }));
@@ -34,9 +36,11 @@ async function boot(page: Page, facts: unknown[] = FACTS, login = true): Promise
       for (const f of list as { deviceId: string; date: string }[]) tx.objectStore('facts').put(f, `facts:${f.deviceId}:${f.date}`);
       tx.oncomplete = () => open.result.close();
     };
-  }, [facts, login] as const);
-  await page.goto('/?debug&tab=log');
-  await page.locator('.ns-page[data-page="log"]').getByRole('tab', { name: 'Driving' }).first().click();
+  }, facts);
+  await page.goto('/?debug&tab=settings');
+  const settings = page.locator('.ns-page[data-page="settings"]');
+  await settings.getByRole('button', { name: /^Driving habits/ }).click();
+  await settings.locator('[data-habits="road"]').click();
 }
 const dr = (page: Page) => page.locator('.dr-page');
 
@@ -117,20 +121,13 @@ test('the places visited most, by name', async ({ page }) => {
   await expect(dr(page).locator('.dr-exit').first()).toContainText(/(Weatherford|Muskogee)\s*parked 30 min/);
 });
 
-test('the switch is remembered; no days, and logged out, say so', async ({ page, browser }) => {
+test('no recorded days says so; Back leaves the road', async ({ page }) => {
   await boot(page, []);
   await expect(dr(page)).toContainText('No driving days yet.');
-  await dr(page).getByRole('tab', { name: 'Fill-ups' }).click();
-  await expect(dr(page)).toBeHidden();
-  await expect(page.locator('.ns-page[data-page="log"]')).toContainText('No fill-ups yet.');
-  await page.locator('.ns-page[data-page="log"]').getByRole('tab', { name: 'Driving' }).first().click();
-  await goTab(page, 'today');
-  await goTab(page, 'log');
-  await expect(dr(page)).toBeVisible();
-  const other = await (await browser.newContext()).newPage();
-  await boot(other, [], false);
-  await dr(other).getByRole('button', { name: 'Open Weeks' }).click();
-  await expect(other.locator('.ns-page[data-page="weeks"]')).toBeVisible();
+  await page.locator('.ns-layer:last-child .ns-back').click();
+  await expect(dr(page)).toHaveCount(0);
+  await page.locator('[data-habits="road"]').click();
+  await expect(dr(page)).toContainText('No driving days yet.');
 });
 
 for (const theme of ['light', 'dark'] as const) {

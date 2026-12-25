@@ -1,0 +1,42 @@
+/* Settings → Driving habits and the screens behind it. Colours come from the scheme's tokens. */
+.ns-content.hb { padding-top: 14px; }
+.hb p { margin: 0; }
+.hb-hub, .hb-results { display: flex; flex-direction: column; gap: 16px; }
+.hb-hub .ns-row-sub, .hb .ns-row-sub { white-space: normal; }
+.hb-muted { font-size: 13px; color: var(--c-muted); }
+.hb-note { padding: 12px 16px; border-radius: 14px; border: 1px solid var(--c-border); background: var(--c-card); font-size: 14px; }
+.hb-card, .hb-fact { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; font-variant-numeric: tabular-nums; }
+.hb-card { border-radius: 14px; border: 1px solid var(--c-border); background: var(--c-card); }
+.hb-fact + .hb-fact { border-top: 1px solid var(--c-border); }
+.hb-card header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
+.hb-card h3, .hb-fact h3 { margin: 0; font-size: 16px; font-weight: 650; }
+.hb-fact[data-learned='false'] p { color: var(--c-muted); }
+.hb-band { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.hb-pill { padding: 2px 10px; border-radius: 999px; border: 1.5px solid currentColor; font-size: 13px; font-weight: 700; }
+.hb-pill:is([data-band='impossible'], [data-band='veryTight']) { color: var(--c-bad); }
+.hb-pill[data-band='tight'] { color: var(--c-fg); }
+.hb-pill:is([data-band='normal'], [data-band='relaxed'], [data-band='open']) { color: var(--c-ok); }
+.hb-result { font-weight: 600; }
+.hb-result[data-tone='bad'] { color: var(--c-bad); }
+.hb-result[data-tone='ok'] { color: var(--c-ok); }
+.hb-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.hb-steps li { display: flex; gap: 10px; align-items: flex-start; }
+.hb-step { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--c-primary); color: var(--c-primary); font-size: 13px; font-weight: 700; }
+.hb-idle { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--c-border); padding-top: 10px; }
+.hb-idle ul { list-style: none; margin: 0; padding: 0; }
+.hb-idle li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 2px 0; }
+.hb-reason { font-size: 14px; }
+.hb-score { display: flex; flex-direction: column; gap: 2px; }
+.hb-score + .hb-score { border-top: 1px solid var(--c-border); padding-top: 8px; }
+.hb-fact summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--c-primary); font-weight: 600; }
+.hb-bars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto minmax(40px, 1fr) auto; gap: 6px 10px; align-items: center; font-size: 13px; }
+.hb-bars li { display: contents; }
+.hb-bar { height: 10px; border-radius: 5px; background: var(--c-field); overflow: hidden; }
+.hb-bar span { display: block; height: 100%; background: var(--c-primary); }
+.hb-form { display: flex; flex-direction: column; gap: 14px; }
+.hb-error { color: var(--c-bad); font-weight: 600; }
+.hb-error:empty { display: none; }
+
+/* the road and the driver's view fill the screen under its bar, and run under the page bar */
+#app:not([data-tab='map']) .ns-layer[data-look='habit-road'] > .ns-layer-body { position: relative; overflow: hidden; padding: 0; }
+.ns-layer[data-look='habit-road'] .dr-top { padding-top: 0; }

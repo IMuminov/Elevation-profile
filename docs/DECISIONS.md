@@ -2733,3 +2733,13 @@ Not tested on a phone.
 | Also removed, beyond the plan's list: the Trip screen's departure forecast (`weeks-page/departureSection.ts`), "Assign to current truck and trailer", and the rest-break words in `ui/routeWeather.ts` and `weather/compareService.ts`. | They read the deleted stores and settings, or showed the removed option. |
 | What the old feature saved is deleted once per device (`state/removedData.ts`, names in `config.ts`). The plan's search for old names still matches those names there and in its test. | The names are needed to delete the data. |
 | Tests of kept code that lived in `tests/unit/history/` moved to `work/`, `truck/` and `loads/`. | The code they cover stays. |
+
+## 2026-12-25: Driving habits screen (website part)
+
+| What | Why |
+|---|---|
+| Everything about driving habits is behind Settings → Driving habits, shown only inside the Android app. The road view left the Log page, which is Fill-ups only; a browser no longer has the road view. Nothing was added to Today, Weeks, Fuel now, Live or the map. | Owner's request. |
+| Built in the website (`src/driver/`, `src/driver-page/`), shown in the Android app. The driver plan's Kotlin rewrite was not done. | One code base; the app already shows the website. |
+| Worked out once per visit in a worker (`src/driver/worker.ts`), held in memory only; nothing is uploaded. The planned route is used only for the load whose route is on the map; no weather forecast is passed in. | Privacy; no new network requests. |
+| Off: loads ahead show miles at the cruising speed; labels, on-time results and facts stay. | The plan's rule. |
+| Logging out erases the typed tightness numbers, the choices and the kept 0 to 50 readings. The settings backup holds the numbers and choices, not the readings; "Export all data" still holds everything on the device. | The numbers and choices are settings the owner typed; the readings are worked out again. |

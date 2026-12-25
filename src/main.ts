@@ -196,19 +196,21 @@ const weeksPage = () => (weeksP ??= Promise.all([import('./weeks-page/page'), im
     service, work, fuel, edits: eds.sharedEditsStore(), fillups: fs.sharedFillups(), costs: cs.sharedCostStore(), settlements: ss.sharedSettlements(), pipeline: pipe.pipeline,
     showSettings: () => shell.go('settings'), showMap: () => shell.go('map'), onShowRoute: showLoadRoute,
   })));
-// Log: Fill-ups (price, MPG, the states the diesel is bought in) and Driving (the recorded days as a road).
-const habits = () => Promise.all([import('./log-page/driving/source'), pipeline(), loadsSvc(), import('./loads/mileage'), import('./stops/load'), import('./trip/tripStore')])
-  .then(async ([m, pipe, svc, ml, st, ts]) => {
-    const mileage = ml.sharedMileage();
-    return m.createHabitSource({
-      facts: () => pipe.facts.current(), loads: () => svc.current(), places: () => pipe.pipeline.places(), offTruck: () => mileage.get().offTruck,
-      truckStops: st.createStopsLoader(), raw: await ts.sharedTripStore(),
-      subscribe: (fn) => { pipe.facts.subscribe(fn); pipe.pipeline.subscribe(fn); mileage.subscribe(fn); },
-    });
-  });
+// Log: Fill-ups (price, MPG, the states the diesel is bought in).
 const logPage = () => Promise.all([import('./log-page/page'), import('./fuel/fillupStore'), loadsSvc()]).then(([m, fs, service]) => m.mountLogPage(qs('#app'), {
-  service, fillups: fs.sharedFillups(), habits, showSettings: () => shell.go('settings'), showLogin: () => shell.go('weeks'),
+  service, fillups: fs.sharedFillups(), showSettings: () => shell.go('settings'), showLogin: () => shell.go('weeks'),
 }));
+// Settings → Driving habits (Android app only): what it reads. The planned route is the load's route on the map, when
+// one is there; none is asked for.
+const habitsDeps: import('./driver-page/source').HabitsAppDeps = {
+  loads: loadsSvc, work: workSvc, pipeline, units: () => store.get().units, showLogin: () => shell.go('weeks'),
+  route: () => {
+    const s = store.get(), coords = s.routes[s.activeRouteIndex]?.coordinates;
+    if (s.routeSource.kind !== 'load' || !coords) return null;
+    const pts = s.profile?.points;
+    return { loadId: s.routeSource.loadId, coords, profile: pts ? { d: pts.map((p) => p.d), e: pts.map((p) => p.e), g: pts.map((p) => p.grade) } : null };
+  },
+};
 // Opening the Map during a live load puts that load's route on the map (never over a route the user made).
 let autoRouting = false;
 let skipAutoOnce = false; // the user just asked for a particular load's route: do not swap it for the live load's
@@ -321,7 +323,7 @@ const shell = mountShell({
     log: lazyPage('Log', logPage),
     // deferred: on the first show the shell calls this while main.ts is still running
     map: { show: () => { queueMicrotask(startMap); mapRef?.resize(); }, hide: () => undefined },
-    settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app'), { showMoney: () => shell.go('weeks'), work: () => loggedIn().then((yes) => (yes ? workSvc().then((w) => w.get()) : null)) }))),
+    settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app'), { showMoney: () => shell.go('weeks'), habits: habitsDeps, work: () => loggedIn().then((yes) => (yes ? workSvc().then((w) => w.get()) : null)) }))),
   },
   onMapShown: () => { requestAnimationFrame(() => mapRef?.resize()); autoLiveRoute(); },
   // a phone showing the graph over the map: the Map item brings the map back

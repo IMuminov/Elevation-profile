@@ -275,3 +275,18 @@ export async function openTripSub(trip: import('@playwright/test').Locator, kind
 }
 /** Back from a screen behind the Trip screen to the Trip screen. */
 export const backToTrip = (page: Page): Promise<void> => weeksPage(page).getByRole('button', { name: 'Trip', exact: true }).last().click();
+
+/** A made-up Android app: answers the bridge with nothing much, so app-only screens show. */
+export async function fakeAndroidApp(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const answers: Record<string, unknown> = { 'app.info': { versionCode: 105, versionName: '0.5.5', bridge: 1, methods: ['app.info', 'app.ready'] } };
+    const port = {
+      onmessage: null as ((e: { data: unknown }) => void) | null,
+      postMessage(text: string) {
+        const m = JSON.parse(text) as { id: number; method: string };
+        setTimeout(() => port.onmessage?.({ data: JSON.stringify({ id: m.id, ok: true, result: answers[m.method] ?? {} }) }), 0);
+      },
+    };
+    (window as unknown as { ElevationNative: typeof port }).ElevationNative = port;
+  });
+}

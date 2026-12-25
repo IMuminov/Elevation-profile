@@ -1,6 +1,6 @@
-// Driving, the second half of the Log page (owner's choice R, 2026-12-23): your day as a road to scroll, with the
-// driver's view inside it. The shields on top pick the usual day or one of the last days. A wide screen (iPad) shows
-// the road and the driver's view side by side.
+// Your day as a road to scroll (owner's choice R, 2026-12-23), with the driver's view inside it; a screen of Settings →
+// Driving habits. The shields on top pick the usual day or one of the last days. A wide screen (iPad) shows the road
+// and the driver's view side by side.
 import '../../styles/driving.css';
 import { HABITS } from '../../config';
 import type { DayView, HabitsView } from '../../habits/dayView';
@@ -11,7 +11,6 @@ import type { HabitSource } from './source';
 
 export interface DrivingDeps {
   source(): Promise<HabitSource>;
-  /** The switch, the full screen button and the gear. */ bar: HTMLElement;
   /** What to show when there is no recorded day; null while it may still come. */ empty(): HTMLElement | null;
 }
 export interface DrivingPage { el: HTMLElement; open(): void; close(): void; /** The login or the bot's state changed. */ refresh(): void }
@@ -20,7 +19,7 @@ const SHIELD = 'M9 3c4 3 9 3 13 0 4 3 9 3 13 0l6 8c-3 5-1 10 0 15 0 10-10 13-19 
 
 export function createDrivingPage(deps: DrivingDeps): DrivingPage {
   const shields = h('div', { class: 'dr-shields', role: 'group', 'aria-label': 'Pick a day' });
-  const top = h('div', { class: 'dr-top' }, deps.bar, shields);
+  const top = h('div', { class: 'dr-top' }, shields);
   const body = h('div', { class: 'dr-body' });
   const el = h('div', { class: 'dr-page', hidden: true }, body, top);
   let source: HabitSource | null = null, view: HabitsView | null = null, cab: CabView | null = null;

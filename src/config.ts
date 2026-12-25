@@ -1367,6 +1367,7 @@ export const DEVICE_BACKUP = {
     'ep:fuel:v1', // saved fuel estimates: the bot keeps them
     'ep:last-route:v1', // the last route on the map: not a setting
     'ep:run-mph:v1', // a number worked out from recorded days
+    'ep:launches:v1', // pulling-away times worked out from recorded days
     'ep:trip-calibration-tried', // which intervals were already tried: worked out again
     'ep:work:edits:v1', // corrections: the bot keeps them
     'ep:work:enrich:v1', // fuel and weather per trip: worked out again
@@ -1429,6 +1430,8 @@ export const STATEMENT_LINK = {
  *  into this device (src/driver/bands.ts). */
 export const DRIVER = {
   bandsKey: 'ep:driver-bands',
+  /** Habits on or off, and the date to learn from (src/driver/prefs.ts). */
+  prefsKey: 'ep:driver-prefs',
   /** One delivery time (no range) may be this much late and still be on time. */
   singleTimeGraceMin: 15,
   /** Newer data counts more: a load this many days old counts half. A habit needs this many loads. */

@@ -1,10 +1,9 @@
-/* Log → Driving (owner's choice R, 2026-12-23): a road through hilly ground with real-looking road signs, and the view
+/* Driving habits → Your days as a road (owner's choice R, 2026-12-23): a road through hilly ground with real-looking road signs, and the view
    from the driver's seat. Sign colours are the ones on the road, the same in every scheme; only the ground of the road
    view darkens with the dark theme. Sizes inside .dr-road-in and .dr-stage are design units, scaled as one piece. */
 @font-face { font-family: 'Overpass'; font-weight: 700; font-display: swap; src: url('./fonts/overpass-700.woff2') format('woff2'); }
 @font-face { font-family: 'Overpass'; font-weight: 800; font-display: swap; src: url('./fonts/overpass-800.woff2') format('woff2'); }
 
-.ns-page[data-page='log'][data-part='driving'] > .ns-stack { visibility: hidden; }
 .dr-page {
   --dr-exit: #00693e; --dr-blue: #0b4ea2; --dr-held: #f58a1f; --dr-yellow: #ffc81f; --dr-ink: #14161a; --dr-tar: #454a52; --dr-paint: #f6f3ea;
   --dr-ground: linear-gradient(#f6cfa6 0, #f1dcb4 12%, #d3dcb6 28%, #c9d6a8 48%, #dccf9b 66%, #e0b98a 80%, #c98f78 91%, #8d6f86 100%);
@@ -24,7 +23,6 @@
 .dr-page:is([data-mode='empty'], [data-mode='split']) > .dr-top { background: var(--c-bg); }
 .dr-page[data-mode='empty'] > .dr-top { box-shadow: none; }
 .dr-top > * { pointer-events: auto; }
-.dr-page .lg-top { margin: 8px 10px 0; }
 .dr-shields { display: flex; gap: 5px; overflow-x: auto; padding: 4px 10px 2px; scrollbar-width: none; overscroll-behavior-x: contain; }
 .dr-shields:empty { display: none; }
 .dr-shields::-webkit-scrollbar { display: none; }

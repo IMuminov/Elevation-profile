@@ -1,3 +1,5 @@
+import { createHabitsRow } from '../driver-page/row';
+import type { HabitsAppDeps } from '../driver-page/source';
 import '../styles/truck.css';
 import '../styles/finance.css';
 import '../styles/loads.css';
@@ -27,6 +29,8 @@ export interface SettingsPageDeps {
   calib?: CalibStore;
   /** The work model, for the data export (none: the export has no trips). */
   work?: () => Promise<unknown>;
+  /** What Driving habits reads (the row shows inside the Android app only). */
+  habits?: HabitsAppDeps;
 }
 
 /**
@@ -44,6 +48,7 @@ export function mountSettingsPage(app: HTMLElement, deps: SettingsPageDeps): { o
   const fuel = createFuelModelRow({ calib, prior, stack: page.stack });
   const account = createAccountRow(deps.showMoney);
   const phone = createNativeRows();
+  const habits = createHabitsRow(page.stack, deps.habits);
 
   const summary = h('p', { class: 'ns-page-sub' });
   const note = h('p', { class: 'ns-note' });
@@ -71,7 +76,7 @@ export function mountSettingsPage(app: HTMLElement, deps: SettingsPageDeps): { o
   });
   advanced.dataset.setting = 'advanced';
 
-  const top = [createNightRow(), ...(phone ? [phone.recorder] : []), truck.cruise, fuel.el];
+  const top = [createNightRow(), ...(phone ? [phone.recorder] : []), ...(habits ? [habits] : []), truck.cruise, fuel.el];
   const more = [createSchemeRow(), account.el, createExportRow(deps.work ?? null), createBackupRow(page.stack), ...(phone ? [phone.version] : [])];
   page.content.append(summary, rowGroup(top), rowGroup(more), rowGroup([advanced]), note, truck.holder);
   if (/[?&]debug\b/.test(location.search)) page.content.append(demo(page.stack));
