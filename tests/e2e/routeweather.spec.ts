@@ -57,3 +57,38 @@ test('Compare routes shows each route\'s weather head to head; the sheet puts th
   await expect(sheet.locator('.wx-col').first().getByRole('button', { name: 'Use this route' })).toBeVisible();
   await page.screenshot({ path: `tests/e2e/shots/route-weather-${test.info().project.name}.png` });
 });
+
+test('Leave: a later start moves the weather, the arrival and the times on the way; Now puts them back', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-09T15:00:00Z') });
+  await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
+  await mockMapNetwork(page);
+  await mockGeocodeAndRoute(page);
+  await page.goto(`/?map&debug&r=${ROUTE}`);
+  await waitForProfile(page);
+  const card = page.locator('.route-card');
+  await expect(card.locator('.hh-side')).toHaveCount(2, { timeout: 15_000 });
+  const weather = card.locator('.hh-row[data-factor="weather"] .hh-cell').first();
+  await expect(weather.locator('.hh-main')).toContainText('Black ice likely', { timeout: 15_000 });
+  const time = card.locator('.hh-row[data-factor="time"] .hh-sub').first();
+  await expect(time).toHaveText(/driving \+ breaks · there [A-Z][a-z]{2} \d\d:\d\d$/);
+  const arriveNow = await time.textContent();
+  const wxNow = await weather.locator('.hh-sub').textContent();
+
+  const leave = card.getByLabel('Leave', { exact: true });
+  await leave.fill('2026-12-10T06:00');
+  await leave.dispatchEvent('change');
+  await expect(card.locator('.rc-leave .rc-note')).toHaveText('Weather, arrival, tolls and fuel are worked out for this time.');
+  await expect(time).not.toHaveText(arriveNow!);
+  await expect(weather.locator('.hh-main')).not.toHaveText('Checking…');
+  await expect(weather.locator('.hh-sub')).not.toHaveText(wxNow!);
+  for (const el of await card.locator('.rc-leave :is(input, button)').all()) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await card.locator('.rc-leave').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `tests/e2e/shots/leave-time-${test.info().project.name}.png` });
+  await card.getByRole('button', { name: /Weather on each route/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Weather on each route' });
+  await expect(sheet.locator('.wx-lead')).toContainText('Leaving Thu 06:00');
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await card.getByRole('button', { name: 'Now', exact: true }).click();
+  await expect(leave).toHaveValue('');
+  await expect(card.locator('.rc-leave .rc-note')).toContainText('Leaving now');
+});

@@ -4,6 +4,7 @@
 // truck model runs again then and not on every GPS fix.
 import { WEATHER } from '../config';
 import type { Store } from '../state/store';
+import type { LeaveSource } from '../tolls/leave';
 import type { Profile } from '../types';
 import type { TruckProfile } from '../truck/physics/profile';
 import { airHere, type AirHere, type SimWeather } from '../truck/simulation/weatherAir';
@@ -25,6 +26,8 @@ export interface RouteWeatherFeed {
 
 export interface RouteWeatherFeedDeps {
   store: Store;
+  /** When the planned trip starts (absent: now). */
+  leave?: LeaveSource;
   svc?: RouteWeatherService;
   now?: () => number;
   setInterval?: (fn: () => void, ms: number) => number;
@@ -45,13 +48,15 @@ export function createRouteWeatherFeed(deps: RouteWeatherFeedDeps): RouteWeather
 
   const tick = (): void => {
     const s = store.get();
-    const input = routeWeatherInput(s, { now: now(), leaveAt: null, rests: restsOn() });
+    const leaveAt = deps.leave?.get() ?? null;
+    const input = routeWeatherInput(s, { now: now(), leaveAt, rests: restsOn() });
     let next: SimWeather | null = null;
     if (input && s.profile) {
       svc.ensure(input);
       const rows = svc.hoursFor(input);
       const totalM = rows[rows.length - 1]?.cp.alongM ?? 0;
-      const spans = memory.update(input.routeKey, rows, totalM);
+      // another leave time is another trip: nothing is kept from the hours of the one before
+      const spans = memory.update(`${input.routeKey}|${leaveAt ?? 'now'}`, rows, totalM);
       if (headings?.profile !== s.profile) headings = { profile: s.profile, deg: routeHeadings(s.profile.points) };
       if (spans.length) next = { spans, headingDeg: headings.deg, headingStepM: WEATHER.route.headingStepM };
     }
@@ -64,6 +69,7 @@ export function createRouteWeatherFeed(deps: RouteWeatherFeedDeps): RouteWeather
 
   const offSvc = svc.subscribe(tick);
   const offStore = store.subscribe(['routes', 'activeRouteIndex', 'profile', 'liveMode'], tick);
+  const offLeave = deps.leave?.subscribe(tick);
   const timer = (deps.setInterval ?? ((fn, ms) => window.setInterval(fn, ms)))(() => { if (visible()) tick(); }, WEATHER.route.fuelTickMs);
   tick();
 
@@ -76,7 +82,7 @@ export function createRouteWeatherFeed(deps: RouteWeatherFeedDeps): RouteWeather
       return a.noWeather ? null : a;
     },
     dispose() {
-      offSvc(); offStore();
+      offSvc(); offStore(); offLeave?.();
       (deps.clearInterval ?? ((id) => window.clearInterval(id)))(timer);
       subs.clear();
     },

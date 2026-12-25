@@ -1,5 +1,5 @@
 // Compare routes, head to head: the best route for the owner (src/routing/decide.ts) against one other, row by row in
-// the owner's order (weather, tolls + fuel, time, distance, climb), with one sentence saying which to take and what it
+// the owner's order (weather, time, tolls + fuel, distance, climb), with one sentence saying which to take and what it
 // costs. Tapping a route's name shows it on the map; with three or more routes, "Compare with" picks the other one.
 import { compareFactors, FACTORS, pickRival, rankRoutes, type RouteFacts } from '../routing/decide';
 import { cellText, diffText, FACTOR_LABEL, verdict } from '../routing/verdict';
@@ -7,18 +7,26 @@ import type { CandidateRow, Ranking } from '../tolls/rank';
 import { routeTitle } from '../tolls/compareView';
 import { formatDistance, type Units } from '../util/units';
 import { placeName } from '../weather/hazardSummary';
-import { dayClock } from '../weather/routesCompare';
+import { withRests } from '../weather/routePlan';
+import { arriveText, dayClock } from '../weather/routesCompare';
 import type { WeatherCompareState } from '../weather/compareService';
 import { h } from './dom';
 
+/** When the trip starts (ms), now, and whether the rest breaks are counted. */
+export interface TripStart { leaveTs: number; now: number; rests: boolean }
+
+/** Time from leaving to arriving (s), with the rest breaks when they are counted. */
+export const tripSeconds = (driveS: number, rests: boolean): number => (rests ? withRests(driveS) : driveS);
+
 /** What the comparison knows of each route. */
-export function routeFacts(rk: Ranking, wx: WeatherCompareState | null, climb: (i: number) => number | null, units: Units = 'imperial'): RouteFacts[] {
+export function routeFacts(rk: Ranking, wx: WeatherCompareState | null, climb: (i: number) => number | null, start: TripStart, units: Units = 'imperial'): RouteFacts[] {
   // two routes on the same main roads are told apart by their length
   const titles = rk.rows.map(routeTitle);
   const named = titles.map((t, i) => (titles.indexOf(t) !== titles.lastIndexOf(t) ? `${t} · ${formatDistance(rk.rows[i]!.route.distance, units)}` : t));
   return rk.rows.map((r: CandidateRow, i): RouteFacts => {
     const w = wx?.routes[r.index]?.summary;
     const worst = w?.worst ?? null;
+    const tripS = tripSeconds(r.route.duration, start.rests);
     const known = r.tollKind !== 'unknown' && r.trip !== null;
     return {
       index: r.index,
@@ -30,6 +38,8 @@ export function routeFacts(rk: Ranking, wx: WeatherCompareState | null, climb: (
       tolls: known ? r.tolls : null,
       fuel: r.fuel,
       seconds: r.route.duration,
+      tripS,
+      arrive: tripS > 0 ? arriveText(start.leaveTs + tripS * 1000, start.now, wx?.routes[r.index]?.rows.at(-1)?.timezone ?? null) : null,
       meters: r.route.distance,
       climbM: climb(r.index),
     };
@@ -93,6 +103,6 @@ export function headToHead(input: HeadToHeadInput): { el: HTMLElement; best: num
         h('span', { class: 'hh-k', role: 'rowheader' }, FACTOR_LABEL[f]),
         cell(a, 'a', i), cell(b, 'b', i)))),
     pick,
-    h('p', { class: 'hh-note' }, 'Checked in this order: weather, tolls + fuel, time, distance, climb. Small differences don’t count.'));
+    h('p', { class: 'hh-note' }, 'Checked in this order: weather, time to get there, tolls + fuel, distance. Climb only settles a tie. Small differences don’t count.'));
   return { el, best: a.index, rival: b.index, name: facts.find((f) => f.index === input.selected)?.title ?? null };
 }

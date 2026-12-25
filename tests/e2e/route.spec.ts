@@ -22,7 +22,7 @@ test('search two places and get a route with alternatives', async ({ page }) => 
   await expect(card.locator('.hh-side')).toHaveCount(2, { timeout: 15_000 });
   // head to head: the shorter route is best (the times differ by less than half an hour)
   await expect(card.locator('.hh-row[data-factor="miles"] .hh-main').first()).toContainText('870 mi');
-  await expect(card.locator('.hh-row[data-factor="time"] .hh-main').first()).toContainText('14 h 00 m');
+  await expect(card.locator('.hh-row[data-factor="time"] .hh-sub').first()).toContainText('14 h 00 m driving');
 
   const hasRoute = await page.evaluate(
     () => window.__map?.getSource('route') != null && window.__map?.getLayer('route-line') != null,

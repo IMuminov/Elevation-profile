@@ -40,6 +40,14 @@ export function dayClock(ts: number, tz: string | null): string {
   try { return f(tz ?? undefined); } catch { return f(undefined); }
 }
 
+/** `dayClock`, with the date once the weekday alone could mean another week: "Tue 18:00", "Tue, Jan 5, 18:00". */
+export function arriveText(ts: number, now: number, tz: string | null): string {
+  if (ts - now < 6 * 86_400_000) return dayClock(ts, tz);
+  const f = (zone: string | undefined): string =>
+    new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ts));
+  try { return f(tz ?? undefined); } catch { return f(undefined); }
+}
+
 export function summarizeWeather(rows: readonly RouteWeatherRow[]): RouteWeatherSummary {
   const known = rows.filter((r) => r.hour);
   const covered = rows.length ? known.length / rows.length : 0;

@@ -10,6 +10,7 @@ import type { SimWeather } from '../truck/simulation/weatherAir';
 import type { Forecast } from '../truck/ui/forecast';
 import { SimulationClient } from '../truck/worker/simulationClient';
 import { createRouteWorker } from '../truck/worker/createWorker';
+import type { LeaveSource } from '../tolls/leave';
 import type { Profile, Route } from '../types';
 import { pointOf, routeHeadings, spansOf, type PlacedHour, type WeatherPoint } from '../weather/routeAir';
 import { routeWeatherInput, type RoutePlanInput } from '../weather/routePlan';
@@ -28,9 +29,9 @@ export function alternativeWeather(rows: readonly PlacedHour[], profile: Pick<Pr
   return spans.length ? { spans, headingDeg: routeHeadings(profile.points), headingStepM: WEATHER.route.headingStepM } : null;
 }
 
-/** An alternative's places and times: from its start (an alternative is not being driven), leaving now. */
-function inputOf(route: Route, now: number): RoutePlanInput | null {
-  return routeWeatherInput({ routes: [route], activeRouteIndex: 0, liveMode: 'off', progress: null, profile: null }, { now, leaveAt: null, rests: restsOn() });
+/** An alternative's places and times: from its start (an alternative is not being driven), leaving at the leave time. */
+function inputOf(route: Route, now: number, leaveAt: number | null): RoutePlanInput | null {
+  return routeWeatherInput({ routes: [route], activeRouteIndex: 0, liveMode: 'off', progress: null, profile: null }, { now, leaveAt, rests: restsOn() });
 }
 
 /** One additional worker for alternatives. Never cancel the driver's active forecast.
@@ -43,6 +44,7 @@ export function compareRoutes(
   cruise: () => number,
   publish: (values: Map<Route, RoutePrediction>) => void,
   weather?: RoutesForecast,
+  leave?: LeaveSource,
 ) {
   let pending: AbortController | undefined;
   const client = new SimulationClient(createRouteWorker);
@@ -53,7 +55,7 @@ export function compareRoutes(
       s = store.get();
     const route = s.routes[s.activeRouteIndex];
     const id = f.status === 'ready' && f.reference?.complete && route ? f.forecastId : undefined;
-    const key = id === undefined ? undefined : `${id}#${f.weatherKey ?? ''}`;
+    const key = id === undefined ? undefined : `${id}#${f.weatherKey ?? ''}#${leave?.get() ?? 'now'}`;
     if (key === last) return;
     // only the weather changed: keep the figures on screen until the new ones come
     const sameRoutes = last !== undefined && id !== undefined && last.startsWith(`${id}#`);
@@ -74,7 +76,7 @@ export function compareRoutes(
       seaLevelTempC = monthSeaLevelTempC(new Date());
     const others = s.routes.filter((r) => r !== route);
     // the alternatives' weather, only when the active route ran with weather (never one with and one without)
-    const inputs = others.map((r) => inputOf(r, Date.now()));
+    const inputs = others.map((r) => inputOf(r, Date.now(), leave?.get() ?? null));
     const hours = weather && f.weatherKey && others.length
       ? await weather.hoursFor(inputs.filter((x): x is RoutePlanInput => x !== null)).catch(() => null)
       : null;
@@ -107,10 +109,12 @@ export function compareRoutes(
   }
   const run = () => void refresh().catch(() => undefined);
   const unsubscribe = forecast.subscribe(run);
+  const offLeave = leave?.subscribe(run);
   run();
   return () => {
     pending?.abort();
     client.dispose();
     unsubscribe();
+    offLeave?.();
   };
 }

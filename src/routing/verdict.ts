@@ -32,9 +32,9 @@ export function amount(f: Factor, diff: number, units: Units): string {
 const join = (xs: string[]): string => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
 const worse = (f: Factor, n: string): string =>
-  f === 'weather' ? 'worse weather' : f === 'cost' ? `${n} more in tolls and fuel` : f === 'time' ? `${n} more driving` : f === 'miles' ? `${n} more` : `${n} more climbing`;
+  f === 'weather' ? 'worse weather' : f === 'cost' ? `${n} more in tolls and fuel` : f === 'time' ? `arriving ${n} later` : f === 'miles' ? `${n} more` : `${n} more climbing`;
 const better = (f: Factor, n: string): string =>
-  f === 'weather' ? 'better weather' : f === 'cost' ? `${n} less in tolls and fuel` : f === 'time' ? `${n} less driving` : f === 'miles' ? `${n} less` : `${n} less climbing`;
+  f === 'weather' ? 'better weather' : f === 'cost' ? `${n} less in tolls and fuel` : f === 'time' ? `arriving ${n} sooner` : f === 'miles' ? `${n} less` : `${n} less climbing`;
 
 /** Why the winner wins: "to miss the snow near Vail, CO (Mon 22:00)", "to save $16 in tolls and fuel". */
 function reason(by: Factor, loser: RouteFacts, diff: number, units: Units): string {
@@ -47,7 +47,7 @@ function reason(by: Factor, loser: RouteFacts, diff: number, units: Units): stri
   }
   const n = amount(by, diff, units);
   if (by === 'cost') return `to save ${n} in tolls and fuel`;
-  if (by === 'time') return `to save ${n}`;
+  if (by === 'time') return `to get there ${n} sooner`;
   if (by === 'miles') return `to drive ${n} less`;
   return `to climb ${n} less`;
 }
@@ -110,7 +110,10 @@ export function cellText(r: RouteFacts, f: Factor, units: Units, weatherLoading 
         ? { main: `${usd(r.fuel)} + tolls`, sub: 'tolls not priced' }
         : { main: usd(r.cost), sub: `tolls ${r.tolls ? usd(r.tolls) : 'none'} · fuel ${usd(r.fuel)}` };
     case 'time':
-      return { main: r.seconds > 0 ? formatDuration(r.seconds) : '—', sub: '' };
+      return {
+        main: r.tripS > 0 ? formatDuration(r.tripS) : '—',
+        sub: [r.tripS > r.seconds ? `${formatDuration(r.seconds)} driving + breaks` : '', r.arrive ? `there ${r.arrive}` : ''].filter(Boolean).join(' · '),
+      };
     case 'miles':
       return { main: formatDistance(r.meters, units), sub: '' };
     case 'climb':

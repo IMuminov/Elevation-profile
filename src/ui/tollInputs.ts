@@ -18,13 +18,6 @@ const AGENCIES: Array<[string, string]> = [
   ['VA', 'Virginia'],
 ];
 
-const pad = (n: number) => String(n).padStart(2, '0');
-/** `datetime-local` value in the device's zone. */
-export function toLocalInput(t: number): string {
-  const d = new Date(t);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 /** Vehicle, payment and fuel inputs for the toll comparison. Every change re-prices the routes. */
 export function createTollInputs(tolls: TollStore): HTMLElement {
   const s0 = tolls.get().settings;
@@ -65,11 +58,6 @@ export function createTollInputs(tolls: TollStore): HTMLElement {
   };
   syncMpg();
   onDieselPriceChange(syncMpg);
-  const departure = h('input', { type: 'datetime-local', value: s0.departure ? toLocalInput(s0.departure) : '' });
-  departure.addEventListener('change', () => {
-    const t = departure.value ? new Date(departure.value).getTime() : NaN;
-    patch({ departure: Number.isFinite(t) ? t : null });
-  });
   return h(
     'fieldset',
     { class: 'toll-inputs' },
@@ -100,7 +88,6 @@ export function createTollInputs(tolls: TollStore): HTMLElement {
       'Where it is not accepted, the toll-by-plate rate applies',
     ),
     field('E-ZPass issued by', select(AGENCIES, s0.agency, (v) => patch({ agency: v })), 'Some discounts apply only to local transponders'),
-    field('Departure', departure, 'Empty = now. Rates follow the date and time of entry.'),
     h('div', { class: 'toll-field' }, h('span', null, 'Diesel ($/gal)'), diesel, dieselNote),
     h('div', { class: 'toll-field' }, h('span', null, 'Fuel economy (MPG)'), mpg, mpgNote),
   );

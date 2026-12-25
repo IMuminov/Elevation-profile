@@ -7,7 +7,8 @@ const MI = 1609.344;
 // made-up routes, loosely shaped like three ways from southern California to Chicago
 const base = (over: Partial<RouteFacts>): RouteFacts => ({
   index: 0, title: 'Route', weather: { score: 0, covered: 1, worst: null, where: null, when: null },
-  cost: 640, tolls: 40, fuel: 600, seconds: 31 * H, meters: 2000 * MI, climbM: 12_000, ...over,
+  cost: 640, tolls: 40, fuel: 600, seconds: 31 * H, arrive: null, meters: 2000 * MI, climbM: 12_000, ...over,
+  tripS: over.tripS ?? over.seconds ?? 31 * H,
 });
 const north = base({ index: 0, title: 'I-80', weather: { score: 12, covered: 1, worst: 'Snow', where: 'Vail, CO', when: 'Mon 22:00' }, cost: 637, tolls: 54, fuel: 583, seconds: 31.3 * H, meters: 2001 * MI, climbM: 14_300 });
 const south = base({ index: 1, title: 'I-40', cost: 650, tolls: 38, fuel: 612, seconds: 32.9 * H, meters: 2103 * MI, climbM: 11_600 });
@@ -18,12 +19,24 @@ describe('picking the best route', () => {
     expect(duel(north, south)).toEqual({ winner: 1, by: 'weather' });
   });
 
-  it('a small weather difference passes the decision on to money', () => {
+  it('a small weather difference passes the decision on to time, then money', () => {
     // wind (2) against clear (0) is below the margin; $14 is above it
     expect(duel(south, middle)).toEqual({ winner: 2, by: 'cost' });
   });
 
-  it('then time, distance and climb, each only past its margin', () => {
+  it('time comes before tolls and fuel: an hour sooner beats $150 less', () => {
+    const quick = base({ index: 0, cost: 750 });
+    expect(duel(quick, base({ index: 1, cost: 600, seconds: 32 * H }))).toEqual({ winner: 0, by: 'time' });
+    // twenty minutes do not count: the money decides
+    expect(duel(quick, base({ index: 1, cost: 600, seconds: 31 * H + 1200 }))).toEqual({ winner: 1, by: 'cost' });
+  });
+
+  it('the time is until it gets there: a rest break counts, not only the driving', () => {
+    const a = base({ index: 0, seconds: 10.9 * H, tripS: 11.4 * H });
+    expect(duel(a, base({ index: 1, cost: 500, seconds: 11.1 * H, tripS: 21.6 * H }))).toEqual({ winner: 0, by: 'time' });
+  });
+
+  it('then money, distance and climb, each only past its margin', () => {
     const a = base({ index: 0, cost: 600 });
     expect(duel(a, base({ index: 1, cost: 605, seconds: 31 * H + 1200 }))).toEqual({ winner: null, by: null });
     expect(duel(a, base({ index: 1, cost: 605, seconds: 32 * H }))).toEqual({ winner: 0, by: 'time' });
@@ -59,7 +72,7 @@ describe('head to head in words', () => {
     const v = verdict(south, north, 'imperial');
     expect(v.take).toBe(1);
     expect(v.lead).toBe('Take I-40 to miss the snow near Vail, CO (Mon 22:00).');
-    expect(v.cost).toBe('The catch: $13 more in tolls and fuel, 1 h 36 m more driving and 102 mi more.');
+    expect(v.cost).toBe('The catch: arriving 1 h 36 m later, $13 more in tolls and fuel and 102 mi more.');
     expect(v.plus).toBe('Also: 8,858 ft less climbing.');
   });
 
@@ -78,8 +91,9 @@ describe('head to head in words', () => {
     expect(cellText(south, 'cost', 'imperial')).toEqual({ main: '$650', sub: 'tolls $38 · fuel $612' });
     expect(cellText(base({ cost: null, tolls: null }), 'cost', 'imperial')).toEqual({ main: '$600 + tolls', sub: 'tolls not priced' });
     expect(cellText(base({ climbM: null }), 'climb', 'imperial').main).toBe('Measuring…');
-    expect(diffText(rows[2]!, 'a', 'imperial')).toBe('+1 h 36 m');
-    expect(diffText(rows[2]!, 'b', 'imperial')).toBe('');
+    expect(cellText(base({ seconds: 14 * H, tripS: 24.5 * H, arrive: 'Tue 14:30' }), 'time', 'imperial')).toEqual({ main: '24 h 30 m', sub: '14 h 00 m driving + breaks · there Tue 14:30' });
+    expect(diffText(rows[1]!, 'a', 'imperial')).toBe('+1 h 36 m');
+    expect(diffText(rows[1]!, 'b', 'imperial')).toBe('');
     expect(diffText(rows[0]!, 'b', 'imperial')).toBe('');
   });
 });
