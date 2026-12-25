@@ -4,6 +4,7 @@ import { SCHEMES, type SchemeId } from '../config';
 import { h } from '../ui/dom';
 import { row } from '../ui/listRow';
 import { openSheet } from '../ui/sheet';
+import { localTimes, setLocalTimes } from '../util/placeTime';
 import { resolveGradeColors, resolveScheme, resolveTheme, resolveThemeChoice, setGradeColors, setScheme, setTheme } from '../util/theme';
 import { setRowValue } from './truckGroup';
 
@@ -44,6 +45,21 @@ export function createNightRow(): HTMLElement {
   r.dataset.setting = 'night';
   // the theme can also change elsewhere (the device, the map's button): keep the value honest
   window.addEventListener('ep:theme', () => setRowValue(r, nightValue()));
+  return r;
+}
+
+const timesNote = (on: boolean): string => (on ? 'Each place’s own time' : 'Off: Eastern time');
+
+/** Local times: Eastern everywhere, or each pickup, delivery, stop and fill-up on its own place's clock (owner, 2026-12-25). */
+export function createTimesRow(): HTMLElement {
+  const r: HTMLElement = row({
+    title: 'Local times', subtitle: timesNote(localTimes()), icon: 'clock', tint: 'sky',
+    toggle: {
+      checked: localTimes(),
+      onChange: (on) => { setLocalTimes(on); const sub = r.querySelector('.ns-row-sub'); if (sub) sub.textContent = timesNote(on); },
+    },
+  });
+  r.dataset.setting = 'times';
   return r;
 }
 

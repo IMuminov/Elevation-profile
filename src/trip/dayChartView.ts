@@ -6,11 +6,13 @@ import { chartTooltip } from '../chart/tooltip';
 import { TRIP } from '../config';
 import { h, svg } from '../ui/dom';
 import { MPS_PER_MPH } from '../truck/config';
+import { localTimes } from '../util/placeTime';
 import { M_PER_FT } from '../util/units';
 import { dateLabel } from './dayList';
 import { activityAt, altDomain, dayChartData, nearestAt, type Activity, type DayChartData, type SeriesPoint } from './dayChart';
 import { fmtClock, fmtDur, fmtHour } from './tripFormat';
 import type { TripResult } from './tripData';
+import { zoneAlong } from '../work/zones';
 import type { TripWeather } from './tripWeather';
 import { renderWindRow } from './weatherSection';
 
@@ -70,7 +72,7 @@ function activityStrip(r: TripResult, c: DayChartData, label: string): HTMLEleme
 }
 
 /** Hover and arrow keys over a day (or any span): a cursor line, and a tooltip reading the four values at that time. */
-export function scrub(plots: HTMLElement, c: DayChartData, startTs: number, endTs: number, tz: string | null, binS: number = TRIP.ui.chartBinS, stopWord: (ref: number) => string = (ref) => `stop ${ref + 1}`): void {
+export function scrub(plots: HTMLElement, c: DayChartData, startTs: number, endTs: number, tz: string | null | ((ts: number) => string | null), binS: number = TRIP.ui.chartBinS, stopWord: (ref: number) => string = (ref) => `stop ${ref + 1}`): void {
   const cursor = h('span', { class: 'tr-dc-cursor', 'aria-hidden': 'true', hidden: true });
   plots.append(cursor);
   plots.dataset['noSwipe'] = ''; // a finger across the chart moves its cursor, not the page
@@ -85,7 +87,8 @@ export function scrub(plots: HTMLElement, c: DayChartData, startTs: number, endT
     cursor.hidden = false;
     cursor.style.left = `${(at * 100).toFixed(2)}%`;
     const sp = nearestAt(c.speed, at, maxGap), al = nearestAt(c.alt, at, maxGap), act = activityAt(c.activity, at);
-    const parts = [fmtClock(startTs + at * (endTs - startTs), tz), sp ? `${Math.round(mph(sp.v))} mph` : null, al ? ft(al.v) : null, act ? (act.ref !== undefined ? `${ACTIVITY_TEXT[act.cls]} · ${stopWord(act.ref)}` : ACTIVITY_TEXT[act.cls]) : null];
+    const ts = startTs + at * (endTs - startTs);
+    const parts = [fmtClock(ts, typeof tz === 'function' ? tz(ts) : tz), sp ? `${Math.round(mph(sp.v))} mph` : null, al ? ft(al.v) : null, act ? (act.ref !== undefined ? `${ACTIVITY_TEXT[act.cls]} · ${stopWord(act.ref)}` : ACTIVITY_TEXT[act.cls]) : null];
     const text = parts.filter(Boolean).join(' · ');
     tip.show(text, cursor);
     return text;
@@ -124,12 +127,13 @@ export function renderDayChart(r: TripResult, wx: TripWeather | null = null): HT
   let anySpeed = false, anyAlt = false;
   const rows = r.rows.map((row) => {
     const day = r.days.find((d) => d.day.date === row.date);
-    const tz = day?.day.tz ?? r.tz;
+    const own = day?.day.tz ?? r.tz, along = zoneAlong(day?.steps ?? []);
+    const tz = (ts: number): string | null => (localTimes() ? along(ts) : own);
     const c = dayChartData(row, day?.steps ?? [], day?.day.points ?? []);
     for (const a of ACTIVITIES) totals[a] += c.totals[a];
     const stops = c.activity.filter((p) => p.cls !== 'drive').length;
     const held = c.activity.filter((p) => p.cls === 'held').length;
-    const label = `${dateLabel(row.date)}: ${stops} stops between ${fmtClock(row.startTs, tz)} and ${fmtClock(row.endTs, tz)}. `
+    const label = `${dateLabel(row.date)}: ${stops} stops between ${fmtClock(row.startTs, tz(row.startTs))} and ${fmtClock(row.endTs, tz(row.endTs))}. `
       + `Driving ${fmtDur(c.totals.drive)}, stopped ${fmtDur(c.totals.stop)}${held ? `, held ${fmtDur(c.totals.held)} at ${held} ${held === 1 ? 'stop' : 'stops'}` : ''}.`;
     const sp = speedStrip(c), al = altStrip(c);
     anySpeed ||= sp !== null; anyAlt ||= al !== null;
@@ -138,8 +142,8 @@ export function renderDayChart(r: TripResult, wx: TripWeather | null = null): HT
       'aria-label': `${dateLabel(row.date)}: move along the day with the arrow keys`,
     }, activityStrip(r, c, label), sp, al);
     scrub(plots, c, row.startTs, row.endTs, tz);
-    const ticks = h('div', { class: 'tr-ticks', 'aria-hidden': 'true' }, row.ticks.map((t) => h('span', { style: { left: `${(t.at * 100).toFixed(2)}%` } }, fmtHour(t.ts, tz))));
-    const wind = wx ? renderWindRow(wx, row.ticks, (ts) => fmtHour(ts, tz)) : null;
+    const ticks = h('div', { class: 'tr-ticks', 'aria-hidden': 'true' }, row.ticks.map((t) => h('span', { style: { left: `${(t.at * 100).toFixed(2)}%` } }, fmtHour(t.ts, tz(t.ts)))));
+    const wind = wx ? renderWindRow(wx, row.ticks, (ts) => fmtHour(ts, tz(ts))) : null;
     return h('div', { class: 'tr-trow' }, h('h3', { class: 'tr-date' }, dateLabel(row.date)), plots, ticks, wind);
   });
   return h('section', { class: 'fp-card tr-sec', 'aria-label': 'Timeline' },

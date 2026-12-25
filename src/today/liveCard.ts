@@ -4,6 +4,7 @@
 import type { Load } from '../loads/api';
 import { routeTitle, timesLine } from '../loads/format';
 import type { Gap, Trip, WorkModel } from '../work/types';
+import { gapZones } from '../work/zones';
 import { approx, dayHour, hoursText, milesText, STATUS_WORD, WORDS } from '../weeks-page/words';
 
 const MI = 1609.344;
@@ -47,9 +48,9 @@ export function nextBooked(trips: readonly Trip[], now: number): Trip | null {
 }
 
 /** "Between loads since Tue 11:40 AM · 42 mi · 6 h 20 min". */
-export function betweenLine(g: Gap, now: number): string {
+export function betweenLine(g: Gap, now: number, trips: readonly Trip[] = []): string {
   const miles = g.emptyMiles ? ` · ${approx(g.emptyMiles.est)}${milesText(g.emptyMiles.v)}` : '';
-  return `${WORDS.betweenSince} ${dayHour(g.startTs)}${miles} · ${hoursText(Math.max(0, now - g.startTs) / 3_600_000)}`;
+  return `${WORDS.betweenSince} ${dayHour(g.startTs, gapZones(g, trips).from)}${miles} · ${hoursText(Math.max(0, now - g.startTs) / 3_600_000)}`;
 }
 
 /** "Loaded · 5 h 20 min · 120 mi so far": the phase, how long the trip has run, the recorded miles so far. */
@@ -75,7 +76,7 @@ export function liveCardModel(work: Pick<WorkModel, 'current' | 'openGap' | 'tri
   const next = nextBooked(work.trips, now);
   const nextText = next ? `Next: ${routeTitle(next.load)} · ${timesLine(next.load)}` : 'No load booked yet.';
   if (work.openGap) {
-    return { load: next?.load ?? null, trip: next, state: 'between', title: WORDS.between, fraction: null, line: betweenLine(work.openGap, now), sub: nextText };
+    return { load: next?.load ?? null, trip: next, state: 'between', title: WORDS.between, fraction: null, line: betweenLine(work.openGap, now, work.trips), sub: nextText };
   }
   if (!next) return null;
   return { load: next.load, trip: next, state: 'next', title: routeTitle(next.load), fraction: null, line: timesLine(next.load), sub: '' };

@@ -70,7 +70,7 @@ describe('the ETA tile', () => {
     expect(c.el.textContent).not.toMatch(/AM|PM|mph|gross/);
     expect(c.etaLabel.textContent).toBe('Arriving in Denver');
     expect(c.eta.querySelector('.td-eta-time')!.textContent).toMatch(/^(?:[A-Z][a-z]{2} )?\d{2}:\d{2}$/);
-    expect(c.eta.querySelector('.td-eta-note')!.textContent).toMatch(/^before the (?:[A-Z][a-z]{2} )?\d{2}:\d{2} appointment$/);
+    expect(c.eta.querySelector('.td-eta-note')!.textContent).toMatch(/^before the (?:[A-Z][a-z]{2} )?\d{2}:\d{2} E[SD]T appointment$/);
   });
   it('by the clock alone (tracking off) the arrival is the appointment: no difference shown', () => {
     const clock = liveEarnings({ rate: 4000, cutPercent: 12, fuelUsd: null, fuelGal: null, pickupAt, deliveryAt: pickupAt + 30 * H, now: pickupAt + 10 * H, routeM: null, alongM: null, loadMiles: 1500 })!;

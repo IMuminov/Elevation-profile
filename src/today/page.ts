@@ -15,6 +15,8 @@ import { fuelPlanOf } from '../work/tripMoney';
 import { mondayOfDate } from '../work/clock';
 import type { WorkModel } from '../work/types';
 import type { Store } from '../state/store';
+import { stopZone } from '../loads/time';
+import { localTimes, showZone } from '../util/placeTime';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { stampParts, stampsKey, type StampParts } from '../entry/stampsView';
@@ -33,6 +35,7 @@ import { extrapolateAlong, liveEarnings } from './earnings';
 import { liveCardModel, progress, type LiveCardModel } from './liveCard';
 import { createSlot } from './slot';
 import { attentionTarget, failureToast, todayView } from './state';
+import { loadDetailsKey, loadDetailsView } from './loadDetails';
 import { attentionKey, attentionView, liveCardKey, liveCardView, setLine, setMeter, stateView, weekKey, weekView, type LiveCardParts } from './view';
 import { tripDistance } from '../live/tripDistance';
 import { searchPlaces } from '../geocode/photon';
@@ -90,6 +93,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   const liveSlot = createSlot();
   const weekSlot = createSlot();
   const forecastSlot = createSlot();
+  const detailsSlot = createSlot();
   const attentionSlot = createSlot();
   const stampSlot = createSlot();
   const weightSlot = createSlot();
@@ -119,7 +123,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   const metrics = h('section', { class: 'td-card td-metrics', 'aria-label': 'This load and this week' }, figures, weekSlot.el);
   // the two tiles side by side (a phone included: design C); the stop rows and "Needs attention" in one rows card, last
   // (owner, 2026-12-16: collapsed)
-  const rows = h('div', { class: 'td-rows' }, otherTimeSlot.el, attentionSlot.el);
+  const rows = h('div', { class: 'td-rows' }, otherTimeSlot.el, detailsSlot.el, attentionSlot.el);
   const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, h('div', { class: 'td-pair' }, weather.el, forecastSlot.el), metrics);
   const side = h('div', { class: 'td-col td-col-side' }, pills, stampSlot.el, weightSlot.el, rows);
   const body = h('div', { class: 'td-body' }, stateSlot.el, main, side);
@@ -212,8 +216,9 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     // the money counts from leaving the shipper loaded: nothing while waiting at the shipper
     const counting = model?.state === 'live' && !!model.load?.rate && (model.trip?.status === 'loaded' || model.trip?.status === 'at-delivery');
     currency.button.hidden = !counting;
-    liveSlot.show(liveCardKey(model, counting), () => {
-      counters = counting ? createCounters(placeOf(model?.load?.delivery)?.city ?? '') : null;
+    const cardKey = `${liveCardKey(model, counting)}|${localTimes()}|${stopZone(model?.load?.delivery) ?? ''}`;
+    liveSlot.show(cardKey, () => {
+      counters = counting ? createCounters(placeOf(model?.load?.delivery)?.city ?? '', showZone(stopZone(model?.load?.delivery))) : null;
       figures.replaceChildren(...(counters ? [counters.el] : []));
       if (!model) { card = null; return h('p', { class: 'ns-note td-none' }, 'No live or upcoming load.'); }
       const l = model.load;
@@ -224,7 +229,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
       });
       return card.el;
     });
-    titleSlot.show(liveCardKey(model, counting), () => (model ? card?.title ?? null : null));
+    titleSlot.show(cardKey, () => (model ? card?.title ?? null : null));
     if (card && model) {
       setLine(card.line, model.line);
       if (model.fraction !== null) setMeter(card.meter, model.fraction);
@@ -252,6 +257,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const week = m.weeks.find((w) => w.key === mondayOfDate(m.today));
     weekSlot.show(weekKey(week), () => weekView(week));
     const items = needsAttention({ work: m, fillups: sharedFillups().all(), statementDiffs: statementDiffs(loads, m) });
+    const detailed = model?.load ?? null, next = model?.state !== 'live';
+    detailsSlot.show(loadDetailsKey(detailed, next), () => (detailed ? loadDetailsView(detailed, next) : null));
     attentionSlot.show(attentionKey(items), () => attentionView(items, openAttention));
     const sk = stampsKey(loads, now());
     stampSlot.show(sk, () => { stamps = stampParts(loads, now()); return stamps ? h('div', { class: 'td-capsules' }, ...stamps.capsules) : null; });

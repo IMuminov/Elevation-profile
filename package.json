@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "dependencies": {
+    "@photostructure/tz-lookup": "11.8.0",
     "maplibre-gl": "6.21.0",
     "uplot": "1.6.32"
   },

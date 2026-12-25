@@ -5,7 +5,7 @@ import type { Load, Stop as LoadStop } from '../loads/api';
 import { hitInState, stopQueries } from '../loads/openRoute';
 import { exactPinOf } from '../loads/pin';
 import { placeName, placeOf } from '../loads/summary';
-import { stopInstant, zoneForState } from '../loads/time';
+import { stopInstant, stopZone } from '../loads/time';
 import type { LngLat } from '../types';
 import type { LoadPlace, LoadPlaces } from './loadLink';
 
@@ -62,7 +62,7 @@ async function place(stop: LoadStop | null, search: Search, cache: GeoCache, fai
   return {
     at: found?.at ?? null, precision: found?.precision ?? null,
     fromTs: stopInstant(stop, 'start'), toTs: stopInstant(stop, 'end'),
-    label: p ? placeName(p) : (stop?.address ?? 'unknown place'), tz: zoneForState(p?.state) ?? null,
+    label: p ? placeName(p) : (stop?.address ?? 'unknown place'), tz: stopZone(stop) ?? null,
   };
 }
 

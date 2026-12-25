@@ -418,8 +418,8 @@ test('the arrival shows the bot\'s traffic ETA (TomTom) once the truck\'s positi
   // just the time on the tile (owner, 2026-12-17); where it is to, the traffic and the miles left are its tooltip
   await expect(eta).toHaveAttribute('title', /traffic \+15 min/, { timeout: 15_000 });
   await expect(eta).toHaveAttribute('title', /to [A-Z][a-z].*100 mi left/);
-  // two hours from now, in the browser's own time zone, on the 24-hour clock
-  const want = await page.evaluate(() => new Date(Date.now() + 7_200_000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }));
+  // two hours from now, on Eastern time (Settings → Local times is off), on the 24-hour clock
+  const want = await page.evaluate(() => new Date(Date.now() + 7_200_000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/New_York' }));
   await expect(eta.locator('.td-eta-time')).toHaveText(want);
   expect(asked).toHaveLength(1);
   const u = new URL(asked[0]!);
@@ -469,4 +469,33 @@ test('Navigate opens Google Maps to the next stop; Add weight saves the live loa
   await expect(today(page).getByRole('button', { name: /^Weight · 78,000 lb/ })).toBeVisible();
   await page.clock.runFor(15_000); // the Undo window
   expect((await sent).postDataJSON()).toMatchObject({ scaleLbs: 78000 });
+});
+
+// Owner, 2026-12-25: each time on the clock of its place, one switch in Settings; the load's addresses and times on Today
+test('Load details are above Needs attention; Local times puts each time on its place\'s clock', async ({ page }) => {
+  const DEN = { ...LIVE, pickedUpAt: '2026-12-08T13:00:00.000Z', delivery: stopOf('12-10-2026 08:00-14:00', '200 SAMPLE ST DENVER, CO 80202', '80202') };
+  await boot(page, [DEN], '/?debug', { fuel: true });
+  const details = today(page).getByRole('region', { name: 'Load details' });
+  await expect(details).toContainText('Tue, Dec 8 · 8:00 AM EST');
+  await expect(details).toContainText(JC);
+  await expect(details).toContainText('Thu, Dec 10 · 8:00 AM – 2:00 PM MST');
+  await expect(details).toContainText('200 SAMPLE ST DENVER, CO 80202');
+  const box = (await details.boundingBox())!, att = (await today(page).locator('details.td-attention').boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(att.y + 1);
+  expect((await new AxeBuilder({ page }).include('.td-ld').analyze()).violations).toEqual([]);
+  await details.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'tests/e2e/shots/today-load-details.png' });
+  const time = today(page).getByRole('group', { name: 'Arrival' }).locator('.td-eta-time');
+  await expect(time).toHaveText('Thu 16:00'); // 2 PM in Denver, on Eastern time
+  await today(page).getByRole('button', { name: 'Settings' }).click();
+  const sw = page.getByRole('switch', { name: /^Local times/ });
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await sw.click();
+  await expect(sw).toContainText('own time');
+  await page.screenshot({ path: 'tests/e2e/shots/settings-local-times.png' });
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Today' }).click();
+  await expect(time).toHaveText('Thu 14:00');
+  await expect(details).toContainText('2:00 PM MST'); // the appointments are always the place's own
+  await page.reload();
+  await expect(time).toHaveText('Thu 14:00', { timeout: 15_000 }); // the choice is kept
 });

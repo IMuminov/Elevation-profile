@@ -45,10 +45,11 @@ describe('text', () => {
     expect(whenLabel({ when: '2025-01-05T08:30', whenIsNow: false }, NOW)).toBe('Jan 5, 2025 · 8:30 AM');
     expect(whenLabel({ when: 'garbage', whenIsNow: false }, NOW)).toBe('Date unknown');
   });
-  it('shows a Now fill-up on this device\'s clock', () => {
+  it('keeps a Now fill-up\'s day on this device\'s clock, and shows it on Eastern time', () => {
     const iso = new Date(2026, 11, 9, 20, 15).toISOString();
+    const eastern = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)).replace(', ', ' · ');
     expect(wallClock({ when: iso, whenIsNow: true })).toBe('2026-12-09T20:15');
-    expect(whenLabel({ when: iso, whenIsNow: true }, NOW)).toBe('Dec 9 · 8:15 PM');
+    expect(whenLabel({ when: iso, whenIsNow: true }, NOW)).toBe(eastern);
   });
   it('places, map links, details and money', () => {
     const [f] = parseFillups([rec()]);
@@ -81,7 +82,7 @@ describe('renderFillups', () => {
     const rows = el.querySelectorAll('.ns-row-btn');
     expect(rows).toHaveLength(1);
     expect(rows[0]!.textContent).toContain('Grand Island, NE');
-    expect(rows[0]!.textContent).toContain('Dec 8 · 3:45 PM');
+    expect(rows[0]!.textContent).toContain('Dec 8 · 4:45 PM');
   });
   it('steps to an older week, and an empty week says so', () => {
     const fillups = parseFillups([rec(), rec({ id: 'F2', when: '2026-11-24', location: { lat: null, lng: null, label: null } })]);

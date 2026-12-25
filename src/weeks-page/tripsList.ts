@@ -12,6 +12,7 @@ import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { row, rowGroup } from '../ui/listRow';
 import type { Gap, GapPiece, Trip, WorkModel } from '../work/types';
+import { gapZones, tripZones } from '../work/zones';
 import { cash, cashOr, signedCash } from './cash';
 import { cardText, fuelEstimated } from './tripCard';
 import { cityOf, liveProgress } from './tripTiles';
@@ -64,8 +65,8 @@ export interface TripsListDeps {
 }
 
 /** "Thu" over "6 AM". */
-const when = (ts: number): HTMLElement => {
-  const [day, ...rest] = dayHour(ts).split(' ');
+const when = (ts: number, zone: string): HTMLElement => {
+  const [day, ...rest] = dayHour(ts, zone).split(' ');
   return h('span', { class: 'wk-rail-when' }, day, h('br'), rest.join(' '));
 };
 
@@ -115,10 +116,10 @@ function timeline(d: TripsListDeps): HTMLElement {
     out.push(railRow('mark', null, h('div', { class: 'wk-mark' }, h('span', null, h('b', null, lab.name), h('span', { class: 'wk-mark-range' }, ` · ${lab.range}`)),
       h('b', { class: 'wk-mark-net', 'data-tone': w.money.netUsd !== null && w.money.netUsd < 0 ? 'bad' : null }, w.money.netUsd === null ? '—' : cash(w.money.netUsd)))));
     for (const i of items) {
-      if (i.kind === 'gap') { out.push(railRow('gap', when(i.piece.startTs), gapLine(i.piece, i.gap, now, d.openGap))); continue; }
+      if (i.kind === 'gap') { out.push(railRow('gap', when(i.piece.startTs, gapZones(i.gap, model.trips).from), gapLine(i.piece, i.gap, now, d.openGap))); continue; }
       const t = i.trip;
       const live = t.endTs === null && t.status !== 'booked' && t.startTs !== null && t.startTs <= now;
-      out.push(railRow(live ? 'live' : 'trip', t.startTs === null ? null : when(t.startTs), railCard(t, now, d.openTrip)));
+      out.push(railRow(live ? 'live' : 'trip', t.startTs === null ? null : when(t.startTs, tripZones(t).from), railCard(t, now, d.openTrip)));
       count++;
     }
   }

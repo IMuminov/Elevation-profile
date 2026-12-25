@@ -3,7 +3,9 @@
 // ago, waits for "Picked up"; one that was picked up and not delivered, or is due today, waits for "Delivered", but a
 // load the truck has moved on from comes last. A time that does not fit is asked about before it is saved.
 import type { Load } from '../loads/api';
-import { stopInstant } from '../loads/time';
+import { stopInstant, stopZone } from '../loads/time';
+import { showZone } from '../util/placeTime';
+import { fromLocalInput } from '../work/corrections';
 
 export type StampKind = 'pickedUp' | 'delivered';
 export const STAMP_MAX_PAST_DAYS = 14;
@@ -67,19 +69,22 @@ export function stampChoices(loads: readonly Load[], now: number): { kind: Stamp
 
 export const stampPath = (loadId: string): string => `/loads/${encodeURIComponent(loadId)}/stamp`;
 
-/** "2026-12-14" + "08:12" on the device's clock -> an ISO instant, or an error in plain words. */
-export function readStampTime(date: string, time: string, now: Date): { ok: true; at: string } | { ok: false; error: string } {
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(date) && /^\d{2}:\d{2}$/.test(time) ? new Date(`${date}T${time}:00`) : null;
-  if (!d || Number.isNaN(d.getTime())) return { ok: false, error: 'Pick a date and a time.' };
-  if (d.getTime() > now.getTime() + 5 * 60_000) return { ok: false, error: 'That time has not happened yet.' };
-  return { ok: true, at: d.toISOString() };
+/** "2026-12-14" + "08:12" on the clock of `zone` -> an ISO instant, or an error in plain words. */
+export function readStampTime(date: string, time: string, now: Date, zone: string): { ok: true; at: string } | { ok: false; error: string } {
+  const ts = /^\d{4}-\d{2}-\d{2}$/.test(date) && /^\d{2}:\d{2}$/.test(time) ? fromLocalInput(`${date}T${time}`, zone) : null;
+  if (ts === null) return { ok: false, error: 'Pick a date and a time.' };
+  if (ts > now.getTime() + 5 * 60_000) return { ok: false, error: 'That time has not happened yet.' };
+  return { ok: true, at: new Date(ts).toISOString() };
 }
 
-/** "Fri 8:12 AM" for a saved time. */
-export function stampLabel(iso: string | undefined): string {
+/** The clock a load's Picked up / Delivered is shown and typed on. */
+export const stampZone = (l: Load, kind: StampKind): string => showZone(stopZone(kind === 'pickedUp' ? l.pickup : l.delivery));
+
+/** "Fri 8:12 AM" for a saved time, on the clock of `zone`. */
+export function stampLabel(iso: string | undefined, zone: string): string {
   if (!valid(iso)) return '';
   const d = new Date(iso);
-  return `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+  return `${d.toLocaleDateString('en-US', { weekday: 'short', timeZone: zone })} ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone })}`;
 }
 
 export const STAMP_WORD: Record<StampKind, string> = { pickedUp: 'Picked up', delivered: 'Delivered' };

@@ -1242,6 +1242,9 @@ export const REROUTE = {
   headingMinMps: 3,
 } as const;
 
+/** Whose clock times are shown on (Settings → Local times): 'eastern' | 'local', kept on this device. */
+export const PLACE_TIME = { key: 'ep:times' } as const;
+
 /** Weeks and trips (docs/WEEKS_TRIPS_PLAN.md, Appendix B). */
 export const WORK = {
   /** Hours in a week: the divisor of "per hour, 168 h". */

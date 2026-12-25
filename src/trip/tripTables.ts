@@ -1,6 +1,6 @@
 // The Trips view's fill-up intervals table and detention blocks.
 import { TRIP } from '../config';
-import { engineClock, type Fillup } from '../fuel/fillups';
+import { engineClock, fillupZone, type Fillup } from '../fuel/fillups';
 import { h } from '../ui/dom';
 import { toast } from '../ui/toast';
 import type { Detention, FillupInterval } from './link';
@@ -22,7 +22,7 @@ export function renderIntervals(intervals: readonly FillupInterval[], fills: rea
       ? h('span', { class: 'tr-usable' }, '✓ Usable for calibration')
       : h('span', { class: 'tr-notused' }, h('b', null, 'Not used'), i.flags.map((f) => h('span', { class: 'tr-flag' }, `⚑ ${f.message}`)));
     return h('tr', { class: i.usable ? 'tr-ok' : '' },
-      cell('Fill-ups', 'when', `${fmtDayClock(i.fromTs, tz)}${approx ? ' (date only)' : ''} → ${fmtDayClock(i.toTs, tz)}`, to?.location.label ? h('span', { class: 'tr-meta' }, to.location.label) : null),
+      cell('Fill-ups', 'when', `${fmtDayClock(i.fromTs, fillupZone(byId.get(i.fromFillupId), tz))}${approx ? ' (date only)' : ''} → ${fmtDayClock(i.toTs, fillupZone(to, tz))}`, to?.location.label ? h('span', { class: 'tr-meta' }, to.location.label) : null),
       cell('Gallons', 'kv', i.gallonsMeasured.toFixed(1)),
       cell('Trip miles', 'kv', miles(i.milesOdometer)),
       cell('GPS miles', 'kv', miles(i.milesGps)),

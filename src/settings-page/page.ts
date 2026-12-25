@@ -13,7 +13,7 @@ import { h } from '../ui/dom';
 import { row, rowGroup } from '../ui/listRow';
 import { createTitledPage } from '../ui/titledPage';
 import { createAccountRow } from './accountGroup';
-import { createNightRow, createSchemeRow } from './appearanceGroup';
+import { createNightRow, createSchemeRow, createTimesRow } from './appearanceGroup';
 import { createBackupRow } from './backupGroup';
 import { demo } from './demo';
 import { createExportRow } from './exportGroup';
@@ -76,7 +76,7 @@ export function mountSettingsPage(app: HTMLElement, deps: SettingsPageDeps): { o
   });
   advanced.dataset.setting = 'advanced';
 
-  const top = [createNightRow(), ...(phone ? [phone.recorder] : []), ...(habits ? [habits] : []), truck.cruise, fuel.el];
+  const top = [createNightRow(), createTimesRow(), ...(phone ? [phone.recorder] : []), ...(habits ? [habits] : []), truck.cruise, fuel.el];
   const more = [createSchemeRow(), account.el, createExportRow(deps.work ?? null), createBackupRow(page.stack), ...(phone ? [phone.version] : [])];
   page.content.append(summary, rowGroup(top), rowGroup(more), rowGroup([advanced]), note, truck.holder);
   if (/[?&]debug\b/.test(location.search)) page.content.append(demo(page.stack));

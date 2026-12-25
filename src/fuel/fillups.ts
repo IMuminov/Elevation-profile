@@ -1,7 +1,9 @@
 // Diesel fill-ups the owner logged in the bot (its "Fill up" button): parsing what the bot returns, ordering, and the
 // plain text shown on Trips → Fill-ups. Pure. Money is dollars; `odometer` is the dash TRIP
 // counter read at the fill-up and then reset: miles driven since the previous fill-up (not the truck's total), as entered.
-import { FILLUPS } from '../config';
+import { FILLUPS, WORK } from '../config';
+import { wallToEpoch } from '../loads/time';
+import { localTimes, zoneAt, zoneOr } from '../util/placeTime';
 
 export interface FillupPlace { lat: number | null; lng: number | null; label: string | null }
 export interface Fillup {
@@ -105,13 +107,34 @@ const byNewest = (a: Fillup, b: Fillup): number => (wallClock(b) ?? '').localeCo
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "Dec 8 · 3:45 PM"; "Dec 8" when only a date was given; the year is added for another year than `now`'s. */
-export function whenLabel(f: Pick<Fillup, 'when' | 'whenIsNow' | 'tz'>, now: Date = new Date()): string {
+type Shown = Pick<Fillup, 'when' | 'whenIsNow' | 'tz'> & Partial<Pick<Fillup, 'location'>>;
+
+/** The zone where it was filled: as saved, else from its point on the map. */
+const pumpZone = (f: Partial<Pick<Fillup, 'tz' | 'location'>>): string | null =>
+  validZone(f.tz) ? f.tz : zoneAt(f.location?.lng, f.location?.lat);
+
+/** The clock a fill-up is shown on with local times on: where it was filled; else `other`. */
+export const fillupZone = <T extends string | null>(f: Pick<Fillup, 'tz' | 'location'> | undefined, other: T): string | T =>
+  zoneOr(f ? pumpZone(f) : null, other);
+
+/** What is shown: the clock at the pump with local times on, else that moment on Eastern time. A date alone, or a typed
+ *  time whose place is not known, stays as it was typed. */
+function shownClock(f: Shown, timeGiven: boolean): string | null {
   const w = wallClock(f);
+  if (!w || !timeGiven) return w;
+  const pump = pumpZone(f);
+  if (f.whenIsNow) return clockIn(new Date(f.when), localTimes() ? pump ?? WORK.weekZone : WORK.weekZone);
+  if (localTimes() || !pump) return w;
+  return clockIn(new Date(wallToEpoch(w.slice(0, 10), Number(w.slice(11, 13)) * 60 + Number(w.slice(14, 16)), pump)), WORK.weekZone);
+}
+
+/** "Dec 8 · 3:45 PM"; "Dec 8" when only a date was given; the year is added for another year than `now`'s. */
+export function whenLabel(f: Shown, now: Date = new Date()): string {
+  const timeGiven = f.whenIsNow || /T\d{2}:\d{2}/.test(f.when);
+  const w = shownClock(f, timeGiven);
   if (!w) return 'Date unknown';
   const [y, mo, d] = w.slice(0, 10).split('-').map(Number) as [number, number, number];
   const day = `${MONTHS[mo - 1]} ${d}${y === now.getFullYear() ? '' : `, ${y}`}`;
-  const timeGiven = f.whenIsNow || /T\d{2}:\d{2}/.test(f.when);
   if (!timeGiven) return day;
   const h = Number(w.slice(11, 13));
   return `${day} · ${h % 12 || 12}:${w.slice(14, 16)} ${h < 12 ? 'AM' : 'PM'}`;

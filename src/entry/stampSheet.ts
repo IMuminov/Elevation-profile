@@ -2,22 +2,24 @@
 import type { Load } from '../loads/api';
 import { routeTitle } from '../loads/format';
 import { sharedOutbox } from '../sync/shared';
+import { toLocalInput } from '../work/corrections';
+import { zoneName } from '../util/placeTime';
 import { h } from '../ui/dom';
 import { confirmAction } from '../ui/confirm';
 import { openSheet, type SheetHandle } from '../ui/sheet';
 import { toast } from '../ui/toast';
 import { saveWithUndo, type UndoOutbox } from '../ui/undo';
-import { wallOf } from './fuelForm';
-import { readStampTime, stampConflict, STAMP_WORD, stampLabel, stampPath, type StampConflict, type StampKind } from './stamps';
+import { readStampTime, stampConflict, STAMP_WORD, stampLabel, stampPath, stampZone, type StampConflict, type StampKind } from './stamps';
 
 let seq = 0;
 
-const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-const DAY_ONLY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+const short = (ts: number, timeZone: string): string => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone }).format(ts);
+const dayOnly = (ts: number, timeZone: string): string => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone }).format(ts);
 
 /** "That time is after Houston, TX → Queens, NY was picked up (Dec 15, 6:10 AM)." */
 export function conflictText(c: StampConflict, kind: StampKind): string {
-  const when = c.tapped ? SHORT.format(c.at) : `pickup date ${DAY_ONLY.format(c.at)}`;
+  const zone = stampZone(c.load, 'pickedUp');
+  const when = c.tapped ? short(c.at, zone) : `pickup date ${dayOnly(c.at, zone)}`;
   return `That time is after ${routeTitle(c.load)} was picked up (${when}). The ${STAMP_WORD[kind]} time may be on the wrong load.`;
 }
 
@@ -29,7 +31,7 @@ export function confirmIfOdd(o: { load: Load; kind: StampKind; ts: number; loads
   sheet = openSheet({
     title: 'Is this the right load?', opener: o.opener ?? null,
     content: h('div', { class: 'ns-form en-form' },
-      h('p', { class: 'en-sub' }, `${STAMP_WORD[o.kind]} · ${routeTitle(o.load)} · ${SHORT.format(o.ts)}`),
+      h('p', { class: 'en-sub' }, `${STAMP_WORD[o.kind]} · ${routeTitle(o.load)} · ${short(o.ts, stampZone(o.load, o.kind))}`),
       h('p', { role: 'alert' }, conflictText(c, o.kind)),
       h('div', { class: 'ns-form-actions' },
         h('button', { type: 'button', class: 'ns-btn en-btn', onclick: () => { sheet?.close(); toast('Nothing was saved', { type: 'info' }); } }, 'Cancel'),
@@ -74,34 +76,35 @@ export interface StampSheetOptions {
   now?(): Date;
 }
 
-/** "Other time": a date and a time (the device's clock). With a time already saved, it can also be cleared. */
+/** "Other time": a date and a time (on the clock of `stampZone`). With a time already saved, it can also be cleared. */
 export function openStampSheet(o: StampSheetOptions): SheetHandle {
   const n = ++seq;
   const outbox = o.outbox ?? sharedOutbox();
   const now = (o.now ?? (() => new Date()))();
   const saved = o.kind === 'pickedUp' ? o.load.pickedUpAt : o.load.deliveredAt;
-  const start = saved && !Number.isNaN(Date.parse(saved)) ? new Date(saved) : now;
-  const date = h('input', { id: `en-stamp-date-${n}`, class: 'ns-input en-input', type: 'date', name: 'date', value: wallOf(start).slice(0, 10) });
-  const time = h('input', { id: `en-stamp-time-${n}`, class: 'ns-input en-input', type: 'time', name: 'time', value: wallOf(start).slice(11) });
+  const zone = stampZone(o.load, o.kind);
+  const start = toLocalInput(saved && !Number.isNaN(Date.parse(saved)) ? Date.parse(saved) : now.getTime(), zone);
+  const date = h('input', { id: `en-stamp-date-${n}`, class: 'ns-input en-input', type: 'date', name: 'date', value: start.slice(0, 10) });
+  const time = h('input', { id: `en-stamp-time-${n}`, class: 'ns-input en-input', type: 'time', name: 'time', value: start.slice(11) });
   const err = h('p', { class: 'ns-form-error en-error', role: 'alert' });
   let sheet: SheetHandle | null = null;
   const clear: HTMLElement | null = saved ? h('button', { type: 'button', class: 'ns-btn ns-btn-danger en-btn', onclick: () => {
     confirmAction({
-      title: `Clear the ${STAMP_WORD[o.kind].toLowerCase()} time?`, message: `The saved time (${stampLabel(saved)}) is removed from this load.`,
+      title: `Clear the ${STAMP_WORD[o.kind].toLowerCase()} time?`, message: `The saved time (${stampLabel(saved, zone)}) is removed from this load.`,
       details: [routeTitle(o.load)], confirmLabel: 'Clear it', danger: true, opener: clear,
       onConfirm: () => { sheet?.close(); void saveStamp(outbox, o.load, o.kind, null); },
     });
   } }, 'Clear it') : null;
   const form = h('form', { class: 'ns-form en-form', novalidate: true },
-    h('p', { class: 'en-sub' }, routeTitle(o.load), saved ? h('span', { class: 'en-hint' }, ` · now ${stampLabel(saved)}`) : null),
+    h('p', { class: 'en-sub' }, routeTitle(o.load), saved ? h('span', { class: 'en-hint' }, ` · now ${stampLabel(saved, zone)}`) : null),
     h('div', { class: 'en-pair' },
       h('div', { class: 'ns-field' }, h('label', { for: date.id }, 'Date'), date),
-      h('div', { class: 'ns-field' }, h('label', { for: time.id }, 'Time'), time)),
+      h('div', { class: 'ns-field' }, h('label', { for: time.id }, `Time (${zoneName(now.getTime(), zone)})`), time)),
     err,
     h('div', { class: 'ns-form-actions' }, clear, h('button', { type: 'submit', class: 'ns-btn ns-btn-primary en-btn' }, 'Save')));
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
-    const r = readStampTime(date.value, time.value, new Date());
+    const r = readStampTime(date.value, time.value, new Date(), zone);
     err.textContent = r.ok ? '' : r.error;
     if (!r.ok) return;
     const at = r.at;

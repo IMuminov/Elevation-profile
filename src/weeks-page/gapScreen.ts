@@ -4,7 +4,7 @@
 import { h } from '../ui/dom';
 import { hero } from '../ui/hero';
 import { row, rowGroup } from '../ui/listRow';
-import type { Gap, GapPiece } from '../work/types';
+import type { Gap, GapPiece, Trip } from '../work/types';
 import { gapText } from './gapRow';
 import { stopsSection } from './stopsSection';
 import { hoursText, pct, WORDS } from './words';
@@ -24,8 +24,8 @@ export function gapHours(p: GapPiece, now: number): { label: string; s: number; 
   ];
 }
 
-export function gapScreen(p: GapPiece, gap: Gap | null, now: number): HTMLElement {
-  const g = gapText(p, gap, now);
+export function gapScreen(p: GapPiece, gap: Gap | null, now: number, trips: readonly Trip[] = []): HTMLElement {
+  const g = gapText(p, gap, now, trips);
   const end = Math.min(p.endTs, now);
   const parts = gapHours(p, now);
   const total = Math.max(0, (end - p.startTs) / 1000);

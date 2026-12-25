@@ -14,6 +14,7 @@ import type { TripStore } from '../../trip/tripStore';
 import type { LngLat } from '../../types';
 import type { DayFacts } from '../../work/dayFacts';
 import { withoutOffTruck, type Span } from '../../work/offTruck';
+import { factsOnPlace } from '../../work/zones';
 
 export interface HabitDeps {
   facts(): readonly DayFacts[];
@@ -69,7 +70,7 @@ export function createHabitSource(d: HabitDeps): HabitSource {
     const t = now();
     // nothing on the page looks further back than the places do
     const from = new Date(t - (HABITS.placeDays + 2) * 86_400_000).toISOString().slice(0, 10);
-    const { days, stays } = habitDays(withoutOffTruck(d.facts().filter((f) => f.date >= from), d.offTruck()), t);
+    const { days, stays } = habitDays(factsOnPlace(withoutOffTruck(d.facts().filter((f) => f.date >= from), d.offTruck())), t);
     const known = knownPlaces(d.loads(), d.places());
     const name = (p: LngLat) => placeName(p, known, stops);
     const usual = usualDay(days, t), s = Object.values(launches).flatMap((x) => x.s);
