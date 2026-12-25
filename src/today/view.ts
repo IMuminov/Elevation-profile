@@ -8,6 +8,7 @@ import { icon } from '../ui/icons';
 import { fitText } from '../ui/fitText';
 import { row } from '../ui/listRow';
 import { waitChip } from '../ui/waitChip';
+import { navTarget, type NavTarget } from '../loads/navigate';
 import type { AttentionItem } from './attention';
 import type { Counters } from './counters';
 import type { LiveCardModel } from './liveCard';
@@ -22,9 +23,11 @@ export interface LiveCardParts {
   line: HTMLElement;
 }
 
+const navOf = (c: LiveCardModel): NavTarget | null => navTarget(c.load, c.trip?.status ?? null);
+
 /** What the live card's numbers are rebuilt on: everything else in it is updated in place. */
 export const liveCardKey = (c: LiveCardModel | null, counters: boolean): string =>
-  c ? [c.load?.id ?? '', c.state, c.fraction !== null, counters, c.title, c.sub].join('|') : 'none';
+  c ? [c.load?.id ?? '', c.state, c.fraction !== null, counters, c.title, c.sub, navOf(c)?.url].join('|') : 'none';
 
 const CARD_LABEL: Record<LiveCardModel['state'], string> = { live: 'Live load', between: 'Between loads', next: 'Next load' };
 
@@ -42,7 +45,7 @@ export function setLine(el: HTMLElement, text: string): void {
  * The top of Today (design "Calm with a terrain line", owner 2026-12-17), on the page itself, no card. `title` goes in
  * the page's top row: the live dot and the load's name, the button to its route. Then "Arriving in Denver" with "Open
  * load" at the row's end, the arrival big with its margin, the route's own elevation edge to edge with the truck on
- * it (the plain bar when there is no profile) and the miles.
+ * it (the plain bar when there is no profile), the miles, and "Navigate to Denver" (Google Maps; owner, 2026-12-25).
  */
 export function liveCardView(card: LiveCardModel, o: { counters: Counters | null; terrain: HTMLElement | null; openLoad(): void; openRoute(): void }): LiveCardParts {
   const pct = card.fraction === null ? null : Math.round(card.fraction * 100);
@@ -57,6 +60,7 @@ export function liveCardView(card: LiveCardModel, o: { counters: Counters | null
       dot, h('span', { class: 'td-title-text' }, card.title)))
     : h('h2', { class: 'td-load-title' }, dot, h('span', { class: 'td-title-text' }, card.title));
   const word = o.counters?.etaLabel ?? h('span', { class: 'td-eta-label' }, card.state === 'live' ? 'On this load' : card.state === 'between' ? 'Between loads' : 'Next load');
+  const nav = navOf(card);
   const el = h('section', { class: 'td-hero', 'aria-label': CARD_LABEL[card.state] },
     h('div', { class: 'td-hero-head' }, word,
       card.load ? h('button', { type: 'button', class: 'td-open', 'data-fkey': 'open-load', onclick: o.openLoad }, label) : null),
@@ -64,7 +68,10 @@ export function liveCardView(card: LiveCardModel, o: { counters: Counters | null
     card.sub && !o.counters ? h('p', { class: 'td-sub' }, card.sub) : null,
     pct !== null ? o.terrain : null,
     meter ? h('div', { class: 'td-meter', role: 'progressbar', 'aria-label': 'Progress along the route', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, meter) : null,
-    line);
+    line,
+    // a link, not window.open: that is what hands over to the Google Maps app on an iPad and in the Android app
+    nav ? h('a', { class: 'td-nav', 'data-fkey': 'navigate', href: nav.url, target: '_blank', rel: 'noopener noreferrer' },
+      icon('navArrow', 18), h('span', { class: 'td-nav-word' }, `Navigate to ${nav.name}`), h('span', { class: 'sr-only' }, ' in Google Maps')) : null);
   return { el, title, meter, line };
 }
 

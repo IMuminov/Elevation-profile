@@ -18,6 +18,7 @@ import type { Store } from '../state/store';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { stampParts, stampsKey, type StampParts } from '../entry/stampsView';
+import { weightButton, weightKey } from '../entry/weightButton';
 import { createSyncStrip } from '../sync/pendingUi';
 import { sharedOutbox } from '../sync/shared';
 import { createAppFullscreenButton } from '../ui/appFullscreen';
@@ -91,6 +92,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   const forecastSlot = createSlot();
   const attentionSlot = createSlot();
   const stampSlot = createSlot();
+  const weightSlot = createSlot();
   const otherTimeSlot = createSlot();
 
   // the current route's fuel: built by the Trips chunk, shown here as a pushed screen
@@ -119,7 +121,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
   // (owner, 2026-12-16: collapsed)
   const rows = h('div', { class: 'td-rows' }, otherTimeSlot.el, attentionSlot.el);
   const main = h('div', { class: 'td-col td-col-main' }, liveSlot.el, h('div', { class: 'td-pair' }, weather.el, forecastSlot.el), metrics);
-  const side = h('div', { class: 'td-col td-col-side' }, pills, stampSlot.el, rows);
+  const side = h('div', { class: 'td-col td-col-side' }, pills, stampSlot.el, weightSlot.el, rows);
   const body = h('div', { class: 'td-body' }, stateSlot.el, main, side);
   page.content.append(top, createSyncStrip(sharedOutbox(), svc), body);
   app.append(page.el);
@@ -185,7 +187,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     const loads = svc.current();
     const view = todayView(st, loads.length);
     // Fuel now is about the route on the map, not the bot: it stays reachable logged out or while the bot is down
-    main.hidden = rows.hidden = stampSlot.el.hidden = view !== 'ready';
+    main.hidden = rows.hidden = stampSlot.el.hidden = weightSlot.el.hidden = view !== 'ready';
     if (view !== 'ready') {
       live = null;
       titleSlot.show('', () => null);
@@ -253,6 +255,8 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
     attentionSlot.show(attentionKey(items), () => attentionView(items, openAttention));
     const sk = stampsKey(loads, now());
     stampSlot.show(sk, () => { stamps = stampParts(loads, now()); return stamps ? h('div', { class: 'td-capsules' }, ...stamps.capsules) : null; });
+    const weighed = model?.state === 'live' ? model.load : null;
+    weightSlot.show(weightKey(weighed), () => (weighed ? weightButton(weighed) : null));
     otherTimeSlot.show(sk, () => (stamps ? h('div', { class: 'td-rows-list' }, ...stamps.others) : null));
   }
 
