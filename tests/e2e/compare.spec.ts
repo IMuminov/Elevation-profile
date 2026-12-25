@@ -16,8 +16,8 @@ test('the best route is compared with another, row by row in the driver’s orde
   const hh = card.locator('.hh');
   await expect(hh.locator('.hh-side')).toHaveCount(2, { timeout: 15_000 });
   await expect(hh.locator('.hh-side').first().locator('.hh-tag')).toHaveText('Best for you');
-  // the rows: weather, money, time, distance, climb
-  await expect(hh.locator('.hh-row .hh-k')).toHaveText(['Weather', 'Tolls + fuel', 'Time', 'Distance', 'Climb']);
+  // the rows: weather, time, money, distance, climb
+  await expect(hh.locator('.hh-row .hh-k')).toHaveText(['Weather', 'Time', 'Tolls + fuel', 'Distance', 'Climb']);
   await expect(hh.locator('.hh-verdict strong')).toHaveText(/^(Take .+\.|These two are about the same\. Either one is a good choice\.)$/);
   // the climb of the other route is measured too
   await expect(hh.locator('.hh-row[data-factor="climb"] .hh-main')).toHaveText([/^↑ [\d,]+ ft/, /^↑ [\d,]+ ft/], { timeout: 20_000 });

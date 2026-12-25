@@ -58,4 +58,23 @@ describe('route weather feed', () => {
     expect(feed.airAt(10_000, 200, defaultProfile(), 5)).toBeNull();
     feed.dispose();
   });
+
+  it('follows the leave time: the forecast is read for the hours of the later trip', () => {
+    const f = fakeSvc(() => 6);
+    const asked: number[] = [];
+    const plain = f.svc.hoursFor.bind(f.svc);
+    // the wind is stronger for a trip that starts later
+    f.svc.hoursFor = (input) => { asked.push(input.startTs); return plain(input).map((r) => ({ cp: r.cp, hour: hour(input.startTs > T0 ? 12 : 6) })); };
+    const store = createStore(defaultState());
+    let leaveAt: number | null = null, changed: () => void = () => undefined;
+    const leave = { get: () => leaveAt, subscribe: (fn: () => void) => { changed = fn; return () => undefined; } };
+    const feed = createRouteWeatherFeed({ store, leave, svc: f.svc, now: () => T0, setInterval: () => 1, clearInterval: () => undefined, visible: () => true });
+    store.set({ routes: [route], activeRouteIndex: 0, profile });
+    expect(feed.get()!.spans[0]!.windMps).toBe(6);
+    leaveAt = T0 + 8 * 3_600_000;
+    changed();
+    expect(asked.at(-1)).toBe(leaveAt);
+    expect(feed.get()!.spans.every((x) => x.windMps === 12)).toBe(true);
+    feed.dispose();
+  });
 });

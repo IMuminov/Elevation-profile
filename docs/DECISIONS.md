@@ -2721,3 +2721,13 @@ Not tested on a phone.
 | 0 to 50 mph is read from the raw days still on the device (the newest 14), and shown from 5 runs on. | The day facts have a sample a minute, too coarse for it. |
 | From 900 px the road and the driver's view stand side by side. | An iPad has the room for both. |
 | The scene keeps its colours in the dark theme except the road view's ground. The sign font Overpass (OFL) is in the build and the offline cache. | Road signs are recognised by their colours; the page must not call a font server. |
+
+## 2026-12-25: Leave time on the Route card, time before money (owner's request)
+
+| What | Why |
+|---|---|
+| "Leave" is on the Route card (`src/ui/leaveTime.ts`), moved out of "Truck, payment and fuel". One value (`src/tolls/leave.ts`) drives the weather on each route, the arrival, the tolls by the hour, the selected route's and the alternatives' fuel forecast, and Fuel now's arrival. | Owner: set when the trip starts and have everything follow it. The fuel forecast always used now before. |
+| A leave time that has passed counts as now, and the card says so. Starting to drive puts it back to now. | A forecast or a toll for a past hour is of no use; the truck has left. |
+| The order is weather, time, tolls + fuel, distance. Climb stays last, only to settle a tie. Margins unchanged (30 min, $10, 25 mi). | Owner: the time to deliver matters more than tolls and fuel, distance last. |
+| The time compared is from leaving to arriving, with the rest breaks the weather already counts (30 min after 8 h, 10 h after 11 h, starting rested), not driving time alone. | Ten more minutes of driving that need another 10 h rest deliver 10 h later. |
+| The Weather screen's own "Leaving" stays separate. | Not asked for; that screen also works without the Map. |

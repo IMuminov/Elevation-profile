@@ -383,10 +383,9 @@ async function closeSheet(page: Page, dlg: import('@playwright/test').Locator): 
 }
 /** A fixed departure inside the verified tariff period (rates depend on the date and time of entry). */
 async function setDeparture(page: Page): Promise<void> {
-  const dlg = await openRow(page, 'Truck, payment and fuel');
-  await dlg.getByLabel('Departure').fill('2026-12-09T10:00');
-  await dlg.getByLabel('Departure').dispatchEvent('change');
-  await closeSheet(page, dlg);
+  const leave = page.locator('.route-card').getByLabel('Leave', { exact: true });
+  await leave.fill('2026-12-09T10:00');
+  await leave.dispatchEvent('change');
 }
 /** Compare routes, head to head: the two sides (best first), and a route's cell in one factor's row. */
 const sides = (page: Page) => page.locator('.route-card .hh-side');
@@ -394,10 +393,11 @@ const side = (page: Page, i: number) => page.locator(`.route-card .hh-side[data-
 const hhCell = (page: Page, factor: string, nth: number) => page.locator(`.route-card .hh-row[data-factor="${factor}"] .hh-cell`).nth(nth);
 const routeCount = (page: Page) => page.evaluate(() => window.__store!.get().routes.length);
 const tollsRow = (page: Page) => page.locator('.rc-rows .rc-row-tolls');
-const HOW = 'The best route is picked in this order: bad weather first, then tolls + fuel, then time, then distance, then climb.';
+const HOW = 'The best route is picked in this order: bad weather first, then the time to get there, then tolls + fuel, then distance.';
 
 test('toll comparison: Youngstown OH → Jersey City NJ, official tariffs, per-charge details', async ({ page }) => {
   test.setTimeout(90_000);
+  await page.clock.install({ time: new Date('2026-12-08T15:00:00Z') });
   const m = await mockAll(page);
   await page.goto('/?map&debug');
   await setRoute(page);
@@ -423,10 +423,10 @@ test('toll comparison: Youngstown OH → Jersey City NJ, official tariffs, per-c
   await expect(hhCell(page, 'cost', 1).locator('.hh-sub')).toHaveText(/^tolls \$29 · fuel \$\d+$/);
   await expect(hhCell(page, 'cost', 1)).toHaveAttribute('data-tone', 'bad');
   await expect(hhCell(page, 'cost', 1).locator('.hh-diff')).toHaveText(/^\+\$\d+$/);
-  await expect(page.locator('.route-card .hh-verdict strong')).toHaveText(/^Take I-80 to save \$\d+ in tolls and fuel\.$/);
+  await expect(page.locator('.route-card .hh-verdict strong')).toHaveText(/^Take I-80 to get there \d+ m sooner\.$/);
   const how = await openRow(page, 'How this is worked out');
   await expect(how).toContainText(HOW);
-  await expect(how).toContainText('$10 in tolls + fuel, 30 minutes, 25 mi or 3,000 ft of climb.');
+  await expect(how).toContainText('30 minutes, $10 in tolls + fuel, 25 mi or 3,000 ft of climb.');
   await closeSheet(page, how);
   // per-charge details of route 2: selecting it puts its tolls in the card…
   await expect(tollsRow(page)).toContainText('2 tolls');
@@ -468,6 +468,7 @@ test('toll comparison: Youngstown OH → Jersey City NJ, official tariffs, per-c
 
 test('toll comparison: a toll-avoiding candidate is added after the first route and ranked honestly', async ({ page }) => {
   test.setTimeout(90_000);
+  await page.clock.install({ time: new Date('2026-12-08T15:00:00Z') });
   await mockAll(page);
   // the standard request finds only the PA/NJ Turnpike route
   await page.route('**/valhalla1.openstreetmap.de/**', (r) => {
@@ -506,6 +507,7 @@ test('toll comparison: a toll-avoiding candidate is added after the first route 
 
 test('toll comparison: a toll-free trip is verified against the tariffs and sends no extra request', async ({ page }) => {
   test.setTimeout(90_000);
+  await page.clock.install({ time: new Date('2026-12-08T15:00:00Z') });
   const m = await mockAll(page);
   let avoid = 0;
   await page.route('**/valhalla1.openstreetmap.de/**', (r) => {

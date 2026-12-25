@@ -61,6 +61,7 @@ async function mockCorridor(page: Page, trip: TruckTrip): Promise<void> {
 for (const c of CORRIDORS) {
   test(`toll corridor: ${c.name} shows ${c.total}`, async ({ page }) => {
     test.setTimeout(90_000);
+    await page.clock.install({ time: new Date('2026-12-15T15:00:00Z') });
     const trip = trips[c.file ?? 'valhalla-qa.json']![c.key]!;
     await mockCorridor(page, trip);
     await page.goto('/?map&debug');
@@ -83,11 +84,12 @@ for (const c of CORRIDORS) {
     // the selected route's "Tolls on this route" row, priced
     const tolls = card.locator('.rc-rows .rc-row-tolls');
     await expect(tolls.locator('.ns-row-sub')).not.toHaveText('Pricing…', { timeout: 15_000 });
-    // departure and payment are with the truck's settings, opened from the same card
+    const leave = card.getByLabel('Leave', { exact: true });
+    await leave.fill('2026-12-16T10:00');
+    await leave.dispatchEvent('change');
+    // the payment is with the truck's settings, opened from the same card
     await card.getByRole('button', { name: /Truck, payment and fuel/ }).click();
     const settings = page.getByRole('dialog', { name: 'Truck, payment and fuel' });
-    await settings.getByLabel('Departure').fill('2026-12-16T10:00');
-    await settings.getByLabel('Departure').dispatchEvent('change');
     if (c.payment) await settings.getByLabel('Payment').selectOption(c.payment);
     await settings.getByRole('button', { name: 'Close' }).click();
     if (c.total === 'No tolls') await expect(tolls.locator('.ns-row-sub')).toHaveText('No tolls');

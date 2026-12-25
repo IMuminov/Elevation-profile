@@ -21,7 +21,7 @@ export interface TruckApp {
 
 let instance: TruckApp | null = null;
 
-export type FuelNowExtras = Pick<FuelNowDeps, 'fuel' | 'loads' | 'showMap' | 'showFillups' | 'debug' | 'track'>;
+export type FuelNowExtras = Pick<FuelNowDeps, 'fuel' | 'loads' | 'showMap' | 'showFillups' | 'debug' | 'track' | 'leave'>;
 
 /**
  * Loaded on demand (dynamic import), by Today's Fuel now or a drive still being tracked when the app opened. Owns the
@@ -34,7 +34,7 @@ export function mountTruck(store: Store, extras: FuelNowExtras): TruckApp {
   const settings = sharedSettings();
   const client = new SimulationClient(createRouteWorker);
   // the route's weather, shared by the route forecast (spans ahead) and the live estimator (the air where the truck is)
-  const weather = createRouteWeatherFeed({ store });
+  const weather = createRouteWeatherFeed({ store, leave: extras.leave });
   startTruckLive({ store, truck, air: (alongM, elevationM, profile) => weather.airAt(alongM, elevationM, profile, monthSeaLevelTempC(new Date())) });
   const now = createFuelNow({ store, truck, settings, client, weather, ...extras });
   instance = { forecast: now.forecast, settings, now };

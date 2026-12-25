@@ -40,6 +40,7 @@ import { tankLevel } from './tankLevel';
 import { tankHero } from './tankHero';
 import { weatherNote } from './routeFuel';
 import { createRoutesForecast } from '../weather/routesForecast';
+import { leaveTs, type LeaveSource } from '../tolls/leave';
 import { sharedRouteWeather } from '../weather/sharedRouteWeather';
 import { placeName, placeOf } from '../loads/summary';
 import type { FactSample } from '../work/dayFacts';
@@ -65,6 +66,8 @@ export interface FuelNowDeps {
   debug?: boolean;
   /** The route's weather for the forecast (absent: still air). */
   weather?: import('./routeWeatherFeed').RouteWeatherFeed;
+  /** When the planned trip starts (absent: now). */
+  leave?: LeaveSource;
   /** The recorded minute samples (the work model's track) for the fuel in the tank; none: the row says it is not known. */
   track?(): Promise<readonly FactSample[] | null>;
 }
@@ -105,7 +108,7 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
   const stopComparing = compareRoutes(store,forecast,getProfile,() => settings.get().cruiseMph,values => {
     predictions = values;
     for (const fn of listeners) fn();
-  }, deps.weather ? createRoutesForecast({ shared: sharedRouteWeather() }) : undefined);
+  }, deps.weather ? createRoutesForecast({ shared: sharedRouteWeather() }) : undefined, deps.leave);
   const unsubCalib = calib.subscribe(() => { syncProfile(); forecast.refresh(); });
   const metrics = createMetricsView();
   const speed = createSpeedPanel(settings);
@@ -171,7 +174,7 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
     const scenario = f.scenario;
     const stops = scenario?.promoted ? scenario.behavior.stoppedSPerM : null;
     const stopText = stops == null ? 'Stop duration unknown' : `Estimated stops ${Math.round(stops * distance / 60)} min`;
-    const arrival = ref && stops != null && !liveOn ? destinationTime(Date.now() + (ref.timeS + stops * distance)*1000,load?.delivery) : null;
+    const arrival = ref && stops != null && !liveOn ? destinationTime(leaveTs(deps.leave?.get() ?? null, Date.now()) + (ref.timeS + stops * distance)*1000,load?.delivery) : null;
     const detail = scenario?.behavior;
     const evidence = detail && detail.source !== 'default' ? ` · ${detail.tripCount} ${detail.source === 'lane' ? 'same-lane' : 'comparable'} trips${scenario?.promoted ? '' : ' (learning)'}` : '';
     summary.dataset.forecastId = f.forecastId ?? '';

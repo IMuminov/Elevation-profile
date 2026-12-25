@@ -1,9 +1,10 @@
 // The weather on every route found, for comparing them side by side (src/ui/routeWeather.ts). Each route's 50-mile
-// places at the hour the truck is there, leaving at the planned departure (Truck, payment and fuel) or now, with the
+// places at the hour the truck is there, leaving at the leave time (set on the Route card) or now, with the
 // rest breaks when they are on. One forecast call for all the routes (src/weather/routesForecast.ts); the places listed
 // are named one at a time, politely. Network and clock injected.
 import { REVERSE_GEOCODE_INTERVAL_MS, WEATHER } from '../config';
 import type { Store } from '../state/store';
+import { leaveSource, leaveTs } from '../tolls/leave';
 import type { TollStore } from '../tolls/state';
 import type { LngLat } from '../types';
 import type { RouteWeatherRow } from './routeForecastService';
@@ -97,13 +98,12 @@ export function createWeatherCompare(deps: WeatherCompareDeps): WeatherCompare {
       return;
     }
     const departure = tolls.get().settings.departure;
-    const leaveTs = Math.max(departure ?? now(), now());
     const key = JSON.stringify([routes.map((r) => [r.distance, r.coordinates[0], r.coordinates.at(-1)]), departure ?? 'now', rests()]);
     if (key === lastKey && now() - fetchedAt < WEATHER.route.refreshMs) return;
     const mine = ++seq;
     if (key !== lastKey) { raw = []; state = { ...state, routes: [], best: null }; }
     lastKey = key;
-    state = { ...state, status: 'loading', leaveTs, rests: rests() };
+    state = { ...state, status: 'loading', leaveTs: leaveTs(departure, now()), rests: rests() };
     emit();
     const inputs = routes.map((_, i) => routeWeatherInput({ routes, activeRouteIndex: i, liveMode: 'off', progress: null, profile: null }, { now: now(), leaveAt: departure, rests: rests() })!);
     const got = await forecast.rowsFor(inputs);
@@ -126,8 +126,7 @@ export function createWeatherCompare(deps: WeatherCompareDeps): WeatherCompare {
     timer = setTimeout(() => void run().catch(() => undefined), 400);
   };
   store.subscribe(['routes', 'routeStatus'], schedule);
-  let departure = tolls.get().settings.departure;
-  tolls.subscribe((t) => { if (t.settings.departure !== departure) { departure = t.settings.departure; schedule(); } });
+  leaveSource(tolls).subscribe(schedule);
   schedule();
   return {
     get: () => state,
