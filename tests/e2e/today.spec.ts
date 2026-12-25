@@ -442,3 +442,31 @@ test('on a phone with a status bar over the page, the map\'s buttons keep clear 
   await expect.poll(() => top('.side-panel')).toBeGreaterThanOrEqual(32);
   expect(await top('.maplibregl-ctrl-top-right > .maplibregl-ctrl')).toBeGreaterThanOrEqual(32);
 });
+
+// Owner, 2026-12-25: Google Maps and the scale weight from Today
+test('Navigate opens Google Maps to the next stop; Add weight saves the live load\'s scale weight', async ({ page, context }) => {
+  await boot(page, [LIVE, NORATE], '/?debug', { fuel: true });
+  const nav = today(page).getByRole('link', { name: 'Navigate to Oak Creek in Google Maps' });
+  await expect(nav).toBeVisible();
+  await context.route('https://www.google.com/**', (r) => r.fulfill({ contentType: 'text/html', body: 'maps' }));
+  const [maps] = await Promise.all([context.waitForEvent('page'), nav.click()]);
+  await maps.waitForURL(/google\.com\/maps\/dir\//);
+  const q = new URL(maps.url()).searchParams;
+  expect(q.get('destination')).toMatch(/OAK CREEK/i);
+  expect(q.get('dir_action')).toBe('navigate');
+  await maps.close();
+
+  const add = today(page).getByRole('button', { name: /^Add weight/ });
+  await expect(add).toContainText('Jersey City');
+  await today(page).locator('details.td-attention').scrollIntoViewIfNeeded();
+  await add.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: 'tests/e2e/shots/today-weight.png' });
+  await add.click();
+  const sheet = page.getByRole('dialog', { name: 'Scale weight' });
+  await sheet.getByRole('textbox').fill('78000');
+  const sent = page.waitForRequest((r) => r.url().endsWith('/loads/T1/weight') && r.method() === 'POST');
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await expect(today(page).getByRole('button', { name: /^Weight · 78,000 lb/ })).toBeVisible();
+  await page.clock.runFor(15_000); // the Undo window
+  expect((await sent).postDataJSON()).toMatchObject({ scaleLbs: 78000 });
+});

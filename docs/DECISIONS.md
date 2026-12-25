@@ -2753,3 +2753,11 @@ Not tested on a phone.
 | The order is weather, time, tolls + fuel, distance. Climb stays last, only to settle a tie. Margins unchanged (30 min, $10, 25 mi). | Owner: the time to deliver matters more than tolls and fuel, distance last. |
 | The time compared is from leaving to arriving, with the rest breaks the weather already counts (30 min after 8 h, 10 h after 11 h, starting rested), not driving time alone. | Ten more minutes of driving that need another 10 h rest deliver 10 h later. |
 | The Weather screen's own "Leaving" stays separate. | Not asked for; that screen also works without the Map. |
+
+## 2026-12-25: Navigate and weight on Today (owner's request)
+
+| What | Why |
+|---|---|
+| "Navigate to <city>" under the live card's figures is a link to Google Maps' universal directions address (`src/loads/navigate.ts`), not `window.open` or an app-only address. | One link opens the Google Maps app where it is installed (iPad, Android) and the website elsewhere. |
+| It goes to the pickup until the load is picked up, then to the delivery, from where the device is. | The next stop is where the truck is driving; no start is given so Google Maps can start navigating. |
+| The weight button is under Picked up / Delivered, for the live load only; it opens the existing Scale weight sheet and then shows the saved weight. | A weight must not land on the next booked load by mistake. |

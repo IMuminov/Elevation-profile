@@ -31,6 +31,7 @@ const SHAPES = {
   zoom: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8M8 10.5h5M10.5 8v5"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   tilt: '<path d="M3 20h18"/><path d="M5 20 17 8"/><path d="M10 20a5 5 0 0 0-1.5-3.5"/>',
+  scale: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 11a4.5 4.5 0 0 1 8 0zM12 11l1.5-2.5"/>',
   navArrow: '<path d="M12 3 19 20l-7-4-7 4z"/>',
   shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',

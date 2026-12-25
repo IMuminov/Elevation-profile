@@ -664,6 +664,8 @@ export const DIESEL_PRICE = {
 
 /** The loads (LIVE badge, fuel estimates, the mileage log's open state); shown on Money since design Part 8. */
 export const LOADS_UI = {
+  /** Google Maps driving directions from where the device is, started at once (the destination's address appended). */
+  navigateUrl: 'https://www.google.com/maps/dir/?api=1&travelmode=driving&dir_action=navigate&destination=',
   /** Share of every load's rate kept by the company the truck is leased on (percent); taken off before fuel. */
   companyCutPercent: 12,
   /** How often Money re-checks which load is live while it is visible. */
