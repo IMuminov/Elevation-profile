@@ -112,7 +112,7 @@ export function cellText(r: RouteFacts, f: Factor, units: Units, weatherLoading 
     case 'time':
       return {
         main: r.tripS > 0 ? formatDuration(r.tripS) : '—',
-        sub: [r.tripS > r.seconds ? `${formatDuration(r.seconds)} driving + breaks` : '', r.arrive ? `there ${r.arrive}` : ''].filter(Boolean).join(' · '),
+        sub: r.arrive ? `there ${r.arrive}` : '',
       };
     case 'miles':
       return { main: formatDistance(r.meters, units), sub: '' };

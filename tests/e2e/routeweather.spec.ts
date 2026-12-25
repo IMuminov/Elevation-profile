@@ -70,7 +70,7 @@ test('Leave: a later start moves the weather, the arrival and the times on the w
   const weather = card.locator('.hh-row[data-factor="weather"] .hh-cell').first();
   await expect(weather.locator('.hh-main')).toContainText('Black ice likely', { timeout: 15_000 });
   const time = card.locator('.hh-row[data-factor="time"] .hh-sub').first();
-  await expect(time).toHaveText(/driving \+ breaks · there [A-Z][a-z]{2} \d\d:\d\d$/);
+  await expect(time).toHaveText(/^there [A-Z][a-z]{2} \d\d:\d\d$/);
   const arriveNow = await time.textContent();
   const wxNow = await weather.locator('.hh-sub').textContent();
 
