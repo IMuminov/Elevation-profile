@@ -1,6 +1,6 @@
 // Settings → Fuel model: is the truck model calibrated from the fill-ups? Opens the calibration screen.
 import { viewFor } from '../trip/calibLink';
-import type { CalibStore } from '../trip/calibStore';
+import { type CalibStore, truckRows } from '../trip/calibStore';
 import type { TruckProfile } from '../truck/physics/profile';
 import { h } from '../ui/dom';
 import { row } from '../ui/listRow';
@@ -23,7 +23,7 @@ export function createFuelModelRow(d: RecorderGroupDeps): { el: HTMLElement; sta
   el.dataset.setting = 'fuelModel';
   const state = (): { state: FuelModelState; good: number } => {
     const v = viewFor(d.calib, d.prior());
-    return { state: fuelModelState(v.active, v.enabled), good: Object.values(d.calib.get().rows).filter((r) => r.usable).length };
+    return { state: fuelModelState(v.active, v.enabled), good: truckRows(d.calib.get(), d.prior().truck).filter((r) => r.usable).length };
   };
   const paint = (): void => {
     const s = state();

@@ -1,5 +1,7 @@
 // Settings → Cruising speed (on top) and, under Advanced, the two settings the fill-ups replaced (weight, typical MPG)
 // and Reset truck settings. Each opens a number sheet.
+import { TRIP } from '../config';
+import { TRUCKS } from '../truck/config';
 import type { NumericKey, SettingsStore } from '../truck/state/truckSettings';
 import type { SettingsPanel } from '../truck/ui/settingsPanel';
 import { h } from '../ui/dom';
@@ -10,6 +12,7 @@ import { openSheet } from '../ui/sheet';
 import { localUndo } from '../ui/undo';
 
 const num = (v: number): string => v.toLocaleString('en-US');
+const volvoStart = new Date(`${TRIP.link.laterTrucks[0]!.from.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 interface Spec { key: 'weightLb' | 'typicalMpg' | 'cruiseMph'; title: string; subtitle: string; icon: IconName; show(v: number): string }
 const SPECS: readonly Spec[] = [
@@ -22,6 +25,21 @@ const SPECS: readonly Spec[] = [
 export function setRowValue(r: HTMLElement, text: string): void {
   const v = r.querySelector('.ns-row-v1');
   if (v) v.textContent = text;
+}
+
+/** Which truck is driven now: two radio buttons. */
+export function createTruckChoice(settings: SettingsStore): HTMLElement {
+  const radios = TRUCKS.map((t) => h('input', { type: 'radio', name: 'truck', value: t.id }));
+  const paint = (): void => { for (const r of radios) r.checked = r.value === settings.get().truck; };
+  radios.forEach((r, i) => r.addEventListener('change', () => { if (r.checked) settings.set({ truck: TRUCKS[i]!.id }); }));
+  settings.subscribe(paint);
+  paint();
+  const el = h('fieldset', { class: 'ns-group tk-truck-choice' },
+    h('legend', { class: 'ns-group-title' }, 'Truck'),
+    ...[...TRUCKS].reverse().map((t) => h('label', { class: 'tk-truck-option' }, radios[TRUCKS.indexOf(t)]!, h('span', {}, t.label))),
+    h('p', { class: 'ns-note' }, `Your fuel economy is worked out separately for each truck. The Volvo's starts ${volvoStart}.`));
+  el.dataset.setting = 'truck';
+  return el;
 }
 
 export interface TruckRows {

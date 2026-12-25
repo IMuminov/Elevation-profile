@@ -29,6 +29,10 @@ export function availablePowerW(rpm: number, ratedPowerW: number, curve?: readon
   return Math.max(0, Math.min(ratedPowerW, torqueNm(rpm, curve) * rpmToRadPerS(rpm)));
 }
 
+/** The base torque curve scaled to another engine's peak (undefined: the base curve). */
+export const scaledCurve = (scale: number | undefined): readonly TorquePoint[] | undefined =>
+  scale === undefined || scale === 1 ? undefined : DRIVETRAIN.torqueCurveLbFt.map(([rpm, t]) => [rpm, t * scale] as const);
+
 export const availableHp = (rpm: number, ratedPowerW: number): number => wattsToHp(availablePowerW(rpm, ratedPowerW));
 
 /** Is rpm inside [minRpm, maxRpm]? */

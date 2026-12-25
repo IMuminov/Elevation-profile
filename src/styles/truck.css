@@ -124,3 +124,18 @@
   .tk-results { grid-template-columns: 1fr; }
 }
 
+
+/* Settings → Truck: the two radio buttons */
+.tk-truck-choice {
+  border: 0;
+  margin-inline: 0;
+  padding: 0;
+  min-width: 0;
+}
+.tk-truck-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  cursor: pointer;
+}

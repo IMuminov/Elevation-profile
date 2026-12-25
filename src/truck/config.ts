@@ -40,6 +40,13 @@ export const ROLLING_TEMP = { refC: 15, perColdC: 0.005, maxFactor: 1.25, snowAt
 export const SNOW_CRR_FACTOR = 1.3;
 export const YAW_DRAG_K = 8;
 
+/** The owner's trucks, oldest first (the pick-up times are TRIP.link.laterTrucks). The first is `TRUCK.vehicle`, whose
+ *  torque curve the others scale by their peak torque. */
+export const TRUCKS = [
+  { id: 'freightliner', label: '2019–2020 Freightliner', ratedPowerHp: 455, maxTorqueLbFt: 1650 },
+  { id: 'volvo', label: '2027 Volvo', ratedPowerHp: 475, maxTorqueLbFt: 1850 },
+] as const;
+
 export const TRUCK = {
   /** Bump whenever physics change; part of every cache key. */
   modelVersion: 3,

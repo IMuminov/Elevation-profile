@@ -1,5 +1,5 @@
 import { DRIVETRAIN, TRUCK } from '../config';
-import { availablePowerW, rpmInWindow, rpmToRadPerS } from './engineModel';
+import { availablePowerW, rpmInWindow, rpmToRadPerS, scaledCurve } from './engineModel';
 import type { TruckProfile } from './profile';
 import { M_PER_MILE } from './units';
 
@@ -75,7 +75,7 @@ export function tractiveForce(dt: Drivetrain, profile: TruckProfile, gear: Gear,
   const launch = hasLaunchGear(dt);
   const slip = launch && isLowest(dt, gear) && rpm < DRIVETRAIN.launchRpm;
   const rpmEff = slip ? DRIVETRAIN.launchRpm : rpm;
-  const pNet = Math.max(0, availablePowerW(rpmEff, profile.ratedPowerW) - profile.auxPowerW);
+  const pNet = Math.max(0, availablePowerW(rpmEff, profile.ratedPowerW, scaledCurve(profile.torqueScale)) - profile.auxPowerW);
   if (!launch && rpm < DRIVETRAIN.minRpm) {
     const f = (profile.drivetrainEfficiency * pNet) / Math.max(v, DRIVETRAIN.fallbackMinSpeedMps);
     return { rpm, forceN: f, fallback: true, inWindow: false };

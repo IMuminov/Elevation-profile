@@ -1,7 +1,7 @@
 import { DRIVETRAIN, TRUCK_SIM, YAW_DRAG_K } from '../config';
 import { airDensityAt, SEA_LEVEL_DENSITY } from '../physics/atmosphere';
 import { crrTempFactor } from '../physics/rolling';
-import { availablePowerW } from '../physics/engineModel';
+import { availablePowerW, scaledCurve } from '../physics/engineModel';
 import { evaluateFuel } from '../physics/fuelModel';
 import { validateProfile, type TruckProfile } from '../physics/profile';
 import { roadForces } from '../physics/roadResistance';
@@ -184,7 +184,7 @@ export function simulateRoute(
       const moved = Math.min(res.distanceM, remaining);
       const fr = evaluateFuel(profile, {
         speedMps: (state.speedMps + res.state.speedMps) / 2, gradeFraction: grade, accelMps2: res.accelMps2, massKg: mass,
-        rpm: res.rpm, maxEnginePowerW: availablePowerW(res.rpm, profile.ratedPowerW), airDensity: rho, crrFactor: crrF, ...wind,
+        rpm: res.rpm, maxEnginePowerW: availablePowerW(res.rpm, profile.ratedPowerW, scaledCurve(profile.torqueScale)), airDensity: rho, crrFactor: crrF, ...wind,
         drivetrainEngaged: opts.drivetrainEngaged, // DT12 may coast in neutral; unknown uses idle
       });
       if (fr.fuelGalPerH === null) reduced = true;

@@ -11,6 +11,7 @@ import { ledgerInputs } from '../money/ledger';
 import type { Settlement } from '../money/settlement';
 import type { Stop } from '../trip/types';
 import { TRUCK } from '../truck/config';
+import { truckAt } from '../truck/trucks';
 import { anchorsOf, momentTimes } from './anchors';
 import { seenAtPins, type Seen } from './atPin';
 import { dateIn, mondayOfDate } from './clock';
@@ -208,7 +209,7 @@ export function drivenSoFar(miles: number | null, fromTs: number, toTs: number, 
 /** §4.4: the fuel of every trip and gap piece, set in place. Returns the closed intervals and their shares. */
 function fuelOf(input: WorkInput, trips: readonly Trip[], gaps: readonly Gap[], moments: readonly [number, number, number, number][], track: Track | null, records: ReadonlyMap<string, EnrichRecord>): { closed: ClosedInterval[]; intervals: IntervalAlloc[]; fillTs: number[] } {
   const { now } = input;
-  const plan: FuelPlan = input.fuelPlan ?? { mpg: planningFuel(input.fillups).mpg, idleGalPerH: TRUCK.priors.idleFuelGalPerH, runMph: TRIP.engineHours.fallbackRunMph };
+  const plan: FuelPlan = input.fuelPlan ?? { mpg: planningFuel(input.fillups, undefined, null, undefined, truckAt(now)).mpg, idleGalPerH: TRUCK.priors.idleFuelGalPerH, runMph: TRIP.engineHours.fallbackRunMph };
   // with a track, fill-up times are read on the zone the truck was in that day (as the track's links read them)
   const timeline = fuelTimeline(input.fillups, track?.zone ?? WORK.weekZone, input.truck?.swaps ?? []);
   const pieceId = (p: Gap['pieces'][number]): string => `${p.gapId}@${p.startTs}`;

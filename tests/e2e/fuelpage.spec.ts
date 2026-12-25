@@ -183,10 +183,16 @@ const CHARTED = [
   { id: 'C3', gallons: 110, pricePerGal: 3.5, totalUsd: 385, odometer: 650, when: '2026-12-08T08:00', whenIsNow: false, location: { lat: null, lng: null, label: 'Tulsa, OK' }, addedAt: '2026-12-08T14:00:00Z' },
 ];
 
+// these made-up fill-ups are from before the truck change, so they are the Freightliner's
+const onFreightliner = (page: Page) => page.addInitScript(() => {
+  if (!localStorage.getItem('ep:truck:settings:v1')) localStorage.setItem('ep:truck:settings:v1', '{"truck":"freightliner"}');
+});
+
 for (const theme of ['light', 'dark'] as const) {
   test(`phone: Fill-ups charts MPG between fill-ups (G4) and price paid vs pump (G5) above the week (${theme})`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme: theme });
+    await onFreightliner(page);
     await boot(page, '', CHARTED);
     await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
       await fillupsTab(page);

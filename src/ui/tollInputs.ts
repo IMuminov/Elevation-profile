@@ -3,6 +3,7 @@ import { basisText } from '../fuel/dieselPrice';
 import { currentDieselPrice, onDieselPriceChange } from '../fuel/currentPrice';
 import { sharedFillups } from '../fuel/fillupStore';
 import { planningFuel, planningText } from '../fuel/measuredMpg';
+import { sharedSettings } from '../truck/state/sharedSettings';
 import type { TollSettings, TollStore } from '../tolls/state';
 import { h } from './dom';
 
@@ -50,7 +51,7 @@ export function createTollInputs(tolls: TollStore): HTMLElement {
   mpg.dataset.key = 'mpg';
   const mpgNote = h('small');
   const syncMpg = (): void => {
-    const p = planningFuel(sharedFillups().all());
+    const p = planningFuel(sharedFillups().all(), undefined, null, undefined, sharedSettings().get().truck);
     const v = Math.round(p.mpg * 100) / 100;
     mpg.textContent = v.toFixed(2);
     mpgNote.textContent = p.source === 'measured' ? `From your fill-ups: ${planningText(p)}` : `No trip miles logged yet: ${v.toFixed(2)} mpg assumed`;

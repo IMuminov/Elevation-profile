@@ -67,6 +67,8 @@ async function boot(page: Page, opts: { geocoder?: 'ok' | 'down'; weather?: 'ok'
   // the ZIP centres too: "the geocoder is down" means no lookup answers (this one was reaching the real service)
   await page.route('**/api.zippopotam.us/**', (r) => r.fulfill({ status: 500, body: 'down', headers: cors }));
   await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
+  // the story day is from before the truck change, so it is the Freightliner's
+  await page.addInitScript(() => { if (!localStorage.getItem('ep:truck:settings:v1')) localStorage.setItem('ep:truck:settings:v1', '{"truck":"freightliner"}'); });
   return asked;
 }
 

@@ -13,6 +13,7 @@ import { sharedTripStore } from '../trip/tripStore';
 import { computeTripWeather, type TripWeather } from '../trip/tripWeather';
 import type { TruckProfile } from '../truck/physics/profile';
 import { sharedSettings } from '../truck/state/sharedSettings';
+import { truckAt } from '../truck/trucks';
 import { resolveProfile } from '../truck/state/resolveProfile';
 import { createRouteWorker } from '../truck/worker/createWorker';
 import { TripModelClient } from '../truck/worker/tripModelClient';
@@ -42,8 +43,9 @@ export interface AppEnrichDeps { work: WorkService; pipe: AppPipeline; store: En
 export async function startEnrich({ work, pipe, store, fillups }: AppEnrichDeps): Promise<EnrichJob> {
   const trips = await sharedTripStore();
   const calib = sharedCalibStore();
-  const resolved = () => resolveProfile(sharedSettings().get(), calib);
-  const prior = (): TruckProfile => resolved().prior;
+  const resolved = (atTs?: number) =>
+    resolveProfile(atTs === undefined ? sharedSettings().get() : { ...sharedSettings().get(), truck: truckAt(atTs) }, calib);
+  const prior = (atTs?: number): TruckProfile => resolved(atTs).prior;
   let client: TripModelClient | null = null;
   const job = createEnrichJob({
     work: () => work.get(),
@@ -56,13 +58,13 @@ export async function startEnrich({ work, pipe, store, fillups }: AppEnrichDeps)
     model: {
       sampler: demSampler,
       get client() { return (client ??= new TripModelClient(createRouteWorker)); },
-      profile: () => resolved().effective,
+      profile: (atTs?: number) => resolved(atTs).effective,
       priorProfile: prior,
       cache: newSegmentCache(),
     },
     basis: () => resolved().signature,
     store,
-    calibrate: (run, r) => { saveIntervals(calib, run, r, prior(), Date.now()); },
+    calibrate: (run, r) => { saveIntervals(calib, run, r, prior(r.range?.[1]), Date.now()); },
     saveData,
   });
   let timer: number | null = null;

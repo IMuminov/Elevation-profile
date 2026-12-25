@@ -8,6 +8,7 @@ import type { Load } from '../loads/api';
 import { sharedCostStore, type CostStore } from '../money/costs';
 import type { TruckProfile } from '../truck/physics/profile';
 import { sharedSettings } from '../truck/state/sharedSettings';
+import { truckAt } from '../truck/trucks';
 import { resolveProfile } from '../truck/state/resolveProfile';
 import { createRouteWorker } from '../truck/worker/createWorker';
 import { TripModelClient } from '../truck/worker/tripModelClient';
@@ -145,11 +146,13 @@ export function createTripController(deps: TripControllerDeps): TripController {
   let modelClient: Pick<TripModelClient, 'run'> | null = null;
   const calib = deps.calib ?? sharedCalibStore();
   const costs = deps.costs ?? sharedCostStore();
-  const priorProfile = (): TruckProfile => (deps.model?.profile ?? (() => resolveProfile(sharedSettings().get(), calib).prior))();
+  /** The settings as they apply to a trip that ended at `atTs`: its own truck (none: the one chosen in Settings). */
+  const settingsAt = (atTs?: number) => (atTs === undefined ? sharedSettings().get() : { ...sharedSettings().get(), truck: truckAt(atTs) });
+  const priorProfile = (atTs?: number): TruckProfile => (deps.model?.profile ?? ((ts?: number) => resolveProfile(settingsAt(ts), calib).prior))(atTs);
   const modelDeps = () => ({
     sampler: deps.model?.sampler ?? demSampler,
     client: deps.model?.client ?? (modelClient ??= new TripModelClient(createRouteWorker)),
-    profile: () => deps.model?.profile ? effectiveProfile(calib, priorProfile()) : resolveProfile(sharedSettings().get(), calib).effective,
+    profile: (atTs?: number) => deps.model?.profile ? effectiveProfile(calib, priorProfile(atTs)) : resolveProfile(settingsAt(atTs), calib).effective,
     priorProfile,
     cache: modelCache,
   });
@@ -165,7 +168,7 @@ export function createTripController(deps: TripControllerDeps): TripController {
   const fills = (): readonly Fillup[] => deps.fillups.all();
   function build(): TripState {
     const loadNos = new Map(lastPlaces.map((l) => [l.loadId, l.loadNo]));
-    const prior = priorProfile();
+    const prior = priorProfile(result?.range?.[1]);
     const cv = viewFor(calib, prior);
     const cards = result && model && modelState === 'ready' ? attachCalibration(waterfalls(model, result, fills()), cv.fit?.intervals ?? []) : [];
     return { summaries, selected: [...selected], result, loadNos, fills: fills(), wx, wxState, modelState, model, cards, calibrated: fitInUse(cv, prior), status, briefs, dayCards };
@@ -304,8 +307,8 @@ export function createTripController(deps: TripControllerDeps): TripController {
     const r = found.length ? computeTrip({ days, fillups: fills(), loads: found }) : first;
     const wxr = await quietWeather(r, signal);
     if (signal.aborted) return;
-    const m = await runTripModel(r, wxr, { ...modelDeps(), client }, signal, tripMass(r, loadsCache ?? [], found, priorProfile().massKg).at);
-    if (m && !signal.aborted) saveIntervals(calib, m, r, priorProfile(), Date.now());
+    const m = await runTripModel(r, wxr, { ...modelDeps(), client }, signal, tripMass(r, loadsCache ?? [], found, priorProfile(r.range?.[1]).massKg).at);
+    if (m && !signal.aborted) saveIntervals(calib, m, r, priorProfile(r.range?.[1]), Date.now());
   }
 
   const wxKey = (r: TripResult): string => r.days.map((d) => `${d.day.deviceId}:${d.day.date}:${d.steps.length}`).join('|');
@@ -352,7 +355,7 @@ export function createTripController(deps: TripControllerDeps): TripController {
   /** Runs the fuel model once the weather is settled (loaded or failed); the view redraws when it is done. */
   function ensureModel(r: TripResult): void {
     if (wxState === 'loading') return;
-    const key = `${wxKey(r)}|${wx ? wx.segs.length : 'none'}|${wxState}|${r.days.map((d) => d.day.points.length).join(',')}|${mass?.signature ?? ''}|${calibSignature(calib, priorProfile())}`;
+    const key = `${wxKey(r)}|${wx ? wx.segs.length : 'none'}|${wxState}|${r.days.map((d) => d.day.points.length).join(',')}|${mass?.signature ?? ''}|${calibSignature(calib, priorProfile(r.range?.[1]))}`;
     if (key === modelKey) return;
     modelKey = key;
     modelAbort?.abort();
@@ -362,7 +365,7 @@ export function createTripController(deps: TripControllerDeps): TripController {
     runTripModel(r, wx, modelDeps(), ctl.signal, mass?.at).then((m) => {
       if (ctl.signal.aborted || my !== run || !m) return;
       model = m; modelState = 'ready'; said.delete('model');
-      saveIntervals(calib, m, r, priorProfile(), Date.now()); // the calibration collects every usable interval it models
+      saveIntervals(calib, m, r, priorProfile(r.range?.[1]), Date.now()); // the calibration collects every usable interval it models
       if (result) draw(result, lastPlaces);
     }, () => {
       if (ctl.signal.aborted || my !== run) return;

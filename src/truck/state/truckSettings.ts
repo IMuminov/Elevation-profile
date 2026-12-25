@@ -1,10 +1,11 @@
 import { TRUCK, TRUCK_OPT, TRUCK_UI } from '../config';
 import { calibrateMeasuredFlat } from '../physics/calibration';
 import { defaultProfile, type TruckProfile } from '../physics/profile';
-import { lbToKg } from '../physics/units';
+import { hpToWatts, lbToKg } from '../physics/units';
+import { isTruckId, truckSpec, type TruckId } from '../trucks';
 import type { KeyValueStorage } from './truckStore';
 
-/** User-editable settings (the diesel price is not one: it comes from the fill-ups). Three ordinary fields, the rest live under "Advanced". */
+/** User-editable settings (the diesel price is not one: it comes from the fill-ups). The truck, three ordinary fields, the rest live under "Advanced". */
 export interface FlatRoadReference {
   version: 1;
   speedMph: number;
@@ -15,6 +16,8 @@ export interface FlatRoadReference {
 }
 
 export interface TruckSettings {
+  /** The truck driven now: its engine, fill-ups and calibration are the ones used. */
+  truck: TruckId;
   weightLb: number;
   /** Historical trip MPG. Flat-road calibration requires opting in with a level-road measurement. */
   typicalMpg: number;
@@ -34,6 +37,7 @@ export interface TruckSettings {
 }
 
 export const defaultSettings = (): TruckSettings => ({
+  truck: 'volvo',
   weightLb: TRUCK_UI.defaults.weightLb,
   typicalMpg: TRUCK_UI.defaults.typicalMpg,
   cruiseMph: TRUCK_UI.defaults.cruiseMph,
@@ -96,6 +100,7 @@ export function parseSettings(raw: unknown): TruckSettings {
   if (typeof raw !== 'object' || raw === null) return d;
   const r = raw as Record<string, unknown>;
   const out: TruckSettings = {
+    truck: isTruckId(r.truck) ? r.truck : d.truck,
     weightLb: num(r.weightLb, 'weightLb') ?? d.weightLb,
     typicalMpg: num(r.typicalMpg, 'typicalMpg') ?? d.typicalMpg,
     cruiseMph: num(r.cruiseMph, 'cruiseMph') ?? d.cruiseMph,
@@ -122,6 +127,11 @@ export function parseSettings(raw: unknown): TruckSettings {
 /** Truck profile the physics should use for these settings, plus a note when the flat-reference mode fell back. */
 export function profileFromSettings(s: TruckSettings, base: TruckProfile = defaultProfile()): { profile: TruckProfile; note: string | null } {
   const massKg = lbToKg(s.weightLb);
+  const spec = truckSpec(s.truck), first = truckSpec('freightliner');
+  base = {
+    ...base, truck: spec.id, ratedPowerW: hpToWatts(spec.ratedPowerHp),
+    ...(spec.maxTorqueLbFt === first.maxTorqueLbFt ? {} : { torqueScale: spec.maxTorqueLbFt / first.maxTorqueLbFt }),
+  };
   const hist: TruckProfile = {
     ...base, massKg,
     calibration: {
@@ -133,6 +143,7 @@ export function profileFromSettings(s: TruckSettings, base: TruckProfile = defau
     },
   };
   if (!s.flatReference) return { profile: hist, note: null };
+  if (s.truck !== 'freightliner') return { profile: hist, note: 'Flat-road reference not used: it was measured in the Freightliner.' };
   const measurement = s.flatMeasurement ?? (s.flatMeasurement === undefined ? referenceFrom(s, 'confirmed') : null);
   if (!measurement) return { profile: hist, note: 'Flat-road reference not used: confirm a valid measurement.' };
   const r = calibrateMeasuredFlat(hist, { speedMph: measurement.speedMph, mpg: measurement.mpg, massKg: lbToKg(measurement.weightLb) });

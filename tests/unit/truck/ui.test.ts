@@ -99,7 +99,7 @@ describe('settings validation and persistence', () => {
     const custom = profileFromSettings({ ...s, typicalMpg: 8.5 }).profile;
     expect(custom.calibration).toMatchObject({ mode: 'historicalTrip', mpg: 8.5, miles: null });
     expect(custom.efficiency).toEqual(p.efficiency);
-    const flat = profileFromSettings({ ...s, flatReference: true });
+    const flat = profileFromSettings({ ...s, truck: 'freightliner', flatReference: true });
     expect(flat.profile.calibration.isFlatReference).toBe(true);
     expect(flat.note).toBeNull();
     const ref = calibrateMeasuredFlat({ ...defaultProfile(), massKg: lbToKg(70_000) }, { speedMph: 70, mpg: 8, massKg: lbToKg(70_000) });
