@@ -60,6 +60,22 @@ h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
   :root[data-compact][data-nav='rail'] .nav-shell { gap: 2px; }
 }
 
+/* The folding menu (src/nav/menuFold.ts). closed: ☰ only, and the page takes the menu's room. peek: the menu is drawn
+   over the page and takes no taps yet. */
+.nav-burger {
+  position: fixed; z-index: 50; display: none; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0;
+  right: calc(var(--nav-pill-gap) + env(safe-area-inset-right, 0px)); bottom: calc(var(--nav-pill-gap) + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--c-border); border-radius: 50%; color: var(--c-nav-fg); background: var(--c-nav-bg);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .2); cursor: pointer;
+}
+.nav-burger:focus-visible { outline: 3px solid var(--c-nav-on); outline-offset: 2px; }
+:root[data-menu='closed'] .nav-burger { display: flex; }
+:root[data-menu='closed'] .nav-shell { visibility: hidden; }
+:root[data-menu='peek'] .nav-shell { pointer-events: none; }
+:root[data-menu]:not([data-menu='open']):is([data-nav], [data-compact]) { --nav-b: env(safe-area-inset-bottom, 0px); --nav-l: 0px; }
+/* the folded-away rail keeps its own width for the peek */
+:root[data-compact][data-nav='rail'][data-menu='peek'] .nav-shell { width: calc(var(--nav-w, 64px) + env(safe-area-inset-left, 0px)); }
+
 /* toasts centre on the page, not the window (the rail is on the left) */
 .toasts { left: calc(50% + var(--nav-l) / 2); }
 

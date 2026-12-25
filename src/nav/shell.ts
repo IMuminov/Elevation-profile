@@ -3,6 +3,7 @@ import { isCompact, onCompactChange } from '../ui/compact';
 import { announce } from '../ui/announce';
 import { h } from '../ui/dom';
 import { icon, type IconName } from '../ui/icons';
+import { mountMenuFold } from './menuFold';
 import { PAGES, tabFromUrl, TABS, urlForTab, type Tab } from './tabs';
 
 /** What the shell needs from a page: show it (and hide it again). Pages stay mounted; they are only hidden. */
@@ -64,6 +65,7 @@ export function mountShell(deps: ShellDeps): Shell {
   }
   const nav = h('nav', { class: 'nav-shell', 'aria-label': 'Pages' }, ...links.values());
   document.body.append(nav);
+  mountMenuFold(nav);
 
   const layoutMode = () => {
     // portrait phone: bottom bar; rotated phone: a slim rail (height is the scarce dimension); tablet and up: the full rail
