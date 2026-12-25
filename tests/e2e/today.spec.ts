@@ -403,6 +403,7 @@ test('pull down on Today refreshes: the bot is asked again; a short pull does no
 });
 
 test('the arrival shows the bot\'s traffic ETA (TomTom) once the truck\'s position is known', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('ep:times')) localStorage.setItem('ep:times', 'eastern'); });
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization' };
   const asked: string[] = [];
   await boot(page, [LIVE], '/?debug', { fuel: true });
@@ -473,6 +474,7 @@ test('Navigate opens Google Maps to the next stop; Add weight saves the live loa
 
 // Owner, 2026-12-25: each time on the clock of its place, one switch in Settings; the load's addresses and times on Today
 test('Load details are above Needs attention; Local times puts each time on its place\'s clock', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('ep:times')) localStorage.setItem('ep:times', 'eastern'); });
   const DEN = { ...LIVE, pickedUpAt: '2026-12-08T13:00:00.000Z', delivery: stopOf('12-10-2026 08:00-14:00', '200 SAMPLE ST DENVER, CO 80202', '80202') };
   await boot(page, [DEN], '/?debug', { fuel: true });
   const details = today(page).getByRole('region', { name: 'Load details' });

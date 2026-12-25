@@ -26,8 +26,9 @@ const model = () => buildWork({ loads: [A, B], fillups: [], settlements: [], cos
 afterEach(() => setLocalTimes(false));
 
 describe('zones', () => {
-  it('starts on Eastern; the place\'s zone counts only with local times on', () => {
-    expect(localTimes()).toBe(false);
+  it('starts on local times; switched off, everything is Eastern', () => {
+    expect(localTimes()).toBe(true);
+    setLocalTimes(false);
     expect(showZone('America/Denver')).toBe('America/New_York');
     setLocalTimes(true);
     expect(showZone('America/Denver')).toBe('America/Denver');
