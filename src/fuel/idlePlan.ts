@@ -4,6 +4,7 @@ import type { EngineTime } from '../trip/engineHours';
 import { monthSurfaceTempC } from '../truck/physics/atmosphere';
 import { idleTempFactor } from '../truck/physics/idle';
 import { M_PER_MILE } from '../truck/physics/units';
+import { sharedSettings } from '../truck/state/sharedSettings';
 import { resolveSharedProfile } from '../truck/state/resolveProfile';
 import type { Fillup } from './fillups';
 import { planningFuel, type PlanningFuel } from './measuredMpg';
@@ -40,6 +41,7 @@ export function idlePlan(fillups: readonly Fillup[], now: number): IdlePlan {
     rate,
     recalledRunMph(typeof localStorage === 'undefined' ? null : localStorage),
     engine,
+    sharedSettings().get().truck,
   );
   const idlePerM = plan.idleGalPerMile / M_PER_MILE;
   return { plan, idlePerM, idleGalPerMile: idlePerM * M_PER_MILE, deadheadMpg: plan.mpg };

@@ -1,4 +1,5 @@
 import { TRUCK } from '../config';
+import type { TruckId } from '../trucks';
 import { hpToWatts, galPerHToFuelWatts } from './units';
 
 /** Where the road-load parameters came from. The historical trip is evidence only and never a flat reference. */
@@ -32,6 +33,10 @@ export interface TruckProfile {
   dieselJPerGal: number;
   idleFuelGalPerH: number;
   ratedPowerW: number;
+  /** Which truck this is: only its own fill-up intervals calibrate it. Absent: any. */
+  truck?: TruckId;
+  /** Peak torque as a multiple of the base curve's (absent: 1). */
+  torqueScale?: number;
   efficiency: EfficiencySpec;
   calibration: Calibration;
 }

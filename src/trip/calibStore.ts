@@ -3,6 +3,7 @@
 // days stay in IndexedDB; only these summary rows are kept here. Storage is injected for tests.
 import { TRIP } from '../config';
 import type { KeyValueStorage } from '../truck/state/truckStore';
+import { spanIsTrucks, type TruckId } from '../truck/trucks';
 import { FEATURES } from './calibFeatures';
 import { fitBest, select, type CalibRow, type CalibStatus, type Fit, type FitKind } from './calibrate';
 
@@ -88,11 +89,16 @@ export interface CalibView {
   auto: boolean;
   rows: CalibRow[];
 }
-export function calibView(saved: CalibSaved, basis: string): CalibView {
-  const { good, status } = select(Object.values(saved.rows), basis);
+/** One truck's rows (none given: all of them). */
+export const truckRows = (saved: CalibSaved, truck?: TruckId): CalibRow[] =>
+  Object.values(saved.rows).filter((r) => truck === undefined || spanIsTrucks(r.fromTs, r.toTs, truck));
+
+export function calibView(saved: CalibSaved, basis: string, truck?: TruckId): CalibView {
+  const own = truckRows(saved, truck);
+  const { good, status } = select(own, basis);
   const best = fitBest(good);
   const fit = best?.fit ?? null;
   const auto = !saved.chosen && status.ready && fit !== null && fit.looMae < fit.priorMae;
   const enabled = saved.chosen ? saved.enabled : auto;
-  return { status, fit, fitKind: best?.kind ?? null, active: enabled && status.ready && fit !== null, enabled, auto, rows: Object.values(saved.rows).filter((r) => r.basis === basis).sort((a, b) => a.fromTs - b.fromTs) };
+  return { status, fit, fitKind: best?.kind ?? null, active: enabled && status.ready && fit !== null, enabled, auto, rows: own.filter((r) => r.basis === basis).sort((a, b) => a.fromTs - b.fromTs) };
 }

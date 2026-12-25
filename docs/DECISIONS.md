@@ -2772,3 +2772,12 @@ Not tested on a phone.
 | Today's arrival and Picked up / Delivered were on the device's clock; they are now Eastern or the place's. | The device's clock was neither of the two choices. |
 | The zone comes from the point on the map (`@photostructure/tz-lookup` 11.8.0, CC0, about 29 KB gzipped, no network; the bot uses the same table), else from the state. Appointments are read on that zone too. | A state can have two zones: Knoxville is Eastern, Nashville Central. |
 | Load details (pickup and drop-off address and schedule) are open, above "Needs attention"; between loads they are the next booked load's and say so. | The owner asked for them there. |
+
+## 2026-12-25: Two trucks in Settings (owner's request)
+
+| What | Why |
+|---|---|
+| Settings has two radio buttons, "2027 Volvo" (the default) and "2019–2020 Freightliner" (`src/truck/trucks.ts`, `TRUCKS`). The choice sets the engine (475 hp / 1,850 lb-ft, or 455 / 1,650) and whose fill-ups and calibration are used. | The owner changed trucks. |
+| Fill-ups, calibration rows and recorded trips belong to a truck by date, from the pick-up time already in `TRIP.link.laterTrucks`, whichever is chosen. The fill-up interval across the change has no MPG. | The Volvo's figures must not mix with the Freightliner's. |
+| The Freightliner's model basis is unchanged, so its saved calibration stays. The flat-road reference applies to it only. | It was measured in that truck. |
+| Air drag, rolling resistance, gear ratios and idle rate are the same for both; the Volvo's cruise behaviour (Eco-Roll, speed drop) is not modelled. | Not measured or not asked for; the Volvo's own fill-ups correct the level. |

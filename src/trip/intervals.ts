@@ -11,6 +11,7 @@ import type { Step } from './steps';
 import { M_PER_MI as M_PER_MILE } from '../util/units';
 import type { EngineTime } from './engineHours';
 import { truckSwapTimes } from '../loads/truckLog';
+import { truckAtWall, type TruckId } from '../truck/trucks';
 
 
 export type IntervalFlagKind = 'mpg-low' | 'mpg-high' | 'odo-gps-mismatch' | 'trip-miles-bad' | 'small-fill' | 'includes-partial'
@@ -156,7 +157,8 @@ export function fillupIntervals(fillups: readonly Fillup[], steps: readonly Step
     // with them the coverage is the share of those miles the track holds, not the share of the time.
     const coverage = odoOk ? Math.min(1, milesGps / milesOdometer!) : timeCoverage;
     const gpsOk = timeCoverage >= L.minCoverage && milesGps > 0;
-    const swapped = swaps.some((t) => t > fromTs && t <= toTs);
+    const truckOf = (f: Fillup): TruckId | null => { const w = wallClock(f); return w === null ? null : truckAtWall(w); };
+    const swapped = swaps.some((t) => t > fromTs && t <= toTs) || truckOf(a.f) !== truckOf(b.f);
     if (swapped) flags.push({ kind: 'truck-change', message: 'The truck was changed between these fill-ups: the gallons went into another truck’s tank, so there is no MPG for this stretch.' });
     const mpgSource = swapped ? null : odoOk ? 'odometer' : gpsOk ? 'gps' : null;
     const miles = mpgSource === 'odometer' ? milesOdometer : mpgSource === 'gps' ? milesGps : null;

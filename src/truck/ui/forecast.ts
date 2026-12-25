@@ -214,7 +214,7 @@ export function createForecast(deps: ForecastDeps): Forecast {
     void compute(my, !full);
   };
 
-  const settingsKey = (s: TruckSettings): string => JSON.stringify([s.cruiseMph, s.minSpeedMph, s.maxSpeedMph, s.weightLb, s.typicalMpg, s.flatReference, s.flatMeasurement]);
+  const settingsKey = (s: TruckSettings): string => JSON.stringify([s.truck, s.cruiseMph, s.minSpeedMph, s.maxSpeedMph, s.weightLb, s.typicalMpg, s.flatReference, s.flatMeasurement]);
   let lastSettingsKey = settingsKey(settings.get());
   let lastSelected = settings.get().selectedMph;
 

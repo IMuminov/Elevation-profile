@@ -8,6 +8,7 @@
 // Before the first interval with trip miles the old guess (FINANCE.deadheadMpg) is used and said so.
 import { FILLUPS, FINANCE, TRIP } from '../config';
 import { TRUCK } from '../truck/config';
+import { truckFillups, type TruckId } from '../truck/trucks';
 import { fillupIntervals, OUT_OF_ORDINARY } from '../trip/intervals';
 import type { Fillup } from './fillups';
 
@@ -24,15 +25,16 @@ export interface PlanningFuel {
 }
 
 /**
- * `idleGalPerH`: the idle rate to price the idle at (the season's, model audit M5). `runMph`: the truck's running average
+ * `truck`: only its fill-ups count (none: all). `idleGalPerH`: the idle rate to price the idle at (the season's, model audit M5). `runMph`: the truck's running average
  * speed from the recorded track (src/fuel/runSpeed.ts, model audit M10), else the bot's assumed one.
  */
 export function planningFuel(
   fillups: readonly Fillup[], idleGalPerH: number = TRUCK.priors.idleFuelGalPerH, runMph: number | null = null,
   engine?: ReadonlyMap<string, import('../trip/engineHours').EngineTime>,
+  truck?: TruckId,
 ): PlanningFuel {
   const mph = runMph !== null && runMph > 0 ? runMph : TRIP.engineHours.fallbackRunMph;
-  const ints = fillupIntervals(fillups, [], null)
+  const ints = fillupIntervals(truck ? truckFillups(fillups, truck) : fillups, [], null)
     .filter((i) => i.mpgSource === 'odometer' && i.milesOdometer !== null && i.gallonsMeasured > 0 && !i.flags.some((f) => OUT_OF_ORDINARY.has(f.kind)))
     .slice(-FILLUPS.planningIntervals);
   const miles = ints.reduce((t, i) => t + i.milesOdometer!, 0);

@@ -2,6 +2,7 @@
 // along the trip from the matched loads, and the rows a model run adds to the saved calibration.
 import type { Load } from '../loads/api';
 import type { TruckProfile } from '../truck/physics/profile';
+import { spanIsTrucks } from '../truck/trucks';
 import { calibratedProfile, type CalibRow } from './calibrate';
 import { calibView, type CalibStore, type CalibView } from './calibStore';
 import { intervalRows } from './calibRows';
@@ -12,7 +13,7 @@ import type { TripResult } from './tripData';
 import { modelBasis, type TripModelRun } from './tripModel';
 
 /** The saved calibration seen from the prior profile in force now. */
-export const viewFor = (store: CalibStore, prior: TruckProfile): CalibView => calibView(store.get(), modelBasis(prior));
+export const viewFor = (store: CalibStore, prior: TruckProfile): CalibView => calibView(store.get(), modelBasis(prior), prior.truck);
 
 /** True when the model really runs with the fitted profile: switched on, enough intervals, and a valid profile. */
 export const fitInUse = (v: CalibView, prior: TruckProfile): boolean => v.active && v.fit !== null && calibratedProfile(prior, v.fit.theta).applied;
@@ -55,7 +56,7 @@ const sameRow = (a: CalibRow, b: CalibRow): boolean => a.basis === b.basis && a.
 /** Saves this run's usable intervals; only rows that are new or different are written. Returns how many were written. */
 export function saveIntervals(store: CalibStore, run: TripModelRun, r: TripResult, prior: TruckProfile, now: number): number {
   const had = store.get().rows;
-  const fresh = intervalRows(run, r, prior, now).filter((row) => !had[row.key] || !sameRow(had[row.key]!, row));
+  const fresh = intervalRows(run, r, prior, now).filter((row) => (prior.truck === undefined || spanIsTrucks(row.fromTs, row.toTs, prior.truck)) && !had[row.key] || !sameRow(had[row.key]!, row));
   if (fresh.length) store.upsert(fresh);
   return fresh.length;
 }

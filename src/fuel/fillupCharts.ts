@@ -2,6 +2,7 @@
 import { CHARTS } from '../config';
 import { dumbbellChart } from '../chart/dumbbells';
 import { lineChart } from '../chart/lineChart';
+import { sharedSettings } from '../truck/state/sharedSettings';
 import { h } from '../ui/dom';
 import { pricePerGal, whenLabel, type Fillup } from './fillups';
 import { mpgSeries, pricePairs } from './fillupSeries';
@@ -14,7 +15,7 @@ const whole = (n: number): string => `${n < 0 ? '−' : ''}$${Math.abs(Math.roun
  *  src/fuel/measuredMpg.ts), or the typical MPG from Settings before there is one. */
 export function mpgChart(fillups: readonly Fillup[], typicalMpg: number | null): HTMLElement {
   const pts = mpgSeries(fillups).slice(-CHARTS.maxLinePoints);
-  const plan = planningFuel(fillups);
+  const plan = planningFuel(fillups, undefined, null, undefined, sharedSettings().get().truck);
   const reference = plan.source === 'measured' ? { name: 'Your average', value: plan.mpg }
     : typicalMpg !== null && typicalMpg > 0 ? { name: 'Typical', value: typicalMpg } : null;
   return lineChart({

@@ -1,3 +1,4 @@
+import { truckSpec } from '../trucks';
 import { h } from '../../ui/dom';
 import { DRIVETRAIN, TRUCK } from '../config';
 import type { TruckProfile } from '../physics/profile';
@@ -131,7 +132,7 @@ export function createSettingsPanel(settings: SettingsStore, getProfile: () => T
       ...row('Historical trip benchmark', `${TRUCK.observedTrip.mpg.toFixed(2)} MPG over ${Math.round(TRUCK.observedTrip.miles).toLocaleString('en-US')} corrected miles`),
       ...row('Estimated fuel for that trip', `About ${Math.round(TRUCK.observedTrip.estimatedFuelGal)} gal, inferred from dash MPG`),
       ...row('Rated power', `${Math.round(wattsToHp(p.ratedPowerW))} hp`),
-      ...row('Peak torque', `${TRUCK.vehicle.maxTorqueLbFt.toLocaleString('en-US')} lb-ft`),
+      ...row('Peak torque', `${truckSpec(settings.get().truck).maxTorqueLbFt.toLocaleString('en-US')} lb-ft`),
       ...row('Weight used', `${Math.round(kgToLb(p.massKg)).toLocaleString('en-US')} lb`),
       ...row('Aerodynamic drag area', `${p.cdA.toFixed(2)} m²`),
       ...row('Rolling resistance', p.crr.toFixed(4)),

@@ -20,7 +20,7 @@ import { createExportRow } from './exportGroup';
 import { createNativeRows } from './nativeGroup';
 import { createFuelModelRow } from './recorderGroup';
 import { settingsSummary } from './summary';
-import { createTruckRows } from './truckGroup';
+import { createTruckChoice, createTruckRows } from './truckGroup';
 
 export interface SettingsPageDeps {
   /** Money, where the driver logs in. */
@@ -78,7 +78,7 @@ export function mountSettingsPage(app: HTMLElement, deps: SettingsPageDeps): { o
 
   const top = [createNightRow(), createTimesRow(), ...(phone ? [phone.recorder] : []), ...(habits ? [habits] : []), truck.cruise, fuel.el];
   const more = [createSchemeRow(), account.el, createExportRow(deps.work ?? null), createBackupRow(page.stack), ...(phone ? [phone.version] : [])];
-  page.content.append(summary, rowGroup(top), rowGroup(more), rowGroup([advanced]), note, truck.holder);
+  page.content.append(summary, createTruckChoice(settings), rowGroup(top), rowGroup(more), rowGroup([advanced]), note, truck.holder);
   if (/[?&]debug\b/.test(location.search)) page.content.append(demo(page.stack));
   app.append(page.el);
   return {

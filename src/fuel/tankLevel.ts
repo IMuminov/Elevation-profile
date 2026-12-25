@@ -60,14 +60,15 @@ function drivenSince(samples: readonly FactSample[], from: number): { m: number;
 /** The tank now; null before this truck's first full fill-up. `samples`: the recorded minute samples (null: none on this
  *  device). `swaps`: when another truck was picked up (default: the app's mileage log). */
 export function tankLevel(fillups: readonly Fillup[], samples: readonly FactSample[] | null, now: number, swaps: readonly number[] = truckSwapTimes()): TankLevel | null {
-  const full = lastFull(sameTruck(fillups, now, swaps));
+  const mine = sameTruck(fillups, now, swaps);
+  const full = lastFull(mine);
   if (!full) return null;
   const tank = tankModels(fillups, swaps)(now);
   const partialGal = full.after.filter(isPartial).reduce((t, f) => t + f.gallons, 0);
 
-  const series = mpgSeries(fillups);
+  const series = mpgSeries(mine);
   const last = series.at(-1);
-  const recent = planningFuel(fillups);
+  const recent = planningFuel(mine);
   const mpg = last && last.unusual === null ? last.mpg : recent.mpg;
   const mpgSource = last && last.unusual === null ? 'last' : recent.source === 'measured' ? 'recent' : 'assumed';
 
