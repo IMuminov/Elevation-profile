@@ -554,6 +554,60 @@ export const FILLUPS = {
   planningIntervals: 10,
 } as const;
 
+/** The Fill-ups page (Log in the bar; owner's choice E, 2026-12-23): price and MPG with their trend, and the states. */
+export const LOG_UI = {
+  /** The newest this many fill-ups are on the two graphs. */
+  chartFills: 30,
+  /** The trend line is the average of this many fill-ups up to each one; it starts once there are `trendMin`. */
+  trendFills: 5, trendMin: 3,
+  /** The arrow compares the newest `trendFills` with as many before; fewer when there are fewer, never under this. */
+  arrowMin: 2,
+  /** The states count the fill-ups of the last this many days. */
+  statesDays: 365,
+  /** Rows shown on the page (the rest behind "All states"), and how many states the heading names. */
+  stateRows: 4, headStates: 3,
+  /** Height of a graph (px), the marks' inset from its left and right (% of the width), and its smallest value span. */
+  plotPx: 110, plotLeftPct: 14, plotRightPct: 97, minSpanUsd: 0.2, minSpanMpg: 1,
+  /** Month names under a graph are at least this far apart (% of the width). */
+  axisGapPct: 12,
+  /** The map of the states: its drawing width (units) and how many shades from "less" to "more" (log.css has them). */
+  mapWidth: 358, mapShades: 4,
+} as const;
+
+/** Driving habits (Log → Driving, owner's choice R, 2026-12-23): src/habits/ and src/log-page/driving/. */
+export const HABITS = {
+  /** A stop is the truck standing this long; a rest this long ends the driving day. */
+  stopMinS: 600, restMinS: 7 * 3600,
+  /** Two times parked with less driving than this between them (gate to dock, pump to parking) are one stop. */
+  yardM: 800,
+  /** The truck moved but nothing was recorded for longer than this: "not recorded", in no figure. */
+  gapMinS: 600,
+  /** Less driving than this is no driving day. */
+  dayMinS: 1800,
+  /** A stop this long is "held" (orange). */
+  heldS: 7200,
+  /** Highway minutes are over `highwayMph`; "fast" is `fastMph` or more (GPS rounded to a whole mph). */
+  highwayMph: 55, fastMph: 72,
+  /** "Usual" is the middle value of the finished days of this many days; it needs `usualMinDays` of them. */
+  usualDays: 28, usualMinDays: 3,
+  /** Trends: the last this many days against as many before, `trendMinDays` driving days in each. */
+  trendDays: 14, trendMinDays: 4, trendMax: 2,
+  /** Smaller changes than these are not a trend. */
+  trendMin: { stretchS: 600, dayS: 1200, stopS: 300, startS: 1200, speedMph: 1 },
+  /** Shields of single days. */
+  dayShields: 21,
+  /** Places: the visits of this many days; stops this close are one place; the board has this many. */
+  placeDays: 90, placeM: 500, placeMin: 2, placeRows: 4,
+  /** A place with no name of its own is "near" the city of a listed truck stop this close, or "… mi from" it. */
+  nearCityM: 40_000, farCityM: 800_000,
+  /** Pulling away: from standing to `launchMph` in one go (no slowing by more than `dipMph`), within `maxS`. */
+  launch: { mph: 50, stillMps: 0.9, dipMph: 4, maxS: 180, gapMs: 5000, minCount: 5, days: 14, storageKey: 'ep:launches:v1' },
+  /** The driver's view: hours of road a second while playing, and while parked. */
+  playHps: 0.62, playParkedHps: 0.45, glideMs: 1700,
+  /** From this width the road and the driver's view stand side by side (px). */
+  splitPx: 900,
+} as const;
+
 /** The fuel in the tanks (Today → Fuel now): an estimate that counts down from the newest full fill-up
  *  (src/fuel/tankLevel.ts). How much the tanks hold is learned from the gauge readings (src/fuel/tankModel.ts). */
 export const TANK = {

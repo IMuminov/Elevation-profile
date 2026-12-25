@@ -406,10 +406,10 @@ test.describe('the trip in time, stops, the 168 hours (Part 8)', () => {
 
 test.describe('addresses', () => {
   test.skip(({ isMobile }) => isMobile, 'once');
-  test('every old address lands on Weeks, and the bar is Today · Weeks · Map', async ({ page }) => {
+  test('every old address lands on Weeks, and the bar is Today · Weeks · Log · Map', async ({ page }) => {
     await boot(page, '/');
     const nav = page.getByRole('navigation', { name: 'Pages' });
-    await expect(nav.getByRole('link')).toHaveText(['Today', 'Weeks', 'Map']);
+    await expect(nav.getByRole('link')).toHaveText(['Today', 'Weeks', 'Log', 'Map']);
     for (const path of ['/?tab=money', '/?tab=trips', '/?tab=loads', '/?tab=finance', '/?tab=fuel', '/?finance=1', '/?tab=Money']) {
       await page.goto(path);
       await expect(weeks(page), path).toBeVisible();

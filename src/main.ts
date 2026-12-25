@@ -189,6 +189,19 @@ const weeksPage = () => (weeksP ??= Promise.all([import('./weeks-page/page'), im
     service, work, fuel, edits: eds.sharedEditsStore(), fillups: fs.sharedFillups(), costs: cs.sharedCostStore(), settlements: ss.sharedSettlements(), pipeline: pipe.pipeline,
     showSettings: () => shell.go('settings'), showMap: () => shell.go('map'), onShowRoute: showLoadRoute,
   })));
+// Log: Fill-ups (price, MPG, the states the diesel is bought in) and Driving (the recorded days as a road).
+const habits = () => Promise.all([import('./log-page/driving/source'), pipeline(), loadsSvc(), import('./loads/mileage'), import('./stops/load'), import('./trip/tripStore')])
+  .then(async ([m, pipe, svc, ml, st, ts]) => {
+    const mileage = ml.sharedMileage();
+    return m.createHabitSource({
+      facts: () => pipe.facts.current(), loads: () => svc.current(), places: () => pipe.pipeline.places(), offTruck: () => mileage.get().offTruck,
+      truckStops: st.createStopsLoader(), raw: await ts.sharedTripStore(),
+      subscribe: (fn) => { pipe.facts.subscribe(fn); pipe.pipeline.subscribe(fn); mileage.subscribe(fn); },
+    });
+  });
+const logPage = () => Promise.all([import('./log-page/page'), import('./fuel/fillupStore'), loadsSvc()]).then(([m, fs, service]) => m.mountLogPage(qs('#app'), {
+  service, fillups: fs.sharedFillups(), habits, showSettings: () => shell.go('settings'), showLogin: () => shell.go('weeks'),
+}));
 // Opening the Map during a live load puts that load's route on the map (never over a route the user made).
 let autoRouting = false;
 let skipAutoOnce = false; // the user just asked for a particular load's route: do not swap it for the live load's
@@ -298,6 +311,7 @@ const shell = mountShell({
       work: workSvc,
     }))),
     weeks: lazyPage('Weeks', weeksPage),
+    log: lazyPage('Log', logPage),
     // deferred: on the first show the shell calls this while main.ts is still running
     map: { show: () => { queueMicrotask(startMap); mapRef?.resize(); }, hide: () => undefined },
     settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app'), { showMoney: () => shell.go('weeks'), work: () => loggedIn().then((yes) => (yes ? workSvc().then((w) => w.get()) : null)) }))),
