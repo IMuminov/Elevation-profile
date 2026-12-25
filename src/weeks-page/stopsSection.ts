@@ -1,7 +1,7 @@
 // Stops (docs/WEEKS_TRIPS_PLAN.md §6.3 section 6, Part 8): the recorded stops of a trip or a gap, numbered as the trip
 // chart numbers them: kind, place, from → to and length, engine on or off, and for the trip's own pickup and delivery
 // the time on site against the free time and "Copy detention text". `stopRows` is pure.
-import { TRIP, WORK } from '../config';
+import { TRIP } from '../config';
 import { placeOf } from '../loads/summary';
 import { detentionText } from '../trip/loadLink';
 import { copyText } from '../trip/tripTables';
@@ -10,6 +10,7 @@ import { h } from '../ui/dom';
 import { rowGroup } from '../ui/listRow';
 import { toast } from '../ui/toast';
 import type { Trip } from '../work/types';
+import { pointZone } from '../work/zones';
 import { clockText, dayLabel, dayTime, hoursText, STOP_WORD, WORDS } from './words';
 
 export interface StopRow {
@@ -20,11 +21,11 @@ export interface StopRow {
 }
 
 const H = 3600;
-const sameDay = (a: number, b: number): boolean => dayLabel(a) === dayLabel(b);
+const sameDay = (a: number, b: number, zone: string): boolean => dayLabel(a, zone) === dayLabel(b, zone);
 
-/** "Tue Dec 8, 10:00 AM → 12:30 PM · 2 h 30 min" (the end with its day when it is another day), on the week clock. */
-export const stopWhen = (s: Pick<Stop, 'startTs' | 'endTs'>): string =>
-  `${dayTime(s.startTs)} → ${sameDay(s.startTs, s.endTs) ? clockText(s.endTs) : dayTime(s.endTs)} · ${hoursText((s.endTs - s.startTs) / 1000 / H)}`;
+/** "Tue Dec 8, 10:00 AM → 12:30 PM · 2 h 30 min" (the end with its day when it is another day), on `zone`. */
+export const stopWhen = (s: Pick<Stop, 'startTs' | 'endTs'>, zone: string): string =>
+  `${dayTime(s.startTs, zone)} → ${sameDay(s.startTs, s.endTs, zone) ? clockText(s.endTs, zone) : dayTime(s.endTs, zone)} · ${hoursText((s.endTs - s.startTs) / 1000 / H)}`;
 
 function engineText(s: Stop): string {
   const parts = [
@@ -48,10 +49,10 @@ export function stopRows(stops: readonly Stop[], trip: Trip | null): StopRow[] {
       const label = s.placeLabel ?? (p ? `${p.city}, ${p.state}` : '');
       detention = {
         line: detentionS > 0 ? `Detention ${hoursText(detentionS / H)} (free ${hoursText(freeS / H)})` : `On site ${hoursText(onSiteS / H)}: within the free ${hoursText(freeS / H)}`,
-        text: detentionText({ loadId: trip.id, loadNo: trip.load.loadNo, kind: s.kind as 'pickup' | 'delivery', stopStartTs: s.startTs, arrivalTs: s.startTs, departureTs: s.endTs, onSiteS, freeS, detentionS, label, tz: WORK.weekZone }),
+        text: detentionText({ loadId: trip.id, loadNo: trip.load.loadNo, kind: s.kind as 'pickup' | 'delivery', stopStartTs: s.startTs, arrivalTs: s.startTs, departureTs: s.endTs, onSiteS, freeS, detentionS, label, tz: pointZone(s) }),
       };
     }
-    return { n: i + 1, startTs: s.startTs, endTs: s.endTs, title: `${i + 1} · ${STOP_WORD[s.kind]}${place}`, when: stopWhen(s), engine: engineText(s), detention };
+    return { n: i + 1, startTs: s.startTs, endTs: s.endTs, title: `${i + 1} · ${STOP_WORD[s.kind]}${place}`, when: stopWhen(s, pointZone(s)), engine: engineText(s), detention };
   });
 }
 

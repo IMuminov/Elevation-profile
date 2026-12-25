@@ -7,6 +7,7 @@ import type { Stop } from '../loads/api';
 import { h, svg } from '../ui/dom';
 import type { TerrainProfile } from '../work/terrainOf';
 import type { Trip } from '../work/types';
+import { tripZones } from '../work/zones';
 import { cash, cashOr } from './cash';
 import { fuelEstimated } from './tripCard';
 import { dayHour, hoursText, STATUS_WORD } from './words';
@@ -32,7 +33,7 @@ export function tripTileText(t: Trip, now: number): TripTileText {
   const hours = tripHours(t, now);
   return {
     from: cityOf(t.load.pickup), to: cityOf(t.load.delivery),
-    when: t.startTs === null ? '—' : live ? `${dayHour(t.startTs)} → now` : dayHour(t.startTs),
+    when: t.startTs === null ? '—' : `${dayHour(t.startTs, tripZones(t).from)}${live ? ' → now' : ''}`,
     miles: loaded === null ? '— mi' : progress !== null ? `${Math.round(progress * loaded)} of ${loaded} mi` : `${loaded} mi`,
     earned: cashOr(t.money.earnedUsd, est),
     gross: t.money.grossUsd === null ? 'no rate' : cash(t.money.grossUsd),

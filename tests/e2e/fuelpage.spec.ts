@@ -135,7 +135,7 @@ test("phone: Fill-ups shows this week's fill-ups, steps to older weeks, and a ro
   await expect(rows.first()).toBeVisible();
   expect((await rows.first().boundingBox())!.height).toBeGreaterThanOrEqual(56);
   await expect(rows.first()).toContainText('Grand Island, NE');
-  await expect(rows.first()).toContainText('Dec 8 · 3:45 PM');
+  await expect(rows.first()).toContainText('Dec 8 · 4:45 PM'); // 3:45 PM at the pump (Central), shown on Eastern time
   await expect(rows.first()).toContainText('$389');
   await page.screenshot({ path: 'tests/e2e/shots/fuel-fillups-phone.png' });
   await rows.first().click(); // the sheet: price, odometer and the Maps link
@@ -256,7 +256,7 @@ test('the fill-ups are kept on this device: with the bot unreachable, a reload s
   await page.goto('/?debug&tab=weeks');
   await fillupsTab(page);
   await expect(page.locator('.fp-fillups .ns-row-btn')).toHaveCount(1);
-  await expect(page.locator('.fp-fillups .ns-row-btn').first()).toContainText('Dec 8 · 3:45 PM');
+  await expect(page.locator('.fp-fillups .ns-row-btn').first()).toContainText('Dec 8 · 4:45 PM');
   await expect(page.locator('.fp-offline')).toContainText('The bot could not be reached: these are the fill-ups saved on this device');
 });
 
@@ -296,4 +296,12 @@ test('Today opens the active load in Fuel now with the same forecast and gallons
   await page.setViewportSize({ width: 1366, height: 1024 });
   await expect(now).toBeVisible();
   await page.screenshot({ path: info.outputPath('fuel-plan.png') });
+});
+
+// Owner, 2026-12-25: Settings → Local times
+test('with Local times on, a fill-up is on the clock at the pump', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ep:times', 'local'));
+  await boot(page, '', FILLUPS);
+  await fillupsTab(page);
+  await expect(page.locator('.fp-fillups .ns-row-btn').first()).toContainText('Dec 8 · 3:45 PM');
 });

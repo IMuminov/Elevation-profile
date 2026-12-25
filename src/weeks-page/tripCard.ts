@@ -5,6 +5,7 @@ import { routeTitle } from '../loads/format';
 import { usdCents, usdWhole } from '../money/summary';
 import { tripHours } from '../work/tripMoney';
 import type { Trip } from '../work/types';
+import { tripZones } from '../work/zones';
 import { approx, dayHour, hoursText, numMiles, STATUS_WORD, usdOr } from './words';
 
 export interface CardText {
@@ -18,8 +19,8 @@ export interface CardText {
 export const fuelEstimated = (t: Trip): boolean => t.fuel.gal !== null && t.fuel.measuredShare < 1;
 
 export function cardText(t: Trip, now: number): CardText {
-  const start = t.startTs, end = t.endTs;
-  const when = start === null ? '—' : `${dayHour(start)} → ${end === null ? 'now' : dayHour(end)}`;
+  const start = t.startTs, end = t.endTs, zone = tripZones(t);
+  const when = start === null ? '—' : `${dayHour(start, zone.from)} → ${end === null ? 'now' : dayHour(end, zone.to)}`;
   const hours = tripHours(t, now);
   const est = fuelEstimated(t);
   const m = t.money;

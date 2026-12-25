@@ -273,3 +273,4 @@ Tick each box when done. The phase runner reads the `## Phase NN` headings and t
 
 - [x] Leave time on the Route card, and time before money (owner, 2026-12-25): `src/ui/leaveTime.ts`, `src/tolls/leave.ts`, order in `routing/decide.ts`; weather, arrival, tolls and fuel follow the leave time. Unit `tollLeave.test.ts`, `ui/leaveTime.dom.test.ts`, `decide.test.ts`, `fuel/routeWeatherFeed.test.ts`; e2e `routeweather.spec.ts`. Not tried on a real phone or iPad.
 - [x] Navigate (Google Maps) and the weight button on Today (owner, 2026-12-25): `src/loads/navigate.ts`, `src/entry/weightButton.ts`. Unit `loads/navigate.test.ts`; e2e `today.spec.ts`. Not tried on a real phone or iPad.
+- [x] Local times switch, and load details on Today (owner, 2026-12-25): `src/util/placeTime.ts`, `src/work/zones.ts`, `src/today/loadDetails.ts`. Unit `util/placeTime.test.ts`; e2e `today.spec.ts`. Not tried on a real phone or iPad.

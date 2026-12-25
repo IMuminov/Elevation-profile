@@ -75,14 +75,14 @@ describe('a change held for Undo', () => {
 });
 
 describe('readStampTime', () => {
-  const now = new Date(2026, 11, 14, 12, 0);
-  it('reads the device clock, and refuses the future and gaps', () => {
-    const r = readStampTime('2026-12-14', '08:12', now);
-    expect(r.ok && new Date(r.at).getHours()).toBe(8);
-    expect(readStampTime('2026-12-15', '08:12', now).ok).toBe(false);
-    expect(readStampTime('', '08:12', now).ok).toBe(false);
+  const now = new Date('2026-12-14T17:00:00Z');
+  it('reads the clock it is given, and refuses the future and gaps', () => {
+    const r = readStampTime('2026-12-14', '08:12', now, 'America/New_York');
+    expect(r.ok && r.at).toBe('2026-12-14T13:12:00.000Z');
+    expect(readStampTime('2026-12-15', '08:12', now, 'America/Denver').ok).toBe(false);
+    expect(readStampTime('', '08:12', now, 'America/Denver').ok).toBe(false);
   });
-  it('labels a saved time', () => { expect(stampLabel('2026-12-11T14:12:00')).toMatch(/^Fri \d{1,2}:12 [AP]M$/); expect(stampLabel(undefined)).toBe(''); });
+  it('labels a saved time', () => { expect(stampLabel('2026-12-11T14:12:00Z', 'America/Denver')).toBe('Fri 7:12 AM'); expect(stampLabel(undefined, 'America/Denver')).toBe(''); });
 });
 
 describe('load text', () => {

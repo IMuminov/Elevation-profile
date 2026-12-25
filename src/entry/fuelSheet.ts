@@ -51,7 +51,8 @@ export function openFuelSheet(o: FuelSheetOptions = {}): SheetHandle {
   const d0 = now();
   const date = h('input', { id: `en-fuel-date-${n}`, class: 'ns-input en-input', type: 'date', name: 'date', value: wallOf(d0).slice(0, 10), 'aria-label': 'Date' });
   const time = h('input', { id: `en-fuel-time-${n}`, class: 'ns-input en-input', type: 'time', name: 'time', value: wallOf(d0).slice(11), 'aria-label': 'Time' });
-  const whenPick = h('div', { class: 'en-pair', hidden: true }, date, time);
+  const whenPick = h('div', { class: 'en-pair', hidden: true }, date, time,
+    h('p', { class: 'en-hint en-pair-wide' }, 'The time where you filled up.'));
   const whenErr = h('p', { class: 'ns-form-error en-error' });
   // Where: Here (default) or a typed city / ZIP
   let placeMode: 'here' | 'text' = 'here';

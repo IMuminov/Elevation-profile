@@ -2761,3 +2761,14 @@ Not tested on a phone.
 | "Navigate to <city>" under the live card's figures is a link to Google Maps' universal directions address (`src/loads/navigate.ts`), not `window.open` or an app-only address. | One link opens the Google Maps app where it is installed (iPad, Android) and the website elsewhere. |
 | It goes to the pickup until the load is picked up, then to the delivery, from where the device is. | The next stop is where the truck is driving; no start is given so Google Maps can start navigating. |
 | The weight button is under Picked up / Delivered, for the live load only; it opens the existing Scale weight sheet and then shows the saved weight. | A weight must not land on the next booked load by mistake. |
+
+## 2026-12-25: Local times, and load details on Today (owner's request)
+
+| What | Why |
+|---|---|
+| One switch, Settings → Local times (`src/util/placeTime.ts`, `src/work/zones.ts`), off at first. Off: times are Eastern. On: a pickup, delivery, stop, gap, fill-up, recorded day and usual hour is on the clock of its place, daylight time included. A fill-up with no saved zone takes it from its point on the map. | The owner asked for one switch, not a change everywhere. |
+| Pay weeks and recorded days are still cut at midnight Eastern, and every length of time is unchanged. | They are the carrier's pay week and the bot's days, not times of a place. |
+| A load's appointments stay as the load gives them, on the place's clock, in both settings; so do the weather and route forecasts. Today's appointment names its zone (EST, MST). | An appointment converted to Eastern would not match the paperwork. |
+| Today's arrival and Picked up / Delivered were on the device's clock; they are now Eastern or the place's. | The device's clock was neither of the two choices. |
+| The zone comes from the point on the map (`@photostructure/tz-lookup` 11.8.0, CC0, about 29 KB gzipped, no network; the bot uses the same table), else from the state. Appointments are read on that zone too. | A state can have two zones: Knoxville is Eastern, Nashville Central. |
+| Load details (pickup and drop-off address and schedule) are open, above "Needs attention"; between loads they are the next booked load's and say so. | The owner asked for them there. |

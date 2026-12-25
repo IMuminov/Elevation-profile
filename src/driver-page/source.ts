@@ -16,6 +16,7 @@ import type { Units } from '../util/units';
 import type { AppPipeline } from '../work/appPipeline';
 import { sharedEnrichStore } from '../work/enrichStore';
 import type { WorkService } from '../work/service';
+import { factsOnPlace } from '../work/zones';
 
 export interface HabitsAppDeps {
   loads(): Promise<LoadsService>;
@@ -36,7 +37,7 @@ export async function gatherInput(deps: HabitsAppDeps, now: number = Date.now())
   const model = work.get(), mileage = sharedMileage().get(), settings = sharedSettings();
   return {
     model: { trips: model.trips, gaps: model.gaps, track: model.track, profiles: model.profiles, seen: model.seen, engine: model.engine },
-    facts: pipe.facts.current(), offTruck: mileage.offTruck, swaps: mileage.swaps.map((s) => s.ts),
+    facts: factsOnPlace(pipe.facts.current()), offTruck: mileage.offTruck, swaps: mileage.swaps.map((s) => s.ts),
     enrich: sharedEnrichStore().all(), truckStops, states, fillups: sharedFillups().all(),
     bands: createBandStore().get(), prefs: readPrefs(localStorage),
     cruiseSettingMps: settings.get().cruiseMph * MPS_PER_MPH,

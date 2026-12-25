@@ -2,6 +2,7 @@
 // is measured (and from what) or estimated (and how).
 import type { Fillup } from '../fuel/fillups';
 import { h } from '../ui/dom';
+import { zoneAt, zoneOr } from '../util/placeTime';
 import { fmtClock, fmtDur, fmtMiles, fmtMph, fmtRange } from './tripFormat';
 import type { TripResult } from './tripData';
 import type { TripStats } from './tripStats';
@@ -77,8 +78,8 @@ export function renderStopChips(r: TripResult): HTMLElement | null {
 export function renderStopList(r: TripResult, fills: readonly Fillup[], loadNos: ReadonlyMap<string, string | null>): HTMLElement {
   const byId = new Map(fills.map((f) => [f.id, f]));
   const stops = r.links.stops;
-  const tz = r.tz;
   const list = h('ol', { class: 'tr-stops', 'aria-label': 'Stops' }, stops.map((s, i) => {
+    const tz = zoneOr(zoneAt(s.lng, s.lat), r.tz);
     const flags = r.links.flags.filter((f) => f.stopStartTs === s.startTs);
     const loadNo = s.loadId ? loadNos.get(s.loadId) : null;
     return h('li', { class: 'tr-stop' },

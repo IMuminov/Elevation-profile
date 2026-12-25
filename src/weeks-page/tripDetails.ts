@@ -5,7 +5,7 @@
 // actions). Each draws the sections the old single screen drew, unchanged.
 import { confirmDeleteLoad, openRateSheet } from '../entry/loadActions';
 import { openStampSheet } from '../entry/stampSheet';
-import { STAMP_WORD, stampLabel, type StampKind } from '../entry/stamps';
+import { STAMP_WORD, stampLabel, stampZone, type StampKind } from '../entry/stamps';
 import { openWeightSheet } from '../entry/weightSheet';
 import { usdCents, usdWhole } from '../money/summary';
 import { h } from '../ui/dom';
@@ -69,7 +69,7 @@ export function loadScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
   // typed in the app (phases/11): the bot's own Picked up / Delivered times, the rate, and deleting the load
   const stampRow = (kind: StampKind): HTMLElement => {
     const at = kind === 'pickedUp' ? t.load.pickedUpAt : t.load.deliveredAt;
-    const r: HTMLElement = row({ title: STAMP_WORD[kind], value: at ? stampLabel(at) : 'Not tapped', icon: 'pencil', onClick: () => openStampSheet({ load: t.load, kind, opener: r, loads: deps.loads }) });
+    const r: HTMLElement = row({ title: STAMP_WORD[kind], value: at ? stampLabel(at, stampZone(t.load, kind)) : 'Not tapped', icon: 'pencil', onClick: () => openStampSheet({ load: t.load, kind, opener: r, loads: deps.loads }) });
     return r;
   };
   const rateRow: HTMLElement = row({ title: 'Rate', value: t.load.rate != null ? usdWhole(t.load.rate) : 'Add', icon: 'pencil', onClick: () => openRateSheet({ load: t.load, opener: rateRow }) });

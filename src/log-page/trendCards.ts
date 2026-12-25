@@ -3,13 +3,13 @@
 import { LOG_UI } from '../config';
 import { cursorChart, type CursorChart } from '../chart/cursorChart';
 import { linearScale } from '../chart/scale';
-import { placeText, pricePerGal, whenLabel, type Fillup } from '../fuel/fillups';
+import { placeText, pricePerGal, wallClock, whenLabel, type Fillup } from '../fuel/fillups';
 import { timeAxis, type FillupTrends, type TrendChange, type TrendPoint } from '../fuel/fillupTrends';
 import { h } from '../ui/dom';
 
 const mpgText = (v: number): string => v.toFixed(1);
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const dayText = (p: TrendPoint, now: Date): string => `${WEEKDAYS[new Date(p.ts).getDay()]}, ${whenLabel(p.fillup, now).split(' · ')[0]}`;
+const dayText = (p: TrendPoint, now: Date): string => `${WEEKDAYS[new Date(p.ts).getDay()]}, ${whenLabel({ when: (wallClock(p.fillup) ?? '').slice(0, 10), whenIsNow: false }, now)}`;
 
 /** "↓ 11¢ a gallon": the arrow says the way, the colour whether that is good; words for a screen reader. */
 export function changeChip(c: TrendChange | null, kind: 'price' | 'mpg'): HTMLElement | null {

@@ -1,6 +1,8 @@
 // Reads the dates and times a load message writes for a stop and turns them into absolute instants (epoch ms).
 import { LOADS_UI, STATE_ZONES } from '../config';
+import { zoneAt } from '../util/placeTime';
 import type { Stop } from './api';
+import { pinOf } from './pin';
 import { placeOf } from './summary';
 
 export interface StopWhen {
@@ -50,6 +52,12 @@ export function parseStopWhen(when: string | null | undefined): StopWhen | null 
 /** The IANA zone for a US state code; undefined for an unknown one (the caller then uses the device's zone). */
 export const zoneForState = (state: string | null | undefined): string | undefined => (state ? STATE_ZONES[state.toUpperCase()] : undefined);
 
+/** The zone of a stop: from its pin on the map (some states have two zones), else from its state. */
+export function stopZone(stop: Stop | null | undefined): string | undefined {
+  const at = pinOf(stop)?.at;
+  return (at && zoneAt(at[0], at[1])) ?? zoneForState(placeOf(stop)?.state);
+}
+
 const formatters = new Map<string, Intl.DateTimeFormat>();
 function formatter(zone: string | undefined): Intl.DateTimeFormat {
   const key = zone ?? '';
@@ -79,18 +87,18 @@ export function wallToEpoch(date: string, minutes: number, zone: string | undefi
 
 /**
  * When a stop starts ('start': its first time, else 00:00) or ends ('end': its last time, else 23:59), in the stop's own
- * time zone (from its state). Null when the stop has no readable date.
+ * time zone (`stopZone`). Null when the stop has no readable date.
  */
 export function stopInstant(stop: Stop | null | undefined, edge: 'start' | 'end'): number | null {
   const w = parseStopWhen(stop?.when);
   if (!w) return null;
   const minutes = edge === 'start' ? (w.minutes ?? 0) : (w.endMinutes ?? LOADS_UI.dateOnlyEndMinutes);
-  return wallToEpoch(w.date, minutes, zoneForState(placeOf(stop)?.state));
+  return wallToEpoch(w.date, minutes, stopZone(stop));
 }
 
-/** A moment on the clock of the destination's state ("Jan 1, 1:00 PM EST"); the device's clock when the state is unknown. */
+/** A moment on the clock of the destination ("Jan 1, 1:00 PM EST"); the device's clock when its zone is unknown. */
 export function destinationTime(ts: number, destination?: Stop | null): string {
-  const timeZone = zoneForState(placeOf(destination)?.state);
+  const timeZone = stopZone(destination);
   const time = new Intl.DateTimeFormat('en-US', {
     timeZone,
     month: 'short',

@@ -7,6 +7,7 @@ import { placeOf } from '../loads/summary';
 import { routeTitle } from '../loads/format';
 import { usdCents } from '../money/summary';
 import type { Trip } from '../work/types';
+import { tripZones } from '../work/zones';
 import { cash, cashOr } from './cash';
 import { fuelEstimated } from './tripCard';
 import { approx, galText, numMiles, STATUS_WORD } from './words';
@@ -37,8 +38,8 @@ export function shortTitle(t: Trip): string {
   return a && b ? `${a} → ${b}` : routeTitle(t.load);
 }
 
-const monthDay = (ts: number): { m: string; d: string } => {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: WORK.weekZone, month: 'short', day: 'numeric' }).formatToParts(ts).map((x) => [x.type, x.value]));
+const monthDay = (ts: number, zone: string): { m: string; d: string } => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, month: 'short', day: 'numeric' }).formatToParts(ts).map((x) => [x.type, x.value]));
   return { m: p.month ?? '', d: p.day ?? '' };
 };
 
@@ -46,7 +47,8 @@ const monthDay = (ts: number): { m: string; d: string } => {
 export function tripSubtitle(t: Trip, now: number): string {
   const parts: string[] = [];
   if (t.startTs !== null) {
-    const a = monthDay(t.startTs), b = monthDay(Math.min(t.endTs ?? now, Math.max(now, t.startTs)));
+    const zone = tripZones(t);
+    const a = monthDay(t.startTs, zone.from), b = monthDay(Math.min(t.endTs ?? now, Math.max(now, t.startTs)), t.endTs === null ? zone.from : zone.to);
     parts.push(a.m === b.m && a.d === b.d ? `${a.m} ${a.d}` : a.m === b.m ? `${a.m} ${a.d} – ${b.d}` : `${a.m} ${a.d} – ${b.m} ${b.d}`);
   }
   if (t.miles.loaded) parts.push(numMiles(t.miles.loaded));

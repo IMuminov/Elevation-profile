@@ -175,7 +175,14 @@
 
 /* One rows card: "Delivered at another time", then "Needs attention" */
 .td-rows { display: flex; flex-direction: column; padding: 0 var(--ns-card-pad); border-radius: 22px; background: var(--c-card); box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
-.td-rows:not(:has(.td-attention, .td-row)) { display: none; }
+.td-ld { padding: 12px 0 14px; }
+.td-ld-title { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+.td-ld dl { display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.td-ld dt { color: var(--c-muted); font-size: 13px; }
+.td-ld dd { margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.td-ld-when { font-weight: 600; }
+.td-slot:not(:empty) + .td-slot > .td-ld { border-top: 1px solid var(--td-line); }
+.td-rows:not(:has(.td-attention, .td-row, .td-ld)) { display: none; }
 .td-rows-list { display: flex; flex-direction: column; }
 .ns-page .td-row, .td-attention-title { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 0; border: 0; background: none; color: var(--c-fg); font: inherit; font-size: 16px; text-align: left; cursor: pointer; list-style: none; }
 .td-row + .td-row, .td-rows-list + .td-slot > .td-attention, .td-slot:not(:empty) + .td-slot > .td-attention { border-top: 1px solid var(--td-line); }

@@ -5,6 +5,7 @@ import { h } from '../ui/dom';
 import { hero } from '../ui/hero';
 import { row, rowGroup } from '../ui/listRow';
 import type { At, Phase, PhaseKind, Trip } from '../work/types';
+import { tripZones } from '../work/zones';
 import { dayTime, hoursText, MOMENT_SRC, numMiles, WORDS } from './words';
 
 const PHASE_WORD: Record<PhaseKind, string> = { pickup: 'At the shipper', loaded: 'Loaded', delivery: 'At the receiver' };
@@ -13,6 +14,7 @@ const PHASE_COLOR: Record<PhaseKind, string> = { pickup: 'var(--c-start)', loade
 const lengthH = (p: Phase, now: number): number => Math.max(0, (Math.min(p.endTs ?? now, now) - p.startTs) / 3_600_000);
 
 export function phaseRows(t: Trip, now: number): { kind: PhaseKind; title: string; when: string; detail: string }[] {
+  const zone = tripZones(t);
   return t.phases.map((p) => {
     const tm = p.time;
     const time = tm.movingS === null ? `driving, stopped, idle: — ${WORDS.noRecording}`
@@ -20,21 +22,22 @@ export function phaseRows(t: Trip, now: number): { kind: PhaseKind; title: strin
     const miles = p.kind === 'loaded' ? `${numMiles(t.miles.loaded)} · ` : '';
     return {
       kind: p.kind, title: PHASE_WORD[p.kind],
-      when: `${dayTime(p.startTs)} → ${p.endTs === null ? 'now' : dayTime(p.endTs)} · ${hoursText(lengthH(p, now))}`,
+      when: `${dayTime(p.startTs, p.kind === 'delivery' ? zone.to : zone.from)} → ${p.endTs === null ? 'now' : dayTime(p.endTs, p.kind === 'pickup' ? zone.from : zone.to)} · ${hoursText(lengthH(p, now))}`,
       detail: `${miles}${time}`,
     };
   });
 }
 
-const momentText = (a: At | null): string => (a === null ? '—' : `${dayTime(a.ts)} · ${MOMENT_SRC[a.src] ?? a.src}`);
+const momentText = (a: At | null, zone: string): string => (a === null ? '—' : `${dayTime(a.ts, zone)} · ${MOMENT_SRC[a.src] ?? a.src}`);
 
 /** The four moments of §3.1 and where each came from: `Bot`, `Logger`, `≈ Appointment`, `Corrected`. */
 export function momentRows(t: Trip): { label: string; value: string }[] {
+  const zone = tripZones(t);
   return [
-    { label: 'Arrived at the shipper', value: momentText(t.pickup.arrive) },
-    { label: 'Left the shipper', value: momentText(t.pickup.depart) },
-    { label: 'Arrived at the receiver', value: momentText(t.delivery.arrive) },
-    { label: 'Left the receiver', value: momentText(t.delivery.depart) },
+    { label: 'Arrived at the shipper', value: momentText(t.pickup.arrive, zone.from) },
+    { label: 'Left the shipper', value: momentText(t.pickup.depart, zone.from) },
+    { label: 'Arrived at the receiver', value: momentText(t.delivery.arrive, zone.to) },
+    { label: 'Left the receiver', value: momentText(t.delivery.depart, zone.to) },
   ];
 }
 

@@ -221,7 +221,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   }
 
   function openGap(p: GapPiece, gap: Gap | null): void {
-    page.stack.push({ title: WORDS.between, backLabel: WORDS.page, content: gapScreen(p, gap, Date.now()) });
+    page.stack.push({ title: WORDS.between, backLabel: WORDS.page, content: gapScreen(p, gap, Date.now(), model().trips) });
   }
 
   const showTrack = (t: Trip): Promise<void> => showTripTrack(t, model().track, deps.showMap);

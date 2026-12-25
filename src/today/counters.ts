@@ -5,6 +5,7 @@
 import { formatUzs, type FxRate } from '../money/fx';
 import { usdWhole } from '../money/summary';
 import { h } from '../ui/dom';
+import { showZone, zoneName } from '../util/placeTime';
 import type { Earnings } from './earnings';
 import type { TrafficEta } from './etaApi';
 import { onTime } from './onTime';
@@ -35,11 +36,12 @@ export function rateLine(r: FxRate): string {
   return `1 $ = ${n} UZS · ${r.source === 'CBU' ? 'Central Bank of Uzbekistan' : 'open.er-api.com'}, ${d}.${m}.${y}`;
 }
 
-/** Arrival time in the device's local time on the 24-hour clock: `15:40`, with the weekday when it is not today. */
-export function etaText(at: number, now: number): string {
+/** Arrival time on the clock of `timeZone`, on the 24-hour clock: `15:40`, with the weekday when it is not today. */
+export function etaText(at: number, now: number, timeZone: string): string {
   const d = new Date(at);
-  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
-  return d.toDateString() === new Date(now).toDateString() ? time : `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${time}`;
+  const day = (x: number): string => new Date(x).toLocaleDateString('en-US', { timeZone });
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone });
+  return day(at) === day(now) ? time : `${d.toLocaleDateString('en-US', { weekday: 'short', timeZone })} ${time}`;
 }
 
 /** One figure: its label and one number (owner, 2026-12-17: just the number, as big as the place allows). */
@@ -52,15 +54,17 @@ function figure(label: string, cls: string): { el: HTMLElement; value: HTMLEleme
 export const sizeOf = (text: string): 's' | 'm' | 'l' => (text.length <= 7 ? 's' : text.length <= 10 ? 'm' : 'l');
 
 /** The line under the arrival time: against the appointment, else the miles left. */
-export function arrivalNote(due: ReturnType<typeof onTime>, dueAt: number | null, milesLeft: number | null, now: number): string {
-  if (due && dueAt !== null) return `${due.kind === 'late' ? 'after' : 'before'} the ${etaText(dueAt, now)} appointment`;
+export function arrivalNote(due: ReturnType<typeof onTime>, dueAt: number | null, milesLeft: number | null, now: number, zone: string): string {
+  const dueText = dueAt === null ? '' : `${etaText(dueAt, now, zone)} ${zoneName(dueAt, zone)}`;
+  if (due && dueAt !== null) return `${due.kind === 'late' ? 'after' : 'before'} the ${dueText} appointment`;
   // by the clock alone, past the appointment: when it arrives is not known, only that it is late
-  if (dueAt !== null && now > dueAt) return `past the ${etaText(dueAt, now)} appointment`;
-  return milesLeft === null ? '' : `${Math.round(milesLeft).toLocaleString('en-US')} mi left`;
+  if (dueAt !== null && now > dueAt) return `past the ${dueText} appointment`;
+  const clock = `${zoneName(now, zone)} time`;
+  return [milesLeft === null ? '' : `${Math.round(milesLeft).toLocaleString('en-US')} mi left`, clock].filter(Boolean).join(' · ');
 }
 
-/** `place`: where the load goes ("Denver"), for "Arriving in Denver". */
-export function createCounters(place = ''): Counters {
+/** `place`: where the load goes ("Denver"), for "Arriving in Denver"; `zone`: the clock its times are on. */
+export function createCounters(place = '', zone: string = showZone(null)): Counters {
   const profit = figure('Net profit', 'td-ct-up');
   const mpg = figure('Est. MPG', '');
   const speed = figure('Avg speed', '');
@@ -92,13 +96,13 @@ export function createCounters(place = ''): Counters {
       const due = overdue ? onTime(e.now, dueAt) : onTime(arriveAt, dueAt);
       put(dueLine, due ? due.text : '');
       dueLine.className = `td-ct-due${due ? ` td-ct-due-${due.kind}` : ''}`;
-      put(time, arriveAt !== null ? etaText(arriveAt, e.now) : overdue || e.etaAt === null ? '—' : etaText(e.etaAt, e.now));
+      put(time, arriveAt !== null ? etaText(arriveAt, e.now, zone) : overdue || e.etaAt === null ? '—' : etaText(e.etaAt, e.now, zone));
       const t = traffic?.eta;
       const left = t && t.lengthM !== null ? t.lengthM / 1609.344 : e.milesLeft;
-      put(etaNote, arrivalNote(overdue ? null : due, dueAt, left, e.now));
+      put(etaNote, arrivalNote(overdue ? null : due, dueAt, left, e.now, zone));
       // what the arrival stands on, for a long press or a screen reader; not printed (owner: just the time)
       const detail = [traffic?.to ?? '', t ? (t.trafficDelayS >= 60 ? `traffic +${Math.round(t.trafficDelayS / 60)} min` : 'traffic clear') : '',
-        left === null ? '' : `${Math.round(left)} mi left`, dueAt === null ? '' : `due ${etaText(dueAt, e.now)}`].filter(Boolean).join(' · ');
+        left === null ? '' : `${Math.round(left)} mi left`, dueAt === null ? '' : `due ${etaText(dueAt, e.now, zone)}`].filter(Boolean).join(' · ');
       if (eta.title !== detail) eta.title = detail;
       put(speed.value, e.avgMph === null ? '—' : e.avgMph.toFixed(1));
       for (const v of [profit.value, mpg.value, speed.value, time]) { const z = sizeOf(v.textContent ?? ''); if (v.dataset.size !== z) v.dataset.size = z; }

@@ -184,7 +184,7 @@ describe('stop rows and the map track', () => {
   it('a stop over midnight names both days; the trip\'s own delivery gets the detention line', () => {
     const t = { ...({} as Trip), id: 'D', load: load('D', '11-24-2026 08:00', '11-25-2026 08:00') };
     const s = stop('delivery', '2026-11-25T03:00:00Z', '2026-11-25T08:15:00Z', 'D');
-    expect(stopWhen(s)).toBe('Tue, Nov 24, 10:00 PM → Wed, Nov 25, 3:15 AM · 5 h 15 min');
+    expect(stopWhen(s, 'America/New_York')).toBe('Tue, Nov 24, 10:00 PM → Wed, Nov 25, 3:15 AM · 5 h 15 min');
     const [r] = stopRows([s], t);
     expect(r!.title).toBe('1 · Delivery');
     expect(r!.detention!.line).toBe('Detention 3 h 15 min (free 2 h)');
