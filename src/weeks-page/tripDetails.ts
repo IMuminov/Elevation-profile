@@ -1,9 +1,8 @@
 // The screens behind the Trip screen's answers (design C, owner 2026-12-20), so the first screen answers the four
-// questions and every older section is one tap away: "Money and fuel" (the receipt, tolls, the fuel and its forecast),
+// questions and every older section is one tap away: "Money and fuel" (the receipt, tolls, the fuel),
 // "Stops and phases" (the trip in time, the chart, the phases and four moments, the stops), "How it went" (road,
 // weather, driving and what each figure stands on) and "The load" (what is typed in the app, the load, the miles, the
 // actions). Each draws the sections the old single screen drew, unchanged.
-import { preferences, savePreferences, historyScope } from '../history/scope';
 import { confirmDeleteLoad, openRateSheet } from '../entry/loadActions';
 import { openStampSheet } from '../entry/stampSheet';
 import { STAMP_WORD, stampLabel, type StampKind } from '../entry/stamps';
@@ -12,7 +11,6 @@ import { usdCents, usdWhole } from '../money/summary';
 import { h } from '../ui/dom';
 import { row, rowGroup } from '../ui/listRow';
 import type { Trip } from '../work/types';
-import { departureSection } from './departureSection';
 import { drivingSection } from './drivingSection';
 import { tripFuelSection } from './fuelSection';
 import { tripMilesRows } from './milesSection';
@@ -42,7 +40,6 @@ export function moneyScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
     tripReceipt(t, deps.now),
     deps.editTolls && !t.money.settlementId ? tollsRow(t, deps.editTolls) : null,
     tripFuelSection(t, deps.fillups, new Date(deps.now)),
-    departureSection(t),
     deps.fuelStatus?.(t) ?? null);
 }
 
@@ -77,15 +74,6 @@ export function loadScreen(t: Trip, deps: TripScreenDeps): HTMLElement {
   };
   const rateRow: HTMLElement = row({ title: 'Rate', value: t.load.rate != null ? usdWhole(t.load.rate) : 'Add', icon: 'pencil', onClick: () => openRateSheet({ load: t.load, opener: rateRow }) });
   const actions: HTMLElement[] = [row({ title: 'Open the route on the Map', icon: 'foldedMap', onClick: () => deps.openRoute(t) })];
-  const active = historyScope();
-  const prefs = preferences();
-  if (active && (prefs.assignments[t.id] ?? active) !== active) actions.push(row({ title: 'Assign to current truck and trailer', subtitle: `${prefs.vehicle} · ${prefs.trailer}`, onClick: () => {
-    if (active !== historyScope()) return;
-    const p = preferences();
-    p.assignments[t.id] = active;
-    savePreferences(p);
-    void import('../history/runtime').then((m) => m.rebuildHistory());
-  } }));
   const deleteRow: HTMLElement = row({ title: 'Delete load', icon: 'trash', onClick: () => confirmDeleteLoad({ load: t.load, opener: deleteRow, onDeleted: deps.afterDelete }) });
   actions.push(deleteRow);
   return sub(t, 'load',

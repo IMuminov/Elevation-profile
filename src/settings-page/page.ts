@@ -1,5 +1,4 @@
 import '../styles/truck.css';
-import { historyPanel } from '../history/panel';
 import '../styles/finance.css';
 import '../styles/loads.css';
 import '../styles/fuel.css';
@@ -44,7 +43,6 @@ export function mountSettingsPage(app: HTMLElement, deps: SettingsPageDeps): { o
   const truck = createTruckRows(settings, panel);
   const fuel = createFuelModelRow({ calib, prior, stack: page.stack });
   const account = createAccountRow(deps.showMoney);
-  const history = historyPanel();
   const phone = createNativeRows();
 
   const summary = h('p', { class: 'ns-page-sub' });
@@ -62,13 +60,11 @@ export function mountSettingsPage(app: HTMLElement, deps: SettingsPageDeps): { o
   const advanced: HTMLElement = row({
     title: 'Advanced', subtitle: 'Rarely needed', icon: 'settings', tint: 'grey',
     onClick: () => {
-      history.render();
       page.stack.push({
         title: 'Advanced', backLabel: 'Settings',
         content: h('div', { class: 'ns-content tk-advanced-screen' },
           rowGroup(truck.obsolete, { heading: 'No longer needed', note: 'Your fill-ups and each load\'s own weight are used instead. Kept here in case a route is not a load.' }),
           h('section', { class: 'ns-group' }, h('h2', { class: 'ns-group-title' }, 'Truck model'), panel.advanced),
-          history.el,
           rowGroup([truck.reset], { heading: 'Start over', note: 'Each asks first, and can be undone for a few seconds.' })),
       });
     },

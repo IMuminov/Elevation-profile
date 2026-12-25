@@ -11,7 +11,7 @@ import { cellKey } from '../../../src/weather/samplePoints';
 const T0 = Date.UTC(2026, 11, 18, 15);
 const north: LngLat[] = Array.from({ length: 11 }, (_, i) => [-100 + i, 40]);
 const south: LngLat[] = Array.from({ length: 11 }, (_, i) => [-100 + i, 39]);
-const input = (coords: LngLat[], routeKey: string): RoutePlanInput => ({ coords, doneFraction: null, startTs: T0, paceMps: 25, rests: false, routeKey });
+const input = (coords: LngLat[], routeKey: string): RoutePlanInput => ({ coords, doneFraction: null, startTs: T0, paceMps: 25, routeKey });
 
 const answer = (url: string, wind = 6): unknown => {
   const lats = new URL(url).searchParams.get('latitude')!.split(',');

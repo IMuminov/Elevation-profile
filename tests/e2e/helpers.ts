@@ -243,7 +243,7 @@ export async function openSettings(page: Page): Promise<void> {
   await page.locator('.ns-page[data-page="settings"]').waitFor({ state: 'visible' });
 }
 
-/** On Settings: opens Advanced (weight, typical MPG, the truck model, driving history, the resets). */
+/** On Settings: opens Advanced (weight, typical MPG, the truck model, the resets). */
 export async function openAdvanced(page: Page): Promise<import('@playwright/test').Locator> {
   const pg = page.locator('.ns-page[data-page="settings"]');
   await pg.getByRole('button', { name: /^Advanced/ }).click();

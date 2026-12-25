@@ -1,8 +1,8 @@
 // Names the data export needs (src/export/): the databases this site makes, for browsers that cannot list them.
-import { HISTORY, SYNC, TRIP, WEATHER } from '../config';
+import { SYNC, TRIP, WEATHER } from '../config';
 
 export const EXPORT_DB = {
-  knownDatabases: [TRIP.dbName, SYNC.dbName, 'ep-history-index', HISTORY.departureDbName, WEATHER.cacheDb] as readonly string[],
+  knownDatabases: [TRIP.dbName, SYNC.dbName, WEATHER.cacheDb] as readonly string[],
 };
 
 /** The zip's file name: one part, or part n of m. */

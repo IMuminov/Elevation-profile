@@ -42,7 +42,7 @@ describe('weather on every route', () => {
     const tolls = createTollStore(null);
     const fc = fakeForecast();
     const asked: LngLat[] = [];
-    const wx = createWeatherCompare({ store, tolls, forecast: fc, now: () => Date.now(), rests: () => true, nameGapMs: 10, name: async (p) => { asked.push(p); return `Town at ${p[0].toFixed(0)}`; } });
+    const wx = createWeatherCompare({ store, tolls, forecast: fc, now: () => Date.now(), nameGapMs: 10, name: async (p) => { asked.push(p); return `Town at ${p[0].toFixed(0)}`; } });
     expect(wx.get().status).toBe('idle');
     store.set({ routes: [route(42), route(38)], routeStatus: 'ready' });
     await vi.advanceTimersByTimeAsync(500);

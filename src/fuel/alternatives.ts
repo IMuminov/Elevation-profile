@@ -1,5 +1,4 @@
 import { WEATHER } from '../config';
-import { scenarioFor } from '../history/context';
 import { buildProfile } from '../profile/buildProfile';
 import type { Store } from '../state/store';
 import { terrainFromProfile } from '../truck/live/liveController';
@@ -14,11 +13,9 @@ import type { Profile, Route } from '../types';
 import { pointOf, routeHeadings, spansOf, type PlacedHour, type WeatherPoint } from '../weather/routeAir';
 import { routeWeatherInput, type RoutePlanInput } from '../weather/routePlan';
 import type { RoutesForecast } from '../weather/routesForecast';
-import { restsOn } from '../weather/sharedRouteWeather';
 
 export interface RoutePrediction {
   movingGalPerM: number;
-  scenario?: ReturnType<typeof scenarioFor>;
 }
 
 /** An alternative's weather (pure): its places' forecast as spans, with its own road headings; null with none known. */
@@ -30,7 +27,7 @@ export function alternativeWeather(rows: readonly PlacedHour[], profile: Pick<Pr
 
 /** An alternative's places and times: from its start (an alternative is not being driven), leaving now. */
 function inputOf(route: Route, now: number): RoutePlanInput | null {
-  return routeWeatherInput({ routes: [route], activeRouteIndex: 0, liveMode: 'off', progress: null, profile: null }, { now, leaveAt: null, rests: restsOn() });
+  return routeWeatherInput({ routes: [route], activeRouteIndex: 0, liveMode: 'off', progress: null, profile: null }, { now, leaveAt: null });
 }
 
 /** One additional worker for alternatives. Never cancel the driver's active forecast.
@@ -67,7 +64,7 @@ export function compareRoutes(
     const signal = (pending = new AbortController()).signal;
     const current = f.reference.sim.totals;
     if (current.distanceM <= 0) return;
-    values.set(route, { movingGalPerM: current.fuelGal / current.distanceM, scenario: f.scenario });
+    values.set(route, { movingGalPerM: current.fuelGal / current.distanceM });
     show(new Map(values));
     const truck = profile(),
       speed = cruise(),
@@ -85,20 +82,19 @@ export function compareRoutes(
       try {
         const p = await buildProfile(other, { signal, smoothing: s.smoothing });
         if (signal.aborted) return;
-        const scenario = scenarioFor(other.coordinates, truck.massKg, speed, f.scenario?.behavior.cutoffTs);
         const wx = alternativeWeather(rowsOf[i]!, p);
         const sims = await client.run({
           terrain: terrainFromProfile(p),
           profile: truck,
           drivetrain: defaultDrivetrain(),
           base: wx ? { seaLevelTempC, weather: wx } : { seaLevelTempC },
-          speedsMph: [scenario.reference],
+          speedsMph: [speed],
         });
         if (signal.aborted) return;
         const sim = sims?.[0];
         if (sim?.status !== 'complete' || sim.coverage.terrainUsableFraction < 1 || sim.totals.distanceM <= 0)
           continue;
-        values.set(other, { movingGalPerM: sim.totals.fuelGal / sim.totals.distanceM, scenario });
+        values.set(other, { movingGalPerM: sim.totals.fuelGal / sim.totals.distanceM });
         show(new Map(values));
       } catch {
         if (signal.aborted) return;

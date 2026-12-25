@@ -165,8 +165,6 @@
 .wk-sorts .wk-sort:focus-visible { outline: none; }
 .wk-sorts .wk-sort:focus-visible > span { outline: 3px solid var(--c-primary); outline-offset: 2px; }
 [data-theme='dark'] .wk-sorts .wk-sort:not([aria-pressed='true']) > span { box-shadow: none; border: 1px solid var(--c-border); }
-.wk-filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.ns-page .wk-filters .wk-sort { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--c-border); background: var(--c-card); color: var(--c-fg); font: inherit; font-size: 14px; }
 .wk-ranked { display: flex; flex-direction: column; gap: 10px; }
 
 .wk-rail { display: flex; flex-direction: column; margin: 4px 0 0 -6px; }

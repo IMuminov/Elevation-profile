@@ -1,4 +1,4 @@
-import { hillForecasts } from '../../history/hills';
+import { hillForecasts } from '../simulation/hills';
 import { flatTerrain } from '../simulation/terrainComparison';
 import { mphToMps } from '../physics/units';
 import { simulateRoute } from '../simulation/routeSimulator';

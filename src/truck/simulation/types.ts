@@ -56,7 +56,7 @@ export interface SimCoverage {
 }
 
 export interface RouteSimulation {
-  hills?: import('../../history/hills').HillForecast[];
+  hills?: import('./hills').HillForecast[];
   status: SimStatus;
   reason?: string;
   /** Node arrays (length = nodes reached; node 0 = route start). Meters, seconds, gallons, m/s. */

@@ -1,11 +1,11 @@
-import { forecastId } from '../../history/identity';
-import { observeHistory, scenarioFor } from '../../history/context';
-import { hillForecasts, type HillForecast } from '../../history/hills';
+import { forecastId } from '../../fuel/forecastId';
+import { observeEngineTimes } from '../../fuel/idlePlan';
 import type { Store } from '../../state/store';
 import type { Profile, Route } from '../../types';
 import { TRUCK_OPT } from '../config';
 import { terrainFromProfile } from '../live/liveController';
 import { defaultDrivetrain } from '../physics/transmissionModel';
+import { hillForecasts, type HillForecast } from '../simulation/hills';
 import { monthSeaLevelTempC } from '../physics/atmosphere';
 import type { TruckProfile } from '../physics/profile';
 import {
@@ -43,7 +43,6 @@ export interface ForecastState {
   impact: TerrainImpact | null;
   routeLengthM: number;
   hills?: readonly HillForecast[];
-  scenario?: ReturnType<typeof scenarioFor>;
   forecastId?: string;
   /** Null when the forecast ran in still air (no route weather yet). */
   weather?: WeatherImpact | null;
@@ -71,7 +70,7 @@ export interface ForecastDeps {
   settings: { get(): TruckSettings; subscribe(fn: (s: TruckSettings) => void): () => void };
   /** Current truck profile (derived from settings by the page). */
   getProfile(): TruckProfile;
-  idlePerM?(scenario: ReturnType<typeof scenarioFor>): number;
+  idlePerM?(): number;
   /** The route's weather (wind, temperature, wet road along it); absent: still air at the month's temperature. */
   weather?: WeatherInput;
   client: SimulationClient;
@@ -102,8 +101,7 @@ export function createForecast(deps: ForecastDeps): Forecast {
   const subs = new Set<(s: ForecastState) => void>();
   let state: ForecastState = EMPTY;
   let token = 0;
-  let evidence: ForecastState['scenario'];
-  let idleRate = 0;
+  let idleRate: number | null = null;
   let timer: number | null = null;
   let terrainFor: { profile: Profile; terrain: TruckTerrain } | null = null;
 
@@ -136,10 +134,8 @@ export function createForecast(deps: ForecastDeps): Forecast {
       routeId: routeKey(route), elevationVersion: elevationVersion(prof), profileHash: hashOf(profile),
       settings: hashOf({ w: profile.massKg, t: seaLevelTempC, wx: wxKey }),
     };
-    const scenario = scenarioFor(route.coordinates,profile.massKg,set.cruiseMph);
-    evidence = scenario;
-    idleRate = deps.idlePerM?.(scenario) ?? 0;
-    const speeds = [...new Set([set.cruiseMph, scenario.speed, ...TRUCK_OPT.cachedSpeedsMph.filter(inRange)])];
+    const idle = (idleRate = deps.idlePerM?.() ?? 0);
+    const speeds = [...new Set([set.cruiseMph, ...TRUCK_OPT.cachedSpeedsMph.filter(inRange)])];
     const sel = range.includes(set.selectedMph) ? set.selectedMph : Math.round(set.selectedMph);
     const run = (t: TruckTerrain, still = false) => (mph: number[]) =>
       client.run({ terrain: t, profile, drivetrain: dt, base: still || !weather ? { seaLevelTempC } : { seaLevelTempC, weather }, speedsMph: mph });
@@ -149,11 +145,11 @@ export function createForecast(deps: ForecastDeps): Forecast {
     try {
       const main = await computeScenarios({ keyBase: base, speedsMph: speeds, cache, run: run(terrain) });
       if (my !== token || !main) return;
-      const reference = main.find((x) => x.speedMph === scenario.reference) ?? null;
+      const reference = main.find((x) => x.speedMph === set.cruiseMph) ?? null;
       let impact = state.impact;
       if (!withSelected || !impact) {
         const flat = await computeScenarios({
-          keyBase: { ...base, routeId: `${base.routeId}#flat` }, speedsMph: [scenario.reference], cache, run: run(flatTerrain(terrain)),
+          keyBase: { ...base, routeId: `${base.routeId}#flat` }, speedsMph: [set.cruiseMph], cache, run: run(flatTerrain(terrain)),
         });
         if (my !== token || !flat) return;
         const f: RouteSimulation | undefined = flat[0]?.sim;
@@ -164,7 +160,7 @@ export function createForecast(deps: ForecastDeps): Forecast {
       if (weather && reference?.complete) {
         const still = await computeScenarios({
           keyBase: { ...base, routeId: `${base.routeId}#still`, settings: hashOf({ w: profile.massKg, t: seaLevelTempC }) },
-          speedsMph: [scenario.reference], cache, run: run(terrain, true),
+          speedsMph: [set.cruiseMph], cache, run: run(terrain, true),
         });
         if (my !== token) return;
         const s0 = still?.[0];
@@ -173,7 +169,7 @@ export function createForecast(deps: ForecastDeps): Forecast {
       const have = main.find((x) => x.speedMph === sel) ?? null;
       emit({
         status: 'ready', message: null, scenarios: main, reference, selected: have,
-        scenario, hills: reference ? reference.sim.hills ?? hillForecasts(terrain, reference.sim) : [], forecastId: forecastId(route,prof,profile,scenario,seaLevelTempC,idleRate),
+        hills: reference ? reference.sim.hills ?? hillForecasts(terrain, reference.sim) : [], forecastId: forecastId(route,prof,profile,set.cruiseMph,seaLevelTempC,idle),
         selectedPending: have === null, impact, routeLengthM: length, weather: wx, weatherKey: wxKey,
       });
       if (have === null) {
@@ -205,7 +201,7 @@ export function createForecast(deps: ForecastDeps): Forecast {
     });
     if (my !== token || !all) return;
     emit({
-      status: 'ready', message: null, scenario: state.scenario, hills: state.hills, forecastId: state.forecastId, scenarios: all, reference: all.find((x) => x.speedMph === reference?.speedMph) ?? reference,
+      status: 'ready', message: null, hills: state.hills, forecastId: state.forecastId, scenarios: all, reference: all.find((x) => x.speedMph === reference?.speedMph) ?? reference,
       selected: all.find((x) => x.speedMph === sel) ?? null, selectedPending: false, impact, routeLengthM: length, weather: state.weather ?? null, weatherKey: state.weatherKey ?? '',
     });
   }
@@ -222,11 +218,9 @@ export function createForecast(deps: ForecastDeps): Forecast {
   let lastSettingsKey = settingsKey(settings.get());
   let lastSelected = settings.get().selectedMph;
 
-  const unsubHistory = observeHistory(() => {
-    const s = store.get(), r = s.routes[s.activeRouteIndex];
-    if (!r || !evidence) return;
-    const next = scenarioFor(r.coordinates,deps.getProfile().massKg,settings.get().cruiseMph,evidence.behavior.cutoffTs);
-    if (hashOf(next) !== hashOf(evidence) || (deps.idlePerM?.(next) ?? 0) !== idleRate) schedule(true);
+  // the recorded work's engine times changed the idle rate: run again
+  const unsubIdle = observeEngineTimes(() => {
+    if (idleRate !== null && (deps.idlePerM?.() ?? 0) !== idleRate) schedule(true);
   });
   const unsubStore = store.subscribe(['routes', 'activeRouteIndex', 'profile', 'profileStatus'], () => schedule(true));
   // new weather (a fresh forecast, a place passed): run again, keeping the last figures on screen until it is done
@@ -249,7 +243,7 @@ export function createForecast(deps: ForecastDeps): Forecast {
       token++;
       client.cancel();
       if (timer !== null) clrT(timer);
-      unsubHistory();
+      unsubIdle();
       unsubStore();
       unsubWeather();
       unsubSettings();

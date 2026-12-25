@@ -229,13 +229,8 @@ test('the Weather screen shows the forecast along the load\'s route at the time 
   await expect(rows.last()).toContainText('Oak Creek');
   await expect(rows.last().locator('.rw-time')).toHaveText(/\d\d:\d\d E[SD]T$/);
   await expect(along.locator('.rw-row[data-hazard="snow"]').first()).toBeVisible();
-  // the rest breaks are on by default and can be turned off (kept on this device)
-  const rests = along.getByLabel(/Count rest breaks/);
-  await expect(rests).toBeChecked();
-  const before = await rows.last().locator('.rw-in').textContent();
-  await rests.uncheck();
-  await expect(rows.last().locator('.rw-in')).not.toHaveText(before ?? '');
-  expect(await page.evaluate(() => localStorage.getItem('ep:wx-route-rests'))).toBe('off');
+  // plain driving time, with no choice to add anything to it
+  await expect(along.getByRole('checkbox')).toHaveCount(0);
   await along.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `tests/e2e/shots/today-weather-route-${test.info().project.name}.png` });
 });

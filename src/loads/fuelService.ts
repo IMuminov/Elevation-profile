@@ -1,27 +1,20 @@
 // Wires the fuel job to the real app: the geocoder, the user's router, the elevation profile and the truck simulator.
 // The heavy modules are imported when the first estimate runs, so Today and Money themselves stay light.
-import { forecastId } from '../history/identity';
-import { forecastCandidate } from '../history/departure';
-import { sharedDepartureDb } from '../history/departureStore';
-import { historyScope } from '../history/scope';
+import { forecastId } from '../fuel/forecastId';
+import { idlePlan, observeEngineTimes } from '../fuel/idlePlan';
 import { hashOf } from '../truck/simulation/simulationCache';
-import { currentDieselPrice } from '../fuel/currentPrice';
 import { LOADS_UI } from '../config';
 import type { Store } from '../state/store';
 import { sharedSettings } from '../truck/state/sharedSettings';
 import type { Load } from './api';
 import { createFuelJob, type FuelJob, type FuelState } from './fuelJob';
 import { sharedFillups } from '../fuel/fillupStore';
-import { budget } from '../history/budget';
-import { currentHistory, observeHistory, scenarioFor } from '../history/context';
-import { corridorCells } from '../history/derive';
 import { sharedCalibStore } from '../trip/calibStore';
 import { resolveSharedProfile } from '../truck/state/resolveProfile';
-import { M_PER_MILE } from '../truck/physics/units';
 import type { FuelRecord } from './fuelRecord';
 import { priceRecord } from './fuelPrice';
 import { stopInstant } from './time';
-import { loadAuth } from './auth';
+import { loadAuth, telegramUserId } from './auth';
 import { postFuel } from './api';
 import { BotFuelStore } from './botFuelStore';
 import { LocalFuelStore } from './fuelStore';
@@ -42,6 +35,13 @@ export interface FuelView {
   record(id: string): import('./fuelRecord').FuelRecord | null;
 }
 
+/** Whose loads these are: what is kept for one account is dropped when another logs in. */
+function accountKey(): string | null {
+  const auth = loadAuth();
+  if (!auth) return null;
+  return auth.kind === 'dev' ? 'device-' + hashOf(auth.value) : telegramUserId(auth);
+}
+
 export function createFuelService(appStore: Store): FuelView & { job: FuelJob } {
   const store = new BotFuelStore(
     new LocalFuelStore(typeof localStorage === 'undefined' ? null : localStorage),
@@ -60,15 +60,15 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
   };
   let client: import('../truck/worker/simulationClient').SimulationClient | null = null; // its own: run() cancels the previous run
 
-  // Reuse successful lookups during history, calibration and profile refreshes.
+  // Reuse successful lookups during calibration and profile refreshes.
   // Keep addresses local to this session and discard them on an account switch.
   const locations = new Map<string, import('../types').LngLat>();
-  let owner = historyScope();
+  let owner = accountKey();
   const job = createFuelJob({
     store,
     settings,
     search: async (q, state) => {
-      const scope = historyScope();
+      const scope = accountKey();
       if (owner !== scope) {
         locations.clear();
         owner = scope;
@@ -79,7 +79,7 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
       const [{ searchPlaces }, { hitInState }] = await Promise.all([import('../geocode/photon'), import('./openRoute')]);
       const hits = await searchPlaces(q);
       const found = (state ? hits.find((h) => hitInState(h.label, state)) : hits[0])?.lngLat ?? null;
-      if (found && scope === historyScope()) {
+      if (found && scope === accountKey()) {
         if (locations.size >= 128) locations.delete(locations.keys().next().value!);
         locations.set(key, found);
       }
@@ -92,7 +92,7 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
     profile: async (route) =>
       (await import('../profile/buildProfile')).buildProfile(route, { smoothing: appStore.get().smoothing }),
     simulate: async (route, profile, cruiseMph, weightLb, loadId) => {
-      const scope = historyScope();
+      const scope = accountKey();
       const [{ SimulationClient }, { createRouteWorker }, { terrainFromProfile }, { defaultDrivetrain }] =
         await Promise.all([
           import('../truck/worker/simulationClient'),
@@ -100,106 +100,48 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
           import('../truck/live/liveController'),
           import('../truck/physics/transmissionModel'),
         ]);
-      const [{ lbToKg }, { monthSeaLevelTempC }, { loadRouteWeather }, { fetchJson }, { restsOn }, { spansKey }] = await Promise.all([
+      const [{ lbToKg }, { monthSeaLevelTempC }, { loadRouteWeather }, { fetchJson }] = await Promise.all([
         import('../truck/physics/units'),
         import('../truck/physics/atmosphere'),
         import('./loadWeather'),
         import('../util/http'),
-        import('../weather/sharedRouteWeather'),
-        import('../weather/routeAir'),
       ]);
       client ??= new SimulationClient(createRouteWorker);
       const resolved = resolveSharedProfile();
       const now = Date.now();
       const load = loads.get(loadId);
       // the weather forecast along the load's route, leaving at the pickup time (still air when none is reached)
-      const weather = await loadRouteWeather(route, profile, load ? stopInstant(load.pickup, 'start') : null, { fetchJ: fetchJson, now, rests: restsOn() });
+      const weather = await loadRouteWeather(route, profile, load ? stopInstant(load.pickup, 'start') : null, { fetchJ: fetchJson, now });
       const before = inputs();
-      const scenario = scenarioFor(route.coordinates, lbToKg(weightLb), cruiseMph, now);
-      const costs = budget(fillups.all(), now, scenario);
-      const speedsMph = [...new Set([cruiseMph, scenario.speed])];
+      const costs = idlePlan(fillups.all(), now);
       const sims = await client.run({
         terrain: terrainFromProfile(profile),
         profile: resolved.effective,
         drivetrain: defaultDrivetrain(),
         base: { massKg: lbToKg(weightLb), seaLevelTempC: monthSeaLevelTempC(new Date()), ...(weather ? { weather } : {}) },
-        speedsMph,
+        speedsMph: [cruiseMph],
       });
-      const generic = sims?.[0],
-        personal = sims?.[1] ?? generic;
+      const sim = sims?.[0];
       if (
         before !== inputs() ||
-        !generic ||
-        !personal ||
-        generic.status !== 'complete' ||
-        personal.status !== 'complete' ||
+        !sim ||
+        sim.status !== 'complete' ||
         resolved.signature !== resolveSharedProfile().signature ||
         settings.get().cruiseMph !== cruiseMph ||
-        scope !== historyScope() ||
+        scope !== accountKey() ||
         hashOf([load]) !== hashOf([loads.get(loadId)])
       )
         return null;
-      const sim = scenario.promoted ? personal : generic;
-      if (scope && load) {
-        const routeSignature = hashOf([route.coordinates, profile.points]);
-        const deadhead = load.miles.deadhead;
-        const paired = {
-          personal: { distanceM: personal.distance, timeS: personal.timeS, fuelGal: personal.fuelGal },
-          genericIdlePerM: costs.generic,
-          personalIdlePerM: costs.personal,
-          deadheadGal: deadhead === null ? null : deadhead / costs.deadheadMpg,
-          deadheadM: deadhead === null ? null : deadhead * M_PER_MILE,
-          lanes: corridorCells(route.coordinates),
-          evidenceTrips: scenario.behavior.source === 'default' ? 0 : scenario.behavior.tripCount,
-          stopS:
-            scenario.behavior.stoppedSPerM == null
-              ? null
-              : scenario.behavior.stoppedSPerM * sim.totals.distanceM,
-          promoted: scenario.promoted,
-        };
-        const version = load.pickedUpAt || load.deliveredAt ? 'late' : 'planned';
-        const candidate = forecastCandidate({
-          id: hashOf([
-            routeSignature,
-            resolved.signature,
-            weightLb,
-            cruiseMph,
-            scenario.speed,
-            costs.generic,
-            costs.personal,
-            paired.deadheadGal,
-            paired.evidenceTrips,
-            paired.promoted,
-            version,
-            monthSeaLevelTempC(new Date()),
-            weather ? spansKey(weather.spans) : '',
-          ]),
-          tripId: loadId,
-          scope,
-          routeSignature,
-          modelSignature: resolved.signature,
-          now: Date.now(),
-          version,
-          paired,
-          pricePerGal: currentDieselPrice()?.pricePerGal ?? null,
-          sim: generic,
-          simulationMode: false,
-        });
-        if (candidate)
-          await sharedDepartureDb()
-            .then((db) => db.putCandidate(candidate))
-            .catch(() => undefined);
-      }
       return {
         forecastId: forecastId(
           route,
           profile,
           { ...resolved.effective, massKg: lbToKg(weightLb) },
-          scenario,
+          cruiseMph,
           monthSeaLevelTempC(new Date(now)),
-          costs.selected,
+          costs.idlePerM,
         ),
-        speedMph: scenario.reference,
+        speedMph: cruiseMph,
         idleGalPerMile: costs.idleGalPerMile,
         fuelGal: sim.totals.fuelGal,
         distanceM: sim.totals.distanceM,
@@ -209,7 +151,7 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
       };
     },
     now: Date.now,
-    planning: () => budget(fillups.all(), Date.now()),
+    planning: () => idlePlan(fillups.all(), Date.now()),
     setTimer: (fn, ms) => window.setTimeout(fn, ms),
     clearTimer: (id) => window.clearTimeout(id),
     isVisible: () => document.visibilityState === 'visible',
@@ -223,14 +165,11 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
   });
 
   const inputs = () => {
-    const b = budget(fillups.all(), Date.now());
-    const { trips, scores } = currentHistory();
+    const b = idlePlan(fillups.all(), Date.now());
     return hashOf([
       appStore.get().routingProvider,
       appStore.get().smoothing,
-      historyScope(),
-      trips.map((t) => t.sourceRevision),
-      scores,
+      accountKey(),
       settings.get().cruiseMph,
       resolveSharedProfile().signature,
       b.deadheadMpg,
@@ -251,7 +190,7 @@ export function createFuelService(appStore: Store): FuelView & { job: FuelJob } 
     settings.subscribe(refresh),
     sharedCalibStore().subscribe(refresh),
     fillups.subscribe(refresh),
-    observeHistory(refresh),
+    observeEngineTimes(refresh),
   ];
   const dispose = job.dispose;
   job.dispose = () => {

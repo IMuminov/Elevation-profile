@@ -2724,3 +2724,12 @@ Not tested on a phone.
 | 0 to 50 mph is read from the raw days still on the device (the newest 14), and shown from 5 runs on. | The day facts have a sample a minute, too coarse for it. |
 | From 900 px the road and the driver's view stand side by side. | An iPad has the room for both. |
 | The scene keeps its colours in the dark theme except the road view's ground. The sign font Overpass (OFL) is in the build and the offline cache. | Road signs are recognised by their colours; the page must not call a font server. |
+
+## 2026-12-25: Driver Part 0 — old driving-history feature and rest-break option removed
+
+| What | Why |
+|---|---|
+| `src/history/` is gone. Every forecast is the plain estimate: the cruise speed and the fill-ups' idle (`fuel/idlePlan.ts`, `fuel/forecastId.ts`). Route times are plain driving pace. | Part 0 of the driver plan. |
+| Also removed, beyond the plan's list: the Trip screen's departure forecast (`weeks-page/departureSection.ts`), "Assign to current truck and trailer", and the rest-break words in `ui/routeWeather.ts` and `weather/compareService.ts`. | They read the deleted stores and settings, or showed the removed option. |
+| What the old feature saved is deleted once per device (`state/removedData.ts`, names in `config.ts`). The plan's search for old names still matches those names there and in its test. | The names are needed to delete the data. |
+| Tests of kept code that lived in `tests/unit/history/` moved to `work/`, `truck/` and `loads/`. | The code they cover stays. |

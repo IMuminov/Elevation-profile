@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { mockMapNetwork, openAdvanced, openSettings, tripsView } from './helpers';
+import { mockMapNetwork, openSettings, tripsView } from './helpers';
 import { hillTile } from './hillTile';
 
 // Trip Part 6: the recorded days, on Weeks → Data → Recorded days since docs/WEEKS_TRIPS_PLAN.md Part 12. All network mocked; the recorded day is the synthetic "story" day
@@ -36,7 +36,7 @@ function openMeteoBody(url: string): unknown[] {
   }));
 }
 
-async function boot(page: Page, opts: { withHistory?: boolean; geocoder?: 'ok' | 'down'; weather?: 'ok' | 'down' } = {}): Promise<string[]> {
+async function boot(page: Page, opts: { geocoder?: 'ok' | 'down'; weather?: 'ok' | 'down' } = {}): Promise<string[]> {
   const asked: string[] = [];
   const weatherCalls: string[] = [];
   await page.route('**open-meteo.com/**', (r) => {
@@ -46,8 +46,7 @@ async function boot(page: Page, opts: { withHistory?: boolean; geocoder?: 'ok' |
   });
   await page.route('**/mesonet.agron.iastate.edu/**', (r) => r.fulfill({ status: 400, headers: cors, body: 'down' }));
   await page.exposeFunction('__weatherCalls', () => weatherCalls.length);
-  // the history test counts the story's load as closed: with no Delivered tap that is 72 h after its appointment (src/work/held.ts)
-  await page.clock.install({ time: new Date(opts.withHistory ? '2026-12-14T15:00:00Z' : '2026-12-11T15:00:00Z') });
+  await page.clock.install({ time: new Date('2026-12-11T15:00:00Z') });
   await page.route('**/api/finance/**', (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '404' }));
   await mockMapNetwork(page);
   // rolling terrain under the track (the default mock is flat): gentle rolling hills, so the model has some grade to charge
@@ -67,7 +66,7 @@ async function boot(page: Page, opts: { withHistory?: boolean; geocoder?: 'ok' |
   await page.route('**/nominatim.openstreetmap.org/**', (r) => r.fulfill({ status: 500, body: 'down', headers: cors }));
   // the ZIP centres too: "the geocoder is down" means no lookup answers (this one was reaching the real service)
   await page.route('**/api.zippopotam.us/**', (r) => r.fulfill({ status: 500, body: 'down', headers: cors }));
-  await page.addInitScript((withHistory) => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: withHistory ? btoa(JSON.stringify({ id: '810' })) : 'abc' })), !!opts.withHistory);
+  await page.addInitScript(() => localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' })));
   return asked;
 }
 
@@ -645,36 +644,4 @@ test.describe('iPad', () => {
     await axe(page);
     await page.screenshot({ path: 'tests/e2e/shots/trips-ipad-dark-day.png' });
   });
-});
-
-test('an imported day builds a scoped history entry without inventing a departure forecast', async ({page}) => {
-  await page.setViewportSize({width:390,height:844});
-  await boot(page,{withHistory:true});
-  await openTrips(page,false);
-  await openSettings(page);
-  await openAdvanced(page);
-  const history=page.locator('.history-settings');
-  await expect(history).toContainText(/1 closed trip/, {timeout:15000});
-  await expect(history).toContainText('No eligible intervals yet');
-  await history.getByRole('button',{name:/Rebuild history/}).click();
-  await page.getByRole('dialog',{name:'Rebuild the driving history?'}).getByRole('button',{name:'Rebuild'}).click();
-  await page.reload();
-  await openSettings(page);
-  await openAdvanced(page);
-  await expect(history).toContainText(/1 closed trip/, {timeout:15000});
-  const count=await page.evaluate(async () => {
-    const db=await new Promise<IDBDatabase>((resolve,reject)=>{
-      const req=indexedDB.open('ep-departure-forecasts');
-      req.onsuccess=()=>resolve(req.result);
-      req.onerror=()=>reject(req.error);
-    });
-    try {
-      return await new Promise<number>((resolve,reject)=>{
-        const req=db.transaction('originals').objectStore('originals').count();
-        req.onsuccess=()=>resolve(req.result);
-        req.onerror=()=>reject(req.error);
-      });
-    } finally { db.close(); }
-  });
-  expect(count).toBe(0);
 });

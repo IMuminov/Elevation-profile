@@ -50,7 +50,8 @@ import { createTollStore } from './tolls/state';
 import { createWeatherCompare } from './weather/compareService';
 import { createRouteClimbs } from './profile/routeClimbs';
 import { createRoutesForecast } from './weather/routesForecast';
-import { restsOn, sharedRouteWeather } from './weather/sharedRouteWeather';
+import { sharedRouteWeather } from './weather/sharedRouteWeather';
+import { removeRetiredData } from './state/removedData';
 import { toast } from './ui/toast';
 
 declare global {
@@ -68,6 +69,8 @@ followDeviceTheme();
 mountCompactFlag();
 
 const store = createStore({ ...defaultState(), ...loadSettings() });
+// once per device: what a removed feature had saved
+try { void removeRetiredData(localStorage, typeof indexedDB === 'undefined' ? null : indexedDB); } catch { /* storage blocked */ }
 store.subscribe(
   ['units', 'routingProvider', 'orsApiKey', 'terrain', 'lookaheadMeters', 'alertsEnabled', 'smoothing', 'vehicle', 'mapMode'],
   (s) => saveSettings(s),
@@ -177,8 +180,12 @@ const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('
       // a reading saved does not rebuild the model: only a truck change or a time not in the truck does
       truck: { get: () => truck, subscribe: (fn) => mileage.subscribe(() => { const next = truckOf(mileage.get()); if (JSON.stringify(next) !== JSON.stringify(truck)) { truck = next; fn(); } }) },
     });
-    void import('./history/runtime').then(({ startHistory }) =>
-      startHistory(work, () => pipe.facts.current(), () => fillups.all(), () => enrich.all()));
+    // the fuel plan's idle uses the engine time the recorded work knows for each fill-up interval
+    void import('./fuel/idlePlan').then(({ publishEngineTimes }) => {
+      const publish = () => publishEngineTimes(work.get().engine);
+      work.subscribe(publish);
+      publish();
+    }).catch(() => undefined);
     // Part 9: the fuel model, terrain and weather of each closed trip and gap, in the background (its own chunk)
     void import('./work/appEnrich').then((m) => m.startEnrich({ work, pipe, store: enrich, fillups })).catch(() => undefined);
     return work;
@@ -281,7 +288,7 @@ store.subscribe(['routes'], wantTruck);
 wantTruck(store.get());
 // the weather along every route found, for comparing them (one forecast call for all; the active route's places come
 // from the forecast the Weather screen already has)
-const routeWx = createWeatherCompare({ store, tolls, forecast: createRoutesForecast({ shared: sharedRouteWeather() }), name: (p) => import('./geocode/photon').then((m) => m.reverseCity(p)), rests: restsOn });
+const routeWx = createWeatherCompare({ store, tolls, forecast: createRoutesForecast({ shared: sharedRouteWeather() }), name: (p) => import('./geocode/photon').then((m) => m.reverseCity(p)) });
 // the climb of every route found, for comparing them (the selected route's from its chart, the others after it)
 const routeClimbs = createRouteClimbs(store);
 const modeBox = createModeBox(store, { route: createRouteCard(store, tolls, routeFuel, routeWx, routeClimbs), elevation: elevationCard.el });
@@ -336,7 +343,7 @@ window.addEventListener('ep:start-nav', (e) => {
 // settled, when the app did not open on Weeks or Today (which fetch them themselves).
 if (tabFromUrl(location.href) !== 'weeks' && tabFromUrl(location.href) !== 'today') window.setTimeout(() => {
   // Settings and Map can be the first page after a reload. Start the same work
-  // subscription here so both can restore history and lock actual departures.
+  // subscription here so both have the recorded work's engine times.
   void loggedIn().then(async (yes) => {
     if (yes) await Promise.allSettled([savedLoads(), workSvc()]);
   }).catch(() => undefined);

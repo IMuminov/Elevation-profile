@@ -21,13 +21,13 @@ const fetchJ = (async (url: string) => {
 
 describe('loadRouteWeather', () => {
   it('leaves at the pickup time, or now once that has passed', () => {
-    expect(loadPlanInput(ROUTE, NOW + 3_600_000, NOW, false).startTs).toBe(NOW + 3_600_000);
-    expect(loadPlanInput(ROUTE, NOW - 3_600_000, NOW, false).startTs).toBe(NOW);
-    expect(loadPlanInput(ROUTE, null, NOW, false).startTs).toBe(NOW);
+    expect(loadPlanInput(ROUTE, NOW + 3_600_000, NOW).startTs).toBe(NOW + 3_600_000);
+    expect(loadPlanInput(ROUTE, NOW - 3_600_000, NOW).startTs).toBe(NOW);
+    expect(loadPlanInput(ROUTE, null, NOW).startTs).toBe(NOW);
   });
 
   it('gives the route spans of the forecast wind and the road headings', async () => {
-    const w = await loadRouteWeather(ROUTE, PROFILE, null, { fetchJ, now: NOW, rests: false });
+    const w = await loadRouteWeather(ROUTE, PROFILE, null, { fetchJ, now: NOW });
     expect(w).not.toBeNull();
     expect(w!.spans.length).toBeGreaterThan(0);
     expect(w!.spans[0]).toMatchObject({ fromM: 0, windMps: 15, windFromDeg: 270, tempC: 2, wet: false });
@@ -38,11 +38,11 @@ describe('loadRouteWeather', () => {
 
   it('is still air when the forecast fails or the trip starts beyond it', async () => {
     const failing = (async () => { throw new Error('offline'); }) as unknown as typeof fetchJ;
-    expect(await loadRouteWeather(ROUTE, PROFILE, null, { fetchJ: failing, now: NOW, rests: false })).toBeNull();
+    expect(await loadRouteWeather(ROUTE, PROFILE, null, { fetchJ: failing, now: NOW })).toBeNull();
     const far = NOW + (WEATHER.route.maxForecastHours + 24) * 3_600_000;
     let asked = 0;
     const counting = (async (u: string) => { asked++; return fetchJ(u); }) as unknown as typeof fetchJ;
-    expect(await loadRouteWeather(ROUTE, PROFILE, far, { fetchJ: counting, now: NOW, rests: false })).toBeNull();
+    expect(await loadRouteWeather(ROUTE, PROFILE, far, { fetchJ: counting, now: NOW })).toBeNull();
     expect(asked).toBe(0);
   });
 });

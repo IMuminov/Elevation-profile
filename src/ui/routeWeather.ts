@@ -40,7 +40,7 @@ export interface WeatherSheetRoute {
 export function weatherSheetContent(st: WeatherCompareState, store: Store, routes: readonly WeatherSheetRoute[], now: number): HTMLElement {
   const sel = store.get().activeRouteIndex;
   const head = h('p', { class: 'wx-lead' },
-    `${leavingText(st, now)}${st.rests ? ', with the rest breaks' : ''}. Each place at the time the truck gets there. The departure is set in Truck, payment and fuel.`);
+    `${leavingText(st, now)}. Each place at the time the truck gets there. The departure is set in Truck, payment and fuel.`);
   if (!st.routes.length) {
     return h('div', { class: 'wx-compare' }, head, h('p', { class: 'wx-status', role: 'status' }, st.status === 'loading' ? 'Getting the forecast along each route…' : 'No route yet.'));
   }

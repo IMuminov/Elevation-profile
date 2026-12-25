@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { HillForecast } from '../../src/history/hills';
+import type { HillForecast } from '../../src/truck/simulation/hills';
 import { elevationFigures, gradeRows } from '../../src/profile/gradeList';
 import type { LngLat, Profile } from '../../src/types';
 import { sparkPath } from '../../src/ui/routeCard';
