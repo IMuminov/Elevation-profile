@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f2f2f7" />
     <script>
-      // Before the stylesheet paints: day/night, colour scheme and grade colours, as src/util/theme.ts applyTheme() sets
-      // them once the app loads (so a stored night or non-default scheme does not flash the default day set first).
+      // Before the stylesheet paints: day/night, colour scheme and grade colours, and Liquid Glass, as src/util/theme.ts applyTheme()
+      // and src/util/glass.ts applyGlass() set them once the app loads (so a stored night or non-default scheme does not flash the default day set first).
       // Keys = THEME_KEYS in src/config.ts; C = each scheme's page colour [day, night] from scripts/make-tokens.mjs
       // THEME_COLORS (the browser bar colour). tests/unit/theme/bootstrap.test.ts keeps both in sync.
       (function () {
@@ -20,6 +20,9 @@
         d.setAttribute('data-theme', t);
         d.setAttribute('data-scheme', s);
         d.setAttribute('data-grades', get('ep:grades') === 'classic' ? 'classic' : 'scheme');
+        if (get('ep:glass') === 'on') d.setAttribute('data-glass', 'on');
+        var k = get('ep:glass-clear');
+        d.style.setProperty('--lg-k', /^\d{1,3}$/.test(k) && +k <= 100 ? k / 100 : 0.5);
         var m = document.querySelector('meta[name="theme-color"]');
         if (m) m.setAttribute('content', C[s][t === 'dark' ? 1 : 0]);
       })();

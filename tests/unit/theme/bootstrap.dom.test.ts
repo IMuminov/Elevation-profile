@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SCHEMES, THEME_KEYS } from '../../../src/config';
+import { applyGlass } from '../../../src/util/glass';
 import { THEME_COLORS } from '../../../scripts/make-tokens.mjs';
 import { applyTheme, followDeviceTheme, resolveGradeColors, resolveScheme, resolveTheme, resolveThemeChoice, setScheme, setTheme } from '../../../src/util/theme';
 
@@ -57,6 +58,22 @@ describe('the inline theme bootstrap in index.html', () => {
       boot(stored, dark);
       expect(attrs()).toEqual([resolveTheme(), resolveScheme(), resolveGradeColors()]);
       expect(bar()).toBe(THEME_COLORS[resolveScheme()]![resolveTheme() === 'dark' ? 1 : 0]);
+    });
+  }
+});
+
+describe('Liquid Glass before the first paint', () => {
+  const cases: [string, Record<string, string>][] = [
+    ['nothing stored', {}], ['on, clear', { 'ep:glass': 'on', 'ep:glass-clear': '80' }], ['fully tinted', { 'ep:glass': 'on', 'ep:glass-clear': '0' }],
+    ['off keeps its clearness', { 'ep:glass': 'off', 'ep:glass-clear': '20' }], ['a bad number', { 'ep:glass': 'on', 'ep:glass-clear': '999' }],
+  ];
+  for (const [name, stored] of cases) {
+    it(`sets what glass.ts would: ${name}`, () => {
+      delete root.dataset.glass;
+      boot(stored);
+      const now = [root.dataset.glass, root.style.getPropertyValue('--lg-k')];
+      applyGlass();
+      expect(now).toEqual([root.dataset.glass, root.style.getPropertyValue('--lg-k')]);
     });
   }
 });

@@ -1,0 +1,170 @@
+/* Liquid Glass (owner, 2026-12-25): <html data-glass="on">, `--lg-k` from 0 (tinted) to 1 (clear), src/util/glass.ts.
+   Apple's rule is followed: what floats (menu, map buttons, sheets, pop-ups) is glass; what is read (cards, lists,
+   charts, the driving figures) stays solid. Glass never sits on glass. `--lg-lens` is the bent edge (src/ui/glassLens.ts).
+   Every rule starts with :root[data-glass], so with the switch off this file changes nothing. */
+@property --lg-lens { syntax: '*'; inherits: false; }
+
+:root[data-glass] {
+  /* at most 10 px: Chromium without a GPU leaves the text sharp under a wider blur on a dense screen */
+  --lg-blur: calc(10px - 5.5px * var(--lg-k, .5));
+  --lg-fill: color-mix(in srgb, var(--c-panel) calc(90% - 56% * var(--lg-k, .5)), transparent);
+  /* sheets hold text straight on the glass: they stay more tinted */
+  --lg-sheet: color-mix(in srgb, var(--c-bg) calc(97% - 36% * var(--lg-k, .5)), transparent);
+  --lg-on: color-mix(in srgb, var(--c-fg) 9%, transparent);
+  --lg-spring: cubic-bezier(.3, 1.45, .45, 1);
+  --lg-rim: inset 1px 1.5px 1px -1px rgba(255, 255, 255, .95), inset -1px -1.5px 1px -1px rgba(255, 255, 255, .75),
+    inset 0 0 7px rgba(255, 255, 255, .3), 0 0 0 .5px rgba(0, 0, 0, .2);
+  --lg-shadow: var(--lg-rim), 0 6px 22px rgba(0, 0, 0, .15);
+}
+:root[data-glass][data-theme='dark'] {
+  --lg-rim: inset 1px 1.5px 1px -1px rgba(255, 255, 255, .5), inset -1px -1.5px 1px -1px rgba(255, 255, 255, .3),
+    inset 0 0 7px rgba(255, 255, 255, .06), 0 0 0 .5px rgba(0, 0, 0, .7);
+  --lg-shadow: var(--lg-rim), 0 6px 22px rgba(0, 0, 0, .45);
+}
+/* the device asks for less see-through or more contrast: as tinted as it goes, with a plain outline */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-glass] { --lg-k: 0 !important; --lg-rim: 0 0 0 1px var(--c-muted); }
+}
+
+/* ---- the material ---- */
+:root[data-glass] :is(.nav-shell, .nav-burger, .ns-glass, .ns-ptr, .route-pill, .map-status, .live-load-banner),
+:root[data-glass] #app:not(.workspace) :is(.map-menu, .route-panel),
+:root[data-glass] .maplibregl-map .maplibregl-ctrl-group:not(:empty),
+:root[data-glass] .maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact,
+:root[data-glass] .maplibregl-popup-content {
+  background-color: var(--lg-fill); border-color: transparent; box-shadow: var(--lg-shadow);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(180%);
+  backdrop-filter: var(--lg-lens,) blur(var(--lg-blur)) saturate(180%);
+}
+:root[data-glass] :is(.ns-sheet, .settings-dialog),
+:root[data-glass] #app:not(.graph-focus) .profile-panel.sheet,
+:root[data-glass] .workspace.side-overlay .side-panel {
+  background: var(--lg-sheet); border-color: transparent; box-shadow: var(--lg-shadow);
+  -webkit-backdrop-filter: blur(10px) saturate(180%); backdrop-filter: blur(10px) saturate(180%);
+}
+
+/* ---- the menu ---- */
+:root[data-glass] .nav-item { color: var(--c-fg); }
+:root[data-glass] .nav-item[aria-current='page'] { color: var(--c-primary); background: none; }
+:root[data-glass] .nav-burger { color: var(--c-fg); }
+/* the marker is one drop that slides to the chosen page (items are 76 px wide, 2 px apart) */
+:root[data-glass] .nav-shell::before {
+  content: ''; position: absolute; z-index: -1; left: 6px; top: 6px; width: 76px; height: 48px; border-radius: 25px; background: var(--lg-on);
+  translate: calc(78px * var(--lg-tab, 0)) 0; transition: translate 420ms var(--lg-spring), scale 260ms var(--lg-spring);
+}
+:root[data-glass] .nav-shell:has([data-tab='weeks'][aria-current]) { --lg-tab: 1; }
+:root[data-glass] .nav-shell:has([data-tab='log'][aria-current]) { --lg-tab: 2; }
+:root[data-glass] .nav-shell:has([data-tab='map'][aria-current]) { --lg-tab: 3; }
+:root[data-glass] .nav-shell:has([data-tab='settings'][aria-current])::before { display: none; }
+:root[data-glass] .nav-shell:active::before { scale: 1.1 1.14; }
+/* a rotated phone's rail is a column: the marker is on the item */
+:root[data-glass][data-compact][data-nav='rail'] .nav-shell::before { display: none; }
+:root[data-glass][data-compact][data-nav='rail'] .nav-item[aria-current='page'] { background: var(--lg-on); }
+
+/* ---- top bars: no bar, the page fades out under the buttons ---- */
+:root[data-glass] .ns-topbar { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; }
+:root[data-glass] .ns-topbar[data-collapsed='true']::before {
+  content: ''; position: absolute; z-index: -1; inset: 0 0 -14px; pointer-events: none;
+  background: linear-gradient(var(--c-bg) 30%, color-mix(in srgb, var(--c-bg) 72%, transparent) 72%, transparent);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent);
+}
+:root[data-glass] .ns-layer-bar { border-bottom-color: transparent; }
+:root[data-glass] :is(.ns-topbar, .ns-layer-bar) .ns-icon-btn,
+:root[data-glass] .ns-page .ns-layer-bar .ns-back,
+:root[data-glass] .td-gear-disc {
+  color: var(--c-fg); background: var(--lg-fill); box-shadow: var(--lg-shadow);
+}
+:root[data-glass] .ns-layer-bar { padding-top: calc(env(safe-area-inset-top, 0px) + 4px); padding-bottom: 6px; }
+:root[data-glass] .ns-layer-bar .ns-back { border-radius: 22px; padding: 0 14px 0 6px; }
+:root[data-glass] .ns-layer[data-look='trip'] .ns-back { padding: 0; }
+/* on a sheet, which is glass already, a button is a plain fill */
+:root[data-glass] .ns-sheet-head .ns-icon-btn { color: var(--c-fg); background: var(--lg-on); }
+
+/* ---- sheets: inset from the screen's edges, with its corners ---- */
+:root[data-glass]:not([data-nav='rail']) .ns-sheet { left: 6px; right: 6px; bottom: 6px; border-radius: 34px; }
+:root[data-glass]:not([data-nav='rail']) .ns-sheet-root:not([data-open]) .ns-sheet,
+:root[data-glass]:not([data-nav='rail']) .ns-sheet-root[data-closing='true'] .ns-sheet { transform: translateY(calc(100% + 12px)); }
+:root[data-glass][data-nav='rail'] .ns-sheet { border-radius: 30px; }
+:root[data-glass] .ns-sheet-head { padding: 16px 14px 6px 22px; }
+:root[data-glass] .ns-scrim { background: rgba(0, 0, 0, .22); }
+:root[data-glass] #app:not(.graph-focus) .profile-panel.sheet { border-radius: 30px 30px 0 0; }
+:root[data-glass] .workspace.side-overlay .side-panel { border-radius: 28px; }
+
+/* ---- the map ---- */
+:root[data-glass] .maplibregl-map .maplibregl-ctrl-group:not(:empty) { border-radius: 23px; }
+:root[data-glass] .maplibregl-map .maplibregl-ctrl-group button + button { border-top-color: var(--lg-on); }
+:root[data-glass] .route-panel:not(.collapsed) { border-radius: 26px; }
+:root[data-glass] :is(.live-load-banner, .map-status) { border-radius: 24px; }
+:root[data-glass] .maplibregl-popup-content { border-radius: 22px; }
+:root[data-glass] .maplibregl-popup-tip { display: none; }
+:root[data-glass] :is(.sb-row, .rp-select) { border-radius: 999px; }
+/* this list opens over the glass card, where glass cannot be used again */
+:root[data-glass] .sb-list { border-radius: 18px; background: color-mix(in srgb, var(--c-panel) 96%, transparent); }
+:root[data-glass] .map-menu { border-radius: 999px; }
+:root[data-glass] .mm-in { border-radius: 999px; }
+:root[data-glass] #app:not(.workspace) .mm-btn { color: var(--c-fg); }
+:root[data-glass] #app:not(.workspace) .mm-btn[aria-pressed='true'] .mm-in { background: var(--lg-on); box-shadow: none; }
+
+/* ---- toasts ---- */
+:root[data-glass] .toast:not(.toast-error, .toast-success) {
+  background: color-mix(in srgb, #1c1c1e calc(92% - 30% * var(--lg-k, .5)), transparent); box-shadow: inset 1px 1.5px 1px -1px rgba(255, 255, 255, .5), 0 6px 22px rgba(0, 0, 0, .25);
+  -webkit-backdrop-filter: blur(10px) saturate(180%); backdrop-filter: blur(10px) saturate(180%);
+}
+
+/* ---- buttons are capsules; the segmented control too ---- */
+:root[data-glass] :is(.rp-btn, .pp-btn, .dlg-btn, .dlg-small, .ns-btn, .fin-btn, .rc-drive, .loads-code-button, .db-off-btn) { border-radius: 999px; }
+:root[data-glass] .ns-seg, :root[data-glass] .ns-seg-tab > span { border-radius: 999px; }
+:root[data-glass] .ns-seg-tab[aria-selected='true'] > span { box-shadow: 0 1px 5px rgba(0, 0, 0, .14); }
+:root[data-glass][data-theme='dark'] .ns-seg-tab[aria-selected='true'] > span { background: color-mix(in srgb, var(--c-fg) 22%, var(--c-card)); }
+:root[data-glass] .ns-seg-tab { color: var(--c-fg); }
+
+/* ---- lists and cards: solid, with rounder corners and separators that start at the text ---- */
+:root[data-glass] :is(.ns-list, .ns-hero, .rc-hero, .fp-card, .td-card, .td-rows, .mn-loads, .mileage-card, .ec-list, .hh-table, .ns-empty, .hb-card) { border-radius: 26px; }
+:root[data-glass] :is(.ns-tile, .ec-fig, .ns-choice, .ns-scheme, .hh-side, .toll-charge, .wx-col) { border-radius: 20px; }
+:root[data-glass][data-theme='light'] :is(.ns-list, .ns-hero, .rc-hero, .fp-card, .mn-loads, .mileage-card, .ec-list, .hh-table) { border-color: transparent; }
+:root[data-glass] .ns-group-title { text-transform: none; letter-spacing: 0; font-size: 15px; margin-left: 16px; }
+:root[data-glass] .ns-row { position: relative; }
+:root[data-glass] .ns-row + .ns-row { border-top: 0; }
+:root[data-glass] .ns-row + .ns-row::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--c-border); opacity: .6; }
+:root[data-glass] .ns-row:has(> .ns-row-icon[data-tint])::before { left: 58px; }
+
+/* ---- switch and slider: a white capsule that turns to glass while a finger is on it ---- */
+:root[data-glass] .ns-switch { width: 63px; height: 28px; border: 0; border-radius: 14px; }
+:root[data-glass] .ns-switch-knob { top: 2px; left: 2px; width: 38px; height: 24px; border-radius: 12px; transition: transform .32s var(--lg-spring), scale .22s var(--lg-spring), background-color .2s; }
+:root[data-glass] [aria-checked='true'] > .ns-switch .ns-switch-knob { transform: translateX(21px); }
+:root[data-glass] .ns-row-btn:active .ns-switch-knob { scale: 1.3 1.4; background: rgba(255, 255, 255, .4); box-shadow: var(--lg-shadow); }
+:root[data-glass] .sv-slider::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, var(--c-primary) calc(19px + (100% - 38px) * var(--sv-k, .5)), var(--c-field-hover) calc(19px + (100% - 38px) * var(--sv-k, .5)));
+}
+:root[data-glass] .sv-slider::-webkit-slider-thumb {
+  width: 38px; height: 24px; margin-top: -9px; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 2px 8px rgba(0, 0, 0, .2);
+  transition: scale .22s var(--lg-spring), background-color .2s;
+}
+:root[data-glass] .sv-slider:active::-webkit-slider-thumb { scale: 1.3 1.35; background: rgba(255, 255, 255, .35); box-shadow: var(--lg-shadow); }
+
+/* ---- a press swells the glass a little ---- */
+:root[data-glass] :is(.nav-burger, .route-pill, .ns-topbar .ns-icon-btn, .ns-layer-bar .ns-back, .recenter-btn) { transition: scale .3s var(--lg-spring), opacity .24s ease; }
+:root[data-glass] :is(.nav-burger, .route-pill, .ns-topbar .ns-icon-btn, .ns-layer-bar .ns-back, .recenter-btn):active { scale: 1.08; opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-glass] :is(.nav-shell::before, .ns-switch-knob, .nav-burger, .route-pill, .ns-icon-btn, .ns-back, .recenter-btn),
+  :root[data-glass] .nav-shell::before { transition: none; scale: none !important; }
+}
+
+/* ---- Settings → Colour scheme → Liquid Glass ---- */
+.lg-group { margin: 0 16px; flex: none; }
+.lg-tune { display: flex; flex-direction: column; gap: 4px; padding: 4px 16px 14px; }
+.lg-tune-head, .lg-ends { display: flex; justify-content: space-between; gap: 12px; }
+.lg-tune-head { margin-top: 10px; font-size: 16px; font-weight: 550; }
+.lg-value { color: var(--c-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.lg-ends { font-size: 13px; color: var(--c-muted); }
+.lg-preview {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 16px; height: 124px; border-radius: 18px; overflow: hidden;
+  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .28) 0 3px, transparent 3px 26px),
+    radial-gradient(circle at 18% 25%, #ffd66b 0 16%, transparent 17%), linear-gradient(155deg, #58b4ec 0 38%, #3f9a63 38% 62%, #c8743a 62% 82%, #6b4aa8 82%);
+}
+.lg-preview-text { position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; font-weight: 750; letter-spacing: -.02em; color: #fff; white-space: nowrap; }
+.lg-preview-round, .lg-preview-pill { position: relative; display: flex; align-items: center; justify-content: center; gap: 24px; height: 56px; border-radius: 28px; color: var(--c-fg); }
+.lg-preview-round { width: 56px; }
+.lg-preview-pill { width: 172px; }

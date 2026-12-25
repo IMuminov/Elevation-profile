@@ -2803,3 +2803,14 @@ Not tested on a phone.
 | Replaces the wake-on-touch rows above. The menu stays folded while the screen is scrolled or dragged, comes back 0.25 s after it stops, and folds 2 s later (3 s when the app opens and after ☰). A plain tap does not bring it back. | The owner does not want it in the way while scrolling. |
 | The menu floats over the page, the map page too: no room is kept for it. | Resizing the map and sheet each time it came and went would jump after every scroll. |
 | Folding, the pill narrows into the ☰ circle (rotated phone: the rail slides left); off with reduced motion. | The owner asked for a calm, Apple-like transition. |
+
+## 2026-12-25: Liquid Glass (owner's request)
+
+| Decision | Why |
+|---|---|
+| Settings → Colour scheme → Liquid Glass, off at first, over any colour scheme, day or night (`src/util/glass.ts`, `src/styles/glass.css`, `ep:glass`). The Android app shows this website, so it has it too. | The owner asked for the look of iOS 27 in the app and on the website, with a switch there. |
+| The slider runs as in iOS 27: More Clear on the left, More Tinted on the right, the default in the middle (`ep:glass-clear`, 0–100). It changes the blur, the tint and how far the edges bend; the sheet shows a live sample. | The owner asked for a clearness slider. Apple does not publish its values: ours were picked by eye. |
+| Glass is only on what floats: the menu, map buttons and cards over the map, sheets, pop-ups, messages, top buttons; a switch or slider knob while touched. Cards, lists, charts and the driving figures stay solid. | Apple's own rule (Human Interface Guidelines, Materials), and the figures must be readable at a glance. |
+| The bent edge is an SVG filter per control (`src/ui/glassLens.ts`), in Chromium only (the Android app, Chrome). Safari and Firefox show the same glass without the bend. | Safari and Firefox cannot filter a backdrop with SVG. |
+| Blur is at most 10 px. | Chromium without a GPU leaves the text sharp under a wider blur on a dense screen. |
+| A device set to more contrast or less transparency gets the most tinted glass with an outline. | Apple does the same. |

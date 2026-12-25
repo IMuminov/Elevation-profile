@@ -7,6 +7,9 @@ import './styles/nav.css';
 import './styles/native.css';
 import './styles/charts.css';
 import './styles/mappage.css';
+import './styles/glass.css';
+import { applyGlass } from './util/glass';
+import { mountGlassLens } from './ui/glassLens';
 import { AUTO_DRIVE, FX, WORK } from './config';
 import { sampleElevation } from './elevation/sampler';
 import { startLiveController } from './live/controller';
@@ -67,6 +70,8 @@ declare global {
 
 applyTheme();
 followDeviceTheme();
+applyGlass();
+mountGlassLens();
 mountCompactFlag();
 
 const store = createStore({ ...defaultState(), ...loadSettings() });
