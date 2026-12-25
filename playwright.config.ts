@@ -12,7 +12,10 @@ export default defineConfig({
     reuseExistingServer: true,
     timeout: 180_000,
   },
-  use: { baseURL: 'http://localhost:4173', trace: 'off', serviceWorkers: 'block' },
+  use: { baseURL: 'http://localhost:4173', trace: 'off', serviceWorkers: 'block',
+    // the menu stays open; tests/e2e/menufold.spec.ts turns the folding back on
+    storageState: { cookies: [], origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'ep:menuFold', value: 'off' }] }] },
+  },
   projects: [
     { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'], launchOptions } },
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'], launchOptions } },

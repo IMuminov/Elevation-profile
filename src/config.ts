@@ -210,7 +210,13 @@ export const STYLE_TIMEOUT_MS = 20000;
 /** iPad workspace layout (CSS px). */
 export const WORKSPACE_MIN_WIDTH = 600;
 /** Navigation between the pages (Today · Trips · Money · Map): a bottom bar below WORKSPACE_MIN_WIDTH, a side rail from it up. */
-export const NAV = { barHeightPx: 56, railWidthPx: 92, compactRailWidthPx: 64 } as const;
+export const NAV = { barHeightPx: 56, railWidthPx: 92, compactRailWidthPx: 64,
+  /** The menu folds into the ☰ button after this long without a touch. */
+  idleMs: 3000,
+  /** After the finger that woke the menu lifts, before the menu takes taps and the page makes room for it. */
+  settleMs: 350,
+  /** localStorage: 'off' keeps the menu always open (browser tests). */
+  foldKey: 'ep:menuFold' } as const;
 /** The native-feeling UI kit (src/ui/stack.ts, sheet.ts, largeTitle.ts). */
 /** The Money page. */
 export const MONEY_UI = {
