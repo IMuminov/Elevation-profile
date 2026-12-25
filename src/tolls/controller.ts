@@ -2,6 +2,7 @@ import type { Store } from '../state/store';
 import type { Route } from '../types';
 import { toast } from '../ui/toast';
 import { bbox } from '../util/geo';
+import { leaveTs } from './leave';
 import { createTariffLoader, type TariffLoader } from './load';
 import { checkTollFree, matchTolls, type RouteTolls } from './match';
 import type { TollFree, TollStore } from './state';
@@ -34,7 +35,7 @@ export function startTollController(store: Store, tolls: TollStore, loader: Tari
       const { facilities, covered } = await loader.forBbox(unionBbox(routes), c.signal);
       if (mine !== seq) return;
       const { settings } = tolls.get();
-      const options = { ...settings, departure: settings.departure ?? Date.now() };
+      const options = { ...settings, departure: leaveTs(settings.departure, Date.now()) };
       const results: Array<RouteTolls | null> = [];
       const free: Array<TollFree | null> = [];
       for (const r of routes) {

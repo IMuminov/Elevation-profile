@@ -23,7 +23,10 @@ import { weatherSheetContent } from './routeWeather';
 import type { WeatherCompare } from '../weather/compareService';
 import { createTollInputs } from './tollInputs';
 import type { RouteClimbs } from '../profile/routeClimbs';
-import { headToHead, routeFacts } from './headToHead';
+import { headToHead, routeFacts, type TripStart } from './headToHead';
+import { createLeaveTime } from './leaveTime';
+import { leaveTs } from '../tolls/leave';
+import { arriveText } from '../weather/routesCompare';
 
 export const NO_ROUTE_TEXT = 'Enter a start and a destination above. The route is found as soon as both are set.';
 
@@ -67,7 +70,7 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
   const driveHint = h('p', { class: 'rc-note' }, 'Shows where you are on the route and its elevation. If you take another road, a new route is found from where you are.');
   const rows = h('div', { class: 'ns-list rc-rows' });
   const tools = createRouteTools(store);
-  const body = h('div', { class: 'rc-body' }, hero, routesBox, driveBtn, driveHint, rows);
+  const body = h('div', { class: 'rc-body' }, createLeaveTime(store, tolls), hero, routesBox, driveBtn, driveHint, rows);
   const root = h('section', { class: 'route-card', 'aria-label': 'Route' }, empty, loading, body, tools);
   const inputs = createTollInputs(tolls);
 
@@ -75,6 +78,10 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
   let rival: number | null = null;
   let firstRoute: unknown = store.get().routes[0];
   let sheet: { handle: SheetHandle; kind: 'tolls' | 'settings' | 'weather' } | null = null;
+  const tripStart = (): TripStart => {
+    const now = Date.now();
+    return { leaveTs: leaveTs(tolls.get().settings.departure, now), now };
+  };
   const ranking = () => {
     const s = store.get();
     const t = tolls.get();
@@ -119,9 +126,13 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
     const tollsFig = pricing === 'loading' ? figure('Tolls', '…', 'pricing') : pricing === 'error' ? figure('Tolls', '—', 'not available')
       : figure('Tolls', tollShort(sel), sel.tollKind === 'partial' ? `${sel.unpriced} not priced` : sel.tollKind === 'free-unverified' ? 'not verified' : sel.tollKind === 'prohibited' ? 'on part of it' : sel.estimated ? 'estimate' : undefined,
         sel.tollKind === 'partial' || sel.tollKind === 'prohibited' ? 'warn' : undefined);
+    const start = tripStart();
+    const tripS = sel.route.duration;
+    const zone = wx?.get().routes[s.activeRouteIndex]?.rows.at(-1)?.timezone ?? null;
     hero.replaceChildren(
       h('div', { class: 'rc-name' }, routeTitle(sel)),
       h('div', { class: 'rc-big' }, h('strong', null, formatDistance(sel.route.distance, s.units)), sel.route.duration > 0 ? h('span', null, formatDuration(sel.route.duration)) : null),
+      ...(tripS > 0 && s.liveMode === 'off' ? [h('div', { class: 'rc-arrive' }, `Gets there ${arriveText(start.leaveTs + tripS * 1000, start.now, zone)}`)] : []),
       h('div', { class: 'rc-figs' },
         figure('Fuel', usd(sel.fuel), `${Math.round(gallons)} gal`),
         tollsFig,
@@ -185,7 +196,8 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
       onClick: () => openInfoSheet('How this is worked out', [
         line ? `${line.text}. ${line.note}.` : 'Fuel is the route’s miles at your measured miles per gallon, at your last fill-up price.',
         'Each route’s cost is its fuel plus its tolls.',
-        `The best route is picked in this order: bad weather first, then tolls + fuel, then time, then distance, then climb. A difference counts only when it is big enough to matter: about one place with snow or ice on the way, $${DECIDE.costUsd} in tolls + fuel, ${Math.round(DECIDE.timeS / 60)} minutes, ${formatDistance(DECIDE.distanceM, s.units).replace('.0 ', ' ')} or ${formatElevation(DECIDE.climbM, s.units)} of climb. A smaller difference leaves it to the next one.`,
+        `The best route is picked in this order: bad weather first, then the time to get there, then tolls + fuel, then distance. Climb only settles what is still even. A difference counts only when it is big enough to matter: about one place with snow or ice on the way, ${Math.round(DECIDE.timeS / 60)} minutes, $${DECIDE.costUsd} in tolls + fuel, ${formatDistance(DECIDE.distanceM, s.units).replace('.0 ', ' ')} or ${formatElevation(DECIDE.climbM, s.units)} of climb. A smaller difference leaves it to the next one.`,
+        'The time to get there counts the rest breaks (30 minutes after 8 hours of driving, 10 hours after 11), starting rested, unless they are turned off on the Weather screen. The weather, the arrival, the tolls and the fuel are for the leave time set on the card.',
         'Only the routes shown are compared, not every possible road. A toll that could not be priced leaves money out of the comparison.',
         TOLL_DISCLAIMER,
       ], info),
@@ -219,7 +231,7 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
       const had = document.activeElement instanceof HTMLElement ? focusables().indexOf(document.activeElement) : -1;
       const w = wx?.get() ?? null;
       const hh = headToHead({
-        facts: routeFacts(rk, w, (i) => climbs?.get(i) ?? null, s.units),
+        facts: routeFacts(rk, w, (i) => climbs?.get(i) ?? null, tripStart(), s.units),
         selected: s.activeRouteIndex, wanted: rival, units: s.units,
         weatherLoading: !!wx && w?.status !== 'ready',
         select: (i) => store.set({ activeRouteIndex: i }),

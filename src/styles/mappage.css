@@ -96,6 +96,14 @@
 .rc-fig[data-tone='total'] .rc-fig-v { color: var(--c-primary); }
 
 /* Route card: Compare routes, head to head (src/ui/headToHead.ts) */
+.rc-leave { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rc-leave[hidden] { display: none; }
+.rc-leave label { margin-left: 4px; font-size: 15px; font-weight: 650; }
+.rc-leave-input { flex: 1 1 190px; min-width: 0; min-height: 44px; padding: 0 6px; border: 1px solid var(--c-border); border-radius: 10px; background: var(--c-field); color: var(--c-fg); font: inherit; font-size: 16px; }
+.rc-leave-now { min-height: 44px; min-width: 48px; padding: 0 10px; border: 1px solid var(--c-border); border-radius: 22px; background: var(--c-field); color: var(--c-fg); font: inherit; font-weight: 650; cursor: pointer; }
+.rc-leave-now[aria-pressed='true'] { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-card); }
+.rc-leave .rc-note { flex-basis: 100%; }
+.rc-arrive { font-size: 14px; color: var(--c-muted); }
 .rc-compare, .rc-routes { display: flex; flex-direction: column; gap: 8px; }
 .rc-badges { display: flex; flex-wrap: wrap; gap: 4px; }
 .rc-badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 650; line-height: 1.35; background: var(--tag-entered-bg); color: var(--tag-entered-fg); }

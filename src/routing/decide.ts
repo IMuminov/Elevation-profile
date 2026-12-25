@@ -1,12 +1,12 @@
-// Which route is best for the owner (pure). The factors are checked in the owner's order: bad weather, then money
-// (tolls + fuel), then time, then miles, then climb. A factor decides between two routes only when they differ by at
-// least its margin (DECIDE in src/config.ts); otherwise the next factor decides. Unknown values (a forecast still
+// Which route is best for the owner (pure). The factors are checked in the owner's order: bad weather, then
+// the time to get there, then money (tolls + fuel), then miles; climb only settles what is still even. A factor decides
+// between two routes only when they differ by at least its margin (DECIDE in src/config.ts); otherwise the next factor decides. Unknown values (a forecast still
 // loading, tolls not priced, a climb not measured yet) are skipped.
 import { DECIDE } from '../config';
 import { MIN_COVERED } from '../weather/routesCompare';
 
 export type Factor = 'weather' | 'cost' | 'time' | 'miles' | 'climb';
-export const FACTORS: readonly Factor[] = ['weather', 'cost', 'time', 'miles', 'climb'];
+export const FACTORS: readonly Factor[] = ['weather', 'time', 'cost', 'miles', 'climb'];
 
 export interface RouteWeatherFacts {
   /** Lower is better (src/weather/routesCompare.ts). */
@@ -31,6 +31,10 @@ export interface RouteFacts {
   fuel: number;
   /** Driving time (s); 0 when unknown. */
   seconds: number;
+  /** Time from leaving to arriving (s); 0 when unknown. */
+  tripS: number;
+  /** "Tue 14:30": when it gets there; null when unknown. */
+  arrive: string | null;
   meters: number;
   /** Total climb (m); null until measured. */
   climbM: number | null;
@@ -53,7 +57,7 @@ export function valueOf(r: RouteFacts, f: Factor): number | null {
     case 'cost':
       return r.cost;
     case 'time':
-      return r.seconds > 0 ? r.seconds : null;
+      return r.tripS > 0 ? r.tripS : null;
     case 'miles':
       return r.meters > 0 ? r.meters : null;
     case 'climb':

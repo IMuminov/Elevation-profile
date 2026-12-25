@@ -6,7 +6,7 @@ import { chipOf } from '../weather/heroPick';
 import { placeName } from '../weather/hazardSummary';
 import { skyText, type Hazard } from '../weather/routeForecast';
 import type { RouteWeatherRow } from '../weather/routeForecastService';
-import { dayClock } from '../weather/routesCompare';
+import { arriveText, dayClock } from '../weather/routesCompare';
 import type { RouteWeather, WeatherCompareState } from '../weather/compareService';
 import { h } from './dom';
 import { icon, type IconName } from './icons';
@@ -17,7 +17,7 @@ const iconOf = (w: RouteWeather): IconName => (w.summary.worst ? ICON[w.summary.
 
 /** "Leaving now" or "Leaving Tue 10:00". */
 export function leavingText(st: WeatherCompareState, now: number): string {
-  return st.leaveTs - now < 10 * 60_000 ? 'Leaving now' : `Leaving ${dayClock(st.leaveTs, null)}`;
+  return st.leaveTs - now < 10 * 60_000 ? 'Leaving now' : `Leaving ${arriveText(st.leaveTs, now, null)}`;
 }
 
 function placeRow(r: RouteWeatherRow): HTMLElement {
@@ -40,7 +40,7 @@ export interface WeatherSheetRoute {
 export function weatherSheetContent(st: WeatherCompareState, store: Store, routes: readonly WeatherSheetRoute[], now: number): HTMLElement {
   const sel = store.get().activeRouteIndex;
   const head = h('p', { class: 'wx-lead' },
-    `${leavingText(st, now)}. Each place at the time the truck gets there. The departure is set in Truck, payment and fuel.`);
+    `${leavingText(st, now)}. Each place at the time the truck gets there. The leave time is set on the route card.`);
   if (!st.routes.length) {
     return h('div', { class: 'wx-compare' }, head, h('p', { class: 'wx-status', role: 'status' }, st.status === 'loading' ? 'Getting the forecast along each route…' : 'No route yet.'));
   }

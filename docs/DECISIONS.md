@@ -2743,3 +2743,13 @@ Not tested on a phone.
 | Worked out once per visit in a worker (`src/driver/worker.ts`), held in memory only; nothing is uploaded. The planned route is used only for the load whose route is on the map; no weather forecast is passed in. | Privacy; no new network requests. |
 | Off: loads ahead show miles at the cruising speed; labels, on-time results and facts stay. | The plan's rule. |
 | Logging out erases the typed tightness numbers, the choices and the kept 0 to 50 readings. The settings backup holds the numbers and choices, not the readings; "Export all data" still holds everything on the device. | The numbers and choices are settings the owner typed; the readings are worked out again. |
+
+## 2026-12-25: Leave time on the Route card, time before money (owner's request)
+
+| What | Why |
+|---|---|
+| "Leave" is on the Route card (`src/ui/leaveTime.ts`), moved out of "Truck, payment and fuel". One value (`src/tolls/leave.ts`) drives the weather on each route, the arrival, the tolls by the hour, the selected route's and the alternatives' fuel forecast, and Fuel now's arrival. | Owner: set when the trip starts and have everything follow it. The fuel forecast always used now before. |
+| A leave time that has passed counts as now, and the card says so. Starting to drive puts it back to now. | A forecast or a toll for a past hour is of no use; the truck has left. |
+| The order is weather, time, tolls + fuel, distance. Climb stays last, only to settle a tie. Margins unchanged (30 min, $10, 25 mi). | Owner: the time to deliver matters more than tolls and fuel, distance last. |
+| The time compared is from leaving to arriving, with the rest breaks the weather already counts (30 min after 8 h, 10 h after 11 h, starting rested), not driving time alone. | Ten more minutes of driving that need another 10 h rest deliver 10 h later. |
+| The Weather screen's own "Leaving" stays separate. | Not asked for; that screen also works without the Map. |

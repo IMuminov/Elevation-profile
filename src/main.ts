@@ -45,6 +45,7 @@ import { checkAppNow, startUpdateNotice } from './native/updateNotice';
 import { setAppRefresh } from './ui/appRefresh';
 import type { ChangeKind } from './sync/types';
 import { loadsCopy, onOutboxSent, sharedOutbox, startSync } from './sync/shared';
+import { leaveSource } from './tolls/leave';
 import { startTollController } from './tolls/controller';
 import { createTollStore } from './tolls/state';
 import { createWeatherCompare } from './weather/compareService';
@@ -141,6 +142,7 @@ const loggedIn = (): Promise<boolean> => import('./loads/auth').then((a) => a.lo
 let truckApp: Promise<import('./truck/ui/mount').TruckApp> | null = null;
 const ensureTruck = () => (truckApp ??= Promise.all([import('./truck/ui/mount'), ensureFuel()]).then(([m, fuel]) => m.mountTruck(store, {
   fuel,
+  leave: leaveSource(tolls),
   loads: savedLoads,
   showMap: () => shell.go('map'),
   showFillups: () => { shell.go('weeks'); void weeksPage().then((p) => p.openData('fillups')); },

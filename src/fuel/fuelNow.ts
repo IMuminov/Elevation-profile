@@ -38,6 +38,7 @@ import { tankLevel } from './tankLevel';
 import { tankHero } from './tankHero';
 import { weatherNote } from './routeFuel';
 import { createRoutesForecast } from '../weather/routesForecast';
+import { type LeaveSource } from '../tolls/leave';
 import { sharedRouteWeather } from '../weather/sharedRouteWeather';
 import { placeName, placeOf } from '../loads/summary';
 import type { FactSample } from '../work/dayFacts';
@@ -63,6 +64,8 @@ export interface FuelNowDeps {
   debug?: boolean;
   /** The route's weather for the forecast (absent: still air). */
   weather?: import('./routeWeatherFeed').RouteWeatherFeed;
+  /** When the planned trip starts (absent: now). */
+  leave?: LeaveSource;
   /** The recorded minute samples (the work model's track) for the fuel in the tank; none: the row says it is not known. */
   track?(): Promise<readonly FactSample[] | null>;
 }
@@ -103,7 +106,7 @@ export function createFuelNow(deps: FuelNowDeps): FuelNow {
   const stopComparing = compareRoutes(store,forecast,getProfile,() => settings.get().cruiseMph,values => {
     predictions = values;
     for (const fn of listeners) fn();
-  }, deps.weather ? createRoutesForecast({ shared: sharedRouteWeather() }) : undefined);
+  }, deps.weather ? createRoutesForecast({ shared: sharedRouteWeather() }) : undefined, deps.leave);
   const unsubCalib = calib.subscribe(() => { syncProfile(); forecast.refresh(); });
   const metrics = createMetricsView();
   const speed = createSpeedPanel(settings);

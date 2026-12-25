@@ -381,8 +381,8 @@ export const MAX_ROUTE_CANDIDATES = 4;
  * than `maxSlower` times the fastest is dropped. The hubs are interstate junction cities (public places, rounded).
  */
 /**
- * Picking the best route (src/routing/decide.ts). The owner's order: bad weather first, then money (tolls + fuel), then
- * time, then miles, then climb. A factor decides only when two routes differ by at least its margin; a smaller
+ * Picking the best route (src/routing/decide.ts). The owner's order: bad weather first, then the time to get there, then
+ * money (tolls + fuel), then miles; climb only settles what is still even. A factor decides only when two routes differ by at least its margin; a smaller
  * difference passes the decision to the next factor.
  */
 export const DECIDE = {
@@ -390,7 +390,7 @@ export const DECIDE = {
   weatherScore: 4,
   /** Tolls + fuel (dollars). */
   costUsd: 10,
-  /** Driving time (s): half an hour. */
+  /** Time to get there, rest breaks included (s): half an hour. */
   timeS: 1_800,
   /** Distance (m): 25 miles. */
   distanceM: 40_234,

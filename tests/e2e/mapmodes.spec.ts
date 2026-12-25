@@ -22,9 +22,9 @@ test('phone: Route is the map with the route card, Elevation the chart with its 
   // two views, the same on every screen; Elevation puts the chart on top of the page (see graphfocus.spec.ts)
   await expect(menu.getByRole('button')).toHaveText(['Route', 'Elevation']);
   await expect(menu.locator('[data-mode="route"]')).toHaveAttribute('aria-pressed', 'true');
-  // Route: two routes head to head (weather, tolls + fuel, time, distance, climb); no chart, no driving bar while planning
+  // Route: two routes head to head (weather, time, tolls + fuel, distance, climb); no chart, no driving bar while planning
   await expect(card.locator('.rc-hero')).toBeHidden();
-  await expect(card.locator('.hh-row .hh-k')).toHaveText(['Weather', 'Tolls + fuel', 'Time', 'Distance', 'Climb']);
+  await expect(card.locator('.hh-row .hh-k')).toHaveText(['Weather', 'Time', 'Tolls + fuel', 'Distance', 'Climb']);
   await expect(card.locator('.hh-row[data-factor="miles"] .hh-main').first()).toContainText('870 mi');
   await expect(card.locator('.hh-row[data-factor="cost"] .hh-cell').first()).toContainText(/\$[\d,]+/);
   await expect(page.getByRole('button', { name: 'Share' })).toBeVisible();
