@@ -2795,3 +2795,11 @@ Not tested on a phone.
 | Today · Weeks · Log · Map (and the rotated phone's rail) fold into one ☰ button, bottom right, 3 seconds after the last touch; any touch, mouse move, wheel or key brings the menu back (`src/nav/menuFold.ts`, `NAV.idleMs`). | The owner wants more of the screen while not touching it. |
 | The touch that wakes the menu moves nothing: the menu is drawn over the page and takes no taps until the finger has lifted; only then the map page makes room for it. | A tap aimed at something at the bottom of the screen must not land on the menu, and the page must not shift under a finger. |
 | Browser tests keep the menu open (`ep:menuFold` = `off` in `playwright.config.ts`); `menufold.spec.ts` tests the folding. | A test that pauses for 3 seconds would find no menu to click. |
+
+## 2026-12-25: The folding menu waits for scrolling to stop, and floats (owner's follow-up)
+
+| Decision | Why |
+|---|---|
+| Replaces the wake-on-touch rows above. The menu stays folded while the screen is scrolled or dragged, comes back 0.25 s after it stops, and folds 2 s later (3 s when the app opens and after ☰). A plain tap does not bring it back. | The owner does not want it in the way while scrolling. |
+| The menu floats over the page, the map page too: no room is kept for it. | Resizing the map and sheet each time it came and went would jump after every scroll. |
+| Folding, the pill narrows into the ☰ circle (rotated phone: the rail slides left); off with reduced motion. | The owner asked for a calm, Apple-like transition. |

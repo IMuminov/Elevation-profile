@@ -1,5 +1,5 @@
-// Wires the folding menu (src/nav/autoHide.ts) to the page: `data-menu` on <html> is the state, the styles are in
-// src/styles/nav.css.
+// Wires the folding menu (src/nav/autoHide.ts) to the page: `data-menu` on <html> is the state, the looks and the
+// transition are in src/styles/nav.css.
 import { NAV } from '../config';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
@@ -16,14 +16,10 @@ export function mountMenuFold(nav: HTMLElement): void {
   document.body.append(button);
   const fold = createAutoHide({
     idleMs: NAV.idleMs,
-    settleMs: NAV.settleMs,
+    afterScrollMs: NAV.afterScrollMs,
+    stopMs: NAV.stopMs,
     keepOpen: () => nav.querySelector(':focus-visible') !== null,
-    onChange: (state) => {
-      const roomChanged = (root.dataset.menu === 'open') !== (state === 'open');
-      root.dataset.menu = state;
-      // the map page grows or shrinks by the menu's room: the sheet and the map's padding follow
-      if (roomChanged && state !== 'peek') window.dispatchEvent(new Event('ep:nav-room'));
-    },
+    onChange: (state) => { root.dataset.menu = state; },
   });
   root.dataset.menu = fold.state();
   button.addEventListener('click', () => {
@@ -32,20 +28,31 @@ export function mountMenuFold(nav: HTMLElement): void {
   });
 
   const opts = { capture: true, passive: true } as const;
-  // a touch that starts on ☰ is left to its click: opening under the finger would send the tap to the page below
-  const onButton = (e: Event): boolean => e.target instanceof Node && button.contains(e.target);
-  const touch = (e: Event): void => { if (!onButton(e)) fold.press(); };
-  const lift = (e: TouchEvent): void => { if (!onButton(e) && e.touches.length === 0) fold.release(); };
-  window.addEventListener('touchstart', touch, opts);
-  window.addEventListener('touchmove', touch, opts);
+  // where the finger or the mouse went down; a tap on the menu that trembles a little is not a scroll
+  let from: { x: number; y: number; onMenu: boolean } | null = null;
+  const start = (x: number, y: number, target: EventTarget | null): void => {
+    from = { x, y, onMenu: target instanceof Node && (nav.contains(target) || button.contains(target)) };
+    fold.press();
+  };
+  const drag = (x: number, y: number): void => {
+    if (from && !from.onMenu && Math.hypot(x - from.x, y - from.y) >= NAV.dragPx) fold.move();
+  };
+  const end = (): void => {
+    from = null;
+    fold.release();
+  };
+  window.addEventListener('touchstart', (e) => { const t = e.touches[0]; if (t) start(t.clientX, t.clientY, e.target); }, opts);
+  window.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (t) drag(t.clientX, t.clientY); }, opts);
+  const lift = (e: TouchEvent): void => { if (e.touches.length === 0) end(); };
   window.addEventListener('touchend', lift, opts);
   window.addEventListener('touchcancel', lift, opts);
   // mouse and pen (fingers are the touch events above: a scroll cancels their pointer events)
-  const mouse = (act: () => void) => (e: PointerEvent): void => { if (e.pointerType !== 'touch' && !onButton(e)) act(); };
-  window.addEventListener('pointerdown', mouse(() => fold.press()), opts);
-  window.addEventListener('pointerup', mouse(() => fold.release()), opts);
-  window.addEventListener('pointercancel', mouse(() => fold.release()), opts);
-  window.addEventListener('pointermove', mouse(() => fold.nudge()), opts);
-  window.addEventListener('wheel', () => fold.nudge(), opts);
-  window.addEventListener('keydown', () => fold.nudge(), opts);
+  const mouse = (act: (e: PointerEvent) => void) => (e: PointerEvent): void => { if (e.pointerType !== 'touch') act(e); };
+  window.addEventListener('pointerdown', mouse((e) => start(e.clientX, e.clientY, e.target)), opts);
+  window.addEventListener('pointermove', mouse((e) => drag(e.clientX, e.clientY)), opts);
+  window.addEventListener('pointerup', mouse(end), opts);
+  window.addEventListener('pointercancel', mouse(end), opts);
+  window.addEventListener('wheel', () => fold.move(), opts);
+  // momentum after a flick; a scroll the app does by itself (no gesture before it) changes nothing
+  window.addEventListener('scroll', () => fold.glide(), opts);
 }

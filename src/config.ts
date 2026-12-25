@@ -213,8 +213,12 @@ export const WORKSPACE_MIN_WIDTH = 600;
 export const NAV = { barHeightPx: 56, railWidthPx: 92, compactRailWidthPx: 64,
   /** The menu folds into the ☰ button after this long without a touch. */
   idleMs: 3000,
-  /** After the finger that woke the menu lifts, before the menu takes taps and the page makes room for it. */
-  settleMs: 350,
+  /** …and this long after it came back from a scroll. */
+  afterScrollMs: 2000,
+  /** This long with no movement means the scroll has stopped. */
+  stopMs: 250,
+  /** A finger or a held mouse moving this far is scrolling, not tapping. */
+  dragPx: 8,
   /** localStorage: 'off' keeps the menu always open (browser tests). */
   foldKey: 'ep:menuFold' } as const;
 /** The native-feeling UI kit (src/ui/stack.ts, sheet.ts, largeTitle.ts). */

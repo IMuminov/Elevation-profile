@@ -279,11 +279,6 @@ export function mountLayout(deps: LayoutDeps): Layout {
   onCompactChange(onResize);
   window.addEventListener('orientationchange', () => window.setTimeout(arrange, 50));
   window.addEventListener('ep:layout', schedule);
-  // the menu folded away or came back (src/nav/menuFold.ts): the app box changed height under the fixed sheet
-  window.addEventListener('ep:nav-room', () => {
-    if (mode === 'phone' && !graphFocus) sheet.layout();
-    schedule();
-  });
   // the sheet is sized from the planner and its own content, so it follows when either changes height
   const relayout = () => {
     if (mode === 'phone' && !graphFocus) sheet.layout();
