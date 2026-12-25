@@ -734,8 +734,7 @@ Where things moved (old → new):
 
 ### 2026-12-11 — Mileage log (Loads page)
 - **Where it is kept**: on the device (localStorage `ep:mileage-log:v1`), like the trip cost settings, not on the bot.
-  Every device starts from a seed in `MILEAGE.seed` (`src/config.ts`): rental picked up 2026-12-03 in Allentown, PA;
-  6,246.9 mi driven by 2026-12-11. Readings added on one device do not reach the others until the bot stores them.
+  A new device starts with an empty log. Readings added on one device do not reach the others until the bot stores them.
 - **Which loads count for a reading**: picked up on/after the pickup date and delivered (no delivery date: picked up)
   on/before the reading's date. A load picked up but not yet delivered is listed as "not counted yet" so a half-driven
   load does not count in full. Loaded miles = the load's bar miles (loaded, else total), as on the week cards.
@@ -2698,6 +2697,10 @@ Not tested on a phone.
 |---|---|
 | `linkStatementLoads` now needs the same pickup and delivery city and a pickup date within 2 days (`STATEMENT_LINK.pickupDays`), besides the same pay and a week next to the statement's. A load without a date or a readable city is not tied. | Pay and week alone tied a load booked for the next week to last week's statement line, so it left this week's figures (the finance e2e test showed it). A line spelled differently from the load now stays apart, and can count twice until the bot ties it. |
 
+## 2026-12-23 — No built-in mileage log (owner's request)
+- `MILEAGE.seed` is gone: the log is kept only on the owner's devices and in the bot's owner-only storage (it already
+  syncs with the costs). Tests use made-up readings.
+
 ## 2026-12-23 — Log page: Fill-ups (owner's choice E of the mock-ups)
 | What | Why |
 |---|---|
@@ -2721,6 +2724,25 @@ Not tested on a phone.
 | 0 to 50 mph is read from the raw days still on the device (the newest 14), and shown from 5 runs on. | The day facts have a sample a minute, too coarse for it. |
 | From 900 px the road and the driver's view stand side by side. | An iPad has the room for both. |
 | The scene keeps its colours in the dark theme except the road view's ground. The sign font Overpass (OFL) is in the build and the offline cache. | Road signs are recognised by their colours; the page must not call a font server. |
+
+## 2026-12-25: Driver Part 0 — old driving-history feature and rest-break option removed
+
+| What | Why |
+|---|---|
+| `src/history/` is gone. Every forecast is the plain estimate: the cruise speed and the fill-ups' idle (`fuel/idlePlan.ts`, `fuel/forecastId.ts`). Route times are plain driving pace. | Part 0 of the driver plan. |
+| Also removed, beyond the plan's list: the Trip screen's departure forecast (`weeks-page/departureSection.ts`), "Assign to current truck and trailer", and the rest-break words in `ui/routeWeather.ts` and `weather/compareService.ts`. | They read the deleted stores and settings, or showed the removed option. |
+| What the old feature saved is deleted once per device (`state/removedData.ts`, names in `config.ts`). The plan's search for old names still matches those names there and in its test. | The names are needed to delete the data. |
+| Tests of kept code that lived in `tests/unit/history/` moved to `work/`, `truck/` and `loads/`. | The code they cover stays. |
+
+## 2026-12-25: Driving habits screen (website part)
+
+| What | Why |
+|---|---|
+| Everything about driving habits is behind Settings → Driving habits, shown only inside the Android app. The road view left the Log page, which is Fill-ups only; a browser no longer has the road view. Nothing was added to Today, Weeks, Fuel now, Live or the map. | Owner's request. |
+| Built in the website (`src/driver/`, `src/driver-page/`), shown in the Android app. The driver plan's Kotlin rewrite was not done. | One code base; the app already shows the website. |
+| Worked out once per visit in a worker (`src/driver/worker.ts`), held in memory only; nothing is uploaded. The planned route is used only for the load whose route is on the map; no weather forecast is passed in. | Privacy; no new network requests. |
+| Off: loads ahead show miles at the cruising speed; labels, on-time results and facts stay. | The plan's rule. |
+| Logging out erases the typed tightness numbers, the choices and the kept 0 to 50 readings. The settings backup holds the numbers and choices, not the readings; "Export all data" still holds everything on the device. | The numbers and choices are settings the owner typed; the readings are worked out again. |
 
 ## 2026-12-25: Leave time on the Route card, time before money (owner's request)
 

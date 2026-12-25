@@ -87,3 +87,17 @@ export function stopInstant(stop: Stop | null | undefined, edge: 'start' | 'end'
   const minutes = edge === 'start' ? (w.minutes ?? 0) : (w.endMinutes ?? LOADS_UI.dateOnlyEndMinutes);
   return wallToEpoch(w.date, minutes, zoneForState(placeOf(stop)?.state));
 }
+
+/** A moment on the clock of the destination's state ("Jan 1, 1:00 PM EST"); the device's clock when the state is unknown. */
+export function destinationTime(ts: number, destination?: Stop | null): string {
+  const timeZone = zoneForState(placeOf(destination)?.state);
+  const time = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  }).format(ts);
+  return timeZone ? time : time + ' (device time)';
+}

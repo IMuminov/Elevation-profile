@@ -21,7 +21,7 @@ import { formatTempShort } from '../util/units';
 import type { WindCompass } from './windCompass';
 import { heroSlot } from './weatherHero';
 
-export interface StopAhead { stop: StopOnRoute; arriveTs: number | null; timezone: string | null; restNote: string | null }
+export interface StopAhead { stop: StopOnRoute; arriveTs: number | null; timezone: string | null }
 
 export interface WeatherScreenDeps {
   nowSvc: Pick<WeatherNowService, 'get' | 'subscribe' | 'refresh'>;
@@ -109,7 +109,7 @@ export function weatherScreen(d: WeatherScreenDeps): { el: HTMLElement; here: HT
     if (s && top) {
       const at = s.arriveTs !== null ? ` · ${arrivalText(s.arriveTs, t, s.timezone)}` : '';
       sWhere.textContent = `${s.stop.stop.name}, ${s.stop.stop.city}${s.stop.stop.state ? `, ${s.stop.stop.state}` : ''}${at}`;
-      sWhy.textContent = `${milesText(top.row.cp.alongM - s.stop.alongM)} before ${placeName(top.row)}${s.restNote ? ` · ${s.restNote}` : ''}`;
+      sWhy.textContent = `${milesText(top.row.cp.alongM - s.stop.alongM)} before ${placeName(top.row)}`;
     }
 
     // the road line

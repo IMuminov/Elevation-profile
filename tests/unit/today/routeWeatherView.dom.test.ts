@@ -28,7 +28,7 @@ const ROWS = [
 describe('routeWeatherSection', () => {
   it('lists each place with its time, sky, wind and warning', () => {
     const svc = service({ status: 'ready', rows: ROWS, live: true, fetchedAt: T0, problem: null });
-    const s = routeWeatherSection({ svc, now: () => T0, rests: true, setRests: vi.fn(), setLeaveAt: vi.fn() });
+    const s = routeWeatherSection({ svc, now: () => T0, setLeaveAt: vi.fn() });
     s.draw();
     const items = [...s.el.querySelectorAll('.rw-row')];
     expect(items).toHaveLength(3);
@@ -46,7 +46,7 @@ describe('routeWeatherSection', () => {
   });
   it('a reload keeps the rows on screen, so the page never shrinks under the reader', () => {
     const svc = service({ status: 'ready', rows: ROWS, live: true, fetchedAt: T0, problem: null });
-    const s = routeWeatherSection({ svc, now: () => T0, rests: true, setRests: vi.fn(), setLeaveAt: vi.fn() });
+    const s = routeWeatherSection({ svc, now: () => T0, setLeaveAt: vi.fn() });
     s.draw();
     svc.set({ status: 'loading' });
     s.draw();
@@ -56,10 +56,10 @@ describe('routeWeatherSection', () => {
     expect(s.el.querySelectorAll('.rw-row')).toHaveLength(3);
     expect(s.el.querySelector('.rw-foot')!.textContent).toBe('could not load');
   });
-  it('not driving: "Leaving" and the rest breaks change the plan', () => {
+  it('not driving: "Leaving" changes the plan', () => {
     const svc = service({ status: 'ready', rows: ROWS.slice(1), live: false, fetchedAt: T0, problem: null });
-    const setLeaveAt = vi.fn(), setRests = vi.fn();
-    const s = routeWeatherSection({ svc, now: () => T0, rests: true, setRests, setLeaveAt });
+    const setLeaveAt = vi.fn();
+    const s = routeWeatherSection({ svc, now: () => T0, setLeaveAt });
     document.body.append(s.el);
     s.draw();
     expect(s.el.querySelector<HTMLElement>('.rw-leave')!.hidden).toBe(false);
@@ -70,17 +70,12 @@ describe('routeWeatherSection', () => {
     expect(s.el.querySelector('.rw-now-btn')!.getAttribute('aria-pressed')).toBe('false');
     s.el.querySelector<HTMLButtonElement>('.rw-now-btn')!.click();
     expect(setLeaveAt).toHaveBeenLastCalledWith(null);
-    const box = s.el.querySelector<HTMLInputElement>('#rw-rests')!;
-    expect(box.checked).toBe(true);
-    box.click();
-    expect(setRests).toHaveBeenCalledWith(false);
   });
   it('no route, loading and a failure are said in words', () => {
     const svc = service({ status: 'no-route', rows: [], live: false, fetchedAt: 0, problem: null });
-    const s = routeWeatherSection({ svc, now: () => T0, rests: true, setRests: vi.fn(), setLeaveAt: vi.fn() });
+    const s = routeWeatherSection({ svc, now: () => T0, setLeaveAt: vi.fn() });
     svc.subscribe(s.draw);
     expect(s.el.textContent).toContain('No route on the map');
-    expect(s.el.querySelector<HTMLElement>('.rw-rests')!.hidden).toBe(true);
     svc.set({ status: 'loading' });
     expect(s.el.textContent).toContain('Loading the forecast');
     svc.set({ status: 'error', problem: 'The forecast along the route could not load.' });

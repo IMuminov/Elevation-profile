@@ -2,8 +2,7 @@
 // truck code is its own chunk), the planning MPG and idle from the fill-ups, and the fill-up price. Recomputed on read.
 import type { Route } from '../types';
 import type { FuelNow } from './fuelNow';
-import { budget } from '../history/budget';
-import { observeHistory } from '../history/context';
+import { idlePlan, observeEngineTimes } from './idlePlan';
 import type { Forecast } from '../truck/ui/forecast';
 import { currentDieselPrice } from './currentPrice';
 import { sharedFillups, type FillupStore } from './fillupStore';
@@ -28,7 +27,7 @@ export function createRouteFuelSource(fillups: FillupStore = sharedFillups(), no
   let view: FuelNow | undefined;
   let forecast: Forecast | null = null;
   fillups.subscribe(emit);
-  observeHistory(emit);
+  observeEngineTimes(emit);
 
   const model = (): { model: ModelFuel | null; pending: boolean } => {
     if (!forecast) return { model: null, pending: true };
@@ -42,18 +41,17 @@ export function createRouteFuelSource(fillups: FillupStore = sharedFillups(), no
     gallons(route) {
       const p = view?.predictions().get(route);
       if (!p) return null;
-      return (p.movingGalPerM + budget(fillups.all(),now(),p.scenario).selected)*route.distance;
+      return (p.movingGalPerM + idlePlan(fillups.all(),now()).idlePerM)*route.distance;
     },
     line(distanceM) {
       // idle at this month's rate and the truck's own running speed, as the loads' estimates (src/loads/fuelService.ts)
-      const costs = budget(fillups.all(),now(),forecast?.get().scenario);
+      const costs = idlePlan(fillups.all(),now());
       const planning = { ...costs.plan, idleGalPerMile: costs.idleGalPerMile };
       const price = currentDieselPrice(now())?.pricePerGal ?? null;
       const m = model();
       const f = routeFuel({ distanceM, model: m.model, planning, pricePerGal: price });
-      const state = forecast?.get(), scenario = state?.scenario, impact = state?.impact;
+      const state = forecast?.get(), impact = state?.impact;
       const note = [f ? routeFuelNote(f,price !== null,m.pending) : ''];
-      if (scenario) note.push(scenario.promoted ? `Based on ${scenario.behavior.tripCount} similar trips` : 'Generic model');
       if (impact?.complete && state?.reference?.sim.coverage.terrainUsableFraction === 1) {
         note.push(`Terrain ${impact.fuelGal >= 0 ? '+' : ''}${impact.fuelGal.toFixed(1)} gal vs flat`);
       } else if (state?.status === 'error' || state?.reference?.complete === false) note.push('Route model unavailable');

@@ -23,11 +23,10 @@ import { weatherSheetContent } from './routeWeather';
 import type { WeatherCompare } from '../weather/compareService';
 import { createTollInputs } from './tollInputs';
 import type { RouteClimbs } from '../profile/routeClimbs';
-import { headToHead, routeFacts, tripSeconds, type TripStart } from './headToHead';
+import { headToHead, routeFacts, type TripStart } from './headToHead';
 import { createLeaveTime } from './leaveTime';
 import { leaveTs } from '../tolls/leave';
 import { arriveText } from '../weather/routesCompare';
-import { restsOn } from '../weather/sharedRouteWeather';
 
 export const NO_ROUTE_TEXT = 'Enter a start and a destination above. The route is found as soon as both are set.';
 
@@ -81,7 +80,7 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
   let sheet: { handle: SheetHandle; kind: 'tolls' | 'settings' | 'weather' } | null = null;
   const tripStart = (): TripStart => {
     const now = Date.now();
-    return { leaveTs: leaveTs(tolls.get().settings.departure, now), now, rests: restsOn() };
+    return { leaveTs: leaveTs(tolls.get().settings.departure, now), now };
   };
   const ranking = () => {
     const s = store.get();
@@ -128,12 +127,12 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
       : figure('Tolls', tollShort(sel), sel.tollKind === 'partial' ? `${sel.unpriced} not priced` : sel.tollKind === 'free-unverified' ? 'not verified' : sel.tollKind === 'prohibited' ? 'on part of it' : sel.estimated ? 'estimate' : undefined,
         sel.tollKind === 'partial' || sel.tollKind === 'prohibited' ? 'warn' : undefined);
     const start = tripStart();
-    const tripS = tripSeconds(sel.route.duration, start.rests);
+    const tripS = sel.route.duration;
     const zone = wx?.get().routes[s.activeRouteIndex]?.rows.at(-1)?.timezone ?? null;
     hero.replaceChildren(
       h('div', { class: 'rc-name' }, routeTitle(sel)),
       h('div', { class: 'rc-big' }, h('strong', null, formatDistance(sel.route.distance, s.units)), sel.route.duration > 0 ? h('span', null, formatDuration(sel.route.duration)) : null),
-      ...(tripS > 0 && s.liveMode === 'off' ? [h('div', { class: 'rc-arrive' }, `Gets there ${arriveText(start.leaveTs + tripS * 1000, start.now, zone)}${tripS > sel.route.duration ? ', rest breaks included' : ''}`)] : []),
+      ...(tripS > 0 && s.liveMode === 'off' ? [h('div', { class: 'rc-arrive' }, `Gets there ${arriveText(start.leaveTs + tripS * 1000, start.now, zone)}`)] : []),
       h('div', { class: 'rc-figs' },
         figure('Fuel', usd(sel.fuel), `${Math.round(gallons)} gal`),
         tollsFig,

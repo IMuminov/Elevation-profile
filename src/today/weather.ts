@@ -9,15 +9,14 @@ import { h } from '../ui/dom';
 import { createWeatherNowService, type WeatherNowService } from '../weather/nowService';
 import { weatherTile } from './weatherView';
 import type { RouteWeatherService } from '../weather/routeForecastService';
-import { restsOn, sharedRouteWeather } from '../weather/sharedRouteWeather';
-import { arrivalAt, headingAlong, routeWeatherInput, withRests, type RoutePlanInput } from '../weather/routePlan';
+import { sharedRouteWeather } from '../weather/sharedRouteWeather';
+import { arrivalAt, headingAlong, routeWeatherInput, type RoutePlanInput } from '../weather/routePlan';
 import { routeWeatherSection } from './routeWeatherView';
 import { weatherScreen, type StopAhead } from './weatherScreen';
 import { createWindCompass } from './windCompass';
 import { createStopsLoader, type StopsLoader } from '../stops/load';
 import { stopsAlongRoute, type StopOnRoute } from '../stops/truckStops';
 import { stopBefore } from '../weather/hazardSummary';
-import { arrivalText } from '../weather/routeForecast';
 
 export interface TodayWeather {
   el: HTMLElement;
@@ -30,19 +29,17 @@ const ALONG_TICK_MS = 60_000;
 /**
  * The route forecast kept fresh while the Weather screen is open: the route on the map and the truck on it, read again
  * on every change of the route or the position and once a minute (the times move with the clock); the forecast is
- * asked only when due. `section` is the hour-by-hour list (with "Leaving" and the rest breaks).
+ * asked only when due. `section` is the hour-by-hour list (with "Leaving").
  */
 export function alongTheRoute(store: Store, svc: RouteWeatherService, now: () => number): { section: HTMLElement; input(): RoutePlanInput | null; start(): void; stop(): void } {
-  let rests = restsOn();
   let leaveAt: number | null = null;
-  const input = (): RoutePlanInput | null => routeWeatherInput(store.get(), { now: now(), leaveAt, rests });
+  const input = (): RoutePlanInput | null => routeWeatherInput(store.get(), { now: now(), leaveAt });
   const update = (): void => {
     const s = store.get();
     svc.update(input(), { start: s.slots.start?.label ?? null, end: s.slots.end?.label ?? null });
   };
   const section = routeWeatherSection({
-    svc, now, rests,
-    setRests(on) { rests = on; try { localStorage.setItem(WEATHER.route.restsKey, on ? 'on' : 'off'); } catch { /* private mode: this visit only */ } update(); },
+    svc, now,
     setLeaveAt(ts) { leaveAt = ts; update(); },
   });
   let offSvc: (() => void) | null = null, offStore: (() => void) | null = null, timer = 0;
@@ -103,13 +100,9 @@ export function mountTodayWeather(o: { store: Store; push(s: StackScreen): void;
         const pick = inp && list ? stopBefore(list, alongM, fromM) : null;
         if (!inp || !pick) return null;
         const arriveTs = arrivalAt(inp, pick.alongM);
-        // the 10-h rest falls due near the stop anyway: say so
         const rows = alongSvc.get().rows;
         const tz = [...rows].reverse().find((r) => r.cp.alongM <= pick.alongM)?.timezone ?? null;
-        const driveS = (pick.alongM - fromM) / inp.paceMps;
-        const restDue = inp.rests && driveS > WEATHER.route.restAfterS - 1.5 * 3_600 ? inp.startTs + 1000 * withRests(WEATHER.route.restAfterS) : null;
-        const restNote = restDue !== null && arriveTs !== null && Math.abs(restDue - arriveTs) <= 1.5 * 3_600_000 ? `your 10-h break is due about ${arrivalText(restDue, o.now(), tz)}` : null;
-        return { stop: pick, arriveTs, timezone: tz, restNote };
+        return { stop: pick, arriveTs, timezone: tz };
       },
       openPlaces: () => o.push({ title: 'On the route', backLabel: 'Weather', content: h('div', { class: 'ns-content fp-pushed' }, along.section) }),
     });

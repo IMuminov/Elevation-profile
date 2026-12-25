@@ -1,7 +1,7 @@
 // The Elevation view's card, beside or under the chart: four figures (total climb, total descent, highest point,
 // steepest grade) and the steep grades in the order they are driven. A grade or a place is one tap: the chart zooms to
 // it and the map fits it.
-import type { HillForecast } from '../history/hills';
+import type { HillForecast } from '../truck/simulation/hills';
 import { elevationFigures, gradeRows } from '../profile/gradeList';
 import type { Store } from '../state/store';
 import type { Forecast } from '../truck/ui/forecast';

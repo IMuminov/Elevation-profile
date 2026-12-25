@@ -196,15 +196,19 @@ test('mileage log (Weeks → Data): miles since pickup, loaded miles of the load
   await page.addInitScript(() => {
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
     localStorage.setItem('ep:safety-ack', '1'); // the live load starts navigation; its safety notice would cover the page
+    // a made-up log; only when nothing is saved, so the reload below keeps what the test added
+    if (!localStorage.getItem('ep:mileage-log:v1')) {
+      localStorage.setItem('ep:mileage-log:v1', JSON.stringify({ start: { date: '2026-12-02', place: 'Springfield, OH' }, readings: [{ id: 'made-up', date: '2026-12-11', miles: 5432.1 }] }));
+    }
   });
   await boot(page);
   const screen = await openDataItem(page, 'Mileage log');
   const card = screen.getByRole('region', { name: /Mileage log/ });
-  // the seed reading (12/11, 6,246.9 mi since the 12/03 Allentown pickup); SATMON (780) is the only load delivered by then
-  // whose pickup is on/after Dec 3 apart from LIVE (870, delivered 12/10); NEXT is delivered 12/12: not counted yet
-  await expect(card).toContainText('6,246.9 mi');
+  // the made-up reading (12/11, 5,432.1 mi since 12/02); SATMON (780) is the only load delivered by then
+  // whose pickup is on/after Dec 2 apart from LIVE (870, delivered 12/10); NEXT is delivered 12/12: not counted yet
+  await expect(card).toContainText('5,432.1 mi');
   await expect(card).toContainText('Loaded 1,650 mi');
-  await expect(card).toContainText('Deadhead + personal 4,597 mi');
+  await expect(card).toContainText('Deadhead + personal 3,782 mi');
   const show = card.getByRole('button', { name: 'Show the mileage log' });
   if (await show.isVisible()) await show.click();
   await expect(card).toContainText('Not counted yet');
@@ -212,7 +216,7 @@ test('mileage log (Weeks → Data): miles since pickup, loaded miles of the load
   await card.getByLabel('Date').fill('2026-12-09');
   await card.getByRole('button', { name: 'Save reading' }).click();
   await expect(card.locator('.mileage-row')).toHaveCount(2);
-  await expect(card).toContainText('since the reading before: 1,246.9 mi driven');
+  await expect(card).toContainText('since the reading before: 432.1 mi driven');
   await card.getByLabel('Date').fill('2026-12-09');
   await card.getByLabel('Miles since pickup').fill('7000');
   await card.getByRole('button', { name: 'Save reading' }).click();
@@ -229,6 +233,9 @@ test('mileage log: a truck change and a time not in the truck (a rental car to t
   await page.addInitScript(() => {
     localStorage.setItem('ep:loads-auth', JSON.stringify({ kind: 'tg', value: 'abc' }));
     localStorage.setItem('ep:safety-ack', '1');
+    if (!localStorage.getItem('ep:mileage-log:v1')) { // a made-up log
+      localStorage.setItem('ep:mileage-log:v1', JSON.stringify({ start: { date: '2026-12-02', place: 'Springfield, OH' }, readings: [{ id: 'made-up', date: '2026-12-11', miles: 5432.1 }] }));
+    }
   });
   await boot(page);
   const screen = await openDataItem(page, 'Mileage log');

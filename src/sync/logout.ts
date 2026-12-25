@@ -1,4 +1,5 @@
 // Logging out: the saved login goes, and so do the offline copy and (after asking) the changes not sent yet.
+import { eraseHabitData } from '../driver/erase';
 import { saveAuth } from '../loads/auth';
 import { h } from '../ui/dom';
 import { openSheet } from '../ui/sheet';
@@ -24,6 +25,7 @@ export async function logOut(): Promise<boolean> {
   const n = outbox.changes().length;
   if (n > 0 && !(await confirmSheet(n))) return false;
   saveAuth(null);
+  eraseHabitData();
   await outbox.clear();
   await loadsCopy.clear().catch(() => undefined);
   return true;

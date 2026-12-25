@@ -1,7 +1,7 @@
 // The Elevation view's list of steep grades and its four figures, as text. Pure: the card (src/ui/elevationCard.ts)
 // only draws it. The grades come from the truck model's hills when it has them (they carry fuel and the lowest speed),
 // else from the profile's own steep sections.
-import type { HillForecast } from '../history/hills';
+import type { HillForecast } from '../truck/simulation/hills';
 import type { Profile } from '../types';
 import { displaySpeed, formatDistance, formatElevation, toDisplayDistance, type Units } from '../util/units';
 

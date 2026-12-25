@@ -1,4 +1,4 @@
-// The Driving page's figures from what the app keeps already: the day facts, the loads' places, the listed truck stops,
+// The road view's figures from what the app keeps already: the day facts, the loads' places, the listed truck stops,
 // and the raw days still on this device for pulling away.
 import { HABITS } from '../../config';
 import { habitDays } from '../../habits/days';
@@ -22,7 +22,7 @@ export interface HabitDeps {
   offTruck(): readonly Span[];
   /** The listed Pilot and Flying J stops. */ truckStops(): Promise<TruckStop[]>;
   raw: Pick<TripStore, 'list' | 'get'>;
-  storage?: Storage | null;
+  storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
   now?(): number;
   subscribe(fn: () => void): void;
 }
@@ -43,7 +43,7 @@ export function knownPlaces(loads: readonly Load[], places: readonly LoadPlaces[
 }
 
 type Launches = Record<string, { n: number; s: number[] }>;
-function readLaunches(st: Storage | null): Launches {
+function readLaunches(st: Pick<Storage, 'getItem'> | null): Launches {
   try {
     const x: unknown = JSON.parse(st?.getItem(HABITS.launch.storageKey) ?? '{}'), out: Launches = {};
     if (typeof x !== 'object' || x === null) return out;

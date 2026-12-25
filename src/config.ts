@@ -689,7 +689,8 @@ export const LOADS_UI = {
 
 /**
  * Mileage log on Money → Month: the truck's miles since the rental was picked up, against the loaded miles of the loads
- * since then; the rest is deadhead and personal driving. Saved on this device. `seed` is the log a device starts with.
+ * since then; the rest is deadhead and personal driving. Saved on this device and in the
+ * bot's private storage. No real reading belongs in this file: the repository is public.
  */
 export const MILEAGE = {
   storageKey: 'ep:mileage-log:v1',
@@ -701,10 +702,8 @@ export const MILEAGE = {
   noteLength: 120,
   /** Longest single time not in the truck (days): a longer one is a typing mistake. */
   maxOffTruckDays: 14,
-  seed: {
-    start: { date: '2026-12-03', place: 'Allentown, PA' },
-    readings: [{ id: 'seed-2026-12-11', date: '2026-12-11', miles: 6246.9 }],
-  },
+  /** The start date of a log with nothing in it yet: before any load, and never shown. */
+  noStart: '2000-01-01',
 } as const;
 
 /** One IANA time zone per US state (+ DC); split states use their most populous zone. Used to read a stop's local time. */
@@ -1097,8 +1096,8 @@ export const WEATHER = {
   live: { reachMs: 20 * 60_000, maxGapMs: 40 * 60_000, maxKm: 40 },
   /**
    * Weather along the route (Today → Weather): the route on the map cut into places every `spacingM` (and where the
-   * truck is, and the end), the time the truck gets to each from the router's average speed (plus the rest breaks, when
-   * on), and Open-Meteo's hourly forecast for that hour at that place. One call for all places, asked again after
+   * truck is, and the end), the time the truck gets to each from the router's average speed, and Open-Meteo's hourly
+   * forecast for that hour at that place. One call for all places, asked again after
    * `refreshMs`. Places are snapped to the 0.25° grid for the forecast (privacy, as the trip's weather).
    */
   route: {
@@ -1121,10 +1120,6 @@ export const WEATHER = {
     fallbackMph: 55,
     /** The truck further than this from the route is not driving it: the times run from the route's start. */
     offRouteM: 50_000,
-    /** Rest breaks counted into the times (US hours of service): a 30-min break after 8 h of driving, 10 h off after 11 h. */
-    breakAfterS: 8 * 3_600, breakS: 30 * 60, restAfterS: 11 * 3_600, restS: 10 * 3_600,
-    /** Whether the breaks are counted (on/off, on this device). */
-    restsKey: 'ep:wx-route-rests',
     /** Warnings: gusts at or over this, sustained wind at or over this (m/s; 40 / 30 mph), visibility under this (m). */
     gustWarnMps: 17.88, windWarnMps: 13.41, visibilityWarnM: 1_609,
     /** Rain at or below this temperature (°C) may freeze on the road. */
@@ -1372,6 +1367,7 @@ export const DEVICE_BACKUP = {
     'ep:fuel:v1', // saved fuel estimates: the bot keeps them
     'ep:last-route:v1', // the last route on the map: not a setting
     'ep:run-mph:v1', // a number worked out from recorded days
+    'ep:launches:v1', // pulling-away times worked out from recorded days
     'ep:trip-calibration-tried', // which intervals were already tried: worked out again
     'ep:work:edits:v1', // corrections: the bot keeps them
     'ep:work:enrich:v1', // fuel and weather per trip: worked out again
@@ -1416,28 +1412,64 @@ export const ENTRY = {
   loadTextMax: 8000,
 } as const;
 
-/** Driving history: conservative defaults; evidence remains in shadow mode until validated. */
-export const HISTORY = {
-  maxObservedMps: 50,
-  maxMissingFraction: 0.1,
-  alignmentToleranceMs: 2000,
-  distanceTolerance: 0.08,
-  windowDays: 90,
-  halfLifeDays: 30,
-  minLaneTrips: 3,
-  minLaneMiles: 100,
-  laneBlendMiles: 300,
-  minOverlap: 0.7,
-  maxTripWeightShare: 0.4,
-  minProspectiveIntervals: 10,
-  corridorCellDegrees: 0.001,
-  massToleranceFraction: 0.2,
-  modelVersion: 'history-2',
-  departureDbName: 'ep-departure-forecasts',
+/** Saved data of a removed feature, deleted from the device once at startup (src/state/removedData.ts). */
+export const REMOVED_DATA = {
+  doneKey: 'ep:removed-data-1',
+  databases: ['ep-history-index', 'ep-departure-forecasts'],
+  keyPrefixes: ['history:'],
+  keys: ['ep:wx-route-rests'],
 } as const;
 
 /** Tying a pay statement line under another number to the app's load (src/money/statementLinks.ts). */
 export const STATEMENT_LINK = {
   /** The app's pickup date may be this many days from the statement's. */
   pickupDays: 2,
+} as const;
+
+/** Driving habits (src/driver/): how the recorded days are read. The tightness band limits are NOT here: they are typed
+ *  into this device (src/driver/bands.ts). */
+export const DRIVER = {
+  bandsKey: 'ep:driver-bands',
+  /** Habits on or off, and the date to learn from (src/driver/prefs.ts). */
+  prefsKey: 'ep:driver-prefs',
+  /** One delivery time (no range) may be this much late and still be on time. */
+  singleTimeGraceMin: 15,
+  /** Newer data counts more: a load this many days old counts half. A habit needs this many loads. */
+  halfLifeDays: 180, minLoads: 3,
+  /** A trip counts when the recording covers this share of its loaded drive. */
+  minCoverage: 0.7,
+  longRestS: 6 * 3600, trafficMaxS: 600, truckStopNameM: 300,
+  /** A quick stop by the road: standing this long, with highway speed within two samples before and after. */
+  quick: { minS: 45, maxS: 1200, speedMph: 45, edgeSamples: 2, edgeS: 150, stopMinS: 180 },
+  /** Samples longer than this are a coarse day: not used for minute-level figures. */
+  coarseSampleS: 90,
+  /** The slow line before a shipper or receiver. */
+  gate: { speedMph: 10, radiusM: 2000 },
+  /** "Around the facility": this far (straight line) from the pickup or delivery pin. */
+  facilityRadiusM: 16_093,
+  /** A planned route is split at steps this long. */
+  splitStepM: 500,
+  gradeWindowM: 1500,
+  /** Upper edges of the grade groups (%); the last group is everything steeper. Flat is from -flatPct to flatPct. */
+  gradeEdgesPct: [-4, -2, 2, 4, 6], flatPct: 2,
+  heavyGrossLb: 60_000,
+  /** A load's speed in a context or grade group counts with at least this much driving in it. */
+  speedMinMovingS: 300,
+  /** The cruise setting counts as this many loads beside the measured speed. */
+  cruisePriorLoads: 3,
+  /** A facility's own figure needs this many visits, and is pulled toward the overall one by this many. */
+  facility: { minVisits: 2, priorVisits: 3, sameM: 500 },
+  paceMiles: [100, 250, 500, 750, 1000, 1500, 2000, 3000],
+  /** A recording hole the truck moved further than this across breaks a measurement. */
+  paceHoleM: 2000, paceStopS: 600,
+  idle: { coldF: 40, hotF: 80, minMeasuredS: 2 * 3600, cMin: 0.7, cMax: 1.3, intervalCover: 0.9 },
+  /** On time, late and why: a part this long is listed; this much rain or snow names the road; the pickup "went on
+   *  time" when the truck left no later than this after the usual leaving time. */
+  onTime: { listMin: 10, wetS: 1800, pickupSlackMin: 30 },
+  /** Predictions: loads in a band before the two ways are weighted by error; the lean is shrunk by n ÷ (n + leanLoads)
+   *  and capped at this share of the road time; a way this much worse than plain driving time over `judgeLoads` loads
+   *  is set aside; a range needs `rangeLoads` scored loads. */
+  predict: { weighLoads: 3, leanLoads: 5, leanCap: 0.1, judgeLoads: 5, worseBy: 1.25, rangeLoads: 5 },
+  /** Facts: a fuel-mileage bar needs this many fill-up intervals; a mid-length truck stop, in seconds. */
+  facts: { fuelIntervals: 4, midStopS: [1800, 7200], months: 12, hillyClimbPerM: 0.008, mpgSplitMph: 55 },
 } as const;

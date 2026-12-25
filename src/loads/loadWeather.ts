@@ -14,23 +14,21 @@ import { cellKey } from '../weather/samplePoints';
 export interface LoadWeatherDeps {
   fetchJ: typeof fetchJson;
   now: number;
-  /** Count the rest breaks into the times (the Weather screen's setting). */
-  rests: boolean;
 }
 
 /** The plan's places and arrival times for a route leaving at `leaveAt` (null or past: now). */
-export function loadPlanInput(route: Route, leaveAt: number | null, now: number, rests: boolean): RoutePlanInput {
+export function loadPlanInput(route: Route, leaveAt: number | null, now: number): RoutePlanInput {
   const pace = route.duration > 0 && route.distance > 0 ? route.distance / route.duration : (WEATHER.route.fallbackMph * 1609.344) / 3_600;
   const first = route.coordinates[0], last = route.coordinates[route.coordinates.length - 1];
   return {
-    coords: route.coordinates, doneFraction: null, startTs: Math.max(leaveAt ?? now, now), paceMps: pace, rests,
+    coords: route.coordinates, doneFraction: null, startTs: Math.max(leaveAt ?? now, now), paceMps: pace,
     routeKey: `${route.distance.toFixed(0)}|${first?.join(',') ?? ''}|${last?.join(',') ?? ''}`,
   };
 }
 
 /** The route's weather for the truck model; null when the forecast is not reached or cannot be fetched (still air). */
 export async function loadRouteWeather(route: Route, profile: Profile, leaveAt: number | null, deps: LoadWeatherDeps): Promise<SimWeather | null> {
-  const cps = planRoute(loadPlanInput(route, leaveAt, deps.now, deps.rests));
+  const cps = planRoute(loadPlanInput(route, leaveAt, deps.now));
   if (!cps.length) return null;
   const totalM = cps[cps.length - 1]!.alongM;
   // a trip that starts beyond the forecast has no weather to drive through

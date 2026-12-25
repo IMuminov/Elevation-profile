@@ -1,5 +1,5 @@
 // The Log page (owner, 2026-12-23): Fill-ups, the owner's choice E. The price paid and the MPG with their trend, on two
-// graphs that share one cursor, then the states the diesel is bought in. Driving, the other half, is src/log-page/driving/.
+// graphs that share one cursor, then the states the diesel is bought in.
 // The full list, week by week, is the screen behind "All fill-ups" (the same as Weeks → Data → Fill-ups).
 import '../styles/finance.css';
 import '../styles/fuel.css';
@@ -20,19 +20,14 @@ import { createSyncStrip } from '../sync/pendingUi';
 import { createAppFullscreenButton } from '../ui/appFullscreen';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
-import { createSegmented, type Segmented } from '../ui/segmented';
 import { createTitledPage } from '../ui/titledPage';
 import { toast } from '../ui/toast';
-import { createDrivingPage } from './driving/page';
-import type { HabitSource } from './driving/source';
 import { statesCard, statesScreen } from './statesCard';
 import { trendCards } from './trendCards';
 
 export interface LogPageDeps {
   service: LoadsService;
   fillups: FillupStore;
-  /** The recorded days behind Driving; asked for when it is first opened. */
-  habits(): Promise<HabitSource>;
   showSettings(): void;
   /** Where the login is: Weeks itself. */
   showLogin(): void;
@@ -45,28 +40,11 @@ export function mountLogPage(app: HTMLElement, deps: LogPageDeps): LogPage {
   const svc = deps.service;
   const page = createTitledPage({ page: 'log', title: 'Log', noHeading: true });
   const add: HTMLElement = h('button', { type: 'button', class: 'lg-add', 'aria-label': 'Fill up', onclick: () => addFillup(add) }, icon('fuelPump', 18), h('span', null, 'Fill up'));
-  type Part = 'fillups' | 'driving';
-  const tabs: Segmented<Part>[] = [];
-  /** The bar on top of both halves: the switch between them, full screen and Settings. */
-  const bar = (...more: HTMLElement[]): HTMLElement => {
-    const seg = createSegmented<Part>({ items: [{ id: 'fillups', label: 'Fill-ups' }, { id: 'driving', label: 'Driving' }], label: 'Log', key: 'log', onChange: showPart });
-    tabs.push(seg);
-    return h('div', { class: 'lg-top' }, seg.el, ...more, createAppFullscreenButton({ kind: 'disc' }),
-      h('button', { type: 'button', class: 'td-gear', 'aria-label': 'Settings', onclick: deps.showSettings }, h('span', { class: 'td-gear-disc' }, icon('settings', 18))));
-  };
-  const top = bar(add);
+  const top = h('div', { class: 'lg-top' }, h('span', { class: 'lg-title', 'aria-hidden': 'true' }, 'Fill-ups'), add, createAppFullscreenButton({ kind: 'disc' }),
+    h('button', { type: 'button', class: 'td-gear', 'aria-label': 'Settings', onclick: deps.showSettings }, h('span', { class: 'td-gear-disc' }, icon('settings', 18))));
   const body = h('div', { class: 'lg-body' });
   page.content.append(h('h1', { class: 'sr-only', tabindex: '-1' }, 'Log'), top, createSyncStrip(sharedOutbox(), svc), body);
-  const driving = createDrivingPage({ source: deps.habits, bar: bar(), empty: noDays });
-  page.el.append(driving.el);
   app.append(page.el);
-
-  function showPart(p: Part): void {
-    for (const t of tabs) if (t.value() !== p) t.set(p);
-    page.el.dataset.part = p;
-    if (!isOpen) return;
-    if (p === 'driving') driving.open(); else { driving.close(); render(); }
-  }
 
   const loadShapes = createStateShapesLoader();
   let shapes: StateShape[] | null | 'failed' = null;
@@ -103,9 +81,6 @@ export function mountLogPage(app: HTMLElement, deps: LogPageDeps): LogPage {
 
   const logIn = (what: string): HTMLElement => h('section', { class: 'ns-empty' }, h('p', null, `Log in on the Weeks page to see your ${what}.`),
     h('button', { type: 'button', class: 'ns-btn', onclick: deps.showLogin }, 'Open Weeks'));
-  function noDays(): HTMLElement {
-    return loadAuth() ? h('section', { class: 'ns-empty' }, h('p', null, 'No driving days yet. They come from the Trip Logger on your phone, a few minutes after this page is opened the first time.')) : logIn('driving days');
-  }
   function empty(): HTMLElement {
     const st = svc.status();
     if (!loadAuth()) return logIn('fill-ups');
@@ -138,7 +113,7 @@ export function mountLogPage(app: HTMLElement, deps: LogPageDeps): LogPage {
 
   let drawn = '';
   const sig = (): string => JSON.stringify([deps.fillups.all(), loadAuth() !== null, deps.fillups.all().length ? '' : svc.status().phase]);
-  const update = (): void => { if (!isOpen) return; driving.refresh(); const s = sig(); if (s !== drawn) { drawn = s; render(); } };
+  const update = (): void => { if (!isOpen) return; const s = sig(); if (s !== drawn) { drawn = s; render(); } };
   deps.fillups.subscribe(update);
   svc.subscribe(update);
   const fresh = (): void => { if (isOpen && document.visibilityState === 'visible' && loadAuth()) void svc.refreshIfStale(LOADS.refreshMinGapMs); };
@@ -150,12 +125,11 @@ export function mountLogPage(app: HTMLElement, deps: LogPageDeps): LogPage {
       page.open();
       drawn = sig();
       render();
-      showPart(tabs[0]!.value());
       readShapes();
       fresh();
       window.clearInterval(poll);
       poll = window.setInterval(fresh, LOADS.pollMs);
     },
-    close() { isOpen = false; selected = null; driving.close(); page.close(); window.clearInterval(poll); },
+    close() { isOpen = false; selected = null; page.close(); window.clearInterval(poll); },
   };
 }

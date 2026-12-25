@@ -1,9 +1,9 @@
-// Weather along the route: the places and times (rest breaks included), the forecast's parsing and warnings, the words,
+// Weather along the route: the places and times, the forecast's parsing and warnings, the words,
 // and the service's asking (once, again when due, a failure in words). Made-up route and forecast; no network.
 import { describe, expect, it, vi } from 'vitest';
 import { WEATHER } from '../../../src/config';
 import type { LngLat } from '../../../src/types';
-import { checkpointDistances, cumulative, planRoute, pointAlong, routeWeatherInput, withRests, type RoutePlanInput } from '../../../src/weather/routePlan';
+import { checkpointDistances, cumulative, planRoute, pointAlong, routeWeatherInput, type RoutePlanInput } from '../../../src/weather/routePlan';
 import { arrivalText, hazardsOf, hourAt, inText, parseRouteForecast, routeForecastUrl, skyText, windText, type ForecastHour } from '../../../src/weather/routeForecast';
 import { createRouteWeatherService } from '../../../src/weather/routeForecastService';
 
@@ -13,7 +13,7 @@ const MI = 1609.344;
 const COORDS: LngLat[] = Array.from({ length: 11 }, (_, i) => [-100 + i, 40]);
 const T0 = Date.UTC(2026, 11, 18, 15, 0); // 09:00 in Chicago
 
-const input = (p: Partial<RoutePlanInput> = {}): RoutePlanInput => ({ coords: COORDS, doneFraction: null, startTs: T0, paceMps: 25, rests: false, routeKey: 'r1', ...p });
+const input = (p: Partial<RoutePlanInput> = {}): RoutePlanInput => ({ coords: COORDS, doneFraction: null, startTs: T0, paceMps: 25, routeKey: 'r1', ...p });
 
 const hour = (p: Partial<ForecastHour> = {}): ForecastHour => ({ ts: T0, tempC: 5, precipPct: 0, precipMm: 0, code: 0, windMps: 4, windFromDeg: 270, gustMps: 6, visibilityM: 20_000, isDay: true, dewC: null, surfaceC: null, cloudPct: null, ...p });
 
@@ -35,13 +35,6 @@ describe('route places and times', () => {
     expect(p[0]).toBeCloseTo(-99.5, 5);
     expect(pointAlong(COORDS, cum, 1e9)).toEqual([-90, 40]);
   });
-  it('counts a 30-min break after 8 h of driving and 10 h off after 11 h', () => {
-    expect(withRests(7 * 3600)).toBe(7 * 3600);
-    expect(withRests(9 * 3600)).toBe(9.5 * 3600);
-    expect(withRests(11 * 3600)).toBe(11.5 * 3600);
-    expect(withRests(12 * 3600)).toBe((12 + 10 + 0.5) * 3600);
-    expect(withRests(20 * 3600)).toBe((20 + 10 + 0.5 + 0.5) * 3600);
-  });
   it('arrival times at the pace, from the truck while driving', () => {
     const cps = planRoute(input());
     expect(cps[0]!.kind).toBe('start');
@@ -52,22 +45,23 @@ describe('route places and times', () => {
     expect(live[0]!.kind).toBe('here');
     expect(live[0]!.arriveTs).toBe(T0);
     expect(live[live.length - 1]!.aheadM).toBeCloseTo(end.aheadM / 2, -1);
-    const rested = planRoute(input({ rests: true, paceMps: 10 }));
-    expect(rested[rested.length - 1]!.arriveTs - T0).toBeGreaterThan((end.aheadM / 10) * 1000 + 10 * H);
+    // plain driving time, however long the drive: nothing is added along the way
+    const slow = planRoute(input({ paceMps: 10 }));
+    expect(slow[slow.length - 1]!.arriveTs - T0).toBeCloseTo((end.aheadM / 10) * 1000, -1);
   });
   it('reads the route, the truck and the pace off the app state', () => {
     const route = { coordinates: COORDS, distance: 853_000, duration: 853_000 / 25, provider: 'valhalla' as const };
     const s = { routes: [route], activeRouteIndex: 0, liveMode: 'off' as const, progress: null, profile: null };
-    const a = routeWeatherInput(s, { now: T0, leaveAt: T0 + H, rests: true })!;
+    const a = routeWeatherInput(s, { now: T0, leaveAt: T0 + H })!;
     expect(a.doneFraction).toBeNull();
     expect(a.startTs).toBe(T0 + H);
     expect(a.paceMps).toBeCloseTo(25);
-    expect(routeWeatherInput({ ...s, routes: [] }, { now: T0, leaveAt: null, rests: true })).toBeNull();
+    expect(routeWeatherInput({ ...s, routes: [] }, { now: T0, leaveAt: null })).toBeNull();
     const profile = { stats: { totalDistance: 850_000 } } as never;
-    const b = routeWeatherInput({ ...s, liveMode: 'gps', profile, progress: { distanceAlong: 425_000, offsetMeters: 0, segmentIndex: 0, offRoute: false, snapped: [0, 0] } }, { now: T0, leaveAt: T0 + H, rests: true })!;
+    const b = routeWeatherInput({ ...s, liveMode: 'gps', profile, progress: { distanceAlong: 425_000, offsetMeters: 0, segmentIndex: 0, offRoute: false, snapped: [0, 0] } }, { now: T0, leaveAt: T0 + H })!;
     expect(b.doneFraction).toBeCloseTo(0.5);
     expect(b.startTs).toBe(T0); // driving: from now, whatever "Leaving" says
-    const far = routeWeatherInput({ ...s, liveMode: 'gps', profile, progress: { distanceAlong: 850_000, offsetMeters: 400_000, segmentIndex: 0, offRoute: true, snapped: [0, 0] } }, { now: T0, leaveAt: null, rests: true })!;
+    const far = routeWeatherInput({ ...s, liveMode: 'gps', profile, progress: { distanceAlong: 850_000, offsetMeters: 400_000, segmentIndex: 0, offRoute: true, snapped: [0, 0] } }, { now: T0, leaveAt: null })!;
     expect(far.doneFraction).toBeNull(); // hundreds of miles off the route: not driving it yet
   });
 });

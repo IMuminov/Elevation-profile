@@ -3,7 +3,7 @@ import type { Load } from '../../../src/loads/api';
 import { MILEAGE } from '../../../src/config';
 import {
   addOffTruck, addSwap, currentReadings, removeOffTruck, removeSwap,
-  addReading, createMileageStore, mileageHistory, parseLog, parseMilesText, removeReading, seedLog, splitReading, type MileageLog,
+  addReading, createMileageStore, mileageHistory, parseLog, parseMilesText, removeReading, emptyLog, splitReading, type MileageLog,
 } from '../../../src/loads/mileage';
 import type { KeyValueStorage } from '../../../src/truck/state/truckStore';
 
@@ -15,13 +15,13 @@ const mk = (id: string, pickup: string | null, delivery: string | null, loaded: 
   delivery: delivery === null ? null : { when: delivery, address: WI, zip: null },
   miles: { deadhead, loaded, total },
 });
-const LOG: MileageLog = { start: { date: '2026-12-03', place: 'Allentown, PA' }, readings: [{ id: 'a', date: '2026-12-11', miles: 6246.9 }], swaps: [], offTruck: [] };
+const LOG: MileageLog = { start: { date: '2026-12-02', place: 'Springfield, OH' }, readings: [{ id: 'a', date: '2026-12-11', miles: 5432.1 }], swaps: [], offTruck: [] };
 
-describe('seed', () => {
-  it('starts at the Allentown pickup with the 12/11 reading', () => {
-    const s = seedLog();
-    expect(s.start).toEqual({ date: '2026-12-03', place: 'Allentown, PA' });
-    expect(s.readings).toEqual([{ id: 'seed-2026-12-11', date: '2026-12-11', miles: 6246.9 }]);
+describe('a device with nothing saved', () => {
+  it('starts with an empty log: no real reading is built in', () => {
+    const s = emptyLog();
+    expect(s.start).toEqual({ date: MILEAGE.noStart, place: '' });
+    expect(s.readings).toEqual([]);
   });
 });
 
@@ -39,7 +39,7 @@ describe('splitReading', () => {
   it('counts loads picked up on/after the start and delivered by the reading', () => {
     expect(s.counted.map((c) => c.load.id)).toEqual(['a', 'b', 'c']);
     expect(s.loaded).toBe(2650);
-    expect(s.other).toBeCloseTo(6246.9 - 2650, 6);
+    expect(s.other).toBeCloseTo(5432.1 - 2650, 6);
   });
   it('sums the deadhead the load board listed and lists loads still in progress', () => {
     expect(s.listedDeadhead).toBe(70);
@@ -58,7 +58,7 @@ describe('readings', () => {
   it('adds in date order, replaces the same date, refuses going backwards or before the start', () => {
     const one = addReading(LOG, { id: 'b', date: '2026-12-08', miles: 4000 });
     expect(one.ok && one.log.readings.map((r) => r.id)).toEqual(['b', 'a']);
-    expect(addReading(LOG, { id: 'c', date: '2026-12-12', miles: 6000 }).ok).toBe(false);
+    expect(addReading(LOG, { id: 'c', date: '2026-12-12', miles: 5000 }).ok).toBe(false);
     expect(addReading(LOG, { id: 'c', date: '2026-12-08', miles: 7000 }).ok).toBe(false);
     expect(addReading(LOG, { id: 'c', date: '2026-12-01', miles: 10 }).ok).toBe(false);
     const same = addReading(LOG, { id: 'd', date: '2026-12-11', miles: 6300 });
@@ -72,11 +72,11 @@ describe('readings', () => {
     expect(hist.map((x) => x.reading.id)).toEqual(['a', 'b']);
     expect(hist[1]!.sincePrev).toBeNull();
     expect(hist[0]!.sincePrev?.loaded).toBe(1000);
-    expect(hist[0]!.sincePrev?.driven).toBeCloseTo(4246.9, 6);
+    expect(hist[0]!.sincePrev?.driven).toBeCloseTo(3432.1, 6);
   });
   it('reads typed miles', () => {
-    expect(parseMilesText('6,246.9')).toEqual({ ok: true, value: 6246.9 });
-    expect(parseMilesText('6246.9 mi')).toEqual({ ok: true, value: 6246.9 });
+    expect(parseMilesText('5,432.1')).toEqual({ ok: true, value: 5432.1 });
+    expect(parseMilesText('5432.1 mi')).toEqual({ ok: true, value: 5432.1 });
     expect(parseMilesText('abc').ok).toBe(false);
     expect(parseMilesText('-5').ok).toBe(false);
     expect(parseMilesText(String(MILEAGE.maxMiles + 1)).ok).toBe(false);
@@ -88,15 +88,15 @@ describe('store', () => {
     const data = new Map<string, string>();
     return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => { data.set(k, v); } };
   };
-  it('starts from the seed, saves and reads back, drops bad readings', () => {
+  it('starts empty, saves and reads back, drops bad readings', () => {
     const s = mem();
     const a = createMileageStore(s);
-    expect(a.get()).toEqual(seedLog());
+    expect(a.get()).toEqual(emptyLog());
     a.set({ ...LOG, readings: [...LOG.readings, { id: 'x', date: 'nope', miles: 5 }] });
     expect(createMileageStore(s).get()).toEqual(LOG);
     s.data.set(MILEAGE.storageKey, '{bad');
-    expect(createMileageStore(s).get()).toEqual(seedLog());
-    expect(parseLog({ start: { date: '2026-12-03' }, readings: [{ id: 'z', date: '2026-12-04', miles: -1 }] }).readings).toEqual([]);
+    expect(createMileageStore(s).get()).toEqual(emptyLog());
+    expect(parseLog({ start: { date: '2026-12-02' }, readings: [{ id: 'z', date: '2026-12-04', miles: -1 }] }).readings).toEqual([]);
   });
 });
 

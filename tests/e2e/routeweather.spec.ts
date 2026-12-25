@@ -27,7 +27,7 @@ test('Compare routes shows each route\'s weather head to head; the sheet puts th
   // one row opens the comparison: a column per route, the selected one marked, leaving now
   await card.getByRole('button', { name: /Weather on each route/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Weather on each route' });
-  await expect(sheet.locator('.wx-lead')).toContainText('Leaving now, with the rest breaks.');
+  await expect(sheet.locator('.wx-lead')).toContainText('Leaving now. Each place');
   const cols = sheet.locator('.wx-col');
   await expect(cols).toHaveCount(2);
   await expect(cols.first()).toHaveAttribute('data-selected', 'true');
@@ -70,7 +70,7 @@ test('Leave: a later start moves the weather, the arrival and the times on the w
   const weather = card.locator('.hh-row[data-factor="weather"] .hh-cell').first();
   await expect(weather.locator('.hh-main')).toContainText('Black ice likely', { timeout: 15_000 });
   const time = card.locator('.hh-row[data-factor="time"] .hh-sub').first();
-  await expect(time).toHaveText(/driving \+ breaks · there [A-Z][a-z]{2} \d\d:\d\d$/);
+  await expect(time).toHaveText(/^there [A-Z][a-z]{2} \d\d:\d\d$/);
   const arriveNow = await time.textContent();
   const wxNow = await weather.locator('.hh-sub').textContent();
 

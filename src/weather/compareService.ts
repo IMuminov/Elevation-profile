@@ -1,7 +1,7 @@
 // The weather on every route found, for comparing them side by side (src/ui/routeWeather.ts). Each route's 50-mile
-// places at the hour the truck is there, leaving at the leave time (set on the Route card) or now, with the
-// rest breaks when they are on. One forecast call for all the routes (src/weather/routesForecast.ts); the places listed
-// are named one at a time, politely. Network and clock injected.
+// places at the hour the truck is there, leaving at the leave time (set on the Route card) or now, at plain driving
+// pace. One forecast call for all the routes (src/weather/routesForecast.ts); the places listed are named one at a
+// time, politely. Network and clock injected.
 import { REVERSE_GEOCODE_INTERVAL_MS, WEATHER } from '../config';
 import type { Store } from '../state/store';
 import { leaveSource, leaveTs } from '../tolls/leave';
@@ -26,8 +26,6 @@ export interface WeatherCompareState {
   best: number | null;
   /** When the trip starts (ms). */
   leaveTs: number;
-  /** Times count the rest breaks. */
-  rests: boolean;
 }
 
 export interface WeatherCompare {
@@ -42,7 +40,6 @@ export interface WeatherCompareDeps {
   /** "City, ST" of a place (null when not found). */
   name?(p: LngLat): Promise<string | null>;
   now?(): number;
-  rests?(): boolean;
   /** Wait between two name lookups (ms). */
   nameGapMs?: number;
 }
@@ -53,8 +50,7 @@ export function createWeatherCompare(deps: WeatherCompareDeps): WeatherCompare {
   const { store, tolls } = deps;
   const forecast = deps.forecast ?? createRoutesForecast();
   const now = (): number => (deps.now ?? Date.now)();
-  const rests = (): boolean => deps.rests?.() ?? true;
-  let state: WeatherCompareState = { status: 'idle', routes: [], best: null, leaveTs: 0, rests: true };
+  let state: WeatherCompareState = { status: 'idle', routes: [], best: null, leaveTs: 0 };
   const subs = new Set<() => void>();
   const emit = (): void => { for (const f of [...subs]) f(); };
   const names = new Map<string, string | null>();
@@ -98,14 +94,14 @@ export function createWeatherCompare(deps: WeatherCompareDeps): WeatherCompare {
       return;
     }
     const departure = tolls.get().settings.departure;
-    const key = JSON.stringify([routes.map((r) => [r.distance, r.coordinates[0], r.coordinates.at(-1)]), departure ?? 'now', rests()]);
+    const key = JSON.stringify([routes.map((r) => [r.distance, r.coordinates[0], r.coordinates.at(-1)]), departure ?? 'now']);
     if (key === lastKey && now() - fetchedAt < WEATHER.route.refreshMs) return;
     const mine = ++seq;
     if (key !== lastKey) { raw = []; state = { ...state, routes: [], best: null }; }
     lastKey = key;
-    state = { ...state, status: 'loading', leaveTs: leaveTs(departure, now()), rests: rests() };
+    state = { ...state, status: 'loading', leaveTs: leaveTs(departure, now()) };
     emit();
-    const inputs = routes.map((_, i) => routeWeatherInput({ routes, activeRouteIndex: i, liveMode: 'off', progress: null, profile: null }, { now: now(), leaveAt: departure, rests: rests() })!);
+    const inputs = routes.map((_, i) => routeWeatherInput({ routes, activeRouteIndex: i, liveMode: 'off', progress: null, profile: null }, { now: now(), leaveAt: departure })!);
     const got = await forecast.rowsFor(inputs);
     if (mine !== seq) return;
     fetchedAt = now();

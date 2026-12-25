@@ -73,7 +73,7 @@ export async function exportFiles(src: ExportSources): Promise<ExportFile[]> {
   files.push({ name: 'device/local-storage.json', bytes: json(local) });
   counts['local-storage keys'] = Object.keys(local).length;
 
-  // every IndexedDB store: recorded days, day facts, the offline copy of the bot, history, weather
+  // every IndexedDB store: recorded days, day facts, the offline copy of the bot, weather
   let dbs: StoreDump[] = [];
   try { dbs = await src.databases(); } catch { notes.push('The databases on this device could not be read.'); }
   for (const d of dbs) {
@@ -128,7 +128,6 @@ coordinates [longitude, latitude]; money is US dollars. The website's code is gi
     \`ep-trip/summaries\`: one line per recorded day; \`ep-trip/facts\`: the day facts, a digest of every recorded day
     (minute samples with position and speed, stops, driving segments, holes).
   - \`ep-sync/kv\`: the last good copy of the bot's data; \`ep-sync/outbox\`: changes waiting to reach the bot.
-  - \`ep-history-index\`, \`ep-departure-forecasts\`: past routes and the fuel forecasts made before leaving.
   - \`ep-weather\`: weather that was looked up (a cache).
 ${notes.length ? `\n## Notes\n${notes.map((n) => `- ${n}`).join('\n')}\n` : ''}`;
 }

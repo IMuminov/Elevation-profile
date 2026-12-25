@@ -91,7 +91,7 @@ describe('head to head in words', () => {
     expect(cellText(south, 'cost', 'imperial')).toEqual({ main: '$650', sub: 'tolls $38 · fuel $612' });
     expect(cellText(base({ cost: null, tolls: null }), 'cost', 'imperial')).toEqual({ main: '$600 + tolls', sub: 'tolls not priced' });
     expect(cellText(base({ climbM: null }), 'climb', 'imperial').main).toBe('Measuring…');
-    expect(cellText(base({ seconds: 14 * H, tripS: 24.5 * H, arrive: 'Tue 14:30' }), 'time', 'imperial')).toEqual({ main: '24 h 30 m', sub: '14 h 00 m driving + breaks · there Tue 14:30' });
+    expect(cellText(base({ seconds: 14 * H, tripS: 24.5 * H, arrive: 'Tue 14:30' }), 'time', 'imperial')).toEqual({ main: '24 h 30 m', sub: 'there Tue 14:30' });
     expect(diffText(rows[1]!, 'a', 'imperial')).toBe('+1 h 36 m');
     expect(diffText(rows[1]!, 'b', 'imperial')).toBe('');
     expect(diffText(rows[0]!, 'b', 'imperial')).toBe('');

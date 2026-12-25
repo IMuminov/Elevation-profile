@@ -3,7 +3,7 @@
 // lacks the calls). Two "devices" share one fake bot. Everything made up.
 import { describe, expect, it } from 'vitest';
 import type { LoadsAuth } from '../../../src/loads/auth';
-import { createMileageStore, seedLog, type MileageLog } from '../../../src/loads/mileage';
+import { createMileageStore, emptyLog, type MileageLog } from '../../../src/loads/mileage';
 import { createCostStore, defaultCosts, type CostSettings } from '../../../src/money/costs';
 import { BotWorkError, parseRemoteFacts, type RemoteFacts } from '../../../src/work/botWork';
 import type { DayFacts } from '../../../src/work/dayFacts';
@@ -29,7 +29,7 @@ const record = (loadId: string, madeAt: number): EnrichRecord => ({
 const facts = (date: string, rows: number, deviceId = 'P1'): DayFacts => ({ ...FIXTURE_FACTS[0]!, date, rows, deviceId });
 
 describe('the costs merged three ways', () => {
-  const base: CostsCopy = { costs: costs({ fixedWeekly: { truckPayment: 500, insurance: 200, permits: 0, iftaFee: 0, other: 0 }, oneOffs: [oneOff('a', 10), oneOff('b', 20)] }), mileage: seedLog() };
+  const base: CostsCopy = { costs: costs({ fixedWeekly: { truckPayment: 500, insurance: 200, permits: 0, iftaFee: 0, other: 0 }, oneOffs: [oneOff('a', 10), oneOff('b', 20)] }), mileage: emptyLog() };
 
   it('my change applied to theirs: a field each, rows added on both sides, a row removed here', () => {
     const mine = clone(base);
@@ -69,8 +69,8 @@ describe('bodies and lists', () => {
   });
 
   it('an older bot sends no work', () => {
-    expect(parseRemoteWork(undefined, seedLog())).toBeNull();
-    expect(parseRemoteWork({ edits: { L1: { v: 1, pickupTs: 1 }, L2: { v: 9 } }, enrich: { bad: {} }, costs: null }, seedLog()))
+    expect(parseRemoteWork(undefined, emptyLog())).toBeNull();
+    expect(parseRemoteWork({ edits: { L1: { v: 1, pickupTs: 1 }, L2: { v: 9 } }, enrich: { bad: {} }, costs: null }, emptyLog()))
       .toEqual({ edits: { L1: { v: 1, pickupTs: 1 } }, seen: {}, enrich: {}, costs: null });
   });
 });
@@ -153,7 +153,7 @@ describe('the sync with the bot', () => {
     const bot = fakeBot();
     const a = device(bot);
     a.costStore.set(withCost(a.costStore.get(), oneOff('p1', 25)));
-    const log: MileageLog = { ...seedLog(), readings: [...seedLog().readings, { id: 'r2', date: '2026-12-12', miles: 7000 }] };
+    const log: MileageLog = { ...emptyLog(), readings: [...emptyLog().readings, { id: 'r2', date: '2026-12-12', miles: 7000 }] };
     a.mileage.set(log);
     await a.read(); // the bot has none: this device's copy is sent
     expect(bot.costs?.rev).toBe(1);
@@ -190,7 +190,7 @@ describe('the sync with the bot', () => {
     const bot = fakeBot();
     const a = device(bot);
     await a.read();
-    bot.costs = { rev: 5, costs: costs({ maintPerMile: 0.15 }), mileage: seedLog() };
+    bot.costs = { rev: 5, costs: costs({ maintPerMile: 0.15 }), mileage: emptyLog() };
     await a.read();
     expect(a.costStore.get().maintPerMile).toBe(0.15);
     expect(a.sync.state().costsRev).toBe(5);

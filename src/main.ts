@@ -51,7 +51,8 @@ import { createTollStore } from './tolls/state';
 import { createWeatherCompare } from './weather/compareService';
 import { createRouteClimbs } from './profile/routeClimbs';
 import { createRoutesForecast } from './weather/routesForecast';
-import { restsOn, sharedRouteWeather } from './weather/sharedRouteWeather';
+import { sharedRouteWeather } from './weather/sharedRouteWeather';
+import { removeRetiredData } from './state/removedData';
 import { toast } from './ui/toast';
 
 declare global {
@@ -69,6 +70,8 @@ followDeviceTheme();
 mountCompactFlag();
 
 const store = createStore({ ...defaultState(), ...loadSettings() });
+// once per device: what a removed feature had saved
+try { void removeRetiredData(localStorage, typeof indexedDB === 'undefined' ? null : indexedDB); } catch { /* storage blocked */ }
 store.subscribe(
   ['units', 'routingProvider', 'orsApiKey', 'terrain', 'lookaheadMeters', 'alertsEnabled', 'smoothing', 'vehicle', 'mapMode'],
   (s) => saveSettings(s),
@@ -179,8 +182,12 @@ const workSvc = () => (workP ??= Promise.all([import('./work/service'), import('
       // a reading saved does not rebuild the model: only a truck change or a time not in the truck does
       truck: { get: () => truck, subscribe: (fn) => mileage.subscribe(() => { const next = truckOf(mileage.get()); if (JSON.stringify(next) !== JSON.stringify(truck)) { truck = next; fn(); } }) },
     });
-    void import('./history/runtime').then(({ startHistory }) =>
-      startHistory(work, () => pipe.facts.current(), () => fillups.all(), () => enrich.all()));
+    // the fuel plan's idle uses the engine time the recorded work knows for each fill-up interval
+    void import('./fuel/idlePlan').then(({ publishEngineTimes }) => {
+      const publish = () => publishEngineTimes(work.get().engine);
+      work.subscribe(publish);
+      publish();
+    }).catch(() => undefined);
     // Part 9: the fuel model, terrain and weather of each closed trip and gap, in the background (its own chunk)
     void import('./work/appEnrich').then((m) => m.startEnrich({ work, pipe, store: enrich, fillups })).catch(() => undefined);
     return work;
@@ -191,19 +198,21 @@ const weeksPage = () => (weeksP ??= Promise.all([import('./weeks-page/page'), im
     service, work, fuel, edits: eds.sharedEditsStore(), fillups: fs.sharedFillups(), costs: cs.sharedCostStore(), settlements: ss.sharedSettlements(), pipeline: pipe.pipeline,
     showSettings: () => shell.go('settings'), showMap: () => shell.go('map'), onShowRoute: showLoadRoute,
   })));
-// Log: Fill-ups (price, MPG, the states the diesel is bought in) and Driving (the recorded days as a road).
-const habits = () => Promise.all([import('./log-page/driving/source'), pipeline(), loadsSvc(), import('./loads/mileage'), import('./stops/load'), import('./trip/tripStore')])
-  .then(async ([m, pipe, svc, ml, st, ts]) => {
-    const mileage = ml.sharedMileage();
-    return m.createHabitSource({
-      facts: () => pipe.facts.current(), loads: () => svc.current(), places: () => pipe.pipeline.places(), offTruck: () => mileage.get().offTruck,
-      truckStops: st.createStopsLoader(), raw: await ts.sharedTripStore(),
-      subscribe: (fn) => { pipe.facts.subscribe(fn); pipe.pipeline.subscribe(fn); mileage.subscribe(fn); },
-    });
-  });
+// Log: Fill-ups (price, MPG, the states the diesel is bought in).
 const logPage = () => Promise.all([import('./log-page/page'), import('./fuel/fillupStore'), loadsSvc()]).then(([m, fs, service]) => m.mountLogPage(qs('#app'), {
-  service, fillups: fs.sharedFillups(), habits, showSettings: () => shell.go('settings'), showLogin: () => shell.go('weeks'),
+  service, fillups: fs.sharedFillups(), showSettings: () => shell.go('settings'), showLogin: () => shell.go('weeks'),
 }));
+// Settings → Driving habits (Android app only): what it reads. The planned route is the load's route on the map, when
+// one is there; none is asked for.
+const habitsDeps: import('./driver-page/source').HabitsAppDeps = {
+  loads: loadsSvc, work: workSvc, pipeline, units: () => store.get().units, showLogin: () => shell.go('weeks'),
+  route: () => {
+    const s = store.get(), coords = s.routes[s.activeRouteIndex]?.coordinates;
+    if (s.routeSource.kind !== 'load' || !coords) return null;
+    const pts = s.profile?.points;
+    return { loadId: s.routeSource.loadId, coords, profile: pts ? { d: pts.map((p) => p.d), e: pts.map((p) => p.e), g: pts.map((p) => p.grade) } : null };
+  },
+};
 // Opening the Map during a live load puts that load's route on the map (never over a route the user made).
 let autoRouting = false;
 let skipAutoOnce = false; // the user just asked for a particular load's route: do not swap it for the live load's
@@ -283,7 +292,7 @@ store.subscribe(['routes'], wantTruck);
 wantTruck(store.get());
 // the weather along every route found, for comparing them (one forecast call for all; the active route's places come
 // from the forecast the Weather screen already has)
-const routeWx = createWeatherCompare({ store, tolls, forecast: createRoutesForecast({ shared: sharedRouteWeather() }), name: (p) => import('./geocode/photon').then((m) => m.reverseCity(p)), rests: restsOn });
+const routeWx = createWeatherCompare({ store, tolls, forecast: createRoutesForecast({ shared: sharedRouteWeather() }), name: (p) => import('./geocode/photon').then((m) => m.reverseCity(p)) });
 // the climb of every route found, for comparing them (the selected route's from its chart, the others after it)
 const routeClimbs = createRouteClimbs(store);
 const modeBox = createModeBox(store, { route: createRouteCard(store, tolls, routeFuel, routeWx, routeClimbs), elevation: elevationCard.el });
@@ -316,7 +325,7 @@ const shell = mountShell({
     log: lazyPage('Log', logPage),
     // deferred: on the first show the shell calls this while main.ts is still running
     map: { show: () => { queueMicrotask(startMap); mapRef?.resize(); }, hide: () => undefined },
-    settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app'), { showMoney: () => shell.go('weeks'), work: () => loggedIn().then((yes) => (yes ? workSvc().then((w) => w.get()) : null)) }))),
+    settings: lazyPage('Settings', () => import('./settings-page/page').then((m) => m.mountSettingsPage(qs('#app'), { showMoney: () => shell.go('weeks'), habits: habitsDeps, work: () => loggedIn().then((yes) => (yes ? workSvc().then((w) => w.get()) : null)) }))),
   },
   onMapShown: () => { requestAnimationFrame(() => mapRef?.resize()); autoLiveRoute(); },
   // a phone showing the graph over the map: the Map item brings the map back
@@ -338,7 +347,7 @@ window.addEventListener('ep:start-nav', (e) => {
 // settled, when the app did not open on Weeks or Today (which fetch them themselves).
 if (tabFromUrl(location.href) !== 'weeks' && tabFromUrl(location.href) !== 'today') window.setTimeout(() => {
   // Settings and Map can be the first page after a reload. Start the same work
-  // subscription here so both can restore history and lock actual departures.
+  // subscription here so both have the recorded work's engine times.
   void loggedIn().then(async (yes) => {
     if (yes) await Promise.allSettled([savedLoads(), workSvc()]);
   }).catch(() => undefined);

@@ -48,8 +48,6 @@ export function warningText(rows: readonly RouteWeatherRow[], now: number): stri
 export function routeWeatherSection(o: {
   svc: Pick<RouteWeatherService, 'get' | 'subscribe'>;
   now(): number;
-  rests: boolean;
-  setRests(on: boolean): void;
   setLeaveAt(ts: number | null): void;
 }): RouteWeatherSection {
   const note = h('p', { class: 'rw-note' });
@@ -64,11 +62,8 @@ export function routeWeatherSection(o: {
   });
   const now0 = h('button', { type: 'button', class: 'rw-now-btn', onclick: () => { leave.value = ''; o.setLeaveAt(null); draw(); } }, 'Now');
   const leaveRow = h('div', { class: 'rw-leave' }, h('label', { for: 'rw-leave' }, 'Leaving'), leave, now0);
-  const rests = h('input', { type: 'checkbox', id: 'rw-rests', checked: o.rests });
-  rests.addEventListener('change', () => o.setRests(rests.checked));
-  const restRow = h('div', { class: 'rw-rests' }, rests, h('label', { for: 'rw-rests' }, 'Count rest breaks (30 min after 8 h of driving, 10 h after 11 h)'));
   const el = h('section', { class: 'td-card rw-card', 'aria-label': 'Weather along the route' },
-    h('h2', { class: 'rw-title' }, 'Along the route'), note, leaveRow, restRow, warn, list, foot);
+    h('h2', { class: 'rw-title' }, 'Along the route'), note, leaveRow, warn, list, foot);
 
   let key = '';
   let shown = 0;
@@ -76,7 +71,6 @@ export function routeWeatherSection(o: {
     const s: RouteWeatherState = o.svc.get();
     const now = o.now();
     leaveRow.hidden = s.live || s.status === 'no-route';
-    restRow.hidden = s.status === 'no-route';
     now0.setAttribute('aria-pressed', String(!leave.value));
     leave.min = localInputValue(now - 60_000);
     note.textContent = s.status === 'no-route'

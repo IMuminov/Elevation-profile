@@ -1,6 +1,5 @@
 // The pipeline of §5.2 wired to the app: the bot (logged in with Telegram), the recorded days kept on this device,
 // the facts store, the public geocoder with a cache kept in localStorage. Runs with the app and after every bot read.
-import { indexLocalDays } from '../history/importLocal';
 import { WORK } from '../config';
 import { searchPlaces } from '../geocode/photon';
 import { loadAuth } from '../loads/auth';
@@ -11,6 +10,7 @@ import { prepareDay } from '../trip/tripData';
 import { sharedTripStore } from '../trip/tripStore';
 import type { LngLat } from '../types';
 import { getFacts, listFacts } from './botWork';
+import { indexLocalDays } from './importLocal';
 import { dateIn } from './clock';
 import { parseFacts } from './dayFacts';
 import { sharedFactsStore, type FactsStore } from './factsStore';

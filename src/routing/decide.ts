@@ -31,7 +31,7 @@ export interface RouteFacts {
   fuel: number;
   /** Driving time (s); 0 when unknown. */
   seconds: number;
-  /** Time from leaving to arriving (s), the rest breaks included when they are counted; 0 when unknown. */
+  /** Time from leaving to arriving (s); 0 when unknown. */
   tripS: number;
   /** "Tue 14:30": when it gets there; null when unknown. */
   arrive: string | null;

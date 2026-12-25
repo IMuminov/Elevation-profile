@@ -50,7 +50,7 @@ describe('weatherScreen', () => {
     row(4),
   ];
   it('black ice ahead takes the big card, then the other hazards small, then a stop before it', () => {
-    const stop: StopAhead = { stop: { alongM: 120 * MI, offM: 100, stop: { ref: '1', brand: 'pilot', name: 'Made-up Travel Center', lngLat: [0, 0], street: '', city: 'Townsville', state: 'WY' } }, arriveTs: T0 + 2.5 * H, timezone: 'America/Denver', restNote: 'your 10-h break is due about 10:30 MST' };
+    const stop: StopAhead = { stop: { alongM: 120 * MI, offM: 100, stop: { ref: '1', brand: 'pilot', name: 'Made-up Travel Center', lngLat: [0, 0], street: '', city: 'Townsville', state: 'WY' } }, arriveTs: T0 + 2.5 * H, timezone: 'America/Denver' };
     const t = setup(ROWS, { stop });
     expect(q('.wxh').dataset.kind).toBe('ice');
     expect(q('.wxh-cap').textContent).toBe('Black ice · in 3 h 36 min');
@@ -63,7 +63,7 @@ describe('weatherScreen', () => {
     expect(tiles.map((x) => `${x.textContent}:${x.dataset.level}`)).toEqual(['SnowFrom 09:12:2', 'WindGusts 58:2', 'RainNone:0']);
     expect(q('.wx2-stop').hidden).toBe(false);
     expect(q('.wx2-stop-where').textContent).toBe('Made-up Travel Center, Townsville, WY · 10:30 MST');
-    expect(q('.wx2-stop-why').textContent).toBe('60 mi before Town 3 · your 10-h break is due about 10:30 MST');
+    expect(q('.wx2-stop-why').textContent).toBe('60 mi before Town 3');
     q('.wx2-stop-map').click();
     expect(t.showMap).toHaveBeenCalled();
     expect(t.along.start).toHaveBeenCalled();

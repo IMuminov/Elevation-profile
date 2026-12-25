@@ -7,16 +7,12 @@ import type { CandidateRow, Ranking } from '../tolls/rank';
 import { routeTitle } from '../tolls/compareView';
 import { formatDistance, type Units } from '../util/units';
 import { placeName } from '../weather/hazardSummary';
-import { withRests } from '../weather/routePlan';
 import { arriveText, dayClock } from '../weather/routesCompare';
 import type { WeatherCompareState } from '../weather/compareService';
 import { h } from './dom';
 
-/** When the trip starts (ms), now, and whether the rest breaks are counted. */
-export interface TripStart { leaveTs: number; now: number; rests: boolean }
-
-/** Time from leaving to arriving (s), with the rest breaks when they are counted. */
-export const tripSeconds = (driveS: number, rests: boolean): number => (rests ? withRests(driveS) : driveS);
+/** When the trip starts (ms), and now. */
+export interface TripStart { leaveTs: number; now: number }
 
 /** What the comparison knows of each route. */
 export function routeFacts(rk: Ranking, wx: WeatherCompareState | null, climb: (i: number) => number | null, start: TripStart, units: Units = 'imperial'): RouteFacts[] {
@@ -26,7 +22,7 @@ export function routeFacts(rk: Ranking, wx: WeatherCompareState | null, climb: (
   return rk.rows.map((r: CandidateRow, i): RouteFacts => {
     const w = wx?.routes[r.index]?.summary;
     const worst = w?.worst ?? null;
-    const tripS = tripSeconds(r.route.duration, start.rests);
+    const tripS = r.route.duration;
     const known = r.tollKind !== 'unknown' && r.trip !== null;
     return {
       index: r.index,

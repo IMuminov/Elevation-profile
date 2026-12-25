@@ -31,9 +31,9 @@ export interface MileageLog {
   offTruck: OffTruck[];
 }
 
-export const seedLog = (): MileageLog => ({
-  start: { ...MILEAGE.seed.start },
-  readings: MILEAGE.seed.readings.map((r) => ({ ...r })),
+export const emptyLog = (): MileageLog => ({
+  start: { date: MILEAGE.noStart, place: '' },
+  readings: [],
   swaps: [],
   offTruck: [],
 });
@@ -49,12 +49,12 @@ const text = (x: unknown, max: number): string => (typeof x === 'string' ? x.sli
 /** Readings oldest first; same date: the smaller reading first. */
 const sortReadings = (rs: Reading[]): Reading[] => [...rs].sort((a, b) => a.date.localeCompare(b.date) || a.miles - b.miles);
 
-/** Stored JSON → a log; anything unreadable falls back to the seed, a bad reading is dropped. */
+/** Stored JSON → a log; anything unreadable falls back to an empty log, a bad reading is dropped. */
 export function parseLog(raw: unknown): MileageLog {
-  if (typeof raw !== 'object' || raw === null) return seedLog();
+  if (typeof raw !== 'object' || raw === null) return emptyLog();
   const r = raw as Record<string, unknown>;
   const s = typeof r.start === 'object' && r.start !== null ? (r.start as Record<string, unknown>) : {};
-  if (!isDate(s.date)) return seedLog();
+  if (!isDate(s.date)) return emptyLog();
   const readings: Reading[] = [];
   for (const x of Array.isArray(r.readings) ? (r.readings as unknown[]) : []) {
     if (typeof x !== 'object' || x === null) continue;
@@ -101,11 +101,11 @@ export function addOffTruck(log: MileageLog, o: OffTruck, now: number): { ok: tr
 
 export const removeOffTruck = (log: MileageLog, id: string): MileageLog => ({ ...log, offTruck: log.offTruck.filter((x) => x.id !== id) });
 
-/** Text typed in the miles box → miles ("6,246.9" reads). */
+/** Text typed in the miles box → miles ("5,432.1" reads). */
 export function parseMilesText(text: string): { ok: true; value: number } | { ok: false; error: string } {
   const t = text.trim().replace(/,/g, '').replace(/\s*mi(les)?$/i, '');
   const v = Number(t);
-  if (t === '' || !Number.isFinite(v) || v < 0) return { ok: false, error: 'Enter the miles driven since pickup, like 6246.9.' };
+  if (t === '' || !Number.isFinite(v) || v < 0) return { ok: false, error: 'Enter the miles driven since pickup, like 5432.1.' };
   if (v > MILEAGE.maxMiles) return { ok: false, error: `Enter at most ${MILEAGE.maxMiles.toLocaleString('en-US')} miles.` };
   return { ok: true, value: Math.round(v * 10) / 10 };
 }
@@ -182,8 +182,8 @@ export function mileageHistory(log: MileageLog, loads: readonly Load[]): (Mileag
 export interface MileageStore { get(): MileageLog; set(next: MileageLog): void; subscribe(fn: () => void): () => void }
 
 export function createMileageStore(storage: KeyValueStorage | null): MileageStore {
-  let state = seedLog();
-  try { const raw = storage?.getItem(MILEAGE.storageKey); if (raw) state = parseLog(JSON.parse(raw)); } catch { state = seedLog(); }
+  let state = emptyLog();
+  try { const raw = storage?.getItem(MILEAGE.storageKey); if (raw) state = parseLog(JSON.parse(raw)); } catch { state = emptyLog(); }
   const subs = new Set<() => void>();
   return {
     get: () => state,

@@ -11,7 +11,7 @@ import { airHere, type AirHere, type SimWeather } from '../truck/simulation/weat
 import { createWeatherMemory, routeHeadings, spansKey } from '../weather/routeAir';
 import type { RouteWeatherService } from '../weather/routeForecastService';
 import { routeWeatherInput } from '../weather/routePlan';
-import { restsOn, sharedRouteWeather } from '../weather/sharedRouteWeather';
+import { sharedRouteWeather } from '../weather/sharedRouteWeather';
 
 export interface RouteWeatherFeed {
   /** The current route's weather; null with no route or nothing known yet (still air). */
@@ -49,7 +49,7 @@ export function createRouteWeatherFeed(deps: RouteWeatherFeedDeps): RouteWeather
   const tick = (): void => {
     const s = store.get();
     const leaveAt = deps.leave?.get() ?? null;
-    const input = routeWeatherInput(s, { now: now(), leaveAt, rests: restsOn() });
+    const input = routeWeatherInput(s, { now: now(), leaveAt });
     let next: SimWeather | null = null;
     if (input && s.profile) {
       svc.ensure(input);
