@@ -1,11 +1,12 @@
 // Settings → Night mode (Auto / Day / Night, one sheet) and Colour scheme (a sheet with one swatch row per scheme, and
-// the classic grade colours switch under it). Design C, owner 2026-12-18.
+// Liquid Glass above it (glassGroup.ts) and the classic grade colours switch under it). Design C, owner 2026-12-18.
 import { SCHEMES, type SchemeId } from '../config';
 import { h } from '../ui/dom';
 import { row } from '../ui/listRow';
 import { openSheet } from '../ui/sheet';
 import { localTimes, setLocalTimes } from '../util/placeTime';
 import { resolveGradeColors, resolveScheme, resolveTheme, resolveThemeChoice, setGradeColors, setScheme, setTheme } from '../util/theme';
+import { createGlassGroup } from './glassGroup';
 import { setRowValue } from './truckGroup';
 
 /** The tokens a swatch strip shows: page, card, text, accent, ok / warning / problem, then the five grade classes. */
@@ -70,7 +71,7 @@ function schemeSheet(opener: HTMLElement, onPick: () => void): void {
     title: 'Classic grade colours', subtitle: 'Green to red on the hills, in any scheme',
     toggle: { checked: resolveGradeColors() === 'classic', onChange: (on) => setGradeColors(on ? 'classic' : 'scheme') },
   });
-  const sheet = openSheet({ title: 'Colour scheme', content: h('div', { class: 'ns-content' }, list, h('div', { class: 'ns-list' }, grades)), opener });
+  const sheet = openSheet({ title: 'Colour scheme', content: h('div', { class: 'ns-content' }, createGlassGroup(), list, h('div', { class: 'ns-list' }, grades)), opener });
   for (const s of SCHEMES) {
     list.append(h('button', {
       type: 'button', class: 'ns-scheme', 'aria-pressed': String(s.id === current),

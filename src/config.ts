@@ -1230,7 +1230,19 @@ export type GradeColorMode = (typeof GRADE_COLOR_MODES)[number];
 /** localStorage keys of the appearance choices. */
 /** `theme`: 'auto' (follow the phone's or iPad's light/dark setting, the default), 'light' or 'dark'. A new key, not
     the old 'ep:theme': a night or day picked before Match device existed does not keep a device from following. */
-export const THEME_KEYS = { theme: 'ep:appearance', scheme: 'ep:scheme', grades: 'ep:grades' } as const;
+export const THEME_KEYS = { theme: 'ep:appearance', scheme: 'ep:scheme', grades: 'ep:grades', glass: 'ep:glass', glassClear: 'ep:glass-clear' } as const;
+/** Liquid Glass (Settings → Colour scheme; src/util/glass.ts, src/ui/glassLens.ts, src/styles/glass.css). */
+export const GLASS = {
+  /** The slider, 0 (tinted: nearly solid) to 100 (clear: what is behind shows through), and where it starts. */
+  clearStart: 50, clearStep: 5,
+  /** The bent edge: how wide the rounded rim is and how far it shifts what is behind it (px), at most this share of
+      the element's short side. */
+  bezelPx: 18, bezelShare: 0.42, shiftPx: 34,
+  /** Larger elements get the plain frosted glass: bending a big surface costs the phone too much. */
+  lensMaxPx2: 90_000,
+  /** The controls whose edges bend the light (Chrome and the Android app only: Safari cannot do it). */
+  lensSelector: '.nav-shell, .nav-burger, .map-menu, .maplibregl-ctrl-group, .route-panel.collapsed, .route-pill, .recenter-btn, .ns-glass',
+} as const;
 /** The hatch over the steepest grade class in a scheme without hues (Ink): line spacing and width, px. */
 export const GRADE_HATCH = { spacingPx: 6, widthPx: 1.5 } as const;
 
