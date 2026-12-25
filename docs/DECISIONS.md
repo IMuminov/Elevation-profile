@@ -2781,3 +2781,9 @@ Not tested on a phone.
 | Fill-ups, calibration rows and recorded trips belong to a truck by date, from the pick-up time already in `TRIP.link.laterTrucks`, whichever is chosen. The fill-up interval across the change has no MPG. | The Volvo's figures must not mix with the Freightliner's. |
 | The Freightliner's model basis is unchanged, so its saved calibration stays. The flat-road reference applies to it only. | It was measured in that truck. |
 | Air drag, rolling resistance, gear ratios and idle rate are the same for both; the Volvo's cruise behaviour (Eco-Roll, speed drop) is not modelled. | Not measured or not asked for; the Volvo's own fill-ups correct the level. |
+
+## 2026-12-25: Local times on by default (owner's request)
+
+| What | Why |
+|---|---|
+| Settings → Local times is on until switched off. A device where it was switched keeps that choice. | Owner's request. Replaces "off at first" above. |

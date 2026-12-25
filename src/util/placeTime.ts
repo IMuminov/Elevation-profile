@@ -1,4 +1,5 @@
-// Whose clock a time is shown on (owner, 2026-12-25; Settings → Local times). Off: Eastern, the clock the pay week is
+// Whose clock a time is shown on (owner, 2026-12-25; Settings → Local times, on until
+// switched off). Off: Eastern, the clock the pay week is
 // cut on. On: the clock of the place where it happened (a pickup in New Jersey Eastern, a delivery in Denver Mountain).
 // Only what is shown and typed changes: the pay weeks, the recorded days and every length of time stay as they are.
 import tzLookup from '@photostructure/tz-lookup';
@@ -6,7 +7,7 @@ import { PLACE_TIME, WORK } from '../config';
 
 let local: boolean | null = null;
 
-const read = (): boolean => { try { return localStorage.getItem(PLACE_TIME.key) === 'local'; } catch { return false; } };
+const read = (): boolean => { try { return localStorage.getItem(PLACE_TIME.key) !== 'eastern'; } catch { return true; } };
 
 /** True while times are shown on the clock of their place. */
 export const localTimes = (): boolean => (local ??= read());

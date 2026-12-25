@@ -121,6 +121,7 @@ const fillupsTab = async (page: Page) => {
 };
 
 test("phone: Fill-ups shows this week's fill-ups, steps to older weeks, and a row opens a sheet with a Maps link", async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('ep:times')) localStorage.setItem('ep:times', 'eastern'); });
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page, '', FILLUPS);
   await fillupsTab(page);
@@ -250,6 +251,7 @@ test('the old Fuel address opens Weeks, where Data → Fill-ups lists them', asy
 });
 
 test('the fill-ups are kept on this device: with the bot unreachable, a reload still shows them', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('ep:times')) localStorage.setItem('ep:times', 'eastern'); });
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page, '', FILLUPS);
   await fillupsTab(page);

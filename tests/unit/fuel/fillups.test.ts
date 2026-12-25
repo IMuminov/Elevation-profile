@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { detailLine, fillupTotals, mapsUrl, parseFillups, placeText, receiptLine, savingsUsd, usd, whenLabel, wallClock } from '../../../src/fuel/fillups';
 import { FillupStore } from '../../../src/fuel/fillupStore';
 import { renderFillups } from '../../../src/fuel/fillupsView';
+import { setLocalTimes } from '../../../src/util/placeTime';
 
 const rec = (over: Record<string, unknown> = {}) => ({
   id: 'F1', gallons: 112.4, pricePerGal: 3.459, totalUsd: 388.79, odometer: 1045, when: '2026-12-08T15:45', whenIsNow: false,
@@ -74,6 +75,7 @@ describe('text', () => {
 describe('renderFillups', () => {
   const base = { now: NOW, openLoads: () => undefined, syncedAt: '2026-12-10T15:05:00.000Z', botReached: true as boolean | null };
   it('shows this week: the spend as the hero, the figures, and one row per fill-up', () => {
+    setLocalTimes(false); // the times below are Eastern
     const el = renderFillups({ ...base, loggedIn: true, fillups: parseFillups([rec(), rec({ id: 'F2', when: '2026-12-02', location: { lat: null, lng: null, label: null } })]) });
     expect(el.querySelector('.ns-stepper-label')?.textContent).toContain('This week');
     expect(el.querySelector('.ns-hero-value')?.textContent).toBe('$389');
