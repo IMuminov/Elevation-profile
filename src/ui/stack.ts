@@ -1,7 +1,7 @@
 import { MOTION, NATIVE } from '../config';
 import { h } from './dom';
 import { icon } from './icons';
-import { canAnimate, fade, hold, letGo, reducedMotion, shiftOf, slide, type Mover } from './motion';
+import { canAnimate, fade, hold, letGo, lift, lower, reducedMotion, shiftOf, slide, type Mover } from './motion';
 import { carriesOver } from './motionMath';
 import { depthOfState, isEdgeSwipeBack, popsFor, pushState } from './nativeLogic';
 import { ownsTouch, trackSideSwipe } from './sideSwipe';
@@ -45,7 +45,7 @@ export function createStack(base: HTMLElement): Stack {
   const id = `stack${++nextId}`;
   const el = h('div', { class: 'ns-stack' }, base);
   base.classList.add('ns-stack-base');
-  interface Layer { node: HTMLElement; title: HTMLElement; sub: HTMLElement | null; screen: StackScreen; returnFocus: HTMLElement | null; dim: HTMLElement; stop(): void; speed: number }
+  interface Layer { node: HTMLElement; title: HTMLElement; sub: HTMLElement | null; screen: StackScreen; returnFocus: HTMLElement | null; dim: HTMLElement; stop(): void; speed: number; held: Mover[] | null }
   const layers: Layer[] = [];
 
   const covered = (): void => {
@@ -70,9 +70,11 @@ export function createStack(base: HTMLElement): Stack {
       { el: l.dim, at: (x) => ({ opacity: left(x) }) },
     ];
   };
+  const putDown = (l: Layer): void => { if (l.held) lower(l.held); l.held = null; };
   const move = (l: Layer, movers: Mover[], from: number, to: number, done: () => void): void => {
     l.stop();
     letGo(movers);
+    putDown(l);
     l.stop = slide(movers, from, to, l.speed, () => { l.stop = () => undefined; done(); });
     l.speed = 0;
   };
@@ -85,7 +87,7 @@ export function createStack(base: HTMLElement): Stack {
     covered();
     l.node.dataset.leaving = 'true';
     l.node.setAttribute('inert', '');
-    const gone = (): void => { l.stop(); letGo(movers); l.node.remove(); l.dim.remove(); };
+    const gone = (): void => { l.stop(); putDown(l); letGo(movers); l.node.remove(); l.dim.remove(); };
     if (instant || !canAnimate(l.node)) {
       // the page itself is leaving (its picture stays a moment, src/nav/shell.ts): keep the screen on it until then
       l.node.dataset.parked = 'true';
@@ -102,6 +104,7 @@ export function createStack(base: HTMLElement): Stack {
     dropTop(instant);
     for (const l of between) {
       l.stop();
+      putDown(l);
       l.node.remove();
       l.dim.remove();
       l.screen.onClose?.();
@@ -118,7 +121,7 @@ export function createStack(base: HTMLElement): Stack {
     const bar = h('header', { class: 'ns-layer-bar' }, back, head, h('div', { class: 'ns-layer-actions' }, ...(screen.actions ?? [])));
     const node = h('section', { class: 'ns-layer', role: 'group', 'aria-label': screen.title }, bar, h('div', { class: 'ns-layer-body', tabindex: '0' }, screen.content));
     if (screen.look) node.dataset.look = screen.look;
-    const layer: Layer = { node, title, sub, screen, returnFocus, dim: h('div', { class: 'ns-dim', 'aria-hidden': 'true' }), stop: () => undefined, speed: 0 };
+    const layer: Layer = { node, title, sub, screen, returnFocus, dim: h('div', { class: 'ns-dim', 'aria-hidden': 'true' }), stop: () => undefined, speed: 0, held: null };
     layers.push(layer);
     el.append(layer.dim, node);
     covered();
@@ -154,6 +157,8 @@ export function createStack(base: HTMLElement): Stack {
         base0 = shiftOf(l.node); // caught while it was still coming in
         l.stop();
         movers = reducedMotion() ? [] : moversOf(l);
+        putDown(l);
+        if (movers.length) { lift(movers); l.held = movers; }
         hold(movers, base0);
         return true;
       },

@@ -36,6 +36,14 @@ body {
 html {
   -webkit-tap-highlight-color: transparent;
 }
+/* Safari on an iPad or iPhone enlarges the whole page for a field with text under 16 px, and leaves it enlarged. */
+@media (any-pointer: coarse) {
+  input:not([type='range'], [type='checkbox'], [type='radio'], .en-input, .loads-code-input),
+  select,
+  textarea:not(.en-input) {
+    font-size: 16px !important;
+  }
+}
 html,
 body {
   overscroll-behavior: none;

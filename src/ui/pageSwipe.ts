@@ -1,5 +1,5 @@
 import { NATIVE } from '../config';
-import { canAnimate, hold, letGo, reducedMotion, slide, type Mover } from './motion';
+import { canAnimate, hold, letGo, lift, lower, reducedMotion, slide, type Mover } from './motion';
 import { pageTurn, rubberBand } from './motionMath';
 import { ownsTouch, trackSideSwipe } from './sideSwipe';
 import { ghostOf, settle, sideways, slideSwap, swipeWidth } from './slideSwap';
@@ -29,12 +29,14 @@ export function attachPageSwipe(el: HTMLElement, o: PageSwipeOptions): void {
   const { host } = o;
   let dir: -1 | 1 = 1, x = 0, drawn: HTMLElement | null = null, pane: HTMLElement | null = null;
   let movers: Mover[] = [];
+  let held = false;
   let stop: () => void = () => undefined;
-  const drop = (): void => { letGo(movers); pane?.remove(); pane = null; movers = []; };
+  const drop = (): void => { letGo(movers); if (held) lower(movers); held = false; pane?.remove(); pane = null; movers = []; };
   const back = (v: number): void => {
     if (!canAnimate(host) || reducedMotion()) return drop();
     const m = movers;
     letGo(m);
+    if (held) { lower(m); held = false; }
     stop = slide(m, x, 0, v, drop);
   };
   trackSideSwipe(el, {
@@ -54,6 +56,7 @@ export function attachPageSwipe(el: HTMLElement, o: PageSwipeOptions): void {
         host.after(pane);
         movers.push(sideways(pane, d * w));
       }
+      if (!reducedMotion()) { lift(movers); held = true; }
       return true;
     },
     move(dx) {

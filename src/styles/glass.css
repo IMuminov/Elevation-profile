@@ -36,6 +36,8 @@
   -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(180%);
   backdrop-filter: var(--lg-lens,) blur(var(--lg-blur)) saturate(180%);
 }
+/* while a page moves under it: frosted only, the bend is back when the move ends (src/ui/motion.ts) */
+:root[data-glass][data-moving] :is(.nav-shell, .ns-glass, .ns-ptr, .route-pill, .map-status, .live-load-banner, .map-menu, .route-panel, .maplibregl-ctrl-group, .maplibregl-ctrl-attrib, .maplibregl-popup-content) { --lg-lens: !important; }
 :root[data-glass] :is(.ns-sheet, .settings-dialog),
 :root[data-glass] #app:not(.graph-focus) .profile-panel.sheet,
 :root[data-glass] .workspace.side-overlay .side-panel {
