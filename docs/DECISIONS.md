@@ -2845,3 +2845,13 @@ Not tested on a phone.
 | The e2e tests run with reduced motion, except `motion`, `glass` and `menusize`, which check the moves. | For half a second a sliding page has two copies of its text; the other tests check the page, not the move. |
 | Moved elements get a fresh style before and after a move (`restyle` in `src/ui/motion.ts`). | Chromium kept an old `inert`: a page covered once could stay deaf to taps. `motion.spec.ts` repeats it. |
 | The 3D button listens for the end of the tilt before it starts it (`src/map/mapButtons.ts`). | With reduced motion the tilt ends at once, and 3D could not be switched off; found by the tests above. |
+
+## 2026-12-26: Smoother moves, and Safari coming back enlarged (owner's request)
+
+| Decision | Why |
+|---|---|
+| What moves is kept as a ready picture for the length of the move only (`will-change` on the movers, `lift` / `lower` in `src/ui/motion.ts`). | A page under a finger was drawn again at every step: 372 raster tasks in one test drag, now 39 (headless Chromium, not a phone). |
+| Glass drops its bent edge while a page moves (`data-moving` on `<html>`); the blur stays. | The bend is worked out again for every picture that moves under it. |
+| The spring's key frames are 8 ms apart (were 16), at rest within 0.2 px (was 0.5). | Screens of 90 and 120 pictures a second. The app asks for that rate itself (android repository, `ScreenRate.kt`). |
+| On touch screens every field's text is at least 16 px (`src/styles/base.css`). | Safari on an iPad or iPhone enlarges the page for a field with smaller text and leaves it so. The address boxes had 13 px. |
+| `src/ui/zoomGuard.ts`: back from another app with the page enlarged and not by the reader's two fingers, its size is put back. | A safety net for the same report. Not tried in a real Safari: there is none in the cloud session. |

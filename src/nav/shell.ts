@@ -1,6 +1,7 @@
 import { MOTION, NAV, WORKSPACE_MIN_WIDTH } from '../config';
 import { isCompact, onCompactChange } from '../ui/compact';
 import { announce } from '../ui/announce';
+import { moving } from '../ui/motion';
 import { h } from '../ui/dom';
 import { icon, type IconName } from '../ui/icons';
 import { mountNavDrop } from './navDrop';
@@ -84,18 +85,20 @@ export function mountShell(deps: ShellDeps): Shell {
    * of the menu. The page left stays under it for that moment (`data-leaving`), only as a picture. The moves are CSS
    * (src/styles/motion.css), so a page that is still loading makes its entrance when it is ready.
    */
-  let leaveTimer = 0;
+  let leaveTimer = 0, passing = false;
   function passFrom(prev: Tab, next: Tab): void {
     const left = (): void => {
       for (const p of app.querySelectorAll('.ns-page[data-leaving]')) { p.removeAttribute('data-leaving'); p.removeAttribute('aria-hidden'); }
     };
     window.clearTimeout(leaveTimer);
+    if (!passing) moving(true);
+    passing = true;
     left();
     root.dataset.pageGo = PAGES.indexOf(next) > PAGES.indexOf(prev) ? 'next' : 'prev';
     const page = app.querySelector(`.ns-page[data-page="${prev}"]:not([hidden])`);
     page?.setAttribute('data-leaving', 'true');
     page?.setAttribute('aria-hidden', 'true'); // not `inert`: see restyle() in src/ui/motion.ts
-    leaveTimer = window.setTimeout(left, MOTION.pageMs);
+    leaveTimer = window.setTimeout(() => { left(); passing = false; moving(false); }, MOTION.pageMs);
   }
   function apply(next: Tab, focusHeading: boolean): void {
     if (next !== current) passFrom(current, next);

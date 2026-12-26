@@ -21,6 +21,23 @@ export interface Mover {
   at(x: number): Keyframe;
 }
 
+let going = 0;
+/** While anything moves the glass drops its bent edge (glass.css): bending it again for every picture costs too much. */
+export function moving(on: boolean): void {
+  going = Math.max(0, going + (on ? 1 : -1));
+  document.documentElement.toggleAttribute('data-moving', going > 0);
+}
+
+/** Has the browser keep the movers as ready pictures, so a finger moves them without painting them again each time. */
+export function lift(movers: readonly Mover[]): void {
+  for (const m of movers) m.el.style.setProperty('will-change', Object.keys(m.at(0)).join(', '));
+  moving(true);
+}
+export function lower(movers: readonly Mover[]): void {
+  for (const m of movers) m.el.style.removeProperty('will-change');
+  moving(false);
+}
+
 /** Puts every mover where it belongs at `x`, for a finger that holds it. */
 export function hold(movers: readonly Mover[], x: number): void {
   for (const m of movers) for (const [k, v] of Object.entries(m.at(x))) m.el.style.setProperty(k, String(v));
@@ -56,8 +73,11 @@ function finish(els: readonly HTMLElement[], run: readonly Animation[], ms: numb
 export function slide(movers: readonly Mover[], from: number, to: number, velocity: number, done: () => void): () => void {
   const path = springPath(from, to, velocity);
   const ms = pathMs(path);
+  lift(movers);
   const run = movers.map((m) => animate(m.el, path.map((x) => m.at(x)), { duration: ms, easing: 'linear' }));
-  return finish(movers.map((m) => m.el), run, ms, done);
+  let down = false;
+  const stop = finish(movers.map((m) => m.el), run, ms, () => { lower(movers); down = true; done(); });
+  return () => { stop(); if (!down) { down = true; lower(movers); } };
 }
 
 /** A dissolve: in, or out. */

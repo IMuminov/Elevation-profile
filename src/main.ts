@@ -29,6 +29,7 @@ import { startRoutingController } from './routing/controller';
 import { startPersistence } from './state/persist';
 import { createStore, defaultState, loadSettings, saveSettings } from './state/store';
 import { isCompact, mountCompactFlag } from './ui/compact';
+import { mountZoomGuard } from './ui/zoomGuard';
 import { createDriveBar } from './ui/driveBar';
 import { createWeatherNowService } from './weather/nowService';
 import { startDriveStart } from './ui/driveStart';
@@ -73,6 +74,7 @@ applyTheme();
 followDeviceTheme();
 applyGlass();
 mountGlassLens();
+mountZoomGuard();
 mountCompactFlag();
 
 const store = createStore({ ...defaultState(), ...loadSettings() });

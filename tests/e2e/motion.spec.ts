@@ -126,6 +126,8 @@ test('nothing is left behind: pages, tabs and screens end where they should', as
   await expect(page.locator('[data-leaving]')).toHaveCount(0);
   await expect(page.locator('.ns-page:not([hidden])')).toHaveCount(1);
   await expect(page.locator('.ns-page[aria-hidden]')).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-moving'); // the glass has its bent edge again
+  await expect(page.locator('[style*="will-change"]')).toHaveCount(0);
 });
 
 test('with reduced motion nothing slides', async ({ page }) => {

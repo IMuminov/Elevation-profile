@@ -300,10 +300,10 @@ export const MOTION = {
   /** Seconds: the spring's "response". 0.38 has done 90 % of the way in about 0.24 s and rests at about 0.5 s. */
   response: 0.38,
   /** A slide is over when it is this near its end (px), and never lasts longer than this (ms). */
-  restPx: 0.5,
+  restPx: 0.2,
   maxMs: 640,
-  /** One key frame every this many ms (the browser fills in between them). */
-  frameMs: 16,
+  /** One key frame every this many ms, for screens of up to 120 pictures a second (the browser fills in between them). */
+  frameMs: 8,
   /** The screen under a pushed one moves this share of the width, and is dimmed this much. */
   parallax: 0.3,
   /** Page to page (the menu): how long the page left stays under the new one. Same as --m-page in motion.css. */
@@ -324,6 +324,15 @@ export const MOTION = {
   projectMs: 180,
   /** The pull past the last page gets heavier: Apple's 0.55. */
   rubber: 0.55,
+} as const;
+
+/** Coming back to Safari with the page enlarged by itself (src/ui/zoomGuard.ts). */
+export const ZOOM_GUARD = {
+  /** A zoom up to this is the usual size. */
+  slack: 1.02,
+  /** When to look after the return (ms), and how long the size is held at 1. */
+  checksMs: [0, 400, 1200],
+  holdMs: 300,
 } as const;
 
 export const NATIVE = {
