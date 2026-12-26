@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { goTab, mockGeocodeAndRoute, mockMapNetwork, openDataItem } from './helpers';
+import { goTab, mockGeocodeAndRoute, mockMapNetwork, openDataItem, settled } from './helpers';
 
 // Colour schemes (design Part 9): six token sets, each day and night. "Now" is Wed 2026-12-09 10:00 in New York.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
@@ -65,12 +65,14 @@ for (const scheme of SCHEMES) {
             for (const [seg, ready] of [['Week', '.wk-hero'], ['Month', '.wk-cal'], ['Trips', '.wk-rail']] as const) {
               await weeks.getByRole('tab', { name: seg, exact: true }).click();
               await expect(weeks.locator(ready)).toBeVisible();
+              await settled(page);
               const rv = await new AxeBuilder({ page }).include('.ns-page[data-page="weeks"]').analyze();
               expect(rv.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`), `${scheme} ${theme} weeks ${seg}`).toEqual([]);
             }
           } else if (tab === 'today') await expect(page.locator('.ns-page[data-page="today"] .td-body')).toBeVisible();
           else if (tab !== 'map') await expect(page.locator(`.ns-page[data-page="${tab}"] h1`).first()).toBeVisible();
         }
+        await settled(page);
         // the Map page is checked for colour only (its landmarks are layout.spec's subject); the map canvas is not ours to colour
         // (the small title in a page's top bar is invisible until the page is scrolled)
         const axe = new AxeBuilder({ page }).exclude('.maplibregl-canvas-container').exclude('.maplibregl-ctrl-attrib').exclude('[data-collapsed="false"] > .ns-topbar-title');

@@ -1,7 +1,10 @@
-import { NATIVE } from '../config';
+import { MOTION, NATIVE } from '../config';
 import { h } from './dom';
 import { icon } from './icons';
+import { canAnimate, fade, hold, letGo, reducedMotion, shiftOf, slide, type Mover } from './motion';
+import { carriesOver } from './motionMath';
 import { depthOfState, isEdgeSwipeBack, popsFor, pushState } from './nativeLogic';
+import { ownsTouch, trackSideSwipe } from './sideSwipe';
 
 export interface StackScreen {
   title: string;
@@ -31,18 +34,18 @@ export interface Stack {
 }
 
 let nextId = 0;
-const reduced = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Push/pop navigation inside a container (the page on a phone, the detail pane on iPad). New screens slide in from the
- * right (250 ms), the back button or an edge swipe slides them out, and every push is a `history.pushState` entry so the
- * browser/Android Back button closes the top screen. No animation under `prefers-reduced-motion`.
+ * Push/pop navigation inside a container (the page on a phone, the detail pane on iPad), moving as iOS does: a new
+ * screen slides over from the right while the one under it moves a third of the way left and dims; the back button or
+ * a swipe to the right takes it off along the same way. Each move can be turned round half way. Every push is a
+ * `history.pushState` entry, so the browser/Android Back button closes the top screen. With reduced motion: a dissolve.
  */
 export function createStack(base: HTMLElement): Stack {
   const id = `stack${++nextId}`;
   const el = h('div', { class: 'ns-stack' }, base);
   base.classList.add('ns-stack-base');
-  interface Layer { node: HTMLElement; title: HTMLElement; sub: HTMLElement | null; screen: StackScreen; returnFocus: HTMLElement | null }
+  interface Layer { node: HTMLElement; title: HTMLElement; sub: HTMLElement | null; screen: StackScreen; returnFocus: HTMLElement | null; dim: HTMLElement; stop(): void; speed: number }
   const layers: Layer[] = [];
 
   const covered = (): void => {
@@ -55,15 +58,55 @@ export function createStack(base: HTMLElement): Stack {
     });
   };
 
-  function dropTop(): void {
-    const l = layers.pop();
+  /** A layer, the screen under it and the shade between them, for the layer standing `x` px from the left. */
+  const moversOf = (l: Layer): Mover[] => {
+    const w = el.clientWidth || 1;
+    const i = layers.indexOf(l);
+    const under = i > 0 ? layers[i - 1]!.node : base;
+    const left = (x: number): number => 1 - Math.min(1, Math.max(0, x / w)); // 1: all the way over it
+    return [
+      { el: l.node, at: (x) => ({ transform: `translateX(${Math.max(0, x)}px)` }) },
+      { el: under, at: (x) => ({ transform: `translateX(${-MOTION.parallax * w * left(x)}px)` }) },
+      { el: l.dim, at: (x) => ({ opacity: left(x) }) },
+    ];
+  };
+  const move = (l: Layer, movers: Mover[], from: number, to: number, done: () => void): void => {
+    l.stop();
+    letGo(movers);
+    l.stop = slide(movers, from, to, l.speed, () => { l.stop = () => undefined; done(); });
+    l.speed = 0;
+  };
+
+  function dropTop(instant = false): void {
+    const l = layers[layers.length - 1];
     if (!l) return;
+    const movers = moversOf(l);
+    layers.pop();
     covered();
     l.node.dataset.leaving = 'true';
     l.node.setAttribute('inert', '');
-    window.setTimeout(() => l.node.remove(), reduced() ? 0 : NATIVE.pushMs + 30);
+    const gone = (): void => { l.stop(); letGo(movers); l.node.remove(); l.dim.remove(); };
+    if (instant || !canAnimate(l.node)) {
+      // the page itself is leaving (its picture stays a moment, src/nav/shell.ts): keep the screen on it until then
+      l.node.dataset.parked = 'true';
+      window.setTimeout(gone, el.closest('[hidden]') ? MOTION.pageMs : 0);
+    } else if (reducedMotion()) fade(l.node, 0, MOTION.reducedMs, gone);
+    else move(l, movers, shiftOf(l.node), el.clientWidth, gone);
     l.screen.onClose?.();
     if (l.returnFocus?.isConnected) l.returnFocus.focus({ preventScroll: true });
+  }
+
+  /** `n` screens at once: only the top one is seen leaving, as in iOS; the ones between are simply gone. */
+  function drop(n: number, instant = false): void {
+    const between = n > 1 ? layers.splice(layers.length - n, n - 1).reverse() : [];
+    dropTop(instant);
+    for (const l of between) {
+      l.stop();
+      l.node.remove();
+      l.dim.remove();
+      l.screen.onClose?.();
+      if (l.returnFocus?.isConnected) l.returnFocus.focus({ preventScroll: true });
+    }
   }
 
   function push(screen: StackScreen): void {
@@ -75,15 +118,17 @@ export function createStack(base: HTMLElement): Stack {
     const bar = h('header', { class: 'ns-layer-bar' }, back, head, h('div', { class: 'ns-layer-actions' }, ...(screen.actions ?? [])));
     const node = h('section', { class: 'ns-layer', role: 'group', 'aria-label': screen.title }, bar, h('div', { class: 'ns-layer-body', tabindex: '0' }, screen.content));
     if (screen.look) node.dataset.look = screen.look;
-    node.dataset.entering = 'true';
-    layers.push({ node, title, sub, screen, returnFocus });
-    el.append(node);
+    const layer: Layer = { node, title, sub, screen, returnFocus, dim: h('div', { class: 'ns-dim', 'aria-hidden': 'true' }), stop: () => undefined, speed: 0 };
+    layers.push(layer);
+    el.append(layer.dim, node);
     covered();
     history.pushState(pushState(history.state, id, layers.length), '');
-    void node.offsetHeight;
-    delete node.dataset.entering;
+    if (canAnimate(node)) {
+      if (reducedMotion()) fade(node, 1, MOTION.reducedMs);
+      else move(layer, moversOf(layer), el.clientWidth, 0, () => undefined);
+    }
     title.focus({ preventScroll: true });
-    edgeSwipe(node);
+    backSwipe(layer);
   }
 
   function pop(): void {
@@ -93,35 +138,40 @@ export function createStack(base: HTMLElement): Stack {
     else dropTop();
   }
 
-  function edgeSwipe(node: HTMLElement): void {
-    let startX = -1, startY = 0, dx = 0, dy = 0, active = false;
-    node.addEventListener('pointerdown', (e) => {
-      const x = e.clientX - node.getBoundingClientRect().left;
-      if (x >= NATIVE.edgeSwipeStartPx || layers[layers.length - 1]?.node !== node) return;
-      active = true;
-      startX = x; startY = e.clientY; dx = dy = 0;
-      node.setPointerCapture(e.pointerId);
-      node.style.transition = 'none';
+  /** The screen goes with a finger moving right: from anywhere on it, or from the left edge where a swipe turns pages. */
+  function backSwipe(l: Layer): void {
+    let from = 0, x = 0, base0 = 0, edge = false;
+    let movers: Mover[] = [];
+    trackSideSwipe(l.node, {
+      start(target, left) {
+        if (layers[layers.length - 1] !== l) return false;
+        from = left;
+        edge = left < NATIVE.edgeSwipeStartPx;
+        return edge || (!ownsTouch(target, l.node) && !target.closest('[data-pager]'));
+      },
+      begin(dir) {
+        if (dir !== -1 || layers[layers.length - 1] !== l) return false;
+        base0 = shiftOf(l.node); // caught while it was still coming in
+        l.stop();
+        movers = reducedMotion() ? [] : moversOf(l);
+        hold(movers, base0);
+        return true;
+      },
+      move(dx) { x = Math.max(0, base0 + dx); hold(movers, x); },
+      end(e) {
+        const w = el.clientWidth;
+        if (e.v > -NATIVE.swipeBackOffSpeed && (carriesOver(x, e.v, w) || (edge && isEdgeSwipeBack(from, e.dx, e.dy)))) {
+          l.speed = e.v;
+          pop(); // held where the finger left it until the browser's history answers
+        } else if (movers.length) { l.speed = e.v; move(l, movers, x, 0, () => undefined); }
+      },
+      cancel() { if (movers.length) move(l, movers, x, 0, () => undefined); },
     });
-    node.addEventListener('pointermove', (e) => {
-      if (!active) return;
-      dx = e.clientX - node.getBoundingClientRect().left - startX;
-      dy = e.clientY - startY;
-      node.style.transform = `translateX(${Math.max(0, dx)}px)`;
-    });
-    const end = (): void => {
-      if (!active) return;
-      active = false;
-      node.style.transition = '';
-      node.style.transform = '';
-      if (isEdgeSwipeBack(startX, dx, dy)) pop();
-    };
-    node.addEventListener('pointerup', end);
-    node.addEventListener('pointercancel', end);
   }
 
   window.addEventListener('popstate', (e) => {
-    for (let n = popsFor(layers.length, depthOfState(e.state, id)); n > 0; n--) dropTop();
+    const n = popsFor(layers.length, depthOfState(e.state, id));
+    if (n > 0) drop(n, e.hasUAVisualTransition === true); // Safari's own back swipe has shown the move already
   });
 
   return {
@@ -137,7 +187,7 @@ export function createStack(base: HTMLElement): Stack {
       l.node.setAttribute('aria-label', text);
     },
     reset() {
-      while (layers.length) dropTop();
+      if (layers.length) drop(layers.length, el.closest('[hidden]') !== null);
     },
   };
 }

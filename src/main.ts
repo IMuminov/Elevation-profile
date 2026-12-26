@@ -7,6 +7,7 @@ import './styles/nav.css';
 import './styles/native.css';
 import './styles/charts.css';
 import './styles/mappage.css';
+import './styles/motion.css';
 import './styles/glass.css';
 import { applyGlass } from './util/glass';
 import { mountGlassLens } from './ui/glassLens';

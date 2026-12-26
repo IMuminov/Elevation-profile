@@ -45,7 +45,18 @@ export function createSegmented<T extends string>(o: SegmentedOptions<T>): Segme
   const list = h('div', { class: 'ns-seg', role: 'tablist', 'aria-label': o.label }, ...tabs.values());
   const el = h('div', { class: 'ns-seg-wrap' }, list);
 
+  /** The thumb goes under the chosen tab (native.css): the tabs may have different widths. */
+  function place(): void {
+    const at = tabs.get(value)?.firstElementChild;
+    if (!(at instanceof HTMLElement) || !at.offsetWidth) return; // not on screen yet: the observer places it
+    const first = !list.dataset.thumb;
+    for (const [k, v] of [['x', at.offsetLeft], ['y', at.offsetTop], ['w', at.offsetWidth], ['h', at.offsetHeight]] as const) list.style.setProperty(`--seg-${k}`, `${v}px`);
+    // the first time it is simply there
+    if (first) requestAnimationFrame(() => { list.dataset.thumb = 'on'; });
+  }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(place).observe(list);
   function paint(): void {
+    place();
     for (const [id, b] of tabs) {
       b.setAttribute('aria-selected', String(id === value));
       b.tabIndex = id === value ? 0 : -1;

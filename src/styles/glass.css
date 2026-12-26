@@ -93,9 +93,9 @@
 /* this list opens over the glass card, where glass cannot be used again */
 :root[data-glass] .sb-list { border-radius: 18px; background: color-mix(in srgb, var(--c-panel) 96%, transparent); }
 :root[data-glass] .map-menu { border-radius: 999px; }
-:root[data-glass] .mm-in { border-radius: 999px; }
+:root[data-glass] :is(.mm-in, .map-menu::before) { border-radius: 999px; }
 :root[data-glass] #app:not(.workspace) .mm-btn { color: var(--c-fg); }
-:root[data-glass] #app:not(.workspace) .mm-btn[aria-pressed='true'] .mm-in { background: var(--lg-on); box-shadow: none; }
+:root[data-glass] #app:not(.workspace) .map-menu::before { background: var(--lg-on); box-shadow: none; }
 
 /* ---- toasts ---- */
 :root[data-glass] .toast:not(.toast-error, .toast-success) {
@@ -105,9 +105,9 @@
 
 /* ---- buttons are capsules; the segmented control too ---- */
 :root[data-glass] :is(.rp-btn, .pp-btn, .dlg-btn, .dlg-small, .ns-btn, .fin-btn, .rc-drive, .loads-code-button, .db-off-btn) { border-radius: 999px; }
-:root[data-glass] .ns-seg, :root[data-glass] .ns-seg-tab > span { border-radius: 999px; }
-:root[data-glass] .ns-seg-tab[aria-selected='true'] > span { box-shadow: 0 1px 5px rgba(0, 0, 0, .14); }
-:root[data-glass][data-theme='dark'] .ns-seg-tab[aria-selected='true'] > span { background: color-mix(in srgb, var(--c-fg) 22%, var(--c-card)); }
+:root[data-glass] .ns-seg, :root[data-glass] .ns-seg::before, :root[data-glass] .ns-seg-tab > span { border-radius: 999px; }
+:root[data-glass] .ns-seg::before { box-shadow: 0 1px 5px rgba(0, 0, 0, .14); }
+:root[data-glass][data-theme='dark'] .ns-seg::before { background: color-mix(in srgb, var(--c-fg) 22%, var(--c-card)); }
 :root[data-glass] .ns-seg-tab { color: var(--c-fg); }
 
 /* ---- lists and cards: solid, with rounder corners and separators that start at the text ---- */

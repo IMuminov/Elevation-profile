@@ -22,6 +22,7 @@ export function createMapMenu(store: Store): HTMLElement {
   const root = h('div', { class: 'map-menu', role: 'group', 'aria-label': 'Map view' }, ...buttons.values());
   const sync = () => {
     const cur = store.get().mapMode;
+    root.style.setProperty('--seg-at', String(MAP_MODES.indexOf(cur))); // the thumb slides there (mappage.css)
     for (const [m, b] of buttons) b.setAttribute('aria-pressed', String(m === cur));
     document.getElementById('app')?.setAttribute('data-map-mode', cur);
   };

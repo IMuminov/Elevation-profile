@@ -1,61 +1,78 @@
 import { NATIVE } from '../config';
-import { pageSwipeStep } from './nativeLogic';
+import { canAnimate, hold, letGo, reducedMotion, slide, type Mover } from './motion';
+import { pageTurn, rubberBand } from './motionMath';
+import { ownsTouch, trackSideSwipe } from './sideSwipe';
+import { ghostOf, settle, sideways, slideSwap, swipeWidth } from './slideSwap';
 
 export interface PageSwipeOptions {
+  /** What slides: its children are the page shown. */
+  host: HTMLElement;
   /** Whether a swipe turns the page now (the view shown, nothing on top). */
   enabled?(): boolean;
-  /** -1: the finger went left to right (the previous one); 1: right to left (the next one). */
-  turn(step: -1 | 1): void;
-}
-
-/** A start here is the element's own gesture (a chart's cursor, a text field). */
-const OWN = 'input, textarea, select, [contenteditable], [data-no-swipe]';
-
-function scrollsSideways(from: Element, root: HTMLElement): boolean {
-  for (let n: Element | null = from; n && n !== root; n = n.parentElement) {
-    if (n.scrollWidth > n.clientWidth + 1) {
-      const o = getComputedStyle(n).overflowX;
-      if (o === 'auto' || o === 'scroll') return true;
-    }
-  }
-  return false;
+  /** The page next to this one, drawn, to show beside it under the finger; null at the end (the page only gives a little). */
+  peek(step: -1 | 1): HTMLElement | null;
+  /** Shows that page. -1: the finger went left to right (the previous one); 1: right to left (the next one). `drawn` is what `peek` gave. */
+  turn(step: -1 | 1, drawn: HTMLElement): void;
+  /** There is no page on that side: say so. */
+  atEnd(step: -1 | 1): void;
+  /** `turn` goes to the top of the page: the neighbour is shown from its top as well. */
+  toTop?: boolean;
 }
 
 /**
- * A one-finger side swipe across `el` turns the page, as on a phone's own screens. Touch only (a mouse drag selects
- * text). A start within the left edge is left to the stack's back swipe; a start on a row that scrolls sideways or on
- * a chart's cursor is left to them. Vertical scrolling is untouched; a clearly sideways move is kept from the
- * browser's own swipe navigation. The move and the end are read on the touched element itself: the page may redraw
- * during the swipe, and a touch keeps its first target even once that is out of the page.
+ * A one-finger side swipe across `el` turns the page, as on a phone's own screens: the page goes with the finger, its
+ * neighbour comes in beside it, and letting go slides on or back at the finger's speed. A start within the left edge is
+ * left to the stack's back swipe; a start on a row that scrolls sideways or on a chart's cursor is left to them.
  */
-export function attachPageSwipe(el: HTMLElement, opts: PageSwipeOptions): void {
-  el.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1 || (opts.enabled && !opts.enabled())) return;
-    const target = e.target instanceof HTMLElement || e.target instanceof SVGElement ? e.target : null;
-    if (!target || target.closest(OWN) || scrollsSideways(target, el)) return;
-    const t = e.touches[0]!;
-    if (t.clientX - el.getBoundingClientRect().left < NATIVE.edgeSwipeStartPx) return;
-    const x0 = t.clientX, y0 = t.clientY, t0 = e.timeStamp;
-    let x = x0, y = y0;
-    const move = (ev: Event): void => {
-      const m = ev as TouchEvent;
-      if (m.touches.length !== 1) return done();
-      x = m.touches[0]!.clientX; y = m.touches[0]!.clientY;
-      const dx = Math.abs(x - x0);
-      if (m.cancelable && dx > 10 && dx > NATIVE.pageSwipeRatio * Math.abs(y - y0)) m.preventDefault();
-    };
-    const end = (ev: Event): void => {
-      done();
-      const step = pageSwipeStep(x - x0, y - y0, ev.timeStamp - t0);
-      if (step !== 0 && (!opts.enabled || opts.enabled())) opts.turn(step);
-    };
-    const done = (): void => {
-      target.removeEventListener('touchmove', move);
-      target.removeEventListener('touchend', end);
-      target.removeEventListener('touchcancel', done);
-    };
-    target.addEventListener('touchmove', move, { passive: false });
-    target.addEventListener('touchend', end, { passive: true });
-    target.addEventListener('touchcancel', done, { passive: true });
-  }, { passive: true });
+export function attachPageSwipe(el: HTMLElement, o: PageSwipeOptions): void {
+  el.dataset.pager = 'true';
+  const { host } = o;
+  let dir: -1 | 1 = 1, x = 0, drawn: HTMLElement | null = null, pane: HTMLElement | null = null;
+  let movers: Mover[] = [];
+  let stop: () => void = () => undefined;
+  const drop = (): void => { letGo(movers); pane?.remove(); pane = null; movers = []; };
+  const back = (v: number): void => {
+    if (!canAnimate(host) || reducedMotion()) return drop();
+    const m = movers;
+    letGo(m);
+    stop = slide(m, x, 0, v, drop);
+  };
+  trackSideSwipe(el, {
+    start: (target, left) => left >= NATIVE.edgeSwipeStartPx && !ownsTouch(target, el) && (!o.enabled || o.enabled()),
+    begin(d) {
+      if (o.enabled && !o.enabled()) return false;
+      stop();
+      drop();
+      settle(host);
+      dir = d; x = 0;
+      drawn = o.peek(d);
+      movers = [sideways(host)];
+      if (drawn && canAnimate(host) && !reducedMotion()) {
+        const w = swipeWidth(host);
+        const scroller = host.closest('.ns-layer-body, .ns-stack-base');
+        pane = ghostOf(host, [drawn], o.toTop ? (scroller?.scrollTop ?? 0) : 0);
+        host.after(pane);
+        movers.push(sideways(pane, d * w));
+      }
+      return true;
+    },
+    move(dx) {
+      if (reducedMotion()) return;
+      const w = swipeWidth(host);
+      // the way it started; the other way (no page drawn there) and past the last page it only gives
+      const free = drawn !== null && Math.sign(dx) === -dir;
+      x = free ? Math.max(-w, Math.min(w, dx)) : rubberBand(dx, w);
+      hold(movers, x);
+    },
+    end(e) {
+      const step = pageTurn(e, swipeWidth(host));
+      const next = drawn;
+      drawn = null;
+      if (step !== dir || (o.enabled && !o.enabled())) return back(e.v);
+      if (!next) { o.atEnd(dir); return back(e.v); }
+      drop();
+      slideSwap(host, dir, () => o.turn(dir, next), { x, v: e.v });
+    },
+    cancel() { drawn = null; back(0); },
+  });
 }

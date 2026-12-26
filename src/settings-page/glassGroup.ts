@@ -5,6 +5,7 @@ import { GLASS } from '../config';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { row } from '../ui/listRow';
+import { reveal } from '../ui/motion';
 import { glassClear, glassOn, setGlass, setGlassClear } from '../util/glass';
 
 const say = (clear: number): string => (clear === GLASS.clearStart ? 'Default' : clear > GLASS.clearStart ? `${clear}% clear` : `${100 - clear}% tinted`);
@@ -35,7 +36,7 @@ export function createGlassGroup(): HTMLElement {
     h('div', { class: 'lg-ends', 'aria-hidden': 'true' }, h('span', {}, 'More Clear'), h('span', {}, 'More Tinted')));
   const toggle = row({
     title: 'Liquid Glass', subtitle: 'Glass buttons and menus',
-    toggle: { checked: glassOn(), onChange: (on) => { setGlass(on); more.hidden = !on; } },
+    toggle: { checked: glassOn(), onChange: (on) => { setGlass(on); reveal(more, on); } },
   });
   toggle.dataset.setting = 'glass';
   return h('div', { class: 'ns-list lg-group' }, toggle, more);

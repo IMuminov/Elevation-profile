@@ -292,6 +292,40 @@ export const PULL_REFRESH = {
   updateWaitMs: 6000,
 } as const;
 
+/**
+ * How things move (docs/DECISIONS.md, 2026-12-26). One critically damped spring for everything that slides, as iOS has
+ * it: quick to start, soft to stop, no bounce. The CSS side of it is in src/styles/motion.css.
+ */
+export const MOTION = {
+  /** Seconds: the spring's "response". 0.38 has done 90 % of the way in about 0.24 s and rests at about 0.5 s. */
+  response: 0.38,
+  /** A slide is over when it is this near its end (px), and never lasts longer than this (ms). */
+  restPx: 0.5,
+  maxMs: 640,
+  /** One key frame every this many ms (the browser fills in between them). */
+  frameMs: 16,
+  /** The screen under a pushed one moves this share of the width, and is dimmed this much. */
+  parallax: 0.3,
+  /** Page to page (the menu): how long the page left stays under the new one. Same as --m-page in motion.css. */
+  pageMs: 300,
+  /** Something changed in place: the old look dissolves into the new one. */
+  fadeMs: 220,
+  /** With "reduce motion" on, slides become dissolves of this length. */
+  reducedMs: 160,
+  /** A section opening or closing. */
+  revealMs: 340,
+  /** A sheet or a message leaving. Same as --m-out in motion.css. */
+  outMs: 280,
+  /** A finger's move is a side swipe after this many px, this many times more across than down. */
+  lockPx: 10,
+  lockRatio: 1.3,
+  /** Finger speed is read over the last this many ms; letting go projects the slide this many ms further. */
+  speedMs: 100,
+  projectMs: 180,
+  /** The pull past the last page gets heavier: Apple's 0.55. */
+  rubber: 0.55,
+} as const;
+
 export const NATIVE = {
   /** A back swipe starts within this many px of the left edge and must travel at least this far (and further across than down). */
   edgeSwipeStartPx: 24,
@@ -301,10 +335,11 @@ export const NATIVE = {
   pageSwipeMinPx: 60,
   pageSwipeRatio: 1.8,
   pageSwipeMaxMs: 800,
+  /** Let go while moving back faster than this (px/ms): the swipe is called off. */
+  swipeBackOffSpeed: 0.1,
   /** A sheet is dismissed by dragging it down this far, or faster than the velocity (px/ms). */
   sheetDismissPx: 80,
   sheetDismissVelocity: 0.6,
-  pushMs: 250,
   /** Height of the thin bar that the large title collapses into. */
   barHeightPx: 44,
   /** Where a segmented control remembers its value (localStorage key prefix). */
@@ -336,7 +371,7 @@ export const CHART_COMPACT = { fontPx: 17, outlinePx: 3, liveTickPx: 20, liveTag
 /** Below this width the sidebar floats over the map instead of taking a column. */
 export const SIDEBAR_DOCK_MIN_WIDTH = 900;
 export const SIDEBAR_WIDTH = 360;
-export const SIDEBAR_TRANSITION_MS = 180;
+export const SIDEBAR_TRANSITION_MS = 320;
 
 // ---- tolls (estimated; see docs/TOLLS.md) ----
 /** Static tariff files built by scripts/tolls/build.mjs from official sources. */

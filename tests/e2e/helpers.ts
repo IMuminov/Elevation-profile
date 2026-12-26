@@ -290,3 +290,8 @@ export async function fakeAndroidApp(page: Page): Promise<void> {
     (window as unknown as { ElevationNative: typeof port }).ElevationNative = port;
   });
 }
+
+/** Waits for the moves under way to end (a page dissolving in is see-through for a moment); endless ones do not count. */
+export async function settled(page: Page): Promise<void> {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
+}

@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { goTab, mockGeocodeAndRoute, mockMapNetwork } from './helpers';
 
+test.use({ contextOptions: { reducedMotion: 'no-preference' } }); // the moves as they are
+
 // Liquid Glass (Settings → Colour scheme): off by default, applies at once, is kept, and the page stays readable.
 async function boot(page: Page): Promise<void> {
   await page.addInitScript(() => localStorage.setItem('ep:safety-ack', '1'));

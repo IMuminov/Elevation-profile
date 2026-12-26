@@ -59,12 +59,15 @@
 
 /* ---- the view switch: one segmented control, like the tabs of Weeks ---- */
 .map-menu {
-  display: flex; flex: none; padding: 3px; border-radius: 14px; background: var(--c-field); border: 1px solid var(--c-border); box-shadow: var(--shadow-sm);
+  position: relative; display: flex; flex: none; padding: 3px; border-radius: 14px; background: var(--c-field); border: 1px solid var(--c-border); box-shadow: var(--shadow-sm);
 }
 .mm-btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: var(--c-muted); font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; display: flex; align-items: stretch; -webkit-tap-highlight-color: transparent; }
-.mm-in { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 11px; padding: 0 10px; }
+.mm-in { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 11px; padding: 0 10px; }
 .mm-btn[aria-pressed='true'] { color: var(--c-fg); }
-.mm-btn[aria-pressed='true'] .mm-in { background: var(--c-card); box-shadow: var(--shadow-sm); color: var(--c-primary); }
+/* the thumb slides to the chosen view */
+.map-menu::before { content: ''; position: absolute; inset: 3px auto 3px 3px; width: calc(50% - 3px); border-radius: 11px; background: var(--c-card); box-shadow: var(--shadow-sm);
+  transform: translateX(calc(var(--seg-at, 0) * 100%)); transition: transform var(--m-slide) var(--m-spring); }
+.mm-btn[aria-pressed='true'] .mm-in { color: var(--c-primary); }
 .mm-btn:focus-visible { outline: none; }
 .mm-btn:focus-visible .mm-in { outline: 3px solid var(--c-primary); outline-offset: -3px; }
 
@@ -320,7 +323,7 @@ button.ec-fig:active { background: var(--c-field-hover); }
   top: 0; left: 0; right: auto; bottom: 0; width: calc(var(--side-w) + var(--safe-l)); max-height: none; margin: 0; gap: 12px;
   padding: calc(var(--safe-t) + 12px) 12px 16px calc(var(--safe-l) + 12px); background: var(--c-bg); border-right: 1px solid var(--c-border);
   overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; z-index: 9;
-  transition: transform var(--side-ms, 180ms) ease-out, opacity var(--side-ms, 180ms) ease-out;
+  transition: transform var(--side-ms, 320ms) var(--m-spring), opacity var(--side-ms, 320ms) ease-out;
 }
 .workspace .side-panel > * { flex-shrink: 0; } /* a short window: the panel scrolls, its parts keep their height */
 .workspace .side-panel .route-panel { box-shadow: none; background: var(--c-card); border-radius: 18px; }
