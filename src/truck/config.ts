@@ -40,12 +40,27 @@ export const ROLLING_TEMP = { refC: 15, perColdC: 0.005, maxFactor: 1.25, snowAt
 export const SNOW_CRR_FACTOR = 1.3;
 export const YAW_DRAG_K = 8;
 
+/** What the owner knows of a truck's fuel tanks. */
+export interface KnownTank {
+  /** Gallons written on the tanks, both together, and the share of it that may be filled. */
+  nominalGal: number;
+  fillShare: number;
+  /** Gallons from F down to E on the dash, and how far off that may be (one standard deviation). */
+  spanGal: number;
+  spanSdGal: number;
+}
+export interface TruckSpec { id: 'freightliner' | 'volvo'; label: string; ratedPowerHp: number; maxTorqueLbFt: number; tank: KnownTank | null }
+
 /** The owner's trucks, oldest first (the pick-up times are TRIP.link.laterTrucks). The first is `TRUCK.vehicle`, whose
- *  torque curve the others scale by their peak torque. */
+ *  torque curve the others scale by their peak torque. `tank`: what the owner knows of its fuel tanks, null when only the
+ *  starting guess in `TANK` (src/config.ts) is known. */
 export const TRUCKS = [
-  { id: 'freightliner', label: '2019–2020 Freightliner', ratedPowerHp: 455, maxTorqueLbFt: 1650 },
-  { id: 'volvo', label: '2027 Volvo', ratedPowerHp: 475, maxTorqueLbFt: 1850 },
-] as const;
+  { id: 'freightliner', label: '2019–2020 Freightliner', ratedPowerHp: 455, maxTorqueLbFt: 1650, tank: null },
+  { id: 'volvo', label: '2027 Volvo', ratedPowerHp: 475, maxTorqueLbFt: 1850,
+    // Owner, 2026-12-26: two 125-gallon tanks, "maximum fillable 95%"; from 10 % on the dash 201 gal went in to the click
+    // (one reading, with the doubt of TANK.readingSdGal, 8 gal).
+    tank: { nominalGal: 250, fillShare: 0.95, spanGal: 201 / 0.9, spanSdGal: 8 / 0.9 } },
+] as const satisfies readonly TruckSpec[];
 
 export const TRUCK = {
   /** Bump whenever physics change; part of every cache key. */

@@ -6,11 +6,13 @@ import { pendingFillup } from '../../../src/sync/applyPending';
 import { sameTruck, tankBasis, tankModels } from '../../../src/fuel/tankModel';
 
 const fill = (day: number, gallons: number, gaugePct?: number, extra: Partial<Fillup> = {}): Fillup => {
-  const when = `2027-02-${String(day).padStart(2, '0')}T08:00`;
+  const when = `2026-11-${String(day).padStart(2, '0')}T08:00`;
   return { id: `f${day}`, gallons, pricePerGal: 4, totalUsd: gallons * 4, retailPerGal: null, receiptNo: null, odometer: null, engineMinutes: null,
     tz: 'UTC', when, whenIsNow: false, location: { lat: null, lng: null, label: null }, addedAt: `${when}:00Z`, ...(gaugePct === undefined ? {} : { gaugePct }), ...extra };
 };
-const NOW = Date.parse('2027-02-27T12:00:00Z');
+const NOW = Date.parse('2026-11-27T12:00:00Z');
+/** A moment in the Volvo, whose tanks are known (picked up Dec 19, 2026). */
+const VOLVO = Date.parse('2027-02-27T12:00:00Z');
 const model = (f: Fillup[], swaps: number[] = []) => tankModels(f, swaps)(NOW);
 const span = (m: { fullGal: number; belowEGal: number }): number => m.fullGal - m.belowEGal;
 
@@ -43,7 +45,7 @@ describe('the tank model', () => {
   });
   it('partial fill-ups teach nothing; a fill split over two receipts is one, from the first gauge', () => {
     expect(model([fill(1, 60, 25, { partial: true })]).readings).toBe(0);
-    const two = model([fill(1, 100, 20), fill(1, 76, 65, { id: 'b', when: '2027-02-01T08:10' })]);
+    const two = model([fill(1, 100, 20), fill(1, 76, 65, { id: 'b', when: '2026-11-01T08:10' })]);
     expect(two.readings).toBe(1);
     expect(span(two)).toBeCloseTo(span(model([fill(1, 176, 20)])), 6);
   });
@@ -59,7 +61,7 @@ describe('the tank model', () => {
     expect(model([fill(1, 420)]).fullGal).toBeCloseTo(230, 6);
   });
   it('another truck starts over', () => {
-    const swap = Date.parse('2027-02-10T00:00:00Z');
+    const swap = Date.parse('2026-11-10T00:00:00Z');
     const fills = [fill(1, 176, 20), fill(2, 198, 10), fill(12, 120, 25)];
     const of = tankModels(fills, [swap]);
     expect(of(fills[0]!).readings).toBe(2);
@@ -68,7 +70,40 @@ describe('the tank model', () => {
     expect(sameTruck(fills, NOW, [swap]).map((f) => f.id)).toEqual(['f12']);
     // the change in the config (Dec 19, 2026) counts without the mileage log
     const before = fill(1, 176, 20, { id: 'old', when: '2026-12-10T08:00' });
-    expect(model([before]).readings).toBe(0);
+    expect(tankModels([before], [])(VOLVO).readings).toBe(0);
+  });
+});
+
+describe('the Volvo: two 125-gallon tanks, filled to 95%', () => {
+  const at = (day: number, gallons: number, gaugePct?: number): Fillup => fill(day, gallons, gaugePct, { when: `2027-02-${String(day).padStart(2, '0')}T08:00` });
+  const volvo = (f: Fillup[], swaps: number[] = []) => tankModels(f, swaps)(VOLVO);
+
+  it('is full at 237.5 gal, and 201 gal fill it from 10% on the dash', () => {
+    const m = volvo([at(1, 120)]);
+    expect(m.fullGal).toBeCloseTo(237.5, 6);
+    expect(m.maxFillGal).toBe(250);
+    expect(span(m) * 0.9).toBeCloseTo(201, 6);
+    expect(m.belowEGal).toBeCloseTo(14.17, 1);
+    expect(tankBasis(m)).toBe('tank 238 gal (95% of 250)');
+  });
+  it('gauge readings still move E, never the size; E is never below empty', () => {
+    const m = volvo([at(1, 105, 50), at(5, 158, 25)]); // 210 gal from F to E
+    expect(m.fullGal).toBeCloseTo(237.5, 6);
+    expect(span(m)).toBeLessThan(volvo([]).fullGal - volvo([]).belowEGal);
+    expect(tankBasis(m)).toBe('tank 238 gal (95% of 250), gauge learned from 2 gauge readings');
+    expect(volvo([1, 5, 9, 13].map((d) => at(d, 230, 15))).belowEGal).toBe(0);
+  });
+  it('a top-off past 95% counts, more than 250 gal does not', () => {
+    expect(volvo([at(1, 243)]).fullGal).toBe(243);
+    expect(volvo([at(1, 260)]).fullGal).toBeCloseTo(237.5, 6);
+  });
+  it('each fill-up gets its own truck; the same change in the mileage log is still the Volvo, a later one is not', () => {
+    const old = fill(2, 120), now = at(1, 120);
+    const of = tankModels([old, now], []);
+    expect(of(old).fullGal).toBeCloseTo(230, 6);
+    expect(of(now).fullGal).toBeCloseTo(237.5, 6);
+    expect(volvo([now], [Date.parse('2026-12-19T20:00:00Z')]).nominalGal).toBe(250);
+    expect(volvo([now], [Date.parse('2027-02-10T00:00:00Z')]).nominalGal).toBeUndefined();
   });
 });
 
