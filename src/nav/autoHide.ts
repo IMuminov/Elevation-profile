@@ -1,12 +1,12 @@
-// The menu folds into one ☰ button when the screen is left alone (owner, 2026-12-25). It stays folded while the screen
-// is being scrolled or dragged, comes back when that stops, and folds again a little later. This is the timing only;
-// the DOM is in src/nav/menuFold.ts.
+// The menu shrinks to half its size when the screen is left alone (owner, 2026-12-25). It stays small while the screen is
+// being scrolled or dragged, grows when that stops or when a finger or the mouse comes to it, and shrinks again a little
+// later. This is the timing only; the DOM is in src/nav/menuSize.ts.
 
-export type MenuState = 'closed' | 'open';
+export type MenuState = 'small' | 'full';
 
 export interface AutoHide {
   state(): MenuState;
-  /** A finger or a mouse button went down: an open menu does not fold under it. */
+  /** A finger or a mouse button went down: a full menu does not shrink under it. */
   press(): void;
   /** Every finger is up again. */
   release(): void;
@@ -14,24 +14,24 @@ export interface AutoHide {
   move(): void;
   /** The page is still gliding after the finger lifted. */
   glide(): void;
-  /** The ☰ button. */
-  open(): void;
+  /** A finger, the mouse or the keyboard comes to the menu: full size at once. */
+  grow(): void;
 }
 
 export interface AutoHideOptions {
-  /** How long it stays when the app opens, after a tap and after ☰. */
+  /** How long it stays when the app opens, and after it is touched. */
   idleMs: number;
-  /** How long it stays after coming back from a scroll. */
+  /** How long it stays full after a scroll. */
   afterScrollMs: number;
   /** This long with no movement means the scroll has stopped. */
   stopMs: number;
   onChange(state: MenuState): void;
-  /** True while the menu must not fold (keyboard focus is on it). */
+  /** True while the menu must not shrink (the keyboard or the mouse is on it). */
   keepOpen?(): boolean;
 }
 
 export function createAutoHide(o: AutoHideOptions): AutoHide {
-  let state: MenuState = 'open';
+  let state: MenuState = 'full';
   let held = false;
   let moving = false;
   let idle: ReturnType<typeof setTimeout> | undefined;
@@ -45,7 +45,7 @@ export function createAutoHide(o: AutoHideOptions): AutoHide {
     clearTimeout(idle);
     idle = setTimeout(() => {
       if (o.keepOpen?.()) rest(ms);
-      else set('closed');
+      else set('small');
     }, ms);
   };
   const awaitStop = (): void => {
@@ -53,7 +53,7 @@ export function createAutoHide(o: AutoHideOptions): AutoHide {
     if (held) return;
     stopped = setTimeout(() => {
       moving = false;
-      set('open');
+      set('full');
       rest(o.afterScrollMs);
     }, o.stopMs);
   };
@@ -68,23 +68,22 @@ export function createAutoHide(o: AutoHideOptions): AutoHide {
     release() {
       held = false;
       if (moving) awaitStop();
-      else if (state === 'open') rest(o.idleMs);
+      else if (state === 'full') rest(o.idleMs);
     },
     move() {
       moving = true;
       clearTimeout(idle);
-      set('closed');
+      set('small');
       awaitStop();
     },
     glide() {
       if (moving) awaitStop();
     },
-    open() {
-      held = false;
+    grow() {
       moving = false;
       clearTimeout(stopped);
-      set('open');
-      rest(o.idleMs);
+      set('full');
+      if (!held) rest(o.idleMs);
     },
   };
 }

@@ -13,7 +13,7 @@ export default defineConfig({
     timeout: 180_000,
   },
   use: { baseURL: 'http://localhost:4173', trace: 'off', serviceWorkers: 'block',
-    // the menu stays open; tests/e2e/menufold.spec.ts turns the folding back on
+    // the menu keeps its size; tests/e2e/menusize.spec.ts turns the shrinking back on
     storageState: { cookies: [], origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'ep:menuFold', value: 'off' }] }] },
   },
   projects: [

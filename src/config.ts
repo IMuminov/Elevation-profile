@@ -211,15 +211,19 @@ export const STYLE_TIMEOUT_MS = 20000;
 export const WORKSPACE_MIN_WIDTH = 600;
 /** Navigation between the pages (Today · Trips · Money · Map): a bottom bar below WORKSPACE_MIN_WIDTH, a side rail from it up. */
 export const NAV = { barHeightPx: 56, railWidthPx: 92, compactRailWidthPx: 64,
-  /** The menu folds into the ☰ button after this long without a touch. */
+  /** The menu shrinks to half its size after this long without a touch. */
   idleMs: 3000,
-  /** …and this long after it came back from a scroll. */
+  /** …and this long after it grew because a scroll stopped. */
   afterScrollMs: 2000,
   /** This long with no movement means the scroll has stopped. */
   stopMs: 250,
   /** A finger or a held mouse moving this far is scrolling, not tapping. */
   dragPx: 8,
-  /** localStorage: 'off' keeps the menu always open (browser tests). */
+  /** A finger sliding along the menu may stray this far off it (px) and still choose. */
+  slideReachPx: 40,
+  /** The mouse this close to the small menu (px) makes it grow. */
+  mouseNearPx: 40,
+  /** localStorage: 'off' keeps the menu always full size (browser tests). */
   foldKey: 'ep:menuFold' } as const;
 /** The native-feeling UI kit (src/ui/stack.ts, sheet.ts, largeTitle.ts). */
 /** The Money page. */
@@ -1241,7 +1245,7 @@ export const GLASS = {
   /** Larger elements get the plain frosted glass: bending a big surface costs the phone too much. */
   lensMaxPx2: 90_000,
   /** The controls whose edges bend the light (Chrome and the Android app only: Safari cannot do it). */
-  lensSelector: '.nav-shell, .nav-burger, .map-menu, .maplibregl-ctrl-group, .route-panel.collapsed, .route-pill, .recenter-btn, .ns-glass',
+  lensSelector: '.nav-shell, .map-menu, .maplibregl-ctrl-group, .route-panel.collapsed, .route-pill, .recenter-btn, .ns-glass',
 } as const;
 /** The hatch over the steepest grade class in a scheme without hues (Ink): line spacing and width, px. */
 export const GRADE_HATCH = { spacingPx: 6, widthPx: 1.5 } as const;
