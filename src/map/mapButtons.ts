@@ -31,8 +31,9 @@ export class MapButtons implements IControl {
         store.set({ terrain: { ...t, enabled3d: true } });
         map.easeTo({ pitch: MAP_TILT, duration: 800 });
       } else {
-        map.easeTo({ pitch: 0, duration: 600 });
+        // listen first: with reduced motion the map is there at once, within easeTo
         map.once('moveend', () => store.set({ terrain: { ...store.get().terrain, enabled3d: false } }));
+        map.easeTo({ pitch: 0, duration: 600 });
       }
     });
     const sync = () => {

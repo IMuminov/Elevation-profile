@@ -75,6 +75,7 @@ for (const scheme of SCHEMES) {
         await settled(page);
         // the Map page is checked for colour only (its landmarks are layout.spec's subject); the map canvas is not ours to colour
         // (the small title in a page's top bar is invisible until the page is scrolled)
+        await settled(page);
         const axe = new AxeBuilder({ page }).exclude('.maplibregl-canvas-container').exclude('.maplibregl-ctrl-attrib').exclude('[data-collapsed="false"] > .ns-topbar-title');
         const r = await (tab === 'map' ? axe.withRules(['color-contrast']) : axe).analyze();
         expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`), `${scheme} ${theme} ${tab}`).toEqual([]);

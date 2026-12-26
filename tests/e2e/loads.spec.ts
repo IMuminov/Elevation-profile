@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { goTab, mockGeocodeAndRoute, mockMapNetwork, backToTrip, openDataItem, openSettings, openTripSub, weeksPage } from './helpers';
+import { goTab, mockGeocodeAndRoute, mockMapNetwork, backToTrip, openDataItem, openSettings, openTripSub, weeksPage, settled } from './helpers';
 
 // The loads from the Telegram load-board bot, after a Telegram login. They were the Money page's rows; since
 // docs/WEEKS_TRIPS_PLAN.md Part 12 they are the Weeks trips (the old ?tab=loads address opens Weeks).
@@ -185,6 +185,7 @@ test('a trip\'s screen: layout and accessibility on phone and iPad', async ({ pa
   }
   for (const theme of ['light', 'dark']) {
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+    await settled(page);
     const res = await new AxeBuilder({ page }).include('.ns-page[data-page="weeks"]').withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(res.violations.map((v) => `${theme} ${v.id}: ${v.nodes[0]?.html.slice(0, 80)}`)).toEqual([]);
   }

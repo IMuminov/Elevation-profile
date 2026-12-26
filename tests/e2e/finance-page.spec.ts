@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, openDataItem, openTripSub } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openDataItem, openTripSub, settled } from './helpers';
 
 // What the Money page held, on Weeks since docs/WEEKS_TRIPS_PLAN.md Part 12: the week (Weeks → Week), the load sheet
 // (the trip's screen and its receipt), the costs (Data → Costs, the + button). "Now" is Wed 2026-12-09 10:00 in New York; the week is Dec 7 – 13.
@@ -332,6 +332,7 @@ test.describe('phone', () => {
       await boot(page);
       await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
       const check = async () => {
+        await settled(page);
         const r = await new AxeBuilder({ page }).include('.ns-page[data-page="weeks"], .ns-sheet-root').analyze();
         expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
       };

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { goTab, mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { goTab, mockGeocodeAndRoute, mockMapNetwork, settled } from './helpers';
 
 test.use({ contextOptions: { reducedMotion: 'no-preference' } }); // the moves as they are
 
@@ -53,6 +53,7 @@ for (const scheme of ['instrument', 'paper', 'roadsign', 'carnival', 'ink']) {
       for (const tab of ['today', 'weeks', 'log', 'settings', 'map'] as const) {
         await goTab(page, tab);
         await page.waitForTimeout(500); // the marker's slide and the colour change have ended
+        await settled(page);
         const r = await new AxeBuilder({ page }).withRules(['color-contrast']).exclude('#map').exclude('.ns-topbar-title').analyze();
         expect(r.violations.flatMap((v) => v.nodes.map((n) => n.target.join(' '))), `${scheme} ${theme} ${tab}`).toEqual([]);
       }
@@ -60,6 +61,7 @@ for (const scheme of ['instrument', 'paper', 'roadsign', 'carnival', 'ink']) {
     const sheet = await openSheet(page);
     await expect(sheet).toBeVisible();
     await page.waitForTimeout(400);
+    await settled(page);
     const r = await new AxeBuilder({ page }).include('.ns-sheet').analyze();
     expect(r.violations.map((v) => v.id)).toEqual([]);
   });

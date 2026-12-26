@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, openDataItem, openTripSub } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openDataItem, openTripSub, settled } from './helpers';
 
 const BOT = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -45,6 +45,7 @@ test('a fill-up is entered with Here, sent as the bot expects, and axe-clean', a
   await sheet(page).getByLabel('Gallons').fill('100.5');
   await sheet(page).getByLabel(/Price per gallon/).fill('3.5');
   await expect(sheet(page)).toContainText('Total $351.75');
+  await settled(page);
   const axe = await new AxeBuilder({ page }).include('[role="dialog"]').analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   await page.emulateMedia({ colorScheme: 'dark' });

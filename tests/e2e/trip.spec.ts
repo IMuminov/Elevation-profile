@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { mockMapNetwork, tripsView, weeksPage } from './helpers';
+import { mockMapNetwork, tripsView, weeksPage, settled } from './helpers';
 
 // Trip Part 3: recorded days from the Trip Logger phone — imported from the exported files, or read from the bot —
 // saved in IndexedDB and drawn on the map. Synthetic fixtures (tests/fixtures/trip, scripts/make-trip-fixtures.mjs).
@@ -112,6 +112,7 @@ test('logged in on the rail (iPad): the bot\'s days are listed; Show on map read
   await expect(dec9).toBeVisible();
   await expect(dec9.getByRole('button', { name: 'Show on map' })).toHaveCount(0); // no GPS fixes that day
   expect(asked.some((a) => a.startsWith('/api/trip/days?tz='))).toBe(true);
+  await settled(page);
   const axe = await new AxeBuilder({ page }).include('.tr-card').disableRules(['color-contrast']).analyze();
   expect(axe.violations).toEqual([]);
   await page.screenshot({ path: 'tests/e2e/shots/trip-recorded-ipad.png' });

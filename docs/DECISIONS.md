@@ -2844,3 +2844,4 @@ Not tested on a phone.
 | With "reduce motion" on, slides are dissolves. | Apple's rule. |
 | The e2e tests run with reduced motion, except `motion`, `glass` and `menusize`, which check the moves. | For half a second a sliding page has two copies of its text; the other tests check the page, not the move. |
 | Moved elements get a fresh style before and after a move (`restyle` in `src/ui/motion.ts`). | Chromium kept an old `inert`: a page covered once could stay deaf to taps. `motion.spec.ts` repeats it. |
+| The 3D button listens for the end of the tilt before it starts it (`src/map/mapButtons.ts`). | With reduced motion the tilt ends at once, and 3D could not be switched off; found by the tests above. |

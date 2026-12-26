@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, openDataItem } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openDataItem, settled } from './helpers';
 
 // Fuel+Finance Part 7: the native-feel checklist (PLAN §2.5) at every viewport, in light and dark: no horizontal
 // scroll, nothing cut off inside a row or card, every button at least 44 px tall, the bottom bar's labels on one line,
@@ -81,6 +81,7 @@ async function check(page: Page, s: Screen, label: string): Promise<void> {
     const box = await b.boundingBox();
     if (box) expect(box.height, `${label}: ${(await b.innerText()).slice(0, 30) || (await b.getAttribute('aria-label'))}`).toBeGreaterThanOrEqual(43.5);
   }
+  await settled(page);
   const r = await new AxeBuilder({ page }).include(s.scope).analyze();
   expect(r.violations.map((v) => `${label} ${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);
 }
