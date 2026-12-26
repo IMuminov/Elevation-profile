@@ -2855,3 +2855,11 @@ Not tested on a phone.
 | The spring's key frames are 8 ms apart (were 16), at rest within 0.2 px (was 0.5). | Screens of 90 and 120 pictures a second. The app asks for that rate itself (android repository, `ScreenRate.kt`). |
 | On touch screens every field's text is at least 16 px (`src/styles/base.css`). | Safari on an iPad or iPhone enlarges the page for a field with smaller text and leaves it so. The address boxes had 13 px. |
 | `src/ui/zoomGuard.ts`: back from another app with the page enlarged and not by the reader's two fingers, its size is put back. | A safety net for the same report. Not tried in a real Safari: there is none in the cloud session. |
+
+## 2026-12-26: The Volvo's tanks are known (owner's figures)
+
+| Decision | Why |
+|---|---|
+| `TRUCKS` (`src/truck/config.ts`) holds a truck's tanks. The Volvo: two of 125 gal, fillable to 95 %, so full is 237.5 gal; a fill-up above 250 gal gets the "check the gallons" note. | The owner read it on the tanks; before, 230 gal was a guess from the truck before. |
+| From F to E is 201 / 0.9 = 223 gal, which leaves about 14 gal below E. Later gauge readings still move E, not the size. | The owner's reading: from 10 % on the dash 201 gal went in to the click. One reading, so it stays open to correction. |
+| The truck before, and any truck picked up later in the mileage log, keep the starting guess and learn as before. | Their tanks are not known. |

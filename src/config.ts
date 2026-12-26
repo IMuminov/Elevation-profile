@@ -669,7 +669,7 @@ export const HABITS = {
 /** The fuel in the tanks (Today → Fuel now): an estimate that counts down from the newest full fill-up
  *  (src/fuel/tankLevel.ts). How much the tanks hold is learned from the gauge readings (src/fuel/tankModel.ts). */
 export const TANK = {
-  /** The starting guess, gallons from F down to E on the dash, and how far off it may be (one standard deviation).
+  /** The starting guess for a truck whose tanks are not known (`tank` in TRUCKS, src/truck/config.ts): gallons from F down to E on the dash, and how far off it may be (one standard deviation).
    *  Owner's readings of the truck before, gallons pumped to the click (2026-12-18): from 1/8 150 gal, from 1/16 167 gal. */
   spanGal: 175,
   spanSdGal: 35,
@@ -689,6 +689,9 @@ export const TANK = {
   outlierSd: 4,
   /** No truck holds more (two 150-gallon tanks). */
   maxFullGal: 300,
+  /** A truck change in the mileage log this long after a truck's pick-up time in TRIP.link.laterTrucks is another truck,
+   *  with tanks that are not known; a closer one is the same change, logged twice (ms). */
+  sameChangeMs: 2 * 24 * 60 * 60_000,
   /** Driving since the fill-up comes from the recording; a fill-up this recent counts as no driving yet (ms). */
   freshMs: 60 * 60_000,
   /** The open Fuel now screen reads the recording again this often (ms). */
