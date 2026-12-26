@@ -219,6 +219,8 @@ export const NAV = { barHeightPx: 56, railWidthPx: 92, compactRailWidthPx: 64,
   stopMs: 250,
   /** A finger or a held mouse moving this far is scrolling, not tapping. */
   dragPx: 8,
+  /** A finger sliding along the menu may stray this far off it (px) and still choose. */
+  slideReachPx: 40,
   /** The mouse this close to the small menu (px) makes it grow. */
   mouseNearPx: 40,
   /** localStorage: 'off' keeps the menu always full size (browser tests). */

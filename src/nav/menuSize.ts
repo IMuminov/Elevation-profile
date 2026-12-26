@@ -20,30 +20,6 @@ export function mountMenuSize(nav: HTMLElement): void {
   });
   root.dataset.menu = menu.state();
 
-  // The menu grows while the finger is on it, so what is under the finger changes: the tap goes to the page that was
-  // under it when it came down. Beside the items (the margin around the small menu) it only grows.
-  let aimed: HTMLElement | null = null;
-  const itemAt = (x: number, y: number): HTMLElement | null => {
-    const box = nav.getBoundingClientRect();
-    if (x < box.left || x > box.right || y < box.top - NAV.dragPx || y > box.bottom + NAV.dragPx) return null;
-    let best: HTMLElement | null = null, bestD = Infinity;
-    for (const a of nav.querySelectorAll<HTMLElement>('a')) {
-      const r = a.getBoundingClientRect();
-      if (r.width === 0) continue; // Settings, except on the rail
-      const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
-      if (d < bestD) { best = a; bestD = d; }
-    }
-    return bestD <= NAV.dragPx ? best : null;
-  };
-  let regrown = false;
-  nav.addEventListener('click', (e) => {
-    if (!regrown || e.detail === 0) return; // detail 0: the keyboard, or the click made here
-    regrown = false;
-    e.preventDefault();
-    e.stopPropagation();
-    aimed?.click();
-  }, true);
-
   const opts = { capture: true, passive: true } as const;
   // where the finger or the mouse went down; a tap on the menu that trembles a little is not a scroll
   let from: { x: number; y: number; onMenu: boolean } | null = null;
@@ -51,11 +27,7 @@ export function mountMenuSize(nav: HTMLElement): void {
     const onMenu = target instanceof Node && nav.contains(target);
     from = { x, y, onMenu };
     menu.press();
-    regrown = onMenu && menu.state() === 'small';
-    if (regrown) {
-      aimed = itemAt(x, y);
-      menu.grow();
-    }
+    if (onMenu && menu.state() === 'small') menu.grow();
   };
   const drag = (x: number, y: number): void => {
     if (from && !from.onMenu && Math.hypot(x - from.x, y - from.y) >= NAV.dragPx) menu.move();

@@ -3,6 +3,7 @@ import { isCompact, onCompactChange } from '../ui/compact';
 import { announce } from '../ui/announce';
 import { h } from '../ui/dom';
 import { icon, type IconName } from '../ui/icons';
+import { mountNavDrop } from './navDrop';
 import { mountMenuSize } from './menuSize';
 import { PAGES, tabFromUrl, TABS, urlForTab, type Tab } from './tabs';
 
@@ -53,7 +54,7 @@ export function mountShell(deps: ShellDeps): Shell {
 
   const links = new Map<Tab, HTMLAnchorElement>();
   for (const t of TABS) {
-    const a = h('a', { class: 'nav-item', href: urlForTab(t, location.href), 'data-tab': t },
+    const a = h('a', { class: 'nav-item', href: urlForTab(t, location.href), 'data-tab': t, draggable: 'false' },
       icon(ICONS[t], 24), h('span', { class: 'nav-label' }, LABELS[t]));
     a.addEventListener('click', (e) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -65,6 +66,7 @@ export function mountShell(deps: ShellDeps): Shell {
   }
   const nav = h('nav', { class: 'nav-shell', 'aria-label': 'Pages' }, ...links.values());
   document.body.append(nav);
+  mountNavDrop(nav); // first: it reads where a finger lands before the small menu grows
   mountMenuSize(nav);
 
   const layoutMode = () => {

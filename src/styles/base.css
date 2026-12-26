@@ -32,6 +32,10 @@ body {
   position: absolute;
   inset: 0;
 }
+/* no flash of colour over a tapped link or button (Android draws one): they show a press themselves */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
 html,
 body {
   overscroll-behavior: none;

@@ -2823,3 +2823,10 @@ Not tested on a phone.
 | It grows when a finger comes down on it or within 12 px, when the mouse comes within 40 px, on keyboard focus, and when a scroll stops. It shrinks while scrolling, 2 s after a scroll stops, and 3 s after a touch or after the app opens. | A phone cannot feel a finger before it touches; the end of a scroll is the best sign that a tap is coming. |
 | One tap on the small menu opens the page that was under the finger, as the menu grows. A tap in the margin beside it only makes it grow. | No second tap is needed. |
 | The small menu's items are 38 px wide (55 px tall with the margin), under the 44 px rule. | The owner asked for half size. |
+
+## 2026-12-26: Pressing the menu (owner's request)
+
+| Decision | Why |
+|---|---|
+| No tap flash anywhere (`-webkit-tap-highlight-color`, `src/styles/base.css`). | Android drew a coloured square over a tapped link; the owner wants it gone. |
+| The menu's marker is one drop that slides to the chosen page, with or without Liquid Glass. Under a finger it swells and magnifies what is under it (a clear drop with Liquid Glass); sliding moves it, letting go opens that page, sliding off the menu cancels (`src/nav/navDrop.ts`). | The owner asked for Apple's magnifier-like menu. |
