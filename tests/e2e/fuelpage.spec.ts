@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, openDataItem, openAdvanced, openFuelNow, openSettings, weeksPage } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openDataItem, openAdvanced, openFuelNow, openSettings, weeksPage, settled } from './helpers';
 
 // What the Trips page held (Days · Fill-ups · Recorded), now on Weeks → Data since docs/WEEKS_TRIPS_PLAN.md Part 12, and
 // Today → Fuel now (design Part 8). Estimates are produced by the background job, as in fuel.spec.
@@ -218,6 +218,7 @@ for (const theme of ['light', 'dark'] as const) {
     expect(chartBox.y).toBeLessThan(stepBox.y);
     for (const h of await fill.locator('.viz-pt, .viz-db-row').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(43.5);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    await settled(page);
     const r = await new AxeBuilder({ page }).include('.fp-fillups').analyze();
     expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
     if (theme === 'light') await fill.locator('.fp-charts').screenshot({ path: 'tests/e2e/shots/fuel-fillups-charts-phone.png' });

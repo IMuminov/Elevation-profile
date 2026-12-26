@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { daysFrom, FOUR_WEEKS, HOME, type Row } from '../unit/habits/daysKit';
 import { lngFor } from '../unit/work/factsKit';
-import { fakeAndroidApp, mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { fakeAndroidApp, mockGeocodeAndRoute, mockMapNetwork, settled } from './helpers';
 
 // Settings → Driving habits → Your days as a road (inside a made-up Android app): the road and the driver's view.
 // Every day and place here is made up.
@@ -139,6 +139,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(dr(page).locator('.dr-board')).toBeVisible();
     const axe = async (): Promise<void> => {
       // the signs in the driver's view fade in from the distance; the same signs are checked at full strength on the road
+      await settled(page);
       const r = await new AxeBuilder({ page }).include('.dr-page').exclude('.dr-hangs').analyze();
       expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
     };

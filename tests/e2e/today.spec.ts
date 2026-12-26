@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, settled } from './helpers';
 
 // The Today page: the live load, the week so far, what needs attention. "Now" is Wed 2026-12-09 10:00 in New York.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
@@ -373,6 +373,7 @@ for (const theme of ['light', 'dark'] as const) {
     await boot(page, [LIVE, NORATE]);
     if (theme === 'dark') await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
     await expect(today(page).getByRole('region', { name: 'Live load' })).toBeVisible();
+    await settled(page);
     const r = await new AxeBuilder({ page }).include('.ns-page[data-page="today"]').analyze();
     expect(r.violations).toEqual([]);
   });
@@ -484,6 +485,7 @@ test('Load details are above Needs attention; Local times puts each time on its 
   await expect(details).toContainText('200 SAMPLE ST DENVER, CO 80202');
   const box = (await details.boundingBox())!, att = (await today(page).locator('details.td-attention').boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(att.y + 1);
+  await settled(page);
   expect((await new AxeBuilder({ page }).include('.td-ld').analyze()).violations).toEqual([]);
   await details.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'tests/e2e/shots/today-load-details.png' });

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { backToTrip, mockGeocodeAndRoute, mockMapNetwork, openTripSub } from './helpers';
+import { backToTrip, mockGeocodeAndRoute, mockMapNetwork, openTripSub, settled } from './helpers';
 import { buildFacts } from '../unit/work/factsKit';
 import { anchorsOf, momentTimes } from '../../src/work/anchors';
 import type { Load } from '../../src/loads/api';
@@ -112,6 +112,7 @@ async function axe(page: Page) {
   await page.evaluate(() => Promise.all(document.getAnimations()
     .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
     .map((a) => a.finished.catch(() => undefined))));
+  await settled(page);
   const r = await new AxeBuilder({ page }).include('.ns-page[data-page="weeks"]').exclude('[data-collapsed="false"] > .ns-topbar-title').withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 }
@@ -597,6 +598,7 @@ test.describe('correct the pickup and delivery times (Part 12)', () => {
     await expect(left.locator('.wk-fix-choice').first()).toContainText('Delivery');
     await expect(sheet).toContainText('Eastern time');
     for (const b of await sheet.locator('button, input').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    await settled(page);
     const r = await new AxeBuilder({ page }).include('.ns-sheet').analyze();
     expect(r.violations).toEqual([]);
     await page.screenshot({ path: 'tests/e2e/shots/weeks-correct-times.png' });

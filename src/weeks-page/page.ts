@@ -27,6 +27,7 @@ import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { attachPageSwipe } from '../ui/pageSwipe';
 import { createSegmented } from '../ui/segmented';
+import { slideSwap, type SwapStep } from '../ui/slideSwap';
 import { toast } from '../ui/toast';
 import { announce } from '../ui/announce';
 import { createSyncStrip } from '../sync/pendingUi';
@@ -85,11 +86,12 @@ export interface WeeksPage {
 }
 
 type Seg = 'week' | 'trips' | 'month';
+const SEGS: readonly Seg[] = ['trips', 'week', 'month'];
 
 export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage {
   const svc = deps.service;
   const gear = h('button', { type: 'button', class: 'td-gear', 'aria-label': 'Settings', onclick: deps.showSettings }, h('span', { class: 'td-gear-disc' }, icon('settings', 18)));
-  const currency = createCurrencyChoice(sharedFx(), () => redraw());
+  const currency = createCurrencyChoice(sharedFx(), () => { if (isOpen) slideSwap(body, 0, render); });
   const addCost = (opener: HTMLElement): void => { openCostSheet({ store: deps.costs, today: model().today, opener, onSaved: showCostWeek }); };
   const addLoad = (opener: HTMLElement): void => { void import('../entry/loadSheet').then((m) => m.openLoadSheet({ opener })); };
   const showData = (): void => page.stack.push({ title: WORDS.data, backLabel: WORDS.page, content: dataScreen(dataDeps) });
@@ -100,14 +102,22 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   const chip = h('div', { class: 'wk-pipe', role: 'status', hidden: true });
   const seg = createSegmented<Seg>({
     items: [{ id: 'trips', label: WORDS.segments.trips }, { id: 'week', label: WORDS.segments.week }, { id: 'month', label: WORDS.segments.month }],
-    label: 'Weeks views', key: WORK.ui.segmentKey, onChange: () => render(),
+    label: 'Weeks views', key: WORK.ui.segmentKey,
+    // the views lie side by side in the order of the tabs
+    onChange: (id) => { const from = SEGS.indexOf(shownSeg), to = SEGS.indexOf(id); shownSeg = id; go(Math.sign(to - from) as SwapStep); },
   });
+  let shownSeg = seg.value();
+  /** Redraws the body with a move: 1 = what comes lies to the right, -1 = to the left, 0 = in place. */
+  const go = (step: SwapStep): void => { if (isOpen) slideSwap(body, step, render); else render(); };
   const top = h('div', { class: 'wk-top' }, seg.el, h('span', { class: 'wk-top-gap' }), currency.button, createAppFullscreenButton({ kind: 'disc' }), gear);
   page.content.append(top, createSyncStrip(sharedOutbox(), svc), chip, body, status);
   // Week: a side swipe turns to the older week (left to right) or the newer one (right to left), as the stepper does
   attachPageSwipe(body, {
+    host: body,
     enabled: () => isOpen && seg.value() === 'week' && page.stack.depth() === 0 && loads.length > 0 && loadAuth() !== null,
-    turn: (step) => turnWeek(step),
+    peek: (step) => { const i = weekIndex(model()) - step; return model().weeks[i] ? weekView(model(), i) : null; },
+    turn: (step, drawn) => { drawnWeek = drawn; turnWeek(step); drawnWeek = null; },
+    atEnd: (step) => announce(step === 1 ? WORDS.newestWeek : WORDS.oldestWeek),
   });
   // §5.2: "Reading Dec 9 from the truck phone · 3 of 7 days"; when the browser saves data, "Read now"
   const drawChip = (): void => {
@@ -125,6 +135,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   let loads: Load[] = [];
   let isOpen = false;
   let warned = false;
+  let drawnWeek: HTMLElement | null = null; // drawn beside the finger already, taken as it is
   let selected: string | null = null; // the Monday shown; null = the current week
   let sort: TripSort = 'newest';
   let month: string | null = null; // the month shown at the top of Month; null = the newest
@@ -201,18 +212,19 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
     page.stack.push({ title: shortTitle(t), subtitle: tripSubtitle(t, Date.now()), look: 'trip', backLabel: WORDS.page, content: holder, actions: [refreshButton()] });
     // a side swipe anywhere on the screen turns to the previous (left to right) or next (right to left) trip, in place
     const screen = holder.closest<HTMLElement>('.ns-layer-body') ?? holder;
-    attachPageSwipe(screen, { enabled: () => shownTrip?.holder === holder && holder.isConnected, turn: (step) => turnTrip(holder, step) });
+    const beside = (step: -1 | 1): Trip | null => (shownTrip ? neighborTrip(model().trips, shownTrip.id, step) : null);
+    attachPageSwipe(screen, {
+      host: holder, toTop: true, enabled: () => shownTrip?.holder === holder && holder.isConnected,
+      peek: (step) => { const x = beside(step); return x && tripContent(x); },
+      turn: (step, drawn) => { const x = beside(step); if (x) turnTrip(holder, x, drawn); },
+      atEnd: (step) => announce(step === 1 ? WORDS.newestTrip : WORDS.oldestTrip),
+    });
     // the pushed screen's history entry carries the trip's address, so a reload or a shared link opens it
     history.replaceState(history.state, '', urlForTrip(t.id, location.href));
   }
 
-  function turnTrip(holder: HTMLElement, step: -1 | 1): void {
-    const id = shownTrip?.id;
-    const t = id ? neighborTrip(model().trips, id, step) : null;
-    if (!t) { announce(step === 1 ? WORDS.newestTrip : WORDS.oldestTrip); return; }
+  function turnTrip(holder: HTMLElement, t: Trip, content: HTMLElement): void {
     shownTrip = { id: t.id, holder };
-    const content = tripContent(t);
-    content.dataset['enter'] = step === 1 ? 'next' : 'prev';
     holder.replaceChildren(content);
     holder.closest('.ns-layer-body')?.scrollTo({ top: 0 });
     page.stack.retitle(shortTitle(t), tripSubtitle(t, Date.now()));
@@ -247,21 +259,17 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
   };
   function turnWeek(step: -1 | 1): void {
     const m = model();
-    const to = weekIndex(m) - step; // newest first: the next (newer) week is one up the list
-    const w = m.weeks[to];
-    if (!w) { announce(step === 1 ? WORDS.newestWeek : WORDS.oldestWeek); return; }
+    const w = m.weeks[weekIndex(m) - step]; // newest first: the next (newer) week is one up the list
+    if (!w) return;
     selected = w.key;
     render();
-    const shown = body.querySelector<HTMLElement>('.wk-week');
-    if (shown) shown.dataset['enter'] = step === 1 ? 'next' : 'prev';
   }
 
-  function weekView(m: WorkModel): HTMLElement {
-    const index = weekIndex(m);
+  function weekView(m: WorkModel, index = weekIndex(m)): HTMLElement {
     return weekScreen({
       model: m, index, now: Date.now(), wide: wide(), fillups: deps.fillups.all(), costs: deps.costs,
       settlements: deps.settlements.all(), loads,
-      pick: (i) => { selected = m.weeks[i]!.key; render(); },
+      pick: (i) => { selected = m.weeks[i]!.key; go(i < index ? 1 : -1); },
       openTrip, onCostSaved: (date) => { page.stack.reset(); showCostWeek(date); }, addCost, addLoad, openData: showData,
       push: (title, content) => page.stack.push({ title, backLabel: WORDS.page, content }),
     });
@@ -312,9 +320,9 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
     }
     const m = model();
     liveSig = liveOf(m);
-    if (v === 'week') body.replaceChildren(weekView(m));
-    else if (v === 'trips') body.replaceChildren(tripsList({ model: m, now: Date.now(), sort, onSort: (s) => { sort = s; render(); }, openTrip, openGap }));
-    else body.replaceChildren(monthScreen({ months: workMonths(m.weeks), model: m, now: Date.now(), wide: wide(), selected: month, pick: (k) => { month = k; render(); }, openWeek: (monday) => { selected = monday; seg.set('week', true); } }));
+    if (v === 'week') body.replaceChildren(drawnWeek ?? weekView(m));
+    else if (v === 'trips') body.replaceChildren(tripsList({ model: m, now: Date.now(), sort, onSort: (s) => { sort = s; go(0); }, openTrip, openGap }));
+    else body.replaceChildren(monthScreen({ months: workMonths(m.weeks), model: m, now: Date.now(), wide: wide(), selected: month, pick: (k) => { month = k; go(0); }, openWeek: (monday) => { selected = monday; seg.set('week', true); } }));
     openUrlTrip(m);
   }
 
@@ -336,7 +344,7 @@ export function mountWeeksPage(app: HTMLElement, deps: WeeksPageDeps): WeeksPage
     if (isOpen && st.phase === 'error' && loads.length && !warned) { warned = true; toast('Could not update your loads. Showing what is saved.', { type: 'error' }); }
     if (!isOpen) return;
     if (bodyKey() === drawnKey) renderStatus();
-    else render();
+    else go(0); // the skeleton gives way to the weeks
   });
   // the model changes with the fill-ups, the costs, the statements and the estimates: redraw (the loads redraw above)
   deps.work.subscribe(() => { if (isOpen) render(); });

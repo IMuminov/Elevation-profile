@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
 
+test.use({ contextOptions: { reducedMotion: 'no-preference' } }); // the moves as they are
+
 test.use({ storageState: { cookies: [], origins: [] } }); // the shrinking is on, as for a user
 
 const menuIs = (page: Page, state: 'small' | 'full', timeout = 6000) => expect(page.locator('html')).toHaveAttribute('data-menu', state, { timeout });

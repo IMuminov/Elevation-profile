@@ -22,7 +22,7 @@
 .wk-top .ns-seg { display: inline-flex; min-height: 0; padding: 2px; border-radius: 20px; background: var(--td-line); max-width: none; }
 .wk-top .ns-seg-tab { flex: none; min-height: 44px; padding: 4px 0; margin: -4px 0; }
 .wk-top .ns-seg-tab > span { height: 36px; padding: 0 14px; border-radius: 18px; }
-.wk-top .ns-seg-tab[aria-selected='true'] > span { background: var(--c-card); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.wk-top .ns-seg::before { border-radius: 18px; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 @container weeks (max-width: 420px) { .wk-top .ns-seg-tab > span { padding: 0 12px; } }
 @container weeks (max-width: 370px) { .wk-top .ns-seg-tab > span { padding: 0 9px; } .wk-top { gap: 2px; } }
 

@@ -6,6 +6,7 @@ import { localUndo } from '../ui/undo';
 import { confirmAction } from '../ui/confirm';
 import { h } from '../ui/dom';
 import { icon } from '../ui/icons';
+import { reveal } from '../ui/motion';
 import { barShares } from '../ui/nativeLogic';
 import type { Load } from './api';
 import { routeTitle } from './format';
@@ -55,7 +56,7 @@ export function createMileageCard(ctx: MileageCardCtx): MileageCard {
   toggle.addEventListener('click', () => {
     const open = toggle.getAttribute('aria-expanded') !== 'true';
     setToggle(open);
-    body.hidden = !open;
+    reveal(body, open);
     ctx.onToggle(open);
   });
 

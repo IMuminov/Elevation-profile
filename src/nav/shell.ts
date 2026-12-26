@@ -1,4 +1,4 @@
-import { NAV, WORKSPACE_MIN_WIDTH } from '../config';
+import { MOTION, NAV, WORKSPACE_MIN_WIDTH } from '../config';
 import { isCompact, onCompactChange } from '../ui/compact';
 import { announce } from '../ui/announce';
 import { h } from '../ui/dom';
@@ -79,7 +79,26 @@ export function mountShell(deps: ShellDeps): Shell {
   layoutMode();
   window.addEventListener('resize', layoutMode);
   onCompactChange(layoutMode);
+  /**
+   * Page to page, as an iOS tab bar does it: the new page dissolves in over the old one, coming a little from its side
+   * of the menu. The page left stays under it for that moment (`data-leaving`), only as a picture. The moves are CSS
+   * (src/styles/motion.css), so a page that is still loading makes its entrance when it is ready.
+   */
+  let leaveTimer = 0;
+  function passFrom(prev: Tab, next: Tab): void {
+    const left = (): void => {
+      for (const p of app.querySelectorAll('.ns-page[data-leaving]')) { p.removeAttribute('data-leaving'); p.removeAttribute('aria-hidden'); }
+    };
+    window.clearTimeout(leaveTimer);
+    left();
+    root.dataset.pageGo = PAGES.indexOf(next) > PAGES.indexOf(prev) ? 'next' : 'prev';
+    const page = app.querySelector(`.ns-page[data-page="${prev}"]:not([hidden])`);
+    page?.setAttribute('data-leaving', 'true');
+    page?.setAttribute('aria-hidden', 'true'); // not `inert`: see restyle() in src/ui/motion.ts
+    leaveTimer = window.setTimeout(left, MOTION.pageMs);
+  }
   function apply(next: Tab, focusHeading: boolean): void {
+    if (next !== current) passFrom(current, next);
     for (const t of PAGES) if (t !== next) pages[t].hide();
     current = next;
     app.dataset.tab = next;

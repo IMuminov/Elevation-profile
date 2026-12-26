@@ -55,7 +55,7 @@ export function createBottomSheet(
   });
 
   const apply = (animate: boolean) => {
-    root.style.transition = animate ? 'transform 0.25s ease' : 'none';
+    root.style.transition = animate ? 'transform var(--m-slide) var(--m-spring)' : 'none';
     root.style.height = `${fullH}px`;
     root.style.transform = `translateY(${Math.max(0, fullH - visible)}px)`;
     const headerH = (root.querySelector('.pp-header') as HTMLElement | null)?.offsetHeight ?? 0;

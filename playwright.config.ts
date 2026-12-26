@@ -13,6 +13,9 @@ export default defineConfig({
     timeout: 180_000,
   },
   use: { baseURL: 'http://localhost:4173', trace: 'off', serviceWorkers: 'block',
+    // the pages are checked as they stand, not half way through a move: motion.spec.ts, glass.spec.ts and
+    // menusize.spec.ts turn the full motion back on and check the moves themselves
+    contextOptions: { reducedMotion: 'reduce' },
     // the menu keeps its size; tests/e2e/menusize.spec.ts turns the shrinking back on
     storageState: { cookies: [], origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'ep:menuFold', value: 'off' }] }] },
   },

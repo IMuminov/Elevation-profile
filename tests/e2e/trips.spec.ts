@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { mockMapNetwork, openSettings, tripsView } from './helpers';
+import { mockMapNetwork, openSettings, tripsView, settled } from './helpers';
 import { hillTile } from './hillTile';
 
 // Trip Part 6: the recorded days, on Weeks → Data → Recorded days since docs/WEEKS_TRIPS_PLAN.md Part 12. All network mocked; the recorded day is the synthetic "story" day
@@ -167,6 +167,7 @@ const bigEnough = async (...els: Locator[]): Promise<void> => {
 };
 
 async function axe(page: Page, scope = WEEKS): Promise<void> {
+  await settled(page);
   const r = await new AxeBuilder({ page }).include(scope).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
 }

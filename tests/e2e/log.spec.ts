@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { goTab, mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { goTab, mockGeocodeAndRoute, mockMapNetwork, settled } from './helpers';
 
 // The Log page: Fill-ups (owner's choice E, 2026-12-23). Every fill-up here is made up.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
@@ -138,6 +138,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width: w, height: Math.max(hgt, w > 800 ? 0 : 1560) }); // the whole page in one picture
       await page.screenshot({ path: `tests/e2e/shots/log-${name}-${theme}.png` });
     }
+    await settled(page);
     const r = await new AxeBuilder({ page }).include('.ns-page[data-page="log"]').analyze();
     expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
     await goTab(page, 'today');

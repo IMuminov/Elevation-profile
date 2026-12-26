@@ -2830,3 +2830,18 @@ Not tested on a phone.
 |---|---|
 | No tap flash anywhere (`-webkit-tap-highlight-color`, `src/styles/base.css`). | Android drew a coloured square over a tapped link; the owner wants it gone. |
 | The menu's marker is one drop that slides to the chosen page, with or without Liquid Glass. Under a finger it swells and magnifies what is under it (a clear drop with Liquid Glass); sliding moves it, letting go opens that page, sliding off the menu cancels (`src/nav/navDrop.ts`). | The owner asked for Apple's magnifier-like menu. |
+
+## 2026-12-26: Everything moves as on iOS (owner's request)
+
+| Decision | Why |
+|---|---|
+| One spring for everything that slides: no bounce, response 0.38 s, 90 % of the way in about 0.24 s, at rest by about 0.5 s (`MOTION` in `src/config.ts`; CSS uses the curve `.32, .72, 0, 1`). In-place changes dissolve in 0.22 s, pages in 0.3 s. | Apple publishes no timings for its screens. Measured copies of iOS put a pushed screen at 0.5 s and the spring near 0.3 s; the owner asked for neither slow nor too fast to see. |
+| A pushed screen slides over; the one under it moves 30 % and dims (`src/ui/stack.ts`). On a touch screen it goes with a finger moving right from anywhere on it, as in iOS 26; where a side swipe turns trips, only from the left edge. | As iOS does it, and Android's own back gesture takes the edge. |
+| Trips and weeks follow the finger with the neighbour beside them; a flick or half the width turns, a rest or a move back does not; past the last one the page gives a little (Apple's 0.55). Trips · Week · Month and the arrows slide the same way (`src/ui/pageSwipe.ts`, `slideSwap.ts`). | The owner's own example. A swipe that ended still used to turn; now it needs speed or distance. |
+| Page to page (the menu): a dissolve with a small move from the page's side of the menu, not a full slide. | Tabs are places, not a row, in iOS; a short move is seen and does not tire. |
+| The new content is in place from the first moment; the old one is only a picture on its way out. | Apple's rule: a move never makes a person wait. |
+| Web Animations and CSS, not View Transitions. | A View Transition freezes the page, cannot be held by a finger, and would stop the live map. |
+| With "reduce motion" on, slides are dissolves. | Apple's rule. |
+| The e2e tests run with reduced motion, except `motion`, `glass` and `menusize`, which check the moves. | For half a second a sliding page has two copies of its text; the other tests check the page, not the move. |
+| Moved elements get a fresh style before and after a move (`restyle` in `src/ui/motion.ts`). | Chromium kept an old `inert`: a page covered once could stay deaf to taps. `motion.spec.ts` repeats it. |
+| The 3D button listens for the end of the tilt before it starts it (`src/map/mapButtons.ts`). | With reduced motion the tilt ends at once, and 3D could not be switched off; found by the tests above. |

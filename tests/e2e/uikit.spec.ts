@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, settled } from './helpers';
 
 const BOT = 'https://load-board-bot.imuminov1-618.workers.dev/api';
 
@@ -71,6 +71,7 @@ for (const theme of ['light', 'dark'] as const) {
     const pg = settings(page);
     await expect(pg).toBeVisible();
     const check = async () => {
+      await settled(page);
       const r = await new AxeBuilder({ page }).include('.ns-page[data-page="settings"], .ns-sheet-root').analyze();
       expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
     };

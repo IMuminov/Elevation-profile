@@ -1,0 +1,69 @@
+/* How the app moves (owner, 2026-12-26: "Apple-like transitions … throughout"). The rules, after Apple's own:
+   what slides rides one soft spring with no bounce; a screen leaves the way it came; what changes in place dissolves;
+   nothing waits for a move to end; with "reduce motion" on, slides are dissolves. The moves a finger can hold are in
+   src/ui/motion.ts (same spring); these are the ones CSS does by itself. Only transform and opacity move, except the
+   height of a section that opens. */
+:root {
+  --m-spring: cubic-bezier(.32, .72, 0, 1); /* the iOS sheet and push curve */
+  --m-slide: 420ms; --m-page: 300ms; --m-out: 280ms;
+  interpolate-size: allow-keywords;
+}
+
+/* ---- page to page: MOTION.pageMs in config.ts ---- */
+:root[data-page-go] #app > .ns-page:not([hidden]) { animation: m-page-in var(--m-page) var(--m-spring); }
+:root[data-page-go] #app > .ns-page:not([hidden]) > .ns-stack { animation: m-shift-in var(--m-page) var(--m-spring); }
+:root[data-page-go='next'] { --m-from: 36px; }
+:root[data-page-go='prev'] { --m-from: -36px; }
+#app > .ns-page[data-leaving][hidden] { display: block; z-index: 4; pointer-events: none; }
+#app > .ns-page[data-leaving] > .ns-stack { animation: m-shift-out var(--m-page) var(--m-spring) both; }
+/* to the map: the page dissolves off it */
+#app[data-tab='map'] > .ns-page[data-leaving] { z-index: 5; animation: m-out var(--m-page) ease both; }
+@keyframes m-page-in { from { opacity: 0; } 60%, to { opacity: 1; } }
+@keyframes m-shift-in { from { transform: translateX(var(--m-from, 0)); } }
+@keyframes m-shift-out { to { transform: translateX(calc(var(--m-from, 0px) * -.6)); } }
+@keyframes m-out { to { opacity: 0; } }
+/* the map stays drawn under a page until that page covers it */
+#app:not([data-tab='map']) #ui-root,
+#app:not([data-tab='map']) #map,
+#app:not([data-tab='map']) .map-status { transition: visibility 0s linear var(--m-page); }
+/* a screen left behind on a page that is leaving: gone at once if the page comes back */
+.ns-page:not([data-leaving]) .ns-layer[data-parked] { display: none; }
+
+/* ---- things that appear on their own: buttons over the map, lists, messages, dialogs ---- */
+@keyframes m-pop { from { opacity: 0; transform: scale(.9); } }
+@keyframes m-rise { from { opacity: 0; transform: translateY(16px) scale(.97); } }
+@keyframes m-drop { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+@keyframes m-in { from { opacity: 0; } }
+.toast { animation: m-rise var(--m-slide) var(--m-spring); }
+.sb-list:not([hidden]) { transform-origin: 50% 0; animation: m-drop 260ms var(--m-spring); }
+.recenter-btn:not([hidden]) { animation: m-pop 300ms var(--m-spring); }
+.maplibregl-popup-content { animation: m-pop 260ms var(--m-spring); }
+.wk-pipe:not([hidden]), .drive-bar:not([hidden]), .gf-empty:not([hidden]) { animation: m-in 240ms ease; }
+.settings-dialog { transition: opacity var(--m-out) ease, transform var(--m-slide) var(--m-spring), overlay var(--m-out) allow-discrete, display var(--m-out) allow-discrete; }
+.settings-dialog:not([open]) { opacity: 0; transform: scale(.94); }
+.settings-dialog::backdrop { transition: opacity var(--m-out) ease, overlay var(--m-out) allow-discrete, display var(--m-out) allow-discrete; }
+.settings-dialog:not([open])::backdrop { opacity: 0; }
+@starting-style {
+  .settings-dialog[open] { opacity: 0; transform: scale(.94); }
+  .settings-dialog[open]::backdrop { opacity: 0; }
+}
+
+/* ---- sections that open and close (a browser without this opens them at once) ---- */
+details::details-content { height: 0; opacity: 0; overflow: clip; transition: height 340ms var(--m-spring), opacity 240ms ease, content-visibility 340ms allow-discrete; }
+details[open]::details-content { height: auto; opacity: 1; }
+
+/* ---- chosen and pressed: the colour follows, it does not blink ---- */
+.ns-page button, .ns-sheet button, .ns-row { transition: background-color .2s ease, color .2s ease, opacity .2s ease, transform .2s var(--m-spring); }
+.ns-back:active { transition-duration: 0s; }
+.td-cur-seg { transition: background-color .28s ease, color .28s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --m-slide: 0s; }
+  :root[data-page-go] #app > .ns-page:not([hidden]) { animation: m-in 160ms ease; }
+  :root[data-page-go] #app > .ns-page > .ns-stack { animation: none !important; }
+  #app:not([data-tab='map']) :is(#ui-root, #map, .map-status) { transition: none !important; }
+  .toast, .sb-list:not([hidden]), .recenter-btn:not([hidden]), .maplibregl-popup-content { animation: m-in 160ms ease; }
+  .ns-seg::before, .map-menu::before, .ns-switch-knob, .settings-dialog, .ns-page button, .ns-sheet button { transition: none; }
+  .settings-dialog:not([open]) { transform: none; }
+  details::details-content { transition: none; }
+}

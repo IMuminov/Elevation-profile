@@ -1,5 +1,8 @@
+import { MOTION } from '../config';
 import { h } from './dom';
 import { icon } from './icons';
+import { reducedMotion } from './motion';
+import { rubberBand } from './motionMath';
 import { shouldDismissSheet } from './nativeLogic';
 
 export interface SheetOptions {
@@ -19,7 +22,6 @@ export interface SheetHandle {
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const open: SheetHandle[] = [];
 let uid = 0;
-const reduced = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * A bottom sheet (phone) or centred sheet (iPad, by CSS): dimmed background, a grab handle, swipe down or Esc to close,
@@ -46,7 +48,7 @@ export function openSheet(o: SheetOptions): SheetHandle {
     root.dataset.closing = 'true';
     sheet.setAttribute('aria-hidden', 'true');
     if (opener?.isConnected) opener.focus({ preventScroll: true });
-    window.setTimeout(() => root.remove(), reduced() ? 0 : 200);
+    window.setTimeout(() => root.remove(), reducedMotion() ? 0 : MOTION.outMs);
     o.onClose?.();
   }
   function onKey(e: KeyboardEvent): void {
@@ -83,15 +85,22 @@ export function openSheet(o: SheetOptions): SheetHandle {
     vel = (e.clientY - lastY) / Math.max(1, e.timeStamp - lastT);
     lastY = e.clientY;
     lastT = e.timeStamp;
-    sheet.style.transform = `translateY(${Math.max(0, e.clientY - startY)}px)`;
+    const dy = e.clientY - startY, tall = sheet.offsetHeight || 1;
+    // on a wide screen the sheet is a card in the middle: it keeps its place there while it follows the finger
+    const at = document.documentElement.dataset.nav === 'rail' ? 'translate(-50%, -50%) ' : '';
+    sheet.style.transform = `${at}translateY(${dy > 0 ? dy : rubberBand(dy, tall) / 8}px)`; // up: it only gives a little
+    scrim.style.transition = 'none';
+    scrim.style.opacity = String(Math.min(1, Math.max(0.2, 1 - dy / tall))); // the page shows through as it goes
   });
   const endDrag = (e: PointerEvent): void => {
     if (!dragging) return;
     dragging = false;
     const dy = e.clientY - startY;
     sheet.style.transition = '';
+    scrim.style.transition = scrim.style.opacity = '';
+    void sheet.offsetHeight; // the slide on, or back, starts where the finger left it
+    sheet.style.transform = '';
     if (shouldDismissSheet(dy, vel)) close();
-    else sheet.style.transform = '';
   };
   head.addEventListener('pointerup', endDrag);
   head.addEventListener('pointercancel', endDrag);

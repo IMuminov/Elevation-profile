@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { daysFrom, FOUR_WEEKS } from '../unit/habits/daysKit';
-import { fakeAndroidApp, goTab, mockGeocodeAndRoute, mockMapNetwork } from './helpers';
+import { fakeAndroidApp, goTab, mockGeocodeAndRoute, mockMapNetwork, settled } from './helpers';
 
 // Settings → Driving habits, inside a made-up Android app. Every load, day, place and tightness number here is made up.
 const API = 'https://load-board-bot.imuminov1-618.workers.dev/api';
@@ -199,6 +199,7 @@ for (const theme of ['light', 'dark'] as const) {
         if (shots) await page.screenshot({ path: `${shots}/${name}-${device}-${theme}.png` });
       }
       await page.setViewportSize({ width: 402, height: 874 });
+      await settled(page);
       const r = await new AxeBuilder({ page }).include('.ns-page[data-page="settings"] .ns-layer:last-child').analyze();
       expect(r.violations.map((v) => `${name} ${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
     };

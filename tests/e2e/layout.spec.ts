@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile, showMode } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, waitForProfile, showMode, settled } from './helpers';
 
 async function setup(page: Page): Promise<void> {
   await mockMapNetwork(page);
@@ -125,6 +125,7 @@ test('units switch updates labels without reload', async ({ page }) => {
 test('no serious axe violations on the main page', async ({ page }) => {
   await setup(page);
   await setRoute(page);
+  await settled(page);
   const res = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
   const bad = res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(bad.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 120)}`)).toEqual([]);

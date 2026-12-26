@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockGeocodeAndRoute, mockMapNetwork, openAdvanced, openFuelNow, openSettings, openTruckSheet, showMode, waitForProfile } from './helpers';
+import { mockGeocodeAndRoute, mockMapNetwork, openAdvanced, openFuelNow, openSettings, openTruckSheet, showMode, waitForProfile, settled } from './helpers';
 
 const A: [number, number] = [-74.1724, 40.7357];
 const B: [number, number] = [-87.9065, 43.035];
@@ -179,6 +179,7 @@ test('truck page: no serious axe violations (all sections open) and targets are 
   await openTruck(page);
   await expect(page.locator('[data-metric="tripMpg"]')).toHaveText(/^\d+\.\d$/, { timeout: 30_000 });
   const audit = async (scope: string): Promise<void> => {
+    await settled(page);
     const res = await new AxeBuilder({ page }).include(scope).analyze();
     const bad = res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(bad.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 120)}`), scope).toEqual([]);
