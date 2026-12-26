@@ -2814,3 +2814,12 @@ Not tested on a phone.
 | The bent edge is an SVG filter per control (`src/ui/glassLens.ts`), in Chromium only (the Android app, Chrome). Safari and Firefox show the same glass without the bend. | Safari and Firefox cannot filter a backdrop with SVG. |
 | Blur is at most 10 px. | Chromium without a GPU leaves the text sharp under a wider blur on a dense screen. |
 | A device set to more contrast or less transparency gets the most tinted glass with an outline. | Apple does the same. |
+
+## 2026-12-25: The menu shrinks instead of folding (owner's request)
+
+| Decision | Why |
+|---|---|
+| Replaces the ☰ button in the two sections on the folding menu above. At rest the menu is 50 % of its size, in the same place (`src/nav/menuSize.ts`); on a rotated phone the rail shrinks at the left edge. | The owner changed their mind about the single button. |
+| It grows when a finger comes down on it or within 12 px, when the mouse comes within 40 px, on keyboard focus, and when a scroll stops. It shrinks while scrolling, 2 s after a scroll stops, and 3 s after a touch or after the app opens. | A phone cannot feel a finger before it touches; the end of a scroll is the best sign that a tap is coming. |
+| One tap on the small menu opens the page that was under the finger, as the menu grows. A tap in the margin beside it only makes it grow. | No second tap is needed. |
+| The small menu's items are 38 px wide (55 px tall with the margin), under the 44 px rule. | The owner asked for half size. |

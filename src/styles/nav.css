@@ -20,7 +20,7 @@ h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
 #app > .truck-page { inset: 0 0 var(--nav-b) var(--nav-l); }
 
 .nav-shell {
-  position: fixed; z-index: 50; display: flex; left: 50%; bottom: calc(var(--nav-pill-gap) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  position: fixed; z-index: 50; display: flex; left: 50%; bottom: calc(var(--nav-pill-gap) + env(safe-area-inset-bottom, 0px)); translate: -50% 0;
   height: 62px; box-sizing: border-box; padding: 6px; gap: 2px; border: 1px solid rgba(0, 0, 0, .06); border-radius: 31px;
   background: color-mix(in srgb, var(--c-nav-bg) 80%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
@@ -48,7 +48,7 @@ h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
 /* a rotated phone: a slim rail on the left that clears the notch, so the graph keeps its height and most of its width */
 :root[data-compact][data-nav='rail'] { --nav-b: 0px; --nav-l: calc(var(--nav-w, 64px) + env(safe-area-inset-left, 0px)); }
 :root[data-compact][data-nav='rail'] .nav-shell {
-  top: 0; bottom: 0; left: 0; width: var(--nav-l); height: auto; transform: none; flex-direction: column; align-items: center; gap: 4px;
+  top: 0; bottom: 0; left: 0; width: var(--nav-l); height: auto; translate: none; flex-direction: column; align-items: center; gap: 4px;
   padding: calc(8px + env(safe-area-inset-top, 0px)) 0 8px env(safe-area-inset-left, 0px);
   border: 0 solid var(--c-border); border-right-width: 1px; border-radius: 0; background: var(--c-nav-bg); box-shadow: none;
 }
@@ -60,46 +60,26 @@ h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
   :root[data-compact][data-nav='rail'] .nav-shell { gap: 2px; }
 }
 
-/* The folding menu (src/nav/menuFold.ts). The pages get the whole screen and the menu floats over them, so nothing moves
-   when it comes and goes. Folding, the pill narrows into the ☰ button's circle in the corner; opening, it grows back. */
-.nav-burger {
-  position: fixed; z-index: 51; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0;
-  right: calc(var(--nav-pill-gap) + env(safe-area-inset-right, 0px)); bottom: calc(var(--nav-pill-gap) + 7px + env(safe-area-inset-bottom, 0px));
-  border: 1px solid var(--c-border); border-radius: 50%; color: var(--c-nav-fg); background: var(--c-nav-bg);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, .18); cursor: pointer;
-}
-.nav-burger:focus-visible { outline: 3px solid var(--c-nav-on); outline-offset: 2px; }
-.nav-burger:active { scale: .92; }
-:root:not([data-menu='closed']) .nav-burger { visibility: hidden; opacity: 0; scale: .6; pointer-events: none; }
-
-:root[data-menu] { --nav-ease: cubic-bezier(.32, .72, 0, 1); --nav-ms: 520ms; }
+/* The menu at rest (src/nav/menuSize.ts): half its size, in the same place. The pages get the whole screen and the menu
+   floats over them, so nothing moves when it shrinks and grows. */
 :root[data-menu]:is([data-nav], [data-compact]) { --nav-b: env(safe-area-inset-bottom, 0px); --nav-l: 0px; }
 /* scrolling pages can still bring their last line above the menu */
 :root[data-menu] #app:not([data-tab='map']) :is(.ns-stack-base, .ns-layer-body) { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
 :root[data-menu] .toasts { bottom: calc(90px + env(safe-area-inset-bottom, 0px)); left: 50%; }
+:root[data-menu] .nav-shell { transform-origin: 50% 100%; transition: scale 380ms cubic-bezier(.32, .72, 0, 1), translate 380ms cubic-bezier(.32, .72, 0, 1); }
+:root[data-menu='small'] .nav-shell { scale: .5; }
+/* the small menu takes a touch a little outside itself too (24 px here is 12 on the screen); a finger that came down
+   under it is still on the menu once it has grown */
+:root[data-menu] .nav-shell::after { content: ''; position: absolute; z-index: -1; inset: 0 0 -12px; }
+:root[data-menu='small'] .nav-shell::after { inset: -24px; }
 
-:root[data-menu] .nav-shell {
-  clip-path: inset(-40px -40px -40px -40px round 71px);
-  transition: transform var(--nav-ms) var(--nav-ease), clip-path var(--nav-ms) var(--nav-ease), opacity 220ms ease, visibility 0s;
+/* a rotated phone: the rail shrinks towards the middle of the left edge, clear of the notch */
+:root[data-menu][data-compact][data-nav='rail'] .nav-shell { width: calc(var(--nav-w, 64px) + env(safe-area-inset-left, 0px)); transform-origin: 0 50%; }
+:root[data-menu='small'][data-compact][data-nav='rail'] .nav-shell {
+  translate: calc(env(safe-area-inset-left, 0px) / 2 + 6px) 0; border-width: 1px; border-radius: 28px; box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
 }
-:root[data-menu] .nav-item { transition: opacity 260ms ease 120ms, scale var(--nav-ms) var(--nav-ease); }
-:root[data-menu='closed'] .nav-shell {
-  visibility: hidden; opacity: 0; pointer-events: none;
-  transform: translateX(calc(50vw - 100% - var(--nav-pill-gap) - env(safe-area-inset-right, 0px)));
-  clip-path: inset(7px 0 7px calc(100% - 48px) round 24px);
-  transition: transform var(--nav-ms) var(--nav-ease), clip-path var(--nav-ms) var(--nav-ease), opacity 200ms ease 260ms, visibility 0s linear var(--nav-ms);
-}
-:root[data-menu='closed'] .nav-item { opacity: 0; scale: .8; transition: opacity 140ms ease, scale var(--nav-ms) var(--nav-ease); }
-:root[data-menu] .nav-burger { transition: opacity 240ms ease 240ms, scale 420ms var(--nav-ease) 240ms, visibility 0s; }
-:root[data-menu]:not([data-menu='closed']) .nav-burger { transition: opacity 160ms ease, scale 260ms var(--nav-ease), visibility 0s linear 260ms; }
 
-/* a rotated phone: the rail slides off to the left */
-:root[data-menu][data-compact][data-nav='rail'] .nav-shell { width: calc(var(--nav-w, 64px) + env(safe-area-inset-left, 0px)); }
-:root[data-menu='closed'][data-compact][data-nav='rail'] .nav-shell { transform: translateX(-100%); clip-path: inset(-40px -40px -40px -40px round 0); }
-
-@media (prefers-reduced-motion: reduce) {
-  :root[data-menu] :is(.nav-shell, .nav-item, .nav-burger) { transition: none !important; }
-}
+@media (prefers-reduced-motion: reduce) { :root[data-menu] .nav-shell { transition: none; } }
 
 /* toasts centre on the page, not the window (the rail is on the left) */
 .toasts { left: calc(50% + var(--nav-l) / 2); }
