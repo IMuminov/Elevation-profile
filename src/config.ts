@@ -1240,6 +1240,8 @@ export const TODAY_UI = {
   attentionWeeks: 4,
   /** …and lists at most this many items. */
   attentionMax: 8,
+  /** A loaded trip above this MPG is not possible for a loaded truck: a fill-up is missing around it. */
+  attentionMpgMax: 10,
   /** The live card re-reads the clock this often (ms). */
   tickMs: 30_000,
   /** The live money counters (net profit, est. MPG, ETA, average speed) redraw this often (ms): once a second. */
@@ -1326,7 +1328,7 @@ export const WORK = {
   weekZone: 'America/New_York',
   /** A statement's date (no time on it) is read at this wall time on the week clock: noon. */
   statementMinutes: 12 * 60,
-  miles: { /** GPS counts for a span only above this share of its time. */ minCoverage: 0.9, /** GPS against the load's miles: say so above this. */ crossCheckWarnShare: 0.05 },
+  miles: { /** GPS counts for a span only above this share of its time. */ minCoverage: 0.9, /** Enough of it to weigh a tank's shares when a span's miles are not known (work/fuelAlloc.ts). */ weighCoverage: 0.5, /** GPS against the load's miles: say so above this. */ crossCheckWarnShare: 0.05 },
   terrain: {
     /** The steepest grade is the mean over this length. */ steepWindowM: 800,
     /** A recorded trip's terrain is not believed (and not shown) when its climb or descent is more than this per metre

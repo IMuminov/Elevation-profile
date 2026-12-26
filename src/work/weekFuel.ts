@@ -40,7 +40,7 @@ export function fillupNote(f: Fillup, tank: TankModel): QualityNote | null {
 /** The open stretch's estimate above the tank: "a fill-up is probably missing". */
 export function openStretchNote(pendingGal: number, tank: TankModel): QualityNote | null {
   if (!(pendingGal > tank.fullGal)) return null;
-  return { level: 'warn', text: `About ${r0(pendingGal)} gal burned since the last full fill-up, more than the tank holds (≈ ${r0(tank.fullGal)} gal)`, fix: 'A fill-up is probably missing: add it in the bot' };
+  return { level: 'warn', text: `About ${r0(pendingGal)} gal burned since the last full fill-up, more than the tank holds (≈ ${r0(tank.fullGal)} gal)`, fix: 'A fill-up is probably missing: add it on Today → Fill up' };
 }
 
 /**

@@ -1,5 +1,6 @@
 // "Add a load": paste (or share) the load's text, optionally the rate, Save (phases/11.2). The bot reads the text exactly
 // as if it were forwarded in the chat; if it refuses, the outbox's list offers Edit, which reopens this sheet.
+import '../styles/loads.css'; // the form's classes: Today opens this before Weeks or Settings loads them
 import { sharedOutbox } from '../sync/shared';
 import { h } from '../ui/dom';
 import { openSheet, type SheetHandle } from '../ui/sheet';

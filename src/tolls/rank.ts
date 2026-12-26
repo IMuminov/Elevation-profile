@@ -34,6 +34,7 @@ export interface CandidateRow {
   /** verified subtotal with dynamic prices at their maximum; equals `tolls` when nothing is ranged */
   tollsMax: number;
   unpriced: number;
+  /** Toll roads, bridges and tunnels on it that a 5-axle truck may not use. */ prohibited: string[];
   /** charges priced by estimate */
   estimated: number;
   /** fuel + tolls; null when tolls are not fully known */
@@ -68,9 +69,9 @@ const signed = (x: number, f: (v: number) => string) => (Math.abs(x) < 1e-9 ? `Â
 
 function kindOf(t: RouteTolls | null, free: TollFree | null): TollKind {
   if (!t) return 'unknown';
+  if (t.prohibited?.length) return 'prohibited';
   const charged = t.charges.filter((c) => c.kind !== 'no-charge');
   if (charged.length === 0) return free && (!free.checked || !free.free) ? 'free-unverified' : 'free';
-  if (t.prohibited?.length) return 'prohibited';
   if (!t.complete) return 'partial';
   return t.ranged ? 'range' : 'priced';
 }
@@ -135,6 +136,7 @@ export function rankCandidates(
       tolls: b.cost.tolls,
       tollsMax: b.tollsMax ?? b.cost.tolls,
       unpriced: b.t?.unpriced ?? 0,
+      prohibited: b.t?.prohibited ?? [],
       estimated: b.t?.estimated ?? 0,
       trip: b.cost.complete ? fuel + b.cost.tolls : null,
       extraMiles: c.extraMiles,
@@ -163,7 +165,7 @@ export function rankCandidates(
     row.tradeoff = b.index === sel.index ? 'Selected route' : tradeoffOf(row, bound);
     return row;
   });
-  const priced = rows.filter((r) => r.trip != null);
+  const priced = rows.filter((r) => r.trip != null && !r.prohibited.length);
   let best: number | null = null;
   let note: string | null = null;
   if (rows.length < 2) note = 'Only one route was found, so there is nothing to compare it with.';

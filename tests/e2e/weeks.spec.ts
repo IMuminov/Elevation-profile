@@ -591,12 +591,12 @@ test.describe('correct the pickup and delivery times (Part 12)', () => {
     await trip(page).getByRole('button', { name: /Correct the pickup and delivery times/ }).click();
     const sheet = page.getByRole('dialog', { name: 'Correct the pickup and delivery times' });
     const left = sheet.locator('.wk-fix[data-moment="deliveryEndTs"]');
-    await expect(left).toContainText('Used now: Tue, Dec 8, 4:00 PM · ≈ Appointment');
+    await expect(left).toContainText('Used now: Tue, Dec 8, 4:00 PM EST · ≈ Appointment');
     await expect(left.getByLabel('Left the receiver', { exact: true })).toHaveValue('2026-12-08T16:00');
     // the stop at the receiver is offered: its start for the arrival, its end for leaving
     await expect(sheet.locator('.wk-fix[data-moment="deliveryTs"] .wk-fix-choice').first()).toContainText('3:00 PM');
     await expect(left.locator('.wk-fix-choice').first()).toContainText('Delivery');
-    await expect(sheet).toContainText('Eastern time');
+    await expect(sheet).toContainText('Times are the local time at the shipper and at the receiver');
     for (const b of await sheet.locator('button, input').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
     await settled(page);
     const r = await new AxeBuilder({ page }).include('.ns-sheet').analyze();

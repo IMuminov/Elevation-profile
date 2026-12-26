@@ -97,3 +97,20 @@ describe('head to head in words', () => {
     expect(diffText(rows[0]!, 'b', 'imperial')).toBe('');
   });
 });
+
+describe('audit fixes, 2026-12-26 (made-up routes)', () => {
+  it('a route trucks may not drive is never the best one, however fast', () => {
+    const fast = base({ index: 0, title: 'I-95', seconds: 20 * H, banned: 'Example Tunnel' }), slow = base({ index: 1, title: 'I-81' });
+    expect(duel(fast, slow)).toEqual({ winner: 1, by: 'banned' });
+    expect(rankRoutes([fast, slow, base({ index: 2, seconds: 40 * H })]).at(-1)).toBe(0);
+    expect(verdict(slow, fast, 'imperial').lead).toBe('Take I-81: trucks are not allowed on Example Tunnel on the other route.');
+  });
+  it('does not say "to miss the snow" when the better route has snow too', () => {
+    const some = base({ index: 1, title: 'I-70', weather: { score: 4, covered: 1, worst: 'Snow', where: 'Limon, CO', when: 'Mon 20:00' } });
+    expect(verdict(some, north, 'imperial').lead).toBe('Take I-70 for better weather.');
+  });
+  it('one toll without a price does not hide the ones that have one', () => {
+    const c = cellText(base({ cost: null, tolls: null, partTolls: { usd: 60, unpriced: 1 } }), 'cost', 'imperial');
+    expect(c).toEqual({ main: '$660 or more', sub: 'tolls $60 + 1 not priced · fuel $600' });
+  });
+});

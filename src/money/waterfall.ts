@@ -57,7 +57,7 @@ export function loadWaterfall(m: LoadMoney, cutLabel = 'Company'): WaterfallRow[
     { id: 'gross', label: 'Gross', kind: 'start', usd: m.grossUsd, missing: '—' },
     { id: 'cut', label: cutLabel, kind: 'cost', usd: m.cutUsd, missing: '—' },
     { id: 'fuel', label: 'Fuel', kind: 'cost', usd: m.fuelUsd, missing: 'pending' },
-    { id: 'tolls', label: 'Tolls', kind: 'cost', usd: m.tollsUsd },
+    { id: 'tolls', label: 'Tolls', kind: 'cost', usd: m.tollsKnown ? m.tollsUsd : null, missing: 'not known yet' },
     { id: 'net', label: 'Net', kind: 'total', usd: m.netUsd, missing: noRate ? '—' : 'pending' },
   ];
 }

@@ -65,6 +65,22 @@ export function slicesOf(spans: readonly FuelSpan[], fromTs: number | null, toTs
   return out;
 }
 
+/**
+ * A closed interval's slices whose miles are not known, given a weight in miles so the interval is not shared by hours
+ * (a day parked would take the fuel of a day driven): the interval's dash miles less the slices whose miles are known,
+ * shared by the slices' time; without a dash reading, the miles the track saw of each. They only weigh the slices: the
+ * span's own miles stay unknown (I6). Set in place.
+ */
+export function fillUnknownMiles(slices: Slice[], seen: readonly (number | null)[], dashMiles: number | null): void {
+  const open = slices.map((s, i) => ({ s, seen: seen[i] ?? null })).filter((x) => x.s.miles === null);
+  if (!open.length || open.length === slices.length) return;
+  const known = slices.reduce((t, s) => t + (s.miles ?? 0), 0);
+  if (dashMiles !== null) {
+    const rest = Math.max(0, dashMiles - known), all = open.reduce((t, x) => t + x.s.endTs - x.s.startTs, 0);
+    for (const x of open) x.s.miles = all > 0 ? (rest * (x.s.endTs - x.s.startTs)) / all : 0;
+  } else if (open.every((x) => x.seen !== null)) for (const x of open) x.s.miles = x.seen;
+}
+
 /** One closed interval shared over its slices by the first tier that weighs them all. */
 export function splitInterval(gal: number, usd: number, slices: readonly Slice[], tiers: readonly Tier[]): { method: Method; gal: number[]; usd: number[]; weight: number } {
   for (const tier of [...tiers, timeTier]) {
@@ -105,7 +121,11 @@ export interface SpanFuel { fuel: FuelShare; fillupIds: string[] }
 export function allocate(timeline: FuelTimeline, spans: readonly FuelSpan[], plan: FuelPlan, tiers: readonly Tier[] = [milesTier(plan)], gpsOf: GpsOf | null = null, idleOf: IdleOf | null = null): { spans: Map<string, SpanFuel>; intervals: IntervalAlloc[] } {
   const by = new Map<string, Acc>(spans.map((s) => [s.id, acc()]));
   const intervals: IntervalAlloc[] = [];
-  for (const k of timeline.closed) intervals.push(closed(k, slicesOf(spans, k.fromTs, k.toTs, gpsOf), by, plan, tiers.filter((t) => !t.accepts || t.accepts(k)), idleOf));
+  for (const k of timeline.closed) {
+    const slices = slicesOf(spans, k.fromTs, k.toTs, gpsOf);
+    const seen = slices.map((s) => { const g = s.miles === null ? gpsOf?.(s.startTs, s.endTs) : null; return g && g.coverage >= WORK.miles.weighCoverage ? g.miles : null; });
+    intervals.push(closed(k, slices, by, plan, tiers.filter((t) => !t.accepts || t.accepts(k)), idleOf, seen));
+  }
   const model = tiers.find((t) => t.method === 'model') ?? null;
   const scales = intervals.filter((k) => k.scale !== undefined).slice(-WORK.enrich.scaleIntervals).map((k) => k.scale!);
   const scale = model && scales.length ? scales.reduce((t, x) => t + x, 0) / scales.length : null;
@@ -125,15 +145,16 @@ export function allocate(timeline: FuelTimeline, spans: readonly FuelSpan[], pla
   return { spans: out, intervals };
 }
 
-function closed(k: ClosedInterval, slices: Slice[], by: Map<string, Acc>, plan: FuelPlan, tiers: readonly Tier[], idleOf: IdleOf | null): IntervalAlloc {
+function closed(k: ClosedInterval, slices: Slice[], by: Map<string, Acc>, plan: FuelPlan, tiers: readonly Tier[], idleOf: IdleOf | null, seen: readonly (number | null)[]): IntervalAlloc {
   if (!slices.length) return { id: k.id, gal: k.gal, usd: k.usd, method: null, slices: [] };
+  fillUnknownMiles(slices, seen, k.src.flags?.some((f) => f.kind === 'truck-change') ? null : k.src.milesOdometer);
   const known = slices.every((s) => s.miles !== null);
   const miles = k.src.milesOdometer ?? (known ? slices.reduce((t, s) => t + s.miles!, 0) : null);
   const idle = idleOf?.(k, slices) ?? idleNoGps(k.src.engineMinutes, miles, plan.runMph, slices);
   slices.forEach((s, i) => { s.idleS = idle[i]!; });
   const split = splitInterval(k.gal, k.usd, slices, tiers);
   // a fill-up with a date but no time: where the tank ends between two trips is a guess, so the shares are estimates
-  const guessed = slices.length > 1 && k.src.flags.some((f) => f.kind === 'time-approximate');
+  const guessed = slices.length > 1 && k.src.flags?.some((f) => f.kind === 'time-approximate');
   slices.forEach((s, i) => {
     const a = by.get(s.spanId)!;
     if (guessed) { a.estGal += split.gal[i]!; a.estUsd += split.usd[i]!; a.dateOnly = true; } else { a.measuredGal += split.gal[i]!; a.measuredUsd += split.usd[i]!; }

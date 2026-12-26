@@ -197,7 +197,7 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
         line ? `${line.text}. ${line.note}.` : 'Fuel is the route’s miles at your measured miles per gallon, at your last fill-up price.',
         'Each route’s cost is its fuel plus its tolls.',
         `The best route is picked in this order: bad weather first, then the time to get there, then tolls + fuel, then distance. Climb only settles what is still even. A difference counts only when it is big enough to matter: about one place with snow or ice on the way, ${Math.round(DECIDE.timeS / 60)} minutes, $${DECIDE.costUsd} in tolls + fuel, ${formatDistance(DECIDE.distanceM, s.units).replace('.0 ', ' ')} or ${formatElevation(DECIDE.climbM, s.units)} of climb. A smaller difference leaves it to the next one.`,
-        'The time to get there counts the rest breaks (30 minutes after 8 hours of driving, 10 hours after 11), starting rested, unless they are turned off on the Weather screen. The weather, the arrival, the tolls and the fuel are for the leave time set on the card.',
+        'The time to get there is driving only: rest breaks, fuel stops and waiting are not in it. The weather, the arrival, the tolls and the fuel are for the leave time set on the card.',
         'Only the routes shown are compared, not every possible road. A toll that could not be priced leaves money out of the comparison.',
         TOLL_DISCLAIMER,
       ], info),
@@ -231,7 +231,7 @@ export function createRouteCard(store: Store, tolls: TollStore, fuel?: RouteFuel
       const had = document.activeElement instanceof HTMLElement ? focusables().indexOf(document.activeElement) : -1;
       const w = wx?.get() ?? null;
       const hh = headToHead({
-        facts: routeFacts(rk, w, (i) => climbs?.get(i) ?? null, tripStart(), s.units),
+        facts: routeFacts(rk, w, (i) => climbs?.get(i) ?? null, tripStart(), s.units, s.liveMode !== 'off'),
         selected: s.activeRouteIndex, wanted: rival, units: s.units,
         weatherLoading: !!wx && w?.status !== 'ready',
         select: (i) => store.set({ activeRouteIndex: i }),

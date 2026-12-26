@@ -50,6 +50,7 @@ export interface LoadMoney {
   fuelSource: FuelSource | null;
   fuelGal: number | null;
   tollsUsd: number;
+  /** False while nothing says what the tolls were (not typed, not on a statement): `tollsUsd` is then 0 but not "no tolls" (I6). */ tollsKnown: boolean;
   /** gross − cut − fuel − tolls (the trip's "earned"); null without a rate or without fuel ("fuel pending"). */
   netUsd: number | null;
   loadedMiles: number | null;
@@ -88,6 +89,7 @@ export function loadMoney(load: Load, inp: LedgerInputs): LoadMoney {
   const tollsUsd = st ? st.tollsUsd : inp.costs.tolls[load.id] ?? 0;
   return {
     loadId: load.id, grossUsd, cutUsd, fuelUsd, fuelSource, fuelGal, tollsUsd,
+    tollsKnown: st !== null || inp.costs.tolls[load.id] !== undefined,
     netUsd: netOf({ grossUsd, cutUsd, fuelUsd, tollsUsd }),
     loadedMiles: barMiles(load), settlementId: st?.settlementId ?? null,
   };

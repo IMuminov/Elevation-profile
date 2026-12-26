@@ -42,7 +42,7 @@ export function tripMoney(t: Trip, ctx: TripMoneyCtx): TripMoney {
   const hours = tripHours(t, ctx.now);
   const fixedUsd = (weekFixedFor(inp, t.weekKey) / WORK.hoursPerWeek) * hours;
   const netUsd = m.netUsd === null || truckUsd === null ? null : m.netUsd - truckUsd - fixedUsd;
-  const money = { grossUsd: m.grossUsd, cutUsd: m.cutUsd, fuelUsd: m.fuelUsd, tollsUsd: m.tollsUsd, earnedUsd: m.netUsd, truckUsd, fixedUsd, netUsd, settlementId: m.settlementId ?? t.load.settlementId ?? null };
+  const money = { grossUsd: m.grossUsd, cutUsd: m.cutUsd, fuelUsd: m.fuelUsd, tollsUsd: m.tollsUsd, earnedUsd: m.netUsd, truckUsd, fixedUsd, netUsd, settlementId: m.settlementId ?? t.load.settlementId ?? null, tollsKnown: m.tollsKnown };
   // per hour only once the trip is over: the whole load's net over the hours so far is not a rate
   const over = t.status === 'closed';
   return { ...money, rates: tripRates(money, loaded, over && hours > 0 ? hours : null, over ? movingOf(t) : null) };

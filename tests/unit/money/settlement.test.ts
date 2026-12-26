@@ -7,6 +7,7 @@ import { costsFromSettlement, reconcile } from '../../../src/money/reconcile';
 import { parseSettlements, type Settlement } from '../../../src/money/settlement';
 import { buildWork } from '../../../src/work/model';
 import { applySettledFuel, applySettledLoads, settledLookup } from '../../../src/money/settled';
+import { missingFuelFaults, tollsTwiceFaults } from '../../../src/today/attention';
 import { ledgerInputs, loadMoney, weekMoney, type LedgerInputs, type WeekFacts } from '../../../src/money/ledger';
 
 // Part 5: a trip's fuel comes from the fill-ups (`fuelOf`), a week's fuel is what was bought in it (the work model's facts)
@@ -234,5 +235,31 @@ describe('audit fixes', () => {
   it('reconcile: a load delivered in the pay week is in the same week', () => {
     const l = applySettledLoads([load('a', 'A1', 1000, '2026-01-07', '2026-01-06')], [s]);
     expect(reconcile(s, l, [], defaultCosts()).loads[0]!.sameWeek).toBe(true);
+  });
+});
+
+describe('audit fixes, 2026-12-26 (made-up statements)', () => {
+  const A = load('l1', 'A1', 1000, '2026-01-07', '2026-01-06');
+  const LATER = { ...RAW, id: 'ST-2', statementDate: '2026-01-20', periodStart: '2026-01-12', periodEnd: '2026-01-18', loads: [], fuel: [], tolls: [{ date: '2026-01-07', plaza: 'P3', usd: 9, loadNo: 'A1' }] };
+  it('a toll billed a week late is still the load’s; each week keeps its own statement’s tolls', () => {
+    const look = settledLookup(parseSettlements([RAW, LATER]), [A]);
+    expect(look.load('l1')!.tollsUsd).toBe(15);
+    expect(look.week('2026-01-05')!.tollsUsd).toBe(16);
+  });
+  it('tolls nobody typed or billed are not known, not zero', () => {
+    const inp = ledgerInputs(fuelOf({ x: 100 }), defaultCosts());
+    expect(loadMoney(load('x', 'X', 1000, '2026-02-02', '2026-02-01'), inp)).toMatchObject({ tollsUsd: 0, tollsKnown: false });
+    expect(loadMoney(load('x', 'X', 1000, '2026-02-02', '2026-02-01'), ledgerInputs(fuelOf({ x: 100 }), { ...defaultCosts(), tolls: { x: 0 } })).tollsKnown).toBe(true);
+  });
+  it('a fill-up the bot matched a day off is not added a second time', () => {
+    const f = { ...fill('f1', '2026-01-08', 50, 200), settlement: 'ST-1', settlementTx: '2026-01-07 H OH 50' };
+    expect(applySettledFuel([f], parseSettlements([RAW]))).toHaveLength(1);
+    expect(missingFuelFaults(parseSettlements([RAW])[0]!, [f])).toEqual([]);
+    expect(missingFuelFaults(parseSettlements([RAW])[0]!, [])[0]!.detail).toContain('Jan 7, H, OH, 50.0 gal');
+  });
+  it('names a typed cost that repeats the statement’s tolls', () => {
+    const s = parseSettlements([RAW])[0]!, cost = { id: 'c', date: '2026-01-06', name: 'Tolls', usd: 16 };
+    expect(tollsTwiceFaults(s, [cost])).toHaveLength(1);
+    expect(tollsTwiceFaults(s, [{ ...cost, usd: 40 }, { ...cost, name: 'Parking' }, { ...cost, date: '2026-01-20' }])).toEqual([]);
   });
 });

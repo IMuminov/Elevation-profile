@@ -233,7 +233,7 @@
 .wx2-stop-tag { font-size: 12px; font-weight: 750; color: var(--c-primary); text-transform: uppercase; letter-spacing: .05em; }
 .wx2-stop-where { font-size: 16px; font-weight: 700; }
 .wx2-stop-why { font-size: 13px; color: var(--c-muted); }
-.wx2-stop-map { flex: none; min-height: 44px; min-width: 64px; padding: 0 16px; border: none; border-radius: 22px; background: var(--c-primary); color: var(--c-on-primary); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.ns-page button.wx2-stop-map { flex: none; min-height: 44px; min-width: 64px; padding: 0 16px; border: none; border-radius: 22px; background: var(--c-primary); color: var(--c-on-primary); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .wx2-more { background: var(--c-card); border-radius: 14px; padding: 0 14px; }
 .wx2-more summary { min-height: 48px; display: flex; align-items: center; font-size: 15px; font-weight: 600; cursor: pointer; color: var(--c-muted); }
 .wx2-more[open] { padding-bottom: 14px; }

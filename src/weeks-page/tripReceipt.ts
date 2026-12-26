@@ -20,7 +20,7 @@ export function receiptRows(t: Trip, now: number): ReceiptRows {
     { id: 'gross', label: 'Gross', kind: 'start', usd: m.grossUsd, missing: '—' },
     { id: 'cut', label: 'Company', kind: 'cost', usd: m.cutUsd, missing: '—' },
     { id: 'fuel', label: 'Fuel', kind: 'cost', usd: m.fuelUsd, missing: 'pending', note: t.fuel.measuredShare < 1 && m.fuelUsd !== null ? 'estimate' : undefined },
-    { id: 'tolls', label: 'Tolls', kind: 'cost', usd: m.tollsUsd },
+    { id: 'tolls', label: 'Tolls', kind: 'cost', usd: m.tollsKnown === false ? null : m.tollsUsd, missing: 'not known yet' },
     { id: 'net', label: 'Earned', kind: 'total', usd: m.earnedUsd, missing: noRate ? '—' : 'pending' },
   ];
   const net: WaterfallRow[] = [

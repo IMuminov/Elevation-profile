@@ -45,6 +45,8 @@ export function settlementFuelId(s: Settlement, t: SettlementFuel): string {
   const n = s.fuel.filter((x) => x.date === t.date).indexOf(t);
   return n > 0 ? `${base}-${n + 1}` : base;
 }
+/** The bot's name for a transaction (load-board-bot `src/settlements.js` txKey). */
+const txKey = (t: SettlementFuel): string => `${t.date} ${t.city} ${t.state} ${t.gallons}`;
 /** The fill-up's date on the clock where it was filled (a "Now" fill-up is a UTC instant, read in its own zone: the fuel
  *  card dates a transaction on the station's clock, so 11 PM in Mountain time is that day, not New York's next one). */
 export const fillupDay = (f: Pick<Fillup, 'when' | 'whenIsNow' | 'tz'>): string => (wallClock(f) ?? f.when).slice(0, 10);
@@ -57,6 +59,12 @@ function billedMatches(fillups: readonly Fillup[], s: Settlement, claimed: Set<n
   const out = new Map<SettlementFuel, number>();
   for (const t of s.fuel) {
     const i = fillups.findIndex((f, k) => !claimed.has(k) && f.id === settlementFuelId(s, t));
+    if (i >= 0) { out.set(t, i); claimed.add(i); }
+  }
+  // the bot matched it (a day off, or the gallons a little off): the fill-up says which transaction it is
+  for (const t of s.fuel) {
+    if (out.has(t)) continue;
+    const i = fillups.findIndex((f, k) => !claimed.has(k) && f.settlement === s.id && f.settlementTx === txKey(t));
     if (i >= 0) { out.set(t, i); claimed.add(i); }
   }
   const pairs: { t: SettlementFuel; k: number; d: number }[] = [];
@@ -139,6 +147,11 @@ export function settledLookup(settlements: readonly Settlement[], loads: readonl
   const rate = mileageRateOf(settlements);
   const byLoad = new Map<string, SettledLoad>();
   const byWeek = new Map<string, SettledWeek>();
+  // a load's tolls are often billed a week or two after it is paid: they are the load's whichever statement lists them.
+  // (A week's tolls stay those of its own statement, so its net is the paycheck's; the work view's other costs take up
+  // the difference, I8.) A statement sent twice counts once.
+  const statements = [...new Map(settlements.map((s) => [s.id, s])).values()];
+  const tollsOf = (loadNo: string): number => cents(statements.flatMap((s) => s.tolls).filter((t) => norm(t.loadNo) === norm(loadNo)).reduce((a, t) => a + t.usd, 0));
   for (const s of settlements) {
     const monday = mondayOf(s.periodStart);
     if (byWeek.has(monday)) continue; // newest first: one statement per week
@@ -163,7 +176,7 @@ export function settledLookup(settlements: readonly Settlement[], loads: readonl
       if (!load || byLoad.has(load.id)) continue;
       byLoad.set(load.id, {
         settlementId: s.id, grossUsd: sl.grossUsd, cutUsd: cents(sl.grossUsd - sl.paidUsd),
-        tollsUsd: cents(s.tolls.filter((t) => norm(t.loadNo) === norm(sl.loadNo)).reduce((a, t) => a + t.usd, 0)),
+        tollsUsd: tollsOf(sl.loadNo),
       });
     }
   }

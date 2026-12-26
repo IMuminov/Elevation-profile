@@ -74,7 +74,7 @@ function momentNotes(a: Anchors): QualityNote[] {
   const start = from(a.pickup.arrive), end = from(a.delivery.depart);
   if (start) notes.push({ level: 'info', text: `Arrived at the shipper: from ${start}` });
   if (a.held) notes.push({ level: 'info', text: 'Past the delivery appointment and not delivered yet: still on the road', fix: 'Tap Delivered when the load is off' });
-  else if (end) notes.push({ level: 'info', text: `Left the receiver: from ${end}`, fix: 'Tap Delivered in the bot next time' });
+  else if (end) notes.push({ level: 'info', text: `Left the receiver: from ${end}`, fix: 'Tap Delivered next time' });
   return notes;
 }
 
@@ -206,6 +206,12 @@ export function drivenSoFar(miles: number | null, fromTs: number, toTs: number, 
   return { miles: Math.min(miles, driven), milesFromTs: fromTs, milesToTs: now };
 }
 
+/** What the saved plan says the miles still ahead of a trip under way will burn, in dollars; null without a plan. */
+export function aheadOf(plan: { usd: number | null } | null, loadedMiles: number | null, driven: number | null): number | null {
+  if (!plan || plan.usd === null || loadedMiles === null || !(loadedMiles > 0) || driven === null) return null;
+  return plan.usd * Math.max(0, 1 - driven / loadedMiles);
+}
+
 /** §4.4: the fuel of every trip and gap piece, set in place. Returns the closed intervals and their shares. */
 function fuelOf(input: WorkInput, trips: readonly Trip[], gaps: readonly Gap[], moments: readonly [number, number, number, number][], track: Track | null, records: ReadonlyMap<string, EnrichRecord>): { closed: ClosedInterval[]; intervals: IntervalAlloc[]; fillTs: number[] } {
   const { now } = input;
@@ -233,7 +239,9 @@ function fuelOf(input: WorkInput, trips: readonly Trip[], gaps: readonly Gap[], 
       continue;
     }
     const loaded = t.miles.loaded?.v ?? null;
-    t.fuel = { ...r.fuel, mpg: loaded !== null && r.fuel.gal !== null && r.fuel.gal > 0 && t.status === 'closed' ? loaded / r.fuel.gal : null, fillupIds: r.fillupIds, parts: null };
+    // a tank shared by hours says nothing about miles per gallon
+    t.fuel = { ...r.fuel, mpg: loaded !== null && r.fuel.gal !== null && r.fuel.gal > 0 && t.status === 'closed' && r.fuel.method !== 'time' ? loaded / r.fuel.gal : null, fillupIds: r.fillupIds, parts: null };
+    if (t.status !== 'closed') t.fuel.aheadUsd = aheadOf(fuelPlanOf(input.estimates[t.id]), loaded, spans.find((s) => s.id === t.id)?.miles ?? null);
   }
   for (const p of gaps.flatMap((g) => g.pieces)) p.fuel = res.get(pieceId(p))!.fuel;
   const fillTs = [...new Set([...timeline.closed.flatMap((k) => [k.fromTs, k.toTs]), ...(timeline.open.fromTs === null ? [] : [timeline.open.fromTs])])].sort((a, b) => a - b);

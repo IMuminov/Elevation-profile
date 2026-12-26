@@ -117,7 +117,10 @@ describe('the week screen', () => {
   });
   it('the tank line says which way the tank went', () => {
     const w = m.weeks[0]!;
-    expect(tankLine({ ...w, money: { ...w.money, tankDeltaUsd: 70 } })).toMatch(/burned ≈ \$70 more than you bought/);
+    // with a booked load the fuel planned for it is in the figure: not burned yet
+    expect(tankLine({ ...w, money: { ...w.money, tankDeltaUsd: 70 } })).toMatch(/still to be driven, the week burns ≈ \$70 more/);
+    const driven = w.trips.filter((t) => t.status !== 'booked');
+    expect(tankLine({ ...w, trips: driven, money: { ...w.money, tankDeltaUsd: 70 } })).toMatch(/burned ≈ \$70 more than you bought/);
     expect(tankLine({ ...w, money: { ...w.money, tankDeltaUsd: -40 } })).toMatch(/bought ≈ \$40 more than you burned/);
     expect(tankLine({ ...w, money: { ...w.money, tankDeltaUsd: null } })).toBeNull();
   });

@@ -28,11 +28,13 @@ export interface Phase { kind: PhaseKind; startTs: number; /** null: still runni
 
 export type TripStatus = 'booked' | 'at-pickup' | 'loaded' | 'at-delivery' | 'closed';
 export interface TripMiles { loaded: Num | null; gps: number | null; /** 0–1 of the loaded phase the track accounts for. */ coverage: number | null }
-export interface TripFuel extends FuelShare { mpg: number | null; fillupIds: string[]; parts: TraceParts | null }
+export interface TripFuel extends FuelShare { mpg: number | null; fillupIds: string[]; parts: TraceParts | null;
+  /** A trip under way: the saved plan's dollars for the miles still ahead; null without a plan. In no sum. */ aheadUsd?: number | null }
 export interface TripMoney {
   grossUsd: number | null; cutUsd: number | null; fuelUsd: number | null; tollsUsd: number;
   earnedUsd: number | null; truckUsd: number | null; fixedUsd: number | null; netUsd: number | null;
   settlementId: string | null;
+  /** False: no tolls typed and none billed yet, so `tollsUsd` 0 is not "no tolls" (I6). */ tollsKnown?: boolean;
   rates: { grossPerLoadedMile: number | null; earnedPerLoadedMile: number | null; netPerLoadedMile: number | null; netPerHour: number | null; netPerDrivingHour: number | null };
 }
 export interface TripTerrain {

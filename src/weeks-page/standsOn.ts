@@ -33,14 +33,14 @@ export interface StandsLine { level: 'ok' | 'info' | 'warn'; text: string; fix?:
 export function standsOn(t: Trip): StandsLine[] {
   const out: StandsLine[] = [];
   const moment = (name: string, a: At | null): StandsLine => (a === null ? { level: 'warn', text: `${name}: not known` }
-    : a.src === 'board' || a.src === 'statement' ? { level: 'info', text: `${name}: from ${a.src === 'board' ? 'the appointment' : 'the statement'}`, fix: 'Tap Picked up and Delivered in the bot next time' }
+    : a.src === 'board' || a.src === 'statement' ? { level: 'info', text: `${name}: from ${a.src === 'board' ? 'the appointment' : 'the statement'}`, fix: 'Tap Picked up and Delivered next time' }
       : { level: 'ok', text: `${name}: ${SRC_WORD[a.src]}` });
   out.push(moment('Arrived at the shipper', t.pickup.arrive), moment('Left the receiver', t.delivery.depart));
   const m = t.miles.loaded;
   out.push(m === null ? { level: 'warn', text: 'Loaded miles: none on the load', fix: 'Open the route on the Map to plan it' } : { level: m.src === 'gps' ? 'ok' : 'info', text: `Loaded miles: ${SRC_WORD[m.src]}` });
   if (t.miles.gps === null) out.push({ level: 'info', text: 'No recording in the app for this trip: its miles, stops and idle are the load’s', fix: 'Keep the Trip Logger phone running' });
   const f = t.fuel;
-  if (f.gal === null) out.push({ level: 'warn', text: 'Fuel: not known yet', fix: 'Log every fill-up in the bot' });
+  if (f.gal === null) out.push({ level: 'warn', text: 'Fuel: not known yet', fix: 'Log every fill-up' });
   else if (f.measuredShare >= 1 - 1e-9) out.push({ level: 'ok', text: 'Fuel: measured by the fill-ups' });
   else if (f.dateOnly) out.push({ level: 'info', text: 'Fuel: estimated, because a fill-up has a date but no time', fix: 'Type the time with each fill-up in the bot' });
   else out.push({ level: 'info', text: f.measuredShare > 0 ? `Fuel: ${pct(f.measuredShare)} measured, the rest estimated` : 'Fuel: estimated', fix: 'Final at the next full fill-up' });

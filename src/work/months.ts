@@ -24,7 +24,11 @@ export function workMonths(weeks: readonly Week[]): WorkMonth[] {
       const a = at(month);
       a.loaded += w.miles.loaded * s;
       a.empty = a.empty === null || w.miles.empty === null ? null : a.empty + w.miles.empty * s;
-      if (w.miles.total !== null && w.fuel.burnedGal !== null && w.fuel.burnedGal > 0) { a.miles += w.miles.total * s; a.gal += w.fuel.burnedGal * s; }
+      // MPG over what was driven: a booked load has miles and no fuel yet, one under way all its miles and part of its fuel
+      const open = w.trips.filter((t) => t.status !== 'closed');
+      const miles = w.miles.total === null ? null : w.miles.total - open.reduce((n, t) => n + (t.miles.loaded?.v ?? 0), 0);
+      const gal = w.fuel.burnedGal === null ? null : w.fuel.burnedGal - open.reduce((n, t) => n + (t.status === 'booked' ? 0 : t.fuel.gal ?? 0), 0);
+      if (miles !== null && gal !== null && miles > 0 && gal > 0) { a.miles += miles * s; a.gal += gal * s; }
       a.between = a.between === null || (w.between.costUsd === null && w.between.pieces.length) ? null : a.between + (w.between.costUsd ?? 0) * s;
       if (w.money.netUsd !== null) { a.net += w.money.netUsd * s; a.hours += weekHours * s; a.anyNet = true; }
     }

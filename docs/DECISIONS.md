@@ -2863,3 +2863,36 @@ Not tested on a phone.
 | `TRUCKS` (`src/truck/config.ts`) holds a truck's tanks. The Volvo: two of 125 gal, fillable to 95 %, so full is 237.5 gal; a fill-up above 250 gal gets the "check the gallons" note. | The owner read it on the tanks; before, 230 gal was a guess from the truck before. |
 | From F to E is 201 / 0.9 = 223 gal, which leaves about 14 gal below E. Later gauge readings still move E, not the size. | The owner's reading: from 10 % on the dash 201 gal went in to the click. One reading, so it stays open to correction. |
 | The truck before, and any truck picked up later in the mileage log, keep the starting guess and learn as before. | Their tanks are not known. |
+
+## 2026-12-26 — Fixes from the independent audit (owner: "correct what is actually broken, not something set by rules")
+
+Checked against PLAN, WEEKS_TRIPS_PLAN and this log first; what an owner's rule sets was left (last table). Test data is made up.
+
+| Decision | Why |
+|---|---|
+| A closed tank with a gap whose miles are not known: the gap weighs the dash miles the known spans did not drive (by time between several such gaps), else the miles the track saw when it saw `WORK.miles.weighCoverage` (50 %) of it. Only then by hours. The span's own miles stay unknown (I6). A trip whose tank was shared by hours shows no MPG. | One gap without miles dropped the whole tank to tier `time`: a day parked took the fuel of a day driven, and the trip's MPG and earnings came out too high. |
+| A load's tolls are those with its number on any statement, not only the one that pays it. Week totals keep their own statement's tolls; I8 still holds. | Tolls are often billed a week later; they were on no trip. |
+| `tollsKnown`: tolls neither typed nor billed read "not known yet", not $0. | I6. |
+| A fill-up the bot matched to a billed transaction (`settlementTx`) takes that transaction before the day and gallons are compared. | Billed a day off, it was added a second time (follow-up in the Android repository's log). |
+| "How much will I make?" of a trip under way also takes off the saved plan's fuel for the miles ahead (`aheadUsd`, in no sum); without a plan it says so. "Fuel was $N less than usual" only once delivered. | The fuel so far was read as the whole trip's. |
+| Needs attention names a billed fill-up the app does not count, a typed cost that repeats the statement's tolls, and a trip above `TODAY_UI.attentionMpgMax`; two loads with one title show their day. Place, order rule and cap unchanged. | The row said only "6 differences". |
+| Month opens on this month. Month MPG leaves out loads not delivered. The week's tank line says when booked loads are in it. | A booked load next month opened an empty month; its miles counted without fuel. |
+| Compare routes: a route with a road trucks may not use (a confirmed ban) is never "Best"; priced tolls show beside an unpriced one; "to miss the snow" only when the other route has none; no arrival from the old leave time while driving. | It could recommend a tunnel closed to trucks. |
+| "How this is worked out" no longer says rest breaks are counted. | They have not been since the rest-break option was removed. |
+| Appointments: a window over midnight ends the next day, a second date is read, "0800-1400" and "24:00" are times. A bare "1400" still is not. | The end came out before the start, or the end of the day was used. |
+| A fill-up saved with Now carries `at`, the moment Save was pressed (an older bot ignores it). | One sent later from offline got the sending time. |
+| Entry sheets import `loads.css`; the Weather "Map" button keeps its own colours; the 168-hours tile shows `—` for a week with no recording. | The sheets looked unstyled when opened from Today first; white-on-blue was overridden. |
+| `saveIntervals`: the truck check applies to changed rows too. | Operator precedence. |
+
+| Left as it is | Rule |
+|---|---|
+| Pin radii, 10-minute visits, the appointment as last fallback | 2026-12-16 |
+| A week across two months split by days | 2026-12-12 |
+| Miles to E at the last tank's MPG | Owner's request, 2026-12-17 |
+| Mean scale of the newest three model tanks | WEEKS_TRIPS_PLAN §4.4 |
+| Needs attention at the bottom, collapsed; the small menu; "just the time" for the arrival | Owner's choices |
+| Saved plans redone when pins, weight or the model change | 2026-12-16, model audit M1 |
+
+Three browser tests described older behaviour and now check today's: the car router stands in when the truck router is down;
+"Used now" names the time zone; the correction sheet is on each stop's local time. CI's e2e job still has
+`continue-on-error`, so a failing browser test does not turn GitHub red (left: the owner's call).

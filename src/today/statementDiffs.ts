@@ -7,7 +7,7 @@ import { sharedCostStore } from '../money/costs';
 import { reconcile } from '../money/reconcile';
 import { sharedSettlements } from '../money/settlement';
 import type { WorkModel } from '../work/types';
-import { statementDiffCount } from './attention';
+import { missingFuelFaults, statementDiffCount, tollsTwiceFaults, type StatementFault } from './attention';
 
 export function statementDiffs(loads: Load[], m: WorkModel): Map<string, number> {
   const out = new Map<string, number>();
@@ -17,6 +17,17 @@ export function statementDiffs(loads: Load[], m: WorkModel): Map<string, number>
     const key = mondayOf(s.periodStart);
     const n = statementDiffCount(reconcile(s, loads, fillups, costs, m.weeks.find((w) => w.key === key)?.trips.map((t) => t.load) ?? []));
     if (n > 0) out.set(key, n);
+  }
+  return out;
+}
+
+/** Per pay week, the faults worth naming: a billed fill-up the app does not count, tolls typed on top of the statement's. */
+export function statementFaults(): Map<string, StatementFault[]> {
+  const out = new Map<string, StatementFault[]>();
+  const fillups = sharedFillups().all(), { oneOffs } = sharedCostStore().get();
+  for (const s of sharedSettlements().all()) {
+    const faults = [...missingFuelFaults(s, fillups), ...tollsTwiceFaults(s, oneOffs)];
+    if (faults.length) out.set(mondayOf(s.periodStart), faults);
   }
   return out;
 }

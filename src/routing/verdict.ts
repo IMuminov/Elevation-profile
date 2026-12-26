@@ -37,10 +37,11 @@ const better = (f: Factor, n: string): string =>
   f === 'weather' ? 'better weather' : f === 'cost' ? `${n} less in tolls and fuel` : f === 'time' ? `arriving ${n} sooner` : f === 'miles' ? `${n} less` : `${n} less climbing`;
 
 /** Why the winner wins: "to miss the snow near Vail, CO (Mon 22:00)", "to save $16 in tolls and fuel". */
-function reason(by: Factor, loser: RouteFacts, diff: number, units: Units): string {
+function reason(by: Factor, winner: RouteFacts, loser: RouteFacts, diff: number, units: Units): string {
   if (by === 'weather') {
     const w = loser.weather;
-    if (!w?.worst) return 'for better weather';
+    // the winner has it too, only less of it: nothing is missed
+    if (!w?.worst || winner.weather?.worst === w.worst) return 'for better weather';
     const where = w.where ? ` near ${w.where}` : '';
     const when = w.when ? ` (${w.when})` : '';
     return `to miss the ${w.worst.toLowerCase()}${where}${when}`;
@@ -73,8 +74,8 @@ export function verdict(a: RouteFacts, b: RouteFacts, units: Units): Verdict {
   const winSide = d.winner === a.index ? 'a' : 'b';
   const win = winSide === 'a' ? a : b;
   const lose = winSide === 'a' ? b : a;
-  const decided = rows.find((r) => r.factor === d.by)!;
-  const lead = `Take ${win.title} ${reason(d.by, lose, decided.diff ?? 0, units)}.`;
+  const decided = rows.find((r) => r.factor === d.by);
+  const lead = d.by === 'banned' ? `Take ${win.title}: trucks are not allowed on ${lose.banned} on the other route.` : `Take ${win.title} ${reason(d.by, win, lose, decided?.diff ?? 0, units)}.`;
   const gives: string[] = [];
   const gets: string[] = [];
   for (const r of rows) {
@@ -107,7 +108,9 @@ export function cellText(r: RouteFacts, f: Factor, units: Units, weatherLoading 
     }
     case 'cost':
       return r.cost === null
-        ? { main: `${usd(r.fuel)} + tolls`, sub: 'tolls not priced' }
+        ? r.partTolls && r.partTolls.usd > 0
+            ? { main: `${usd(r.fuel + r.partTolls.usd)} or more`, sub: `tolls ${usd(r.partTolls.usd)} + ${r.partTolls.unpriced} not priced · fuel ${usd(r.fuel)}` }
+            : { main: `${usd(r.fuel)} + tolls`, sub: 'tolls not priced' }
         : { main: usd(r.cost), sub: `tolls ${r.tolls ? usd(r.tolls) : 'none'} · fuel ${usd(r.fuel)}` };
     case 'time':
       return {

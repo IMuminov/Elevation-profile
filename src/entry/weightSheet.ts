@@ -1,4 +1,5 @@
 // "Scale weight": one big number field for a load (phases/10.4). The change goes to the outbox (`load.weight`).
+import '../styles/loads.css'; // the form's classes: Today opens this before Weeks or Settings loads them
 import { ENTRY } from '../config';
 import type { Load } from '../loads/api';
 import { routeTitle } from '../loads/format';

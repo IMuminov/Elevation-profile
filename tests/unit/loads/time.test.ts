@@ -82,3 +82,17 @@ describe('times as brokers really write them', () => {
     expect(parseStopWhen('12-06-2026 14pm')).toBeNull();
   });
 });
+
+describe('windows over midnight, two dates and four-digit times', () => {
+  const st = (when: string) => ({ when, address: null, zip: null, state: 'NJ' }) as Parameters<typeof stopInstant>[0];
+  it('ends the next day, or on the second date written', () => {
+    expect(parseStopWhen('12/08/2026 22:00-06:00')).toEqual({ date: '2026-12-08', minutes: 1320, endMinutes: 360, endDate: '2026-12-09' });
+    expect(parseStopWhen('12/08/2026 08:00 - 12/10/2026 14:00')).toEqual({ date: '2026-12-08', minutes: 480, endMinutes: 840, endDate: '2026-12-10' });
+    expect(stopInstant(st('12/08/2026 22:00-06:00'), 'end')! - stopInstant(st('12/08/2026 22:00-06:00'), 'start')!).toBe(8 * 3_600_000);
+  });
+  it('reads 0800-1400 and 24:00', () => {
+    expect(parseStopWhen('12/08/2026 0800-1400')).toEqual({ date: '2026-12-08', minutes: 480, endMinutes: 840 });
+    expect(parseStopWhen('12/08/2026 1400')).toEqual({ date: '2026-12-08', minutes: null, endMinutes: null });
+    expect(parseStopWhen('12/08/2026 08:00-24:00')).toEqual({ date: '2026-12-08', minutes: 480, endMinutes: 1440 });
+  });
+});

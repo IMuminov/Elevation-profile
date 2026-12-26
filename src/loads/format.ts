@@ -25,11 +25,11 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export function stopDayTime(stop: Stop | null, edge: 'start' | 'end'): string {
   const w = parseStopWhen(stop?.when);
   if (!w) return '';
-  const [y, m, d] = w.date.split('-').map(Number) as [number, number, number];
+  const [y, m, d] = (edge === 'end' && w.endDate ? w.endDate : w.date).split('-').map(Number) as [number, number, number];
   const day = DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]!;
   const t = edge === 'start' ? w.minutes : w.endMinutes;
   if (t === null) return day;
-  const h = Math.floor(t / 60);
+  const h = Math.floor(t / 60) % 24; // 24:00 is midnight
   const min = t % 60;
   return `${day} ${h % 12 || 12}${min ? `:${String(min).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
 }

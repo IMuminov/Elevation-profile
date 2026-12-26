@@ -17,7 +17,7 @@ export function monthLine(m: WorkMonth): string {
 
 export interface MonthDeps {
   months: WorkMonth[]; model: Pick<WorkModel, 'trips' | 'gaps' | 'weeks' | 'today'>; now: number; wide: boolean;
-  /** The month shown at the top ('YYYY-MM'); null: the newest. */
+  /** The month shown at the top ('YYYY-MM'); null: this month. */
   selected: string | null;
   pick(key: string): void;
   openWeek(monday: string): void;
@@ -56,7 +56,7 @@ function trio(m: WorkMonth): HTMLElement {
 
 export function monthScreen(d: MonthDeps): HTMLElement {
   if (!d.months.length) return h('p', { class: 'ns-note' }, 'No months yet.');
-  const m = d.months.find((x) => x.key === d.selected) ?? d.months[0]!;
+  const m = d.months.find((x) => x.key === d.selected) ?? d.months.find((x) => x.key === d.model.today.slice(0, 7)) ?? d.months[0]!;
   const pace = monthPace(m.key, m.netUsd, d.model.today);
   const name = monthLabel(m.key);
   const top = h('section', { class: 'wk-mhero', 'aria-label': `${name}: ${m.netUsd === null ? '—' : cash(m.netUsd)} net` },

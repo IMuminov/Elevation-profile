@@ -47,7 +47,7 @@ export function gaugeWord(at: number, gal: number, belowEGal: number): string {
  */
 export function tankHero(tank: TankLevel | null, routeGal: number | null, place: string): TankHero {
   if (!tank) {
-    return { big: '—', pill: null, nowAt: null, endAt: null, lead: 'Not known yet', rest: ': log a full fill-up in the bot and the tank counts down from it.', tone: 'ok', basis: '' };
+    return { big: '—', pill: null, nowAt: null, endAt: null, lead: 'Not known yet', rest: ': log a full fill-up and the tank counts down from it.', tone: 'ok', basis: '' };
   }
   if (tank.leftGal === null || tank.toEMi === null || tank.milesSince === null) {
     return { big: '—', pill: null, nowAt: null, endAt: null, lead: 'Not known yet', rest: ': no driving recorded since the last full fill-up.', tone: 'ok', basis: '' };

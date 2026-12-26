@@ -38,6 +38,10 @@ export interface RouteFacts {
   meters: number;
   /** Total climb (m); null until measured. */
   climbM: number | null;
+  /** The toll road, bridge or tunnel on it that trucks may not use; absent or null: none known. */
+  banned?: string | null;
+  /** Some tolls priced and some not: what is known, and how many are missing (`cost` is null then). */
+  partTolls?: { usd: number; unpriced: number } | null;
 }
 
 export type Margins = Record<Factor, number>;
@@ -69,11 +73,13 @@ export interface Duel {
   /** The better route's index; null when no factor differs by its margin. */
   winner: number | null;
   /** The factor that decided. */
-  by: Factor | null;
+  by: Factor | 'banned' | null;
 }
 
 /** The better of two routes, and the factor that decided it. */
 export function duel(a: RouteFacts, b: RouteFacts, margins: Margins = MARGINS): Duel {
+  // a route a truck may not drive is never the better one
+  if (!a.banned !== !b.banned) return { winner: a.banned ? b.index : a.index, by: 'banned' };
   for (const f of FACTORS) {
     const va = valueOf(a, f);
     const vb = valueOf(b, f);
@@ -96,8 +102,8 @@ export function rankRoutes(routes: readonly RouteFacts[], margins: Margins = MAR
     }
   }
   return routes
-    .map((r, order) => ({ i: r.index, w: wins.get(r.index) ?? 0, order }))
-    .sort((x, y) => y.w - x.w || x.order - y.order)
+    .map((r, order) => ({ i: r.index, w: wins.get(r.index) ?? 0, order, ban: r.banned ? 1 : 0 }))
+    .sort((x, y) => x.ban - y.ban || y.w - x.w || x.order - y.order)
     .map((x) => x.i);
 }
 

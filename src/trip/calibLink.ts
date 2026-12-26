@@ -56,7 +56,7 @@ const sameRow = (a: CalibRow, b: CalibRow): boolean => a.basis === b.basis && a.
 /** Saves this run's usable intervals; only rows that are new or different are written. Returns how many were written. */
 export function saveIntervals(store: CalibStore, run: TripModelRun, r: TripResult, prior: TruckProfile, now: number): number {
   const had = store.get().rows;
-  const fresh = intervalRows(run, r, prior, now).filter((row) => (prior.truck === undefined || spanIsTrucks(row.fromTs, row.toTs, prior.truck)) && !had[row.key] || !sameRow(had[row.key]!, row));
+  const fresh = intervalRows(run, r, prior, now).filter((row) => (prior.truck === undefined || spanIsTrucks(row.fromTs, row.toTs, prior.truck)) && (!had[row.key] || !sameRow(had[row.key]!, row)));
   if (fresh.length) store.upsert(fresh);
   return fresh.length;
 }

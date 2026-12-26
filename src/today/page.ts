@@ -27,7 +27,7 @@ import { createAppFullscreenButton } from '../ui/appFullscreen';
 import { createTitledPage } from '../ui/titledPage';
 import { toast } from '../ui/toast';
 import { needsAttention, type AttentionItem } from './attention';
-import { statementDiffs } from './statementDiffs';
+import { statementDiffs, statementFaults } from './statementDiffs';
 import type { WorkService } from '../work/service';
 import { createCounters, type Counters } from './counters';
 import { createCurrencyChoice } from './currency';
@@ -256,7 +256,7 @@ export function mountTodayPage(app: HTMLElement, deps: TodayPageDeps): { open():
 
     const week = m.weeks.find((w) => w.key === mondayOfDate(m.today));
     weekSlot.show(weekKey(week), () => weekView(week));
-    const items = needsAttention({ work: m, fillups: sharedFillups().all(), statementDiffs: statementDiffs(loads, m) });
+    const items = needsAttention({ work: m, fillups: sharedFillups().all(), statementDiffs: statementDiffs(loads, m), statementFaults: statementFaults() });
     const detailed = model?.load ?? null, next = model?.state !== 'live';
     detailsSlot.show(loadDetailsKey(detailed, next), () => (detailed ? loadDetailsView(detailed, next) : null));
     attentionSlot.show(attentionKey(items), () => attentionView(items, openAttention));

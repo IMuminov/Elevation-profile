@@ -26,6 +26,7 @@ export function measuredChip(f: FuelShare, fillups: number): string {
 export function tankLine(w: Week): string | null {
   const d = w.money.tankDeltaUsd;
   if (d === null || Math.abs(d) < 0.5) return null;
+  if (d > 0 && w.trips.some((t) => t.status === 'booked')) return `With the loads still to be driven, the week burns ≈ ${usdWhole(d)} more than you have bought so far.`;
   return d > 0
     ? `You burned ≈ ${usdWhole(d)} more than you bought: it comes out of next week's first fill-up.`
     : `You bought ≈ ${usdWhole(-d)} more than you burned: it is in the tank for next week.`;

@@ -1,4 +1,5 @@
 // Picked up / Delivered at a time other than now, and the one-tap "now" with its Undo (phases/11.1).
+import '../styles/loads.css'; // the form's classes: Today opens this before Weeks or Settings loads them
 import type { Load } from '../loads/api';
 import { routeTitle } from '../loads/format';
 import { sharedOutbox } from '../sync/shared';

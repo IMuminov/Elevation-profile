@@ -57,7 +57,7 @@ test('a fill-up is entered with Here, sent as the bot expects, and axe-clean', a
   await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
   expect(t.posts).toHaveLength(0);
   const posted = (await req).postDataJSON() as Record<string, unknown>;
-  expect(posted).toEqual({ id: expect.stringMatching(/^[A-Za-z0-9_-]{8,64}$/) as unknown, gaugePct: 30, gallons: 100.5, partial: false, pricePerGal: 3.5, odometer: null, engineMinutes: null, when: null, place: { lat: 40.1, lng: -90.2 } });
+  expect(posted).toEqual({ id: expect.stringMatching(/^[A-Za-z0-9_-]{8,64}$/) as unknown, gaugePct: 30, gallons: 100.5, partial: false, pricePerGal: 3.5, odometer: null, engineMinutes: null, when: null, at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/) as unknown, place: { lat: 40.1, lng: -90.2 } });
   await expect.poll(() => t.posts.length).toBe(1);
 });
 

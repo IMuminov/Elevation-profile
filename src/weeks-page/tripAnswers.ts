@@ -64,10 +64,15 @@ export interface MadeAnswer {
 }
 
 export function madeAnswer(t: Trip, trips: readonly Trip[]): MadeAnswer {
-  const m = t.money, est = fuelEstimated(t);
-  const epm = m.rates.earnedPerLoadedMile;
+  // a trip under way: the fuel burned so far is not the trip's fuel, so the plan's fuel for the miles ahead comes off too
+  const under = t.status !== 'closed' && t.status !== 'booked';
+  const ahead = under ? t.fuel.aheadUsd ?? null : 0;
+  const m = { ...t.money, earnedUsd: t.money.earnedUsd === null ? null : t.money.earnedUsd - (ahead ?? 0) };
+  const est = fuelEstimated(t) || under;
+  const mi = t.miles.loaded?.v ?? null;
+  const epm = m.earnedUsd !== null && mi !== null && mi > 0 ? m.earnedUsd / mi : null;
   const caption = t.status === 'closed' ? 'How much did I make?' : 'How much will I make?';
-  const sub = m.grossUsd === null ? 'no rate yet' : `from ${cash(m.grossUsd)} gross${epm === null ? '' : ` · ${approx(est)}${usdCents(epm)} a loaded mile`}`;
+  const sub = m.grossUsd === null ? 'no rate yet' : `from ${cash(m.grossUsd)} gross${epm === null ? '' : ` · ${approx(est)}${usdCents(epm)} a loaded mile`}${ahead === null ? ' · only the fuel so far is taken off' : ''}${m.tollsKnown === false ? ' · tolls not known yet' : ''}`;
   const base: MadeAnswer = { caption, value: cashOr(m.earnedUsd, est), tone: m.earnedUsd === null ? null : m.earnedUsd < 0 ? 'bad' : 'ok', sub, rank: null, strip: null };
   const others = peersOf(trips, t).map((x) => x.money.earnedUsd).filter((v): v is number => v !== null);
   if (m.earnedUsd === null || others.length < WORK.ui.usualMin) return base;
@@ -91,7 +96,7 @@ export function costAnswer(t: Trip, trips: readonly Trip[]): CostAnswer {
   const raw = [
     { id: 'fuel' as const, label: 'Fuel', note: fuelNote, usd: m.fuelUsd, est },
     { id: 'cut' as const, label: 'Company', note: gross && m.cutUsd !== null ? `${Math.round((m.cutUsd / gross) * 100)} %` : '', usd: m.cutUsd, est: false },
-    { id: 'tolls' as const, label: 'Tolls', note: m.tollsUsd ? '' : 'none typed', usd: m.tollsUsd, est: false },
+    { id: 'tolls' as const, label: 'Tolls', note: m.tollsUsd ? '' : m.tollsKnown === false ? 'not known yet' : 'none', usd: m.tollsKnown === false && !m.tollsUsd ? null : m.tollsUsd, est: false },
   ];
   const max = Math.max(1, ...raw.map((p) => p.usd ?? 0));
   const parts = raw.map((p) => ({ id: p.id, label: p.label, note: p.note, value: cashOr(p.usd, p.est), share: Math.max(0, (p.usd ?? 0) / max) }));
@@ -105,6 +110,8 @@ export function costAnswer(t: Trip, trips: readonly Trip[]): CostAnswer {
 /** "Fuel was $31 less than usual for 870 miles", from the fuel dollars per loaded mile of the trips before it. */
 export function fuelLine(t: Trip, trips: readonly Trip[]): CostAnswer['line'] {
   const mi = t.miles.loaded?.v ?? null, usd = t.money.fuelUsd;
+  // only once it is delivered: the fuel so far against the whole trip's miles is always "less than usual"
+  if (t.status !== 'closed') return null;
   if (mi === null || mi <= 0 || usd === null) return null;
   const rates = peersOf(trips, t).map((x) => (x.money.fuelUsd !== null && x.miles.loaded && x.miles.loaded.v > 0 ? x.money.fuelUsd / x.miles.loaded.v : null)).filter((v): v is number => v !== null);
   if (rates.length < WORK.ui.usualMin) return null;

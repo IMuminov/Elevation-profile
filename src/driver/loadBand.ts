@@ -18,7 +18,7 @@ export function targetOf(stop: Stop | null | undefined): Target | null {
   const start = stopInstant(stop, 'start'), end = stopInstant(stop, 'end');
   if (!w || start === null || end === null) return null;
   if (w.minutes === null) return { aimTs: null, deadlineTs: end, kind: 'date' };
-  if (w.endMinutes === w.minutes) return { aimTs: start, deadlineTs: start + DRIVER.singleTimeGraceMin * 60_000, kind: 'single' };
+  if (w.endMinutes === w.minutes && !w.endDate) return { aimTs: start, deadlineTs: start + DRIVER.singleTimeGraceMin * 60_000, kind: 'single' };
   return { aimTs: start, deadlineTs: end, kind: 'range' };
 }
 

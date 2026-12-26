@@ -42,7 +42,7 @@ export function tileTexts(w: Week, elapsedH: number): TileText[] {
       sub: 'all miles', foot: [vs(r.netPerMile, c?.netPerMile)].filter(Boolean) },
     { id: 'gross', label: 'Gross / loaded mi', value: r.grossPerLoadedMile === null ? '—' : usdCents(r.grossPerLoadedMile), tone: 'plain', aria: 'Gross per loaded mile: open the rates',
       sub: vs(r.grossPerLoadedMile, c?.grossPerLoadedMile) || 'a loaded mile', foot: [`${cash(w.money.grossUsd)} gross`, `${milesText(m.loaded)} loaded`] },
-    { id: 'hours', label: 'Your 168 hours', value: ring ? `${Math.round(ring.driving)} h` : '—', tone: 'plain', aria: 'Your 168 hours: open',
+    { id: 'hours', label: 'Your 168 hours', value: ring && (ring.driving + ring.onSite + ring.stopped > 0 || !ring.unrecorded) ? `${Math.round(ring.driving)} h` : '—', tone: 'plain', aria: 'Your 168 hours: open',
       sub: 'driving', foot: ring ? [`${hoursText(ring.onSite)} on site`, `${hoursText(ring.stopped)} stopped`] : ['waits for the', 'Trip Logger'] },
     { id: 'between', label: 'Between loads', value: b.costUsd === null ? '—' : signedCash(-b.costUsd), tone: 'amber', aria: 'Between loads: open',
       sub: b.emptyMiles === null ? 'empty miles —' : `${milesText(b.emptyMiles)} empty`,

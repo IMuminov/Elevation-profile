@@ -1,5 +1,6 @@
 // "Fill up": the sheet that adds a diesel fill-up in a few taps (phases/10). It checks the form (fuelForm.ts), finds
 // "Here" when saving, and hands the change to the outbox, which shows it at once and sends it when it can.
+import '../styles/loads.css'; // the form's classes: Today opens this before Weeks or Settings loads them
 import { ENTRY } from '../config';
 import { sharedOutbox } from '../sync/shared';
 import { h } from '../ui/dom';
@@ -108,6 +109,7 @@ export function openFuelSheet(o: FuelSheetOptions = {}): SheetHandle {
     if (!r.ok) return;
     busy = true; save.disabled = true;
     const f = r.fields;
+    const pressedAt = now().toISOString(); // finding the place, or being offline, may take a while
     void (async () => {
       let place: { text: string } | { lat: number; lng: number } | null = f.place === 'here' ? null : f.place;
       if (f.place === 'here') {
@@ -126,7 +128,7 @@ export function openFuelSheet(o: FuelSheetOptions = {}): SheetHandle {
       const id = (o.uuid ?? (() => crypto.randomUUID()))();
       const offline = o.online ? !o.online() : typeof navigator !== 'undefined' && navigator.onLine === false;
       await saveWithUndo(outbox, {
-        kind: 'fuelup.add', path: '/fuelups', body: fuelBody(id, f, place),
+        kind: 'fuelup.add', path: '/fuelups', body: fuelBody(id, f, place, pressedAt),
         message: offline ? 'Fill-up saved on this phone. It will be sent when there is a connection.' : 'Fill-up saved',
         undone: 'Fill-up not saved',
       });

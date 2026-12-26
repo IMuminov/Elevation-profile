@@ -156,3 +156,13 @@ describe('the bar', () => {
     expect(tripSubtitle(t, T0 + 40 * H)).toBe('Dec 8 – 9 · 870 mi · Closed');
   });
 });
+
+describe('a trip under way (audit, 2026-12-26)', () => {
+  const others = [0, 1, 2, 3].map((d) => trip(`O${d}`, d, 1500));
+  const live = (aheadUsd: number | null): Trip => ({ ...trip('L', 6, 1500), status: 'loaded', fuel: { ...base.fuel, gal: 20, mpg: null, aheadUsd } });
+  it('takes the fuel still ahead off what it will make', () => {
+    expect(madeAnswer(live(400), others).value).toContain('1,100');
+    expect(madeAnswer(live(null), others).sub).toContain('only the fuel so far is taken off');
+  });
+  it('compares its fuel with the usual only once delivered', () => expect(fuelLine(live(400), others)).toBeNull());
+});

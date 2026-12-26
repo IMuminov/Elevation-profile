@@ -15,7 +15,7 @@ import { h } from './dom';
 export interface TripStart { leaveTs: number; now: number }
 
 /** What the comparison knows of each route. */
-export function routeFacts(rk: Ranking, wx: WeatherCompareState | null, climb: (i: number) => number | null, start: TripStart, units: Units = 'imperial'): RouteFacts[] {
+export function routeFacts(rk: Ranking, wx: WeatherCompareState | null, climb: (i: number) => number | null, start: TripStart, units: Units = 'imperial', driving = false): RouteFacts[] {
   // two routes on the same main roads are told apart by their length
   const titles = rk.rows.map(routeTitle);
   const named = titles.map((t, i) => (titles.indexOf(t) !== titles.lastIndexOf(t) ? `${t} · ${formatDistance(rk.rows[i]!.route.distance, units)}` : t));
@@ -35,9 +35,12 @@ export function routeFacts(rk: Ranking, wx: WeatherCompareState | null, climb: (
       fuel: r.fuel,
       seconds: r.route.duration,
       tripS,
-      arrive: tripS > 0 ? arriveText(start.leaveTs + tripS * 1000, start.now, wx?.routes[r.index]?.rows.at(-1)?.timezone ?? null) : null,
+      // while driving, the leave time on the card is over: the drive's own arrival is on the bar, not this one
+      arrive: tripS > 0 && !driving ? arriveText(start.leaveTs + tripS * 1000, start.now, wx?.routes[r.index]?.rows.at(-1)?.timezone ?? null) : null,
       meters: r.route.distance,
       climbM: climb(r.index),
+      banned: r.prohibited.join(', ') || null,
+      partTolls: r.tollKind === 'partial' || (r.tollKind === 'prohibited' && r.trip === null) ? { usd: r.tolls, unpriced: r.unpriced } : null,
     };
   });
 }
@@ -66,7 +69,7 @@ export function headToHead(input: HeadToHeadInput): { el: HTMLElement; best: num
   if (!a || !b) return null;
   const side = (r: RouteFacts, tag: string) =>
     h('button', { type: 'button', class: 'hh-side', 'data-index': String(r.index), 'aria-pressed': String(r.index === input.selected), onclick: () => input.select(r.index) },
-      h('span', { class: 'hh-tag' }, tag),
+      h('span', { class: 'hh-tag' }, r.banned ? 'Not for trucks' : tag),
       h('span', { class: 'hh-name' }, r.title),
       h('span', { class: 'hh-on' }, r.index === input.selected ? 'On the map' : 'Show on map'));
   const v = verdict(a, b, units);

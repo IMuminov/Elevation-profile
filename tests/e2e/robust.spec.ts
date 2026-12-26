@@ -47,6 +47,8 @@ test('routing 500 shows a toast, UI stays usable and Route retries', async ({ pa
           headers: { 'access-control-allow-origin': '*' },
         });
   });
+  // the car router stands in when the truck router is down: here it is down too
+  await page.route('**/router.project-osrm.org/**', (r) => r.fulfill({ status: 500, body: 'boom', headers: { 'access-control-allow-origin': '*' } }));
   await open(page);
   await setRoute(page);
   await expect(page.locator('.toast-error').first()).toBeVisible({ timeout: 20_000 });

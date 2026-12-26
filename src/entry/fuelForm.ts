@@ -11,7 +11,7 @@ export type FuelLimits = typeof ENTRY.fuel;
 /** The request body of `POST /api/fuelups` (PLAN §7.3). */
 export interface FuelupBody {
   id: string; /** Only when given; a bot from before it ignores it. */ gaugePct?: number; gallons: number; partial: boolean; pricePerGal: number; odometer: number | null; engineMinutes: number | null;
-  when: string | null;
+  when: string | null; /** With "now": the moment Save was pressed, so one sent later from offline keeps its time; an older bot ignores it. */ at?: string;
   place: { text: string } | { lat: number; lng: number; label?: string };
 }
 export type FuelErrors = Partial<Record<keyof FuelInput, string>>;
@@ -75,8 +75,8 @@ export function checkFuel(i: FuelInput, limits: FuelLimits, now: Date = new Date
 }
 
 /** Puts the id and the resolved place on the checked fields. */
-export function fuelBody(id: string, f: FuelFields, place: FuelupBody['place']): FuelupBody {
-  return { id, ...(f.gaugePct !== null ? { gaugePct: f.gaugePct } : {}), gallons: f.gallons, partial: f.partial, pricePerGal: f.pricePerGal, odometer: f.odometer, engineMinutes: f.engineMinutes, when: f.when, place };
+export function fuelBody(id: string, f: FuelFields, place: FuelupBody['place'], at?: string): FuelupBody {
+  return { id, ...(f.gaugePct !== null ? { gaugePct: f.gaugePct } : {}), gallons: f.gallons, partial: f.partial, pricePerGal: f.pricePerGal, odometer: f.odometer, engineMinutes: f.engineMinutes, when: f.when, ...(f.when === null && at ? { at } : {}), place };
 }
 
 /** "Total $388.80" for the live line, or '' while the two numbers are not usable. */

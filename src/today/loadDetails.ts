@@ -7,7 +7,7 @@ import { h } from '../ui/dom';
 import { zoneName } from '../util/placeTime';
 
 const clock = (minutes: number): string => {
-  const hour = Math.floor(minutes / 60);
+  const hour = Math.floor(minutes / 60) % 24;
   return `${hour % 12 || 12}:${String(minutes % 60).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
 };
 
@@ -16,13 +16,14 @@ export function scheduleText(stop: Stop | null): string {
   const raw = stop?.when?.trim() ?? '';
   const w = parseStopWhen(raw);
   if (!w) return raw || 'Not in the load';
-  const day = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(Date.parse(`${w.date}T12:00:00Z`));
+  const dayText = (d: string): string => new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(Date.parse(`${d}T12:00:00Z`));
+  const day = dayText(w.date);
   if (w.minutes === null || w.endMinutes === null) {
     const rest = raw.replace(/\b\d{1,2}[-/.]\d{1,2}[-/.](?:\d{4}|\d{2})\b/, '').replace(/^[\s@,·-]+|[\s@,·-]+$/g, '');
     return [day, rest].filter(Boolean).join(' · ');
   }
   const zone = stopZone(stop), at = stopInstant(stop, 'start');
-  const times = w.endMinutes === w.minutes ? clock(w.minutes) : `${clock(w.minutes)} – ${clock(w.endMinutes)}`;
+  const times = w.endMinutes === w.minutes && !w.endDate ? clock(w.minutes) : `${clock(w.minutes)} – ${w.endDate ? `${dayText(w.endDate)} ` : ''}${clock(w.endMinutes)}`;
   return `${day} · ${times}${zone && at !== null ? ` ${zoneName(at, zone)}` : ''}`;
 }
 

@@ -12,9 +12,14 @@ export interface StopWhen {
   minutes: number | null;
   /** Last time written (the end of a range like "08:00-14:00"); equals `minutes` for a single time. */
   endMinutes: number | null;
+  /** The date the last time is on: the text's second date, or the day after `date` for a window over midnight ("22:00-06:00"); absent when it is `date`. */
+  endDate?: string;
 }
 
 /** "21:00", "6:30 AM", "10:30 am", and an hour alone when am/pm says it is a time: "10pm", "3 p.m.". */
+/** "0800-1400": a range in four digits (a bare "1400" stays no time), read only where no time is written with a colon or am/pm. */
+const TIME4 = /(?<![\d:/-])([01]\d|2[0-4])([0-5]\d)\s*(?:-|to)\s*([01]\d|2[0-4])([0-5]\d)(?![\d:/])/gi;
+const DATE = /\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b/;
 const TIME = /\b(\d{1,2}):(\d{2})(?:\s*([ap])\.?m\b\.?)?|\b(\d{1,2})\s*([ap])\.?m\b\.?/gi;
 
 /**
@@ -24,15 +29,36 @@ const TIME = /\b(\d{1,2}):(\d{2})(?:\s*([ap])\.?m\b\.?)?|\b(\d{1,2})\s*([ap])\.?
  * is null (never guessed).
  */
 export function parseStopWhen(when: string | null | undefined): StopWhen | null {
-  const m = when?.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b/);
+  const m = when?.match(DATE);
   if (!m || m.index === undefined) return null;
+  const date = dateOf(m);
+  if (date === null) return null;
+  const rest = when!.slice(m.index + m[0].length);
+  const m2 = rest.match(DATE);
+  const second = m2 ? dateOf(m2) : null;
+  const times = timesIn(rest.replace(new RegExp(DATE, 'g'), ' '));
+  if (times === null) return null;
+  const minutes = times[0] ?? null, endMinutes = times.length ? times[times.length - 1]! : null;
+  const endDate = second !== null && second >= date ? second : minutes !== null && endMinutes! < minutes ? nextDay(date) : date;
+  return { date, minutes, endMinutes, ...(endDate !== date ? { endDate } : {}) };
+}
+
+const nextDay = (date: string): string => new Date(Date.parse(`${date}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+/** The calendar date of a match of `DATE`; null when there is no such day. */
+function dateOf(m: RegExpMatchArray): string | null {
   const month = Number(m[1]);
   const day = Number(m[2]);
   const year = m[3]!.length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
   const probe = new Date(Date.UTC(year, month - 1, day));
   if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== month - 1 || probe.getUTCDate() !== day) return null;
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/** The times written in `text`, minutes after midnight (24:00 is 1440); null when one of them is no time of day. */
+function timesIn(text: string): number[] | null {
   const times: number[] = [];
-  for (const t of when!.slice(m.index + m[0].length).matchAll(TIME)) {
+  for (const t of text.matchAll(TIME)) {
     let h = Number(t[1] ?? t[4]);
     const min = Number(t[2] ?? 0);
     const half = (t[3] ?? t[5])?.toLowerCase();
@@ -42,11 +68,15 @@ export function parseStopWhen(when: string | null | undefined): StopWhen | null 
       if (!clock24 && (h < 1 || h > 12)) return null;
       if (!clock24) h = (h % 12) + (half === 'p' ? 12 : 0);
     }
-    if (h > 23 || min > 59) return null;
+    if (h > 24 || (h === 24 && min > 0) || min > 59) return null;
     times.push(h * 60 + min);
   }
-  const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-  return { date, minutes: times[0] ?? null, endMinutes: times.length ? times[times.length - 1]! : null };
+  if (!times.length) {
+    for (const t of text.matchAll(TIME4)) {
+      for (const [h, min] of [[t[1], t[2]], [t[3], t[4]]]) if (h !== undefined && Number(h) * 60 + Number(min) <= 1440) times.push(Number(h) * 60 + Number(min));
+    }
+  }
+  return times;
 }
 
 /** The IANA zone for a US state code; undefined for an unknown one (the caller then uses the device's zone). */
@@ -93,7 +123,7 @@ export function stopInstant(stop: Stop | null | undefined, edge: 'start' | 'end'
   const w = parseStopWhen(stop?.when);
   if (!w) return null;
   const minutes = edge === 'start' ? (w.minutes ?? 0) : (w.endMinutes ?? LOADS_UI.dateOnlyEndMinutes);
-  return wallToEpoch(w.date, minutes, stopZone(stop));
+  return wallToEpoch(edge === 'start' ? w.date : w.endDate ?? w.date, minutes, stopZone(stop));
 }
 
 /** A moment on the clock of the destination ("Jan 1, 1:00 PM EST"); the device's clock when its zone is unknown. */

@@ -33,6 +33,7 @@ export interface Fillup {
   addedAt: string;
   /** The pay settlement whose billed figures this fill-up carries (they supersede what was typed: src/money/settled.ts). */
   settlement?: string;
+  /** Which of its transactions (the bot's `txKey`), so a billed one matched a day off is not added again. */ settlementTx?: string;
   /** The total that was typed before the settlement replaced it. */
   typedTotalUsd?: number;
   /** Entered in the app and not yet sent to the bot (src/sync/). */
@@ -72,7 +73,7 @@ export function parseFillups(raw: unknown): Fillup[] {
       when, whenIsNow: r.whenIsNow === true,
       location: { lat: geo ? (loc.lat as number) : null, lng: geo ? (loc.lng as number) : null, label: text(loc.label) },
       addedAt: text(r.addedAt) ?? '',
-      ...(text(r.settlement) ? { settlement: text(r.settlement)! } : {}),
+      ...(text(r.settlement) ? { settlement: text(r.settlement)! } : {}), ...(text(r.settlementTx) ? { settlementTx: text(r.settlementTx)! } : {}),
       ...(num(r.typedTotalUsd) ? { typedTotalUsd: r.typedTotalUsd } : {}),
       ...(r.pending === true ? { pending: true as const } : {}),
     });
